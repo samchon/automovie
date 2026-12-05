@@ -1,6 +1,6 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { IAutoMovieHumanBindingLimb, IAutoMovieHumanBindingPlane, IAutoMovieHumanCrotchBinding } from "@automovie/interface";
 import { humanCrotchBindingRelease } from "./humanCrotchBindingRelease";
-import { humanLimbCapsuleLength } from "../limb-capsule/humanLimbCapsuleLength";
 
 
 /**
@@ -25,7 +25,7 @@ export function humanCrotchBindingPlace(
     limb.from,
     clear.normal,
     crotch,
-    humanLimbCapsuleLength(limb),
+    AutoMovieEngineSolidVector.distance(limb.to, limb.from),
     knee === undefined ? 0 : knee.planes[0]!.half,
     ramp ?? clear.half,
     clear.half,

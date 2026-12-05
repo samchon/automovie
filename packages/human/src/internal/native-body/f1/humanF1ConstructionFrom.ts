@@ -26,8 +26,8 @@ import { humanRootMerge } from "../../root-attachment/root-merge/humanRootMerge"
 import { humanRootMergeRegister } from "../../root-attachment/root-merge/humanRootMergeRegister";
 import { humanRootMergeSize } from "../../root-attachment/root-merge/humanRootMergeSize";
 import { separateHumanF1Thighs } from "../../leg/f1-thigh-separation/separateHumanF1Thighs";
-import { AutoMovieHumanF1ArmRoot } from "../../arm/AutoMovieHumanF1ArmRoot";
-import { AutoMovieHumanF1DigitRoots } from "../../digit/AutoMovieHumanF1DigitRoots";
+import { HUMAN_F1_ARM_ROOT } from "../../arm/f1-arm-root/HUMAN_F1_ARM_ROOT";
+import { HUMAN_F1_DIGIT_ROOTS } from "../../digit/f1-digit-roots/HUMAN_F1_DIGIT_ROOTS";
 
 
 /**
@@ -727,7 +727,7 @@ export function humanF1ConstructionFrom(
         family,
         -Infinity,
         WEB_LAYER_MM,
-        AutoMovieHumanF1ArmRoot.layer,
+        HUMAN_F1_ARM_ROOT.layer,
         scope.wallDomain[1],
       ),
       face: family.name,
@@ -744,14 +744,14 @@ export function humanF1ConstructionFrom(
       hostFace: trunk,
       part: arm.node,
       partFace: arm.face,
-      chords: AutoMovieHumanF1ArmRoot.chords,
+      chords: HUMAN_F1_ARM_ROOT.chords,
       scale:
         humanRootMergeSize(placed.body.arm) /
         humanRootMergeSize(stored(placed.body.arm.name)),
       along: true,
       mirrored: side < 0,
-      columns: AutoMovieHumanF1ArmRoot.columns,
-      rows: AutoMovieHumanF1ArmRoot.rows,
+      columns: HUMAN_F1_ARM_ROOT.columns,
+      rows: HUMAN_F1_ARM_ROOT.rows,
     });
     return {
       ...shoulder,
@@ -773,7 +773,7 @@ export function humanF1ConstructionFrom(
     };
 
   // A limb with its digits: the limb closes as a dome and each digit, carried back into it, is merged onto it
-  // (`AutoMovieHumanRootMerge`, `AutoMovieHumanF1DigitRoots`) before the limb is attached to the trunk, so the engine traces each digit
+  // (`AutoMovieHumanRootMerge`, `HUMAN_F1_DIGIT_ROOTS`) before the limb is attached to the trunk, so the engine traces each digit
   // against its limb alone.
   function limb(
     which: "arm" | "leg",
@@ -789,7 +789,7 @@ export function humanF1ConstructionFrom(
       layer,
       scope.wallDomain[1],
     );
-    for (const { digit, chords, places } of AutoMovieHumanF1DigitRoots[which]) {
+    for (const { digit, chords, places } of HUMAN_F1_DIGIT_ROOTS[which]) {
       const own: IAutoMovieHumanConicLoft.IFamily = {
         ...humanRootMergeRegister(
           bedded(digit),

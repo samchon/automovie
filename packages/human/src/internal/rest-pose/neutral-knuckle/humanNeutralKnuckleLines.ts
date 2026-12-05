@@ -1,10 +1,9 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanChainRings, IAutoMovieHumanNeutralBody, IAutoMovieHumanNeutralKnuckle } from "@automovie/interface";
 import { HUMAN_NEUTRAL_KNUCKLE_FINGERS } from "./HUMAN_NEUTRAL_KNUCKLE_FINGERS";
-import { humanNeutralTurnLength } from "../neutral-turn/humanNeutralTurnLength";
 import { humanNeutralTurnPerpendicular } from "../neutral-turn/humanNeutralTurnPerpendicular";
 import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { humanSkeletonMathUnit } from "../../kinematics/skeleton-math/humanSkeletonMathUnit";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 
 /**
@@ -43,14 +42,14 @@ export function humanNeutralKnuckleLines(
     fingers as IAutoMovieHumanNeutralKnuckle.IFinger[];
 
   // The palm's across direction, radial positive, square to the hand's axis at the bind.
-  const axis: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+  const axis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     body.between(`${side}Hand`, `${side}MiddleProximal`),
   );
   const span: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
     read4[0]!.knuckle,
     read4[3]!.knuckle,
   );
-  const across: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+  const across: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     humanNeutralTurnPerpendicular(span, axis),
   );
 
@@ -83,7 +82,7 @@ export function humanNeutralKnuckleLines(
 
   // Each line in the palm's plane at neutral: the hand's across direction
   // carried by its turn, taken square to the arm's line.
-  const side3: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+  const side3: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     humanNeutralTurnPerpendicular(
       humanSkeletonMathRotate(hand, across),
       down,
@@ -93,7 +92,7 @@ export function humanNeutralKnuckleLines(
     const a: number = angles[i]!;
     out.set(
       f,
-      humanSkeletonMathUnit(
+      humanSegmentFrameUnit(
         AutoMovieEngineSolidVector.add(
           AutoMovieEngineSolidVector.scale(down, Math.cos(a)),
           AutoMovieEngineSolidVector.scale(side3, Math.sin(a)),
@@ -171,7 +170,7 @@ function read(
         centre,
         radius: Math.max(
           ...points.map((p: AutoMovieVector3Tuple): number =>
-            humanNeutralTurnLength(p, centre),
+            AutoMovieEngineSolidVector.distance(p, centre),
           ),
         ),
       };
@@ -183,7 +182,7 @@ function read(
   // shaft.
   const depths: number[] = rows.map(
     (r: { centre: AutoMovieVector3Tuple }): number =>
-      humanNeutralTurnLength(r.centre, joint),
+      AutoMovieEngineSolidVector.distance(r.centre, joint),
   );
   const order: number[] = depths
     .map((_: number, k: number): number => k)

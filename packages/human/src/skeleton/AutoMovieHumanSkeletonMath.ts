@@ -10,7 +10,7 @@ import { humanSkeletonMathBoneAxes } from "../internal/kinematics/skeleton-math/
 import { humanSkeletonMathFromAxisAngle } from "../internal/kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../internal/kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../internal/kinematics/skeleton-math/humanSkeletonMathRotate";
-import { humanSkeletonMathUnit } from "../internal/kinematics/skeleton-math/humanSkeletonMathUnit";
+import { humanSegmentFrameUnit } from "../internal/kinematics/segment-frame/humanSegmentFrameUnit";
 
 /**
  * Existing registered-frame clinical axes and rigid-transform arithmetic,
@@ -83,6 +83,6 @@ export namespace AutoMovieHumanSkeletonMath {
 
   /** Unit vector. */
   export function unit(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return humanSkeletonMathUnit(v);
+    return humanSegmentFrameUnit(v);
   }
 }

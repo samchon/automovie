@@ -1,13 +1,13 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
-import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
-import { humanF1JointsArmRoot } from "../kinematics/f1-joints/humanF1JointsArmRoot";
-import { humanF1JointsArmTurn } from "../kinematics/f1-joints/humanF1JointsArmTurn";
-import { humanF1JointsHand } from "../kinematics/f1-joints/humanF1JointsHand";
-import { humanF1JointsHandEnd } from "../kinematics/f1-joints/humanF1JointsHandEnd";
-import { humanF1JointsLowerarm } from "../kinematics/f1-joints/humanF1JointsLowerarm";
-import { humanF1JointsMiddle1 } from "../kinematics/f1-joints/humanF1JointsMiddle1";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsArmRoot } from "../../kinematics/f1-joints/humanF1JointsArmRoot";
+import { humanF1JointsArmTurn } from "../../kinematics/f1-joints/humanF1JointsArmTurn";
+import { humanF1JointsHand } from "../../kinematics/f1-joints/humanF1JointsHand";
+import { humanF1JointsHandEnd } from "../../kinematics/f1-joints/humanF1JointsHandEnd";
+import { humanF1JointsLowerarm } from "../../kinematics/f1-joints/humanF1JointsLowerarm";
+import { humanF1JointsMiddle1 } from "../../kinematics/f1-joints/humanF1JointsMiddle1";
 
 /**
  * f1's hand tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -25,7 +25,7 @@ import { humanF1JointsMiddle1 } from "../kinematics/f1-joints/humanF1JointsMiddl
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.29 mm from it on average and at most 9.06 mm. 210 independent numbers.
  */
-export const AutoMovieHumanF1Hand: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_HAND: IAutoMovieHumanConicLoft.IFamily = {
   name: "hand",
   centres: [humanF1JointsArmRoot, humanF1JointsArmTurn, humanF1JointsLowerarm, humanF1JointsHand, humanF1JointsMiddle1, humanF1JointsHandEnd],
   halves: [65,30,10,22],

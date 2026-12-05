@@ -9,11 +9,11 @@ import { humanArmCurveSpecApply } from "../internal/arm/arm-curve-spec/humanArmC
 import { humanArmCurveSpecBezierPoint } from "../internal/arm/arm-curve-spec/humanArmCurveSpecBezierPoint";
 import { humanArmCurveSpecBezierSpans } from "../internal/arm/arm-curve-spec/humanArmCurveSpecBezierSpans";
 import { humanArmCurveSpecCompose } from "../internal/arm/arm-curve-spec/humanArmCurveSpecCompose";
-import { humanArmCurveSpecInverse } from "../internal/arm/arm-curve-spec/humanArmCurveSpecInverse";
 import { humanArmCurveSpecQuinticControls } from "../internal/arm/arm-curve-spec/humanArmCurveSpecQuinticControls";
 import { humanArmCurveSpecQuinticPoint } from "../internal/arm/arm-curve-spec/humanArmCurveSpecQuinticPoint";
-import { humanArmCurveSpecRotate } from "../internal/arm/arm-curve-spec/humanArmCurveSpecRotate";
-import { humanArmCurveSpecUnit } from "../internal/arm/arm-curve-spec/humanArmCurveSpecUnit";
+import { humanSegmentFrameInverse } from "../internal/kinematics/segment-frame/humanSegmentFrameInverse";
+import { humanSegmentFrameToWorldDirection } from "../internal/kinematics/segment-frame/humanSegmentFrameToWorldDirection";
+import { humanSegmentFrameUnit } from "../internal/kinematics/segment-frame/humanSegmentFrameUnit";
 
 /**
  * Typed curve specification for the arm experiment: every original arm curve
@@ -36,7 +36,7 @@ export namespace AutoMovieHumanArmCurveSpec {
     t: IAutoMovieHumanArmCurveSpec.ITransform,
     d: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return humanArmCurveSpecRotate(t, d);
+    return humanSegmentFrameToWorldDirection(t, d);
   }
 
   /** Compose `parent ∘ child`: the child frame in the parent's parent. */
@@ -51,7 +51,7 @@ export namespace AutoMovieHumanArmCurveSpec {
   export function inverse(
     t: IAutoMovieHumanArmCurveSpec.ITransform,
   ): IAutoMovieHumanArmCurveSpec.ITransform {
-    return humanArmCurveSpecInverse(t);
+    return humanSegmentFrameInverse(t);
   }
 
   /** Identity transform. */
@@ -121,6 +121,6 @@ export namespace AutoMovieHumanArmCurveSpec {
 
   /** Unit vector; throws on a zero vector instead of substituting one. */
   export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return humanArmCurveSpecUnit(a);
+    return humanSegmentFrameUnit(a);
   }
 }

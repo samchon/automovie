@@ -4,17 +4,17 @@ import { humanConicSectionOffsets } from "../../conic/conic-section/humanConicSe
 import { humanConicSectionPrepare } from "../../conic/conic-section/humanConicSectionPrepare";
 import { humanRootMergeExtend } from "../../root-attachment/root-merge/humanRootMergeExtend";
 import { humanTipDomeStart } from "../../conic/tip-dome/humanTipDomeStart";
-import { AutoMovieHumanF1DigitRoots } from "../../digit/AutoMovieHumanF1DigitRoots";
-import { AutoMovieHumanF1FingerIndex } from "../../digit/AutoMovieHumanF1FingerIndex";
-import { AutoMovieHumanF1FingerMiddle } from "../../digit/AutoMovieHumanF1FingerMiddle";
-import { AutoMovieHumanF1FingerPinky } from "../../digit/AutoMovieHumanF1FingerPinky";
-import { AutoMovieHumanF1FingerRing } from "../../digit/AutoMovieHumanF1FingerRing";
-import { AutoMovieHumanF1FingerThumb } from "../../digit/AutoMovieHumanF1FingerThumb";
-import { AutoMovieHumanF1ToeBig } from "../../digit/AutoMovieHumanF1ToeBig";
-import { AutoMovieHumanF1ToeIndex } from "../../digit/AutoMovieHumanF1ToeIndex";
-import { AutoMovieHumanF1ToeLittle } from "../../digit/AutoMovieHumanF1ToeLittle";
-import { AutoMovieHumanF1ToeMiddle } from "../../digit/AutoMovieHumanF1ToeMiddle";
-import { AutoMovieHumanF1ToeRing } from "../../digit/AutoMovieHumanF1ToeRing";
+import { HUMAN_F1_DIGIT_ROOTS } from "../../digit/f1-digit-roots/HUMAN_F1_DIGIT_ROOTS";
+import { HUMAN_F1_FINGER_INDEX } from "../../digit/f1-fingers/HUMAN_F1_FINGER_INDEX";
+import { HUMAN_F1_FINGER_MIDDLE } from "../../digit/f1-fingers/HUMAN_F1_FINGER_MIDDLE";
+import { HUMAN_F1_FINGER_PINKY } from "../../digit/f1-fingers/HUMAN_F1_FINGER_PINKY";
+import { HUMAN_F1_FINGER_RING } from "../../digit/f1-fingers/HUMAN_F1_FINGER_RING";
+import { HUMAN_F1_FINGER_THUMB } from "../../digit/f1-fingers/HUMAN_F1_FINGER_THUMB";
+import { HUMAN_F1_TOE_BIG } from "../../digit/f1-toes/HUMAN_F1_TOE_BIG";
+import { HUMAN_F1_TOE_INDEX } from "../../digit/f1-toes/HUMAN_F1_TOE_INDEX";
+import { HUMAN_F1_TOE_LITTLE } from "../../digit/f1-toes/HUMAN_F1_TOE_LITTLE";
+import { HUMAN_F1_TOE_MIDDLE } from "../../digit/f1-toes/HUMAN_F1_TOE_MIDDLE";
+import { HUMAN_F1_TOE_RING } from "../../digit/f1-toes/HUMAN_F1_TOE_RING";
 
 /**
  * The least shoulder of a toe's arcs
@@ -153,71 +153,71 @@ function domed(
   };
 }
 
-/** A digit carried back into its limb (`AutoMovieHumanF1DigitRoots`). */
+/** A digit carried back into its limb (`HUMAN_F1_DIGIT_ROOTS`). */
 function rooted(
   family: IAutoMovieHumanConicLoft.IFamily,
 ): IAutoMovieHumanConicLoft.IFamily {
   return humanRootMergeExtend(
     family,
     [
-      ...AutoMovieHumanF1DigitRoots.arm,
-      ...AutoMovieHumanF1DigitRoots.leg,
+      ...HUMAN_F1_DIGIT_ROOTS.arm,
+      ...HUMAN_F1_DIGIT_ROOTS.leg,
     ].find(({ digit }): boolean => digit === family.name)!.root,
   );
 }
 
 /**
  * The digits sewn to the body, each merged onto its limb's closed end
- * (`AutoMovieHumanF1DigitRoots`). A toe's end is a round dome (`rounded`).
+ * (`HUMAN_F1_DIGIT_ROOTS`). A toe's end is a round dome (`rounded`).
  */
 export const HUMAN_F1_DIGITS: readonly IAutoMovieHumanF1.IDigit[] = [
   {
-    family: rooted(domed(AutoMovieHumanF1FingerMiddle, FINGER_DOME)),
+    family: rooted(domed(HUMAN_F1_FINGER_MIDDLE, FINGER_DOME)),
     limb: "arm",
     knuckle: true,
   },
   {
-    family: rooted(domed(AutoMovieHumanF1FingerRing, FINGER_DOME)),
+    family: rooted(domed(HUMAN_F1_FINGER_RING, FINGER_DOME)),
     limb: "arm",
     knuckle: true,
   },
   {
-    family: rooted(domed(AutoMovieHumanF1FingerIndex, FINGER_DOME)),
+    family: rooted(domed(HUMAN_F1_FINGER_INDEX, FINGER_DOME)),
     limb: "arm",
     knuckle: true,
   },
   {
-    family: rooted(domed(AutoMovieHumanF1FingerPinky, FINGER_DOME)),
+    family: rooted(domed(HUMAN_F1_FINGER_PINKY, FINGER_DOME)),
     limb: "arm",
     knuckle: true,
   },
   {
-    family: rooted(domed(AutoMovieHumanF1FingerThumb, THUMB_DOME)),
+    family: rooted(domed(HUMAN_F1_FINGER_THUMB, THUMB_DOME)),
     limb: "arm",
     knuckle: false,
   },
   {
-    family: rooted(rounded(AutoMovieHumanF1ToeBig)),
+    family: rooted(rounded(HUMAN_F1_TOE_BIG)),
     limb: "leg",
     knuckle: true,
   },
   {
-    family: rooted(rounded(AutoMovieHumanF1ToeIndex)),
+    family: rooted(rounded(HUMAN_F1_TOE_INDEX)),
     limb: "leg",
     knuckle: true,
   },
   {
-    family: rooted(rounded(AutoMovieHumanF1ToeMiddle)),
+    family: rooted(rounded(HUMAN_F1_TOE_MIDDLE)),
     limb: "leg",
     knuckle: true,
   },
   {
-    family: rooted(rounded(AutoMovieHumanF1ToeRing)),
+    family: rooted(rounded(HUMAN_F1_TOE_RING)),
     limb: "leg",
     knuckle: true,
   },
   {
-    family: rooted(rounded(AutoMovieHumanF1ToeLittle)),
+    family: rooted(rounded(HUMAN_F1_TOE_LITTLE)),
     limb: "leg",
     knuckle: true,
   },

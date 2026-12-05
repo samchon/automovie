@@ -11,7 +11,7 @@ import { HUMAN_POSE_TOE_CHANNELS } from "../pose-channels-data/HUMAN_POSE_TOE_CH
  * anatomical left and right. A true final flag reflects the right-side sign
  * for a shared direction.
  */
-export const AutoMovieHumanPoseChannels: readonly IAutoMovieHumanPoseChannels.Channel[] =
+export const HUMAN_POSE_CHANNELS: readonly IAutoMovieHumanPoseChannels.Channel[] =
   ((): IAutoMovieHumanPoseChannels.Channel[] => {
     const rows: IAutoMovieHumanPoseChannels.Channel[] = [...HUMAN_POSE_INITIAL_CHANNELS];
     for (const [key, bone] of HUMAN_POSE_FINGER_CHANNELS)

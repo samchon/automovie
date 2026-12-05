@@ -1,4 +1,4 @@
-import type { AutoMovieHumanRootMerge } from "../../generation/AutoMovieHumanRootMerge";
+import type { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
 
 /**
  * The end of f1's arm inside the trunk and its blend
@@ -6,12 +6,12 @@ import type { AutoMovieHumanRootMerge } from "../../generation/AutoMovieHumanRoo
  * with it behind and above and diving in front and under, and closed 24 mm
  * deeper. The chords, mm, go round from the front: 6 mm in the axilla, where
  * the two walls turn into each other, to 24 over the deltoid, where they run
- * on. ESTIMATE, as the digits' (`AutoMovieHumanF1DigitRoots`). The floor follows
+ * on. ESTIMATE, as the digits' (`HUMAN_F1_DIGIT_ROOTS`). The floor follows
  * the lofted trunk and arm across their receiving rails. An absolute floor
  * height flattened the centre of the band and introduced a crease where the
  * raise began.
  */
-export const AutoMovieHumanF1ArmRoot: {
+export const HUMAN_F1_ARM_ROOT: {
   readonly root: AutoMovieHumanRootMerge.IRoot;
   readonly chords: readonly number[];
   readonly columns: number;

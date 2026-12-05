@@ -1,9 +1,9 @@
-import { AutoMovieHumanPoseChannels } from "../../joint/pose-channels/AutoMovieHumanPoseChannels";
+import { HUMAN_POSE_CHANNELS } from "../../joint/pose-channels/HUMAN_POSE_CHANNELS";
 
 /**
  * Positive nominal hip extension allowance in clinical degrees. Derived from
  * the negative lower bound of the canonical hip flexion channel.
  */
-export const HUMAN_PELVIC_SHARE_EXTENSION: number = -AutoMovieHumanPoseChannels.find(
+export const HUMAN_PELVIC_SHARE_EXTENSION: number = -HUMAN_POSE_CHANNELS.find(
   (row): boolean => row[0] === "legs.<side>.hip.flexion",
 )![4];

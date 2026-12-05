@@ -1,4 +1,4 @@
-import type { AutoMovieHumanRootMerge } from "../../generation/AutoMovieHumanRootMerge";
+import type { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
 
 /**
  * Where each of f1's digits starts inside its limb and how wide it blends with
@@ -16,7 +16,7 @@ import type { AutoMovieHumanRootMerge } from "../../generation/AutoMovieHumanRoo
  * matched renders beside the reference, within what the two surfaces'
  * curvatures admit.
  */
-export const AutoMovieHumanF1DigitRoots: Readonly<
+export const HUMAN_F1_DIGIT_ROOTS: Readonly<
   Record<"arm" | "leg", readonly IDigitRoot[]>
 > = {
   arm: [

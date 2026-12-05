@@ -1,11 +1,11 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
-import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
-import { humanF1JointsThumb1 } from "../kinematics/f1-joints/humanF1JointsThumb1";
-import { humanF1JointsThumb2 } from "../kinematics/f1-joints/humanF1JointsThumb2";
-import { humanF1JointsThumb3 } from "../kinematics/f1-joints/humanF1JointsThumb3";
-import { humanF1JointsThumbEnd } from "../kinematics/f1-joints/humanF1JointsThumbEnd";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsThumb1 } from "../../kinematics/f1-joints/humanF1JointsThumb1";
+import { humanF1JointsThumb2 } from "../../kinematics/f1-joints/humanF1JointsThumb2";
+import { humanF1JointsThumb3 } from "../../kinematics/f1-joints/humanF1JointsThumb3";
+import { humanF1JointsThumbEnd } from "../../kinematics/f1-joints/humanF1JointsThumbEnd";
 
 /**
  * f1's finger.thumb tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -23,7 +23,7 @@ import { humanF1JointsThumbEnd } from "../kinematics/f1-joints/humanF1JointsThum
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.1 mm from it on average and at most 0.74 mm. 78 independent numbers.
  */
-export const AutoMovieHumanF1FingerThumb: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
   name: "finger.thumb",
   centres: [humanF1JointsThumb1, humanF1JointsThumb2, humanF1JointsThumb3, humanF1JointsThumbEnd],
   halves: [5,5],
@@ -31,7 +31,7 @@ export const AutoMovieHumanF1FingerThumb: IAutoMovieHumanConicLoft.IFamily = {
   layout: humanConicSectionLimb(0),
   // The thumb's ray: from the carpometacarpal joint, through the thenar, to the tip. ESTIMATE: the four sections to 38 mm follow the hand's
   // own skin along this path, proud of it on the radial and palmar sides, where the hand's wall ends in a corner at the metacarpophalangeal
-  // joint, and inside it toward the palm and the first web; `AutoMovieHumanF1DigitRoots` registers them on the person's hand. The section
+  // joint, and inside it toward the palm and the first web; `HUMAN_F1_DIGIT_ROOTS` registers them on the person's hand. The section
   // fitted at 43 mm crossed the web and is left out.
   knots: [4, 14, 26, 38, 51, 62.5, 67.5, 85, 92],
   values: [

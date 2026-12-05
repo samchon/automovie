@@ -3,12 +3,12 @@ import type {
   IAutoMovieHumanBindingLimb,
 } from "@automovie/interface";
 
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import { HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS } from "../internal/anatomical-support/limb-capsule/HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS";
 import { humanLimbCapsuleDepth } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleDepth";
 import { humanLimbCapsuleFamily } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleFamily";
 import { humanLimbCapsuleGirth } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleGirth";
 import { humanLimbCapsuleHeight } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleHeight";
-import { humanLimbCapsuleLength } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleLength";
 import { humanLimbCapsuleNearest } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleNearest";
 
 /**
@@ -85,7 +85,7 @@ export namespace AutoMovieHumanLimbCapsule {
    * @returns Distance from its start to its end, metres.
    */
   export function length(limb: IAutoMovieHumanBindingLimb): number {
-    return humanLimbCapsuleLength(limb);
+    return AutoMovieEngineSolidVector.distance(limb.to, limb.from);
   }
 
   /**

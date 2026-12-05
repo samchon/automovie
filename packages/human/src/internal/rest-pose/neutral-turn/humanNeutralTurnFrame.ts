@@ -5,7 +5,7 @@ import { humanNeutralTurnPerpendicular } from "./humanNeutralTurnPerpendicular";
 import { humanSkeletonMathFromAxisAngle } from "../../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../../kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { humanSkeletonMathUnit } from "../../kinematics/skeleton-math/humanSkeletonMathUnit";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 
 /**
@@ -24,10 +24,10 @@ export function humanNeutralTurnFrame(
   toSide: AutoMovieVector3Tuple,
 ): AutoMovieQuaternionTuple {
   const first: AutoMovieQuaternionTuple = humanNeutralTurnArc(from, to);
-  const carried: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+  const carried: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     humanNeutralTurnPerpendicular(humanSkeletonMathRotate(first, side), to),
   );
-  const wanted: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+  const wanted: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     humanNeutralTurnPerpendicular(toSide, to),
   );
   const angle: number = Math.atan2(

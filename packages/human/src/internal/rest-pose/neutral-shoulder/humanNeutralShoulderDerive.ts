@@ -4,9 +4,8 @@ import { HUMAN_NEUTRAL_SHOULDER_BIN } from "./HUMAN_NEUTRAL_SHOULDER_BIN";
 import { HUMAN_NEUTRAL_SHOULDER_STRAIGHT } from "./HUMAN_NEUTRAL_SHOULDER_STRAIGHT";
 import { HUMAN_NEUTRAL_TURN_FORWARD } from "../neutral-turn/HUMAN_NEUTRAL_TURN_FORWARD";
 import { humanNeutralTurnFrame } from "../neutral-turn/humanNeutralTurnFrame";
-import { humanNeutralTurnLength } from "../neutral-turn/humanNeutralTurnLength";
 import { humanNeutralTurnPerpendicular } from "../neutral-turn/humanNeutralTurnPerpendicular";
-import { humanSkeletonMathUnit } from "../../kinematics/skeleton-math/humanSkeletonMathUnit";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 
 /**
@@ -44,8 +43,8 @@ export function humanNeutralShoulderDerive(
   );
   const bent: boolean = Math.hypot(...lean) > HUMAN_NEUTRAL_SHOULDER_STRAIGHT;
   const plane: AutoMovieVector3Tuple = bent
-    ? humanSkeletonMathUnit(lean)
-    : humanSkeletonMathUnit(
+    ? humanSegmentFrameUnit(lean)
+    : humanSegmentFrameUnit(
         humanNeutralTurnPerpendicular(
           HUMAN_NEUTRAL_TURN_FORWARD,
           upper,
@@ -145,7 +144,7 @@ function armProfile(
   }
   const shoulder: AutoMovieVector3Tuple = at("UpperArm");
   const elbow: AutoMovieVector3Tuple = at("LowerArm");
-  const upper: number = humanNeutralTurnLength(shoulder, elbow);
+  const upper: number = AutoMovieEngineSolidVector.distance(shoulder, elbow);
   const arm: IAutoMovieHumanChainRings | undefined = rings.find(
     (r: IAutoMovieHumanChainRings): boolean => r.chain === `arm.${side}`,
   );
@@ -153,14 +152,14 @@ function armProfile(
     const radius: number = body.byBone.get(`${side}LowerArm`)!.radius;
     return {
       from: upper,
-      to: upper + humanNeutralTurnLength(elbow, at("Hand")),
+      to: upper + AutoMovieEngineSolidVector.distance(elbow, at("Hand")),
       radius: (): number => radius,
     };
   }
-  const humerus: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+  const humerus: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     AutoMovieEngineSolidVector.sub(elbow, shoulder),
   );
-  const forearm: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+  const forearm: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     AutoMovieEngineSolidVector.sub(at("Hand"), elbow),
   );
 
@@ -175,7 +174,7 @@ function armProfile(
       AutoMovieEngineSolidVector.sub(p, elbow),
       forearm,
     );
-    const da: number = humanNeutralTurnLength(
+    const da: number = AutoMovieEngineSolidVector.distance(
       p,
       AutoMovieEngineSolidVector.add(shoulder, [
         humerus[0] * a,
@@ -183,7 +182,7 @@ function armProfile(
         humerus[2] * a,
       ]),
     );
-    const db: number = humanNeutralTurnLength(
+    const db: number = AutoMovieEngineSolidVector.distance(
       p,
       AutoMovieEngineSolidVector.add(elbow, [
         forearm[0] * b,
@@ -250,7 +249,7 @@ function armProfile(
         forearm,
       );
       const t: number = upper + b;
-      const r: number = humanNeutralTurnLength(
+      const r: number = AutoMovieEngineSolidVector.distance(
         p,
         AutoMovieEngineSolidVector.add(elbow, [
           forearm[0] * b,

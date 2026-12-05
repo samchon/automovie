@@ -1,7 +1,7 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutral } from "@automovie/interface";
 import { humanSkeletonMathBoneAxes } from "../../kinematics/skeleton-math/humanSkeletonMathBoneAxes";
-import { humanSkeletonMathUnit } from "../../kinematics/skeleton-math/humanSkeletonMathUnit";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 /**
  * Every bone's segment frame at neutral: the joint centres and clinical axes
@@ -28,7 +28,7 @@ export function humanNeutralFrames(
     (
       j: IAutoMovieHumanJointCentres.IJoint,
     ): IAutoMovieHumanNeutral.IFrame => {
-      const d: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+      const d: AutoMovieVector3Tuple = humanSegmentFrameUnit(
         AutoMovieEngineSolidVector.sub(j.toward, j.position),
       );
       return {

@@ -1,10 +1,9 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanChainRings, IAutoMovieHumanNeutralBody } from "@automovie/interface";
 import { humanNeutralTurnArc } from "../neutral-turn/humanNeutralTurnArc";
-import { humanNeutralTurnLength } from "../neutral-turn/humanNeutralTurnLength";
 import { humanNeutralTurnPerpendicular } from "../neutral-turn/humanNeutralTurnPerpendicular";
 import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { humanSkeletonMathUnit } from "../../kinematics/skeleton-math/humanSkeletonMathUnit";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanThumbAdductionLine } from "../../digit/thumb-adduction/humanThumbAdductionLine";
 
 /**
@@ -23,7 +22,7 @@ export function humanNeutralThumbCmcLine(
   side: "left" | "right",
   hand: AutoMovieQuaternionTuple,
 ): AutoMovieVector3Tuple {
-  const index: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+  const index: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     body.between(`${side}Hand`, `${side}IndexProximal`),
   );
   const bind: AutoMovieVector3Tuple = body.direction(
@@ -36,7 +35,7 @@ export function humanNeutralThumbCmcLine(
     (r: IAutoMovieHumanChainRings): boolean => r.chain === `hand.${side}.1`,
   );
   if (thumb === undefined || palm === undefined)
-    return humanSkeletonMathUnit(humanSkeletonMathRotate(hand, index));
+    return humanSegmentFrameUnit(humanSkeletonMathRotate(hand, index));
 
   // The thumb's skin past its root ring, in the bind.
   const joint: AutoMovieVector3Tuple = body.byBone.get(
@@ -44,7 +43,7 @@ export function humanNeutralThumbCmcLine(
   )!.position;
   const rows: AutoMovieVector3Tuple[][] = ringsOf(thumb);
   const depth: number[] = rows.map((r: AutoMovieVector3Tuple[]): number =>
-    humanNeutralTurnLength(centroid(r), joint),
+    AutoMovieEngineSolidVector.distance(centroid(r), joint),
   );
   const root: number = depth.indexOf(Math.min(...depth));
   const skin: AutoMovieVector3Tuple[] = rows
@@ -67,7 +66,7 @@ export function humanNeutralThumbCmcLine(
       );
     },
   );
-  return humanSkeletonMathUnit(
+  return humanSegmentFrameUnit(
     humanSkeletonMathRotate(hand, along),
   );
 }
@@ -157,16 +156,16 @@ function slabs(rings: readonly AutoMovieVector3Tuple[][]): ISlab[] {
     const a: AutoMovieVector3Tuple = centres[Math.max(0, k - 1)]!;
     const b: AutoMovieVector3Tuple =
       centres[Math.min(rings.length - 1, k + 1)]!;
-    const normal: AutoMovieVector3Tuple = humanSkeletonMathUnit(AutoMovieEngineSolidVector.sub(b, a));
+    const normal: AutoMovieVector3Tuple = humanSegmentFrameUnit(AutoMovieEngineSolidVector.sub(b, a));
     const centre: AutoMovieVector3Tuple = centres[k]!;
-    const e1: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+    const e1: AutoMovieVector3Tuple = humanSegmentFrameUnit(
       humanNeutralTurnPerpendicular(AutoMovieEngineSolidVector.sub(ring[0]!, centre), normal),
     );
     const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(normal, e1);
     return {
       centre,
       normal,
-      half: humanNeutralTurnLength(a, b) / (k === 0 || k === rings.length - 1 ? 2 : 4),
+      half: AutoMovieEngineSolidVector.distance(a, b) / (k === 0 || k === rings.length - 1 ? 2 : 4),
       e1,
       e2,
       outline: ring.map((q: AutoMovieVector3Tuple): [number, number] => [

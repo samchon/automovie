@@ -1,5 +1,5 @@
 import type { IAutoMovieHumanConicLoft, IAutoMovieHumanF1 } from "@automovie/interface";
-import { AutoMovieHumanF1DigitRoots } from "../../digit/AutoMovieHumanF1DigitRoots";
+import { HUMAN_F1_DIGIT_ROOTS } from "../../digit/f1-digit-roots/HUMAN_F1_DIGIT_ROOTS";
 
 import { humanF1Assemble } from "./humanF1Assemble";
 import { humanF1RootSection } from "./humanF1RootSection";
@@ -19,7 +19,7 @@ export function humanF1FanRoots(
 ): { name: string; root: IAutoMovieHumanF1.IRootSection }[] {
   const parent: IAutoMovieHumanConicLoft.IFamily =
     which === "arm" ? placed.body.hand : placed.body.leg;
-  return AutoMovieHumanF1DigitRoots[which].slice(which === "arm" ? 1 : 0).map(
+  return HUMAN_F1_DIGIT_ROOTS[which].slice(which === "arm" ? 1 : 0).map(
     ({
       digit: name,
     }): { name: string; root: IAutoMovieHumanF1.IRootSection } => ({

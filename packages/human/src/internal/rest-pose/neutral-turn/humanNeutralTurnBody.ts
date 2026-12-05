@@ -1,6 +1,6 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutralBody } from "@automovie/interface";
-import { humanSkeletonMathUnit } from "../../kinematics/skeleton-math/humanSkeletonMathUnit";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 /**
  * A body's bind skeleton as the neutral pieces read it.
@@ -22,7 +22,7 @@ export function humanNeutralTurnBody(
     byBone,
     direction: (bone: string): AutoMovieVector3Tuple => {
       const j: IAutoMovieHumanJointCentres.IJoint = byBone.get(bone)!;
-      return humanSkeletonMathUnit(
+      return humanSegmentFrameUnit(
         AutoMovieEngineSolidVector.sub(j.toward, j.position),
       );
     },

@@ -1,11 +1,11 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
-import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
-import { humanF1JointsMiddle1 } from "../kinematics/f1-joints/humanF1JointsMiddle1";
-import { humanF1JointsMiddle2 } from "../kinematics/f1-joints/humanF1JointsMiddle2";
-import { humanF1JointsMiddle3 } from "../kinematics/f1-joints/humanF1JointsMiddle3";
-import { humanF1JointsMiddleEnd } from "../kinematics/f1-joints/humanF1JointsMiddleEnd";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsMiddle1 } from "../../kinematics/f1-joints/humanF1JointsMiddle1";
+import { humanF1JointsMiddle2 } from "../../kinematics/f1-joints/humanF1JointsMiddle2";
+import { humanF1JointsMiddle3 } from "../../kinematics/f1-joints/humanF1JointsMiddle3";
+import { humanF1JointsMiddleEnd } from "../../kinematics/f1-joints/humanF1JointsMiddleEnd";
 
 /**
  * f1's finger.middle tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -23,7 +23,7 @@ import { humanF1JointsMiddleEnd } from "../kinematics/f1-joints/humanF1JointsMid
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.07 mm from it on average and at most 0.57 mm. 104 independent numbers.
  */
-export const AutoMovieHumanF1FingerMiddle: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_FINGER_MIDDLE: IAutoMovieHumanConicLoft.IFamily = {
   name: "finger.middle",
   centres: [humanF1JointsMiddle1, humanF1JointsMiddle2, humanF1JointsMiddle3, humanF1JointsMiddleEnd],
   halves: [5,5],

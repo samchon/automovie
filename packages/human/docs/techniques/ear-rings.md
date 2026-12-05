@@ -1,6 +1,6 @@
 # Ear rings
 
-f1's auricle is one loft whose sections are the closed rings of an ear's own topology. They start round the root on the head, go up the back of the auricle, over the helix's rim and in across the scapha, the antihelix and the concha's wall to a pole on the concha's floor. One port joins the first ring to the head. `HUMAN_F1_AURICLE` holds the loft and `AutoMovieHumanF1RootControls.ear` the port's loops.
+f1's auricle is one loft whose sections are the closed rings of an ear's own topology. They start round the root on the head, go up the back of the auricle, over the helix's rim and in across the scapha, the antihelix and the concha's wall to a pole on the concha's floor. One port joins the first ring to the head. `HUMAN_F1_AURICLE` holds the loft and `HUMAN_F1_ROOT_CONTROLS.ear` the port's loops.
 
 HM08, the base mesh of MakeHuman and MPFB2, draws an ear as the same rings in quads. Built from separate pieces instead, a back plate with a tube for the helix, a tube for the antihelix and a cut for the concha, the ear needed four merges along walls that nearly touch and a mesh fairing about three of them.
 

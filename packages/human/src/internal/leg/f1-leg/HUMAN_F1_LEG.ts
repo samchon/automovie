@@ -1,12 +1,12 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
-import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
-import { humanF1JointsCalf } from "../kinematics/f1-joints/humanF1JointsCalf";
-import { humanF1JointsFoot } from "../kinematics/f1-joints/humanF1JointsFoot";
-import { humanF1JointsFootBall } from "../kinematics/f1-joints/humanF1JointsFootBall";
-import { humanF1JointsFootEnd } from "../kinematics/f1-joints/humanF1JointsFootEnd";
-import { humanF1JointsThigh } from "../kinematics/f1-joints/humanF1JointsThigh";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsCalf } from "../../kinematics/f1-joints/humanF1JointsCalf";
+import { humanF1JointsFoot } from "../../kinematics/f1-joints/humanF1JointsFoot";
+import { humanF1JointsFootBall } from "../../kinematics/f1-joints/humanF1JointsFootBall";
+import { humanF1JointsFootEnd } from "../../kinematics/f1-joints/humanF1JointsFootEnd";
+import { humanF1JointsThigh } from "../../kinematics/f1-joints/humanF1JointsThigh";
 
 /**
  * f1's leg tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -24,7 +24,7 @@ import { humanF1JointsThigh } from "../kinematics/f1-joints/humanF1JointsThigh";
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.15 mm from it on average and at most 6.04 mm. 861 independent numbers.
  */
-export const AutoMovieHumanF1Leg: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_LEG: IAutoMovieHumanConicLoft.IFamily = {
   name: "leg",
   centres: [
     humanF1JointsThigh,

@@ -5,11 +5,11 @@ import { HUMAN_F1_PLACEMENT_REFERENCE } from "../../native-body/f1-placement/HUM
 import "../../../generation/AutoMovieHumanF1Placing";
 import { AutoMovieHumanF1Arm } from "../../arm/AutoMovieHumanF1Arm";
 import { HUMAN_F1_BREAST } from "../../chest/HUMAN_F1_BREAST";
-import { AutoMovieHumanF1FingerMiddle } from "../../digit/AutoMovieHumanF1FingerMiddle";
-import { AutoMovieHumanF1Hand } from "../../hand/AutoMovieHumanF1Hand";
-import { AutoMovieHumanF1Leg } from "../../leg/AutoMovieHumanF1Leg";
-import { AutoMovieHumanF1RootControls } from "../../root-attachment/AutoMovieHumanF1RootControls";
-import { AutoMovieHumanF1ToeBig } from "../../digit/AutoMovieHumanF1ToeBig";
+import { HUMAN_F1_FINGER_MIDDLE } from "../../digit/f1-fingers/HUMAN_F1_FINGER_MIDDLE";
+import { HUMAN_F1_HAND } from "../../hand/f1-hand/HUMAN_F1_HAND";
+import { HUMAN_F1_LEG } from "../../leg/f1-leg/HUMAN_F1_LEG";
+import { HUMAN_F1_ROOT_CONTROLS } from "../../root-attachment/f1-root-controls/HUMAN_F1_ROOT_CONTROLS";
+import { HUMAN_F1_TOE_BIG } from "../../digit/f1-toes/HUMAN_F1_TOE_BIG";
 import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
 
 
@@ -21,13 +21,13 @@ export const HUMAN_F1_NATIVE_SITES_F1: AutoMovieHumanF1NativeSites.IInput = {
   body: {
     trunk: HUMAN_F1_TRUNK,
     arm: AutoMovieHumanF1Arm,
-    hand: AutoMovieHumanF1Hand,
-    leg: AutoMovieHumanF1Leg,
+    hand: HUMAN_F1_HAND,
+    leg: HUMAN_F1_LEG,
     breast: HUMAN_F1_BREAST,
   },
-  roots: { breast: AutoMovieHumanF1RootControls.breast },
+  roots: { breast: HUMAN_F1_ROOT_CONTROLS.breast },
   digits: {
-    finger: AutoMovieHumanF1FingerMiddle,
-    toe: AutoMovieHumanF1ToeBig,
+    finger: HUMAN_F1_FINGER_MIDDLE,
+    toe: HUMAN_F1_TOE_BIG,
   },
 };

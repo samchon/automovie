@@ -1,11 +1,11 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
-import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
-import { humanF1JointsRing1 } from "../kinematics/f1-joints/humanF1JointsRing1";
-import { humanF1JointsRing2 } from "../kinematics/f1-joints/humanF1JointsRing2";
-import { humanF1JointsRing3 } from "../kinematics/f1-joints/humanF1JointsRing3";
-import { humanF1JointsRingEnd } from "../kinematics/f1-joints/humanF1JointsRingEnd";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsRing1 } from "../../kinematics/f1-joints/humanF1JointsRing1";
+import { humanF1JointsRing2 } from "../../kinematics/f1-joints/humanF1JointsRing2";
+import { humanF1JointsRing3 } from "../../kinematics/f1-joints/humanF1JointsRing3";
+import { humanF1JointsRingEnd } from "../../kinematics/f1-joints/humanF1JointsRingEnd";
 
 /**
  * f1's finger.ring tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -23,7 +23,7 @@ import { humanF1JointsRingEnd } from "../kinematics/f1-joints/humanF1JointsRingE
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.15 mm from it on average and at most 0.72 mm. 147 independent numbers.
  */
-export const AutoMovieHumanF1FingerRing: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_FINGER_RING: IAutoMovieHumanConicLoft.IFamily = {
   name: "finger.ring",
   centres: [humanF1JointsRing1, humanF1JointsRing2, humanF1JointsRing3, humanF1JointsRingEnd],
   halves: [5,5],

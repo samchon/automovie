@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
-import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
-import { humanF1JointsIndextoe1 } from "../kinematics/f1-joints/humanF1JointsIndextoe1";
-import { humanF1JointsIndextoe2 } from "../kinematics/f1-joints/humanF1JointsIndextoe2";
-import { humanF1JointsIndextoeEnd } from "../kinematics/f1-joints/humanF1JointsIndextoeEnd";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsIndextoe1 } from "../../kinematics/f1-joints/humanF1JointsIndextoe1";
+import { humanF1JointsIndextoe2 } from "../../kinematics/f1-joints/humanF1JointsIndextoe2";
+import { humanF1JointsIndextoeEnd } from "../../kinematics/f1-joints/humanF1JointsIndextoeEnd";
 
 /**
  * f1's toe.index tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -22,7 +22,7 @@ import { humanF1JointsIndextoeEnd } from "../kinematics/f1-joints/humanF1JointsI
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.07 mm from it on average and at most 0.28 mm. 65 independent numbers.
  */
-export const AutoMovieHumanF1ToeIndex: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_TOE_INDEX: IAutoMovieHumanConicLoft.IFamily = {
   name: "toe.index",
   centres: [humanF1JointsIndextoe1, humanF1JointsIndextoe2, humanF1JointsIndextoeEnd],
   halves: [5],

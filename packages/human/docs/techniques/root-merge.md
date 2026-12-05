@@ -1,6 +1,6 @@
 # Root merge
 
-A root merge connects a part to the end it leaves: a finger to its palm, a toe to its forefoot, a thumb to its hand, an arm to its trunk. Both parts are lofts that run past each other, and the engine merges them along the curve where they cross. `AutoMovieHumanRootMerge` is the shared operator. `AutoMovieHumanF1DigitRoots` and `AutoMovieHumanF1ArmRoot` hold f1's numbers.
+A root merge connects a part to the end it leaves: a finger to its palm, a toe to its forefoot, a thumb to its hand, an arm to its trunk. Both parts are lofts that run past each other, and the engine merges them along the curve where they cross. `AutoMovieHumanRootMerge` is the shared operator. `HUMAN_F1_DIGIT_ROOTS` and `HUMAN_F1_ARM_ROOT` hold f1's numbers.
 
 ## Construction
 

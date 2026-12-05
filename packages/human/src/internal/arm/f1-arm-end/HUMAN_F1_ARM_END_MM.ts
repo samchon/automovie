@@ -3,7 +3,7 @@
  * (`AutoMovieHumanF1NativeRoots`), which the tree reaches through its native law, read one number without importing each other.
  */
 /**
- * Where the arm's face ends, mm along its path, and the hand's family (`AutoMovieHumanF1Hand`, from 448) takes over across the wrist's
+ * Where the arm's face ends, mm along its path, and the hand's family (`HUMAN_F1_HAND`, from 448) takes over across the wrist's
  * band. The arm family's one knuckle turn (half 10) drew the hand's back as two flat-bottomed valleys and creased the palm; the hand's
  * own turn (half 22) is fitted from 448, past the forearm's last level that a single section turn still follows, and the arm stops 3 mm
  * before it so that the band starts on the arm's own surface, not on a ring the hand's fit also claims.

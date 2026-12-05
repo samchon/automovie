@@ -5,7 +5,7 @@ import { HUMAN_JOINT_TRANSITION_STRETCH } from "./HUMAN_JOINT_TRANSITION_STRETCH
 import { HUMAN_SKIN_STEP_LEVEL } from "../../anatomical-support/skin-step/HUMAN_SKIN_STEP_LEVEL";
 import { HUMAN_SKIN_STEP_SLOPE } from "../../anatomical-support/skin-step/HUMAN_SKIN_STEP_SLOPE";
 import { humanJointTransitionEvaluate } from "./humanJointTransitionEvaluate";
-import { humanSkeletonMathUnit } from "../../kinematics/skeleton-math/humanSkeletonMathUnit";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 
 /**
@@ -19,7 +19,7 @@ export function humanJointTransitionMeasure(
 ): IAutoMovieHumanJointTransition.ISectors {
   const n: AutoMovieVector3Tuple = input.normal;
   const a: AutoMovieVector3Tuple = Math.abs(n[0]) < 0.9 ? FORWARD : LEFT;
-  const u: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+  const u: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     AutoMovieEngineSolidVector.sub(
       a,
       AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(a, n)),

@@ -28,11 +28,11 @@ This records the basis of F1's construction and identifies the controls that sti
 | A digit and an arm run into their parent and merge where they cross | `AutoMovieHumanRootMerge` | Source: HM08's arrangement of a limb's lines and a web's |
 | The crossing marched by arclength where a child lies along its parent | `AutoMovieEngineSolidIntersectionWalk` | Source: OpenCascade's walking intersection |
 | Chords that give way where they do not fit | `AutoMovieEngineSolidJoinClamp` | Source: Blender's clamped bevel overlap. The shrink, spread and lean shares are ESTIMATES, checked on 23 changed persons |
-| Each child's chords, reaches and places | `AutoMovieHumanF1DigitRoots`, `AutoMovieHumanF1ArmRoot` | ESTIMATE, within what the surfaces' curvatures admit |
+| Each child's chords, reaches and places | `HUMAN_F1_DIGIT_ROOTS`, `HUMAN_F1_ARM_ROOT` | ESTIMATE, within what the surfaces' curvatures admit |
 | Proximal arm curvature at the shoulder's split quarter | `AutoMovieHumanF1Arm`, `AutoMovieHumanConicSection.matchShoulders` | Derived from the two actual conics. The station window is an ESTIMATE based on the observed shoulder rail. |
 | Axillary floor between the arm and trunk rails | `AutoMovieHumanRootMerge` | Derived from the retained trunk and arm surfaces and their receiving rails. |
 | An arm port around a contact that turns back in the arm's phase | `AutoMovieHumanF1.constructionFrom` | Derived from the live contact and host chart metric when the merge fails. The 4 mm enclosure and the fairing of its rail are ESTIMATES. |
-| The thumb's ray over the thenar | `AutoMovieHumanF1FingerThumb` | ESTIMATE for the four sections inside the hand, own for the rest |
+| The thumb's ray over the thenar | `HUMAN_F1_FINGER_THUMB` | ESTIMATE for the four sections inside the hand, own for the rest |
 | The crotch's fork and its arch | `AutoMovieHumanF1.CROTCH` | Source for the arrangement: HM08's strip between the thighs. Depths own |
 | The upper boundary of the outer thigh loft | `AutoMovieHumanF1.constructionFrom` | ESTIMATE, an 18 mm peak rise along the host station. Both forks and their first two phase derivatives stay at the original end ring. |
 | Separation of opposing thigh sections in a native figure | `AutoMovieHumanF1ThighSeparation` | Derived from each section's medial support in the median plane. The 0.5 mm clearance per thigh is an ESTIMATE for a narrow, measurable gap. |

@@ -12,7 +12,7 @@ import { humanF1LegacyArmscye } from "./humanF1LegacyArmscye";
 import { humanF1LegacyMammary } from "./humanF1LegacyMammary";
 import { humanF1LegacyNostril } from "./humanF1LegacyNostril";
 import { HUMAN_F1_NOSTRIL } from "../../head/HUMAN_F1_NOSTRIL";
-import { AutoMovieHumanF1RootControls } from "../../root-attachment/AutoMovieHumanF1RootControls";
+import { HUMAN_F1_ROOT_CONTROLS } from "../../root-attachment/f1-root-controls/HUMAN_F1_ROOT_CONTROLS";
 import { admitHumanChainTopology } from "../../body-surface/admitHumanChainTopology";
 
 
@@ -79,7 +79,7 @@ export function humanF1Resolve(
   const assembled: IAutoMovieHumanF1.IAssembly = {
     crotchProfile: HUMAN_F1_CROTCH,
     frames,
-    roots: AutoMovieHumanF1RootControls,
+    roots: HUMAN_F1_ROOT_CONTROLS,
     body,
     digits,
     nostril,

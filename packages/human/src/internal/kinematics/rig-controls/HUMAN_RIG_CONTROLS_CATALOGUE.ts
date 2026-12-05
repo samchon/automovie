@@ -1,4 +1,4 @@
-import { AutoMovieHumanPoseChannels } from "../../joint/pose-channels/AutoMovieHumanPoseChannels";
+import { HUMAN_POSE_CHANNELS } from "../../joint/pose-channels/HUMAN_POSE_CHANNELS";
 
 import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiledChannel";
 
@@ -6,8 +6,8 @@ import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiled
  * Immutable schema work shared by admission, bounds, chain selection and blending.
  */
 export const HUMAN_RIG_CONTROLS_CATALOGUE: readonly HumanRigControlsCompiledChannel[] =
-  AutoMovieHumanPoseChannels.flatMap(
-    (row: (typeof AutoMovieHumanPoseChannels)[number]): HumanRigControlsCompiledChannel[] => {
+  HUMAN_POSE_CHANNELS.flatMap(
+    (row: (typeof HUMAN_POSE_CHANNELS)[number]): HumanRigControlsCompiledChannel[] => {
       const sides: readonly string[] = row[0].includes("<side>")
         ? ["left", "right"]
         : [""];

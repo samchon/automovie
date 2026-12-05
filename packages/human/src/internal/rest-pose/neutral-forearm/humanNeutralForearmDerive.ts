@@ -6,7 +6,7 @@ import { humanNeutralTurnPerpendicular } from "../neutral-turn/humanNeutralTurnP
 import { humanSkeletonMathFromAxisAngle } from "../../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../../kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { humanSkeletonMathUnit } from "../../kinematics/skeleton-math/humanSkeletonMathUnit";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 
 /**
@@ -30,7 +30,7 @@ export function humanNeutralForearmDerive(
 
   // The hand's radial side comes to the front; the turn is the achieved
   // forearm rotation.
-  const radial: AutoMovieVector3Tuple = humanSkeletonMathUnit(
+  const radial: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     humanNeutralTurnPerpendicular(
       humanSkeletonMathRotate(
         bent,

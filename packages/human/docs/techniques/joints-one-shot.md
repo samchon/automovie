@@ -371,7 +371,7 @@ A family is fitted by one worker at a time: every run of this batch's fit queue 
 | F6 a groove ending between two knots | Every net or line ended inside a family | Both | This batch ends no relief inside a family it refits: `trunk.chest.side` and `trunk.shoulder` keep their stored windows, and each root stretch is wall alone. A fold of a join is the join's blend, not a net |
 | F1 to F5 | `FamilyConicBody.ts` | The body's work | After this batch's fit queue is stored: until then the file is this batch's. The trunk's whole refit on the skin (F2) follows this batch's last refit on the stored wall (`trunk.chest.side`, `trunk.shoulder`), and its foot and its two armscye clips come from `FamilyConicDivide` |
 
-This batch keeps to itself until the round: `AutoMovieHumanF1.ts`, `AutoMovieHumanF1Armscye.ts`, `AutoMovieHumanF1NativeRoots.ts`, `AutoMovieHumanF1NativeRootLaw.ts`, `AutoMovieHumanF1NativeRootLevel.ts`, `AutoMovieHumanF1RootControls.ts`, `AutoMovieHumanF1RootRails.ts`, `FamilyConicDivide.ts`, `FamilyConicJoints.ts`, `FamilyConicArmscyeJoin.ts`.
+This batch keeps to itself until the round: `AutoMovieHumanF1.ts`, `AutoMovieHumanF1Armscye.ts`, `AutoMovieHumanF1NativeRoots.ts`, `AutoMovieHumanF1NativeRootLaw.ts`, `AutoMovieHumanF1NativeRootLevel.ts`, `HUMAN_F1_ROOT_CONTROLS.ts`, `AutoMovieHumanF1RootRails.ts`, `FamilyConicDivide.ts`, `FamilyConicJoints.ts`, `FamilyConicArmscyeJoin.ts`.
 ### The nails' and the face's wiring
 
 Both notes end with edits they ask for in files this batch holds. Each goes into this batch's declaration step and the same round.

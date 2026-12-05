@@ -7,7 +7,7 @@ import type { IAutoMovieHumanF1 } from "@automovie/interface";
  * They are provisional authored priors: generation never rediscovers a parent
  * footprint from a completed child loft. Each side retains its original clock.
  */
-export const AutoMovieHumanF1RootControls: IAutoMovieHumanF1.IRootControls = {
+export const HUMAN_F1_ROOT_CONTROLS: IAutoMovieHumanF1.IRootControls = {
   arm: [
     {
       centre: { station: 0.5514570696257226, phase: 1.642321970577369 },
@@ -382,7 +382,7 @@ export const AutoMovieHumanF1RootControls: IAutoMovieHumanF1.IRootControls = {
       1.1431310393961416, 1.1380008222584306, 1.1337228724913904,
     ],
   },
-  // The auricle's ring on the head: 3 mm outside the auricle's own first ring, on the trunk's wall (`AutoMovieHumanF1Auricle`).
+  // The auricle's ring on the head: 3 mm outside the auricle's own first ring, on the trunk's wall (`HUMAN_F1_AURICLE`).
   ear: [
     {
       centre: { station: 0.7910075602398979, phase: 1.4708862055112237 },

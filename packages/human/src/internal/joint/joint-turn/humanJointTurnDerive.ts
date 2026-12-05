@@ -5,8 +5,8 @@ import { humanPelvicShareJoint } from "../../anatomical-support/pelvic-share/hum
 import { humanSkeletonMathBoneAxes } from "../../kinematics/skeleton-math/humanSkeletonMathBoneAxes";
 import { humanSkeletonMathFromAxisAngle } from "../../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../../kinematics/skeleton-math/humanSkeletonMathMultiply";
-import { humanSkeletonMathUnit } from "../../kinematics/skeleton-math/humanSkeletonMathUnit";
-import { AutoMovieHumanPoseChannels } from "../pose-channels/AutoMovieHumanPoseChannels";
+import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { HUMAN_POSE_CHANNELS } from "../pose-channels/HUMAN_POSE_CHANNELS";
 
 /**
  * Every joint's largest turn.
@@ -60,7 +60,7 @@ export function humanJointTurnDerive(
     sign,
     min,
     max,
-  ] of AutoMovieHumanPoseChannels) {
+  ] of HUMAN_POSE_CHANNELS) {
     // Translations and the jaw's millimetres are not turns of a limb, and a
     // knee's rotation exists only with the knee bent, inside its flexion's turn.
     if (axis === "forward" || axis === "lateral") continue;
@@ -74,7 +74,7 @@ export function humanJointTurnDerive(
       if (own === undefined) continue;
       const axes: IAutoMovieHumanSkeletonMath.IAxes = humanSkeletonMathBoneAxes(
         bone,
-        humanSkeletonMathUnit(
+        humanSegmentFrameUnit(
           AutoMovieEngineSolidVector.sub(own.toward, own.position),
         ),
         standing,

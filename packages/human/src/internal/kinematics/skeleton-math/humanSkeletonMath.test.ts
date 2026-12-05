@@ -12,7 +12,7 @@ import { humanSkeletonMathBoneAxes } from "./humanSkeletonMathBoneAxes";
 import { humanSkeletonMathFromAxisAngle } from "./humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "./humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "./humanSkeletonMathRotate";
-import { humanSkeletonMathUnit } from "./humanSkeletonMathUnit";
+import { humanSegmentFrameUnit } from "../segment-frame/humanSegmentFrameUnit";
 
 const DOWN: AutoMovieVector3Tuple = [0, -1, 0];
 const FORWARD: AutoMovieVector3Tuple = [1, 0, 0];
@@ -26,7 +26,7 @@ describe("skeleton vectors and rotations", () => {
     assert.deepEqual(AutoMovieEngineSolidVector.sub(endpoint, origin), [3, -4, 0]);
     assert.deepEqual(AutoMovieEngineSolidVector.add(endpoint, origin), [7, 2, 20]);
     assert.deepEqual(AutoMovieEngineSolidVector.scale([3, -4, 2], -2), [-6, 8, -4]);
-    near(humanSkeletonMathUnit([3, -4, 0]), [0.6, -0.8, 0]);
+    near(humanSegmentFrameUnit([3, -4, 0]), [0.6, -0.8, 0]);
     assert.deepEqual(continueHumanBoneAxis(origin, endpoint, 10), [11, -9, 10]);
     assert.deepEqual(continueHumanBoneAxis(origin, endpoint, 0), endpoint);
   });

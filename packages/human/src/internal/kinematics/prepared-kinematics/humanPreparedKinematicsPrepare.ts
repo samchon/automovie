@@ -8,8 +8,8 @@ import { humanSkeletonMathBoneAxes } from "../skeleton-math/humanSkeletonMathBon
 import { humanSkeletonMathFromAxisAngle } from "../skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../skeleton-math/humanSkeletonMathRotate";
-import { humanSkeletonMathUnit } from "../skeleton-math/humanSkeletonMathUnit";
-import { AutoMovieHumanPoseChannels } from "../../joint/pose-channels/AutoMovieHumanPoseChannels";
+import { humanSegmentFrameUnit } from "../segment-frame/humanSegmentFrameUnit";
+import { HUMAN_POSE_CHANNELS } from "../../joint/pose-channels/HUMAN_POSE_CHANNELS";
 
 /**
  * Prepare forward kinematics for fixed neutral joints and their body scale.
@@ -45,7 +45,7 @@ export function humanPreparedKinematicsPrepare(
         joint: IAutoMovieHumanJointCentres.IJoint,
       ): [string, AutoMovieVector3Tuple] => [
         joint.bone,
-        humanSkeletonMathUnit(AutoMovieEngineSolidVector.sub(joint.toward, joint.position)),
+        humanSegmentFrameUnit(AutoMovieEngineSolidVector.sub(joint.toward, joint.position)),
       ],
     ),
   );
@@ -63,8 +63,8 @@ export function humanPreparedKinematicsPrepare(
       scapula: joint.bone.endsWith("Scapula"),
     }),
   );
-  const channels: IChannel[] = AutoMovieHumanPoseChannels.flatMap(
-    (row: (typeof AutoMovieHumanPoseChannels)[number]): IChannel[] =>
+  const channels: IChannel[] = HUMAN_POSE_CHANNELS.flatMap(
+    (row: (typeof HUMAN_POSE_CHANNELS)[number]): IChannel[] =>
       (row[0].includes("<side>") ? ["left", "right"] : [""]).map(
         (side: string): IChannel => {
           const path: string = row[0].replace("<side>", side);
@@ -356,7 +356,7 @@ interface IChannel {
   /**
    * Single canonical row, retaining units, sign and limits.
    */
-  row: (typeof AutoMovieHumanPoseChannels)[number];
+  row: (typeof HUMAN_POSE_CHANNELS)[number];
 
   /**
    * Expanded public path, also the observable clamp identity.

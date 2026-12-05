@@ -11,7 +11,6 @@ import { HUMAN_NEUTRAL_TURN_FORWARD } from "../internal/rest-pose/neutral-turn/H
 import { humanNeutralTurnArc } from "../internal/rest-pose/neutral-turn/humanNeutralTurnArc";
 import { humanNeutralTurnBody } from "../internal/rest-pose/neutral-turn/humanNeutralTurnBody";
 import { humanNeutralTurnFrame } from "../internal/rest-pose/neutral-turn/humanNeutralTurnFrame";
-import { humanNeutralTurnLength } from "../internal/rest-pose/neutral-turn/humanNeutralTurnLength";
 import { humanNeutralTurnPerpendicular } from "../internal/rest-pose/neutral-turn/humanNeutralTurnPerpendicular";
 import { humanNeutralTurnStraighten } from "../internal/rest-pose/neutral-turn/humanNeutralTurnStraighten";
 
@@ -65,7 +64,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return humanNeutralTurnLength(a, b);
+    return AutoMovieEngineSolidVector.distance(a, b);
   }
 
   /** The part of v square to unit n. */
