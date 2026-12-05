@@ -6,11 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { type AutoMovieEngineMotionKeyCurve, AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareHumanForceExchangeEntry } from "../force-exchange/prepareHumanForceExchangeEntry";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /**
