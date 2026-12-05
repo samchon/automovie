@@ -18,6 +18,14 @@ A worker follows the [workflow](../development/workflow.md) and never stops befo
 
 When workers share a checkout, each keeps its source code and packages only in committed files, and writes no scratch, log or overlay anywhere.
 
+Check a file's status immediately before editing it. Leave a file that holds another worker's uncommitted change, and send the change you need to your supervisor.
+
+Remove, overwrite or revert content another author wrote only in your own commit. Name in its message what it removes and why.
+
 Commit only your own paths, with `git commit --only -- <paths>`. Otherwise changes another worker staged in the shared index enter your commit.
+
+Commit only a tree that compiles by itself. Every import in the commit resolves in HEAD or in the same commit, and no file in HEAD imports what it deletes. Check against HEAD, not the working tree, which holds other workers' uncommitted files.
+
+On a shared machine, limit each search to your own paths and exclude dependency folders. Run at most one build, type check, test run or repository-wide scan at a time. Never poll for a result in a loop.
 
 Report a change that moves results or cost at once if it sat in the tree during another worker's measurement.
