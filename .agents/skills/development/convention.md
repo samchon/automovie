@@ -54,7 +54,7 @@ Branch at runtime only to:
 
 Each algorithm has one owner, so search for it before writing a helper.
 
-Port each algorithm whole from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source. Invent none: every answer is in a paper or open source. Copy no source under any other license. Keep the upstream reference and required attribution beside the adapted source.
+Port each algorithm whole from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source. Invent none: every answer is in a paper or open source. Adopt a more correct, standard or general algorithm even when it runs no faster. Copy no source under any other license. Keep the upstream reference and required attribution beside the adapted source.
 
 ## Public SDK
 
