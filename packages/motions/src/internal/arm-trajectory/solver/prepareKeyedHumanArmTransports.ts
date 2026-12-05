@@ -93,7 +93,7 @@ export function prepareKeyedHumanArmTransports(
       (run: IRun): boolean => failingIn(verdict, run) !== undefined,
     );
     if (open.length === 0) return undefined;
-    const base: readonly (readonly number[])[][] = read.x;
+    const base: readonly (readonly number[][])[] = read.x;
     const x: number[][][] = base.map((arm: readonly number[][]): number[][] => [
       ...arm,
     ]);
@@ -187,7 +187,7 @@ export function prepareKeyedHumanArmTransports(
       return true;
     }
     let reading: IHumanArmTrajectoryModelEvaluation = verdict;
-    let before: readonly (readonly number[])[][] = base;
+    let before: readonly (readonly (readonly number[])[])[] = base;
     for (;;) {
       for (let r: number = 0; r < open.length; ++r)
         if (!lay(open[r]!, keys[r]!)) return undefined;
