@@ -6,18 +6,26 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/*
- * A prop's spans in the order they begin: the ones its definition states, where
- * the performance declares it, and the ones the actions placed so far give.
+import type { IHumanPersonGripSources } from "./IHumanPersonGripSources";
+import { readHumanGripSources } from "./readHumanGripSources";
+
+type Grip = IAutoMovieMotionHumanPerformanceState.IGrip;
+
+/**
+ * Collect a prop's grip spans in chronological order.
+ *
+ * Reads the live declarations, or `indexed` when the caller prepared them
+ * once for the whole placed cast (`indexHumanGripSources`).
  */
 export function collectHumanGrips(
   self: Pick<IAutoMovieMotionHumanPerformanceState, "people">,
   subject: string,
   definition: IAutoMovieMotionHumanProp | undefined,
   rebind?: (() => void)[],
-): IAutoMovieMotionHumanPerformanceState.IGrip[] {
-  const out: IAutoMovieMotionHumanPerformanceState.IGrip[] = [];
-  const worn: IAutoMovieMotionHumanPerformanceState.IGrip[] = [];
+  indexed?: ReadonlyMap<string, readonly IHumanPersonGripSources[]>,
+): Grip[] {
+  const out: Grip[] = [];
+  const worn: Grip[] = [];
 
   // A fixture bears the hands that grip it and is never carried by them.
   if (definition?.fixed === true) return out;
@@ -43,165 +51,150 @@ export function collectHumanGrips(
       end: Infinity,
       offset: mounted.offset,
     });
-  for (const person of self.people) {
-    const segments: readonly IAutoMovieMotionHumanSegment[] = [
-      ...person.segments,
-      ...person.overlays,
-    ];
-    for (const segment of segments)
-      for (const w of segment.motion.wears)
-        if (w.prop === subject) {
-          const from: number = segment.offset + w.start * segment.motion.end;
-          if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
-            worn.push({
-              subject: w.wearer ?? person.performer.subject,
-              side: "right",
-              bone: w.bone,
-              start: from,
-              end: Infinity,
-            });
-        }
 
-    // A prop set on another prop's socket rides it like a worn one.
-    for (const segment of segments)
-      for (const m of segment.motion.mounts)
-        if (m.prop === subject) {
-          const from: number = segment.offset + m.start * segment.motion.end;
-          if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
-            worn.push({
-              subject: person.performer.subject,
-              side: "right",
-              mount: {
-                prop: m.onto,
-                point: m.point,
-                ...(m.offset === undefined ? {} : { seated: true }),
-              },
-              start: from,
-              end: Infinity,
-              ...(m.offset === undefined ? {} : { offset: m.offset }),
-            });
-        }
+  const people: Iterable<IHumanPersonGripSources> =
+    indexed === undefined
+      ? readLiveGripSources(self.people, subject)
+      : (indexed.get(subject) ?? []);
+  for (const { subject: performer, sources } of people) {
     const continuing: IContinuing[] = [];
-    for (const held of person.holds)
-      if (held.prop === subject) {
-        const grip: IAutoMovieMotionHumanPerformanceState.IGrip = {
-          subject: person.performer.subject,
+    for (const source of sources) {
+      if (source.type === "wear") {
+        const { segment, wear } = source;
+        const from: number = segment.offset + wear.start * segment.motion.end;
+        if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
+          worn.push({
+            subject: wear.wearer ?? performer,
+            side: "right",
+            bone: wear.bone,
+            start: from,
+            end: Infinity,
+          });
+        continue;
+      }
+      if (source.type === "mount") {
+        const { segment, mount } = source;
+        const from: number = segment.offset + mount.start * segment.motion.end;
+        if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
+          worn.push({
+            subject: performer,
+            side: "right",
+            mount: {
+              prop: mount.onto,
+              point: mount.point,
+              ...(mount.offset === undefined ? {} : { seated: true }),
+            },
+            start: from,
+            end: Infinity,
+            ...(mount.offset === undefined ? {} : { offset: mount.offset }),
+          });
+        continue;
+      }
+      if (source.type === "hold") {
+        const held: IAutoMovieMotionHumanSegment.IHeld = source.hold;
+        const grip: Grip = {
+          subject: performer,
           side: held.side,
           retained: true,
           start: held.start,
           end: held.end,
           ...(held.caught === undefined ? {} : { caught: held.caught }),
           ...(held.rebound === undefined ? {} : { rebound: held.rebound }),
-          // A prop held from the film's start keeps the offset its grasp
-          // resolved; any other is seated where the hand closed on it.
+          // Initially held props keep the offset resolved by their grasp.
           ...(held.offset === undefined ? {} : { offset: held.offset }),
         };
         out.push(grip);
         if (held.source !== undefined)
           continuing.push({ source: held.source, grip });
+        continue;
       }
-    for (const segment of segments)
-      for (const [index, c] of segment.motion.contacts.entries())
+
+      const { segment, index, contact: c, side, materialParticle } = source;
+      const from: number = Math.max(
+        segment.entryTime,
+        segment.offset + c.start * segment.motion.end,
+      );
+      const to: number = Math.min(
+        segment.end,
+        segment.offset + c.end * segment.motion.end,
+      );
+      if (to < from) continue;
+      const rebound: Grip["rebound"] = continuing.find(
+        ({ source, grip }): boolean =>
+          source === segment && grip.side === side && grip.start === from,
+      )?.grip.rebound;
+      const grip: Grip = {
+        subject: performer,
+        side,
+        start: from,
+        end: to,
+        ...(materialParticle === undefined ? {} : { materialParticle }),
+        ...(rebound === undefined ? {} : { rebound }),
+      };
+      out.push(grip);
+      if (c.inHand === undefined) continue;
+      grip.inHand = prepareDisplacement(segment, c, c.inHand);
+      rebind?.push((): void => {
+        const contact: IAutoMovieMotionHumanPreparedContact | undefined =
+          segment.motion.contacts[index];
         if (
-          c.kind === "grip" &&
-          c.support.kind === "prop" &&
-          c.support.carries !== false &&
-          c.support.subject === subject &&
-          (c.part === "leftHand" || c.part === "rightHand")
-        ) {
-          const from: number = Math.max(
-            segment.entryTime,
-            segment.offset + c.start * segment.motion.end,
-          );
-          const to: number = Math.min(
-            segment.end,
-            segment.offset + c.end * segment.motion.end,
-          );
-          if (to >= from) {
-            const side: "left" | "right" = c.part === "leftHand"
-              ? "left"
-              : "right";
-            const rebound: IAutoMovieMotionHumanPerformanceState.IGrip["rebound"] =
-              continuing.find(({ source, grip }): boolean =>
-                source === segment && grip.side === side && grip.start === from,
-              )?.grip.rebound;
-            const grip: IAutoMovieMotionHumanPerformanceState.IGrip = {
-              subject: person.performer.subject,
-              side,
-              start: from,
-              end: to,
-              ...(c.support.materialParticle === undefined
-                ? {}
-                : { materialParticle: c.support.materialParticle }),
-              ...(rebound === undefined ? {} : { rebound }),
-            };
-            out.push(grip);
-            if (c.inHand === undefined) continue;
-            grip.inHand = prepareDisplacement(segment, c, c.inHand);
-            rebind?.push((): void => {
-              const contact: IAutoMovieMotionHumanPreparedContact | undefined =
-                segment.motion.contacts[index];
-              if (
-                contact?.inHand !== undefined &&
-                contact.part === c.part &&
-                contact.kind === c.kind &&
-                contact.support.kind === "prop" &&
-                contact.support.subject === subject
-              )
-                grip.inHand = prepareDisplacement(
-                  segment,
-                  contact,
-                  contact.inHand,
-                );
-            });
-            for (const { source, grip: next } of continuing)
-              if (
-                source === segment &&
-                next.side === grip.side &&
-                next.start === from &&
-                next.end > to
-              )
-                next.inHand = (t, shown, readGrip): IAutoMovieRigidTransform => {
-          const sample: number = Math.min(t, grip.end);
-          return grip.inHand!(
-                    sample,
-                    sample === t ? shown : readGrip?.(sample),
-                    readGrip,
-                  );
-        };
-          }
-        }
+          contact?.inHand !== undefined &&
+          contact.part === c.part &&
+          contact.kind === c.kind &&
+          contact.support.kind === "prop" &&
+          contact.support.subject === subject
+        )
+          grip.inHand = prepareDisplacement(segment, contact, contact.inHand);
+      });
+      for (const { source, grip: next } of continuing)
+        if (
+          source === segment &&
+          next.side === grip.side &&
+          next.start === from &&
+          next.end > to
+        )
+          next.inHand = (t, shown, readGrip): IAutoMovieRigidTransform => {
+            const sample: number = Math.min(t, grip.end);
+            return grip.inHand!(
+              sample,
+              sample === t ? shown : readGrip?.(sample),
+              readGrip,
+            );
+          };
+    }
   }
 
-  // A worn span lasts until the first grip, wear or mount that starts
-  // after it: a prop rides one carrier at a time.
-  const carriers: IAutoMovieMotionHumanPerformanceState.IGrip[] = [
-    ...out,
-    ...worn,
-  ];
+  // Wear lasts until a later grip, wear or mount takes over.
+  const carriers: Grip[] = [...out, ...worn];
   for (const w of worn)
     for (const g of carriers)
       if (g.start > w.start + 1e-9 && g.start < w.end) w.end = g.start;
-  // Likewise a hand's hold ends where a wear or a mount that starts
-  // within it takes the prop: a prop set on a socket or a bone is carried
-  // by it alone from then on, not by the hand that let it go.
+  // A hand's hold ends as a later wear or mount takes over.
   for (const g of out)
     for (const w of worn)
       if (w.start > g.start + 1e-9 && w.start < g.end) g.end = w.start;
   out.push(...worn);
-  out.sort(
-    (
-      a: IAutoMovieMotionHumanPerformanceState.IGrip,
-      b: IAutoMovieMotionHumanPerformanceState.IGrip,
-    ): number => a.start - b.start,
-  );
+  out.sort((a: Grip, b: Grip): number => a.start - b.start);
   return out;
+}
+
+/** Read each person's live declarations of one prop. */
+function* readLiveGripSources(
+  people: readonly IAutoMovieMotionHumanSegment.IPerson[],
+  subject: string,
+): Iterable<IHumanPersonGripSources> {
+  const includes = (prop: string): boolean => prop === subject;
+  for (const person of people)
+    yield {
+      subject: person.performer.subject,
+      sources: readHumanGripSources(person, includes),
+    };
 }
 
 /* A hold declared by the same action as its contact can outlast that contact. */
 interface IContinuing {
   source: IAutoMovieMotionHumanSegment;
-  grip: IAutoMovieMotionHumanPerformanceState.IGrip;
+  grip: Grip;
 }
 
 /* Read the contact's authored share on film seconds even when it is cut. */
@@ -209,7 +202,7 @@ function prepareDisplacement(
   segment: IAutoMovieMotionHumanSegment,
   contact: IAutoMovieMotionHumanPreparedContact,
   read: NonNullable<IAutoMovieMotionHumanPreparedContact["inHand"]>,
-): NonNullable<IAutoMovieMotionHumanPerformanceState.IGrip["inHand"]> {
+): NonNullable<Grip["inHand"]> {
   const start: number = segment.offset + contact.start * segment.motion.end;
   const span: number = (contact.end - contact.start) * segment.motion.end;
   return (t, grip, readGrip): IAutoMovieRigidTransform =>

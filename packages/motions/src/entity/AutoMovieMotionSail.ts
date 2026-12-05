@@ -1,11 +1,9 @@
 import { AutoMovieEngineMotionSail, type IAutoMovieEngineRefusal } from "@automovie/engine";
 import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  steady as steadyImplementation,
-  turn as turnImplementation,
-  plane as planeImplementation,
-  prepareWake as prepareWakeImplementation,
-} from "../internal/nonhuman-propulsion/sail";
+import { plane as planeImplementation } from "../internal/nonhuman-propulsion/sail-motion/plane";
+import { prepareWake as prepareWakeImplementation } from "../internal/nonhuman-propulsion/sail-motion/prepareWake";
+import { steady as steadyImplementation } from "../internal/nonhuman-propulsion/sail-motion/steady";
+import { turn as turnImplementation } from "../internal/nonhuman-propulsion/sail-motion/turn";
 
 /** Sailing and calm-water planing plans with a straight-run wake reader. */
 export namespace AutoMovieMotionSail {

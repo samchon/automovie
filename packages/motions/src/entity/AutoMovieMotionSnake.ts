@@ -2,7 +2,7 @@ import {
   AutoMovieEngineMotionChain,
   type IAutoMovieEngineMotionChainWaveSerpenoid,
 } from "@automovie/engine";
-import { serpentine as serpentineImplementation } from "../internal/nonhuman-propulsion/snake";
+import { serpentine as serpentineImplementation } from "../internal/nonhuman-propulsion/snake-motion/serpentine";
 
 /** Action templates for snake bodies. */
 export namespace AutoMovieMotionSnake {

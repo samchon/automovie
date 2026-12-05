@@ -25,17 +25,18 @@ import {
 import type { IHeldWorkPush } from "./IHeldWorkPush";
 import type { IHeldWorkPushGrasp } from "./IHeldWorkPushGrasp";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
-import { pickUpPosture } from "../../handling/internal/pickUpPosture";
+import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGraspRoll } from "../grasp/prepareHumanGraspRoll";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHeldDigitContactPosition } from "./prepareHeldDigitContactPosition";
+import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up-posture/prepareReaches";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
 
 /*
  * The free hand working a contact of a prop the other hand holds still: the
@@ -127,7 +128,7 @@ export function prepareHeldWorkPush(
     shoulder,
   );
   const reaches: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean =
-    pickUpPosture.prepareReaches(context, other)(context.entry.posture);
+    pickUpPosturePrepareReaches(context, other)(context.entry.posture);
   const kept: boolean = [start, end].every((travel: number): boolean =>
     reaches({ point: still.wrist(travel), rotation: still.turn }),
   );
@@ -162,21 +163,21 @@ export function prepareHeldWorkPush(
       : grasp(context, other, joint, contact, carry(entry), start, shoulder);
   const wrist: (travel: number) => IAutoMovieVector3 = grasped.wrist;
   const turn: IAutoMovieQuaternion = grasped.turn;
-  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const grip: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     other,
     "grip",
     "flat",
   )().point;
   const reachableOther: ReturnType<
-    ReturnType<typeof pickUpPosture.prepareReachable>
-  > = pickUpPosture.prepareReachable(context, other)(context.entry.posture);
+    ReturnType<typeof prepareReachable>
+  > = prepareReachable(context, other)(context.entry.posture);
   for (const travel of [start, end]) reachableOther(wrist(travel));
   const holder: IAutoMovieRigidTransform = carry({
     position: holding.worldPosition,
     rotation: holding.worldRotation,
   });
-  pickUpPosture.prepareReachable(context, side)(context.entry.posture)(
+  prepareReachable(context, side)(context.entry.posture)(
     holder.position,
   );
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(

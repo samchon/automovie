@@ -1,5 +1,5 @@
 import { AutoMovieEngineMotionJet } from "@automovie/engine";
-import { pulse as pulseImplementation } from "../internal/nonhuman-propulsion/jellyfish";
+import { pulse as pulseImplementation } from "../internal/nonhuman-propulsion/jellyfish-motion/pulse";
 
 /** Jet swimming for a jellyfish bell. */
 export namespace AutoMovieMotionJellyfish {

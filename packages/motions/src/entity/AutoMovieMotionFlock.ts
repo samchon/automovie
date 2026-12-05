@@ -1,10 +1,8 @@
 import { AutoMovieEngineMotionCrowd, type IAutoMovieEngineMotionPlan } from "@automovie/engine";
-import {
-  plan as planImplementation,
-  birds as birdsImplementation,
-  school as schoolImplementation,
-  swarm as swarmImplementation,
-} from "../internal/nonhuman-propulsion/flock";
+import { birds as birdsImplementation } from "../internal/nonhuman-propulsion/flock-motion/birds";
+import { plan as planImplementation } from "../internal/nonhuman-propulsion/flock-motion/plan";
+import { school as schoolImplementation } from "../internal/nonhuman-propulsion/flock-motion/school";
+import { swarm as swarmImplementation } from "../internal/nonhuman-propulsion/flock-motion/swarm";
 
 /** Three-dimensional group actions with one world frame plan per animal. */
 export namespace AutoMovieMotionFlock {
