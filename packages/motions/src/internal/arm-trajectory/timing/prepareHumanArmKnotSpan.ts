@@ -1,9 +1,12 @@
 /**
- * A knot's own time scale, seconds: the mean of its neighbouring segments,
- * the one segment at an end. Its velocity and acceleration are the
- * subproblem's variables times it, once and twice (`prepareWeights`).
- * Parameter knots: The knots' seconds.
- * Returns: The reader of the scale at a knot.
+ * Prepare a knot's own time scale, seconds.
+ *
+ * It is the mean of its neighbouring segments, or the one segment at an end.
+ * Its velocity and acceleration are the subproblem's variables times it, once
+ * and twice (`prepareWeights`).
+ *
+ * @param knots The knots' seconds.
+ * @returns The reader of the scale at a knot.
  */
 export function prepareHumanArmKnotSpan(
   knots: readonly number[],

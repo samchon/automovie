@@ -2,12 +2,15 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 import type { IHumanArmTrajectorySiteLinearisation } from "./IHumanArmTrajectorySiteLinearisation";
 
 /**
- * Project the contact onto its authored disc and hold each component of the
- * projected point as an equality in the local quadratic program.
- * Parameter radius: The site's admissible radius, millimetres.
- * Parameter key: The rows' key prefix within the quadratic program.
- * Returns: The reader of the hard equality rows at the site's offsets and
- * their Jacobian, in millimetres.
+ * Prepare hard equalities holding a contact at its projection on its disc.
+ *
+ * Each component of the projected point is one equality row of the local
+ * quadratic program.
+ *
+ * @param radius The site's admissible radius, millimetres.
+ * @param key The rows' key prefix within the quadratic program.
+ * @returns The reader of the hard equality rows at the site's offsets and
+ *   their Jacobian, in millimetres.
  */
 export function prepareHumanArmTrajectorySiteEqualities(
   radius: number,

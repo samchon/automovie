@@ -5,17 +5,15 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IContext as IPrepareReadPropGripContext } from "./prepare-read-prop-grip/IContext";
 import type { IReader as IPrepareReadPropGripReader } from "./prepare-read-prop-grip/IReader";
 
-/*
- * A named point of a prop as a hand's grip at a film second: the displayed
- * point and normal, the handle's wrapped axis carried by the prop's frame, and
- * half its stated aperture as the radius, as a rider's hands read a carried
- * handle (`HumanRideHands`).
- * Parameter context: The action's context.
- * Parameter on: The prop's subject id.
- * Parameter id: The point's id.
- * Parameter axis: The refusal axis naming the parameter that chose the point.
- * Returns: A reader of the grip in world metres at a film second.
- * When the prop declares no such point.
+/**
+ * Prepare a reader of a prop's named point as a hand grip at a film second.
+ *
+ * A handle affordance of the same id adds half its aperture as the radius
+ * and its local +X, turned by the prop's frame, as the wrapped axis.
+ *
+ * @param on The prop's subject id.
+ * @param axis The refusal axis naming the parameter that chose the point.
+ * @throws {AutoMovieMotionHumanRefusal} When the prop has no point `id`.
  */
 export function prepareReadPropGrip(
   context: IPrepareReadPropGripContext,
@@ -68,7 +66,5 @@ export function prepareReadPropGrip(
   };
 }
 
-/*
- * The axis a handle is wrapped about: its affordance frame's local +X.
- */
+/** The axis a handle is wrapped about, in its affordance frame. */
 const HANDLE: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

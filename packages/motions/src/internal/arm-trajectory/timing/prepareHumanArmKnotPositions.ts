@@ -29,13 +29,16 @@ import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotP
  */
 
 /**
- * Prepare the quintics through the supplied position, velocity and
- * acceleration boundary values. A position sample needs only the active
- * segment's coefficients (Flash and Hogan 1985).
- * Parameter knots: The knots' seconds, ascending.
- * Returns: The preparation of the reader of the position and knot at a second
- * on the trajectory, at the coordinates, the velocities and the accelerations
- * at each knot.
+ * Prepare the quintics through given position, velocity and acceleration
+ * boundary values.
+ *
+ * A position sample reads only the active segment's coefficients (Flash and
+ * Hogan 1985).
+ *
+ * @param knots The knots' seconds, ascending.
+ * @returns The preparation of the reader of the position and knot at a
+ *   second on the trajectory, at the coordinates, the velocities and the
+ *   accelerations at each knot.
  */
 export function prepareHumanArmKnotPositions(
   knots: readonly number[],

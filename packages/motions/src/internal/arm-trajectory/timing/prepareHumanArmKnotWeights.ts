@@ -4,15 +4,16 @@ import { prepareHumanArmKnotSpan } from "./prepareHumanArmKnotSpan";
 import { prepareHumanArmKnotBasis } from "./prepareHumanArmKnotBasis";
 
 /**
- * The interpolant's weights: each grid instant's coordinates as a sum over
- * the two knots of its segment, each knot's position, velocity and
- * acceleration (`IWeight.block` 0, 1 and 2), the quintic that meets both
- * knots' position, velocity and acceleration (`basis`), so a grid instant
- * reads six of the knots' values and the subproblem on the knots stays
- * banded.
- * Parameter knots: The knots' seconds, ascending.
- * Returns: The reader, at a grid instant's second over the same span, of the
- * weight of each knot value it reads.
+ * Prepare the interpolant's weights of knot values at a grid instant.
+ *
+ * A grid instant's coordinates sum over the two knots of its segment, each
+ * knot's position, velocity and acceleration (`IWeight.block` 0, 1 and 2),
+ * through the quintic meeting both knots' values (`basis`). A grid instant so
+ * reads six knot values and the subproblem on the knots stays banded.
+ *
+ * @param knots The knots' seconds, ascending.
+ * @returns The reader, at a grid instant's second over the same span, of the
+ *   weight of each knot value it reads.
  */
 export function prepareHumanArmKnotWeights(
   knots: readonly number[],

@@ -52,24 +52,26 @@ import { TRAJECTORY } from "./TRAJECTORY";
  */
 
 /**
- * Optimise from an iterate.
- * Parameter context: The problem's context.
- * Parameter fine: The context at the frame grid's instants over the same span.
- * When it holds more instants than `context`, the waypoints are knots:
- * every evaluation and linearisation is the grid's, on the knots'
- * interpolant, and the steps are the knots' (`prepareReadHumanArmKnots`);
- * absent, or for a still configuration, the waypoints are read themselves.
- * Parameter pinned: The hold poses whose positions stay fixed.
- * Parameter fixSite: The hold's hard contact equality, at its projection or a
- * point selected within an inscribed region.
- * Returns: The reader of the last iterate at the waypoints, its evaluation and
- * the merit coefficient it was reached at, from each arm's coordinates at each
- * waypoint, the first and the last waypoint staying; the merit coefficient to
- * start at, a solve continued from an earlier one of the same problem on other
- * waypoints (`penalty` of its result), set as trajopt's caller sets
- * `merit_error_coeff_`, trajopt's trajectory setting when absent; and the
- * knots' velocities and accelerations to start from, the minimum-jerk spline's
- * through the coordinates when absent (`prepareHumanArmKnotRates`).
+ * Prepare to optimise from an iterate.
+ *
+ * @param context The problem's context.
+ * @param fine The context at the frame grid's instants over the same span.
+ *   When it holds more instants than `context`, the waypoints are knots:
+ *   every evaluation and linearisation is the grid's, on the knots'
+ *   interpolant, and the steps are the knots' (`prepareReadHumanArmKnots`);
+ *   absent, or for a still configuration, the waypoints are read themselves.
+ * @param pinned The hold poses whose positions stay fixed.
+ * @param fixSite The hold's hard contact equality, at its projection or a
+ *   point selected within an inscribed region.
+ * @returns The reader of the last iterate at the waypoints, its evaluation
+ *   and the merit coefficient it was reached at, from each arm's coordinates
+ *   at each waypoint, the first and the last waypoint staying; the merit
+ *   coefficient to start at, a solve continued from an earlier one of the
+ *   same problem on other waypoints (`penalty` of its result), set as
+ *   TrajOpt's caller sets `merit_error_coeff_`, TrajOpt's trajectory setting
+ *   when absent; and the knots' velocities and accelerations to start from,
+ *   the minimum-jerk spline's through the coordinates when absent
+ *   (`prepareHumanArmKnotRates`).
  */
 export function prepareOptimise(
   context: IHumanArmTrajectoryModelContext,

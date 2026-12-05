@@ -31,16 +31,18 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "./IContext";
  */
 
 /**
- * An arm's coordinates projected onto its hard ranges, the nearest point of
- * that convex set (a projected step, Bertsekas 1976, "On the
- * Goldstein-Levitin-Polyak gradient projection method", IEEE TAC 21:174): the
- * chart's swing brought back to the disc `invalid` reads, along its radius,
- * and each boxed coordinate clamped to its bounds. Coordinates in range are
- * returned as they are, so the one reading `invalid` refuses by holds on
- * every iterate.
- * Parameter c: The context.
- * Parameter a: The arm.
- * Returns: The reader of the coordinates in range.
+ * Prepare an arm's coordinates projected onto its hard ranges.
+ *
+ * The projection is the nearest point of that convex set (Bertsekas 1976,
+ * "On the Goldstein-Levitin-Polyak gradient projection method", IEEE TAC
+ * 21:174). The chart's swing returns along its radius to the disc `invalid`
+ * reads, and each boxed coordinate clamps to its bounds. In-range coordinates
+ * return unchanged, so the reading `invalid` refuses by holds on every
+ * iterate.
+ *
+ * @param c The context.
+ * @param a The arm.
+ * @returns The reader of the coordinates in range.
  */
 export function prepareRanged(
   c: HumanArmTrajectoryModelRangeContext,

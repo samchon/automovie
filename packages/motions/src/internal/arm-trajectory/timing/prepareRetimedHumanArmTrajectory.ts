@@ -9,15 +9,17 @@ import type {
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 
 /**
- * A trajectory retimed onto a span no shorter than its least: the time map slowed
- * uniformly to the span (Hollerbach 1984, every rate divided by the span's
- * ratio to the least, so every limit still holds), read at the context's own
- * instants on the trajectory's path (`ConstAccel::evalParams`).
- * Parameter c: The context at the trajectory's instants.
- * Parameter span: The span to fill, seconds.
- * Returns: The reader of each arm's coordinates at each of the context's
- * instants, at each arm's coordinates at each instant and the trajectory's
- * time map (`prepareTiming`).
+ * Prepare a trajectory retimed onto a span no shorter than its least.
+ *
+ * The time map slows uniformly to the span (Hollerbach 1984: every rate
+ * divides by the span's ratio to the least, so every limit holds), read at
+ * the context's instants on the path (`ConstAccel::evalParams`).
+ *
+ * @param c The context at the trajectory's instants.
+ * @param span The span to fill, seconds.
+ * @returns The reader of each arm's coordinates at each of the context's
+ *   instants, at each arm's coordinates at each instant and the trajectory's
+ *   time map (`prepareTiming`).
  */
 export function prepareRetimedHumanArmTrajectory(
   c: IHumanArmTrajectoryRetimePath,

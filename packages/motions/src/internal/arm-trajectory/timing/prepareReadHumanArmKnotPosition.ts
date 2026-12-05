@@ -2,13 +2,17 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { prepareHumanArmKnotBasis } from "./prepareHumanArmKnotBasis";
 
 /**
- * An arm's position, velocity and acceleration at a second on its knots'
- * quintics: the knots' own rates carried onto other knots exactly.
- * Parameter knots: The knots' seconds.
- * Parameter x: The arm's coordinates at each knot.
- * Parameter velocities: Its velocity at each knot.
- * Parameter accelerations: Its acceleration at each knot.
- * Returns: The reader of its position, velocity and acceleration at a second.
+ * Prepare an arm's position, velocity and acceleration on its knots'
+ * quintics.
+ *
+ * The knots' own rates carry exactly onto other knots.
+ *
+ * @param knots The knots' seconds.
+ * @param x The arm's coordinates at each knot.
+ * @param velocities Its velocity at each knot.
+ * @param accelerations Its acceleration at each knot.
+ * @returns The reader of its position, velocity and acceleration at a
+ *   second.
  */
 export function prepareReadHumanArmKnotPosition(
   knots: readonly number[],

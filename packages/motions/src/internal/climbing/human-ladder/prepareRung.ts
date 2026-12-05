@@ -10,10 +10,12 @@ import { prepareHumanFrame } from "../../floor-support/crawl/prepareHumanFrame";
  */
 
 /**
- * Prepare the rung material read by one climb's footprint and grip plan.
- * Parameter ladder: The unchanged resolved ladder at the action's start.
- * Returns: A fresh world-metre rung centre for a rung index, 1 the lowest and
- * 0 the floor under the rungs, and local lateral x in metres, `x` left.
+ * Prepare the rung material one climb's footprint and grip plan read.
+ *
+ * @param ladder The unchanged resolved ladder at the action's start.
+ * @returns A fresh world-metre rung centre for a rung index, 1 the lowest
+ *   and 0 the floor under the rungs, and local lateral x in metres, `x`
+ *   left.
  */
 export function prepareRung(
   ladder: IAutoMovieMotionHumanLadder.ILadder,

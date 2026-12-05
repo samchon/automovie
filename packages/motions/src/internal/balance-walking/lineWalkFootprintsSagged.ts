@@ -4,12 +4,15 @@ import { LINE_WALK_FOOTPRINTS_LOAD } from "./LINE_WALK_FOOTPRINTS_LOAD";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
- * Admit a sagging line: the walker's weight at the middle needs a tension `W
- * L / (4 sag)`, refused beyond the line's working load `LOAD`.
- * Parameter mass: The walker's mass, kilograms.
- * Parameter half: Half the line's length, metres; infinite for no ends.
- * Parameter sag: The line's sag, metres.
- * When the tension exceeds the working load.
+ * Admit a sagging line.
+ *
+ * The walker's weight at the middle needs a tension `W L / (4 sag)`, refused
+ * beyond the line's working load `LOAD`.
+ *
+ * @param mass The walker's mass, kilograms.
+ * @param half Half the line's length, metres; infinite for no ends.
+ * @param sag The line's sag, metres.
+ * @throws When the tension exceeds the working load.
  */
 export function lineWalkFootprintsSagged(mass: number, half: number, sag: number): void {
   if (sag <= 0 || half >= Infinity) return;

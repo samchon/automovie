@@ -53,26 +53,26 @@ import { NANOMETRE as AUTO_MOVIE_MOTION_HUMAN_AUDIT_TANGLE_MARGIN_NANOMETRE } fr
  */
 
 /**
- * Every pair of segments of one placed pose of a body that pass into each
- * other beyond their reference depths, each once with the deeper direction:
- * the reading of `AutoMovieMotionHumanAuditTangle.pose`.
+ * Prepare every pair of a placed pose's segments passing into each other.
  *
- * A caller that certifies pairs across the instants of a motion passes
- * `due`: a pair whose index (`i * parts + j`, `i < j`) is not due is not
- * read. Every pair read gives a reading: with `apart`, the gap between its
- * bounding spheres, which is its margin, when they do not meet; otherwise
- * with its base (the least of its two directions' `own` bases and its
- * `exact` base) and the depth it read, the greatest of its probes' excess
- * both ways and its exact excess, less any allowance, whether or not it
- * passed into the other. The pair's record is the greatest such depth above
- * the nanometre.
- * Parameter m: The body's model.
- * Parameter exempt: The declared contacts not to read, or to read only beyond
- * a depth.
- * Returns: The reader on the body's placed segments, with whether each of the
- * exempt contacts holds there, and the certifying caller's gate, every pair
- * within reach read when absent: the readings, each with its pair where it
- * passes, `a` the segment whose probe lies deeper, with `seconds` zero.
+ * It reads pairs beyond their reference depths, each once with the deeper
+ * direction: the reading of `AutoMovieMotionHumanAuditTangle.pose`. A caller
+ * certifying pairs across a motion's instants passes `due`, and a pair whose
+ * index (`i * parts + j`, `i < j`) is not due is not read. Every pair read
+ * gives a reading. With `apart` it is the gap between the bounding spheres
+ * when they do not meet. Otherwise it is its base (the least of both
+ * directions' `own` bases and its `exact` base) and its depth: the greatest
+ * probe excess both ways and the exact excess, less any allowance. The pair's
+ * record is the greatest such depth above a nanometre.
+ *
+ * @param m The body's model.
+ * @param exempt The declared contacts not to read, or to read only beyond a
+ *   depth.
+ * @returns The reader on the body's placed segments, with whether each of
+ *   the exempt contacts holds there, and the certifying caller's gate, every
+ *   pair within reach read when absent: the readings, each with its pair
+ *   where it passes, `a` the segment whose probe lies deeper, with `seconds`
+ *   zero.
  */
 export function prepareWithin(
   m: IAutoMovieMotionHumanAuditTangleModel.IModel,

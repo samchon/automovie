@@ -26,10 +26,9 @@ import { prepareHumanBendEnclosureOuter } from "../bend-enclosure/prepareHumanBe
  * Prepare the unmade-excess bound of one sweep.
  *
  * @param props The fixed hand terms.
- *
  * @returns Given a branch's upper-arm rotation by swivel and its hinge
- * rotation, the bound's reader over `[low, high]` degrees; null where no term
- * can have an excess.
+ *   rotation, the bound's reader over `[low, high]` degrees; null where no
+ *   term can have an excess.
  */
 export function prepareHumanBendUnmadeBound(
   props: IHumanBendUnmadeBoundProps,

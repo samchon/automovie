@@ -48,11 +48,12 @@ import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
  */
 
 /**
- * The time-optimal timing of a trajectory along its path, at rest at both ends.
- * Parameter c: The context at the trajectory's instants.
- * Returns: The reader of the parameterisation and its time map, at each arm's
- * coordinates at each instant; the map's last time is the least duration that
- * keeps every limit.
+ * Prepare the time-optimal timing of a path, at rest at both ends.
+ *
+ * @param c The context at the trajectory's instants.
+ * @returns The reader of the parameterisation and its time map, at each
+ *   arm's coordinates at each instant; the map's last time is the least
+ *   duration that keeps every limit.
  */
 export function prepareHumanArmTrajectoryTiming(
   c: IHumanArmTrajectoryRetimePath,

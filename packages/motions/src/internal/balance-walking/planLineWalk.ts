@@ -52,11 +52,12 @@ import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 
 /**
  * Plan a line walk.
- * Parameter context: The action's context.
- * Returns: The plan.
- * When the prop lacks the affordance, an entry foot is
- * off the line's top, the step count is not a positive whole number, or the
- * stopping point lies beyond the line.
+ *
+ * @param context The action's context.
+ * @returns The plan.
+ * @throws When the prop lacks the affordance, an entry foot is off the
+ *   line's top, the step count is not a positive whole number, or the
+ *   stopping point lies beyond the line.
  */
 export function planLineWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLineWalk.IParams>,

@@ -2,12 +2,14 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, IAutoM
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 
 /**
- * The floor actually touched by the planted entry feet, read from their
- * displayed sole sockets. A foot on a footrest of the seat sat on is not on a
- * floor; with no foot on one the ground is the default.
- * Parameter body: The body.
- * Parameter entry: The displayed entry.
- * Returns: World metres.
+ * The height of the floor the planted entry feet touch.
+ *
+ * It reads their displayed sole sockets. A foot on a footrest of the seat sat
+ * on is not on a floor; with no foot on one the ground is the default.
+ *
+ * @param body The body.
+ * @param entry The displayed entry.
+ * @returns World metres.
  */
 export function floor(
   body: IAutoMovieMotionHumanBody,

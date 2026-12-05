@@ -35,10 +35,11 @@ import { STILT_WALK_ON } from "./STILT_WALK_ON";
 
 /**
  * Plan a stilt walk.
- * Parameter context: The action's context.
- * Returns: The plan.
- * When a stilt lacks its foot or tip, an entry foot is
- * off its platform, or the step count is not a positive whole number.
+ *
+ * @param context The action's context.
+ * @returns The plan.
+ * @throws When a stilt lacks its foot or tip, an entry foot is off its
+ *   platform, or the step count is not a positive whole number.
  */
 export function planStiltWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStiltWalk.IParams>,

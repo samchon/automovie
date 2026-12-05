@@ -16,17 +16,18 @@ import { humanBendStrainShare } from "./humanBendStrainShare";
  * it.
  */
 /**
- * A certified lower bound of the strain `of` reads, from the shoulder's angles
- * alone, for a search that reads the hand's costly share only where the bound
- * cannot decide a comparison (`hingedSwivelAhead`'s deferred deviation).
+ * Prepare a certified lower bound of the strain `of` reads.
  *
- * @param neutral The hanging arm's shoulder angles; null leaves the shoulder's
- * strain at 0.
+ * It reads the shoulder's angles alone, so a search reads the hand's costly
+ * share only where the bound cannot decide a comparison
+ * (`hingedSwivelAhead`'s deferred deviation).
  *
- * @returns The stage of the hand's world rotation that returns the bound of a
- * place from its shoulder angles, or null where the hand's turn adds no strain:
- * without a rotation, the strain is the shoulder's share alone and nothing is
- * deferred.
+ * @param neutral The hanging arm's shoulder angles; null leaves the
+ *   shoulder's strain at 0.
+ * @returns The stage of the hand's world rotation that returns the bound of
+ *   a place from its shoulder angles, or null where the hand's turn adds no
+ *   strain: without a rotation, the strain is the shoulder's share alone and
+ *   nothing is deferred.
  */
 export function prepareHumanBendStrainLeast(
   chain: IHumanBendChain,

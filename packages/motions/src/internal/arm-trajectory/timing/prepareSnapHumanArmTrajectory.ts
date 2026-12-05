@@ -1,11 +1,13 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 /**
- * The frame grid's instants nearest given seconds, as knots: the first and
- * the last instant always, no instant twice.
- * Parameter grid: The frame grid's seconds.
- * Returns: The reader of the knots' grid indices, ascending, at seconds,
- * ascending.
+ * Prepare the frame grid's instants nearest given seconds, as knots.
+ *
+ * The first and last instants are always knots, and no instant repeats.
+ *
+ * @param grid The frame grid's seconds.
+ * @returns The reader of the knots' grid indices, ascending, at seconds,
+ *   ascending.
  */
 export function prepareSnapHumanArmTrajectory(
   grid: readonly number[],

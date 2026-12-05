@@ -45,35 +45,33 @@ import { samePose } from "./samePose";
  */
 
 /**
- * An arm's audit collider probes swept over one interval between read
- * waypoints: the trajectory between the waypoints the pairs read
- * (`HumanArmTrajectoryPairs.deepest`). Each audit part is read against each
- * shape near it first by its swept probe box. A candidate is read as one
- * link pair over the whole interval, the cast hull
- * of its solids through every frame of the interval, TrajOpt's hull of the
- * consecutive poses (Schulman et al. 2014, section IV-B;
- * `HumanArmTrajectoryLinks.cast`, `HumanAuditModel.certify`); where that cast
- * does not keep the shape clear, as one cast per frame step, a step an
- * earlier step's certified clearance still covers by conservative advancement
- * (Mirtich 1996: the part's solids' points have moved less than it since,
- * `prepareHumanArmSweepBound`) left uncast; and only on a step
- * whose cast fails, probe by probe. A probe's step is its chord, carried into
- * the shape's frame at the interval's first waypoint, with no correction for
- * the trajectory between the two poses, as TrajOpt's cast has none. Each step a
- * part passes its allowance on is one sweep, its deepest probe's, as each of
- * trajopt's subdivided casts is one contact (Schulman et al. 2014, section
- * IV-C): the merit counts each and the convex model linearises each at both
- * its frames, so a miss that spans several steps is moved at every one of
- * them.
+ * Prepare an arm's audit probes swept over one interval between waypoints.
  *
- * Every allowance is no more than zero, so a cast certified clear of the
- * shape lets no probe of it pass its allowance anywhere it covers.
- * Parameter c: The context.
- * Parameter a: The arm.
- * Returns: The preparation by the interval's first waypoint and the waypoints
- * on the way to its last, whose reader gives the sweeps of the physical parts,
- * at the arm placed at every waypoint, with its collider probes, and the arm
- * on the way to the interval's last waypoint.
+ * They cover the trajectory between the waypoints the pairs read
+ * (`HumanArmTrajectoryPairs.deepest`). Each audit part is read against each
+ * near shape first by its swept probe box. A candidate is read as one link
+ * pair over the interval: the cast hull of its solids through every frame,
+ * TrajOpt's hull of consecutive poses (Schulman et al. 2014, section IV-B;
+ * `HumanArmTrajectoryLinks.cast`, `HumanAuditModel.certify`). Where that cast
+ * does not keep the shape clear, it casts per frame step, skipping a step an
+ * earlier certified clearance still covers by conservative advancement
+ * (Mirtich 1996; `prepareHumanArmSweepBound`). Only on a failing step is it
+ * read probe by probe. A probe's step is its chord in the shape's frame at the
+ * interval's first waypoint, uncorrected, as TrajOpt's cast is.
+ *
+ * Each step a part passes its allowance on is one sweep, its deepest probe's,
+ * as each of TrajOpt's subdivided casts is one contact (section IV-C). The
+ * merit counts each, and the convex model linearises each at both frames, so
+ * a miss spanning several steps moves at every one. Every allowance is at
+ * most zero, so a cast certified clear lets no probe pass its allowance
+ * anywhere it covers.
+ *
+ * @param c The context.
+ * @param a The arm.
+ * @returns The preparation by the interval's first waypoint and the
+ *   waypoints on the way to its last, whose reader gives the sweeps of the
+ *   physical parts, at the arm placed at every waypoint, with its collider
+ *   probes, and the arm on the way to the interval's last waypoint.
  */
 export function prepareLinks(
   c: IHumanArmTrajectoryModelContext,

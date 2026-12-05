@@ -41,12 +41,13 @@ import { prepareLadderCourse } from "../../climbing/prepareLadderCourse";
 
 /**
  * Plan a ladder climb.
- * Parameter context: The action's context.
- * Returns: The plan, with the ladder it climbs.
- * Refuses when the ladder is no fixture, leans, spaces its rungs outside
- * the OSHA band or has too few above the hands, when the climber does not
- * stand before it facing it, or when the rung count is not a positive
- * integer.
+ *
+ * @param context The action's context.
+ * @returns The plan, with the ladder it climbs.
+ * @throws When the ladder is no fixture, leans, spaces its rungs outside the
+ *   OSHA band or has too few above the hands, when the climber does not
+ *   stand before it facing it, or when the rung count is not a positive
+ *   integer.
  */
 export function template(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbLadder.IParams>,

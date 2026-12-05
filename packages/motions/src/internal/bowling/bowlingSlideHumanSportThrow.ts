@@ -48,12 +48,11 @@ export const bowlingSlideHumanSportThrow: IAutoMovieMotionHumanActionLaw<IAutoMo
   };
 
 /**
- * Prepare the slide and the distinct recovery step without changing entry
- * posture or fixed foot ownership outside the moving intervals.
- * Parameter context: The actual entry feet, body and authored film-local times.
- * Returns: Timed leg targets and the supporting foot windows.
- * When the timing or the body-scaled distance cannot be
- * used.
+ * Prepare the slide and the distinct recovery step.
+ *
+ * The entry posture and fixed foot ownership stay unchanged outside the
+ * moving intervals. Returns timed leg targets and the supporting foot
+ * windows. Refuses timing or a body-scaled distance it cannot use.
  */
 function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowlingSlide.IParams>,

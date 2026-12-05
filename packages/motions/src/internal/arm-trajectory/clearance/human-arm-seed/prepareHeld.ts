@@ -8,11 +8,12 @@ import type { ISite as IHumanArmTrajectoryModelSite } from "../../human-arm-traj
 
 /**
  * Read the first shared hold's feasibility without solving its trajectory.
- * Parameter problem: The problem.
- * Parameter context: Its context.
- * Returns: The reader of the solved pose, or undefined if there is no shared
- * hold, at a proposed trajectory's coordinates at these knots, by arm.
- * When the first shared hold has no feasible pose.
+ *
+ * @param problem The problem.
+ * @param context Its context.
+ * @returns The reader of the solved pose, or undefined if there is no shared
+ *   hold, at a proposed trajectory's coordinates at these knots, by arm.
+ * @throws When the first shared hold has no feasible pose.
  */
 export function prepareHeld(
   problem: IHumanArmSeedProblem,

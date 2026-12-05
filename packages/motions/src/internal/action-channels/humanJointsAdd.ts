@@ -7,7 +7,7 @@ import type {
 
 import { humanChannelCovers } from "./humanChannelCovers";
 
-/*
+/**
  * Angles added to the joints a posture holds.
  * Parameter props: The channels, the window and the angles.
  * Returns: The primitive.

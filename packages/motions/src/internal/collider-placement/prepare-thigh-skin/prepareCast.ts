@@ -5,10 +5,13 @@ import { prepareHumanColliderPlacementPlace } from "../prepareHumanColliderPlace
 import { prepareHumanCollidersCast } from "../../collider-distance/prepareHumanCollidersCast";
 
 /**
- * Place this thigh's collider and trace the support ray in its current frame.
- * Parameter body: The body.
- * Returns: For the bones, and the point and normal of the ray, the point the
- * ray hits.
+ * Prepare to place this thigh's collider and trace the support ray.
+ *
+ * The ray runs in the thigh's current frame.
+ *
+ * @param body The body.
+ * @returns For the bones, and the point and normal of the ray, the point the
+ *   ray hits.
  */
 export function prepareCast(
   body: IAutoMovieMotionHumanBody,

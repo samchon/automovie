@@ -2,9 +2,10 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 /**
  * The angle between two rotations.
- * Parameter a: One rotation.
- * Parameter b: The other.
- * Returns: Degrees, in [0, 180].
+ *
+ * @param a One rotation.
+ * @param b The other.
+ * @returns Degrees, in [0, 180].
  */
 export function angle(
   a: IAutoMovieQuaternion,

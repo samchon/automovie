@@ -5,12 +5,15 @@ import {
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 
 /**
- * The margins a pair reading leaves, millimetres by bucket: how far below
- * the refusal (`TOLERANCE` past the skin) each bucket's largest noted bound
- * stands; unbounded where the reading noted none.
- * Parameter excess: The bounds the reading noted, complete: no reader of it
- * stopped at a witness.
- * Returns: The margins.
+ * Read the margins a pair reading leaves, millimetres by bucket.
+ *
+ * A margin is how far each bucket's largest noted bound stands below the
+ * refusal (`TOLERANCE` past the skin), unbounded where the reading noted
+ * none.
+ *
+ * @param excess The bounds the reading noted, complete: no reader of it
+ *   stopped at a witness.
+ * @returns The margins.
  */
 export function readHumanArmMotionBoundMargins(excess: IHumanArmExcess): number[] {
   return excess.values.map(

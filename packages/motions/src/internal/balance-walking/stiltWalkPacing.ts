@@ -5,11 +5,12 @@ import { STILT_WALK_PERIOD } from "./STILT_WALK_PERIOD";
 
 /**
  * Pace a stilt walk over a way.
- * Parameter length: The way's level length, metres.
- * Parameter hip: The walker's hip height, metres.
- * Parameter asked: The steps asked, if any.
- * Returns: The pacing.
- * When the steps are no whole number.
+ *
+ * @param length The way's level length, metres.
+ * @param hip The walker's hip height, metres.
+ * @param asked The steps asked, if any.
+ * @returns The pacing.
+ * @throws When the steps are no whole number.
  */
 export function stiltWalkPacing(
   length: number,

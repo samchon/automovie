@@ -5,8 +5,9 @@ import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectorySt
 
 /**
  * Whether a solve's played trajectory is admitted on the frame grid.
- * Parameter solved: The solve's end.
- * Returns: Whether its frame-grid reading is within the tolerance.
+ *
+ * @param solved The solve's end.
+ * @returns Whether its frame-grid reading is within the tolerance.
  */
 export function isHumanArmTrajectoryStretchAdmitted(solved: IHumanArmTrajectoryStretchSolution): boolean {
   return (

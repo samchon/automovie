@@ -3,7 +3,7 @@ import { HUMAN_TIMING_INTERCEPT } from "./HUMAN_TIMING_INTERCEPT";
 import { HUMAN_TIMING_SHORTEST } from "./HUMAN_TIMING_SHORTEST";
 import { HUMAN_TIMING_WIDTH } from "./HUMAN_TIMING_WIDTH";
 
-/*
+/**
  * The time of a movement that stops on a target.
  * Parameter width: The target's width across the grip or the touch, metres; 0 for
  * a point.

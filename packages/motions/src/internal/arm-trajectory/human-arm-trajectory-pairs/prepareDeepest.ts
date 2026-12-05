@@ -30,34 +30,32 @@ import { noteExact } from "./noteExact";
  */
 
 /**
- * Each segment's deepest collider probe against each shape near it at a
- * waypoint, the tangle audit's pairs: by the audit part the probe belongs to
- * and the shape, a pair the audit does not read (one part, or two that share
- * a joint) left out.
+ * Prepare each segment's deepest probe against each shape near a waypoint.
  *
- * Each part is read against a shape first as one link pair
- * (`HumanArmTrajectoryLinks`, `HumanAuditModel.certify`). Separated boxes
- * certify clearance before GJK reads the part's solids. A pair clear by more than the cut is
- * left unread with that bound, its probes never read. The pairs left are read
- * probe by probe, each probe's distance bounded first by the shape's bounding
- * sphere and the hull's box, and read exactly only where those bounds could
- * not settle it (branch and bound). This is the discrete reading at the
- * waypoint, trajopt's per-timestep contact; the trajectory between waypoints is
- * read by the sweeps (`HumanArmTrajectorySweep.links`), each frame step its
- * own reading, so every reading has its own row.
- * Parameter c: The context.
- * Parameter a: The arm.
- * Parameter cut: How far short of its bound a pair may be left unread,
- * millimetres (`CUT` where the reading's users need no more; negative, how
- * little past it, for a reader that refuses only past a slack); every pair
- * in reach is read when absent.
- * Returns: The preparation by the waypoint, whose reader gives the pairs by
- * part and shape at the arm placed there. Its `stop` is a predicate on an
- * established depth that can only stay true as the pair grows deeper, for a
- * reader that needs one rejecting witness, and the pairs run through the
- * first such witness if any; its `excess` receives every bound the reading
- * settles a probe by (`IHumanArmExcess`), complete where `stop` never fires.
- * ://doi.org/10.1177/0278364914528132
+ * These are the tangle audit's pairs, by the probe's audit part and the
+ * shape; a pair the audit does not read (one part, or two sharing a joint) is
+ * left out. Each part is read against a shape first as one link pair
+ * (`HumanArmTrajectoryLinks`, `HumanAuditModel.certify`), with separated
+ * boxes certifying clearance before GJK. A pair clear by more than the cut
+ * stays unread with that bound. The rest are read probe by probe, each
+ * bounded first by the shape's bounding sphere and the hull's box and read
+ * exactly only where the bounds cannot settle it (branch and bound). This is
+ * TrajOpt's per-timestep contact at the waypoint; the sweeps
+ * (`HumanArmTrajectorySweep.links`) read between waypoints.
+ *
+ * @param c The context.
+ * @param a The arm.
+ * @param cut How far short of its bound a pair may be left unread,
+ *   millimetres (`CUT` where the reading's users need no more; negative, how
+ *   little past it, for a reader that refuses only past a slack); every pair
+ *   in reach is read when absent.
+ * @returns The preparation by the waypoint, whose reader gives the pairs by
+ *   part and shape at the arm placed there. Its `stop` is a predicate on an
+ *   established depth that can only stay true as the pair grows deeper, for
+ *   a reader that needs one rejecting witness, and the pairs run through the
+ *   first such witness if any; its `excess` receives every bound the reading
+ *   settles a probe by (`IHumanArmExcess`), complete where `stop` never
+ *   fires.
  * @see https://doi.org/10.1177/0278364914528132
  */
 export function prepareDeepest(

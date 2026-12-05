@@ -2,15 +2,15 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * The least signed distance from a segment to a shape its bounding sphere
- * allows: the segment's distance to the sphere's centre, in closed form at
- * the segment's point nearest it, less the radius. The shape lies in the
- * sphere, so every point's distance to it is at least its distance to the
- * centre less the radius, and the segment's, the least over its points, at
- * least this.
- * Parameter shape: The shape.
- * Returns: The reader of the distance at the segment's two ends, world metres;
- * negative where the segment enters the sphere.
+ * Prepare the least signed distance from a segment to a shape's bound sphere.
+ *
+ * It is the segment's closed-form distance to the sphere's centre less the
+ * radius. The shape lies in the sphere, so the segment's distance to the
+ * shape is at least this.
+ *
+ * @param shape The shape.
+ * @returns The reader of the distance at the segment's two ends, world
+ *   metres; negative where the segment enters the sphere.
  */
 export function prepareHumanArmSweepHalfStepSphere(
   shape: IAutoMovieMotionHumanArmGeometry.IShape,

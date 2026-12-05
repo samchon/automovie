@@ -27,18 +27,15 @@ import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
 import { humanBendStrainShare } from "./humanBendStrainShare";
 
 /**
- * The strain of an elbow place on a prepared chain.
+ * Prepare the strain of an elbow place on a prepared chain.
  *
  * @param body The body, for the hand's range.
- *
- * @param neutral The hanging arm's shoulder angles; null leaves the shoulder's
- * strain at 0.
- *
+ * @param neutral The hanging arm's shoulder angles; null leaves the
+ *   shoulder's strain at 0.
  * @param lowerAxes The lower arm's axes.
- *
  * @returns At the hand's world rotation, when its turn counts as strain, the
- * strain of the shoulder's clinical angles and the lower arm's world rotation,
- * read only with a hand rotation.
+ *   strain of the shoulder's clinical angles and the lower arm's world
+ *   rotation, read only with a hand rotation.
  */
 export function prepareHumanBendStrain(
   chain: IHumanBendChain,

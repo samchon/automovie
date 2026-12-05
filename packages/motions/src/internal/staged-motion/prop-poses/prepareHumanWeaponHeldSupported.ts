@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { humanWeaponHeldRise } from "./humanWeaponHeldRise";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The support hand's hold for a pose: a long gun's fore-end is a handle with
  * a length, so a hand whose arm cannot reach its middle takes it nearer, up
  * to half that length back; beyond that the pose is refused.

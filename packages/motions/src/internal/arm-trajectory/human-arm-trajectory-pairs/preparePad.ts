@@ -2,9 +2,10 @@ import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/en
 import type { IAutoMovieVector3, IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 /**
- * A hand's contact point in the world.
- * Parameter contact: The contact in the hand's frame from the wrist.
- * Returns: The reader of the point at the arm placed.
+ * Prepare a hand's contact point in the world.
+ *
+ * @param contact The contact in the hand's frame from the wrist.
+ * @returns The reader of the point at the arm placed.
  */
 export function preparePad(
   contact: IAutoMovieVector3,

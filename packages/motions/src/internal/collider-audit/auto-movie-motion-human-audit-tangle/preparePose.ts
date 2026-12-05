@@ -6,12 +6,13 @@ import { prepareWithin as autoMovieMotionHumanAuditTangleMarginPrepareWithin } f
 import type { IReading as IAutoMovieMotionHumanAuditTangleMarginReading } from "../auto-movie-motion-human-audit-tangle-margin/IReading";
 
 /**
- * Every pair of segments that pass into each other in one pose.
- * Parameter body: The body.
- * Parameter exempt: The declared contacts not to read, or to read only beyond a
- * depth.
- * Returns: The reader of the pairs on the body's displayed bones, each once,
- * with the deeper direction.
+ * Prepare every pair of segments that pass into each other in one pose.
+ *
+ * @param body The body.
+ * @param exempt The declared contacts not to read, or to read only beyond a
+ *   depth.
+ * @returns The reader of the pairs on the body's displayed bones, each once,
+ *   with the deeper direction.
  */
 export function preparePose(
   body: IAutoMovieMotionHumanBody,

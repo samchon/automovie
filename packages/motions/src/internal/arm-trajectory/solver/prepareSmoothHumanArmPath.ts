@@ -33,11 +33,12 @@ import type { IHumanArmPathSmoothingSpace } from "./IHumanArmPathSmoothingSpace"
  */
 
 /**
- * EXOTica's smoothing of a solution path (`GetPath`, `Smooth`).
- * Parameter space: The space.
- * Parameter fired: The planner's termination condition.
- * Returns: The reader of the path's states shortened, at them, the planner's
- * generator and how many times the condition has been asked.
+ * Prepare EXOTica's smoothing of a solution path (`GetPath`, `Smooth`).
+ *
+ * @param space The space.
+ * @param fired The planner's termination condition.
+ * @returns The reader of the path's states shortened, at them, the planner's
+ *   generator and how many times the condition has been asked.
  */
 export function prepareSmoothHumanArmPath(
   space: IHumanArmPathSmoothingSpace,

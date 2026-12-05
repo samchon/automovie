@@ -3,8 +3,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Two unit directions across a normal.
- * Parameter n: The unit normal.
- * Returns: Two unit directions perpendicular to it and to each other.
+ *
+ * @param n The unit normal.
+ * @returns Two unit directions perpendicular to it and to each other.
  */
 export function tangents(
   n: IAutoMovieVector3,

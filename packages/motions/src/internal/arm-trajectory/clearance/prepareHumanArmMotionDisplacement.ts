@@ -38,11 +38,13 @@ import { measureHumanArmSegmentMotions } from "./measureHumanArmSegmentMotions";
  */
 
 /**
- * An upper bound on how far any point the reading reads on an arm moves
- * between two of its chains in one frame, metres: over its segments, the
- * joint's travel plus the segment's reach times the chord of its rotation.
- * Parameter reach: The arm's reach in that frame.
- * Returns: The reader of the bound at the two chains.
+ * Prepare an upper bound, metres, on any read point's motion between chains.
+ *
+ * Over the arm's segments in one frame, it sums the joint's travel and the
+ * segment's reach times the chord of its rotation.
+ *
+ * @param reach The arm's reach in that frame.
+ * @returns The reader of the bound at the two chains.
  */
 export function prepareHumanArmMotionDisplacement(
   reach: IHumanArmMotionBoundReach,

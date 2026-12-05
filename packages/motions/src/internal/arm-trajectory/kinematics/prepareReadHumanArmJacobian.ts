@@ -14,16 +14,18 @@ import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveH
 import { prepareHumanArmJacobianColumns } from "./prepareHumanArmJacobianColumns";
 
 /**
- * One arm of a body on a pose, read at an arm moved by an offset in the
- * planner's coordinates: every coordinate's column, and the chain at any
- * coordinates, the forward kinematics the columns differentiate.
- * Parameter body: The body.
- * Parameter side: The arm.
- * Returns: The reader, at the pose the arm is read on, its clinical triples,
- * encoded clamped (`encodeHumanArm`), and what is added to each of the nine
- * coordinates, so a coordinate may lie past its range, none when absent, of
- * the coordinates read at, the free ones (a hinge's fixed angle is not), their
- * columns in that order and the chain.
+ * Prepare one arm's Jacobian at an offset in the planner's coordinates.
+ *
+ * It reads every coordinate's column and the chain at any coordinates, the
+ * forward kinematics the columns differentiate.
+ *
+ * @param body The body.
+ * @param side The arm.
+ * @returns The reader, at the pose the arm is read on, its clinical triples,
+ *   encoded clamped (`encodeHumanArm`), and what is added to each of the
+ *   nine coordinates, so a coordinate may lie past its range, none when
+ *   absent, of the coordinates read at, the free ones (a hinge's fixed angle
+ *   is not), their columns in that order and the chain.
  */
 export function prepareReadHumanArmJacobian(
   body: IAutoMovieMotionHumanBody,

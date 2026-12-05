@@ -8,14 +8,15 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
  * Prepare one arm linearisation as a sparse quadratic program.
  *
  * A soft interval uses a nonnegative epigraph variable whose linear cost is
- * the current merit penalty. Its least feasible value is the interval violation.
- * Positive penalty changes update those costs, as in Clarabel's vector data
- * updates. Zero penalty omits the epigraph rows. TrajOpt's trust retries change
- * bounds (tesseract-robotics/trajopt 23335de, `trajopt_sco/src/optimizers.cpp`,
- * `BasicTrustRegionSQP::setTrustBoxConstraints`). The shared solver retains
- * its symbolic factorization across those retries (Clarabel.rs b6aa042,
- * `src/qdldl/qdldl.rs`). A row whose activity stays in its interval throughout
- * the trust box has zero violation there and needs no epigraph.
+ * the current merit penalty; its least feasible value is the violation.
+ * Positive penalty changes update those costs, as Clarabel's vector data
+ * updates do, and a zero penalty omits the epigraph rows. TrajOpt's trust
+ * retries change bounds (tesseract-robotics/trajopt 23335de,
+ * `trajopt_sco/src/optimizers.cpp`,
+ * `BasicTrustRegionSQP::setTrustBoxConstraints`), and the shared solver keeps
+ * its symbolic factorization across them (Clarabel.rs b6aa042,
+ * `src/qdldl/qdldl.rs`). A row whose activity stays in its interval across
+ * the trust box needs no epigraph.
  */
 export function prepareHumanArmTrajectoryQuadratic(
   model: IAutoMovieMotionHumanQuadraticProgram.IProblem,

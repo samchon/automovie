@@ -1,16 +1,19 @@
 import { prepareReadHumanArmKnots } from "./prepareReadHumanArmKnots";
 
 /**
- * Sample a local repair against the original clock. An interior end inherits
- * the original curve's central tangent. A true end keeps its rest tangent.
- * The caller admits the resulting grid after joining it to the outside rows.
- * Parameter times: The solved interval's ordered knot seconds.
- * Parameter grid: The whole laid trajectory's frame seconds.
- * Parameter laid: The original coordinates used to measure each join's tangent.
- * Parameter from: The first frame of the repair.
- * Parameter to: The last frame of the repair.
- * Returns: The reader of the repair's frame rows, including both unchanged
- * endpoint poses, at each arm's solved coordinates at those knots.
+ * Prepare to sample a local repair against the original clock.
+ *
+ * An interior end inherits the original curve's central tangent; a true end
+ * keeps its rest tangent. The caller admits the grid after joining it to the
+ * outside rows.
+ *
+ * @param times The solved interval's ordered knot seconds.
+ * @param grid The whole laid trajectory's frame seconds.
+ * @param laid The original coordinates used to measure each join's tangent.
+ * @param from The first frame of the repair.
+ * @param to The last frame of the repair.
+ * @returns The reader of the repair's frame rows, including both unchanged
+ *   endpoint poses, at each arm's solved coordinates at those knots.
  */
 export function prepareSpliceHumanArmKnots(
   times: readonly number[],

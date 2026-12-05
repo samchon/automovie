@@ -12,7 +12,7 @@ import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import { measureStrikingFistRadius } from "../../striking-contact/measureStrikingFistRadius";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 
-/*
+/**
  * Read the held blade and the performer's axes at an action's entry.
  * Parameter context: The action's context.
  * Returns: The setup.

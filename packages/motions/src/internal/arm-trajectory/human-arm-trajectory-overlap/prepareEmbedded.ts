@@ -44,26 +44,27 @@ import { noteExact } from "./noteExact";
  */
 
 /**
- * Each body or external part's deepest corner inside the arm's colliders at
- * a waypoint, and the signed solid contact where the audit reads it. An
- * own-body face can pass through an arm between its probes, so both probe
- * directions and the signed solid excess retain the same audit reference.
+ * Prepare each part's deepest corner inside the arm's colliders at a waypoint.
  *
- * An own-body part is read against an arm shape first as one link pair
- * (`HumanAuditModel.certify`), with boxes separating disjoint pairs before
- * GJK. A pair certified clear past the cut is left
- * unread with that bound, and only the pairs left read their corners, each
- * bounded first as `HumanArmTrajectoryPairs.deepest` bounds its probes.
- * Parameter c: The context.
- * Parameter a: The arm.
- * Parameter cut: How far short of its bound a pair may be left unread,
- * millimetres (`HumanArmTrajectoryPairs.CUT` where the reading's users need
- * no more; negative, how little past it, for a reader that refuses only
- * past a slack); every pair in reach is read when absent.
- * Returns: The preparation by the waypoint, whose reader gives the pairs by
- * body part and arm shape at the arm placed there. Its `excess` receives
- * every bound the reading settles a corner or a solid by
- * (`IHumanArmExcess`).
+ * Each body or external part also gets the signed solid contact where the
+ * audit reads it. An own-body face can pass through an arm between its
+ * probes, so both probe directions and the signed solid excess keep the same
+ * audit reference. An own-body part is read against an arm shape first as one
+ * link pair (`HumanAuditModel.certify`), with boxes separating disjoint pairs
+ * before GJK. A pair certified clear past the cut stays unread with that
+ * bound; the rest read their corners, each bounded first as
+ * `HumanArmTrajectoryPairs.deepest` bounds its probes.
+ *
+ * @param c The context.
+ * @param a The arm.
+ * @param cut How far short of its bound a pair may be left unread,
+ *   millimetres (`HumanArmTrajectoryPairs.CUT` where the reading's users need
+ *   no more; negative, how little past it, for a reader that refuses only
+ *   past a slack); every pair in reach is read when absent.
+ * @returns The preparation by the waypoint, whose reader gives the pairs by
+ *   body part and arm shape at the arm placed there. Its `excess` receives
+ *   every bound the reading settles a corner or a solid by
+ *   (`IHumanArmExcess`).
  */
 export function prepareEmbedded(
   c: IHumanArmTrajectoryModelContext,

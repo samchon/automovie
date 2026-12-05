@@ -4,11 +4,14 @@ import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
 import type { IHumanArmSegmentMotion } from "./IHumanArmSegmentMotion";
 
 /**
- * Each segment's rigid motion between two chains: its joint's travel and
- * its rotation's chord, the upper arm's, the forearm's and the hand's.
- * Parameter from: One chain.
- * Parameter to: The other.
- * Returns: The three motions.
+ * Each segment's rigid motion between two chains.
+ *
+ * Each motion is its joint's travel and its rotation's chord, for the upper
+ * arm, the forearm and the hand.
+ *
+ * @param from One chain.
+ * @param to The other.
+ * @returns The three motions.
  */
 export function measureHumanArmSegmentMotions(
   from: IHumanArmMotionBoundChain,

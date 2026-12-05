@@ -37,12 +37,13 @@ import {
  */
 
 /**
- * Each free coordinate's column at an arm placed in a frame.
- * Parameter setup: The arm.
- * Parameter free: The free coordinates, in order.
- * Returns: The preparation, at the frame, of the reader of one column per free
- * coordinate, at the coordinates and the arm's actual chain placed at them
- * (`resolveHumanArmChain`, also included in placed).
+ * Prepare each free coordinate's column at an arm placed in a frame.
+ *
+ * @param setup The arm.
+ * @param free The free coordinates, in order.
+ * @returns The preparation, at the frame, of the reader of one column per
+ *   free coordinate, at the coordinates and the arm's actual chain placed at
+ *   them (`resolveHumanArmChain`, also included in placed).
  */
 export function prepareHumanArmJacobianColumns(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,

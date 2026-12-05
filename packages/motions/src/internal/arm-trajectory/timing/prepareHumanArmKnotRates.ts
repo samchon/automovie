@@ -7,12 +7,14 @@ import {
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 
 /**
- * The rates a trajectory of positions starts from: the minimum-jerk spline's
- * through them (`humanMinimumJerkSplineDerivatives`), at rest at its ends,
- * the seed of the knots' own velocities and accelerations, which the
- * optimiser then moves.
- * Parameter knots: The knots' seconds.
- * Returns: The reader of their rates at each arm's coordinates at each knot.
+ * Prepare the rates a trajectory of positions starts from.
+ *
+ * They are the minimum-jerk spline's through the positions
+ * (`humanMinimumJerkSplineDerivatives`), at rest at its ends: the seed of the
+ * knots' velocities and accelerations, which the optimiser then moves.
+ *
+ * @param knots The knots' seconds.
+ * @returns The reader of their rates at each arm's coordinates at each knot.
  */
 export function prepareHumanArmKnotRates(
   knots: readonly number[],

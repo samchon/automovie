@@ -1,9 +1,11 @@
 /**
- * A detour's weight at a ratio of the path: 1 at its own ratio, 0 at both
- * ends, a cubic ease (`3u^2 - 2u^3`) on each side, so the path leaves and
- * meets its ends and the detour's peak with no step in its slope.
- * Parameter peak: The detour's ratio.
- * Returns: The reader of the weight in [0, 1] at the path's ratio.
+ * Prepare a detour's weight at a ratio of the path.
+ *
+ * It is 1 at `peak` and 0 at both ends, with a cubic ease (`3u^2 - 2u^3`) on
+ * each side, so the path meets its ends and the peak with no step in slope.
+ *
+ * @param peak The detour's ratio.
+ * @returns The reader of the weight in [0, 1] at the path's ratio.
  */
 export function prepareHumanArmDetourWeight(peak: number): (ratio: number) => number {
   return (ratio: number): number => {

@@ -6,18 +6,19 @@ import { prepareBeyond as autoMovieMotionHumanAuditTangleModelPrepareBeyond } fr
 import { reference as autoMovieMotionHumanAuditTangleModelReference } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/reference";
 
 /**
- * How deep segment `i`'s probes lie in segment `j` of the same body beyond
- * their reference depths, and how far that can grow before it exceeds a depth
- * already recorded.
- * Parameter m: The body's model.
- * Parameter i: The segment whose probes are read.
- * Parameter j: The segment they are read in.
- * Returns: The reader, at segment `i`'s placement and segment `j`'s depths at
- * the same pose (`AutoMovieMotionHumanAuditTangleModel.prepareBeyond`), of
- * `excess`, the model's excess of the pair, metres, zero when no probe lies
- * deeper than its reference; `base`, metres, such that while the two segments
- * travel less than `base + K` the excess stays at or below any `K` of zero or
- * more.
+ * Prepare how deep segment `i`'s probes lie in segment `j` past reference.
+ *
+ * Both segments belong to one body.
+ *
+ * @param m The body's model.
+ * @param i The segment whose probes are read.
+ * @param j The segment they are read in.
+ * @returns The reader, at segment `i`'s placement and segment `j`'s depths
+ *   at the same pose (`AutoMovieMotionHumanAuditTangleModel.prepareBeyond`),
+ *   of `excess`, the model's excess of the pair, metres, zero when no probe
+ *   lies deeper than its reference; `base`, metres, such that while the two
+ *   segments travel less than `base + K` the excess stays at or below any `K`
+ *   of zero or more.
  */
 export function prepareOwn(
   m: IAutoMovieMotionHumanAuditTangleModel.IModel,

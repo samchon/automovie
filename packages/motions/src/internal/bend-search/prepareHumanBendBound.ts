@@ -29,10 +29,9 @@ import { prepareHumanBendUnmadeBound } from "./prepareHumanBendUnmadeBound";
  * Prepare the bound of one sweep's joint and strain.
  *
  * @param props The fixed joint and strain terms.
- *
  * @returns The engine's bound reader: given a branch's upper-arm rotation by
- * swivel (degrees) and its poser, the bound of every candidate's strain at a
- * swivel from `low` to `high` degrees.
+ *   swivel (degrees) and its poser, the bound of every candidate's strain at
+ *   a swivel from `low` to `high` degrees.
  */
 export function prepareHumanBendBound(
   props: IHumanBendBoundProps,

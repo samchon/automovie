@@ -2,11 +2,13 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "./IContext";
 import type { InnerC } from "./InnerC";
 
 /**
- * Whether a waypoint's coordinates are variables: every waypoint but the
- * first, where the arm leaves its rest, and the last, where it returns,
- * unless the hold lasts to the end (`IContext.open`).
- * Parameter c: The context.
- * Returns: The reader of whether a waypoint is solved for.
+ * Prepare whether a waypoint's coordinates are solved for.
+ *
+ * Every waypoint is, except the first, where the arm leaves its rest, and the
+ * last, where it returns, unless the hold lasts to the end (`IContext.open`).
+ *
+ * @param c The context.
+ * @returns The reader of whether a waypoint is solved for.
  */
 export function prepareInner(
   c: Pick<IHumanArmTrajectoryModelContext, InnerC>,

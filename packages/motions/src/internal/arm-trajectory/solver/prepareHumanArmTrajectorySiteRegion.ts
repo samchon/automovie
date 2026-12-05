@@ -2,15 +2,17 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 import type { IHumanArmTrajectorySiteLinearisation } from "./IHumanArmTrajectorySiteLinearisation";
 
 /**
- * Constrain the contact to equal a selectable point in an inscribed box. In
- * `d` dimensions each bound is `±radius / sqrt(d)`, so the box's corners lie
- * on the round region. The additional variables move the selected contact
+ * Prepare rows holding a contact at a selectable point in an inscribed box.
+ *
+ * In `d` dimensions each bound is `±radius / sqrt(d)`, so the box's corners
+ * lie on the round region. The added variables move the selected contact
  * from the projection onto the box.
- * Parameter radius: The positive radius of the authored region, millimetres.
- * Parameter key: The rows' key prefix within the quadratic program.
- * Parameter first: The first additional variable's index in the program.
- * Returns: The reader of the hard Cartesian equality and box rows at the
- * site's offsets and their Jacobian, in millimetres.
+ *
+ * @param radius The positive radius of the authored region, millimetres.
+ * @param key The rows' key prefix within the quadratic program.
+ * @param first The first additional variable's index in the program.
+ * @returns The reader of the hard Cartesian equality and box rows at the
+ *   site's offsets and their Jacobian, in millimetres.
  */
 export function prepareHumanArmTrajectorySiteRegion(
   radius: number,

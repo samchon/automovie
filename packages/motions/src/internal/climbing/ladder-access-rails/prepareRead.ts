@@ -15,10 +15,11 @@ import { UPRIGHT } from "./UPRIGHT";
 
 /**
  * Prepare the reading of the ladder's upright side rails.
- * Parameter ladder: The ladder prop's reader.
- * Parameter frame: The ladder's frame.
- * Returns: At time `t`, both rails, or undefined when either side
- * lacks an upright rail.
+ *
+ * @param ladder The ladder prop's reader.
+ * @param frame The ladder's frame.
+ * @returns At time `t`, both rails, or undefined when either side lacks an
+ *   upright rail.
  */
 export function prepareRead(
   ladder: Pick<IAutoMovieMotionHumanPropReader, "prop" | "frame">,

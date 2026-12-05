@@ -6,9 +6,10 @@ import { prepareHumanArmKnotRates } from "./prepareHumanArmKnotRates";
 
 /**
  * Prepare the laid trajectory's rates within the arm's native continuous ROM.
- * Parameter context: The knot clock and the native coordinate ranges.
- * Returns: The reader of the shared rates for admission and playback, at each
- * arm's coordinates at each knot.
+ *
+ * @param context The knot clock and the native coordinate ranges.
+ * @returns The reader of the shared rates for admission and playback, at
+ *   each arm's coordinates at each knot.
  */
 export function prepareBoundedHumanArmKnotRates(
   context: Parameters<typeof prepareHumanArmTrajectoryRateProjection>[0],

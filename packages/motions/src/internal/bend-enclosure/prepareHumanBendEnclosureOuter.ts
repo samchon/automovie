@@ -7,17 +7,14 @@ import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval"
 import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
 
 /**
- * An outer angle `turn · atan2(y, x)` over `[low, high]` of its parameter.
+ * Prepare an outer angle `turn · atan2(y, x)` over `[low, high]`.
  *
  * @param y The sinusoid of the angle's sine side.
- *
  * @param x The sinusoid of the angle's cosine side.
- *
  * @param turn The sign the reading takes.
- *
  * @returns The reader of the enclosure, degrees, not wrapped, from the
- * interval's start and end, degrees, the end not before the start, or null
- * where the vector may come within `FLOOR` of the origin.
+ *   interval's start and end, degrees, the end not before the start, or null
+ *   where the vector may come within `FLOOR` of the origin.
  */
 export function prepareHumanBendEnclosureOuter(
   y: IAutoMovieSwivelArcs.ISinusoid,

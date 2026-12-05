@@ -11,13 +11,15 @@ import { preparePad as humanArmTrajectoryPairsPreparePad } from "./preparePad";
 import type { ILocatedRotation } from "./ILocatedRotation";
 
 /**
- * A site where an iterate puts it: the base's own for a site that rides
- * nothing; the riding segment's frame carried by its arm's iterate
- * otherwise.
- * Parameter c: The context.
- * Parameter a: The arm whose site it is.
- * Returns: The preparation by the waypoint and its site, whose reader gives
- * the site as placed by a reader of the arms placed at that one waypoint.
+ * Prepare a site where an iterate puts it.
+ *
+ * A site that rides nothing keeps the base's place; otherwise the riding
+ * segment's frame carries it by its arm's iterate.
+ *
+ * @param c The context.
+ * @param a The arm whose site it is.
+ * @returns The preparation by the waypoint and its site, whose reader gives
+ *   the site as placed by a reader of the arms placed at that one waypoint.
  */
 export function prepareLocated(
   c: IHumanArmTrajectoryModelContext,

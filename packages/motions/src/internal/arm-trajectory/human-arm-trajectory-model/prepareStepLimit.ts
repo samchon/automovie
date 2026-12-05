@@ -3,13 +3,15 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_
 import type { IContext as IHumanArmTrajectoryModelContext } from "./IContext";
 
 /**
- * The travel a speed-bounded probe may make over an interval, millimetres:
- * the law's own pace there (`IContext.speed`, read at the interval's middle)
- * over it less the tolerance a violation is accepted within, so a step the
- * model accepts at its tolerance still lies within the pace.
- * Parameter c: The context.
- * Returns: The reader of the bound, millimetres, at the interval's first
- * waypoint.
+ * Prepare the travel a speed-bounded probe may make over an interval.
+ *
+ * It is the law's pace at the interval's middle (`IContext.speed`) over the
+ * interval, less the violation tolerance, so a step accepted at the tolerance
+ * still keeps the pace.
+ *
+ * @param c The context.
+ * @returns The reader of the bound, millimetres, at the interval's first
+ *   waypoint.
  */
 export function prepareStepLimit(c: IHumanArmTrajectoryModelContext): (k: number) => number {
   const { times, speed }: IHumanArmTrajectoryModelContext = c;
