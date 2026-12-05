@@ -14,10 +14,16 @@ import type {
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { prepareQuadrupedFootingClip as quadrupedFootingClipPrepare } from "./prepareQuadrupedFootingClip";
-import { solidQuadrupedFootingClip as quadrupedFootingClipSolid } from "./solidQuadrupedFootingClip";
+import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
+import { coversQuadrupedFootingPlane } from "./coversQuadrupedFootingPlane";
+import { frameQuadrupedFootingPlane } from "./frameQuadrupedFootingPlane";
+import { heightQuadrupedFootingPlane } from "./heightQuadrupedFootingPlane";
+import type { IQuadrupedFootingPlaneFrame } from "./IQuadrupedFootingPlaneFrame";
+import { prepareQuadrupedFootingClip } from "./prepareQuadrupedFootingClip";
+import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap";
+import { solidQuadrupedFootingClip } from "./solidQuadrupedFootingClip";
 import { QuadrupedObstacleShape } from "./QuadrupedObstacleShape";
-import { prepareQuadrupedRestFloor as quadrupedRestFloorPrepare } from "./prepareQuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 
 import type { IQuadrupedFootingSource } from "./IQuadrupedFootingSource";
@@ -46,7 +52,7 @@ export function prepareQuadrupedFootingArchetype(
     );
   const names: string[] = [];
   const surfaces: IPrepareSurface[] = planes.map((plane: AutoMovieArchetypeQuadrupedFooting.IPlane) => {
-    const { slope, origin, x, z } = plane;
+    const { x, z } = plane;
     name(plane.id);
     if (!interval(x) || !interval(z))
       throw refusal("A support plane needs ordered bounds.", plane.id);
@@ -60,25 +66,12 @@ export function prepareQuadrupedFootingArchetype(
         "A yielding plane needs a known material, a nonnegative depth and its source.",
         plane.id,
       );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-      x: -slope.x,
-      y: 1,
-      z: -slope.z,
-    });
-    const rotation: IAutoMovieQuaternion = turn(normal, UP);
-    const frame: IAutoMovieTransform = {
-      rotation,
-      translation: AutoMovieEngineQuaternion.rotateVector(
-        rotation,
-        AutoMovieEngineVector3.scale(origin, -1),
-      ),
-      scale: AutoMovieArchetypeFrame.UNIT,
-    };
+    const { normal, frame }: IQuadrupedFootingPlaneFrame = frameQuadrupedFootingPlane(plane);
     return {
       plane,
       normal,
       frame,
-      clearance: quadrupedFootingClipPrepare(plane, frame),
+      clearance: prepareQuadrupedFootingClip(plane, frame),
     };
   });
   for (const pole of poles) {
@@ -170,10 +163,10 @@ export function prepareQuadrupedFootingArchetype(
     part: IAutoMovieModelPart,
     cells: AutoMovieArchetypeConvexCell.Table | undefined,
   ): SolidCheck {
-    const lowest: ReturnType<typeof quadrupedRestFloorPrepare> =
-      quadrupedRestFloorPrepare(part, cells);
+    const lowest: ReturnType<typeof prepareQuadrupedRestFloor> =
+      prepareQuadrupedRestFloor(part, cells);
     const solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined =
-      quadrupedFootingClipSolid(part, cells);
+      solidQuadrupedFootingClip(part, cells);
     const patches: readonly IPatch[] = surfaces.map(
       ({ plane, frame, clearance }: IPrepareSurface): IPatch => ({
         plane,
@@ -189,10 +182,7 @@ export function prepareQuadrupedFootingArchetype(
             QuadrupedObstacleShape(part, cells),
           );
     return (world: IAutoMovieTransform): void => {
-      const [minX, maxX, minZ, maxZ]: number[] = SIDE_FRAMES.map(
-        (frame: IAutoMovieTransform): number =>
-          lowest(AutoMovieArchetypeFrame.compose(frame, world)),
-      );
+      const overlaps = prepareQuadrupedFootingOverlap(lowest, world);
       const pose: IAutoMovieRigidTransform = {
         position: world.translation,
         rotation: world.rotation,
@@ -202,10 +192,7 @@ export function prepareQuadrupedFootingArchetype(
           Math.max(1, AutoMovieEngineVector3.length(world.translation));
       for (const { plane, frame, clearance, depth } of patches)
           if (
-            minX! < plane.x[1] &&
-            -maxX! > plane.x[0] &&
-            minZ! < plane.z[1] &&
-            -maxZ! > plane.z[0] &&
+            overlaps(plane) &&
             lowest(AutoMovieArchetypeFrame.compose(frame, world)) < -depth - roundoff &&
             clearance(pose) < -depth - roundoff
           )
@@ -243,17 +230,8 @@ export function prepareQuadrupedFootingArchetype(
   ): AutoMovieArchetypeQuadrupedFooting.ILanding {
     let result: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined;
     for (const { plane, normal } of surfaces) {
-      if (
-        point.x < plane.x[0] ||
-        point.x >= plane.x[1] ||
-        point.z < plane.z[0] ||
-        point.z >= plane.z[1]
-      )
-        continue;
-      const y: number =
-        plane.origin.y +
-        (point.x - plane.origin.x) * plane.slope.x +
-        (point.z - plane.origin.z) * plane.slope.z;
+      if (!coversQuadrupedFootingPlane(plane, point)) continue;
+      const y: number = heightQuadrupedFootingPlane(plane, point.x, point.z);
       if (result !== undefined && y <= result.point.y + result.depth)
         continue;
       const depth: number = plane.yield?.depth ?? 0;
@@ -263,7 +241,7 @@ export function prepareQuadrupedFootingArchetype(
         point: { ...point, y: y - depth },
         normal: { ...normal },
         rotation: AutoMovieEngineQuaternion.multiply(
-          turn(AutoMovieEngineQuaternion.rotateVector(rotation, UP), normal),
+          rotateBetweenUnitDirections(AutoMovieEngineQuaternion.rotateVector(rotation, UP), normal),
           rotation,
         ),
       };
@@ -296,7 +274,7 @@ interface IPrepareSurface {
   plane: AutoMovieArchetypeQuadrupedFooting.IPlane;
   normal: IAutoMovieVector3;
   frame: IAutoMovieTransform;
-  clearance: ReturnType<typeof quadrupedFootingClipPrepare>;
+  clearance: ReturnType<typeof prepareQuadrupedFootingClip>;
 }
 
 interface IPatch {
@@ -310,35 +288,9 @@ type SolidCheck = (world: IAutoMovieTransform) => void;
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-const SIDE_FRAMES: readonly IAutoMovieTransform[] = [
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-90),
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
-].map((rotation: IAutoMovieQuaternion): IAutoMovieTransform => ({
-  rotation,
-  translation: { x: 0, y: 0, z: 0 },
-  scale: AutoMovieArchetypeFrame.UNIT,
-}));
-
 /**
  * Admit an explicit half-open world patch interval.
  */
 function interval(span: QuadrupedFootingInterval): boolean {
   return span[0] < span[1];
-}
-
-/**
- * Turn the admitted unit surface normal to another unit up vector.
- */
-function turn(
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-): IAutoMovieQuaternion {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-  const magnitude: number = AutoMovieEngineVector3.length(axis);
-  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
-    (Math.atan2(magnitude, AutoMovieEngineVector3.dot(from, to)) * 180) /
-      Math.PI,
-  );
 }

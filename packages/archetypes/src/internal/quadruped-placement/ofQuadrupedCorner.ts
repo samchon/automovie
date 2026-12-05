@@ -1,6 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 
+import { coversQuadrupedFootingPlane } from "../quadruped-footing/coversQuadrupedFootingPlane";
+import { heightQuadrupedFootingPlane } from "../quadruped-footing/heightQuadrupedFootingPlane";
+
 import type { QuadrupedCornerClear } from "./QuadrupedCornerClear";
 
 /**
@@ -14,27 +17,6 @@ export function ofQuadrupedCorner(
   if (scene === undefined) return (point: IAutoMovieVector3) => point;
   const planes: readonly AutoMovieArchetypeQuadrupedFooting.IPlane[] =
     scene.planes;
-  function inside(
-    plane: AutoMovieArchetypeQuadrupedFooting.IPlane,
-    point: IAutoMovieVector3,
-  ): boolean {
-    return (
-      point.x >= plane.x[0] &&
-      point.x < plane.x[1] &&
-      point.z >= plane.z[0] &&
-      point.z < plane.z[1]
-    );
-  }
-  function height(
-    plane: AutoMovieArchetypeQuadrupedFooting.IPlane,
-    point: IAutoMovieVector3,
-  ): number {
-    return (
-      plane.origin.y +
-      (point.x - plane.origin.x) * plane.slope.x +
-      (point.z - plane.origin.z) * plane.slope.z
-    );
-  }
   return (point: IAutoMovieVector3, reach: number): IAutoMovieVector3 => {
     let moved: IAutoMovieVector3 = point;
     for (const axis of AXES) {
@@ -43,14 +25,16 @@ export function ofQuadrupedCorner(
         planes
           .filter(
             (plane: AutoMovieArchetypeQuadrupedFooting.IPlane): boolean =>
-              inside(plane, moved),
+              coversQuadrupedFootingPlane(plane, moved),
           )
           .reduce(
             (
               best: AutoMovieArchetypeQuadrupedFooting.IPlane | undefined,
               plane: AutoMovieArchetypeQuadrupedFooting.IPlane,
             ): AutoMovieArchetypeQuadrupedFooting.IPlane =>
-              best === undefined || height(plane, moved) > height(best, moved)
+              best === undefined ||
+              heightQuadrupedFootingPlane(plane, moved.x, moved.z) >
+                heightQuadrupedFootingPlane(best, moved.x, moved.z)
                 ? plane
                 : best,
             undefined,

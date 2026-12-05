@@ -15,8 +15,6 @@ import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCa
 export function towedCartArchetype(
   cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
 ): IAutoMovieVehicle.ITowed<AutoMovieArchetypeCart.Affordance> {
-  if (cart.archetype !== "cart")
-    throw new RangeError("A towed sheet reads the cart producer's own model");
   const coupling: IAutoMovieVector3 = {
     ...cart.affordance("coupling").frame.translation,
   };

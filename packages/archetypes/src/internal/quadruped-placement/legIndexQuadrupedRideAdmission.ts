@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
  * Returns: The zero-based leg index; the last leg past the end.
  */
 export function legIndexQuadrupedRideAdmission(
-  plan: AutoMovieArchetypeTrajectory.IPlan,
+  plan: Pick<AutoMovieArchetypeTrajectory.IPlan, "legSpans">,
   distance: number,
 ): number {
   let k: number = 0;

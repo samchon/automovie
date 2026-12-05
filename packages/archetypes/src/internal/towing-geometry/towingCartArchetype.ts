@@ -13,10 +13,6 @@ import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCa
 export function towingCartArchetype(
   cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
 ): ArchetypeTowingSupport<AutoMovieArchetypeCart.Affordance> {
-  if (cart.archetype !== "cart")
-    throw new RangeError(
-      "Cart towing geometry requires the actual cart producer",
-    );
   const steered: boolean = cart.affordances.some(
     (contact: { id: string }): boolean => contact.id === "frontAxle",
   );

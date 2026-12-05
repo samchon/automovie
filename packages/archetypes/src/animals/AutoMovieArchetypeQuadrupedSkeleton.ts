@@ -3,6 +3,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { emitApplyQuadrupedCarrierPose } from "../internal/quadruped-placement/emitApplyQuadrupedCarrierPose";
 import { prepareOfQuadrupedSkeletonArchetype } from "../internal/quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
+import { QUADRUPED_SKELETON_BONES } from "../internal/quadruped-anatomy/QUADRUPED_SKELETON_BONES";
+import { QUADRUPED_SKELETON_INDEX } from "../internal/quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 
 import { poseQuadrupedSkeletonArchetype } from "../internal/quadruped-anatomy/poseQuadrupedSkeletonArchetype";
 import type { QuadrupedSkeletonRotation } from "../internal/quadruped-anatomy/QuadrupedSkeletonRotation";
@@ -14,60 +16,13 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
    * the frames that reader returns and the joints it takes are lists with each
    * bone at its place here.
    */
-  export const BONES: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
-    "trunk",
-    "hindquarters",
-    "neck",
-    "leftForeScapula",
-    "rightForeScapula",
-    "tail",
-    "leftHindFemur",
-    "rightHindFemur",
-    "head",
-    "leftForeHumerus",
-    "rightForeHumerus",
-    "leftHindTibia",
-    "rightHindTibia",
-    "leftForeRadius",
-    "rightForeRadius",
-    "leftHindCannon",
-    "rightHindCannon",
-    "leftForeCannon",
-    "rightForeCannon",
-    "leftHindPastern",
-    "rightHindPastern",
-    "leftForePastern",
-    "rightForePastern",
-  ];
+  export const BONES: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
+    QUADRUPED_SKELETON_BONES;
 
   /** Each bone's place in {@link BONES}. */
   export const INDEX: Readonly<
     Record<AutoMovieArchetypeQuadrupedBody.Bone, number>
-  > = {
-    trunk: 0,
-    hindquarters: 1,
-    neck: 2,
-    leftForeScapula: 3,
-    rightForeScapula: 4,
-    tail: 5,
-    leftHindFemur: 6,
-    rightHindFemur: 7,
-    head: 8,
-    leftForeHumerus: 9,
-    rightForeHumerus: 10,
-    leftHindTibia: 11,
-    rightHindTibia: 12,
-    leftForeRadius: 13,
-    rightForeRadius: 14,
-    leftHindCannon: 15,
-    rightHindCannon: 16,
-    leftForeCannon: 17,
-    rightForeCannon: 18,
-    leftHindPastern: 19,
-    rightHindPastern: 20,
-    leftForePastern: 21,
-    rightForePastern: 22,
-  };
+  > = QUADRUPED_SKELETON_INDEX;
 
   /**
    * Read the built links into the shared generic rig representation.

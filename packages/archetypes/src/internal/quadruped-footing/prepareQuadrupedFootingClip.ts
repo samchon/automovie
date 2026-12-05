@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { heightQuadrupedFootingPlane } from "./heightQuadrupedFootingPlane";
 
 /*
  * The actual lowest part surface over the named finite world XZ patch.
@@ -34,10 +35,7 @@ export function prepareQuadrupedFootingClip(
     outline.push(
       AutoMovieArchetypeFrame.point(frame, {
         x,
-        y:
-          plane.origin.y +
-          (x - plane.origin.x) * plane.slope.x +
-          (z - plane.origin.z) * plane.slope.z,
+        y: heightQuadrupedFootingPlane(plane, x, z),
         z,
       }),
     );

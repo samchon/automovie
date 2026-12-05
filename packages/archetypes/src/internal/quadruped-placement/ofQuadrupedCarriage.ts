@@ -1,8 +1,7 @@
 import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 
 import type { IQuadrupedCarriageOfResult } from "./IQuadrupedCarriageOfResult";
 
@@ -30,24 +29,13 @@ import type { IQuadrupedCarriageOfResult } from "./IQuadrupedCarriageOfResult";
  * self-carried bone.
  */
 export function ofQuadrupedCarriage(
-  animal: Pick<AutoMovieArchetype, "parts" | "affordances">,
-  species: AutoMovieArchetypeQuadruped.ISpecies,
+  animal: {
+    readonly parts: readonly Pick<IAutoMovieModelPart, "id">[];
+    readonly affordances: readonly Pick<IAutoMovieAffordance, "id">[];
+  },
+  species: Pick<AutoMovieArchetypeQuadruped.ISpecies, "nodding" | "noddingContacts">,
 ): IQuadrupedCarriageOfResult {
-  const bones: readonly string[] = [
-    "trunk",
-    "hindquarters",
-    "neck",
-    "head",
-    "tail",
-    ...Object.values(QUADRUPED_SCAPULA_BONES),
-    ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
-      (
-        limb: AutoMovieArchetypeQuadrupedBody.Limb,
-      ): AutoMovieArchetypeQuadrupedBody.Bone[] => [
-        ...AutoMovieArchetypeQuadrupedBody.BONES[limb],
-      ],
-    ),
-  ];
+  const bones: readonly string[] = QUADRUPED_SKELETON_BONES;
   const nodding: readonly string[] = selectors(
     species.nodding,
     "nodding",
@@ -69,7 +57,7 @@ export function ofQuadrupedCarriage(
   const parts: (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[] = [];
   const contacts: AutoMovieArchetypeQuadrupedBody.Bone[] = [];
   for (let index: number = 0; index < animal.parts.length; index++) {
-    const part: IAutoMovieModelPart | undefined = animal.parts[index];
+    const part: Pick<IAutoMovieModelPart, "id"> | undefined = animal.parts[index];
     const id: string = identity(part?.id, `part ${index}`);
     if (partIds.includes(id))
       throw new RangeError(`Duplicate quadruped part identity ${id}`);
@@ -85,7 +73,7 @@ export function ofQuadrupedCarriage(
       );
 
   for (let index: number = 0; index < animal.affordances.length; index++) {
-    const contact: IAutoMovieAffordance | undefined =
+    const contact: Pick<IAutoMovieAffordance, "id"> | undefined =
       animal.affordances[index];
     const id: string = identity(contact?.id, `contact ${index}`);
     if (contactIds.includes(id))

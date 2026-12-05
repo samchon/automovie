@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
+import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 
 import type { IEquineExpressionPosePrepared } from "./IEquineExpressionPosePrepared";
 import type { IEquineExpressionPosePart } from "./IEquineExpressionPosePart";
@@ -30,10 +30,10 @@ export function prepareEquineExpressionPose(
   rest: readonly (IAutoMovieTransform | undefined)[],
 ): IEquineExpressionPosePrepared {
   return {
-    trunk: rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!.rotation,
-    head: rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head]!.rotation,
+    trunk: rest[QUADRUPED_SKELETON_INDEX.trunk]!.rotation,
+    head: rest[QUADRUPED_SKELETON_INDEX.head]!.rotation,
     parts: animal.parts.map((part: IAutoMovieModelPart): IEquineExpressionPosePart => {
-      const own: AutoMovieArchetypeQuadrupedBody.Bone | undefined = BONES.find(
+      const own: AutoMovieArchetypeQuadrupedBody.Bone | undefined = QUADRUPED_SKELETON_BONES.find(
         (bone: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
           bone === part.id,
       );
@@ -55,21 +55,3 @@ export function prepareEquineExpressionPose(
     ),
   };
 }
-
-/**
- * The rig's own bones, which carry themselves.
- */
-const BONES: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
-  "trunk",
-  "hindquarters",
-  "neck",
-  "head",
-  "tail",
-  ...Object.values(QUADRUPED_SCAPULA_BONES),
-  ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
-    (
-      limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): readonly AutoMovieArchetypeQuadrupedBody.Bone[] =>
-      AutoMovieArchetypeQuadrupedBody.BONES[limb],
-  ),
-];

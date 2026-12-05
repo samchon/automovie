@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovie
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import { prepareShareEquineBankArchetype } from "../equine-body-placement/prepareShareEquineBankArchetype";
 
 /**
  * A hind hoof's goal while the horse slides: held `TUCK` forward under the body
@@ -21,13 +22,13 @@ export function prepareGoalEquineBankArchetype(
   windows: readonly AutoMovieArchetypeEquineBank.IWindow[],
   neutral: IAutoMovieVector3,
   attachment: IAutoMovieVector3,
-  footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
+  footing: Pick<AutoMovieArchetypeQuadrupedFooting.IPlan, "landing"> | undefined,
 ): (
   t: number,
   goal: IQuadrupedRidePoseGoal,
   placement: IAutoMovieTransform,
 ) => IQuadrupedRidePoseGoal {
-  const share: (t: number) => number = AutoMovieArchetypeEquineBank.prepareShare(windows);
+  const share: (t: number) => number = prepareShareEquineBankArchetype(windows);
   const tucked: number = neutral.z + AutoMovieArchetypeEquineBank.TUCK * (attachment.y - neutral.y);
   return (
     t: number,

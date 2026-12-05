@@ -1,9 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 
 import { rigidQuadrupedRigDelta } from "./rigidQuadrupedRigDelta";
 
@@ -26,25 +25,21 @@ export function betweenQuadrupedRigDelta(
   current: readonly (IAutoMovieTransform | undefined)[],
 ): readonly (AutoMovieArchetypeFrame.IMotion | undefined)[] {
   if (
-    neutral.length !== BONES.length ||
-    current.length !== BONES.length ||
-    BONES.some(
-      (bone: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
-        neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] ===
-          undefined ||
-        current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] ===
-          undefined,
+    neutral.length !== QUADRUPED_SKELETON_BONES.length ||
+    current.length !== QUADRUPED_SKELETON_BONES.length ||
+    QUADRUPED_SKELETON_BONES.some(
+      (_bone: AutoMovieArchetypeQuadrupedBody.Bone, index: number): boolean =>
+        neutral[index] === undefined || current[index] === undefined,
     )
   )
     throw new RangeError(
       "Quadruped deltas require both complete actual FK states",
     );
   const deltas: AutoMovieArchetypeFrame.IMotion[] = [];
-  for (const bone of BONES) {
-    const old: IAutoMovieTransform =
-      neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
-    const now: IAutoMovieTransform =
-      current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
+  for (let index: number = 0; index < QUADRUPED_SKELETON_BONES.length; index++) {
+    const bone: AutoMovieArchetypeQuadrupedBody.Bone = QUADRUPED_SKELETON_BONES[index]!;
+    const old: IAutoMovieTransform = neutral[index]!;
+    const now: IAutoMovieTransform = current[index]!;
     rigidQuadrupedRigDelta(old, bone);
     rigidQuadrupedRigDelta(now, bone);
     const rotation: IAutoMovieTransform["rotation"] =
@@ -57,29 +52,7 @@ export function betweenQuadrupedRigDelta(
         now.translation,
         AutoMovieEngineQuaternion.rotateVector(rotation, old.translation),
       );
-    deltas[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {
-      rotation,
-      translation,
-    };
+    deltas.push({ rotation, translation });
   }
   return deltas;
 }
-
-/**
- * The closed rigid vocabulary; no body or species is reconstructed.
- */
-const BONES: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
-  "trunk",
-  "hindquarters",
-  "neck",
-  "head",
-  "tail",
-  ...Object.values(QUADRUPED_SCAPULA_BONES),
-  ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
-    (
-      limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): AutoMovieArchetypeQuadrupedBody.Bone[] => [
-      ...AutoMovieArchetypeQuadrupedBody.BONES[limb],
-    ],
-  ),
-];
