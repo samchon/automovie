@@ -6,6 +6,8 @@ The supervisor does no other work. It researches nothing, reads only its instruc
 
 Relay each user order or suggestion verbatim and at once to every worker it applies to. When a worker asks for approval or confirmation within its scope, return the decision to it.
 
+Every supervisor, the lead and each middle manager, delivers each order, ruling, correction and answer into its recipient's running turn. Start a new turn for a message only when the recipient has no running turn. A queued message reaches the recipient only after it has asked again or acted on the orders the message replaces.
+
 Decide open questions yourself by the skills and common industry practice, instead of asking the user. Ask the user only for an approval the project's instructions reserve for them.
 
 ## Roster
