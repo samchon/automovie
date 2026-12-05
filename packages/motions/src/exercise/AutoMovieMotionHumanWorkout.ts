@@ -81,6 +81,7 @@ export namespace AutoMovieMotionHumanWorkout {
 
   /** A row with a prop already held in one hand at entry. */
   export interface ILoaded extends Omit<IStanding, "kind" | "load"> {
+    /** The row, one whose arms can carry the held prop. */
     kind: SingleHandLoad;
 
     /** The prop and the hand that already holds it. */
@@ -107,7 +108,10 @@ export namespace AutoMovieMotionHumanWorkout {
 
   /** Left and right material contact stations. */
   export interface IContacts {
+    /** The left station. */
     left: IAutoMovieMotionFrameTarget;
+
+    /** The right station. */
     right: IAutoMovieMotionFrameTarget;
   }
 

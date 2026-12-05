@@ -21,6 +21,7 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
 
   /** The chain playing the episode. */
   export interface IStaged {
+    /** The staged chain. */
     chain: AutoMovieMotionHumanChain;
   }
 }

@@ -70,7 +70,10 @@ export namespace AutoMovieMotionHumanBend {
 
   /** An arm and the chest-local direction of its placed elbow. */
   export interface IPlacedElbow {
+    /** The arm. */
     side: AutoMovieHumanSide;
+
+    /** The chest-local direction the elbow bends toward. */
     direction: IAutoMovieVector3;
   }
 

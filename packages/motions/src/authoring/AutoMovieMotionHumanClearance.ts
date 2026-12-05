@@ -72,8 +72,13 @@ export namespace AutoMovieMotionHumanClearance {
 
   /** Extrema of the body where it overlaps the opening, in the opening's axes. */
   export interface IOpeningEnvelope {
+    /** Least opening X the body reaches, metres, at most 0. */
     left: number;
+
+    /** Greatest opening X the body reaches, metres, at least 0. */
     right: number;
+
+    /** Greatest opening Y the body reaches, metres, at least 0. */
     height: number;
   }
 
