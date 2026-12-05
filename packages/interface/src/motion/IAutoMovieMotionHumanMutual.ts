@@ -35,7 +35,10 @@ export interface IAutoMovieMotionHumanMutual<
 export namespace IAutoMovieMotionHumanMutual {
   /** The selected ordinary action and its parameters. */
   export interface IAct {
+    /** The selected action's key. */
     name: AutoMovieMotionHumanActionKey;
+
+    /** The selected action's parameters. */
     params: object;
   }
 }

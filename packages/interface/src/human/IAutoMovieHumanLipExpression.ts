@@ -7,8 +7,8 @@ import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
  * lower lip and whole-mouth shapes. Units that act on one side separately take
  * a left and right value, the person's own sides.
  *
- * `AutoMovieHumanMouthExpression` resolves each into the rule displacements of
- * `AutoMovieHumanMouthDeformation`. The skin is open along the lips' contact
+ * The generator resolves each into the mouth's rule displacements. The skin
+ * is open along the lips' contact
  * line, so lips that part do not stretch across it.
  */
 export interface IAutoMovieHumanLipExpression {

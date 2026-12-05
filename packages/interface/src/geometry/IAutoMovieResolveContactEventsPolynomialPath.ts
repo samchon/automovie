@@ -11,7 +11,10 @@ import type { IAutoMovieQuaternion } from "./IAutoMovieQuaternion";
  * resolution issue for a search that reaches them first.
  */
 export interface IAutoMovieResolveContactEventsPolynomialPath {
+  /** Discriminates a polynomial translation path. */
   readonly type: "polynomial-translation";
+
+  /** The fixed world orientation. */
   readonly rotation: IAutoMovieQuaternion;
   /**
    * Ordered cells of positive finite width, with XYZ positions in metres and

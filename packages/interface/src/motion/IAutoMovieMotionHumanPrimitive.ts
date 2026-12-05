@@ -145,9 +145,21 @@ export interface IAutoMovieMotionHumanPrimitive {
 export namespace IAutoMovieMotionHumanPrimitive {
   /** The authored group and this member's place in its declaration order. */
   export interface IArmPlan {
+    /** The authored group, shared by identity among its members. */
     group: IAutoMovieMotionHumanArmPlanned.ITogether;
+
+    /** This member's place in the group's declaration order. */
     member: number;
+
+    /** This member's carry. */
     carry: IAutoMovieMotionHumanArmCarry.ICarry;
+
+    /**
+     * Solves the group's trajectories on the posture before its first staged
+     * member and binds this member's played trajectory.
+     *
+     * A member without it only contributes its carry to the group's solve.
+     */
     stage?: {
       solve(
         before: Reader,

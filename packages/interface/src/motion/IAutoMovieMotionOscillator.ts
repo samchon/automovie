@@ -59,7 +59,10 @@ export namespace IAutoMovieMotionOscillator {
 
   /** Both masses' positions in metres and velocities in metres per second. */
   export interface IPairSample {
+    /** The first mass's state. */
     first: IState;
+
+    /** The second mass's state. */
     second: IState;
   }
 

@@ -55,7 +55,10 @@ export namespace IAutoMovieMotionHumanGesture {
 
   /** A gesture's channel writes and the balance window they use. */
   export interface IBoundStroke {
+    /** The stroke's channel writes. */
     part: IAutoMovieMotionHumanPreparedPart;
+
+    /** The window the stroke's balance uses; none when absent. */
     balanceWindow?: IAutoMovieMotionHumanBalance.Window;
   }
 

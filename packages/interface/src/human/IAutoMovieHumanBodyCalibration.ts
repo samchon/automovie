@@ -62,7 +62,7 @@ export interface IAutoMovieHumanBodyCalibration {
    * piece degraded to its base (`construction-levels.md`, Totality and
    * diagnostics). The body law creates the list once, and every stage that
    * spreads the calibration records into it where it degrades.
-   * `AutoMovieHuman.generate` carries it into the shape's own diagnostics. A
+   * The generator carries it into the shape's own diagnostics. A
    * calibration built by hand, as a part viewer's or a test's, may leave it
    * out.
    */

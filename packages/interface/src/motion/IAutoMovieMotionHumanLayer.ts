@@ -184,10 +184,15 @@ export namespace IAutoMovieMotionHumanLayer {
    * layer.
    */
   export interface IWholeFilmOptions {
+    /** Absent: a whole-film layer starts with the film. */
     start?: never;
+    /** Absent: a whole-film layer ends with the film. */
     end?: never;
+    /** Absent: a whole-film layer does not fade. */
     fade?: never;
+    /** Absent from a whole-film layer. */
     anchor?: never;
+    /** Absent from a whole-film layer. */
     factory?: never;
   }
 

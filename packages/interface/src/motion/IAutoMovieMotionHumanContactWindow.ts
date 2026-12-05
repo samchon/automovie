@@ -174,14 +174,19 @@ export namespace IAutoMovieMotionHumanContactWindow {
 
   /** Keeps a tagged socket selection apart from a bare `x`, `y`, `z` point. */
   export interface ISocketSelection {
+    /** Absent from a tagged selection. */
     x?: never;
+    /** Absent from a tagged selection. */
     y?: never;
+    /** Absent from a tagged selection. */
     z?: never;
   }
 
   /** The fields every support on another person shares. */
   export interface IPersonSupport {
+    /** Discriminates a support on another person. */
     kind: "person";
+    /** The supporting person's subject name. */
     subject: string;
   }
 }

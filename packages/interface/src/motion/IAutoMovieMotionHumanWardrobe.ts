@@ -12,6 +12,7 @@ export type IAutoMovieMotionHumanWardrobe =
   | IAutoMovieMotionHumanWardrobeSide
   | IAutoMovieMotionHumanWardrobeFoot;
 
+/** The sided and footwear modes of dressing. */
 export namespace IAutoMovieMotionHumanWardrobe {
   /** The modes that thread or clear one sleeve or move the zip with one hand. */
   export type Sided = "sleeveIn" | "sleeveOut" | "closeZip" | "openZip";

@@ -249,6 +249,7 @@ export namespace IAutoMovieHumanLimbGoal {
    */
   export type IFamily = IValueFamily | IReadFamily | IPreparedFamily;
 
+  /** A family that is told the planner's choice and reads goals by value. */
   export interface IValueFamily extends IFamilyAxes {
     /**
      * Told the values the planner took, once it has chosen, so that the law's
@@ -295,12 +296,16 @@ export namespace IAutoMovieHumanLimbGoal {
 
   /** The selected candidate for an identified arm or authored writer. */
   export interface IGoalChoice {
+    /** The family's `owner` the choice was made for. */
     readonly owner: object;
+
+    /** The chosen value per axis, in the axes' order. */
     readonly values: readonly number[];
   }
 
   /** The selected candidate when it also carries a prepared channel writer. */
   export interface IPreparedChoice extends IGoalChoice {
+    /** The writer the family prepared at `values`. */
     readonly write: IAutoMovieMotionHumanPrimitive["write"];
   }
 

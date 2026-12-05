@@ -225,8 +225,10 @@ export namespace IAutoMovieMotionHumanPhases {
 
   /** One leg of a repeating set of authored keys. */
   export interface IRepeatedStep<Value> {
-    /** Cue stems for departure and arrival, suffixed with the repetition. */
+    /** The departure cue stem, suffixed with the repetition. */
     leave: string;
+
+    /** The arrival cue stem, suffixed with the repetition. */
     arrive: string;
 
     /** The seconds until arrival. */
@@ -241,8 +243,10 @@ export namespace IAutoMovieMotionHumanPhases {
 
   /** The authored bookends and repeatable legs of a keyed sequence. */
   export interface IRepeatedSpec<Value> {
-    /** First phase, with an optional key reached when its movement finishes. */
+    /** First phase. */
     enter: IPhase<string>;
+
+    /** The key reached as the first phase's movement finishes, if any. */
     first?: Value;
 
     /** The ordered legs, including any zero-travel hold. */
@@ -257,8 +261,10 @@ export namespace IAutoMovieMotionHumanPhases {
     /** Optional return movement after the entire sequence. */
     release?: IPhase<string>;
 
-    /** Final instant, which can supply the value reached after the return. */
+    /** Final instant. */
     end: string;
+
+    /** The value reached at the final instant after the return, if any. */
     last?: Value;
 
     /** Optional performance manner. */

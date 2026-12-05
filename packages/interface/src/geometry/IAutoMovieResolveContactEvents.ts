@@ -20,28 +20,51 @@ export namespace IAutoMovieResolveContactEvents {
 
   /** Closed enclosure of a contact or its earliest possible time. */
   export interface IContinuousBracket {
+    /** The bracket's first second. */
     readonly start: number;
+
+    /** The bracket's last second. */
     readonly end: number;
   }
 
   /** Supporting surface points and direction from A toward B at one sample. */
   export interface IContinuousWitness {
+    /** The supporting point on shape A, world metres. */
     readonly pointA: IAutoMovieVector3;
+
+    /** The supporting point on shape B, world metres. */
     readonly pointB: IAutoMovieVector3;
+
+    /** The unit direction from A toward B. */
     readonly normal: IAutoMovieVector3;
   }
 
   /** Signed separation enclosure at a covered representable second. */
   export interface IContinuousSample {
+    /** The sampled second. */
     readonly time: number;
+
+    /** Lower bound of the signed separation, metres; negative overlaps. */
     readonly lower: number;
+
+    /** Upper bound of the signed separation, metres. */
     readonly upper: number;
+
+    /** The supporting points, when the producer reads them. */
     readonly witness?: IContinuousWitness;
   }
 
   /** A proved contact and a covered sample from its enclosure. */
   export interface IContinuousHit extends IContinuousSample {
+    /** The pair's index in the batch. */
     readonly pair: number;
+
+    /**
+     * How the contact was proved: at the search's start (`initial-`) or end
+     * (`terminal-`) by touching or overlapping, or inside it by a sign change
+     * (`crossing`), a return to positive separation (`tangent`) or a zero
+     * separation (`touch`).
+     */
     readonly contact:
       | "initial-touch"
       | "initial-overlap"
@@ -50,13 +73,25 @@ export namespace IAutoMovieResolveContactEvents {
       | "touch"
       | "terminal-touch"
       | "terminal-overlap";
+
+    /** The closed enclosure of the actual contact second. */
     readonly bracket: IContinuousBracket;
   }
 
   /** One pair whose earliest possible contact remains unproved. */
   export interface IContinuousIssue {
+    /** The pair's index in the batch. */
     readonly pair: number;
+
+    /** The seconds in which the earliest contact may lie. */
     readonly window: IContinuousBracket;
+
+    /**
+     * `coverage` when a path does not cover the window, `pair` for a pair of
+     * shapes the proof does not support, `resolution` when representable seconds
+     * cannot separate roots, `budget` when the evaluation limit ran out, and
+     * `ordering` when tied hits cannot be ordered.
+     */
     readonly reason: "coverage" | "pair" | "resolution" | "budget" | "ordering";
   }
 

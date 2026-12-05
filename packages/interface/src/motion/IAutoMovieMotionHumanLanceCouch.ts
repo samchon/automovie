@@ -28,6 +28,7 @@ export interface IAutoMovieMotionHumanLanceCouch {
   /** How long the act lasts, seconds. */
   duration: number;
 }
+/** The target of a couched lance. */
 export namespace IAutoMovieMotionHumanLanceCouch {
   /**
    * The target a lance's point takes: a prop and the affordance the point

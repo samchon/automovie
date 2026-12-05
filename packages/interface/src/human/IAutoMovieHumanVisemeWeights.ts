@@ -4,7 +4,7 @@
  * follows the MPEG-4 viseme set. Omitted visemes weigh 0; weights are not
  * required to sum to 1.
  *
- * `AutoMovieHumanMouthExpression` maps each viseme onto lip units, tongue
+ * The generator maps each viseme onto lip units, tongue
  * controls and a jaw opening by the articulation of its sounds (Ladefoged and
  * Johnson, A Course in Phonetics), and sums them by weight.
  */

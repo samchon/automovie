@@ -1,7 +1,11 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
-/** An earlier untagged bone point, read as `IBonePoint`. */
+/**
+ * An earlier untagged bone point, accepted as legacy input.
+ *
+ * It is read as `IAutoMovieHumanForceSiteBonePoint`, the current form.
+ */
 export interface IAutoMovieHumanForceSiteLegacyBonePoint {
   /** Absent: the supplied `bone` and `point` identify the variant. */
   type?: never;

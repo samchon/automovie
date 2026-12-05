@@ -9,6 +9,7 @@ export namespace IAutoMovieContactMask {
    * accepted in place of a complete resolved bone.
    */
   export type IResolvedPosition = {
+    /** The effector's resolved position, in the frame its stance is judged in. */
     worldPosition: IAutoMovieVector3;
   };
 

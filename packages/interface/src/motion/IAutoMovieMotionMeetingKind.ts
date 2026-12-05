@@ -71,6 +71,7 @@ export interface IAutoMovieMotionMeetingKind {
   ): IAutoMovieMotionCoupling;
 }
 
+/** The contact surface a meeting reads. */
 export namespace IAutoMovieMotionMeetingKind {
   /**
    * A contact's world point and outward normal before the meeting grants solid

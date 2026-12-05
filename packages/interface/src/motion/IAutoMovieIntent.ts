@@ -61,6 +61,7 @@ export interface IAutoMovieIntent {
   until?: IAutoMovieIntent.IUntil;
 }
 
+/** The cut requests an intent accepts. */
 export namespace IAutoMovieIntent {
   /** A tagged cut request accepted by a composition intent. */
   export type IUntil =

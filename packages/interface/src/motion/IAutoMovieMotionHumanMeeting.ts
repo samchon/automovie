@@ -492,8 +492,13 @@ export namespace IAutoMovieMotionHumanMeeting {
 
   /** The walk and opening posture against which the follower is planned. */
   export interface ILinkLeader {
+    /** The leader's action context. */
     context: IAutoMovieMotionHumanActionContext;
+
+    /** The leader's clock, read for its end. */
     phases: Pick<IAutoMovieMotionHumanPhases<string>, "end">;
+
+    /** The leader's complete native level-ground walk. */
     walk: IAutoMovieMotionHumanPreparedPart;
   }
 
@@ -501,7 +506,10 @@ export namespace IAutoMovieMotionHumanMeeting {
   export interface ILinkFollower<Instant extends string> extends Pick<
     ILink<Instant>, "phases" | "holds" | "start"
   > {
+    /** The follower's action context. */
     context: IAutoMovieMotionHumanActionContext;
+
+    /** The holds open. */
     end: Instant;
 
     /**
@@ -515,20 +523,31 @@ export namespace IAutoMovieMotionHumanMeeting {
 
   /** A prepared walk for each role of one compliant link. */
   export interface IPreparedLinkPair {
+    /** The leader's prepared walk. */
     leader: IPreparedLinkRole;
+
+    /** The follower's prepared walk. */
     follower: IPreparedLinkRole;
   }
 
   /** The context identity and ready-to-compose base of one linked performer. */
   export interface IPreparedLinkRole {
+    /** The performer's subject id. */
     subject: string;
+
+    /** The performer's body. */
     body: IAutoMovieMotionHumanBody;
+
+    /** Film second of the performer's action time zero. */
     offset: number;
+
+    /** The performer's ready-to-compose base. */
     part: IAutoMovieMotionHumanPreparedPart;
   }
 
   /** Select this performer's base from the prepared pair. */
   export interface ILinkPairPart {
+    /** The pair prepared for both performers. */
     pair: IPreparedLinkPair;
   }
 }

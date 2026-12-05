@@ -6,8 +6,8 @@
  *
  * The tip and the dorsum travel toward the anatomical contact each motion
  * makes: elevation to the alveolar ridge behind the upper incisors, protrusion
- * past the incisors, the dorsum to the palate
- * (`AutoMovieHumanMouthDeformation`), with the jaw's opening taken out so a
+ * past the incisors, the dorsum to the palate, with the jaw's opening taken
+ * out so a
  * contact stays one when the mouth opens.
  */
 export interface IAutoMovieHumanTongueExpression {

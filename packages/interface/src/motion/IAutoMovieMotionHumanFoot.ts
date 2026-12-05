@@ -56,7 +56,10 @@ export namespace IAutoMovieMotionHumanFoot {
 
   /** One footprint's departure and arrival cues on the action clock. */
   export interface IPatternWindow<Instant extends string> {
+    /** The cue where the foot leaves the footprint. */
     leave: Instant;
+
+    /** The cue where the foot arrives on the footprint. */
     time: Instant;
   }
 

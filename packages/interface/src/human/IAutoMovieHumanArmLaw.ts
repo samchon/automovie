@@ -33,6 +33,7 @@ export interface IAutoMovieHumanArmLaw {
   girth(point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number;
 }
 
+/** The section planes an arm law reads. */
 export namespace IAutoMovieHumanArmLaw {
   /** One section plane and the reader of its outline. */
   export interface ISection {

@@ -12,7 +12,7 @@ export namespace IAutoMovieOpeningExtent {
    * axis, such as an arched head or a round oculus written as two half turns,
    * and larger than the arc for a tilted chord.
    *
-   * AutoMovieOpeningExtent returns a fresh mutable pair, rounded to six decimal
+   * The extent is a fresh mutable pair, rounded to six decimal
    * places with negative zero normalized. It relies on an admitted opening
    * profile, as supplied by validated drawing/schedule derivation; it does not
    * validate profile shape, finite intermediate values or a usable physical
