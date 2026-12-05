@@ -3,26 +3,24 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IPrecisionStrokeFormsFeed } from "./PrecisionStrokeForms";
 import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
 
-/*
- * Where a ball must be at impact for a striker standing at a stance to play a
- * row at it: the inverse of the address (`PrecisionStrokeFormsAddress`), so a
- * scene aims the feed at the stroke instead of searching for a ball the
- * stroke can reach.
+/**
+ * Where a ball must be at impact for a striker at a stance to play a row.
  *
- * On a level floor the address is equivariant under a horizontal translation
- * of the ball and the shot together: the ball moved by T is addressed from the
- * stance moved by T. So the address of a reference ball at the asked height
- * gives the stance's offset from that ball, and the ball the stance plays is
- * the reference moved by the difference between the asked stance and the
- * reference's. The shot's direction is read from the ball, which the first
- * round only estimates from the stance, so a second round re-reads it from the
- * ball the first found; the residual is far below the stroke's contact
- * tolerance.
- * Parameter props: The striker's body, the row, the hand, the facing, the stance,
- * the ball's height and radius, the shot's target and the implement as held.
- * Returns: The ball's centre at impact, world metres.
- * As the address refuses: a row no stroke registered, or a stance from
- * which no clear contact pose exists along the implement's line.
+ * It inverts the address (`PrecisionStrokeFormsAddress`), so a scene aims the
+ * feed at the stroke instead of searching for a reachable ball. On a level
+ * floor the address is equivariant under a horizontal translation of ball and
+ * shot together. The address of a reference ball at the asked height so gives
+ * the stance's offset, and the played ball is the reference moved by the
+ * difference between the asked stance and the reference's. The first round
+ * estimates the shot's direction from the stance, and a second re-reads it
+ * from the ball found; the residual is far below the contact tolerance.
+ *
+ * @param props The striker's body, the row, the hand, the facing, the
+ *   stance, the ball's height and radius, the shot's target and the
+ *   implement as held.
+ * @returns The ball's centre at impact, world metres.
+ * @throws As the address refuses: a row no stroke registered, or a stance
+ *   from which no clear contact pose exists along the implement's line.
  */
 export function PrecisionStrokeFormsFeed(
   props: IPrecisionStrokeFormsFeed,
@@ -63,7 +61,7 @@ export function PrecisionStrokeFormsFeed(
   return ball;
 }
 
-/*
+/**
  * The horizontal unit direction from a point to the shot's target.
  */
 function horizontal(
@@ -76,7 +74,7 @@ function horizontal(
   return { x: x / length, y: 0, z: z / length };
 }
 
-/*
+/**
  * The rounds the shot's direction is re-read from the ball found.
  */
 const ROUNDS: number = 2;

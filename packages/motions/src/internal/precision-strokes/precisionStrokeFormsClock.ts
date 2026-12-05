@@ -2,17 +2,18 @@ import type { IAutoMovieMotionClock } from "@automovie/interface";
 import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { PRECISION_STROKE_FORMS_TEMPO } from "./PRECISION_STROKE_FORMS_TEMPO";
 
-/*
- * A precision stroke's phrase on its clock: the preparation (the backswing),
- * the attack to the contact (the forward swing), the follow-through and the
- * return. The preparation and the attack split the time from the stroke's
- * start to its contact by the row's tempo, the backswing's time over the
- * forward swing's; the follow-through and the return are shares of that time
- * (provisional).
- * Parameter impact: Seconds from the stroke's start to its contact; positive.
- * Parameter tempo: The backswing's time over the forward swing's; `TEMPO`
- * when absent.
- * Returns: The clock, whose `stroke` is the contact.
+/**
+ * A precision stroke's phrase on its clock.
+ *
+ * The phrase is the preparation (the backswing), the attack to the contact
+ * (the forward swing), the follow-through and the return. The backswing and
+ * the forward swing split the time to the contact by the tempo; the
+ * follow-through and the return are provisional shares of that time.
+ *
+ * @param impact Seconds from the stroke's start to its contact; positive.
+ * @param tempo The backswing's time over the forward swing's; `TEMPO` when
+ *   absent.
+ * @returns The clock, whose `stroke` is the contact.
  */
 export function precisionStrokeFormsClock(
   impact: number,

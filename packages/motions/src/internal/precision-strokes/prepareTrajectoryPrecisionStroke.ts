@@ -14,26 +14,29 @@ import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePrecisionStrokePeak } from "./preparePrecisionStrokePeak";
 import { TRAJECTORY_PRECISION_STROKE_GRASP } from "./trajectoryPrecisionStroke";
 
-/*
- * A precision stroke's arms laid as one trajectory on the stroke's own goals
- * (`trajectoryArmGoal`), instead of a fit per instant: the striking arm reaches
- * through its backswing to the contact, holds the stroke's goal on the contact
- * instant and returns by `end`, admitted against the stroke's own speed, the
- * hand goal's peak along its whole path (`precisionStrokePeak`). A second hand
- * on the same implement (a putter, a club, a stick, a bat) is laid in the same
+/**
+ * Lay a precision stroke's arms as one trajectory on the stroke's own goals.
+ *
+ * The trajectory (`trajectoryArmGoal`) replaces a fit per instant. The
+ * striking arm reaches through its backswing to the contact, holds the goal
+ * at the contact instant and returns by `end`, admitted against the hand
+ * goal's peak speed along its path (`precisionStrokePeak`). A `second` hand
+ * on the implement (a putter, a club, a stick, a bat) joins the same
  * trajectory, the two hands' closing segments the grasp's contact.
- * Parameter plan: The stroke's plan, whose posture writes the arms' goals.
- * Parameter body: The body.
- * Parameter side: The striking arm.
- * Parameter entry: The pose the stroke starts from, whose arm angles the reach
- * leaves.
- * Parameter clock: The stroke's clock.
- * Parameter hand: The striking hand's grip point at the entry, world metres, where
- * the reach to the backswing starts and the return ends.
- * Parameter second: The other hand on the implement; none for a one-handed stroke.
- * Returns: The plan with its arms written by the trajectory.
- * When no arm trajectory meets the trajectory's constraints,
- * as the plan is composed.
+ *
+ * @param plan The stroke's plan, whose posture writes the arms' goals.
+ * @param body The body.
+ * @param side The striking arm.
+ * @param entry The pose the stroke starts from, whose arm angles the reach
+ *   leaves.
+ * @param clock The stroke's clock.
+ * @param hand The striking hand's grip point at the entry, world metres,
+ *   where the reach to the backswing starts and the return ends.
+ * @param second The other hand on the implement; none for a one-handed
+ *   stroke.
+ * @returns The plan with its arms written by the trajectory.
+ * @throws When no arm trajectory meets the trajectory's constraints, as the
+ *   plan is composed.
  */
 export function prepareTrajectoryPrecisionStroke(
   plan: IAutoMovieMotionHumanActionPlan,

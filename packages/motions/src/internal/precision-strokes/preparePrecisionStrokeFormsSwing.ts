@@ -14,22 +14,21 @@ import type { IPrecisionStrokeFormsSwing } from "./IPrecisionStrokeFormsSwing";
 import { precisionStrokeFormsAxis } from "./precisionStrokeFormsAxis";
 import { precisionStrokeFormsReach } from "./precisionStrokeFormsReach";
 
-/*
- * A stroke's striking hand frame by its swing's progress: the backswing from
- * 0 to the contact at 1 and the follow-through on to 2, along the shot for a
- * linear row (its draw, in forearm lengths) and about the working point's
- * pivot for a swinging one (its sweep). A swinging row's backswing and
- * follow-through keep the whole arm in front of the trunk and within reach:
- * the swing goes back and on only while the arm's line from its shoulder to
- * the hand stays ahead of the trunk's front (the shoulder lies on the root's
- * frontal plane, so the line's middle is half the chest's depth ahead when
- * the hand is a whole depth ahead) and the hand within the arm's reach of the
- * striking shoulder as it stood, and holds where the arm would pass into the
- * trunk or out of reach (`holdPrecisionSwing`). A linear row's short draw is
- * laid as it is.
- * Parameter props: The swing's body, row, hand, implement, contact, shot and
- * stance.
- * Returns: The hand frame by progress, world metres.
+/**
+ * Prepare a stroke's striking hand frame by its swing's progress.
+ *
+ * The backswing runs from 0 to the contact at 1 and the follow-through on to
+ * 2: along the shot for a linear row (its draw, in forearm lengths), about the
+ * working point's pivot for a swinging one (its sweep). A swinging row keeps
+ * the whole arm in front of the trunk and within reach. The swing goes on only
+ * while the shoulder-to-hand line stays ahead of the trunk's front (its middle
+ * half the chest's depth ahead when the hand is a whole depth ahead) and the
+ * hand within reach of the shoulder as it stood, and holds where it would not
+ * (`holdPrecisionSwing`). A linear row's short draw is laid as it is.
+ *
+ * @param props The swing's body, row, hand, implement, contact, shot and
+ *   stance.
+ * @returns The hand frame by progress, world metres.
  */
 export function preparePrecisionStrokeFormsSwing(
   props: IPrecisionStrokeFormsSwing,

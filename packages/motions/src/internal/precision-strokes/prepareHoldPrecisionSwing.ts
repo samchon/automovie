@@ -1,15 +1,17 @@
 import type { IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
 
-/*
- * A swing's path held where its arm would pass into the trunk or out of reach:
- * the backswing (progress 0 to 1) and the follow-through (progress 1 to 2, the
- * clock's passage overshoot) go on only while `clear` stays positive, and hold
- * at the edge where it would turn, found by bisection between the contact
+/**
+ * Prepare a swing's path held where its arm would hit the trunk or overreach.
+ *
+ * The backswing (progress 0 to 1) and the follow-through (1 to 2, the clock's
+ * passage overshoot) go on only while `clear` stays positive. Each holds at
+ * the edge where it would turn, found by bisection between the contact
  * (progress 1, which must be clear) and the swing's end.
- * Parameter path: The swing's hand frame by ratio.
- * Parameter clear: How far the arm is clear at a ratio, metres: positive where
- * clear.
- * Returns: The held path.
+ *
+ * @param path The swing's hand frame by ratio.
+ * @param clear How far the arm is clear at a ratio, metres: positive where
+ *   clear.
+ * @returns The held path.
  */
 export function prepareHoldPrecisionSwing(
   path: (ratio: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame,
@@ -30,7 +32,7 @@ export function prepareHoldPrecisionSwing(
     path(Math.min(Math.max(ratio, floor), cap));
 }
 
-/*
+/**
  * The bisection rounds that find where a swing's arm meets the trunk or its
  * reach.
  */

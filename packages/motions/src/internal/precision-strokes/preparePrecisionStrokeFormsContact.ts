@@ -24,19 +24,21 @@ import type { IPrecisionStrokeFormsForm } from "./IPrecisionStrokeFormsForm";
 import { precisionStrokeFormsHanded } from "./precisionStrokeFormsHanded";
 import { preparePrecisionStrokeFormsSwing } from "./preparePrecisionStrokeFormsSwing";
 
-/*
- * The planner's verdict on a stroke's contact pose from one stance: the quiet
- * stance there, turned toward the shot by the row's turn and hinged to the
- * grip as the stroke turns and hinges it at the contact, with the striking
- * hand holding the tool on its swing's contact frame (`swing`) and a second
- * hand on the handle where one grips it.
- * Parameter props: The address asked.
- * Parameter form: The row's form.
- * Parameter stroke: The stroke's tool.
- * Parameter contacted: Where the working point meets the ball, world metres.
- * Parameter direction: The shot's horizontal direction, unit.
- * Parameter at: The stance's floor point, world metres.
- * Returns: The planner's verdict (`fitClearArmPose`).
+/**
+ * The planner's verdict on a stroke's contact pose from one stance.
+ *
+ * The pose is the quiet stance there, turned toward the shot by the row's
+ * turn and hinged to the grip as the stroke does at the contact. The striking
+ * hand holds the tool on its swing's contact frame (`swing`), and a second
+ * hand grips the handle where the row has one.
+ *
+ * @param props The address asked.
+ * @param form The row's form.
+ * @param stroke The stroke's tool.
+ * @param contacted Where the working point meets the ball, world metres.
+ * @param direction The shot's horizontal direction, unit.
+ * @param at The stance's floor point, world metres.
+ * @returns The planner's verdict (`fitClearArmPose`).
  */
 export function preparePrecisionStrokeFormsContact(
   props: IPrecisionStrokeFormsAddress,
