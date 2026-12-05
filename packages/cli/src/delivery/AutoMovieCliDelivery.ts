@@ -1,9 +1,9 @@
 import type { IAutoMovieProductionVideoProfile, IAutoMovieLoudnessMeter, IAutoMovieDeliveryContentAudit } from "@automovie/interface";
-import type { IReadDeliveryProbeResult } from "../internal/delivery/mp4/IReadDeliveryProbeResult";
 import { readMp4DeliveryProbe } from "../internal/delivery/mp4/readMp4DeliveryProbe";
 import { readMp4File } from "../internal/delivery/mp4/readMp4File";
 import { runDeliveryReferenceDecode } from "../internal/delivery/runDeliveryReferenceDecode";
 import type { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
+import type { IAutoMovieCliDeliveryProbe } from "./IAutoMovieCliDeliveryProbe";
 import type { IAutoMovieCliDeliveryReferenceDecode } from "./IAutoMovieCliDeliveryReferenceDecode";
 import type { Expected } from "../internal/delivery/Expected";
 import type { Thresholds } from "../internal/delivery/Thresholds";
@@ -15,7 +15,7 @@ export namespace AutoMovieCliDelivery {
   export async function readProbe(
     path: string,
     srgb: Readonly<IAutoMovieProductionVideoProfile["color"]>,
-  ): Promise<IReadDeliveryProbeResult> {
+  ): Promise<IAutoMovieCliDeliveryProbe> {
     return readMp4DeliveryProbe(await readMp4File(path), srgb);
   }
 

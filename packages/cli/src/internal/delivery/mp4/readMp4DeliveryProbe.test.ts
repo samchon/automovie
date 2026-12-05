@@ -2,7 +2,9 @@ import type { IAutoMovieProductionVideoProfile } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import type { IReadDeliveryProbeResult } from "./IReadDeliveryProbeResult";
+import { writeDeliveryMp4Header } from "../../../../../../test/src/support/cli/writeDeliveryMp4Header";
+import type { IMp4File } from "./IMp4File";
+import type { IAutoMovieCliDeliveryProbe } from "../../../delivery/IAutoMovieCliDeliveryProbe";
 import { readMp4DeliveryProbe } from "./readMp4DeliveryProbe";
 
 const SRGB: IAutoMovieProductionVideoProfile["color"] = {
@@ -15,7 +17,7 @@ const SRGB: IAutoMovieProductionVideoProfile["color"] = {
 describe("readMp4DeliveryProbe", () => {
   test("reads picture timing, coded raster and container colour from separate boxes", () => {
     const fileType: Buffer = Buffer.from("69736f6d0000020069736f6d61766331", "hex");
-    const result: IReadDeliveryProbeResult = readMp4DeliveryProbe(
+    const result: IAutoMovieCliDeliveryProbe = readMp4DeliveryProbe(
       { fileType, movie: movie(video("avc1")) },
       SRGB,
     );
@@ -64,6 +66,126 @@ describe("readMp4DeliveryProbe", () => {
       );
   });
 });
+
+describe("readMp4DeliveryProbe of a written header", () => {
+  // 241 frames at 24 fps on one 24-tick movie and track clock.
+  const clip = {
+    timescale: 24,
+    frames: 241,
+    delta: 1,
+    movieDuration: 241,
+    width: 64,
+    height: 48,
+    colour: SRGB,
+  };
+
+  test("reads every picture fact of a conforming file from its own boxes", () => {
+    const conforming: IAutoMovieCliDeliveryProbe = readMp4DeliveryProbe(
+      split(writeDeliveryMp4Header({ movieTimescale: 24, video: clip })),
+      SRGB,
+    );
+    assert.deepEqual(conforming.video, {
+      kind: "video",
+      container: "mp4",
+      codec: "h264",
+      width: 64,
+      height: 48,
+      runtimeSeconds: 241 / 24,
+      frameCount: 241,
+      fps: 24,
+      frameRate: { numerator: 24, denominator: 1 },
+      brands: { major: "isom", compatible: ["isom", "iso2", "avc1", "mp41"] },
+      coded: { width: 64, height: 48 },
+      trackDisplay: { width16_16: 64 * 65_536, height16_16: 48 * 65_536 },
+      trackMatrix: [65_536, 0, 0, 0, 65_536, 0, 0, 0, 1_073_741_824],
+      pixelAspect: { kind: "implicit-square" },
+      presentation: { movieTimescale: 24, mediaTimescale: 24, movieDuration: 241, mediaDuration: 241, edits: [] },
+      samples: { count: 241, duration: 1, timescale: 24, firstDts: 0, lastDts: 240, firstCts: 0, lastCts: 240 },
+      color: {
+        container: { kind: "nclx", ...SRGB },
+        resolved: { kind: "srgb", source: "container" },
+      },
+    });
+    assert.equal(conforming.audio, null);
+  });
+
+  test("reads an absent colour, a stored matrix, an edit, composition offsets and an explicit pixel aspect", () => {
+    const probe = (bytes: Buffer): IAutoMovieCliDeliveryProbe =>
+      readMp4DeliveryProbe(split(bytes), SRGB);
+    const absent: IAutoMovieCliDeliveryProbe = probe(
+      writeDeliveryMp4Header({ movieTimescale: 24, video: { ...clip, colour: undefined } }),
+    );
+    assert.deepEqual(absent.video.color, { container: { kind: "absent" }, resolved: { kind: "absent" } });
+    // A 90-degree rotation.
+    const rotation: number[] = [0, 65_536, 0, -65_536, 0, 0, 0, 0, 1_073_741_824];
+    const rotated: IAutoMovieCliDeliveryProbe = probe(
+      writeDeliveryMp4Header({ movieTimescale: 24, video: { ...clip, matrix: rotation } }),
+    );
+    assert.deepEqual([...rotated.video.trackMatrix], rotation);
+    const edited: IAutoMovieCliDeliveryProbe = probe(
+      writeDeliveryMp4Header({ movieTimescale: 24, video: { ...clip, edit: { segment: 241, mediaTime: 1024 } } }),
+    );
+    assert.deepEqual(edited.video.presentation.edits, [
+      { segmentDuration: 241, mediaTime: 1024, mediaRateInteger: 1, mediaRateFraction: 0 },
+    ]);
+    const delayed: IAutoMovieCliDeliveryProbe = probe(
+      writeDeliveryMp4Header({
+        movieTimescale: 24,
+        video: { ...clip, aspect: [1, 1], offsets: Array.from({ length: 241 }, (): number => 1) },
+      }),
+    );
+    assert.deepEqual(
+      [delayed.video.samples.firstCts, delayed.video.samples.lastCts, delayed.video.pixelAspect],
+      [1, 241, { kind: "explicit", hSpacing: 1, vSpacing: 1 }],
+    );
+  });
+
+  test("reads an AAC-LC stereo track with its priming edit", () => {
+    const sound: IAutoMovieCliDeliveryProbe = readMp4DeliveryProbe(
+      split(
+        writeDeliveryMp4Header({
+          movieTimescale: 24,
+          video: clip,
+          timescale: 48_000,
+          samples: [[472, 1024]],
+          edit: { segment: 241, mediaTime: 1024 },
+          aac: { objectType: 2, sampleRate: 48_000, channels: 2 },
+        }),
+      ),
+      SRGB,
+    );
+    assert.deepEqual(sound.audio, {
+      kind: "audio",
+      container: "mp4",
+      codec: "mp4a.40.2",
+      runtimeSeconds: 241 / 24,
+      channels: 2,
+      sampleRate: 48_000,
+      sampleCount: 472,
+      primingSamples: 1024,
+      timebase: {
+        movieTimescale: 24,
+        mediaTimescale: 48_000,
+        movieDuration: 241,
+        mediaDuration: 472 * 1024,
+        edits: [{ segmentDuration: 241, mediaTime: 1024, mediaRateInteger: 1, mediaRateFraction: 0 }],
+      },
+      sampleEntry: { codec: "mp4a", audioObjectType: 2, sampleRate: 48_000, channelCount: 2 },
+    });
+  });
+});
+
+/** Split a written `ftyp` + `moov` file into the payloads `readMp4File` returns. */
+function split(bytes: Buffer): IMp4File {
+  const fileTypeSize: number = bytes.readUInt32BE(0);
+  const movieSize: number = bytes.readUInt32BE(fileTypeSize);
+  assert.equal(bytes.toString("latin1", 4, 8), "ftyp");
+  assert.equal(bytes.toString("latin1", fileTypeSize + 4, fileTypeSize + 8), "moov");
+  return {
+    fileType: bytes.subarray(8, fileTypeSize),
+    movie: bytes.subarray(fileTypeSize + 8, fileTypeSize + movieSize),
+  };
+}
 
 function movie(...tracks: Buffer[]): Buffer {
   return Buffer.concat([boxed("mvhd", clock(1000, 83)), ...tracks]);

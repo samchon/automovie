@@ -8,7 +8,7 @@ import type {
 import type { IMp4Box } from "./IMp4Box";
 import type { IMp4Edit } from "./IMp4Edit";
 import type { IMp4File } from "./IMp4File";
-import type { IReadDeliveryProbeResult } from "./IReadDeliveryProbeResult";
+import type { IAutoMovieCliDeliveryProbe } from "../../../delivery/IAutoMovieCliDeliveryProbe";
 import { readMp4AacDescription } from "./readMp4AacDescription";
 import { readMp4Children } from "./readMp4Children";
 import { readMp4Field } from "./readMp4Field";
@@ -22,7 +22,7 @@ import { readMp4TrackHandler } from "./readMp4TrackHandler";
 export function readMp4DeliveryProbe(
   { fileType, movie }: IMp4File,
   srgb: Readonly<IAutoMovieProductionVideoProfile["color"]>,
-): IReadDeliveryProbeResult {
+): IAutoMovieCliDeliveryProbe {
   /*
    * Read the picture and sound facts a delivery profile is checked against from
    * an MP4 file's own boxes, as ISO/IEC 14496-12 and 14496-14 lay them out.
