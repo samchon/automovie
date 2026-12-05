@@ -12,7 +12,7 @@ import {
 import {
   AutoMovieEnginePhysicalSupportSpanContacts,
 } from "../../physics/AutoMovieEnginePhysicalSupportSpanContacts";
-import { preparePhysicalAuthoredCapture } from "../../internal/physical-balance/preparePhysicalAuthoredCapture";
+import { preparePhysicalAuthoredCapture } from "./preparePhysicalAuthoredCapture";
 
 export function preparePhysicalBalancePlanImplementation(
   profile: AutoMovieEnginePhysicalBalance.IPlanSense["profile"],

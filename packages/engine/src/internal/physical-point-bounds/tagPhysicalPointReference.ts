@@ -1,16 +1,11 @@
-import type {
-  IAutoMoviePhysicalPointBound,
-  IAutoMoviePhysicalPointBoundLocalReference,
-  IAutoMoviePhysicalPointBoundShapeReference,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalPointBound } from "@automovie/interface";
 
-/*
- * Tag an authored reference once. An earlier untagged reference follows its
- * one supplied member, which the reference types keep exclusive.
- */
+import type { ITaggedPhysicalPointReference } from "./ITaggedPhysicalPointReference";
+
+/** Bind a local or collider reference from the authored point-bound fields. */
 export function tagPhysicalPointReference(
   input: IAutoMoviePhysicalPointBound.IReference,
-): tagPhysicalPointReference.TaggedPhysicalPointReference {
+): ITaggedPhysicalPointReference {
   return input.shape !== undefined
     ? {
         type: "shape",
@@ -24,20 +19,4 @@ export function tagPhysicalPointReference(
         bone: input.bone,
         localPoint: input.localPoint,
       };
-}
-
-export namespace tagPhysicalPointReference {
-  export type TaggedPhysicalPointReference =
-    | tagPhysicalPointReference.ILocalPointReference
-    | tagPhysicalPointReference.IShapePointReference;
-
-  export interface ILocalPointReference
-    extends IAutoMoviePhysicalPointBoundLocalReference {
-    type: "local";
-  }
-
-  export interface IShapePointReference
-    extends IAutoMoviePhysicalPointBoundShapeReference {
-    type: "shape";
-  }
 }

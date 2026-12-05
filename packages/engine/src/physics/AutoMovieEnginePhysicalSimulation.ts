@@ -64,15 +64,13 @@ import {
 } from "../internal/physical-simulation/resolvePhysicalPerformanceMode";
 import { restorePhysicalSimulationCheckpoint } from "../internal/physical-checkpoint/restorePhysicalSimulationCheckpoint";
 import { prepareSamplePhysicalOwnership } from "../internal/physical-playback/prepareSamplePhysicalOwnership";
-import {
-  preparePhysicalSettle,
-  preparePhysicalSettledHold,
-  preparePhysicalSettledMembership,
-  preparePhysicalSettledReach,
-  preparePhysicalWake,
-  restorePhysicalSettledBodies,
-  type IPhysicalSettlingContext,
-} from "../internal/physical-settling/settlePhysicalBodies";
+import type { IPhysicalSettlingContext } from "../internal/physical-settling/IPhysicalSettlingContext";
+import { preparePhysicalSettle } from "../internal/physical-settling/preparePhysicalSettle";
+import { preparePhysicalSettledHold } from "../internal/physical-settling/preparePhysicalSettledHold";
+import { preparePhysicalSettledMembership } from "../internal/physical-settling/preparePhysicalSettledMembership";
+import { preparePhysicalSettledReach } from "../internal/physical-settling/preparePhysicalSettledReach";
+import { preparePhysicalWake } from "../internal/physical-settling/preparePhysicalWake";
+import { restorePhysicalSettledBodies } from "../internal/physical-settling/restorePhysicalSettledBodies";
 import { yieldPhysicalSimulation } from "../internal/physical-simulation/yieldPhysicalSimulation";
 
 /**

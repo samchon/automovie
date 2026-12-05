@@ -17,9 +17,9 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
-import { preparePhysicalGeometryContact } from "../../internal/physical-geometry/preparePhysicalGeometryContact";
-import { preparePhysicalGeometryProjection } from "../../internal/physical-geometry/preparePhysicalGeometryProjection";
-import { preparePhysicalGeometryShape } from "../../internal/physical-geometry/preparePhysicalGeometryShape";
+import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
+import { preparePhysicalGeometryProjection } from "../physical-geometry/preparePhysicalGeometryProjection";
+import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
 
 /*
  * Compile contact and separation rows against resolved source and receiver

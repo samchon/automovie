@@ -11,12 +11,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import type { IPhysicalContactPoseReference } from "../../internal/physical-contact-targets/IPhysicalContactPoseReference";
-import type { ResolvePhysicalContactPose } from "../../internal/physical-contact-targets/ResolvePhysicalContactPose";
-import { preparePhysicalContactBindingRows } from "../../internal/physical-contact-targets/preparePhysicalContactBindingRows";
-import { preparePhysicalGeometryContact } from "../../internal/physical-geometry/preparePhysicalGeometryContact";
-import { preparePhysicalGeometryShape } from "../../internal/physical-geometry/preparePhysicalGeometryShape";
+import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
+import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
+import { preparePhysicalContactBindingRows } from "./preparePhysicalContactBindingRows";
+import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
+import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
 
 /*
  * Prepare one body's geometry constraints against either its local pose map or
@@ -309,7 +309,7 @@ type IPrepared = {
   initial: Record<string, IAutoMovieRigidTransform>;
   rows: Rows[];
   bindings: IAutoMoviePhysicalContactBindingRows.IResult;
-  points: IPrepared.IPoint[];
+  points: IPreparedContactPoint[];
   iterations: number;
   tolerance: number;
   coupledScalarRows: number;
@@ -320,15 +320,13 @@ interface IPreparePhysicalContactTargetRowsShape {
   shape: IAutoMoviePhysicalShape;
 }
 
-/*
+/**
  * Named shapes of `IPrepared`.
  */
-namespace IPrepared {
-  /*
-   * One bounded point's id and its linearized rows.
-   */
-  export interface IPoint {
-    id: string;
-    rows: Rows;
-  }
+/*
+ * One bounded point's id and its linearized rows.
+ */
+interface IPreparedContactPoint {
+  id: string;
+  rows: Rows;
 }

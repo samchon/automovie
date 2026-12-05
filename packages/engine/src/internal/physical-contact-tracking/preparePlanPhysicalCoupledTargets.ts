@@ -23,7 +23,7 @@ import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDepend
 import { prepareInitialPhysicalContactTargets } from "../physical-contact-targets/prepareInitialPhysicalContactTargets";
 import type { preparePhysicalContactBindingAdmission } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
 import { preparePhysicalContactTargetBones } from "../physical-contact-targets/preparePhysicalContactTargetBones";
-import { preparePhysicalContactTargetRows } from "../../physics/internal/preparePhysicalContactTargetRows";
+import { preparePhysicalContactTargetRows } from "../physical-contact-targets/preparePhysicalContactTargetRows";
 import { prepareSolvePhysicalTargetForest } from "./prepareSolvePhysicalTargetForest";
 
 /*

@@ -11,14 +11,12 @@ import { assert, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { bindPhysicalWorld } from "../physical-simulation/bindPhysicalWorld";
-import {
-  type IPhysicalSettlingContext,
-  preparePhysicalSettle,
-  preparePhysicalSettledMembership,
-  preparePhysicalSettledReach,
-  preparePhysicalWake,
-  restorePhysicalSettledBodies,
-} from "./settlePhysicalBodies";
+import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
+import { preparePhysicalSettle } from "./preparePhysicalSettle";
+import { preparePhysicalSettledMembership } from "./preparePhysicalSettledMembership";
+import { preparePhysicalSettledReach } from "./preparePhysicalSettledReach";
+import { preparePhysicalWake } from "./preparePhysicalWake";
+import { restorePhysicalSettledBodies } from "./restorePhysicalSettledBodies";
 
 const RATE: number = 120;
 const DURATION: number = 2 / RATE;
