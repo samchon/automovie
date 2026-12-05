@@ -14,21 +14,16 @@ import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
-/*
- * What an arm primitive is given: a hand surface's target, the origin the hand
- * leaves from and returns to, and the wrist goal the two make.
+/**
+ * Prepare where a hand surface is on a pose, as an origin the hand leaves from
+ * and returns to in a floor frame.
  *
- * The members are `AutoMovieMotionHumanArm`'s, which names them; they live here
- * so the carry, the move and the phrases read them without reading each other.
- */
-
-/*
- * Where a hand surface is on a pose, as an origin in a floor frame.
- * Parameter body: The body.
- * Parameter side: The hand.
- * Parameter surface: The surface.
- * Returns: The origin's reader, at the pose's resolved bones and the performer's
- * floor frame at that pose.
+ * @param body The body.
+ * @param side The hand.
+ * @param surface The surface.
+ * @returns The origin's reader, at the pose's resolved bones and the
+ *   performer's floor frame at that pose: the surface's point in the frame,
+ *   and the hand's turn relative to the frame's heading.
  */
 export function prepareHumanArmTargetOrigin(
   body: IAutoMovieMotionHumanBody,
