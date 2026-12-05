@@ -24,7 +24,13 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
   }
 
   /** The slope object of {@link IPlane}. */
-  export type IPlaneSlope = { x: number; z: number };
+  export type IPlaneSlope = {
+    /** Metres of rise per metre along world X. */
+    x: number;
+
+    /** Metres of rise per metre along world Z. */
+    z: number;
+  };
 
   /**
    * A yielding surface: sand, mud, bog or snow, and how deep a loaded hoof

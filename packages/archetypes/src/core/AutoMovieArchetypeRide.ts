@@ -181,7 +181,10 @@ export namespace AutoMovieArchetypeRide {
 
   /** The model and world contact queries of one sampled ride state. */
   export interface IReading<Id extends string, Dimension extends string> {
+    /** The ride's model at the sampled second. */
     sample: ISample<Id, Dimension>;
+
+    /** The world frame of one contact at the sampled second. */
     frame(id: Id): IAutoMovieTransform;
   }
 
@@ -202,6 +205,7 @@ export namespace AutoMovieArchetypeRide {
     Id extends string,
     Dimension extends string,
   > extends ITowedRide<Id, Dimension> {
+    /** Read the leader and the trailer it places at second `t`. */
     readTow(t: number): ITow<LeaderId, LeaderDimension, Id, Dimension>;
   }
 
@@ -212,7 +216,10 @@ export namespace AutoMovieArchetypeRide {
     Id extends string,
     Dimension extends string,
   > {
+    /** The towing ride's sample. */
     leader: ISample<LeaderId, LeaderDimension>;
+
+    /** The towed trailer's sample, placed behind `leader`. */
     trailer: ISample<Id, Dimension>;
   }
 
