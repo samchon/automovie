@@ -8,7 +8,7 @@ import { humanFixtureBody } from "../../../../../test/src/features/internal/fixt
 import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readScaledPhaseLength } from "./preparePhaseTiming";
+import { readScaledPhaseLength } from "./readScaledPhaseLength";
 
 const HIP: IAutoMovieMotionHumanPhasesScaled = {
   type: "scaled",

@@ -1,6 +1,6 @@
 import { assert, test } from "../../../../../test/src/support/unit";
 
-import { placePinnedPhaseDurations } from "./preparePhaseTiming";
+import { placePinnedPhaseDurations } from "./placePinnedPhaseDurations";
 
 test("subtracts the accumulated stretched time at each fixed ending", () => {
   const result = placePinnedPhaseDurations(

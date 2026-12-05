@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineText } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPerformance,
@@ -80,7 +80,7 @@ function prepareSampledBones(
   for (const [step, sites] of demands) {
     const extras: AutoMovieHumanoidBone[] = [...sites]
       .filter((bone: AutoMovieHumanoidBone): boolean => !names.has(bone))
-      .sort();
+      .sort(AutoMovieEngineText.compareCodeUnits);
     if (extras.length === 0) continue;
     const key: string = extras.join(" ");
     let read: IBonesAt | undefined = readers.get(key);

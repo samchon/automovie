@@ -4,14 +4,12 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
-import {
-  admitPhaseDuration,
-  fixedPhaseLengths,
-  preparePhaseTiming,
-  readScaledPhaseLength,
-} from "./preparePhaseTiming";
+import { admitPhaseDuration } from "./admitPhaseDuration";
+import { fixedPhaseLengths } from "./fixedPhaseLengths";
+import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
+import { preparePhaseTiming } from "./preparePhaseTiming";
+import { readScaledPhaseLength } from "./readScaledPhaseLength";
 import { motionManner } from "./motionManner";
-import type { IPhaseTimingAxis } from "./preparePhaseTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionMannerTime } from "./motionMannerTime";
 import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";

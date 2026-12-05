@@ -5,12 +5,13 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
-import type { IPhaseTimingAxis } from "./preparePhaseTiming";
+import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionManner } from "./motionManner";
-import { fixedPhaseLengths, preparePhaseTiming } from "./preparePhaseTiming";
+import { fixedPhaseLengths } from "./fixedPhaseLengths";
+import { preparePhaseTiming } from "./preparePhaseTiming";
 import { motionMannerTime } from "./motionMannerTime";
 import { motionClockSequence } from "./motionClockSequence";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";

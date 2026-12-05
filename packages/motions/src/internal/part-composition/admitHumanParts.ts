@@ -14,7 +14,7 @@ import { admitHumanTools } from "../action-admission/admitHumanTools";
 import { admitHumanWeaponModifiers } from "../action-admission/admitHumanWeaponModifiers";
 import { admitHumanWeapons } from "../action-admission/admitHumanWeapons";
 import { partName } from "../action-preparation/partName";
-import { prepareAdmitHumanInputs } from "./admitHumanInputs";
+import { prepareAdmitHumanInputs } from "./prepareAdmitHumanInputs";
 
 /** Check composition-wide conflicts before each part's input, weapon and force checks. */
 export function admitHumanParts(

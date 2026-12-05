@@ -1,104 +1,20 @@
 import type {
-  IAutoMovieBodyMeasure,
   IAutoMovieMotionClock,
   IAutoMovieMotionCycle,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesScaled,
   IAutoMovieMotionHumanVariation,
-  IAutoMovieMotionManner,
   IAutoMovieMotionPhasesAt,
   IAutoMovieMotionPhasesCycleSpan,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMotionMannerSpanFactor } from "./prepareMotionMannerSpanFactor";
-
-interface IPinnedPhaseSpan {
-  readonly opening: string;
-  readonly index: number;
-}
-
-interface IUnpinnedPhaseSpan {
-  readonly opening: string;
-  readonly duration: number;
-}
-
-export interface IPhaseTimingLayout {
-  readonly spans: readonly (IPinnedPhaseSpan | IUnpinnedPhaseSpan)[];
-  readonly modifiers: Pick<IAutoMovieMotionManner.IModifiers, "tempo" | "hold">;
-  readonly manner: IAutoMovieMotionManner.ISpans;
-}
-
-/** Lay fixed pins in order while retaining both clocks' arithmetic. */
-export function placePinnedPhaseDurations(
-  layout: IPhaseTimingLayout,
-  durations: readonly number[],
-  pins: ReadonlyMap<number, number>,
-): readonly number[] | undefined {
-  if (
-    !durations.every(Number.isFinite) ||
-    ![...pins.values()].every(Number.isFinite)
-  )
-    return undefined;
-
-  const stretched: boolean =
-    layout.modifiers.tempo !== 1 || layout.modifiers.hold !== 1;
-  const factor: (opening: string) => number = stretched
-    ? prepareMotionMannerSpanFactor(layout.modifiers, layout.manner)
-    : () => 1;
-  const placed: number[] = durations.slice();
-  let raw: number = 0;
-  let shown: number = 0;
-  let rawInitial: number = 0;
-  let shownInitial: number = 0;
-  let largestFactor: number = 1;
-  for (const span of layout.spans) {
-    const weight: number = factor(span.opening);
-    if (weight <= 0 || !Number.isFinite(weight)) return undefined;
-    largestFactor = Math.max(largestFactor, weight);
-    const original: number = "index" in span ? durations[span.index]! : span.duration;
-    const rawInitialEnd: number = rawInitial + original;
-    if (stretched) shownInitial += weight * (rawInitialEnd - rawInitial);
-    rawInitial = rawInitialEnd;
-    let duration: number = original;
-    if ("index" in span) {
-      const pin: number | undefined = pins.get(span.index);
-      if (pin !== undefined)
-        placed[span.index] = duration = Math.max(0, pin - (stretched ? shown : raw));
-    }
-    const rawEnd: number = raw + duration;
-    if (stretched) shown += weight * (rawEnd - raw);
-    raw = rawEnd;
-  }
-  // If the original first clock would fail or a provisional span could
-  // overflow, let the original admission order decide the result.
-  const initialEnd: number = stretched ? shownInitial : rawInitial;
-  return initialEnd > 0 && Number.isFinite(2 * rawInitial * largestFactor)
-    ? placed
-    : undefined;
-}
-
-/*
- * A phase's length as authored, keyed by the clock instant that opens it.
- */
-export interface IPhaseTimingAxis {
-  /*
-   * The clock instant that opens the phase.
-   */
-  opening: string;
-
-  /*
-   * The props field the length came from, for refusals.
-   */
-  axis: string;
-
-  /*
-   * The length.
-   */
-  length: IAutoMovieMotionHumanPhases.Length;
-}
+import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
+import type { IPhaseTimingLayout } from "./IPhaseTimingLayout";
+import { admitPhaseDuration } from "./admitPhaseDuration";
+import { placePinnedPhaseDurations } from "./placePinnedPhaseDurations";
+import { readScaledPhaseLength } from "./readScaledPhaseLength";
 
 /*
  * A phase whose length depends on the second it opens at: a cycle span, or a
@@ -118,7 +34,7 @@ interface IAnchored {
   check: (opening: number) => void;
 }
 
-/*
+/**
  * A clock built from the phases' seconds, its anchors checked at their openings.
  * Authored pins depend on the preceding spans. Cycle readers also observe the
  * provisional openings, so their original iteration remains in order.
@@ -253,23 +169,6 @@ function anchor(
 }
 
 /*
- * The phases whose lengths already account for a time source. A cycle or
- * pin fixes their end, and an action-tempo phase already takes the occurrence's
- * tempo. Manner still scales ranged, aimed and free-space lengths.
- */
-export function fixedPhaseLengths(lengths: readonly IPhaseTimingAxis[]): string[] {
-  return lengths
-    .filter(
-      (axis: IPhaseTimingAxis): boolean =>
-        typeof axis.length === "object" &&
-        (axis.length.type === "cycle" ||
-          axis.length.type === "at" ||
-          axis.length.type === "action-tempo"),
-    )
-    .map((axis: IPhaseTimingAxis): string => axis.opening);
-}
-
-/*
  * A length's seconds other than an anchored phase's: as given; the
  * performer's time for an aimed or a free-space movement; or a declared range
  * read at the performer's skill, with every range read. A negative second is
@@ -382,59 +281,6 @@ function prepareSpan(
       });
     return t - start;
   };
-}
-
-/**
- * Resolve a body's scaled phase length before laying out the clock.
- *
- * At equal Froude numbers, speed scales with the square root of length.
- * A geometrically similar displacement therefore takes time proportional to
- * that same square root. See Alexander (1984), doi:10.1177/027836498400300205.
- */
-export function readScaledPhaseLength(
-  context: IAutoMovieMotionHumanActionContext,
-  axis: string,
-  length: IAutoMovieMotionHumanPhasesScaled,
-): number {
-  if (!(length.reference > 0))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: `${axis}.reference`,
-      value: length.reference,
-      feasible: {
-        kind: "range",
-        minimum: 0,
-        maximum: null,
-        unit: "m",
-        open: "minimum",
-      },
-      reason: `a reference ${length.by} of ${length.reference} m scales no length`,
-      fix: "give the reference body's measure in positive metres",
-    });
-  const duration: number = admitPhaseDuration(`${axis}.duration`, length.duration);
-  if (duration === 0) return 0;
-  const measure: IAutoMovieBodyMeasure = context.body.measure;
-  const size: number =
-    length.by === "legLength"
-      ? measure.thigh + measure.shank
-      : measure[length.by];
-  return duration * Math.sqrt(size / length.reference);
-}
-
-/*
- * Seconds given for a phase, refused on its axis when negative.
- */
-export function admitPhaseDuration(axis: string, length: number): number {
-  if (!(length >= 0))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis,
-      value: length,
-      feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-      reason: `a phase lasts ${length} s`,
-      fix: "give the phase a length of 0 or more seconds",
-    });
-  return length;
 }
 
 /** Maximum Newton iterations for a cycle span. */

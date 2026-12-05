@@ -15,10 +15,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import type { HumanRideHands, IHumanRideHandsMaterialGrip } from "../../rider-placement/riding/HumanRideHands";
+import type { IHumanRideHandsMaterialGrip } from "../../rider-placement/riding/IHumanRideHandsMaterialGrip";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Refuse a fully held line hand that misses the line.
  * Parameter body: The body.
  * Parameter side: The line hand.
