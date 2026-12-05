@@ -59,6 +59,7 @@ export interface IAutoMovieCliReviewObservation {
   picks?: IAutoMovieCliReviewObservation.IPicks;
 }
 
+/** The parts of a review observation. */
 export namespace IAutoMovieCliReviewObservation {
   /**
    * The picks of one review mark: the points, the one capture cell that

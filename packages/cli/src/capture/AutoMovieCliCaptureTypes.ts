@@ -49,6 +49,7 @@ export namespace AutoMovieCliCaptureTypes {
     /** Root folder, or null for the default. */
     out: string | null;
 
+    /** The graphics backend Chromium draws with. */
     backend: AutoMovieCliCaptureBackend;
 
     /** Milliseconds per readiness, subject or draw operation. */
@@ -66,6 +67,7 @@ export namespace AutoMovieCliCaptureTypes {
     /** A native review cadence to plan and print instead of capturing, or null. */
     review: IReviewQuery | null;
 
+    /** The remaining options, keyed by the capture request grammar. */
     request: Map<string, string>;
   }
 
@@ -95,6 +97,7 @@ export namespace AutoMovieCliCaptureTypes {
     /** Playwright's `chromium`, loaded from the production. */
     chromium: IAutoMovieCliChromium;
 
+    /** The graphics backend Chromium draws with. */
     backend: AutoMovieCliCaptureBackend;
 
     /** The environment, read for `CHROME_PATH`. */
@@ -115,6 +118,7 @@ export namespace AutoMovieCliCaptureTypes {
 
   /** Browser and backend description returned after launch. */
   export interface ChromiumLaunch {
+    /** The launched Chromium browser. */
     browser: IAutoMovieCliChromium.IBrowser;
 
     /** Capture backend and Chromium version. */
@@ -220,6 +224,7 @@ export namespace AutoMovieCliCaptureTypes {
 
   /** Exact projection expected from a drawn capture. */
   export interface IDrawnSource {
+    /** Discriminates a drawn capture. */
     readonly type: "drawn";
     /**
      * Canonical key returned by Render's `projectionKey` for the desired
@@ -230,6 +235,7 @@ export namespace AutoMovieCliCaptureTypes {
 
   /** Immutable bytes and stream expected from an encoded file. */
   export interface IVideoSource {
+    /** Discriminates an encoded video file. */
     readonly type: "video";
     /** SHA-256 of the expected encoded video, lowercase hexadecimal. */
     readonly fileSha256: string;
@@ -242,6 +248,7 @@ export namespace AutoMovieCliCaptureTypes {
 
   /** Original retained PNG and its checked file identity. */
   export interface IRetainedPicture {
+    /** Marks an opened picture. */
     readonly success: true;
     /** Native frame index within its source. */
     readonly frame: number;
@@ -262,6 +269,7 @@ export namespace AutoMovieCliCaptureTypes {
 
   /** Missing, ambiguous, or unverifiable picture at a requested address. */
   export interface IUnavailableFrame {
+    /** Marks an unavailable picture. */
     readonly success: false;
     /** Native frame requested. */
     readonly frame: number;

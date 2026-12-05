@@ -13,6 +13,7 @@ export namespace AutoMovieCliRenderTypes {
     /** The output folder, or null for the default. */
     out: string | null;
 
+    /** The graphics backend Chromium draws with. */
     backend: AutoMovieCliCaptureBackend;
 
     /** Milliseconds per readiness, subject or draw operation. */
@@ -24,6 +25,7 @@ export namespace AutoMovieCliRenderTypes {
     /** Directory and source identity for retaining native render frames. */
     checkpoint: ICheckpointRequest | null;
 
+    /** The remaining options, keyed by the capture request grammar. */
     request: Map<string, string>;
   }
 

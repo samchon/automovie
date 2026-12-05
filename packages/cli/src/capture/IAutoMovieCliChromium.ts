@@ -12,6 +12,8 @@ export interface IAutoMovieCliChromium {
     options: IAutoMovieCliChromiumLaunchOptions,
   ): Promise<IAutoMovieCliChromium.IBrowser>;
 }
+
+/** The browser and page contracts a launch returns. */
 export namespace IAutoMovieCliChromium {
   /** A launched browser: its version, its pages, and its end. */
   export interface IBrowser {

@@ -11,6 +11,7 @@ export namespace AutoMovieCliProductionPageTypes {
     /** Short page name used at the start of the scratch folder name. */
     kind: string;
 
+    /** The page's `<title>` text. */
     title: string;
 
     /** The body's markup before the script. */

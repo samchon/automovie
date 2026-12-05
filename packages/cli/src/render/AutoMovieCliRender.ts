@@ -52,7 +52,10 @@ export namespace AutoMovieCliRender {
 
   /** The host object of {@link IRenderVideoInput}. */
   export type IRenderVideoInputHost = {
+    /** The render package's operations the render reads. */
     render: IRenderVideoRenderer;
+
+    /** Open the draw page for one subject. */
     session(
       props: IAutoMovieCliCaptureSessionInput,
     ): Promise<IRenderVideoSession>;
@@ -186,8 +189,13 @@ export namespace AutoMovieCliRender {
 
   /** Result paths and frame count for one rendered subject. */
   export interface IRenderVideoResult {
+    /** Path of the published video file. */
     video: string;
+
+    /** Path of the published `render-report.json`. */
     report: string;
+
+    /** Number of frames encoded. */
     frames: number;
     /** The path of the installed controls directory, or null when absent. */
     controls: string | null;
