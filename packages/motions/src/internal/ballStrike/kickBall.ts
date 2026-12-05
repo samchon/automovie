@@ -1,10 +1,10 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanKickBall,
+} from "@automovie/interface";
 
-import { name as kickBallName } from "./kick-ball/name";
-import { interrupts as kickBallInterrupts } from "./kick-ball/interrupts";
-import { POINT as KICK_BALL_POINT } from "./kick-ball/POINT";
-import { CHAMBER as KICK_BALL_CHAMBER } from "./kick-ball/CHAMBER";
-import { prepareContact as kickBallPrepareContact } from "./kick-ball/prepareContact";
-import { plan as kickBallPlan } from "./kick-ball/plan";
+import { interrupts } from "./kick-ball/interrupts";
+import { plan } from "./kick-ball/plan";
 
 /**
  * Kicking the ball prop lying beside the support foot with the instep, from
@@ -33,11 +33,9 @@ import { plan as kickBallPlan } from "./kick-ball/plan";
  * publishes the authored outgoing velocity for that same prop. Both uses retain
  * the planted support foot.
  */
-export const kickBall = {
-  name: kickBallName,
-  interrupts: kickBallInterrupts,
-  POINT: KICK_BALL_POINT,
-  CHAMBER: KICK_BALL_CHAMBER,
-  prepareContact: kickBallPrepareContact,
-  plan: kickBallPlan,
-};
+export const kickBall: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanKickBall.IParams> =
+  {
+    name: "kickBall",
+    interrupts,
+    plan,
+  };

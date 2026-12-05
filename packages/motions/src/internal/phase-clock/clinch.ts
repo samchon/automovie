@@ -1,10 +1,10 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanClinch,
+} from "@automovie/interface";
 
-import { name as clinchName } from "./clinch/name";
-import { interrupts as clinchInterrupts } from "./clinch/interrupts";
-import { SPREAD as CLINCH_SPREAD } from "./clinch/SPREAD";
-import { regions as clinchRegions } from "./clinch/regions";
-import { preparePlace as clinchPreparePlace } from "./clinch/preparePlace";
-import { plan as clinchPlan } from "./clinch/plan";
+import { interrupts } from "./clinch/interrupts";
+import { plan } from "./clinch/plan";
 
 /**
  * Taking a clinch grip on a partner standing within reach and holding it: the
@@ -31,11 +31,9 @@ import { plan as clinchPlan } from "./clinch/plan";
  * Not yet: pummelling, underhooks and overhooks, and the turn-in's own footwork
  * (Koshida et al. 2016).
  */
-export const clinch = {
-  name: clinchName,
-  interrupts: clinchInterrupts,
-  SPREAD: CLINCH_SPREAD,
-  regions: clinchRegions,
-  preparePlace: clinchPreparePlace,
-  plan: clinchPlan,
-};
+export const clinch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanClinch.IParams> =
+  {
+    name: "clinch",
+    interrupts,
+    plan,
+  };

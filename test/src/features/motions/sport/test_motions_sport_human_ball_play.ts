@@ -11,7 +11,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanBallPlay } from "../../../../../packages/motions/src/internal/ball-play/HumanBallPlay";
+import { crossing } from "../../../../../packages/motions/src/internal/ball-play/human-ball-play/crossing";
+import { read } from "../../../../../packages/motions/src/internal/ball-play/human-ball-play/read";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { stockCourtBall } from "../../internal/fixtures/stockCourtBall";
 import { nclose } from "../../internal/nclose";
@@ -47,7 +48,6 @@ const BISECTION: number = 1 / 240 / 2 ** 40;
  * @evidence contracts/development/testing.md#independent-expectations The center path crosses at 0.5 s. Lateral 0.3 m exceeds the disc radius but lies within the rectangle. Touching intervals [1.4, 2] and [2, 3] give one two-hand possession from interception until the launch at 3.
  */
 export async function test_motions_sport_human_ball_play(): Promise<void> {
-  const { crossing, read } = HumanBallPlay;
   const disc: IAutoMovieMotionHumanBallPlay.IGate = {
     kind: "disc",
     centre: { x: 0, y: 1, z: 1 },

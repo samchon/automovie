@@ -1,9 +1,10 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanThrowObjectParams,
+} from "@automovie/interface";
 
-import { name as throwObjectName } from "./throw-object/name";
-import { physical as throwObjectPhysical } from "./throw-object/physical";
-import { interrupts as throwObjectInterrupts } from "./throw-object/interrupts";
-import { overlay as throwObjectOverlay } from "./throw-object/overlay";
-import { plan as throwObjectPlan } from "./throw-object/plan";
+import { interrupts } from "./throw-object/interrupts";
+import { plan } from "./throw-object/plan";
 
 /**
  * Throwing a held object to a target: overarm, underarm, or a gentle toss.
@@ -50,10 +51,11 @@ import { plan as throwObjectPlan } from "./throw-object/plan";
  * prop), the release-timing scatter of the endpoint-error model (Hore et al.
  * 1995), and feints.
  */
-export const throwObject = {
-  name: throwObjectName,
-  physical: throwObjectPhysical,
-  interrupts: throwObjectInterrupts,
-  overlay: throwObjectOverlay,
-  plan: throwObjectPlan,
-};
+export const throwObject: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanThrowObjectParams> =
+  {
+    name: "throwObject",
+    physical: true,
+    interrupts,
+    overlay: true,
+    plan,
+  };

@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { defend } from "../../../../../packages/motions/src/internal/striking-defence/defend";
+import { readStrikingDefenceTelegraph } from "../../../../../packages/motions/src/internal/striking-defence/readStrikingDefenceTelegraph";
 
 /**
  * The `defend` law's telegraph (`defend.telegraph`): how much of an attack's
@@ -18,15 +18,15 @@ export function test_motions_striking_defend(): void {
   TestValidator.equals(
     "the telegraph",
     [
-      defend.telegraph({ family: "kick", params: { technique: "round" } }),
-      defend.telegraph({ family: "kick", params: { technique: "push" } }),
-      defend.telegraph({ family: "punch", params: { technique: "straight" } }),
-      defend.telegraph({ family: "punch", params: { technique: "hook" } }),
-      defend.telegraph({
+      readStrikingDefenceTelegraph({ family: "kick", params: { technique: "round" } }),
+      readStrikingDefenceTelegraph({ family: "kick", params: { technique: "push" } }),
+      readStrikingDefenceTelegraph({ family: "punch", params: { technique: "straight" } }),
+      readStrikingDefenceTelegraph({ family: "punch", params: { technique: "hook" } }),
+      readStrikingDefenceTelegraph({
         family: "punch",
         params: { technique: "straight", hand: "rear" },
       }),
-      defend.telegraph({ family: "knee", params: {} }),
+      readStrikingDefenceTelegraph({ family: "knee", params: {} }),
     ],
     [1, 0.8, 0.4, 0.6, 0.6, 0.8],
   );

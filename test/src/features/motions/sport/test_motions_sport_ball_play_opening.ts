@@ -24,7 +24,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanBallPlay } from "../../../../../packages/motions/src/internal/ball-play/HumanBallPlay";
+import { crossing } from "../../../../../packages/motions/src/internal/ball-play/human-ball-play/crossing";
+import { opening } from "../../../../../packages/motions/src/internal/ball-play/human-ball-play/opening";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -44,7 +45,6 @@ import { vclose } from "../../internal/vclose";
  *    collision and its time unchanged in either sweep order.
  */
 export function test_motions_sport_ball_play_opening(): void {
-  const { crossing, opening } = HumanBallPlay;
   const hoop: ReturnType<typeof AutoMovieArchetypeBasketballHoop.create> =
     AutoMovieArchetypeBasketballHoop.create({ ring: 0.45, bar: 0.016 }, 0);
   const frame: IAutoMovieRigidTransform = {
