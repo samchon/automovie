@@ -11,9 +11,9 @@ export function prepareMonotoneInverse(
   f: (t: number) => number,
   start: number,
   end: number,
+  atStart: number = f(start),
+  atEnd: number = f(end),
 ): (value: number) => number {
-  const atStart: number = f(start);
-  const atEnd: number = f(end);
   return (value: number): number => {
     if (value <= atStart) return start;
     if (value > atEnd) return Infinity;
