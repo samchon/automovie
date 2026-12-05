@@ -1,3 +1,5 @@
+import { SOFT_BODY_NEIGHBOURS } from "../internal/soft-body-lattice/SOFT_BODY_NEIGHBOURS";
+
 /**
  * Twelve ordered structural, shear and bending offsets. Both solvers and the
  * correction gather share this internal table without mutating it; mirror-pair
@@ -5,17 +7,4 @@
  */
 export const AutoMovieEngineSoftBodyNeighbours: ReadonlyArray<
   readonly [column: number, row: number, family: 0 | 1 | 2]
-> = [
-  [-1, 0, 0],
-  [1, 0, 0],
-  [0, -1, 0],
-  [0, 1, 0],
-  [-1, -1, 1],
-  [1, -1, 1],
-  [-1, 1, 1],
-  [1, 1, 1],
-  [-2, 0, 2],
-  [2, 0, 2],
-  [0, -2, 2],
-  [0, 2, 2],
-];
+> = SOFT_BODY_NEIGHBOURS;
