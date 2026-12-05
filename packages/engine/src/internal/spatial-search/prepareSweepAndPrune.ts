@@ -8,11 +8,16 @@
  * `SSaPCollisionManager::collide` with its `selectOptimalAxis`, which
  * compares the spread of the least coordinates and keeps x on a tie.
  *
- * As in Bullet's `btAxisSweep3Internal::sortMinDown`, each axis keeps its
- * order from the previous sweep, and insertion swaps restore it, so boxes
- * that move little between sweeps sort in about linear time. Boxes that
- * jump far, or a change of the swept axis after a long sweep on another,
- * cost up to n² / 2 swaps in that sweep, as Bullet's do.
+ * The first sweep along an axis sorts its order by comparison, least
+ * coordinate first and ties by index, as FCL's
+ * `SSaPCollisionManager::setup` sorts each axis with `std::sort`, so a cold
+ * start costs O(n log n). Later sweeps along that axis keep its order, and
+ * insertion swaps restore it, as Bullet's `btAxisSweep3Internal::sortMinDown`
+ * does, so boxes that move little between sweeps sort in about linear time.
+ * Boxes that jump far, or a return to an axis whose order is stale from long
+ * ago, cost up to n² / 2 swaps in that sweep, as Bullet's do. Both sorts
+ * order ties by index, so the pairs and their order never depend on which
+ * sort ran.
  *
  * Each sweep reads the boxes of one sample alone, so its pairs are exact for
  * that sample, which suits a caller that measures contact only at sample
@@ -20,15 +25,17 @@
  * incrementally instead, as FCL's `SaPCollisionManager::update_` does
  * (`broadphase_SaP-inl.h`).
  *
- * Per sweep: one scan of the least coordinates, one insertion pass over the
- * chosen axis' order, and one visit per box and per later box starting
- * within its extent on that axis. Preparation: the three orders.
+ * Per sweep: one scan of the least coordinates, one sort of the chosen axis'
+ * order, by comparison on its first sweep and by insertion after, and one
+ * visit per box and per later box starting within its extent on that axis.
+ * Preparation: the three orders.
  *
  * @param count The number of boxes.
  * @returns The sweep of one set of boxes, six numbers a box (the least x, y
  *   and z, then the greatest), calling `meet` once for each two that overlap
  *   with the lesser index first.
  * @see https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/broadphase/broadphase_SSaP-inl.h#L411-L486
+ * @see https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/broadphase/broadphase_SSaP-inl.h#L165-L176
  * @see https://github.com/bulletphysics/bullet3/blob/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb/src/BulletCollision/BroadphaseCollision/btAxisSweep3Internal.h#L752-L800
  */
 export function prepareSweepAndPrune(
@@ -38,6 +45,7 @@ export function prepareSweepAndPrune(
     (): Int32Array =>
       Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
   );
+  const swept: boolean[] = [false, false, false];
   return (
     bounds: Float64Array,
     meet: (one: number, other: number) => void,
@@ -74,14 +82,22 @@ export function prepareSweepAndPrune(
     const second: number = axis === 2 ? 0 : axis + 1;
     const third: number = second === 2 ? 0 : second + 1;
     const order: Int32Array = orders[axis]!;
-    for (let i: number = 1; i < count; ++i) {
-      const p: number = order[i]!;
-      const low: number = bounds[p * 6 + axis]!;
-      let j: number = i - 1;
-      for (; j >= 0 && bounds[order[j]! * 6 + axis]! > low; --j)
-        order[j + 1] = order[j]!;
-      order[j + 1] = p;
-    }
+    if (!swept[axis]) {
+      swept[axis] = true;
+      order.sort((p: number, q: number): number => {
+        const low: number = bounds[p * 6 + axis]!;
+        const other: number = bounds[q * 6 + axis]!;
+        return low < other ? -1 : low > other ? 1 : p - q;
+      });
+    } else
+      for (let i: number = 1; i < count; ++i) {
+        const p: number = order[i]!;
+        const low: number = bounds[p * 6 + axis]!;
+        let j: number = i - 1;
+        for (; j >= 0 && bounds[order[j]! * 6 + axis]! > low; --j)
+          order[j + 1] = order[j]!;
+        order[j + 1] = p;
+      }
     for (let i: number = 0; i < count; ++i) {
       const p: number = order[i]!;
       const a: number = p * 6;

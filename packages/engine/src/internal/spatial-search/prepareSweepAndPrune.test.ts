@@ -135,20 +135,58 @@ describe("prepareSweepAndPrune", () => {
     assert.equal(reads.count, 7 * 20 - 3);
   });
 
-  test("keeps each axis' order between sweeps, so a still scene sorts without a swap", () => {
-    const sweep = prepareSweepAndPrune(64);
-    const reversed: Float64Array = row(64, 2, true);
+  test("sorts a cold axis by comparison and keeps its order between sweeps", () => {
+    // A shuffled row of 256 apart boxes along z. Insertion from index order,
+    // the old cold start, reads one least z per box plus one per inversion.
+    const count: number = 256;
+    const shuffled: Float64Array = new Float64Array(count * 6);
+    let inversions: number = 0;
+    const at: number[] = Array.from({ length: count }, (_: unknown, p: number): number => (p * 97 + 31) % count);
+    for (let p: number = 0; p < count; ++p) {
+      shuffled[p * 6 + 2] = 2 * at[p]!;
+      shuffled[p * 6 + 5] = 2 * at[p]! + 1;
+      shuffled[p * 6 + 3] = 1;
+      shuffled[p * 6 + 4] = 1;
+      for (let q: number = 0; q < p; ++q) if (at[q]! > at[p]!) ++inversions;
+    }
+    const insertion: number = 3 * count + 2 * (count - 1) + inversions + 2 * count - 1;
+    const sweep = prepareSweepAndPrune(count);
     const first: { count: number } = { count: 0 };
-    swept(sweep, counted(reversed, first));
+    assert.deepEqual(swept(sweep, counted(shuffled, first)), []);
+    // A comparison sort reads two least z per comparison, at most n ⌈log₂ n⌉
+    // comparisons, where insertion pays for every inversion.
+    const bound: number = 3 * count + 2 * count * Math.ceil(Math.log2(count)) + 2 * count - 1;
+    assert.ok(first.count <= bound, `cold sweep read ${first.count} > ${bound}`);
+    assert.ok(bound < insertion, `${bound} >= ${insertion}`);
+    // The next sweep of the still row keeps the sorted order: no swap.
     const second: { count: number } = { count: 0 };
-    swept(sweep, counted(reversed, second));
-    // The first sweep moves every box past all earlier ones: one read of its
-    // own least z and one per box it passes, instead of two to keep it.
-    assert.equal(first.count, 7 * 64 - 3 - 63 + (64 * 63) / 2);
-    assert.equal(second.count, 7 * 64 - 3);
-    // A fresh broad phase starts from index order again.
+    swept(sweep, counted(shuffled, second));
+    assert.equal(second.count, 7 * count - 3);
+    // A fresh broad phase starts cold again.
     const fresh: { count: number } = { count: 0 };
-    swept(prepareSweepAndPrune(64), counted(reversed, fresh));
+    swept(prepareSweepAndPrune(count), counted(shuffled, fresh));
     assert.equal(fresh.count, first.count);
+  });
+
+  test("orders ties by index on the cold sort and the warm insertion alike", () => {
+    // Five boxes share their least x and overlap; box 4 starts first.
+    const bounds: Float64Array = Float64Array.from([
+      1, 0, 0, 3, 1, 1,
+      1, 0, 0, 3, 1, 1,
+      1, 0, 0, 3, 1, 1,
+      1, 0, 0, 3, 1, 1,
+      0, 0, 0, 3, 1, 1,
+    ]);
+    const met = (sweep: ReturnType<typeof prepareSweepAndPrune>): string[] => {
+      const found: string[] = [];
+      sweep(bounds, (one: number, other: number): void => {
+        found.push(`${one}+${other}`);
+      });
+      return found;
+    };
+    const sweep = prepareSweepAndPrune(5);
+    const expected: string[] = ["0+4", "1+4", "2+4", "3+4", "0+1", "0+2", "0+3", "1+2", "1+3", "2+3"];
+    assert.deepEqual(met(sweep), expected);
+    assert.deepEqual(met(sweep), expected);
   });
 });
