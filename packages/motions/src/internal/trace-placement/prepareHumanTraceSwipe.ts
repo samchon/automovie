@@ -28,31 +28,31 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_GRIP_CANDIDATES_STEP } from "../../internal/grasp/HUMAN_GRIP_CANDIDATES_STEP";
-import type { IHumanTraceLimits } from "../../internal/trace-placement/IHumanTraceLimits";
-import { humanTraceLimits } from "../../internal/trace-placement/humanTraceLimits";
-import { HUMAN_PATH_FINEST } from "../../internal/action-preparation/HUMAN_PATH_FINEST";
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { HUMAN_GRIP_CANDIDATES_STEP } from "../grasp/HUMAN_GRIP_CANDIDATES_STEP";
+import type { IHumanTraceLimits } from "./IHumanTraceLimits";
+import { humanTraceLimits } from "./humanTraceLimits";
+import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../internal/prepared-track-sampling/prepareLayPreparedLimb";
+import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import {
   prepareWritePreparedJoint,
-} from "../../internal/prepared-track-sampling/prepareWritePreparedJoint";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
+} from "../prepared-track-sampling/prepareWritePreparedJoint";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import {
   prepareAssembleHumanPosture,
-} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
+} from "../body-kinematics/prepareAssembleHumanPosture";
 import {
   prepareHumanHandAlignment,
-} from "../../internal/hand-kinematics/prepareHumanHandAlignment";
-import { prepareHumanHandSurface } from "../../internal/hand-kinematics/prepareHumanHandSurface";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import type { AutoMovieMotionHumanTrace } from "../AutoMovieMotionHumanTrace";
-import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
+} from "../hand-kinematics/prepareHumanHandAlignment";
+import { prepareHumanHandSurface } from "../hand-kinematics/prepareHumanHandSurface";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
 
 /** Bind the screen, finger posture and a wrist turn that displays contact. */
 export function prepareHumanTraceSwipe(
@@ -116,8 +116,8 @@ export function prepareHumanTraceSwipe(
     ([bone, angles]): IAutoMovieJointPose =>
       body.projection.values(bone as AutoMovieHumanoidBone, ...angles!),
   );
-  const pad: ReturnType<typeof HumanHand.prepareFrameRead> =
-    HumanHand.prepareFrameRead(body, side, "indexPad", "flat");
+  const pad: ReturnType<typeof prepareFrameRead> =
+    prepareFrameRead(body, side, "indexPad", "flat");
   // Measure the visible pad using the same projected angles written below.
   const readPad: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
@@ -598,7 +598,7 @@ interface IScreen {
 }
 
 interface IPad {
-  pad: ReturnType<typeof HumanHand.prepareFrameRead>;
+  pad: ReturnType<typeof prepareFrameRead>;
   readPad: ReturnType<typeof preparePoseBones>;
   digits: readonly IAutoMovieJointPose[];
   offset: IAutoMovieVector3;
