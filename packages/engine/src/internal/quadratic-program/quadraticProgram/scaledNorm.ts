@@ -1,6 +1,4 @@
-/*
- * Scaled sum-of-squares keeps finite Euclidean norms away from overflow.
- */
+/** Euclidean norm by scaled sum of squares, avoiding overflow. */
 export function scaledNorm(
   values: Float64Array,
   scales: Float64Array,

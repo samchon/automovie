@@ -7,21 +7,13 @@ import { AutoMovieEngineQuadraticInfinity } from "../../../constants/AutoMovieEn
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
 /**
- * Admits a sparse-row quadratic program and lays its constraint matrix out in
- * the compressed sparse column form the engine numerical kernel reads.
+ * Admit a sparse-row program and lay its rows out in sparse columns.
  *
- * Admission is `admitQuadraticProgram`, so an inadmissible program throws
- * before anything is built. Column `c` holds its nonzeros at `columns[c]` up
- * to `columns[c + 1]`, in ascending row order, and a weight of exactly zero
- * is kept as an explicit entry. A null row endpoint becomes
- * `-AutoMovieEngineQuadraticInfinity` or `AutoMovieEngineQuadraticInfinity`,
- * the kernel's unbounded sentinel.
- *
- * @param input Program in sparse-row form; it is only read.
- * @returns Kernel input whose `columns`, `rowIndices`, `values`, `lower` and
- *   `upper` are new arrays, while `diagonal`, `linear` and `initial` are the
- *   caller's own arrays, so mutating them later changes the assembled
- *   program.
+ * Column `c` holds its entries from `columns[c]` to `columns[c + 1]` in
+ * ascending row order; exact zero weights stay explicit. A null endpoint
+ * becomes ±`AutoMovieEngineQuadraticInfinity`. `columns`, `rowIndices`,
+ * `values`, `lower` and `upper` are new; `diagonal`, `linear` and `initial` are
+ * the caller's arrays.
  */
 export function assembleQuadraticProgram(
   input: IAutoMovieSolveQuadraticProgram.IInput,

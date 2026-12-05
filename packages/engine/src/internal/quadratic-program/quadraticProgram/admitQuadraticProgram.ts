@@ -4,8 +4,8 @@ import {
 } from "@automovie/interface";
 import { AutoMovieEngineQuadraticInfinity } from "../../../constants/AutoMovieEngineQuadraticInfinity";
 
-/*
- * Require the agreed length and keep every coefficient below the sentinel.
+/**
+ * Require a vector's agreed length and every coefficient below the sentinel.
  */
 function admitQuadraticVector(values: readonly number[], length: number): void {
   if (values.length !== length)
@@ -14,10 +14,7 @@ function admitQuadraticVector(values: readonly number[], length: number): void {
     admitQuadraticScalar(values[at]!);
 }
 
-/*
- * Return the original finite scalar only when its magnitude is strictly below
- * the numerical infinity sentinel.
- */
+/** Return a scalar whose magnitude is strictly below the infinity sentinel. */
 function admitQuadraticScalar(value: number): number {
   if (Math.abs(value) >= AutoMovieEngineQuadraticInfinity)
     throw new Error("Quadratic coefficients must be smaller than 1e30.");
@@ -25,32 +22,13 @@ function admitQuadraticScalar(value: number): number {
 }
 
 /**
- * Check explicit diagonal-program admission rules without building its sparse
- * matrix.
+ * Check a diagonal program's admission rules without building its matrix.
  *
- * The bounded displacement and underwear-surface working-set callers admit
- * the whole program before restricting it; assembly and original-coordinate
- * refinement share this admission. Inactive malformed rows cannot evade the
- * check. This does not solve the program or prove its feasibility,
- * convergence, conditioning or post-transform geometry.
- *
- * The program needs one through 2^31-1 variables, at most 2^31-1 rows,
- * complete diagonal/linear/optional initial vectors, a nonnegative diagonal
- * and equally sized row weights/indices. Indices must be unique in-range
- * integers and nullable inclusive bounds must be ordered. Each supplied
- * coefficient or nonnull endpoint is finite with magnitude strictly below the
- * numerical 1e30 infinity sentinel; exact zero coefficients remain
- * unchanged.
- *
- * Array containers and row shape are typed caller premises. Indexed reads
- * refuse resident holes, and explicit rule failures throw before matrix
- * assembly without changing inputs. Int32 dimensions do not prove aggregate
- * CSC-entry, factor-fill or TypeScript workspace capacity: the duplicate
- * marker or later numerical storage can still fail to allocate, and host
- * allocation or malformed-container errors need not have a named rule
- * message.
- *
- * @param input Program to check; it is only read.
+ * The program needs 1 to 2^31-1 variables, at most 2^31-1 rows, complete
+ * vectors, a nonnegative diagonal, unique in-range indices and ordered nullable
+ * bounds. Every coefficient and nonnull endpoint must stay strictly below the
+ * 1e30 sentinel. Inactive rows are checked too. Throws before assembly; inputs
+ * are only read. Storage may still fail to allocate later.
  */
 export function admitQuadraticProgram(
   input: [IAutoMovieSolveQuadraticProgram.IInput][0],

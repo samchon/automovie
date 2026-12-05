@@ -7,16 +7,16 @@ import {
 } from "@automovie/interface";
 
 /**
- * Measure homogeneous equations and original-coordinate termination
- * quantities. Residual signs are rx=-Px-A'z-q_tau and rz=Ax+s-b_tau. Costs
- * divide by tau and undo objective scaling; infeasibility quantities remain
- * homogeneous. Stable Euclidean norms retain the preceding solver's residual
- * definitions. Product/addition corrections remain through sparse residuals
- * and costs; the gap is formed before the two reported costs round to
- * individual numbers.
+ * Measure homogeneous residuals and original-coordinate termination quantities.
  *
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/residuals.rs}
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/info.rs}
+ * `rx = -Px - A'z - q tau` and `rz = Ax + s - b tau`. Costs divide by tau and
+ * undo objective scaling; infeasibility quantities stay homogeneous. The gap is
+ * formed before the two costs round.
+ *
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/residuals.rs}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/info.rs}
  */
 export function measureQuadraticState(
   data: QuadraticData,

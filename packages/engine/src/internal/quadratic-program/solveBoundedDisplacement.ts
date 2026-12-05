@@ -37,22 +37,14 @@ interface ISolveBoundedDisplacementColumn {
 }
 
 /**
- * Minimize 1/2 sum(mass[i] * travel[i]^2) with 0 <= travel <= upper and every
- * supplied row. Masses are strictly positive. Each row has a grouping
- * identity used to add its group's worst unsatisfied condition per round. Row
- * order breaks equal-error ties deterministically. The all-zero start is the
- * exact unconstrained minimum, so an already-clear problem needs no native
- * solve.
+ * Minimize mass-weighted squared travel within bounds and rows.
  *
- * Inputs must be scaled by the caller into suitable numerical units.
- * Tolerance is a positive absolute row-value error in those units, not
- * anatomical slack. Maximum rounds is a positive integer work budget. An
- * unsatisfied restricted problem with no participating variable refuses
- * before numerical iteration. Native failure, an exhausted budget or a
- * residual that fails on already selected rows throws with native status,
- * residual and round count. This owner admits displacement before any
- * geometry consumer can apply it; no relaxed bound or objective is
- * substituted.
+ * The objective is `1/2 sum(mass[i] travel[i]^2)` with `0 <= travel <= upper`.
+ * Each round adds every group's worst unsatisfied row; row order breaks ties.
+ * An already-clear problem needs no solve. Tolerance is an absolute row error
+ * in the caller's units, and `maximumRounds` a positive budget. Native failure,
+ * an exhausted budget or a failing selected row throws with status, residual
+ * and round count.
  */
 export function solveBoundedDisplacement(
   input: IAutoMovieSolveBoundedDisplacement.IInput,

@@ -14,11 +14,11 @@ interface ICreateQuadraticConicProgramEntry {
 }
 
 /**
- * Expand admitted interval CSC into the engine's zero/nonnegative standard
- * form. Equalities precede finite upper/lower sides; a lower side negates A
- * and b. Original-row signed dual reconstruction uses the returned mapping.
- * Caller arrays are copied before subsequent numerical scaling; initial is
- * ignored.
+ * Expand admitted interval CSC into zero and nonnegative cone form.
+ *
+ * Equalities come first, then finite upper and lower sides; a lower side
+ * negates A and b. The returned mapping rebuilds signed original-row duals.
+ * Arrays are copied; `initial` is ignored.
  */
 export function createQuadraticConicProgram(
   input: AutoMovieEngineMath.ISparseQuadraticProgram,

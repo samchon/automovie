@@ -81,36 +81,27 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
   return order;
 }
 
-/*
- * Vertices in a heap by their live graph degree, then their ordinal.
- */
+/** Heap of vertices by live graph degree, then ordinal. */
 interface IDegreeHeap {
-  /*
-   * The vertex at each heap position.
-   */
+  /** The vertex at each heap position. */
   heap: number[];
 
-  /*
-   * The degree of each vertex.
-   */
+  /** The degree of each vertex. */
   degrees: Int32Array;
 
-  /*
-   * The heap position of each vertex.
-   */
+  /** The heap position of each vertex. */
   positions: Int32Array;
 }
 
-/*
- * Compare live graph degrees, with an explicit stable ordinal tie.
- */
+/** Compare live graph degrees, breaking ties by ordinal. */
 function precedesByDegree(degrees: Int32Array, a: number, b: number): boolean {
   return degrees[a]! < degrees[b]! || (degrees[a] === degrees[b] && a < b);
 }
 
-/*
- * Repair one key; construction only descends because parent heaps do not yet
- * exist.
+/**
+ * Restore heap order at one key.
+ *
+ * Construction only descends, since parent heaps do not yet exist.
  */
 function repairDegreeHeap(
   { heap, degrees, positions }: IDegreeHeap,

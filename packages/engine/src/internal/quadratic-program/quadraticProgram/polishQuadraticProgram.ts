@@ -9,9 +9,7 @@ import {
 } from "@automovie/interface";
 import { adjacentFloat64 } from "../../binary64/binary64Operations";
 
-/*
- * A row of the working set of a quadratic correction.
- */
+/** A row of a quadratic correction's working set. */
 interface IWorkingRow {
   /*
    * The place of its group in the groups.

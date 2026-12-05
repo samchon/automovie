@@ -25,10 +25,7 @@ import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 /** Termination reads only scalar diagnostics when restoring the old iterate. */
 type IQuadraticProgress = Omit<IAutoMovieMeasureQuadraticState.IResult, "rx" | "rz">;
 
-/*
- * Preserve product error through the iterate addition before storing binary64
- * state.
- */
+/** Advance an iterate, carrying product error before storing binary64 state. */
 function advanceInterior(
   values: Float64Array,
   direction: Float64Array,
@@ -43,9 +40,7 @@ function advanceInterior(
   }
 }
 
-/*
- * Shift each orthant block in two stages, preserving large-value positivity.
- */
+/** Shift each orthant block in two stages, keeping large values positive. */
 function shiftInterior(values: Float64Array, start: number): void {
   if (start === values.length) return;
   let minimum: number = Infinity;
@@ -67,9 +62,7 @@ function shiftInterior(values: Float64Array, start: number): void {
       values[at] += target - minimum;
 }
 
-/*
- * Largest unit-bounded step keeping both scalar and orthant pairs nonnegative.
- */
+/** Largest step up to one keeping scalar and orthant pairs nonnegative. */
 function interiorStepLength(
   state: IAutoMovieQuadraticState,
   step: IAutoMovieQuadraticState,
@@ -87,8 +80,10 @@ function interiorStepLength(
   return length;
 }
 
-/*
- * Full and reduced thresholds keep feasible optima separate from certificates.
+/**
+ * Convergence threshold of an interior reading.
+ *
+ * Full and reduced thresholds keep feasible optima apart from certificates.
  */
 function interiorConvergence(
   reading: IQuadraticProgress,
@@ -121,32 +116,22 @@ function interiorConvergence(
 }
 
 /**
- * Engine-owned homogeneous predictor-corrector for diagonal convex QPs with
- * equality/nonnegative cones, following Goulart and Chen (2024), sections
- * 2-3. Every solve is cold. It has no clock, random source, runtime module,
- * process or external numerical service. The supplied workspace holds its
- * iterate and results copy out before the synchronous borrow ends.
+ * Solve an equilibrated conic program by homogeneous predictor-corrector.
  *
- * Full termination retains 1e-9 primal/dual feasibility and
- * absolute-or-relative gap. Certificate, reduced-accuracy, iteration and
- * progress criteria retain Clarabel 0.11.1 meanings; reduced accuracy is
- * status 4, never status 1. Finite arithmetic can refuse ill-conditioned
- * inputs. Caller-specific physical acceptance and subsequent transformations
- * remain independent obligations.
+ * Follows Goulart and Chen (2024), sections 2-3, with a cold start. Full
+ * termination needs 1e-9 feasibility and gap; other criteria keep Clarabel
+ * 0.11.1 meanings, with reduced accuracy as status 4. `initialSolve` factors
+ * the program with a zero equality and unit nonnegative diagonal; `null`
+ * records a failed factorization.
  *
- * @param data The equilibrated conic program.
- * @param workspace Storage for one primal, slack and dual iterate.
- * @param originalCount The number of unexpanded constraint rows.
- * @param factor Numeric factorization for the program's changing cone diagonal.
- * @param initialSolve Optional factor for the same program with a zero
- * diagonal on equality rows and one on nonnegative rows. Null records a
- * failed factorization.
- * @returns The termination status, certificates, and resulting iterate.
- *
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/solver.rs}
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/variables.rs}
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/info.rs}
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/solver.rs}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/variables.rs}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/info.rs}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
  */
 export function solveQuadraticInterior(
   data: QuadraticData,

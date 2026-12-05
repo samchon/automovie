@@ -11,23 +11,22 @@ import {
 } from "@automovie/interface";
 
 /**
- * Compute an affine or combined homogeneous Newton direction using one
- * already factored sparse KKT and its constant RHS solution K^-1[-q;b]. The
- * scalar Schur complement retains x'Px/tau, so PSD/zero curvature needs no
- * epigraph or added objective ridge. Orthant centrality is s*z and H=s/z;
- * zero-cone rows have H=0 and a zero slack direction.
+ * Compute an affine or combined homogeneous Newton direction.
  *
- * Goulart and Chen (2024), sections 3.2-3.3, derive this condensed solve. The
- * combined RHS includes Mehrotra's affine product correction and uses the
- * first-iteration damping of the preceding Clarabel configuration. Twofold
- * sums retain cancellation in the scalar Schur equation and direction
- * reconstruction. Expanding P*(xi-ci)^2-P*ci^2 removes cancelling ci
- * squares.
+ * Uses one factored KKT and its constant solution `K^-1 [-q; b]`. The scalar
+ * Schur complement keeps `x'Px / tau`, so zero curvature needs no ridge.
+ * Orthant rows have `H = s / z`; zero-cone rows have `H = 0`. The combined
+ * right-hand side adds Mehrotra's correction with Clarabel's first-iteration
+ * damping (Goulart and Chen 2024, sections 3.2-3.3).
  *
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/kktsystem.rs}
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/variables.rs}
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/cones/nonnegativecone.rs}
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/kktsystem.rs}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/variables.rs}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/cones/nonnegativecone.rs}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
  */
 export function solveQuadraticStep(
   data: QuadraticData,

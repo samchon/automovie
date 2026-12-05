@@ -8,22 +8,18 @@ import {
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
 /**
- * Solve one admitted interval CSC problem entirely in engine-owned
- * TypeScript. The public adapter owns semantic admission and original-row
- * residual checks. This boundary owns equivalent conic expansion, reversible
- * equilibration and the cold homogeneous interior-point solve. The
- * compatibility initial vector remains ignored, with no retained factors or
- * preceding-call warm state.
+ * Solve one admitted interval CSC problem by interior point.
  *
- * Status 1 is Solved, 2/3 are primal/dual infeasibility, 4 is AlmostSolved;
- * 5/6 are reduced-accuracy infeasibility, 7 is the iteration limit, 9 is
- * numerical refusal and 10 is insufficient progress. Only status 1 means full
- * convergence. Zero variables return negative API status with unavailable
- * diagnostics as NaN. Unsuccessful vectors must not be accepted as geometry.
- * Historical native transport and bytes remain in repository history, outside
- * shipped product paths.
+ * The adapter owns admission and original-row checks; this owns conic
+ * expansion, equilibration and the cold solve. `initial` is ignored.
  *
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/solver.rs} for the pinned historical core.
+ * Status 1 is Solved, 2 and 3 primal and dual infeasible, 4 AlmostSolved, 5 and
+ * 6 reduced-accuracy infeasible, 7 the iteration limit, 9 numerical refusal and
+ * 10 insufficient progress. Zero variables return a negative status with `NaN`
+ * diagnostics. Only status 1 yields usable geometry.
+ *
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/solver.rs}
  */
 export function solveQuadraticKernel(
   input: IAutoMovieSolveQuadraticKernel.IInput,

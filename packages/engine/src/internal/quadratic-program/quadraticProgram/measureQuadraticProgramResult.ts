@@ -5,9 +5,10 @@ import {
 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
-/*
- * Measure the returned iterate against the unscaled objective and rows. A
- * prepared equality solve supplies the live endpoints of those same rows.
+/**
+ * Measure the returned iterate against the unscaled objective and rows.
+ *
+ * A prepared equality solve supplies the live endpoints of those rows.
  */
 export function measureQuadraticProgramResult(
   input: IAutoMovieSolveQuadraticProgram.IInput,

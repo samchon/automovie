@@ -16,20 +16,17 @@ import { AutoMovieEngineQuadraticInfinity } from "../../../constants/AutoMovieEn
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 
 /**
- * Prepare a diagonal quadratic objective and finite equality rows for
- * repeated solves with different right-hand sides. Preparation owns a
- * snapshot of the coefficients, their Ruiz scales and the zero-cone KKT
- * factor. Each solve starts from the new right-hand side and reports the same
- * status, iterate and original-coordinate diagnostics as the one-shot solve.
+ * Prepare an equality-row program for repeated right-hand sides.
  *
- * @param input The fixed objective and row coefficients. Both endpoints of
- *   each row must be the same finite value.
- * @returns A solver accepting one new finite value below the magnitude
- *   sentinel for each original row, in its original order.
- * @throws Error if the program is inadmissible, a row is an interval, or a
- *   right-hand side has the wrong length or an unrepresentable value.
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/data_updating.rs#L150-L162} for the fixed-coefficient right-hand side update.
- * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/cones/zerocone.rs} for the fixed zero-cone diagonal.
+ * The objective is diagonal. Preparation snapshots the coefficients, Ruiz
+ * scales and zero-cone KKT factor. Each solve reports what the one-shot solve
+ * would. Throws for an inadmissible program, an interval row, or a right-hand
+ * side of the wrong length or unrepresentable value.
+ *
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/data_updating.rs#L150-L162}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/cones/zerocone.rs}
  */
 export function prepareEqualityQuadraticProgram(
   input: IAutoMovieSolveQuadraticProgram.IInput,

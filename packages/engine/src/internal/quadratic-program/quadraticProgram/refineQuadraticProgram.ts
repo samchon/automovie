@@ -10,9 +10,7 @@ import {
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
 
-/*
- * Whether two sparse normals have the same indices and weights.
- */
+/** Tell whether two sparse normals have the same indices and weights. */
 function sameNormal(
   a: readonly (readonly number[])[],
   b: readonly (readonly number[])[],
@@ -24,9 +22,7 @@ function sameNormal(
   return same;
 }
 
-/*
- * Exact interval metadata; original rows and caller arrays remain unchanged.
- */
+/** Read exact interval metadata, leaving rows and caller arrays unchanged. */
 function refinementIntervals(
   input: IAutoMovieSolveQuadraticProgram.IInput,
 ): IAutoMovieQuadraticRefinementInterval[] {
@@ -96,9 +92,7 @@ function refinementIntervals(
   return groups;
 }
 
-/*
- * Admission in original row units and the original signed-dual convention.
- */
+/** Measure residuals in original row units and signed-dual convention. */
 function refinementResiduals(
   input: IAutoMovieSolveQuadraticProgram.IInput,
   primal: readonly number[],
@@ -131,9 +125,7 @@ function refinementResiduals(
   return { maximumViolation, stationarityResidual, complementarityResidual };
 }
 
-/*
- * Original stationarity formula shared by admission and numerical correction.
- */
+/** Stationarity gradient shared by admission and numerical correction. */
 function refinementGradient(
   input: IAutoMovieSolveQuadraticProgram.IInput,
   primal: readonly number[],
@@ -151,8 +143,11 @@ function refinementGradient(
   return gradient;
 }
 
-/*
- * Original endpoint/null-bound convention, also used to verify dual projection.
+/**
+ * Complementarity of a row value and multiplier.
+ *
+ * Follows the endpoint and null-bound convention, also used to verify dual
+ * projection.
  */
 function refinementComplementarity(
   row: IAutoMovieSolveQuadraticProgram.IInput["rows"][number],
@@ -197,31 +192,17 @@ interface IResidualsResult {
 }
 
 /**
- * Polish a Solved native diagonal convex QP in its original coordinates.
- * Exact coefficient copies retain intersected interval metadata; every
- * original row remains in final feasibility, stationarity and complementarity
- * checks. Independently feasible and complementary native values first retain
- * their primal while signed-dual coordinate corrections seek original
- * stationarity. Otherwise exact interval intersections supply compatible
- * active endpoint equations for corrections near the original native primal
- * and signed dual. Only identical coefficients share an equation; every
- * original row and endpoint remains in independent final admission.
+ * Polish a Solved native diagonal convex QP in original coordinates.
  *
- * Only a finite candidate satisfying every original KKT condition at the
- * caller's unchanged tolerance replaces the preceding native primal and dual.
- * Failed or wrongly selected active sets retain the original candidate,
- * native status and actual polishing diagnostics. An AlmostSolved or
- * infeasible native result is never promoted. No extra native solve, slack
- * expansion, objective amplification or permanent ridge is introduced. One
- * selected path owns the caller's existing correction budget; no failed path
- * adds a second budget.
+ * Feasible, complementary native values keep their primal while signed-dual
+ * corrections seek stationarity; otherwise exact interval intersections supply
+ * active endpoint equations. A candidate replaces the native result only when
+ * it passes every original KKT condition at the caller's tolerance.
+ * AlmostSolved and infeasible results are never promoted. No native re-solve,
+ * slack or ridge is added, and one path owns the correction budget.
  *
- * Stellato et al. (2020), section 4, describe active-set polishing and
- * correction against the unregularized KKT:
+ * Stellato et al. (2020), section 4:
  * https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf
- * Float64, finite numerical factors and the existing work budget do not imply
- * uniform accuracy or convergence. Original KKT admission remains independent
- * of downstream geometric, anatomical, Float32 and rendered acceptance.
  */
 export function refineQuadraticProgram(
   input: IAutoMovieSolveQuadraticProgram.IInput,

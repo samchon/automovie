@@ -1,6 +1,5 @@
-/*
- * Round each twofold component only where the vector API needs one binary64
- * value.
+/**
+ * Round twofold components to binary64 where the vector API needs one value.
  */
 export function roundQuadraticVector(values: Float64Array, into: Float64Array): void {
   for (let at: number = 0; at < into.length; at++)

@@ -1,10 +1,10 @@
 import { type IAutoMovieCreateQuadraticMemory } from "@automovie/interface";
 
 /**
- * Create the workspace of one quadratic solve. Byte requests are positive
- * integers at most 2^32-1, rounded up for aligned float64 storage. Each call
- * gives fresh zero-initialized storage at byte address zero, so no factor,
- * iterate or previous value survives into the next solve.
+ * Create the zeroed workspace of one solve.
+ *
+ * Byte requests are positive integers up to 2^32-1, rounded up for float64
+ * alignment. Nothing survives between solves.
  */
 export function createQuadraticMemory(
   bytes: number,
