@@ -8,7 +8,7 @@ import { replayMotionTake } from "./replayMotionTake";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
 import { verifyMotionTakeEditPrefix } from "./verifyMotionTakeEditPrefix";
 import { writeMotionTakeArtifact } from "./writeMotionTakeArtifact";
-import { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
+import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
 
 /** Load and bind the authored inputs for a reproducible motion take. */
 export async function openMotionTake(

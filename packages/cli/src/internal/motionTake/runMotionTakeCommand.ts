@@ -1,4 +1,5 @@
-import { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
+import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
+import { openMotionTake } from "./openMotionTake";
 
 /** Dispatch a motion-take operation for the production. */
 export async function runMotionTakeCommand(props: {
@@ -12,7 +13,7 @@ export async function runMotionTakeCommand(props: {
     rest.length ||
     (mode === "save"
       ? !seconds ||
-        !Number.isFinite(Number(seconds)) ||
+        !/^(?:0|[1-9]\d*)(?:\.\d+)?$/u.test(seconds) ||
         (entry !== undefined && !/^(0|[1-9]\d*)$/u.test(entry)) ||
         (side !== undefined && side !== "before" && side !== "after")
       : (mode !== "open" && mode !== "branch") || seconds !== undefined)
@@ -26,7 +27,7 @@ export async function runMotionTakeCommand(props: {
       ].join("\n"),
     );
 
-  const { take, replay }: AutoMovieCliMotionTake.IOpenResult = await AutoMovieCliMotionTake.open({
+  const { take, replay }: AutoMovieCliMotionTake.IOpenResult = await openMotionTake({
     root: props.root,
     source,
     artifact,

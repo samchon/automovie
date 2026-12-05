@@ -3,8 +3,8 @@ import type { BuildResult } from "esbuild";
 import { isBuiltin } from "node:module";
 import path from "node:path";
 
-import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
 import { hashFile } from "../file/hashFile";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
 
 /**
@@ -24,7 +24,7 @@ export async function collectMotionTakeFiles(
   imports: ReadonlyMap<string, ReadonlyMap<string, string>>;
 }> {
   const module: string = await resolveMotionTakePath(root, source, "read");
-  const esbuild: typeof import("esbuild") = AutoMovieCliProduction.loadModule(
+  const esbuild: typeof import("esbuild") = loadProductionDependency(
     root,
     "esbuild",
   );
