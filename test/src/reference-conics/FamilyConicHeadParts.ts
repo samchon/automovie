@@ -93,14 +93,13 @@ export namespace FamilyConicHeadParts {
   }
 
   /**
-   * The +Z auricle as the wall leaves it out: the ear's frame and the auricle's outline, its helix's and its plate's points, in the reference
-   * frame.
+   * The +Z auricle's frame and the outline the head wall leaves out, in the reference frame.
    */
   export interface IAuricle {
     /** The ear's frame: its origin at tragion and its axes, the third square to the auricle's plate and out of the head. */
     frame: { origin: V; axes: [V, V, V] };
 
-    /** Points round the auricle's free edge. */
+    /** Points around the auricle's attachment to the head. */
     outline: V[];
   }
 

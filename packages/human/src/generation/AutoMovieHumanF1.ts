@@ -49,6 +49,7 @@ import { AutoMovieHumanF1Auricle } from "./f1/AutoMovieHumanF1Auricle";
 import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
 import { AutoMovieHumanF1DigitRoots } from "./f1/AutoMovieHumanF1DigitRoots";
 import { AutoMovieHumanF1EyeConstruction } from "./f1/AutoMovieHumanF1EyeConstruction";
+import { AutoMovieHumanF1EyelidPort } from "./f1/AutoMovieHumanF1EyelidPort";
 import { AutoMovieHumanF1FingerIndex } from "./f1/AutoMovieHumanF1FingerIndex";
 import { AutoMovieHumanF1FingerMiddle } from "./f1/AutoMovieHumanF1FingerMiddle";
 import { AutoMovieHumanF1FingerPinky } from "./f1/AutoMovieHumanF1FingerPinky";
@@ -936,6 +937,12 @@ export namespace AutoMovieHumanF1 {
    * head's skin round the ear in steps.
    */
   const TRUNK_FACE_LAYERS: [number, number, number] = [690, 830, 1];
+  // The lip roll crosses the trunk's level rings obliquely. At 1 mm it
+  // breaks the contact line into steps in the matched face captures.
+  const TRUNK_MOUTH_LAYERS: [number, number, number] = [723, 757, 0.32];
+  // The lid margins cross the loft's level rings. Finer layers resolve the
+  // outer skin's slope where it joins the narrow orbital rim.
+  const TRUNK_LID_LAYERS: [number, number, number] = [785, 829, 0.36];
   const TRUNK_PHASE: number = 0.016;
 
   /**
@@ -2272,15 +2279,15 @@ export namespace AutoMovieHumanF1 {
       }
       return family;
     };
-    const faceLayers: [number, number, number] = [
-      placed.station(placed.body.trunk.name, TRUNK_FACE_LAYERS[0]),
-      placed.station(placed.body.trunk.name, TRUNK_FACE_LAYERS[1]),
-      placed.station(
-        placed.body.trunk.name,
-        TRUNK_FACE_LAYERS[0],
-        TRUNK_FACE_LAYERS[2],
-      ),
-    ];
+    const faceLayers: [number, number, number][] = [
+      TRUNK_FACE_LAYERS,
+      TRUNK_MOUTH_LAYERS,
+      TRUNK_LID_LAYERS,
+    ].map(([start, end, step]): [number, number, number] => [
+      placed.station(placed.body.trunk.name, start),
+      placed.station(placed.body.trunk.name, end),
+      placed.station(placed.body.trunk.name, start, step),
+    ]);
     function leaf(
       family: IAutoMovieHumanConicLoft.IFamily,
       fine: number = -Infinity,
@@ -2307,10 +2314,10 @@ export namespace AutoMovieHumanF1 {
           const step: number = Math.min(
             pitch,
             before < fine ? close : pitch,
-            ...(family.name === placed.body.trunk.name &&
-            s > faceLayers[0] &&
-            before < faceLayers[1]
-              ? [faceLayers[2]]
+            ...(family.name === placed.body.trunk.name
+              ? faceLayers
+                  .filter(([start, end]): boolean => s > start && before < end)
+                  .map(([, , step]): number => step)
               : []),
             ...(family.reliefs ?? [])
               .filter(
@@ -2645,6 +2652,7 @@ export namespace AutoMovieHumanF1 {
         part: arm.node,
         partFace: arm.face,
         chords: AutoMovieHumanF1ArmRoot.chords,
+        hostChords: AutoMovieHumanF1ArmRoot.hostChords,
         scale:
           AutoMovieHumanRootMerge.size(placed.body.arm) /
           AutoMovieHumanRootMerge.size(stored(placed.body.arm.name)),
@@ -2661,16 +2669,25 @@ export namespace AutoMovieHumanF1 {
       };
     }
 
-    if (neutralShoulder !== undefined)
+    function shoulderFill(
+      face: string,
+      side: 1 | -1,
+    ): IAutoMovieConstructionFill {
+      const { stationShare, phase, radiusMm } = AutoMovieHumanF1ArmRoot.foldFill;
       return {
-        root: attachArm(
-          trunkLeaf(),
-          armLeaf(neutralShoulder),
-          neutralShoulder,
-        ),
-        sources,
-        fills: [],
+        anchor: { face: "root." + face, stationShare, phase: side * phase },
+        radius: radiusMm / 1000,
       };
+    }
+
+    if (neutralShoulder !== undefined) {
+      const arm = armLeaf(neutralShoulder);
+      return {
+        root: attachArm(trunkLeaf(), arm, neutralShoulder),
+        sources,
+        fills: [shoulderFill(arm.face, neutralShoulder)],
+      };
+    }
 
     // A limb with its digits: the limb closes as a dome and each digit, carried back into it, is merged onto it
     // (`AutoMovieHumanRootMerge`, `AutoMovieHumanF1DigitRoots`) before the limb is attached to the trunk, so the engine traces each digit
@@ -2790,12 +2807,14 @@ export namespace AutoMovieHumanF1 {
         },
       ],
     };
+    const shoulderFills: IAutoMovieConstructionFill[] = [];
     for (const side of [1, -1] as const) {
       const arm: { node: IAutoMovieConstructionNode; face: string } = limb(
         "arm",
         side,
       );
       root = attachArm(root, arm, side);
+      shoulderFills.push(shoulderFill(arm.face, side));
       // The ear: its first ring is joined to the head by a band across which the two skins run on.
       const ear: IAutoMovieHumanConicLoft.IFamily =
         side > 0 ? placed.body.ear : twin(placed.body.ear);
@@ -2976,7 +2995,7 @@ export namespace AutoMovieHumanF1 {
         };
       },
     );
-    return { root, sources, fills };
+    return { root, sources, fills: [...fills, ...shoulderFills] };
   }
 
   /**
@@ -2984,21 +3003,26 @@ export namespace AutoMovieHumanF1 {
    * construction published in this assembly's pose.
    *
    * @param placed Assembly used to declare the skin.
-   * @param joins The skin construction's published joins.
+   * @param faces Published faces of the skin construction. A realized eyelid
+   *   band marks its pocket as admitted.
    * @param chord Mesh chord tolerance, metres.
    * @returns Closed globe pieces for the admitted pockets.
    */
   export function eyePieces(
     placed: IAutoMovieHumanF1.IAssembly,
-    joins: IAutoMovieConstructionRealization.IRealization["joins"],
+    faces: readonly { name: string }[],
     chord: number = 0.001,
   ): IAutoMovieHumanF1.IPiece[] {
-    const joined: Set<string> = new Set(joins.map(({ name }) => name));
-    if (!joined.has("cut.eye.pocket") && !joined.has("cut.eye.pocket.mirror"))
-      return [];
+    const published = new Set(faces.map(({ name }) => name));
+    const admitted = ["eye.pocket", "eye.pocket.mirror"].filter(
+      (pocket) =>
+        published.has(AutoMovieHumanF1EyelidPort.band(pocket)) ||
+        published.has("cut." + pocket),
+    );
+    if (admitted.length === 0) return [];
     const pieces: IAutoMovieHumanF1.IPiece[] = [];
     for (const globe of AutoMovieHumanF1EyeConstruction.globes(placed)) {
-      if (!joined.has(globe.name.replace("eye.globe", "cut.eye.pocket")))
+      if (!admitted.includes(globe.name.replace("eye.globe", "eye.pocket")))
         continue;
       const eye: IAutoMovieConstructionRealization.IRealization =
         AutoMovieEngineConstruction.realize(
@@ -3050,7 +3074,7 @@ export namespace AutoMovieHumanF1 {
             d.node + " (" + d.contract + "): " + d.detail,
         ),
       },
-      ...eyePieces(placed, real.joins, chord),
+      ...eyePieces(placed, real.chains, chord),
     ];
     for (const { family, mirrored, reach } of LOOSE) {
       // Layers from the first knot to the last, widened by the member's reach, evenly spaced at most `step` apart.

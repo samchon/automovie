@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineEnvelope,
   AutoMovieEngineSolidBlend,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
   IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanF1,
@@ -14,76 +14,64 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanEyeGlobe } from "../AutoMovieHumanEyeGlobe";
-import { AutoMovieHumanHeadMath } from "../AutoMovieHumanHeadMath";
 import { AutoMovieHumanSegmentFrame as Frame } from "../AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanF1EyelidPort } from "./AutoMovieHumanF1EyelidPort";
 
 /** F1's orbital cuts and independent globes. */
 export namespace AutoMovieHumanF1EyeConstruction {
-  /** Cut one continuous opening and pocket per eye. */
+  /**
+   * Open the fissures in F1's fitted face and carve their orbital pockets.
+   * Each pocket is its globe's own surface grown by a thin conjunctival gap,
+   * so the lids rest on the eye at F1's margins.
+   */
   export function cut(
     placed: IAutoMovieHumanF1.IAssembly,
     host: IAutoMovieConstructionNode,
     hostFace: string,
     sources: Map<string, IAutoMovieViewPart>,
   ): IAutoMovieConstructionNode {
-    const eye: IAutoMovieHumanSegmentFrame = frame(placed);
-    const inner: number = -Frame.dot(
-      Frame.sub(placed.point("endocanthion"), eye.origin),
-      eye.axes[2],
-    );
-    const outer: number = Frame.dot(
-      Frame.sub(placed.point("exocanthion"), eye.origin),
-      eye.axes[2],
-    );
-    const shape: Section[] = orbitalSections(inner, outer);
-    const origin: Vec = seat(eye);
-    let root: IAutoMovieConstructionNode = host;
-    for (const side of [1, -1] as const) {
-      const pocket: string = side === 1 ? "eye.pocket" : "eye.pocket.mirror";
-      sources.set(pocket, loft(pocket, eye, origin, side, shape));
-      root = subtract(root, hostFace, pocket);
-    }
-    return root;
+    const trunk = sources.get(hostFace);
+    if (trunk === undefined) throw new Error("F1's eyelids need the trunk source");
+    const gaze = gazeFrame(placed);
+    const grown: number =
+      (GLOBE_DIAMETER_MM / 2 + CONJUNCTIVAL_GAP_MM) / (GLOBE_DIAMETER_MM / 2);
+    const shape: Section[] = globeShape().map((row): Section => ({
+      station: row.station * grown,
+      upper: row.upper * grown,
+      lower: row.lower * grown,
+      lateral: row.lateral * grown,
+      medial: row.medial * grown,
+    }));
+    const positive = loft("eye.pocket", gaze, gaze.origin, 1, shape);
+    const negative = loft("eye.pocket.mirror", gaze, gaze.origin, -1, shape);
+    sources.set(positive.name, positive);
+    sources.set(negative.name, negative);
+    return AutoMovieHumanF1EyelidPort.attach(placed, host, trunk, [
+      positive,
+      negative,
+    ]);
   }
 
   /** Each globe's closed conic loft, seated in its orbit with neutral gaze. */
   export function globes(
     placed: IAutoMovieHumanF1.IAssembly,
   ): IAutoMovieViewPart[] {
-    const eye: IAutoMovieHumanSegmentFrame = frame(placed);
-    const origin: Vec = seat(eye);
-    const head: IAutoMovieHumanSegmentFrame | undefined =
-      placed.frames.get("head");
-    if (head === undefined)
-      throw new Error("F1 needs its head frame for the globes' neutral gaze");
-    const gaze: IAutoMovieHumanSegmentFrame = { origin, axes: head.axes };
-    const globe = AutoMovieHumanEyeGlobe.derive();
-    const { radial, limbusRadius } = AutoMovieHumanEyeGlobe.dimensions;
-    const scale: number = GLOBE_DIAMETER_MM / (2 * radial);
-    const anterior: (radius: number) => number = globeAnterior(globe);
-    const angles: number[] = [
-      ...Array.from({ length: 25 }, (_, i): number => (Math.PI * i) / 24),
-      ...Array.from({ length: 7 }, (_, i): number =>
-        Math.asin((limbusRadius + LIMBAL_WIDTH_MM * (i / 6 - 0.5)) / radial),
-      ),
-    ].sort((a, b) => b - a);
-    const shape: Section[] = angles.map((angle): Section => {
-      const r: number =
-        angle === 0 || angle === Math.PI ? 0 : radial * Math.sin(angle);
-      const depth: number =
-        angle <= Math.PI / 2 ? anterior(r) : globe.axial * Math.cos(angle);
-      const reach: number = r * scale;
-      return {
-        station: depth * scale,
-        upper: reach,
-        lower: reach,
-        lateral: reach,
-        medial: reach,
-      };
-    });
+    const gaze = gazeFrame(placed);
+    const shape: Section[] = globeShape();
     return [
-      loft("eye.globe", gaze, origin, 1, shape),
-      loft("eye.globe.mirror", gaze, origin, -1, shape),
+      loft("eye.globe", gaze, gaze.origin, 1, shape),
+      loft("eye.globe.mirror", gaze, gaze.origin, -1, shape),
+    ];
+  }
+
+  /** The positive-side corneal apex and lens datum in the assembly frame, mm. */
+  export function chamberLandmarks(
+    placed: IAutoMovieHumanF1.IAssembly,
+  ): readonly [apex: Vec, lens: Vec] {
+    const gaze = gazeFrame(placed);
+    return [
+      Frame.toWorld(gaze, [CORNEAL_APEX_MM, 0, 0]),
+      Frame.toWorld(gaze, [CHAMBER_DATUM_MM, 0, 0]),
     ];
   }
 }
@@ -96,35 +84,68 @@ interface Section {
   lower: number;
   lateral: number;
   medial: number;
-  shoulders?: [
-    lateralUpper: number,
-    lateralLower: number,
-    medialUpper: number,
-    medialLower: number,
-  ];
 }
 
-// Mean transverse extent of the two independent Aera LOD0 globes, mm.
-const GLOBE_DIAMETER_MM: number = 27.060943841934204;
-// Topographical transition between the cornea and sclera, in the biometric model.
-const LIMBAL_WIDTH_MM: number = 1.5;
-// F1 estimate from the observed gap under the upper lid.
-const SEAT_ADVANCE_MM: number = 2.1;
-const LOWER_REACH_MM: number = 9.2;
-const UPPER_REACH_MM: number = 4.3;
-const CHAMBER_ALLOWANCE_MM: number = 1;
-const CHAMBER_BLEND_MM: number = 1.6;
-const BORE_SHOULDER = { minimum: 0.045, allowance: 0.035 };
-const LID_RIM_CHORD_M: number = 0.00045;
-const FISSURE: readonly [station: number, upper: number, span: number][] = [
-  [1, 0, 0],
-  [6, 3.5, 0.68],
-  [8.5, UPPER_REACH_MM, 1],
-  [11.5, UPPER_REACH_MM, 1],
-  [15, UPPER_REACH_MM, 1],
-  [23, UPPER_REACH_MM, 1],
-  [34, 0, 0],
-];
+// Transverse bounding extent of F1's positive-side globe in the head frame, mm.
+const GLOBE_DIAMETER_MM: number = 29.955;
+const GLOBE = AutoMovieHumanEyeGlobe.derive();
+const GLOBE_SCALE =
+  GLOBE_DIAMETER_MM / (2 * AutoMovieHumanEyeGlobe.dimensions.radial);
+const APEX_RECESSION_MM: number = 0.237;
+// The geometric join spans the gradual change of curvature around F1's limbus.
+// This is the blend in biometric units, before scaling to F1's globe.
+const LIMBAL_WIDTH_MM: number = 3.75;
+const anterior = globeAnterior(GLOBE);
+// The visible F1 eye surface sits ahead of the buried globe. Advance the
+// anterior cap within the clearance of the fitted lid margins.
+const VISIBLE_CAP_ADVANCE_MM: number = 0.76;
+const CAP_BLEND_MM: number = 5;
+const CORNEAL_APEX_MM =
+  GLOBE.apex * GLOBE_SCALE - APEX_RECESSION_MM + VISIBLE_CAP_ADVANCE_MM;
+const CHAMBER_DATUM_MM =
+  CORNEAL_APEX_MM -
+  AutoMovieHumanEyeGlobe.dimensions.anteriorChamberDepth * GLOBE_SCALE;
+// ESTIMATE. The film of the conjunctival sac between the globe and the inner
+// face of the lids, kept open so the separate globe never meets the skin.
+const CONJUNCTIVAL_GAP_MM: number = 0.4;
+
+/* The globe's rotational sections about its gaze axis: biometric cornea and
+ * sclera scaled to F1's diameter, with the visible cap advanced. */
+function globeShape(): Section[] {
+  const { radial, limbusRadius } = AutoMovieHumanEyeGlobe.dimensions;
+  const visibleCap = AutoMovieEngineEnvelope.prepareSmoother();
+  const angles: number[] = [
+    ...Array.from({ length: 25 }, (_, i): number => (Math.PI * i) / 24),
+    ...Array.from({ length: 7 }, (_, i): number =>
+      Math.asin((limbusRadius + LIMBAL_WIDTH_MM * (i / 6 - 0.5)) / radial),
+    ),
+  ].sort((a, b) => b - a);
+  return angles.map((angle): Section => {
+    const r: number =
+      angle === 0 || angle === Math.PI ? 0 : radial * Math.sin(angle);
+    const depth: number =
+      angle <= Math.PI / 2 ? anterior(r) : GLOBE.axial * Math.cos(angle);
+    const reach: number = r * GLOBE_SCALE;
+    const radiusShare: number = r / radial;
+    // F1's corneal apex and posterior pole lie 0.237 and 1.410 mm
+    // behind the biometric profile. Both fits share the 1.2 mm equator offset.
+    const equatorOffset: number = 1.2;
+    const recession: number =
+      angle <= Math.PI / 2
+        ? APEX_RECESSION_MM +
+          (equatorOffset - APEX_RECESSION_MM) * radiusShare ** 6
+        : 1.41 - (1.41 - equatorOffset) * radiusShare ** 2;
+    const depthMm: number = depth * GLOBE_SCALE - recession;
+    return {
+      station:
+        depthMm + VISIBLE_CAP_ADVANCE_MM * visibleCap(depthMm / CAP_BLEND_MM),
+      upper: reach,
+      lower: reach,
+      lateral: reach,
+      medial: reach,
+    };
+  });
+}
 
 /* Connect the cornea and sclera across the limbal span with their actual 2-jets. */
 function globeAnterior(
@@ -162,92 +183,19 @@ function globeAnterior(
   };
 }
 
-function seat(eye: IAutoMovieHumanSegmentFrame): Vec {
-  return Frame.add(eye.origin, Frame.scale(eye.axes[0], SEAT_ADVANCE_MM));
-}
-
-/* The axial overlap of a corneal opening and its orbital chamber. */
-function orbitalSections(inner: number, outer: number): Section[] {
-  const chamber: number = GLOBE_DIAMETER_MM / 2 + CHAMBER_ALLOWANCE_MM;
-  const stations: number[] = [
-    ...new Set([
-      ...FISSURE.map(([station]): number => station),
-      ...Array.from({ length: 12 }, (_, i): number => 4 + 1.13 * i),
-      ...Array.from(
-        { length: 9 },
-        (_, i): number => -chamber * Math.cos((Math.PI * i) / 8),
-      ),
-    ]),
-  ].sort((a, b): number => a - b);
-  return stations.map((station): Section => {
-    const radius: number =
-      chamber * Math.sqrt(Math.max(0, 1 - (station / chamber) ** 2));
-    const upper: number = aperture(station, 1);
-    const lower: number = (LOWER_REACH_MM * upper) / UPPER_REACH_MM;
-    const scale: number = aperture(station, 2);
-    const lateral: number = outer * scale;
-    const medial: number = inner * scale;
-    return {
-      station,
-      upper: roundedReach(radius, upper),
-      lower: roundedReach(radius, lower),
-      lateral: roundedReach(radius, lateral),
-      medial: roundedReach(radius, medial),
-      shoulders: [
-        shoulder(radius, upper, lateral),
-        shoulder(radius, lower, lateral),
-        shoulder(radius, upper, medial),
-        shoulder(radius, lower, medial),
-      ],
-    };
-  });
-}
-
-function aperture(station: number, column: 1 | 2): number {
-  const i: number = FISSURE.findIndex(([s]): boolean => s >= station);
-  if (i <= 0) return 0;
-  const a = FISSURE[i - 1]!;
-  const b = FISSURE[i]!;
-  return (
-    a[column] + ((b[column] - a[column]) * (station - a[0])) / (b[0] - a[0])
-  );
-}
-
-/* Smooth the larger reach through the 1.6 mm overlap while retaining its cap. */
-function roundedReach(a: number, b: number): number {
-  return a === 0 || b === 0
-    ? Math.max(a, b)
-    : AutoMovieHumanHeadMath.softMax(a, b, CHAMBER_BLEND_MM);
-}
-
-/* Use the chamber and the aperture on the same ray through the box diagonal. */
-function shoulder(radius: number, vertical: number, breadth: number): number {
-  const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
-  if (!(radius > 0 && vertical > 0 && breadth > 0)) return ellipse;
-  const a: number = roundedReach(radius, vertical);
-  const b: number = roundedReach(radius, breadth);
-  const diagonal: number = Math.hypot(a, b);
-  const fissure: number = diagonal / Math.hypot(a / vertical, b / breadth);
-  const support: number = (2 * Math.max(radius, fissure)) / diagonal - 1;
-  // Positive shoulder margin keeps the rounded bore regular at the transition.
-  return Math.min(
-    ellipse,
-    Math.max(BORE_SHOULDER.minimum, support + BORE_SHOULDER.allowance),
-  );
-}
-
-function frame(
+function gazeFrame(
   placed: IAutoMovieHumanF1.IAssembly,
 ): IAutoMovieHumanSegmentFrame {
-  const eye: IAutoMovieHumanSegmentFrame | undefined = placed.frames.get("eye");
-  if (eye === undefined)
-    throw new Error("F1 needs its eye frame for the orbital construction");
-  return eye;
+  const head = placed.frames.get("head");
+  const eye = placed.frames.get("eye");
+  if (head === undefined || eye === undefined)
+    throw new Error("F1 needs its head and eye frames for the globes' gaze");
+  return { origin: eye.origin, axes: head.axes };
 }
 
 function loft(
   name: string,
-  eye: IAutoMovieHumanSegmentFrame,
+  frame: IAutoMovieHumanSegmentFrame,
   origin: Vec,
   side: 1 | -1,
   shape: readonly Section[],
@@ -266,21 +214,12 @@ function loft(
     })),
   });
   const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
-  const order: [number, number, number, number] =
-    side === 1 ? [1, 0, 2, 3] : [0, 1, 3, 2];
-  const departures =
-    shape[0]!.shoulders === undefined
-      ? undefined
-      : (order.map(
-          (quarter): IAutoMovieViewPart.IOutline =>
-            outline((row): number => row.shoulders![quarter]! - ellipse),
-        ) as IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>);
   return {
     name,
     axis: AutoMovieEngineViewAxis.straight(
       reflect(origin),
-      Frame.scale(reflect(eye.axes[1]), -side),
-      reflect(eye.axes[2]),
+      Frame.scale(reflect(frame.axes[1]), -side),
+      reflect(frame.axes[2]),
     ),
     stations: Array.from({ length: rows + 1 }, (_, i): number =>
       i === rows ? end : start + ((end - start) * i) / rows,
@@ -293,44 +232,9 @@ function loft(
       positive: outline((row): number => row.lateral),
       negative: outline((row): number => -row.medial),
     },
-    fullness: {
-      kind: "shoulder",
-      shoulder: outline((): number => ellipse),
-      ...(departures === undefined ? {} : { departures }),
-    },
+    fullness: { kind: "shoulder", shoulder: outline((): number => ellipse) },
     pole: "both",
     order: 32,
     samples: 128,
-  };
-}
-
-function subtract(
-  host: IAutoMovieConstructionNode,
-  hostFace: string,
-  name: string,
-): IAutoMovieConstructionJoin {
-  return {
-    type: "join",
-    kind: "diff",
-    name: "cut." + name,
-    host,
-    part: { type: "source", name, source: name },
-    seed: {
-      type: "search",
-      partFace: name,
-      hostFace,
-      phase: 0,
-      from: 0.29,
-      to: 0.9,
-    },
-    parameter: { type: "arc", rail: "square" },
-    partWidth: { type: "chord", value: LID_RIM_CHORD_M },
-    hostWidth: { type: "chord", value: LID_RIM_CHORD_M },
-    continuity: "G2",
-    count: 96,
-    rows: 8,
-    tolerance: 1e-11,
-    grazing: 0.02,
-    clamp: true,
   };
 }

@@ -3,6 +3,7 @@ import {
   AutoMovieEngineLoftRelief,
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewAxis,
+  AutoMovieEngineViewLoft,
   AutoMovieEngineViewChain as Q,
 } from "@automovie/engine";
 import {
@@ -970,11 +971,14 @@ export namespace FamilyConicBody {
    * section (rays are cast from 5.5 mm, `observe`), so it is whole where the band lands and the band takes the dented ring; zero at 5.5 mm,
    * faded in, or held at zero past the rail, its edge drew a line along the rail. The band carries the hollow on behind the rail by its own
    * cross profile (`AutoMovieHumanF1.ts`, `NOSE_PROFILES`); without that profile the dented ring left a valley along the rail.
+   * It runs on into the cap, to 27.5 mm, as the lobule's net does, and hands its sides over to the floor's and the lobule's nets on
+   * their own fade (2.04 to 2.39 rad). Ending at 20 mm, faded over 4, it drew a crease down the tip's side where it gave out, and its
+   * edge at 2 rad, faded over 0.25, left a band under the tip that neither it nor the floor's net carried whole.
    */
   const SIDE_NET: number[] = (
     process.argv
       .find((a: string): boolean => a.startsWith("--side-net="))
-      ?.slice(11) ?? "19,41,3,20,2,3,4,0.25,1576"
+      ?.slice(11) ?? "26,49,3,27.5,2.3916,3,2,0.35,1576"
   )
     .split(",")
     .map(Number);
@@ -1947,6 +1951,21 @@ export namespace FamilyConicBody {
       const L = AutoMovieHumanF1Landmarks;
       const head = AutoMovieHumanF1Placement.frame("head");
       const ear = AutoMovieHumanF1Placement.frame("ear");
+      const auricle = AutoMovieHumanF1.BODY.ear;
+      const { chain } = AutoMovieEngineViewLoft.create(
+        AutoMovieHumanConicLoft.source(auricle),
+      );
+      if (chain === null) throw new Error("The auricle's root ring did not loft.");
+      const rootStation = auricle.knots[0]!;
+      const columns = 128;
+      // The production auricle leaves the head at its first ring.
+      const outline: R.V[] = Array.from({ length: columns }, (_, i): R.V =>
+        AutoMovieEngineLoftPoint.point(
+          chain,
+          rootStation,
+          (2 * Math.PI * i) / columns,
+        ),
+      );
       const built: FamilyConicHeadParts.IPart[] = FamilyConicHeadParts.build(
         {
           nasion: L.nasion,
@@ -1968,9 +1987,7 @@ export namespace FamilyConicBody {
             origin: ear.origin as R.V,
             axes: ear.axes as [R.V, R.V, R.V],
           },
-          outline: [...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k: number): string => "helix." + k), ...[0, 1, 2, 3, 4].map((k: number): string => "plate." + k)].map(
-            (name: string): R.V => AutoMovieHumanF1Placement.point(name) as R.V,
-          ),
+          outline,
         },
       );
       return built.map(
@@ -2247,8 +2264,9 @@ export namespace FamilyConicBody {
           // over its back for the seam, takes the ring and follows the jaw's line where it rises to the sides. What stays is in front,
           // under the chin: that skin is level, a level section cannot sample it and a cast round the axis only grazes it.
           { name: "trunk.collar", stations: [680, 734], phases: [-Math.PI + 0.15, Math.PI - 0.15], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 39, columns: 131, mirror: true, reach: 30, fade: [8, 8] },
-          // The face: a finer net, 2.6 mm apart, between the throat and the brow.
-          { name: "trunk.face", stations: [690, 890], phases: [-1.2, 1.2], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 81, columns: 69, mirror: true, reach: 30, fade: [15, 15] },
+          // The face: a finer net, 2.6 mm apart, between the throat and the brow. Its edges round the head hand over to the head's nets
+          // (`fadePhase`) as theirs do: whole up to them, it drew a ridge from each temple over the brow to the crown along its edge.
+          { name: "trunk.face", stations: [690, 890], phases: [-1.2, 1.2], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 81, columns: 69, mirror: true, reach: 30, fade: [15, 15], fadePhase: [0.3, 0.3] },
           // The mouth: a net 1.5 mm apart over its band of the face, which the face's net left a block.
           { name: "trunk.mouth", stations: [722, 758], phases: [-0.5, 0.5], axis: [-1, 0, 0], turn: [0, 0, -1], rows: MOUTH_NET[0], columns: MOUTH_NET[1], mirror: true, reach: 12, fade: [5, 5] },
           // The navel: the round net, 9.5 mm a row, left a soft dimple where the reference has a pit. A net 2 mm apart over it, cast as the
@@ -5193,6 +5211,7 @@ export namespace FamilyConicBody {
               deepestMm: round(fitted.deepestMm),
               trainMaxMm: round(fitted.trainMaxMm),
               heldMaxMm: round(fitted.heldMaxMm),
+              ...(fitted.cutoffMm === undefined ? {} : { cutoffMm: round(fitted.cutoffMm) }),
             });
           }
         }
@@ -5555,6 +5574,20 @@ export namespace FamilyConicBody {
             });
           }
 
+        // The wall's girth across the window, mean over its stations, for the fairing's column spacing (`H.IWindow.girthMm`).
+        {
+          const rings: Map<number, R.V[]> = new Map();
+          for (const base of bases) rings.set(base.s, [...(rings.get(base.s) ?? []), base.p]);
+          const lengths: number[] = [...rings.values()].map(
+            (ring: R.V[]): number =>
+              ring.slice(1).reduce(
+                (sum: number, p: R.V, k: number): number => sum + Math.hypot(p[0] - ring[k]![0], p[1] - ring[k]![1], p[2] - ring[k]![2]),
+                0,
+              ),
+          );
+          window.girthMm = lengths.reduce((a: number, b: number): number => a + b, 0) / Math.max(1, lengths.length);
+        }
+
         // The reference triangles a ray can meet: the part's own skin within the reach of the points' box.
         const box: [R.V, R.V] = [
           [0, 1, 2].map((c: number): number => Math.min(...bases.map((b): number => b.p[c]!)) - face.reach) as R.V,
@@ -5605,8 +5638,11 @@ export namespace FamilyConicBody {
             };
           },
         );
+        // The mean edge of each triangle a landing cast crossed, mm: the reference's facets under the window (`H.IWindow.facetMm`).
+        const facets: number[] = [];
         function cast(p: R.V, axis: R.V): number | null {
           let best: number | null = null;
+          let facet: number = 0;
           for (let k: number = 0; k < triangles.length; ++k) {
             const ball: { centre: R.V; radius: number } = balls[k]!;
             const w: R.V = sub(ball.centre, p);
@@ -5630,8 +5666,12 @@ export namespace FamilyConicBody {
             if (v < 0 || u + v > 1) continue;
             const t: number = dot(e2, q) / det;
             if (Math.abs(t) > face.reach) continue;
-            if (best === null || (face.nearest === true ? Math.abs(t) < Math.abs(best) : t < best)) best = t;
+            if (best === null || (face.nearest === true ? Math.abs(t) < Math.abs(best) : t < best)) {
+              best = t;
+              facet = (Math.hypot(...e1) + Math.hypot(...e2) + Math.hypot(...sub(c, b))) / 3;
+            }
           }
+          if (best !== null) facets.push(facet);
           return best;
         }
         const observed: H.IObserved[] = [];
@@ -5698,7 +5738,17 @@ export namespace FamilyConicBody {
           }
           for (let i: number = 2; i < along; i += 4) process.stdout.write((window.stations[0] + ((window.stations[1] - window.stations[0]) * i) / along).toFixed(1).padStart(7) + Array.from({ length: 11 }, (_: unknown, k: number): string => cell(i, Math.round((about * (k + 0.5)) / 11))).join("") + "\n");
         }
-        const faced: H.IResult = H.fit(window, [], observed);
+        const facetMm: number | undefined = H.quantile(
+          facets,
+          H.FACET_QUANTILE,
+        );
+        const faced: H.IResult = H.fit(
+          window.facetMm === undefined && facetMm !== undefined
+            ? { ...window, facetMm }
+            : window,
+          [],
+          observed,
+        );
         definition.reliefs = [...(definition.reliefs ?? []), faced.relief];
         // A cast's twin, as a window's (`IWindow.twin`): the same heights with their columns reversed, over the reflected phases and directions.
         if (face.twin === true) {
@@ -5726,6 +5776,7 @@ export namespace FamilyConicBody {
           deepestMm: round(faced.deepestMm),
           trainMaxMm: round(faced.trainMaxMm),
           heldMaxMm: round(faced.heldMaxMm),
+          ...(faced.cutoffMm === undefined ? {} : { cutoffMm: round(faced.cutoffMm) }),
         });
         await fs.writeFile(
           nodePath.join(out, part.name + ".family.json"),

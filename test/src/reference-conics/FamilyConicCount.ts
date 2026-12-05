@@ -122,6 +122,7 @@ namespace FamilyConicCount {
       "station from which the crown's layers are cut by ring travel",
     ],
     TRUNK_FACE_LAYERS: ["tessellation", "the face's layer window and spacing"],
+    TRUNK_MOUTH_LAYERS: ["tessellation", "the lip roll's layer window and spacing"],
     TRUNK_PHASE: ["tessellation", "largest phase step of the trunk"],
     NET_LAYER_ROWS: [
       "tessellation",
@@ -165,17 +166,23 @@ namespace FamilyConicCount {
     ],
     GLOBE_DIAMETER_MM: ["shape", "transverse extent of the seated globe"],
     LIMBAL_WIDTH_MM: ["shape", "radial width of the cornea to sclera transition"],
-    SEAT_ADVANCE_MM: ["shape", "globe and pocket advance along the gaze axis"],
+    VISIBLE_CAP_ADVANCE_MM: ["shape", "anterior advance of the visible globe"],
+    CAP_BLEND_MM: ["shape", "axial span of the globe cap's advance"],
     UPPER_REACH_MM: ["shape", "maximum upper reach of the cut fissure"],
     LOWER_REACH_MM: ["shape", "maximum lower reach of the cut fissure"],
+    UPPER_APEX_STATION_MM: ["shape", "canthal station of the upper lid apex"],
+    LOWER_APEX_STATION_MM: ["shape", "canthal station of the lower lid apex"],
     CHAMBER_ALLOWANCE_MM: ["shape", "orbital chamber clearance at the equator"],
     CHAMBER_BLEND_MM: ["shape", "rounding span between chamber and aperture"],
+    LOWER_CHAMBER_RADIUS_MM: ["shape", "radius carried into the lower lid"],
+    LOWER_CHAMBER_TAPER_MM: ["shape", "depths over which the lower chamber narrows"],
     BORE_SHOULDER: ["shape", "minimum and added fullness of the bore's quarters"],
     LID_RIM_CHORD_M: ["shape", "shared chord width of the two eyelid rim rails"],
     FISSURE: [
       "shape",
       "axial stations, upper reaches and lateral shares of the fissure bore",
     ],
+    CANTHAL_SPAN: ["shape", "medial and lateral breadths of the fissure bore"],
     // The conic model's own constants, shared by every family.
     OWN_LEAST: [
       "shape",

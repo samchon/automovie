@@ -72,6 +72,38 @@ import { invertConstructionRailPhase } from "./construction/internal/invertConst
  * the span.
  */
 export namespace AutoMovieEngineConstructionPortBand {
+  /* A speed must stay positive between columns. Log interpolation preserves
+   * every measured column speed when the ordinary cubic overshoots zero. */
+  function crossSpeed(values: number[]): IAutoMovieConstructionPortField.IField {
+    const field = AutoMovieEngineConstructionPortField.periodic(values);
+    if (
+      field.bounds[0] > 0 ||
+      values.some((value) => !Number.isFinite(value) || value <= 0)
+    )
+      return field;
+    const logarithm = AutoMovieEngineConstructionPortField.periodic(
+      values.map(Math.log),
+    );
+    const exponentiate = ([low, high]: readonly [number, number]): [number, number] => [
+      Math.exp(low),
+      Math.exp(high),
+    ];
+    const bounds = exponentiate(logarithm.bounds);
+    const rates = logarithm.slopes.flatMap((rate) =>
+      bounds.map((value) => value * rate),
+    );
+    return {
+      bounds,
+      slopes: [Math.min(...rates), Math.max(...rates)],
+      range: (from, to) => exponentiate(logarithm.range(from, to)),
+      at: (clock) => {
+        const [value, first, second] = logarithm.at(clock);
+        const speed = Math.exp(value);
+        return [speed, speed * first, speed * (second + first * first)];
+      },
+    };
+  }
+
   /**
    * Build the band, or the reason it cannot be built.
    *
@@ -125,12 +157,8 @@ export namespace AutoMovieEngineConstructionPortBand {
       starts.push((field[k]! * chord) / speed);
       ends.push((field[k]! * chord) / AutoMovieEngineSolidVector.norm(far.u));
     }
-    const ga: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(
-      starts,
-    );
-    const gb: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(
-      ends,
-    );
+    const ga = crossSpeed(starts);
+    const gb = crossSpeed(ends);
     const delta: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(
       childPhases.map(
         (phase: number, k: number): number => phase - sense * clock(k),
