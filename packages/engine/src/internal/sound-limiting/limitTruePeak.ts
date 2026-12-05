@@ -1,6 +1,7 @@
-import { truePeakBetween } from "./truePeakBetween";
-import { readPaddedTruePeakWindow } from "./readPaddedTruePeakWindow";
-import { TRUE_PEAK_TAP_COUNT } from "./TRUE_PEAK_TAP_COUNT";
+import { applyTruePeakGain } from "./applyTruePeakGain";
+import type { ILimitTruePeakProps } from "./ILimitTruePeakProps";
+import type { ILimitTruePeakResult } from "./ILimitTruePeakResult";
+import { measureTruePeakFrames } from "./measureTruePeakFrames";
 
 /**
  * Hold the true peak of an interleaved stereo master at or below a ceiling with
@@ -49,7 +50,7 @@ export function limitTruePeak(props: ILimitTruePeakProps): ILimitTruePeakResult 
   const work: Float32Array = new Float32Array(frames + lookAhead);
   let deepest: number = 1;
   for (let pass: number = 0; ; ++pass) {
-    const peak: number = framePeaks(pcm, required);
+    const peak: number = measureTruePeakFrames(pcm, required);
     if (peak <= ceiling) return { gainDb: 20 * Math.log10(deepest), peak };
     if (pass === 4)
       throw new Error(
@@ -59,142 +60,7 @@ export function limitTruePeak(props: ILimitTruePeakProps): ILimitTruePeakResult 
       required[frame] = Math.min(1, aim / required[frame]!);
     deepest = Math.min(
       deepest,
-      applyGain(pcm, required, work, lookAhead, release),
+      applyTruePeakGain(pcm, required, work, lookAhead, release),
     );
   }
-}
-
-/**
- * Write each frame's peak over both channels, the sample and the interpolants
- * toward the next frame, into `peaks`, and return the largest.
- *
- * The interpolator window of frame `n` is frames `n − 11` to `n + 12`; near
- * either end of the master the window is copied with zeros outside it.
- */
-function framePeaks(pcm: Float32Array, peaks: Float32Array): number {
-  const frames: number = peaks.length;
-  const edge: Float64Array = new Float64Array(TRUE_PEAK_TAP_COUNT);
-  let largest: number = 0;
-  for (let frame: number = 0; frame < frames; ++frame) {
-    const samplePeak: number = Math.max(
-      Math.abs(pcm[frame * 2]!),
-      Math.abs(pcm[frame * 2 + 1]!),
-    );
-    const first: number = frame - (TRUE_PEAK_TAP_COUNT / 2 - 1);
-    const peak: number =
-      first >= 0 && first + TRUE_PEAK_TAP_COUNT <= frames
-        ? Math.max(
-            samplePeak,
-            truePeakBetween(pcm, first * 2, 2),
-            truePeakBetween(pcm, first * 2 + 1, 2),
-          )
-        : Math.max(
-            samplePeak,
-            readPaddedTruePeakWindow(pcm, first, 0, edge),
-            readPaddedTruePeakWindow(pcm, first, 1, edge),
-          );
-    peaks[frame] = peak;
-    largest = Math.max(largest, peak);
-  }
-  return largest;
-}
-
-/**
- * Turn per-frame required gains into the applied gain and multiply the master
- * by it; return the smallest gain applied.
- *
- * `work[k + lookAhead]` holds the gain for virtual frame `k` from `−lookAhead`
- * to `frames − 1`, frames outside the master requiring 1. Hold: the minimum
- * required gain over frames `k` to `k + lookAhead`, a sliding minimum with a
- * monotone deque in linear time. Release: the held gain may rise toward 1 by
- * the factor `release` per frame, and never above the hold. Attack: frame `m`
- * gets the mean of the released gains of frames `m − lookAhead` to `m`. Every
- * term of that mean is at most the required gain of frame `m`, because `m` lies
- * inside each term's hold window.
- */
-function applyGain(
-  pcm: Float32Array,
-  required: Float32Array,
-  work: Float32Array,
-  lookAhead: number,
-  release: number,
-): number {
-  const frames: number = required.length;
-  function value(index: number): number {
-    return index >= 0 && index < frames ? required[index]! : 1;
-  }
-
-  // Hold, for virtual frames −lookAhead … frames − 1.
-  const deque: Int32Array = new Int32Array(lookAhead + 2);
-  let head: number = 0;
-  let size: number = 0;
-  for (let index: number = -lookAhead; index < frames + lookAhead; ++index) {
-    const x: number = value(index);
-    while (size > 0 && value(deque[(head + size - 1) % deque.length]!) >= x)
-      --size;
-    deque[(head + size) % deque.length] = index;
-    ++size;
-    const k: number = index - lookAhead;
-    if (k < -lookAhead) continue;
-    while (deque[head]! < k) {
-      head = (head + 1) % deque.length;
-      --size;
-    }
-    work[k + lookAhead] = value(deque[head]!);
-  }
-
-  // Release.
-  let released: number = 1;
-  for (let index: number = 0; index < work.length; ++index) {
-    released = Math.min(work[index]!, released + (1 - released) * release);
-    work[index] = released;
-  }
-
-  // Attack, and the gain applied.
-  let sum: number = 0;
-  for (let index: number = 0; index < lookAhead; ++index) sum += work[index]!;
-  let smallest: number = 1;
-  for (let frame: number = 0; frame < frames; ++frame) {
-    sum += work[frame + lookAhead]!;
-    const gain: number = sum / (lookAhead + 1);
-    sum -= work[frame]!;
-    if (gain < 1) {
-      pcm[frame * 2] = Math.fround(pcm[frame * 2]! * gain);
-      pcm[frame * 2 + 1] = Math.fround(pcm[frame * 2 + 1]! * gain);
-      smallest = Math.min(smallest, gain);
-    }
-  }
-  return smallest;
-}
-
-interface ILimitTruePeakProps {
-  /**
-   * Interleaved stereo samples, changed in place.
-   */
-  pcm: Float32Array;
-
-  /**
-   * Sample rate in Hz.
-   */
-  sampleRate: number;
-
-  /**
-   * Largest true peak the output may reach, in dBTP.
-   */
-  ceilingDbtp: number;
-
-  /**
-   * Look-ahead and attack length, in seconds.
-   */
-  lookAheadSeconds: number;
-
-  /**
-   * Release time constant, in seconds.
-   */
-  releaseSeconds: number;
-}
-
-interface ILimitTruePeakResult {
-  gainDb: number;
-  peak: number;
 }
