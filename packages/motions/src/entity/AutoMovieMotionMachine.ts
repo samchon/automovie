@@ -8,15 +8,13 @@ import type {
   IAutoMovieMotionProp,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  stroke as strokeImplementation,
-  drawbridge as drawbridgeImplementation,
-  crankSlider as crankSliderImplementation,
-  ferrisWheel as ferrisWheelImplementation,
-  clock as clockImplementation,
-  pickAndPlace as pickAndPlaceImplementation,
-  crane as craneImplementation,
-} from "../internal/entity-interaction/machine";
+import { clock as clockImplementation } from "../internal/entity-interaction/machine-motion/clock";
+import { crane as craneImplementation } from "../internal/entity-interaction/machine-motion/crane";
+import { crankSlider as crankSliderImplementation } from "../internal/entity-interaction/machine-motion/crankSlider";
+import { drawbridge as drawbridgeImplementation } from "../internal/entity-interaction/machine-motion/drawbridge";
+import { ferrisWheel as ferrisWheelImplementation } from "../internal/entity-interaction/machine-motion/ferrisWheel";
+import { pickAndPlace as pickAndPlaceImplementation } from "../internal/entity-interaction/machine-motion/pickAndPlace";
+import { stroke as strokeImplementation } from "../internal/entity-interaction/machine-motion/stroke";
 
 /** Motor-driven actions on authored machine rigs. */
 export namespace AutoMovieMotionMachine {

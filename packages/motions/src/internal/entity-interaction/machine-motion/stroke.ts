@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionProp } from "@automovie/interface";
-import { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { articulate } from "../prop-motion/articulate";
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
 
 /**
@@ -12,7 +12,7 @@ import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMach
 export function stroke<Link extends string>(
   props: AutoMovieMotionMachine.IStroke<Link>,
 ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
-  return AutoMovieMotionProp.articulate({
+  return articulate({
     entity: props.entity,
     placement: props.placement,
     tracks: [

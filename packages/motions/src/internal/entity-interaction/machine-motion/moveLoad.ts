@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionProp,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { articulate } from "../prop-motion/articulate";
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
 
 /** Place the authored drives and bind the load to the displayed holder. */
@@ -20,7 +20,7 @@ export function moveLoad<Machine extends string, Load extends string>(
   ];
   const result:
     | IAutoMovieMotionProp.ISuccess<Machine>
-    | IAutoMovieMotionProp.IFailure = AutoMovieMotionProp.articulate({
+    | IAutoMovieMotionProp.IFailure = articulate({
       entity,
       placement,
       tracks: phases.flatMap(

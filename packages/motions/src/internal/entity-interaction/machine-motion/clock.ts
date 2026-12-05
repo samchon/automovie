@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionProp } from "@automovie/interface";
-import { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import { articulate } from "../prop-motion/articulate";
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
 
 /**
@@ -13,7 +13,7 @@ export function clock<Link extends string>(
   const { entity, placement, motor, ticks } = props;
   const result:
     | IAutoMovieMotionProp.ISuccess<Link>
-    | IAutoMovieMotionProp.IFailure = AutoMovieMotionProp.articulate({
+    | IAutoMovieMotionProp.IFailure = articulate({
       entity,
       placement,
       tracks: ticks.map(
