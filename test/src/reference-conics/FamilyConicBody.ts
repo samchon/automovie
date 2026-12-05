@@ -971,11 +971,14 @@ export namespace FamilyConicBody {
    * section (rays are cast from 5.5 mm, `observe`), so it is whole where the band lands and the band takes the dented ring; zero at 5.5 mm,
    * faded in, or held at zero past the rail, its edge drew a line along the rail. The band carries the hollow on behind the rail by its own
    * cross profile (`AutoMovieHumanF1.ts`, `NOSE_PROFILES`); without that profile the dented ring left a valley along the rail.
+   * It runs on into the cap, to 27.5 mm, as the lobule's net does, and hands its sides over to the floor's and the lobule's nets on
+   * their own fade (2.04 to 2.39 rad). Ending at 20 mm, faded over 4, it drew a crease down the tip's side where it gave out, and its
+   * edge at 2 rad, faded over 0.25, left a band under the tip that neither it nor the floor's net carried whole.
    */
   const SIDE_NET: number[] = (
     process.argv
       .find((a: string): boolean => a.startsWith("--side-net="))
-      ?.slice(11) ?? "19,41,3,20,2,3,4,0.25,1576"
+      ?.slice(11) ?? "26,49,3,27.5,2.3916,3,2,0.35,1576"
   )
     .split(",")
     .map(Number);
