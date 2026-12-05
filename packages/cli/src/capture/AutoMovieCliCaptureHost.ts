@@ -43,8 +43,8 @@ export class AutoMovieCliCaptureHost {
   /**
    * Open a draw page and launch Chromium with the production's packages.
    *
-   * Validate the draw timeout before acquiring resources. Release acquired
-   * resources on failure. A missing browser reports its install command.
+   * Release acquired resources on failure. A missing browser reports its
+   * install command.
    */
   public static async open(
     props: AutoMovieCliCaptureHost.OpenProps,
@@ -110,14 +110,22 @@ export namespace AutoMovieCliCaptureHost {
 
   /** The host is about to start a capture operation. */
   export interface IRequested {
+    /** Discriminates a starting operation. */
     type: "requested";
+
+    /** The operation about to start. */
     stage: Stage;
   }
 
   /** A capture operation completed successfully. */
   export interface IAcknowledged {
+    /** Discriminates a completed operation. */
     type: "acknowledged";
+
+    /** The operation that completed. */
     stage: Stage;
+
+    /** Milliseconds the operation took, by `performance.now()`. */
     elapsedMilliseconds: number;
   }
 
@@ -129,14 +137,16 @@ export namespace AutoMovieCliCaptureHost {
     /** Path of the subject module, relative to `root` or absolute. */
     module: string;
 
+    /** The graphics backend Chromium draws with. */
     backend: AutoMovieCliCaptureBackend;
 
     /** The environment, read for `CHROME_PATH`. */
     env: Readonly<Record<string, string | undefined>>;
 
     /**
-     * Milliseconds per page or draw operation. Defaults to 120,000. Reject an
-     * invalid delay before acquiring resources.
+     * The time each page or draw operation may take, in milliseconds.
+     *
+     * Defaults to 120,000.
      */
     timeout?: number;
 
