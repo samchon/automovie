@@ -168,8 +168,8 @@ export namespace AutoMovieArchetypeWheelchair {
 
   /**
    * The read model names each kind offers: every series, seat width in
-   * millimetres and caster in inches that `WHEELCHAIR_SHEET.ROWS` lists for
-   * it.
+   * millimetres and caster in inches that the maker's sheet (Karma Medical
+   * 2025 manual wheelchair specification) lists for it.
    */
   export interface IKindModels {
     /** The self-propelled series, seat widths and casters the sheet lists. */
@@ -216,8 +216,11 @@ export namespace AutoMovieArchetypeWheelchair {
   export type Model = IKindModels[Kind];
 
   /**
-   * Each kind's read models whole, from `WHEELCHAIR_SHEET.ROWS`: every figure a
-   * row gives for one seat width, converted to metres. The table is generated
+   * Each kind's read models whole, from the rows read off the maker's sheet:
+   * every figure a row gives for one seat width (seat, back, armrest, caster,
+   * overall size and mass) plus the kind's drive wheel, 24 inches
+   * self-propelled and 14 transport. Millimetre and inch figures are converted
+   * to metres; the back's angle stays in degrees and the mass in kilograms. The table is generated
    * from the sheet, so its keys are the names `IKindModels` lists.
    */
   export const MODELS: Readonly<
