@@ -2,9 +2,9 @@
 
 ## Coverage
 
-Test the logic of every function under a package's `src/internal`, exported or not. Cover each outcome, boundary, refusal and regression it owns. Use the fewest cases that distinguish them.
+Give every function under a package's `src/internal`, exported or not, its own unit test of its logic. Cover each outcome, boundary, refusal and regression it owns. Use the fewest cases that distinguish them.
 
-Test a public facade that only delegates with one case that shows the delegation. Exercise public contracts through the package entry point.
+Write no unit test for a public facade or wrapper.
 
 ## Scope
 
