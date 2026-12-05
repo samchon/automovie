@@ -6,6 +6,12 @@ import { multiply } from "./multiply";
 import { apply } from "./apply";
 import { logarithm } from "./logarithm";
 
+/**
+ * World angular velocity of the constant turn between two frames.
+ *
+ * It is the rotation vector of `Ra^T Rb` in world axes over the station span,
+ * in radians per station unit.
+ */
 export function rate(
   a: IAutoMovieLoftSectionFrame,
   b: IAutoMovieLoftSectionFrame,

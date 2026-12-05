@@ -1,5 +1,6 @@
 import type { IAutoMovieLoftChain, IAutoMovieLoftFrameSource, IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
+/** Validate a present retained source without changing its meaning. */
 export function validate(layer: IAutoMovieLoftChain.ILayer): void {
   const source: IAutoMovieLoftFrameSource.ISource | undefined =
     layer.frameSource;
@@ -20,9 +21,10 @@ export function validate(layer: IAutoMovieLoftChain.ILayer): void {
     );
 }
 
-/*
- * Exact component equality of copied layer data, with absence distinct from a
- * supplied source jet.
+/**
+ * Whether copied layer data are exactly equal.
+ *
+ * An absent source jet differs from a supplied one.
  */
 function same(
   frame: IAutoMovieLoftSectionFrame | undefined,

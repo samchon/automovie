@@ -1,3 +1,9 @@
+/**
+ * Area centroid `[x, z]` of a simple closed polygon in millimetres.
+ *
+ * Uses the shoelace decomposition. A twice-area below 1e-9 squared units falls
+ * back to the vertex mean.
+ */
 export function centroid(
   polygon: readonly (readonly [number, number])[],
 ): [number, number] {

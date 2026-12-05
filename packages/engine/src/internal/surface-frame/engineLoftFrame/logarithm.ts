@@ -2,9 +2,7 @@ import { readBasisQuaternion } from "../../rotation/readBasisQuaternion";
 
 import { scalarFirstQuaternion } from "./scalarFirstQuaternion";
 
-/*
- * Rotation vector (axis times angle, angle in [0, pi]) of a rotation matrix.
- */
+/** Rotation vector of a rotation matrix, its angle in `[0, π]`. */
 export function logarithm(m: number[][]): [number, number, number] {
   // Through the unit quaternion, which stays accurate for small angles.
   const q: [number, number, number, number] = readBasisQuaternion(

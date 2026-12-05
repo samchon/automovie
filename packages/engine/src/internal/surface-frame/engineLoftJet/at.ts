@@ -10,6 +10,7 @@ import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSol
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 
+/** Read a jet-carrying chain's jet at a chart point. */
 export function at(
   chain: IAutoMovieLoftChain,
   s: number,
@@ -47,69 +48,39 @@ export function at(
   return jet;
 }
 
-/*
- * One interval's endpoint arrays, weights and combined derivative rows.
- */
+/** One interval's endpoints, weights and combined derivative rows. */
 interface IControls {
-  /*
-   * Lower endpoint, unchanged for the immutable chain's lifetime.
-   */
+  /** Lower endpoint, unchanged for the chain's lifetime. */
   a: IAutoMovieStationHermite.IEnd;
-  /*
-   * Upper endpoint.
-   */
+  /** Upper endpoint. */
   b: IAutoMovieStationHermite.IEnd;
-  /*
-   * Value, slope and curvature interpolation weights.
-   */
+  /** Value, slope and curvature interpolation weights. */
   weights: number[][];
-  /*
-   * Three coefficient rows; lazy rows contain holes until their support is
-   * read.
-   */
+  /** Three coefficient rows; lazy rows hold holes until read. */
   c: number[][];
 }
 
-/*
- * A station's plane, section controls and optional lift controls.
- */
+/** A station's plane, section controls and optional lift controls. */
 interface IStation {
-  /*
-   * Actual basis controls only on the legacy branch; no fabricated rows on a
-   * native station.
-   */
+  /** Basis controls on the basis branch; null on a native station. */
   controls: IControls | null;
-  /*
-   * Actual local total2 generator, absent only on the existing basis branch.
-   */
+  /** Local section generator; null on the basis branch. */
   native: ((phi: number) => IAutoMovieLoftSectionJet) | null;
-  /*
-   * Plane and its first and second station derivatives.
-   */
+  /** Plane and its first and second station derivatives. */
   f: number[][];
-  /*
-   * One byte per spline control; absent for the original eager path.
-   */
+  /** One byte per filled spline control; absent on the eager path. */
   filled?: Uint8Array;
-  /*
-   * Lift preparation, independent of phase.
-   */
+  /** Lift preparation, independent of phase. */
   lift?: ILift;
 }
 
-/*
- * Lift rows use identical x/z blocks for the existing spline reader.
- */
+/** Lift controls, with identical x/z blocks for the spline reader. */
 interface ILift extends IControls {
-  /*
-   * Normal direction and its first two station derivatives.
-   */
+  /** Normal direction and its first two station derivatives. */
   directions: AutoMovieVector3Tuple[];
 }
 
-/*
- * A station's part of a jet: its section, plane and lift controls.
- */
+/** Prepare a station's part of a jet: section, plane and lift controls. */
 function stationOf(chain: IAutoMovieLoftChain, s: number): IStation {
   const cap: IAutoMovieLoftCapRead.IJetResult =
     AutoMovieEngineLoftCapRead.jet(chain, s);
@@ -254,9 +225,10 @@ function stationOf(chain: IAutoMovieLoftChain, s: number): IStation {
   return station;
 }
 
-/*
- * Keep malformed lift layouts on the old doubled-row path; this does not
- * reject an input.
+/**
+ * Whether a layer's lift layout fits the prepared path.
+ *
+ * A malformed layout stays on the doubled-row path; no input is rejected.
  */
 function liftFits(layer: IAutoMovieLoftChain.ILayer, n: number): boolean {
   return (
@@ -266,10 +238,7 @@ function liftFits(layer: IAutoMovieLoftChain.ILayer, n: number): boolean {
   );
 }
 
-/*
- * Fill the same periodic support read by SplineCurve.jet, without changing
- * its arithmetic.
- */
+/** Fill the periodic support SplineCurve.jet reads at phase `t`. */
 function fill(station: IStation, n: number, t: number): void {
   const controls: IControls | null = station.controls;
   if (station.filled === undefined || controls === null) return;
@@ -308,15 +277,10 @@ function fill(station: IStation, n: number, t: number): void {
   }
 }
 
-/*
- * A section's `[x, z, x_t, z_t, x_tt, z_tt]` at one phase.
- */
+/** A section's `[x, z, x_t, z_t, x_tt, z_tt]` at one phase. */
 type J = [number, number, number, number, number, number];
 
-/*
- * Read exactly the required local total2 from the unchanged complete legacy
- * basis.
- */
+/** Read a section's local 2-jet at phase `t` from the basis controls. */
 function section(
   controls: ISectionControls,
   n: number,
@@ -335,10 +299,11 @@ function section(
   };
 }
 
-/*
- * Add the lift `h(s, t) w(s)` and its derivatives to a jet, `w = v x u`; the
- * lift takes the quintic rule where both layers carry its curvatures, with `w'
- * = v' x u + v x u'` and `w'' = v'' x u + 2 v' x u' + v x u''`.
+/**
+ * Add the lift `h(s, t) w(s)`, `w = v x u`, and its derivatives to a jet.
+ *
+ * The lift is quintic where both layers carry its curvatures, with
+ * `w' = v' x u + v x u'` and `w'' = v'' x u + 2 v' x u' + v x u''`.
  */
 function lift(
   jet: IAutoMovieLoftSurfaceJet,
@@ -376,9 +341,7 @@ function lift(
   jet.tt = AutoMovieEngineSolidVector.sum(jet.tt, scale(w0, h[0]![4]));
 }
 
-/*
- * Vector times a scalar.
- */
+/** Scale a vector by a scalar. */
 function scale(v: readonly number[], k: number): AutoMovieVector3Tuple {
   return [v[0]! * k, v[1]! * k, v[2]! * k];
 }

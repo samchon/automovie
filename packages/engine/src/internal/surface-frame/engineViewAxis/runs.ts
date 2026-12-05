@@ -1,6 +1,12 @@
 import type { AutoMovieVector3Tuple, IAutoMovieResult, IAutoMovieViewAxis, IAutoMovieViewJointedPath } from "@automovie/interface";
 import { AutoMovieEngineViewJointedPath } from "../../../geometry/AutoMovieEngineViewJointedPath";
 
+/**
+ * Each segment's straight run on a jointed axis.
+ *
+ * A point at distance `x` along segment `i` lies at station `start + (x -
+ * from)`.
+ */
 export function runs(
   centres: readonly AutoMovieVector3Tuple[],
   halves: readonly number[],

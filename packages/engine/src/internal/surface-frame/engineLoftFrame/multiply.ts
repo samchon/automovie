@@ -1,6 +1,4 @@
-/*
- * Product of two 3x3 matrices.
- */
+/** Multiply two 3×3 matrices. */
 export function multiply(a: number[][], b: number[][]): number[][] {
   return [0, 1, 2].map((i: number): number[] =>
     [0, 1, 2].map(

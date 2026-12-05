@@ -3,6 +3,12 @@ import { AutoMovieEngineAxisDirection } from "../../../geometry/AutoMovieEngineA
 import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
+/**
+ * Curved axis through knots by natural cubic spline.
+ *
+ * Each plane is square to the tangent, its chart axes carried from the first
+ * knot by minimal rotation.
+ */
 export function minimal(
   knots: readonly IAutoMovieViewAxis.IAxisKnot[],
   u: AutoMovieVector3Tuple,
@@ -86,10 +92,7 @@ export function minimal(
   return { at };
 }
 
-/*
- * Unit projection in an admitted tangent's normal plane, with shared scale-safe
- * numeric ownership.
- */
+/** Project a direction to a unit in a tangent's normal plane, scale-safely. */
 function projectUnitDirection(
   a: AutoMovieVector3Tuple,
   tangent: AutoMovieVector3Tuple,

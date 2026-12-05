@@ -1,6 +1,4 @@
-/*
- * Store the logarithm's raw quaternion in scalar-first order.
- */
+/** Store the logarithm's raw quaternion scalar-first. */
 export function scalarFirstQuaternion(
   x: number,
   y: number,

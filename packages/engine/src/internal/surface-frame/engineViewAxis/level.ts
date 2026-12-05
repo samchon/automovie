@@ -2,6 +2,12 @@ import type { IAutoMovieConstructionOutlineParameter, IAutoMovieLoftSectionFrame
 import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineViewAxisJet } from "../../../geometry/AutoMovieEngineViewAxisJet";
 
+/**
+ * Level plane at each world height, its origin on a horizontal path.
+ *
+ * The origin `(x(s), s, z(s))` drifts C2 by natural cubic splines while `u =
+ * +X` and `v = +Z`.
+ */
 export function level(
   x: readonly IAutoMovieViewAxis.IAxisKnot1[],
   z: readonly IAutoMovieViewAxis.IAxisKnot1[],

@@ -1,14 +1,11 @@
 import type { IAutoMovieConstructionParallelAxis } from "@automovie/interface";
 import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineViewOutline";
 
-/*
- * Copy one source declaration without converting its metre units.
+/**
+ * Copy one source declaration without converting its metres.
  *
- * Copies every coordinate knot list, parameter record and basis to isolate
- * retained metadata and returned declarations from caller mutation. No
- * numeric input is fitted, sampled or replaced. O(n) copying in coordinate
- * knot count produces fresh caller-owned curves and fixed-size basis records;
- * it cannot alias an earlier mutable ownership copy.
+ * Every knot list, parameter record and basis is copied, so callers cannot
+ * mutate retained metadata.
  */
 export function copy(
   declaration: IAutoMovieConstructionParallelAxis,

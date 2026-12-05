@@ -4,6 +4,11 @@ import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineVie
 import { create } from "./create";
 import { copy } from "./copy";
 
+/**
+ * Prepare the source axis from its metre declaration.
+ *
+ * The declaration is kept for serialization.
+ */
 export function from(
   declaration: IAutoMovieConstructionParallelAxis,
 ): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {

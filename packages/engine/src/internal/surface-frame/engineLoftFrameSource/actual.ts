@@ -3,6 +3,11 @@ import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEn
 
 import { owner } from "./owner";
 
+/**
+ * Frame jet of an unchanged common-source interval.
+ *
+ * Returns `null` at a layer-defined boundary.
+ */
 export function actual(
   a: IAutoMovieLoftChain.ILayer,
   b: IAutoMovieLoftChain.ILayer,

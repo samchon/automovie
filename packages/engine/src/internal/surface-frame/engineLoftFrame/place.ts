@@ -1,5 +1,6 @@
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
+/** Place planar coordinates `x`, `z` in millimetres as a world point. */
 export function place(
   frame: IAutoMovieLoftSectionFrame,
   x: number,

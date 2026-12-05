@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieConstructionOutlineParameter, IAu
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineViewAxisJet } from "../../../geometry/AutoMovieEngineViewAxisJet";
 
+/** Straight axis: the station-0 plane moved along its normal `v × u`. */
 export function straight(
   origin: AutoMovieVector3Tuple,
   u: AutoMovieVector3Tuple,

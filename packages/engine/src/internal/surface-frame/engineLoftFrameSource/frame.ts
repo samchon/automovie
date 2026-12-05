@@ -4,6 +4,9 @@ import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngine
 
 import { owner } from "./owner";
 
+/**
+ * Read the source frame, or the component and rotation Hermite between layers.
+ */
 export function frame(
   chain: IAutoMovieLoftChain,
   s: number,
@@ -108,7 +111,5 @@ export function frame(
   );
 }
 
-/*
- * Frame component triple.
- */
+/** A frame component triple. */
 type Vec3 = [number, number, number];

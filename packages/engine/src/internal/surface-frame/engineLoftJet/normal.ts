@@ -1,6 +1,9 @@
 import type { AutoMovieVector3Tuple, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
+/**
+ * Unit normal `P_t × P_s` of a jet, or `null` when its length is at most 1e-12.
+ */
 export function normal(
   jet: IAutoMovieLoftSurfaceJet,
 ): AutoMovieVector3Tuple | null {

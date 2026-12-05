@@ -1,5 +1,8 @@
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
 
+/**
+ * Retain an analytic axis on every final loft layer, replacing respline jets.
+ */
 export function retain(
   chain: IAutoMovieLoftChain,
   axis: IAutoMovieViewAxis.IAxis,
@@ -39,10 +42,7 @@ export function retain(
   return { ...chain, layers };
 }
 
-/*
- * Independent numeric copy permits value-preserving layer copies without
- * reference-identity semantics.
- */
+/** Copy a frame's numbers, so layer copies share no references. */
 function copy(frame: IAutoMovieLoftSectionFrame): IAutoMovieLoftSectionFrame {
   return { origin: [...frame.origin], u: [...frame.u], v: [...frame.v] };
 }

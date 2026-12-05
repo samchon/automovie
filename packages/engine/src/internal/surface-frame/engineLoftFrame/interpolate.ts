@@ -6,6 +6,7 @@ import { multiply } from "./multiply";
 import { apply } from "./apply";
 import { logarithm } from "./logarithm";
 
+/** Interpolate the frame between two layers at `t` in `[0, 1]`. */
 export function interpolate(
   a: IAutoMovieLoftSectionFrame,
   b: IAutoMovieLoftSectionFrame,
@@ -66,9 +67,7 @@ export function interpolate(
   };
 }
 
-/*
- * Cross product.
- */
+/** Take the cross product. */
 function cross(
   a: readonly [number, number, number],
   b: readonly [number, number, number],
@@ -80,9 +79,7 @@ function cross(
   ];
 }
 
-/*
- * Rotation matrix of a rotation vector (Rodrigues' formula).
- */
+/** Build a rotation vector's matrix by Rodrigues' formula. */
 function exponential(p: readonly [number, number, number]): number[][] {
   const angle: number = Math.hypot(p[0], p[1], p[2]);
   // sin(a)/a and (1 - cos(a))/a^2, by series near zero.
@@ -105,10 +102,10 @@ function exponential(p: readonly [number, number, number]): number[][] {
   );
 }
 
-/*
- * Inverse right Jacobian of the rotation exponential at `p`, applied to x.
- * The expression is `x + (p x x) / 2 + c p x (p x x)` with `c = 1/a^2 - (1 +
- * cos a) / (2 a sin a)`.
+/**
+ * Apply the rotation exponential's inverse right Jacobian at `p` to `x`.
+ *
+ * `x + (p x x) / 2 + c p x (p x x)`, `c = 1/a^2 - (1 + cos a) / (2 a sin a)`.
  */
 function inverseJacobian(
   p: readonly [number, number, number],
@@ -127,9 +124,7 @@ function inverseJacobian(
   ) as [number, number, number];
 }
 
-/*
- * Whether two unit vectors are equal to rounding.
- */
+/** Whether two unit vectors are equal to rounding. */
 function same(
   a: readonly [number, number, number],
   b: readonly [number, number, number],

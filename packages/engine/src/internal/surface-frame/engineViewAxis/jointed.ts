@@ -2,6 +2,11 @@ import type { AutoMovieVector3Tuple, IAutoMovieAxisDirection, IAutoMovieResult, 
 import { AutoMovieEngineAxisDirection } from "../../../geometry/AutoMovieEngineAxisDirection";
 import { AutoMovieEngineViewJointedPath } from "../../../geometry/AutoMovieEngineViewJointedPath";
 
+/**
+ * Jointed axis: straight segments turning at each interior centre.
+ *
+ * Each turn runs about the segments' common normal by a quintic smoothstep.
+ */
 export function jointed(
   centres: readonly AutoMovieVector3Tuple[],
   halves: readonly number[],

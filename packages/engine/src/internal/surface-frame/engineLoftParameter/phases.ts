@@ -2,6 +2,12 @@ import type { IAutoMovieLoftParameter } from "@automovie/interface";
 
 import { centroid } from "./centroid";
 
+/**
+ * Phase of every polygon vertex under a rule.
+ *
+ * Polar phases are unwrapped and monotone. Sagittal phases lie in `[0, 2π)` and
+ * wrap once at the front anchor.
+ */
 export function phases(
   rule: IAutoMovieLoftParameter.Rule,
   polygon: readonly (readonly [number, number])[],
@@ -12,9 +18,7 @@ export function phases(
     : anchored(polygon, axis, rule === "sagittal");
 }
 
-/*
- * Unwrapped polar angles about the axis point.
- */
+/** Read unwrapped polar angles about the axis point. */
 function polar(
   polygon: readonly (readonly [number, number])[],
   axis: readonly [number, number],
@@ -40,12 +44,11 @@ function polar(
   return out;
 }
 
-/*
- * Arclength phases from the front crossing of the sagittal axis plane.
+/**
+ * Read arclength phases from the sagittal plane's front crossing.
  *
- * With `halves`, the back crossing is pinned to phase pi and each half is
- * mapped separately (the `sagittal` rule); otherwise the whole outline is
- * mapped at once (the `arclength` rule).
+ * With `halves`, the back crossing pins phase pi and each half maps alone
+ * (`sagittal`); otherwise the whole outline maps at once (`arclength`).
  */
 function anchored(
   polygon: readonly (readonly [number, number])[],
@@ -92,9 +95,7 @@ function anchored(
     cumulative.push(cumulative[i]! + Math.hypot(b[0] - a[0], b[1] - a[1]));
   }
   const perimeter: number = cumulative[n]!;
-  /*
-   * Read a cumulative knot directly, or interpolate inside its edge.
-   */
+  /** Read a cumulative knot directly, or interpolate inside its edge. */
   function arc(at: number): number {
     const i: number = Math.floor(at);
 
@@ -105,10 +106,7 @@ function anchored(
     return cumulative[i]! + (at - i) * (cumulative[i + 1]! - cumulative[i]!);
   }
 
-  /*
-   * Length travelled from `from` to `to` along the orientation, wrapping
-   * once.
-   */
+  /** Measure length from `from` to `to` along the orientation, once round. */
   function lengthBetween(from: number, to: number): number {
     const d: number = arc(to) - arc(from);
     return d >= 0 ? d : d + perimeter;

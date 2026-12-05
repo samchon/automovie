@@ -1,5 +1,11 @@
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
+/**
+ * Project a world point to planar coordinates of a frame.
+ *
+ * A child chain uses it to phase vertices inherited from a parent ring near its
+ * end plane.
+ */
 export function local(
   frame: IAutoMovieLoftSectionFrame,
   p: readonly [number, number, number],
@@ -12,9 +18,7 @@ export function local(
   return [dot(d, frame.u), dot(d, frame.v)];
 }
 
-/*
- * Dot product.
- */
+/** Take the dot product. */
 function dot(
   a: readonly [number, number, number],
   b: readonly [number, number, number],

@@ -4,6 +4,11 @@ import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSol
 
 import { integrate } from "./integrate";
 
+/**
+ * Prepare segment lengths, unit directions and turns in millimetres.
+ *
+ * A broken separation, turn or cumulative arclength returns its diagnostic.
+ */
 export function prepare(
   centres: readonly AutoMovieVector3Tuple[],
   halves: readonly number[],

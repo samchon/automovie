@@ -1,7 +1,9 @@
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
-/*
- * Rotation matrix of a frame: columns u, w = v x u, v (images of +X, +Y, +Z).
+/**
+ * Rotation matrix of a frame.
+ *
+ * Columns are `u`, `v × u` and `v`, the images of +X, +Y and +Z.
  */
 export function matrix(frame: IAutoMovieLoftSectionFrame): number[][] {
   const u: [number, number, number] = frame.u;

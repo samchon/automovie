@@ -4,6 +4,7 @@ import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineVie
 import { AutoMovieEngineViewOutlineRead } from "../../../geometry/AutoMovieEngineViewOutlineRead";
 import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
 
+/** Admit fixed planes and their coordinate curves. */
 export function create(
   origin: IAutoMovieViewParallelAxis.IOrigin,
   u: AutoMovieVector3Tuple,

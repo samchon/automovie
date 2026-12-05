@@ -1,9 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
-/*
- * Rodrigues rotation about an admitted unit axis.
- */
+/** Rotate by Rodrigues' formula about a unit axis. */
 export function rotate(
   a: AutoMovieVector3Tuple,
   axis: AutoMovieVector3Tuple,

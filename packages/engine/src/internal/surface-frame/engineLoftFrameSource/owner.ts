@@ -2,9 +2,10 @@ import type { IAutoMovieLoftChain, IAutoMovieViewAxis } from "@automovie/interfa
 
 import { validate } from "./validate";
 
-/*
- * Validate both explicit records and distinguish a common source from an
- * ordinary mixed-source boundary.
+/**
+ * Validate both explicit records of a span.
+ *
+ * Distinguishes a common source from a mixed-source boundary.
  */
 export function owner(
   a: IAutoMovieLoftChain.ILayer,

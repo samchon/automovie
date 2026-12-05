@@ -1,6 +1,4 @@
-/*
- * A 3x3 matrix applied to a vector.
- */
+/** Apply a 3×3 matrix to a vector. */
 export function apply(
   m: number[][],
   x: readonly [number, number, number],
