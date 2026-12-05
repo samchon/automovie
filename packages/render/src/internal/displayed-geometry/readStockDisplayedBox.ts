@@ -13,7 +13,7 @@ export function readStockDisplayedBox(geometry: IStockBoxGeometry): IStockBoxRea
     geometry.getAttribute !== THREE.BufferGeometry.prototype.getAttribute ||
     geometry.getIndex !== THREE.BufferGeometry.prototype.getIndex ||
     geometry.drawRange.start !== 0 ||
-    !(geometry.drawRange.count >= 36) ||
+    geometry.drawRange.count < 36 ||
     geometry.morphAttributes.position?.length
   )
     return undefined;

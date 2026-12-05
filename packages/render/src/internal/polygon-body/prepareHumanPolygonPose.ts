@@ -27,7 +27,7 @@ export function prepareHumanPolygonPose(
   return (output: HumanPolygonPose): void => {
     const { posed }: HumanPolygonPose = output;
     const compression: number =
-      chestDepth === undefined || !(chestDepth > 0)
+      chestDepth === undefined
         ? 0
         : Math.min(chestDepth, Math.max(0, output.compression ?? 0));
     if (posed.length === slots.length) {
