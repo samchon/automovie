@@ -5,8 +5,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { add } from "../vectors/vector3/add";
+import { addScaled } from "../vectors/vector3/addScaled";
+import { cross } from "../vectors/vector3/cross";
+import { distance } from "../vectors/vector3/distance";
+import { dot } from "../vectors/vector3/dot";
+import { length as magnitude } from "../vectors/vector3/length";
+import { normalize } from "../vectors/vector3/normalize";
+import { scale } from "../vectors/vector3/scale";
+import { subtract } from "../vectors/vector3/subtract";
 import type { ProjectSecondaryCollider } from "./prepare-project-secondary-collider/ProjectSecondaryCollider";
 
 /**
@@ -36,15 +46,15 @@ export function prepareProjectSecondaryCollider(
   if (collider.type === "capsule") return prepareCapsule(collider);
   if (collider.type === "plane") {
     const { normal, point } = collider;
-    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -1);
+    const inward: IAutoMovieVector3 = scale(normal, -1);
     return (radius, base, length, tip) =>
       cap(
         base,
         length,
         tip,
         inward,
-        (AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(base, point),
+        (dot(
+          subtract(base, point),
           normal,
         ) -
           radius) /
@@ -54,18 +64,18 @@ export function prepareProjectSecondaryCollider(
   const { radius: colliderRadius, centre } = collider;
   return (radius, base, length, tip) => {
     const reach: number = colliderRadius + radius;
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toward: IAutoMovieVector3 = subtract(
       centre,
       base,
     );
-    const gap: number = AutoMovieEngineVector3.length(toward);
+    const gap: number = magnitude(toward);
     // A base at the centre lies at one depth in every direction.
     if (gap === 0) return tip;
     return cap(
       base,
       length,
       tip,
-      AutoMovieEngineVector3.scale(toward, 1 / gap),
+      scale(toward, 1 / gap),
       (gap * gap + length * length - reach * reach) / (2 * length * gap),
     );
   };
@@ -82,25 +92,25 @@ function cap(
   inward: IAutoMovieVector3,
   rim: number,
 ): IAutoMovieVector3 {
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(tip, base),
+  const direction: IAutoMovieVector3 = normalize(
+    subtract(tip, base),
   );
-  const along: number = AutoMovieEngineVector3.dot(direction, inward);
+  const along: number = dot(direction, inward);
   if (along <= rim) return tip;
-  if (rim <= -1) return AutoMovieEngineVector3.addScaled(base, inward, -length);
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  if (rim <= -1) return addScaled(base, inward, -length);
+  const across: IAutoMovieVector3 = subtract(
     direction,
-    AutoMovieEngineVector3.scale(inward, along),
+    scale(inward, along),
   );
   const side: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(across) === 0
+    magnitude(across) === 0
       ? perpendicular(inward)
-      : AutoMovieEngineVector3.normalize(across);
-  return AutoMovieEngineVector3.add(
+      : normalize(across);
+  return add(
     base,
-    AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(inward, rim * length),
-      AutoMovieEngineVector3.scale(side, Math.sqrt(1 - rim * rim) * length),
+    add(
+      scale(inward, rim * length),
+      scale(side, Math.sqrt(1 - rim * rim) * length),
     ),
   );
 }
@@ -114,7 +124,7 @@ function prepareCapsule({
   to,
   radius: colliderRadius,
 }: IAutoMovieSecondaryChainCapsule): ProjectSecondaryCollider {
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const direction: IAutoMovieVector3 = subtract(
     to,
     from,
   );
@@ -124,18 +134,18 @@ function prepareCapsule({
   return (radius, base, length, tip) => {
     const reach: number = colliderRadius + radius;
     const depth = (point: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.distance(point, nearest(point)) - reach;
+      distance(point, nearest(point)) - reach;
     const inside: number = depth(tip);
     if (inside >= 0) return tip;
-    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const outward: IAutoMovieVector3 = subtract(
       base,
       nearest(base),
     );
     const away: IAutoMovieVector3 =
-      AutoMovieEngineVector3.length(outward) === 0
+      magnitude(outward) === 0
         ? sideways
-        : AutoMovieEngineVector3.normalize(outward);
-    const escape: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        : normalize(outward);
+    const escape: IAutoMovieVector3 = addScaled(
       base,
       away,
       length,
@@ -143,34 +153,34 @@ function prepareCapsule({
     const outside: number = depth(escape);
     if (outside < 0) return outside > inside ? escape : tip;
 
-    const start: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(tip, base),
+    const start: IAutoMovieVector3 = normalize(
+      subtract(tip, base),
     );
-    const turn: IAutoMovieVector3 = AutoMovieEngineVector3.cross(start, away);
-    const sine: number = AutoMovieEngineVector3.length(turn);
+    const turn: IAutoMovieVector3 = cross(start, away);
+    const sine: number = magnitude(turn);
     const degrees: number =
-      Math.atan2(sine, AutoMovieEngineVector3.dot(start, away)) *
+      Math.atan2(sine, dot(start, away)) *
       (180 / Math.PI);
     // An exactly opposite start turns about any axis normal to it.
     const axis: IAutoMovieVector3 = sine === 0 ? perpendicular(away) : turn;
     const about: (angleDeg: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+      prepareAxisAngle(axis);
     const point = (ratio: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.addScaled(
+      addScaled(
         base,
-        AutoMovieEngineQuaternion.rotateVector(about(ratio * degrees), start),
+        rotateVector(about(ratio * degrees), start),
         length,
       );
     // Halving keeps the clear end; a false-position root search returns its last
     // evaluation, which may lie on the penetrating side.
-    let low: number = 0;
-    let high: number = 1;
-    for (let k: number = 0; k < HALVINGS; ++k) {
-      const middle: number = (low + high) / 2;
-      if (depth(point(middle)) >= 0) high = middle;
-      else low = middle;
-    }
-    return point(high);
+    return point(
+      bracketedBisection(
+        (ratio: number): boolean => !(depth(point(ratio)) >= 0),
+        0,
+        1,
+        RESOLUTION,
+      ),
+    );
   };
 }
 
@@ -181,15 +191,15 @@ function prepareNearest(
   from: IAutoMovieVector3,
   axis: IAutoMovieVector3,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-  const span: number = AutoMovieEngineVector3.dot(axis, axis);
+  const span: number = dot(axis, axis);
   if (span === 0) return (): IAutoMovieVector3 => from;
   return (point: IAutoMovieVector3): IAutoMovieVector3 => {
     const ratio: number =
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(point, from),
+      dot(
+        subtract(point, from),
         axis,
       ) / span;
-    return AutoMovieEngineVector3.addScaled(
+    return addScaled(
       from,
       axis,
       Math.min(1, Math.max(0, ratio)),
@@ -201,10 +211,10 @@ function prepareNearest(
  * A fixed unit direction normal to a nonzero direction.
  */
 function perpendicular(direction: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(
+  return normalize(
+    cross(
       direction,
-      Math.abs(AutoMovieEngineVector3.normalize(direction).x) < 0.9
+      Math.abs(normalize(direction).x) < 0.9
         ? { x: 1, y: 0, z: 0 }
         : { x: 0, y: 1, z: 0 },
     ),
@@ -212,7 +222,7 @@ function perpendicular(direction: IAutoMovieVector3): IAutoMovieVector3 {
 }
 
 /**
- * Halvings of the capsule's escape arc: the arc's share falls below binary64's
- * resolution of one.
+ * Width of the capsule's escape-arc bracket: binary64's resolution of one, 53
+ * halvings of the whole arc.
  */
-const HALVINGS: number = 53;
+const RESOLUTION: number = 2 ** -53;
