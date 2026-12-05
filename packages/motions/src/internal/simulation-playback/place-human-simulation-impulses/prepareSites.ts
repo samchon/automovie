@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IClock } from "./IClock";
+import type { IImpulseSite } from "./IImpulseSite";
 
 /** Bind impulse sites on the fixed grid and group their bone demand by sample. */
 export function prepareSites(
@@ -102,12 +103,4 @@ type IFrameDemands = Map<number, Set<AutoMovieHumanoidBone>>;
 interface ISites {
   sites: readonly IImpulseSite[];
   demands: readonly ReadonlyMap<number, ReadonlySet<AutoMovieHumanoidBone>>[];
-}
-
-export interface IImpulseSite {
-  force: IAutoMovieMotionHumanImpulse;
-  place: number;
-  step: number;
-  bone: AutoMovieHumanoidBone;
-  point: (frame: IAutoMovieResolvedBone) => IAutoMovieVector3;
 }
