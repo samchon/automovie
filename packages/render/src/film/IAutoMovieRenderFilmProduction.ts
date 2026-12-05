@@ -234,6 +234,7 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   dispose(): void;
 }
 
+/** The support, verdict, camera and path-walk records a film reports. */
 export namespace IAutoMovieRenderFilmProduction {
   /** Support records and the duration in seconds each measurement governs. */
   export interface ISupportHistory {

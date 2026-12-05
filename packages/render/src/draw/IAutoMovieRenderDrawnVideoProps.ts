@@ -46,6 +46,7 @@ export interface IAutoMovieRenderDrawnVideoProps {
   incompleteAudit?: (audit: IAutoMovieInspectionDiagnostics.IAudit) => void;
 }
 
+/** The guide-pass output of a drawn video. */
 export namespace IAutoMovieRenderDrawnVideoProps {
   /** The guide passes drawn beside the film and where they are written. */
   export interface IControlOutput {

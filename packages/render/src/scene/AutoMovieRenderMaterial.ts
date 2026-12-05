@@ -33,6 +33,7 @@ export namespace AutoMovieRenderMaterial {
 
   /** The renderer object of {@link IReadMaterialTextureSourcesProps}. */
   export type IReadMaterialTextureSourcesPropsRenderer = {
+    /** Selects float area-light tables when `OES_texture_float_linear` exists. */
     extensions: Pick<THREE.WebGLRenderer["extensions"], "has">;
   };
 

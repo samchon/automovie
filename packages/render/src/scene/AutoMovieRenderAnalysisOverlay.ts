@@ -24,7 +24,13 @@ export namespace AutoMovieRenderAnalysisOverlay {
   }
 
   /** The domain object of {@link IBuildProps}. */
-  export type IBuildPropsDomain = { min: number; max: number };
+  export type IBuildPropsDomain = {
+    /** Metric value at the ramp's start. */
+    min: number;
+
+    /** Metric value at the ramp's end. */
+    max: number;
+  };
 
   /** Build and return a drawable point field for one solved analysis metric. */
   export function build(

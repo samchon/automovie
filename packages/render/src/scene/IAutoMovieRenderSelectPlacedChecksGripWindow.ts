@@ -15,6 +15,7 @@ export interface IAutoMovieRenderSelectPlacedChecksGripWindow {
   readonly expected: IAutoMovieRenderSelectPlacedChecksGripWindow.Expected;
 }
 
+/** The static and sampled expectations of a grip window. */
 export namespace IAutoMovieRenderSelectPlacedChecksGripWindow {
   /** The expected hand-relative prop frame, held constant or sampled in time. */
   export type Expected = IStatic | ISampled;

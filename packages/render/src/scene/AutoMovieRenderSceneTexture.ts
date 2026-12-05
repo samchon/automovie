@@ -71,9 +71,16 @@ export namespace AutoMovieRenderSceneTexture {
 
   /** The renderer object of {@link ITransmissionTargetProps}. */
   export type ITransmissionTargetPropsRenderer = {
+    /** The viewport used when the camera carries none. */
     getCurrentViewport: THREE.WebGLRenderer["getCurrentViewport"];
+
+    /** Ratio of the target's size to the viewport's. */
     transmissionResolutionScale: number;
+
+    /** The renderer's multisample count; the target takes at least 4. */
     capabilities: Pick<THREE.WebGLRenderer["capabilities"], "samples">;
+
+    /** Selects half-float colour when a float colour buffer extension exists. */
     extensions: Pick<THREE.WebGLRenderer["extensions"], "has">;
   };
 

@@ -25,6 +25,7 @@ export interface IAutoMovieRenderDrawGlobal<Props = unknown> {
   ) => void;
 }
 
+/** The options of the page-hide release listener. */
 export namespace IAutoMovieRenderDrawGlobal {
   /** The options the page-hide release is registered with. */
   export interface IListenerOptions {

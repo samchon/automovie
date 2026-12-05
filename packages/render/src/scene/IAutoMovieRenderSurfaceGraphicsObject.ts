@@ -49,6 +49,7 @@ export interface IAutoMovieRenderSurfaceGraphicsObject {
   dispose(): void;
 }
 
+/** The film response pass a camera feed is drawn through. */
 export namespace IAutoMovieRenderSurfaceGraphicsObject {
   /** The film response a camera feed is drawn through. */
   export interface IResponsePass {
