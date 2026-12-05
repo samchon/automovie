@@ -7,33 +7,25 @@ import type {
 import { physicalHullFlat } from "./physicalHullFlat";
 import { physicalHullFlatEdgeStride } from "./physicalHullFlatEdgeStride";
 
-/*
- * The full-contact signature: the signed distance, surface point and normal.
- */
+/** Full-contact signature: signed distance, surface point and normal. */
 export function prepareReadPhysicalHullFacesPoint(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   details: true,
 ): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult;
 
-/*
- * The scalar signature: the signed distance alone, from a hull built once.
- */
+/** Scalar signature: the signed distance alone. */
 export function prepareReadPhysicalHullFacesPoint(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   details: false,
 ): (p: IAutoMovieVector3) => number;
 
-/*
- * Shared proximity computation, including the original full and scalar results.
- */
+/** Shared signature returning either the full or the scalar result. */
 export function prepareReadPhysicalHullFacesPoint(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   details: boolean,
 ): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult | number;
 
-/*
- * Compute the original nearest hull point or signed distance.
- */
+/** Prepare a reader of a point's nearest hull point or signed distance. */
 export function prepareReadPhysicalHullFacesPoint(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   details: boolean,

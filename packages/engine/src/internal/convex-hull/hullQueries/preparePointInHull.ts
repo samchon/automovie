@@ -1,7 +1,9 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
+/** Negative cross-product slack still counted as inside an edge. */
 const HULL_SIDE_TOLERANCE: number = 1e-9;
 
+/** Prepare a point's XZ cross product against the edge from `o` to `a`. */
 function prepareHullSide(
   o: IAutoMovieVector3,
   a: IAutoMovieVector3,
@@ -13,9 +15,9 @@ function prepareHullSide(
 }
 
 /**
- * Prepare whether a point is inside (or on the boundary of) a
- * counter-clockwise hull. Always `false` for a degenerate hull of fewer than
- * three vertices (a point or a segment cannot enclose area).
+ * Prepare a test of a point inside or on a counter-clockwise XZ hull.
+ *
+ * Always `false` for a hull of fewer than three vertices.
  */
 export function preparePointInHull(
   hull: readonly IAutoMovieVector3[],

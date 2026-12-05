@@ -3,17 +3,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { prepareSortedPlanarHull } from "../prepareSortedPlanarHull";
 
-/*
- * The indices of the member points on a hull face's boundary, counter clockwise
- * about the face normal.
+/**
+ * Prepare a reader of a face's boundary indices.
  *
- * The members are projected onto two unit axes in the face plane, the first the
- * normal crossed with the coordinate axis it leans on least, and Andrew's
- * monotone chain walks their planar hull. A member collinear with its
- * neighbours on the boundary is left out.
- * Parameter points: Shape-local points, metres.
- * Returns: A reader of the face membership and outward unit normal. The
- * boundary starts at the member lowest on the first in-plane axis.
+ * The boundary runs counter-clockwise about the normal. Members are projected
+ * onto two in-plane axes and walked by Andrew's monotone chain; collinear
+ * members are left out. It starts at the member lowest on the first axis.
  */
 export function preparePhysicalHullLoop(
   points: readonly IAutoMovieVector3[],
@@ -46,30 +41,19 @@ export function preparePhysicalHullLoop(
   };
 }
 
-/*
- * One projected vertex retains its original index and face-plane coordinates.
- */
+/** A projected vertex with its source index and face-plane coordinates. */
 interface IPlanarPoint {
-  /*
-   * Index into the actual source points, unchanged by projection or sorting.
-   */
+  /** Index into the source points, unchanged by projection or sorting. */
   index: number;
 
-  /*
-   * Dot product on the first in-plane unit axis.
-   */
+  /** Dot product on the first in-plane unit axis. */
   x: number;
 
-  /*
-   * Dot product on the second in-plane unit axis.
-   */
+  /** Dot product on the second in-plane unit axis. */
   y: number;
 }
 
-/*
- * The original X-then-Y ordering is independent of the face and point
- * population.
- */
+/** Order planar points by X, then Y. */
 function comparePlanarPoints(a: IPlanarPoint, b: IPlanarPoint): number {
   return a.x - b.x || a.y - b.y;
 }

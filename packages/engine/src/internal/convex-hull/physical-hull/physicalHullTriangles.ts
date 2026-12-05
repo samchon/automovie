@@ -1,25 +1,14 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * The triangles of the convex hull of a point set, as index triples wound
- * counter clockwise seen from outside, by quickhull.
+/**
+ * Triangulate a point set's convex hull by quickhull.
  *
- * The hull starts as a tetrahedron of extreme points. Every other point lying
- * more than `tolerance` in front of a triangle is filed with one such triangle.
- * While a triangle holds points, the farthest one joins the hull: the triangles
- * it lies in front of are found by walking neighbours from that triangle,
- * removed, and replaced by a fan from the point to the boundary of the removed
- * region (the horizon); the removed triangles' points are filed again among the
- * new ones. A point within `tolerance` of every plane never joins, so coplanar
- * points come out as several triangles of one plane, or as no vertex at all,
- * and a caller that wants faces groups the points by plane afterwards.
- * Parameter points: Shape-local points, metres.
- * Parameter tolerance: The distance within which a point counts as on a plane,
- * metres, finite and not negative.
- * Returns: The triangles as consecutive index triples; empty when the points
- * span no volume beyond the tolerance.
- * When the horizon of a point is not one closed loop, which a
- * convex hull's always is.
+ * Triangles wind counter-clockwise seen from outside. The hull starts from a
+ * tetrahedron of extreme points and adds each triangle's farthest outside
+ * point, replacing the visible region by a fan to its horizon. Points within
+ * `tolerance` of every plane never join, so coplanar points can form several
+ * triangles of one plane. Returns no triangles when the points span no volume.
+ * Throws when a horizon is not one closed loop.
  */
 export function physicalHullTriangles(
   points: readonly IAutoMovieVector3[],
@@ -195,74 +184,46 @@ export function physicalHullTriangles(
   return out;
 }
 
-/*
- * One triangle of the growing hull.
- */
+/** One triangle of the growing hull. */
 interface ITriangle {
-  /*
-   * Point indices, counter clockwise seen from outside.
-   */
+  /** Point indices, counter clockwise seen from outside. */
   corners: [number, number, number];
 
-  /*
-   * Outward normal, unit length unless the corners are collinear.
-   */
+  /** Outward normal, unit length unless the corners are collinear. */
   normal: [number, number, number];
 
-  /*
-   * The plane's distance from the origin along the normal.
-   */
+  /** The plane's distance from the origin along the normal. */
   offset: number;
 
-  /*
-   * The triangle across the edge leaving each corner.
-   */
+  /** The triangle across the edge leaving each corner. */
   neighbours: [ITriangle | null, ITriangle | null, ITriangle | null];
 
-  /*
-   * Which edge of that triangle each of those edges is.
-   */
+  /** Which edge of that triangle each of those edges is. */
   sides: [number, number, number];
 
-  /*
-   * Points filed in front of this triangle.
-   */
+  /** Points filed in front of this triangle. */
   outside: number[];
 
-  /*
-   * Whether the triangle is still on the hull.
-   */
+  /** Whether the triangle is still on the hull. */
   alive: boolean;
 }
 
-/*
- * An edge of a removed region, with the surviving triangle across it.
- */
+/** An edge of a removed region, with the surviving triangle across it. */
 interface IEdge {
-  /*
-   * The edge's first point, in the removed triangle's winding.
-   */
+  /** The edge's first point, in the removed triangle's winding. */
   from: number;
 
-  /*
-   * The edge's second point.
-   */
+  /** The edge's second point. */
   to: number;
 
-  /*
-   * The surviving triangle across the edge.
-   */
+  /** The surviving triangle across the edge. */
   beyond: ITriangle;
 
-  /*
-   * Which of that triangle's edges this is.
-   */
+  /** Which of that triangle's edges this is. */
   side: number;
 }
 
-/*
- * A triangle through three points, its normal by the right-hand rule.
- */
+/** Build a triangle through three points, normal by the right-hand rule. */
 function triangle(
   points: readonly IAutoMovieVector3[],
   i: number,
@@ -288,9 +249,7 @@ function triangle(
   };
 }
 
-/*
- * Signed distance of a point in front of a triangle's plane.
- */
+/** Measure a point's signed distance in front of a triangle's plane. */
 function distance(face: ITriangle, p: IAutoMovieVector3): number {
   return (
     face.normal[0] * p.x +
@@ -300,9 +259,7 @@ function distance(face: ITriangle, p: IAutoMovieVector3): number {
   );
 }
 
-/*
- * Make two triangles each other's neighbour across the given edges.
- */
+/** Make two triangles each other's neighbour across the given edges. */
 function join(a: ITriangle, edge: number, b: ITriangle, other: number): void {
   a.neighbours[edge] = b;
   a.sides[edge] = other;

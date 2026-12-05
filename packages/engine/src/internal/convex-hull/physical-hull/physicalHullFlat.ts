@@ -2,13 +2,12 @@ import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/
 
 import { physicalHullFlatEdgeStride } from "./physicalHullFlatEdgeStride";
 
-/*
- * A hull's planes and edges as flat arrays: per face its normal and offset; per
- * edge, in its face's loop order, its start, its vector, its squared length,
- * its inward direction in the face (normal cross edge) and that direction's
- * product with the start; `starts` bounds each face's edges.
- * Parameter hull: The hull whose faces are flattened.
- * Returns: The flat form, built from the faces alone.
+/**
+ * Flatten a hull's planes and edges into arrays.
+ *
+ * Per face: normal and offset. Per edge, in loop order: start, vector, squared
+ * length, inward direction (normal × edge) and that direction's product with
+ * the start. `starts` bounds each face's edges.
  */
 export function physicalHullFlat(
   hull: Pick<IAutoMoviePhysicalHullFaces.IHull, "faces">,

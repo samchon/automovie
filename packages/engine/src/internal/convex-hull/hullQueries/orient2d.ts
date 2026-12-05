@@ -1,6 +1,7 @@
 /**
- * Twice the signed area of a planar triangle, in ordinary binary64: positive
- * when `a`, `b`, `c` turn counterclockwise, zero when they are collinear to
+ * Measure twice a planar triangle's signed area, in plain binary64.
+ *
+ * Positive when `a`, `b`, `c` turn counter-clockwise, zero when collinear to
  * rounding.
  *
  * @param a The first point, `[x, y]`.

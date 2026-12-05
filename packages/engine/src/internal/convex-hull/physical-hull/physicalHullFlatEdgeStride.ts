@@ -1,5 +1,3 @@
 
-/*
- * The numbers stored per edge.
- */
+/** Numbers stored per edge. */
 export const physicalHullFlatEdgeStride: number = 11;

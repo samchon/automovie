@@ -3,10 +3,10 @@ import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/
 import { dot } from "../../vectors/vector3/dot";
 import { subtract } from "../../vectors/vector3/subtract";
 
-/*
- * The parameter minimising the greatest face plane distance along the segment,
- * when that least value is not positive; null when the segment stays outside
- * the solid.
+/**
+ * Read the segment parameter minimizing the greatest face-plane distance.
+ *
+ * Returns `null` when the segment stays outside the solid.
  */
 export function prepareDeepestHullSegment(
   faces: readonly Pick<IAutoMoviePhysicalHullFaces.IFace, "normal" | "offset">[],

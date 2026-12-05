@@ -5,26 +5,14 @@ import { dot } from "../../vectors/vector3/dot";
 import { subtract } from "../../vectors/vector3/subtract";
 import { prepareDeepestHullSegment } from "./prepareDeepestHullSegment";
 
-/*
- * The unit parameter of the point of a segment nearest a convex hull, or
- * deepest inside it, in the hull's own frame.
+/**
+ * Prepare the solver of a segment's point nearest a hull, or deepest in it.
  *
- * Apart, the nearest pair of a hull and a segment is the point of their
- * Minkowski difference nearest the origin, which the Gilbert-Johnson-Keerthi
- * iteration finds exactly for two polytopes: each step adds the difference's
- * support point against the current nearest point and keeps the face of the
- * simplex nearest the origin (Ericson's region tests), and the segment
- * parameter is the barycentric mix of the simplex's segment ends. Once the
- * difference reaches within the hull's tolerance of the origin, the segment
- * meets the hull, and its deepest point minimises the greatest face plane
- * distance along it: a convex piecewise linear function of the parameter, whose
- * least value the walk along its upper envelope reaches exactly. A segment that
- * only grazes the hull within the tolerance takes the iteration's parameter:
- * that of its nearest point, or of the origin's barycentric mix when a
- * tetrahedron of the difference holds the origin.
- * Parameter hull: The hull, built once with its shape, spanning a volume.
- * Returns: The parameter in [0, 1] of a segment from `a`, at parameter 0, to
- * `b`, at parameter 1, in the same frame. A read throws when the points span no
+ * Apart, Gilbert–Johnson–Keerthi finds the nearest point of the Minkowski
+ * difference exactly, using Ericson's region tests. Inside, the deepest point
+ * minimizes the convex piecewise-linear greatest face distance along the upper
+ * envelope. A grazing segment takes the iteration's parameter. Returns the
+ * parameter in `[0, 1]` from `a` to `b`. A read throws when the hull spans no
  * volume.
  */
 export function prepareSolveHullSegment(
@@ -119,40 +107,31 @@ export function prepareSolveHullSegment(
   };
 }
 
-/*
- * A support point of the Minkowski difference: a hull vertex less a segment
- * end.
- */
+/** A Minkowski difference support point: a hull vertex less a segment end. */
 interface IVertex {
-  /*
-   * The difference, metres.
-   */
+  /** The difference, in metres. */
   w: IAutoMovieVector3;
-  /*
-   * The hull vertex's index.
-   */
+  /** The hull vertex's index. */
   vertex: number;
-  /*
-   * The segment end's parameter, 0 or 1.
-   */
+  /** The segment end's parameter, 0 or 1. */
   end: number;
-  /* The support record's slot in this workspace. */
+  /** The support record's slot in this workspace. */
   slot: number;
 }
 
-/*
- * Fixed support references and barycentric weights, in projection order.
- */
+/** Fixed support references and barycentric weights, in projection order. */
 interface ISimplex {
   size: number;
   vertices: IVertex[];
   weights: number[];
 }
 
-/*
- * Godot's GJK keeps four support records and two alternating simplices in
- * its workspace (modules/godot_physics_3d/gjk_epa.cpp, struct GJK). Use the
- * same bounded arrangement for our ordered Ericson projections.
+/**
+ * Four support records and two alternating simplices, reused per solve.
+ *
+ * Godot's GJK uses the same bounded arrangement
+ * (modules/godot_physics_3d/gjk_epa.cpp, struct GJK); here it serves ordered
+ * Ericson projections.
  */
 interface IHullSegmentWorkspace {
   supports: IVertex[];
@@ -239,9 +218,10 @@ const TETRAHEDRON_FACES: readonly (readonly [
   [1, 3, 2, 0],
 ];
 
-/*
- * The smallest face of a simplex holding its point nearest the origin, with
- * that point's weights. False when the origin lies inside a tetrahedron.
+/**
+ * Reduce a simplex to the smallest face holding its point nearest the origin.
+ *
+ * Writes that point's weights; false when the origin is inside a tetrahedron.
  */
 function nearest(simplex: ISimplex, out: ISimplex, work: IHullSegmentWorkspace): boolean {
   const vertices: readonly IVertex[] = simplex.vertices;
@@ -282,10 +262,10 @@ function nearest(simplex: ISimplex, out: ISimplex, work: IHullSegmentWorkspace):
   return found;
 }
 
-/*
- * The segment parameter of the origin's barycentric mix in a tetrahedron of the
- * difference that holds it, by its signed sub-volumes; null for a flat
- * tetrahedron.
+/**
+ * Read the segment parameter of the origin inside a difference tetrahedron.
+ *
+ * Mixes by signed sub-volumes; null for a flat tetrahedron.
  */
 function enclosing(simplex: readonly IVertex[]): number | null {
   function volume(
@@ -322,9 +302,7 @@ function enclosing(simplex: readonly IVertex[]): number | null {
   );
 }
 
-/*
- * The point of a segment of the difference nearest the origin.
- */
+/** Find the point of a difference segment nearest the origin. */
 function edge(p: IVertex, q: IVertex, out: ISimplex): void {
   const e: IAutoMovieVector3 = subtract(q.w, p.w);
   const ee: number = dot(e, e);
@@ -336,9 +314,7 @@ function edge(p: IVertex, q: IVertex, out: ISimplex): void {
   keep(out, q, t);
 }
 
-/*
- * The point of a triangle of the difference nearest the origin (Ericson 5.1.5).
- */
+/** Find the difference triangle's point nearest the origin (Ericson 5.1.5). */
 function triangle(
   p: IVertex,
   q: IVertex,

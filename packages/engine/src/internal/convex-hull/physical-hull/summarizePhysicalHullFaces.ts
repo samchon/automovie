@@ -4,9 +4,10 @@ import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { physicalHullEdges } from "./physicalHullEdges";
 import { physicalHullFlat } from "./physicalHullFlat";
 
-/*
- * Preserve the same ordered vertex, sphere and face-distance reductions for
- * both producers.
+/**
+ * Reduce a hull's vertices, bounding sphere and face distances.
+ *
+ * Both producers use the same reduction order.
  */
 export function summarizePhysicalHullFaces(
   points: readonly IAutoMovieVector3[],

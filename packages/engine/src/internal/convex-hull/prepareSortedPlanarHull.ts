@@ -1,7 +1,8 @@
-/*
- * Prepare the walk of Andrew's monotone chains over a lexicographically sorted
- * planar projection. Retain the original point references and omit each chain's
- * terminal corner. Callers own degenerate results and duplicate handling.
+/**
+ * Prepare Andrew's monotone chain walk over a sorted planar projection.
+ *
+ * Point references are kept and each chain's terminal corner is omitted.
+ * Callers handle degenerate results and duplicates.
  */
 export function prepareSortedPlanarHull<
   X extends string | number,
@@ -14,16 +15,12 @@ export function prepareSortedPlanarHull<
 ) => Point[] {
   type Corner = Readonly<Record<X | Y, number>>;
 
-  /*
-   * Cross product of the two projected displacements from the first point.
-   */
+  /** Cross the two projected displacements from the first point. */
   function turn(o: Corner, a: Corner, b: Corner): number {
     return (a[x] - o[x]) * (b[y] - o[y]) - (a[y] - o[y]) * (b[x] - o[x]);
   }
 
-  /*
-   * Walk one side of the hull and leave its last corner for the other side.
-   */
+  /** Walk one side of the hull, leaving its last corner for the other. */
   function chain<Point extends Corner>(
     sorted: readonly Point[],
     first: number,

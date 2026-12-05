@@ -7,10 +7,11 @@ import {
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 
 /**
- * Prepare the distance from a point to a convex hull on the XZ plane: `0` when
- * inside, otherwise the distance to the nearest boundary. Degenerate hulls
- * fall back to the distance to their single vertex (size 1) or segment
- * (size 2).
+ * Prepare a reader of a point's distance to a convex hull on the XZ plane.
+ *
+ * `0` inside, otherwise the distance to the nearest boundary. A one- or
+ * two-vertex hull measures to its vertex or segment; an empty hull gives
+ * `Infinity`.
  */
 export function preparePointHullDistance(
   hull: readonly IAutoMovieVector3[],

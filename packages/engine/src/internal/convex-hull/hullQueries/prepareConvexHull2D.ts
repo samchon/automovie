@@ -1,9 +1,7 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEnginePlanarHull } from "../../../math/AutoMovieEnginePlanarHull";
 
-/*
- * Retain the first original point at each projected floor coordinate.
- */
+/** Keep the first point at each XZ coordinate. */
 function dedupeXZ(points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
   return points.filter((p: IAutoMovieVector3, at: number): boolean => {
     let first: boolean = true;
@@ -14,14 +12,11 @@ function dedupeXZ(points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
 }
 
 /**
- * 2D convex hull and point queries over the horizontal XZ plane.
+ * Prepare a reader of a point set's convex hull on the XZ plane.
  *
- * Points are {@link IAutoMovieVector3}; only `x` and `z` are used (`y`
- * ignored), because support and balance are decided by the ground-plane
- * footprint. The hull is built with Andrew's monotone chain, deterministic
- * (no `Math.random`) so support/topple judgments are reproducible, and
- * canonicalized to counter-clockwise order, so callers never have to assume
- * the input points were given convex or correctly ordered.
+ * `y` is ignored. The hull runs counter-clockwise by Andrew's monotone chain;
+ * input order and convexity do not matter. Two or fewer distinct points, or
+ * a collinear set's two extremes, come back as they are.
  */
 export function prepareConvexHull2D(): (
   points: readonly IAutoMovieVector3[],
@@ -38,7 +33,7 @@ export function prepareConvexHull2D(): (
 
     const hull: IAutoMovieVector3[] = hullVerticesXZ(unique);
 
-    // All input points collinear ??the chain collapses to the two extremes.
+    // All input points collinear: the chain collapses to the two extremes.
     return hull.length >= 3 ? hull : dedupeXZ(hull);
   };
 }

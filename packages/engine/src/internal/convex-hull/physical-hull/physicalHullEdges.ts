@@ -1,10 +1,9 @@
 import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * Every distinct edge of a hull, once, as the pair of its two corner points in
- * the order the faces' loops first walk it.
- * Parameter hull: The hull whose faces are walked.
- * Returns: One segment per unordered pair of adjacent corners.
+/**
+ * Every distinct hull edge once, as its two corner points.
+ *
+ * Edges follow the order the face loops first walk them.
  */
 export function physicalHullEdges(
   hull: Pick<IAutoMoviePhysicalHullFaces.IHull, "faces">,

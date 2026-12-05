@@ -5,21 +5,24 @@ import {
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { prepareClosestPointOnSegmentXZ } from "../../segment-geometry/segmentDistanceOperations";
 
-/*
- * One edge of a hull, with its nearest point of a point.
- */
+/** One hull edge with its prepared nearest-point reader. */
 interface IPreparedHullEdge {
+  /** The edge's first corner. */
   start: IAutoMovieVector3;
+
+  /** The edge's second corner. */
   end: IAutoMovieVector3;
+
+  /** Read the edge point nearest a point on the XZ plane. */
   closest: (point: Pick<IAutoMovieVector3, "x" | "z">) => IAutoMovieVector3;
 }
 
 /**
- * Prepare the hull boundary edge nearest to a point, the tip-over axis when an
- * object topples over that edge. A single-vertex hull degenerates to a
- * zero-length edge at that vertex. A reader of an empty hull throws because
- * no boundary edge exists. Endpoints alias the hull's own point records;
- * equal computed distances keep the first declared edge.
+ * Prepare a reader of the hull edge nearest a point, its tip-over axis.
+ *
+ * A single-vertex hull gives a zero-length edge there; a reader of an empty
+ * hull throws. Endpoints alias the hull's own points, and ties keep the first
+ * edge.
  */
 export function prepareNearestHullEdge(
   hull: readonly IAutoMovieVector3[],

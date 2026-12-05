@@ -1,21 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * One face by its plane and its boundary's indices.
- */
+/** One hull face by its plane and boundary indices. */
 export interface IPhysicalHullPlaneFace {
-  /*
-   * Outward unit normal, shape-local.
-   */
+  /** Outward unit normal, shape-local. */
   normal: IAutoMovieVector3;
 
-  /*
-   * The plane's distance from the origin along the normal, metres.
-   */
+  /** The plane's distance from the origin along the normal, in metres. */
   offset: number;
 
-  /*
-   * Boundary point indices, counter clockwise seen from outside.
-   */
+  /** Boundary point indices, counter clockwise seen from outside. */
   loop: number[];
 }
