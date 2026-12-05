@@ -23,7 +23,7 @@ import { humanF1JointsAxisFloor } from "../kinematics/f1-joints/humanF1JointsAxi
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.31 mm from it on average and at most 58.72 mm. 341 independent numbers.
  */
-export const AutoMovieHumanF1Trunk: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_TRUNK: IAutoMovieHumanConicLoft.IFamily = {
   name: "trunk",
   centres: [humanF1JointsAxisFloor, humanF1JointsAxisCrown],
   halves: [],

@@ -27,7 +27,7 @@ import { humanF1RootRailsNose } from "../../shape-curves/f1-root-rails/humanF1Ro
  * first station the band still lands 2 mm in, so it rounds the alar groove;
  * under the back of each wing, where the alar groove is sharpest (110 to 125
  * and 235 to 250 degrees), only 1.5 mm in, so the crease there is crisp and
- * softer above. The floor's net (`AutoMovieHumanF1Nose`, `nose.floor`) lifts
+ * softer above. The floor's net (`HUMAN_F1_NOSE`, `nose.floor`) lifts
  * the ring between the wings onto the underside's skin, which leaves it no
  * longer star-shaped about its centroid, so the port matches it to its loop
  * by length (`correspondence`); by angle it was refused. Above the wings the

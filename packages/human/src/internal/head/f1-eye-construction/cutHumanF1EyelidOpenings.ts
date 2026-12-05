@@ -115,7 +115,7 @@ function roundedReach(a: number, b: number): number {
 /** Use the chamber and the aperture on the same ray through the box diagonal. */
 function shoulder(radius: number, vertical: number, breadth: number): number {
   const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
-  if (!(radius > 0 && vertical > 0 && breadth > 0)) return ellipse;
+  if (radius <= 0 || vertical <= 0 || breadth <= 0) return ellipse;
   const a: number = roundedReach(radius, vertical);
   const b: number = roundedReach(radius, breadth);
   const diagonal: number = Math.hypot(a, b);

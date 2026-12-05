@@ -194,7 +194,6 @@ function straight(
       );
     for (const key of ["origin", "u", "v"] as const) {
       if (
-        ![...jet.value[key], ...jet.first[key], ...jet.second[key]].every((value: number): boolean => Math.abs(value) !== Infinity) ||
         jet.second[key].some((x: number): boolean => x !== 0)
       )
         throw new Error(

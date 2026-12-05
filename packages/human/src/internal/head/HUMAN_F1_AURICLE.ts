@@ -24,7 +24,7 @@ import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionL
  * auricle has no rim of its own. Under the lobule's front end (268 to 295 degrees) the pocket behind it is filled toward its mouth, where it
  * closes on the cheek. The nets stand 0.02 mm from those curves on average and at most 0.6 mm.
  */
-export const AutoMovieHumanF1Auricle: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_AURICLE: IAutoMovieHumanConicLoft.IFamily = {
   name: "auricle",
   centres: humanF1PlacementPoints("auricle"),
   halves: [],

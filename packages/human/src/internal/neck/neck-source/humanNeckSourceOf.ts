@@ -77,12 +77,6 @@ export function humanNeckSourceOf(
     );
   const cervicaleX: number = inputs.neckBase.cervicaleOrigin * scale;
   const translationX: number = cervicaleX - priorPosterior[0];
-  if (
-    ![cervicaleX, translationX].every(
-      (value: number): boolean => Math.abs(value) !== Infinity,
-    )
-  )
-    throw new Error("The local neck prior has no common C7 frame map");
 
   // One rigid generating-frame map registers the local prior before any
 

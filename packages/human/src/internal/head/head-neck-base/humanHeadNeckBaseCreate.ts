@@ -66,7 +66,7 @@ export function humanHeadNeckBaseCreate(
   const start: number =
     prior > domain[0] && prior < domain[1]
       ? prior
-      : Math.abs(domain[1]) !== Infinity
+      : domain[1] !== Infinity
         ? (domain[0] + domain[1]) / 2
         : domain[0] + prior;
   const retained: Map<number, IAutoMovieHumanHeadNeckBaseTrial.IOutput> =
@@ -112,7 +112,7 @@ export function humanHeadNeckBaseCreate(
     const fraction: number = 2 ** -step;
     const candidates: number[] = [
       domain[0] + (start - domain[0]) * fraction,
-      Math.abs(domain[1]) !== Infinity
+      domain[1] !== Infinity
         ? domain[1] - (domain[1] - start) * fraction
         : start * 2 ** step,
     ];

@@ -90,7 +90,7 @@ const NOSE_RAIL_RETREAT_MM: number = 0.5;
  * dorsum, a quarter turn at the +Z wing, a half turn under the columella).
  * Read by `FamilyConicScan.ts band band.nose 64`: the reference skin's depth
  * below the plain band along its normal at shares 0.1 to 0.9 of its span,
- * with the sidewall's net (`AutoMovieHumanF1Nose`, `nose.side`) on, averaged
+ * with the sidewall's net (`HUMAN_F1_NOSE`, `nose.side`) on, averaged
  * over each window's columns and over the two sides (`+Z` and its mirror
  * clock):
  *
@@ -715,7 +715,7 @@ export function humanF1ConstructionFrom(
     );
   }
   // The arm's loft is carried into the trunk along its own path and closes there, and the trunk ends at the shoulder without it
-  // (`AutoMovieHumanF1Trunk`): the two cross all round, over the deltoid, under the axilla and down both folds.
+  // (`HUMAN_F1_TRUNK`): the two cross all round, over the deltoid, under the axilla and down both folds.
   function armLeaf(side: 1 | -1): {
     node: IAutoMovieConstructionNode;
     face: string;

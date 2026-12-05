@@ -6,7 +6,6 @@
  */
 export function humanHeadSectionConstraintsAccepted(residual: number, target: number): boolean {
   return (
-    Math.abs(residual) !== Infinity &&
     Math.abs(residual) <= 128 * Number.EPSILON * Math.max(1, target)
   );
 }

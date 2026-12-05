@@ -1,5 +1,5 @@
 import type { IAutoMovieHumanConicLoft, IAutoMovieHumanF1 } from "@automovie/interface";
-import { AutoMovieHumanF1Nostril } from "../../head/AutoMovieHumanF1Nostril";
+import { HUMAN_F1_NOSTRIL } from "../../head/HUMAN_F1_NOSTRIL";
 
 import { HUMAN_F1_NOSTRIL_MOUTH_MM } from "./HUMAN_F1_NOSTRIL_MOUTH_MM";
 import { HUMAN_F1_NOSTRIL_RIM_MM } from "./HUMAN_F1_NOSTRIL_RIM_MM";
@@ -17,7 +17,7 @@ import { humanF1SpreadOut } from "./humanF1SpreadOut";
  */
 export const HUMAN_F1_CUTTERS: IAutoMovieHumanF1.Cutters = [
   {
-    family: AutoMovieHumanF1Nostril,
+    family: HUMAN_F1_NOSTRIL,
     mirrored: true,
     cut: (
       family: IAutoMovieHumanConicLoft.IFamily,

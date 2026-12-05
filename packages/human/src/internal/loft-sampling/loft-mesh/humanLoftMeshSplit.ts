@@ -16,19 +16,14 @@ export function humanLoftMeshSplit(
   normals: readonly number[],
   coordinates: readonly number[],
 ): IAutoMovieHumanLoftMesh.IPiece[] {
-  const pieces: Map<
-    string,
-    ISplitPiecesEntry
-  > = new Map();
+  const pieces: Map<string, ISplitEntry> = new Map();
 
   context.groups.forEach(
     (g: { name: string; start: number }, k: number): void => {
       const end: number =
         context.groups[k + 1]?.start ?? context.indices.length;
 
-      let entry:
-        | ISplitEntry
-        | undefined = pieces.get(g.name);
+      let entry: ISplitEntry | undefined = pieces.get(g.name);
       if (entry === undefined) {
         entry = {
           piece: {
@@ -71,16 +66,8 @@ export function humanLoftMeshSplit(
     },
   );
   return [...pieces.values()].map(
-    (e: {
-      piece: IAutoMovieHumanLoftMesh.IPiece;
-      remap: Map<number, number>;
-    }): IAutoMovieHumanLoftMesh.IPiece => e.piece,
+    (e: ISplitEntry): IAutoMovieHumanLoftMesh.IPiece => e.piece,
   );
-}
-
-interface ISplitPiecesEntry {
-  piece: IAutoMovieHumanLoftMesh.IPiece;
-  remap: Map<number, number>;
 }
 
 interface ISplitEntry {

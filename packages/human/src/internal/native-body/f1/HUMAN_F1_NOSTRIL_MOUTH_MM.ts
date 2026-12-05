@@ -1,6 +1,6 @@
 /**
  * The nostril cutter's mouth, mm along its path: its first fitted knot
- * (`AutoMovieHumanF1Nostril`, sections read from 9 mm), whose section the
+ * (`HUMAN_F1_NOSTRIL`, sections read from 9 mm), whose section the
  * lead carries out of the nose; the cut meets the floor 8 to 10 mm along it.
  * And how far its later knots and its closed end are moved on (`spreadOut`),
  * mm: fitted, the section moves 7 mm between the knots at 9 and 11 mm, a

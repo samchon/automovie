@@ -31,7 +31,7 @@ import { humanF1JointsNostrilTip } from "../kinematics/f1-joints/humanF1JointsNo
  * first whose plane cuts the loop (its front extreme at x 127.8 mm, the loop's 127.7), so the mouth and the lead carry its
  * section; the flare that `NOSTRIL_SPREAD_MM` drew out over 2 mm is gone with it.
  */
-export const AutoMovieHumanF1Nostril: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_NOSTRIL: IAutoMovieHumanConicLoft.IFamily = {
   name: "nostril",
   centres: [
     humanF1JointsNostrilRoot,

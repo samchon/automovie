@@ -20,7 +20,7 @@ Round `08-45-34` is `packages/human/.shots/family-conic-figure/2026-11-17T08-45-
 
 ## The head today
 
-Read in `AutoMovieHumanF1Trunk.ts`, `AutoMovieHumanF1Placing.ts` and `AutoMovieHumanF1Frames.ts` (code).
+Read in `HUMAN_F1_TRUNK.ts`, `AutoMovieHumanF1Placing.ts` and `AutoMovieHumanF1Frames.ts` (code).
 
 The head has no family. It is the top of the trunk family: level sections of a `bilateral(1)` tape hull about the vertical line `x = 0, z = 0`, station `s` at height `780 + s` mm, closed at the crown. Everything inside the hull is a height net moved along one direction of the head's frame:
 
@@ -370,7 +370,7 @@ Premises are those of the joints note's operator table, taken there from the int
 | Change | Module |
 | --- | --- |
 | Frames `eye`, `mouth`, `mandible` and the Frankfort axes; points for the globe's centre, canthi, modioli, cervical point | `AutoMovieHumanF1Frames`, `AutoMovieHumanF1Placing`, `AutoMovieHumanF1Landmarks` |
-| Families `head`, `eye`, `lips`, `nose` (new path), cutters `fissure`, `oral`; the globe | New files `AutoMovieHumanF1Head`, `...Eye`, `...Lips`, `...Fissure`, `...Oral`; `AutoMovieHumanF1Nose` rewritten |
+| Families `head`, `eye`, `lips`, `nose` (new path), cutters `fissure`, `oral`; the globe | New files `AutoMovieHumanF1Head`, `...Eye`, `...Lips`, `...Fissure`, `...Oral`; `HUMAN_F1_NOSE` rewritten |
 | The trunk ends at the neck's base | Joints batch |
 | The tree: four shared-loop joins a side or median, three cuts, the continuation | `AutoMovieHumanF1.constructionFrom`, edited by the joints worker's hand or after its batch, by agreement in the logs |
 | Priors, each with its source in its comment: lid thickness, margin radius, rest gap of the lips, nostril rim radius, orbit semi-axes, modiolus offsets | A new `AutoMovieHumanF1FacePriors` |
@@ -758,7 +758,7 @@ Next:
 
 | Source | Read |
 | --- | --- |
-| `AutoMovieHumanF1Trunk.ts` (declarations, tables elided), `AutoMovieHumanF1Placing.ts` lines 150 to 300, `AutoMovieHumanF1Landmarks.ts`, `IAutoMovieHumanHeadIdentity.ts`, the face, pose and expression interfaces, `IAutoMovieConstructionJoin.ts` | In full |
+| `HUMAN_F1_TRUNK.ts` (declarations, tables elided), `AutoMovieHumanF1Placing.ts` lines 150 to 300, `AutoMovieHumanF1Landmarks.ts`, `IAutoMovieHumanHeadIdentity.ts`, the face, pose and expression interfaces, `IAutoMovieConstructionJoin.ts` | In full |
 | `docs/techniques/joints-one-shot.md`, `centres-and-paths.md`, `head-pieces.md` | In full; `joint-logic.md` in part (construction table, neck, nose, ear, kinds) |
 | Kirwan 2023, Aesthetic units and zones of adherence; Naini 2017 (mentolabial); Gao 2025 (periocular); Van der Walt 2025 (globe and orbit); Hona and Stephan 2024 (tissue depths); Woelfel 2014 (jaw); Faderani 2023; Chen 2019 (lid crease) | Full text, by a research subagent |
 | Burget and Menick 1985, 1986; Farkas 1985; Migliori and Gladstone 1984; the modiolus and lateral crus studies | Abstract or snippet only |

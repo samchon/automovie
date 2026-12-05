@@ -30,7 +30,7 @@ const FINGERS: readonly string[] = [
  * @throws {Error} At load, when a finger is missing from
  *   `AutoMovieHumanF1.DIGITS`.
  */
-export const AutoMovieHumanF1EmptyProbes: AutoMovieHumanEmptyProbes.IListing = {
+export const HUMAN_F1_EMPTY_PROBES: AutoMovieHumanEmptyProbes.IListing = {
   cutters: HUMAN_F1_CUTTERS,
   leg: HUMAN_F1_BODY.leg,
   fingers: FINGERS.map((name: string): IAutoMovieHumanConicLoft.IFamily => {

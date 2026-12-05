@@ -265,7 +265,7 @@ export function humanHeadMassSourcePrepare(
     if (
       !atPole &&
       ![p, b, l].every(
-        (value: number): boolean => value > 0 && Math.abs(value) !== Infinity,
+        (value: number): boolean => value > 0 && value !== Infinity,
       )
     )
       throw new Error(

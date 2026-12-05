@@ -60,7 +60,6 @@ export function humanHeadSectionConstraintsFrontal(
   );
   if (
     solved !== null &&
-    Math.abs(solved) !== Infinity &&
     humanHeadSectionConstraintsAccepted(residual(solved), target)
   )
     return solved / (1 + solved);

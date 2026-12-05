@@ -21,7 +21,7 @@ import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUn
  */
 export function humanFeatureTemplateDirection(template: AutoMovieHumanFeatureTemplate.ITemplate, normal?: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   if (template.stands !== "host") return humanLimbFrameUnit(AutoMovieEngineSolidVector.cross(template.along, template.across));
-  if (normal === undefined || !(Math.hypot(normal[0], normal[1], normal[2]) > 0))
+  if (normal === undefined || Math.hypot(normal[0], normal[1], normal[2]) === 0)
     throw new Error("feature template: " + template.name + " stands on its host and needs the host's normal");
   return humanLimbFrameUnit(normal);
 }

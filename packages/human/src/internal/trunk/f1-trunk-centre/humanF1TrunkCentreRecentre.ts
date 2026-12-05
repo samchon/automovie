@@ -4,7 +4,7 @@ import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicRecentreAxis } from "../../conic/conic-recentre/humanConicRecentreAxis";
 import { humanConicRecentreShift } from "../../conic/conic-recentre/humanConicRecentreShift";
 import { humanF1TrunkCentreLine } from "./humanF1TrunkCentreLine";
-import { AutoMovieHumanF1Trunk } from "../../native-body/AutoMovieHumanF1Trunk";
+import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
 
 
 type IRecentred = AutoMovieHumanF1TrunkCentre.IRecentred;
@@ -23,7 +23,7 @@ type IRecentred = AutoMovieHumanF1TrunkCentre.IRecentred;
  * @evidence contracts/development/implementation.md#reuse-equivalent-work The line is computed once when the caller gives none and serves both the values and the path.
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh rows; the path retains the base path and two knot-sized splines.
  */
-export function humanF1TrunkCentreRecentre(family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Trunk, origin: IAutoMovieHumanConicRecentre.ILine = humanF1TrunkCentreLine(
+export function humanF1TrunkCentreRecentre(family: IAutoMovieHumanConicLoft.IFamily = HUMAN_F1_TRUNK, origin: IAutoMovieHumanConicRecentre.ILine = humanF1TrunkCentreLine(
   family,
 )): IRecentred {
   return {

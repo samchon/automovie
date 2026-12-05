@@ -4,7 +4,7 @@ import { HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE } from "./HUMAN_F1_TRUNK_CENTRE_SCALE
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionResolve } from "../../conic/conic-section/humanConicSectionResolve";
 import { humanF1TrunkCentreCentroid } from "./humanF1TrunkCentreCentroid";
-import { AutoMovieHumanF1Trunk } from "../../native-body/AutoMovieHumanF1Trunk";
+import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
 
 
 /**
@@ -19,7 +19,7 @@ import { AutoMovieHumanF1Trunk } from "../../native-body/AutoMovieHumanF1Trunk";
  * @evidence contracts/development/implementation.md#reuse-equivalent-work Each knot's section is resolved once for its centroid and its reach.
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two fresh arrays.
  */
-export function humanF1TrunkCentreLine(family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Trunk, share: number = HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE): IAutoMovieHumanConicRecentre.ILine {
+export function humanF1TrunkCentreLine(family: IAutoMovieHumanConicLoft.IFamily = HUMAN_F1_TRUNK, share: number = HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE): IAutoMovieHumanConicRecentre.ILine {
   if (share < 0) throw new Error("trunk centre: the smoothing share must be nonnegative");
   const knots: readonly number[] = family.knots;
   const read: (s: number) => number[] = humanConicLoftReader(

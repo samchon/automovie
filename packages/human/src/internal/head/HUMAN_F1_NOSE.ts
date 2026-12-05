@@ -22,7 +22,7 @@ import { humanF1JointsNoseTip } from "../kinematics/f1-joints/humanF1JointsNoseT
  * all sections). Regenerated through the engine's view loft from these numbers alone, the vertices of each section's hull lie
  * 0.22 mm from it on average and at most 1.33 mm; what lies inside that hull is not modelled. 105 independent numbers.
  */
-export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_NOSE: IAutoMovieHumanConicLoft.IFamily = {
   name: "nose",
   centres: [humanF1JointsNoseRoot, humanF1JointsNoseTip],
   halves: [],

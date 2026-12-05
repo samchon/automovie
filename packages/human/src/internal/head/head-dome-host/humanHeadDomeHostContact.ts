@@ -217,7 +217,6 @@ export function humanHeadDomeHostContact(
     const selected: ReturnType<typeof read> = read((a + b) / 2);
     if (
       selected.regular &&
-      Math.abs(selected.residual) !== Infinity &&
       Math.abs(selected.residual) <= 1e-8
     )
       return selected.host;

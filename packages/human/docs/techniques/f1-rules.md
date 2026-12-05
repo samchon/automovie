@@ -38,7 +38,7 @@ This records the basis of F1's construction and identifies the controls that sti
 | Separation of opposing thigh sections in a native figure | `AutoMovieHumanF1ThighSeparation` | Derived from each section's medial support in the median plane. The 0.5 mm clearance per thigh is an ESTIMATE for a narrow, measurable gap. |
 | The wrist's band | `AutoMovieHumanF1.WRIST` | Own |
 | The breast's port, rail and fill | `AutoMovieHumanF1.mammary`, `AutoMovieHumanF1.constructionFrom` | F1 port and fan location, with the projection scaled by the person's fields |
-| The ear as one loft of rings | `AutoMovieHumanF1Auricle` | Source: HM08's rings; radii and heights own |
+| The ear as one loft of rings | `HUMAN_F1_AURICLE` | Source: HM08's rings; radii and heights own |
 
 At 40.3 mm of proximal arm station, circumferential curvature at the affected median changes from about -0.01247 to -0.06052 per mm across the two observed rays. The existing conic rule takes both endpoint curvatures toward their geometric mean, changing the positive rational weights while keeping the endpoints, tangents and control triangles. The full correction covers stations 36 through 42 mm and fades to zero at 24 and 65 mm. The measured neutral tape change stays below 0.21 mm at the tested stations. The thin upper shelf clears in a matched neutral oblique crop. [Historical neutral inspection](https://github.com/samchon/automovie/issues/3171#issuecomment-6876575198).
 
@@ -62,7 +62,7 @@ The native thigh separation reads the source surface up to its knee site. It tra
 
 | Rule | Owner | Basis |
 | --- | --- | --- |
-| The nose as a loft on the face's port, each nostril a `diff` | `AutoMovieHumanF1Nose`, `AutoMovieHumanF1Nostril` | Construction: a loft, a port and a cut. Every section, rail and profile number is own |
+| The nose as a loft on the face's port, each nostril a `diff` | `HUMAN_F1_NOSE`, `HUMAN_F1_NOSTRIL` | Construction: a loft, a port and a cut. Every section, rail and profile number is own |
 | Eye surface relief and mouth | `trunk.eyes`, `trunk.mouth` | F1 height nets |
 | Eye openings and pockets | `AutoMovieHumanF1EyeConstruction` | F1 canthi and lower lid, HM08 upper lid and declared estimates |
 | F1 globe dimensions | `AutoMovieHumanEyeGlobe`, `AutoMovieHumanF1EyeConstruction` | Biometric shape scaled to the local Aera globe measurement |

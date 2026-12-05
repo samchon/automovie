@@ -83,8 +83,6 @@ export function humanGlutealCutRecords(
         const reading: IAutoMovieResult<Reading> = at(s, phi);
         if (!reading.success) return humanResultFailure(`${part.name}: ${reading.reason}`);
         const value: Reading = reading.value;
-        if (!value.point.every((value: number): boolean => Math.abs(value) !== Infinity))
-          return humanResultFailure(`${part.name}: overflowed original cut point at phase ${phi}.`);
         const residual: number = value.point[1] - y;
         if (Math.abs(residual) === Infinity)
           return humanResultFailure(`${part.name}: overflowed original height at phase ${phi}.`);
@@ -202,8 +200,6 @@ function stations(
         cap.near === null ? [cap.pole] : [cap.pole, cap.near],
     ),
   ];
-  if (!candidates.every((value: number): boolean => Math.abs(value) !== Infinity))
-    return humanResultFailure(`${part.name}: level cut has an overflowed source partition.`);
   const anchors: number[] = [
     ...new Set(
       candidates.filter(

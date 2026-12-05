@@ -11,7 +11,7 @@ import { humanF1Auricular } from "./humanF1Auricular";
 import { humanF1LegacyArmscye } from "./humanF1LegacyArmscye";
 import { humanF1LegacyMammary } from "./humanF1LegacyMammary";
 import { humanF1LegacyNostril } from "./humanF1LegacyNostril";
-import { AutoMovieHumanF1Nostril } from "../../head/AutoMovieHumanF1Nostril";
+import { HUMAN_F1_NOSTRIL } from "../../head/HUMAN_F1_NOSTRIL";
 import { AutoMovieHumanF1RootControls } from "../../root-attachment/AutoMovieHumanF1RootControls";
 import { admitHumanChainTopology } from "../../body-surface/admitHumanChainTopology";
 
@@ -74,7 +74,7 @@ export function humanF1Resolve(
     }),
   );
   const nostril: IAutoMovieHumanConicLoft.IFamily = place(
-    AutoMovieHumanF1Nostril,
+    HUMAN_F1_NOSTRIL,
   );
   const assembled: IAutoMovieHumanF1.IAssembly = {
     crotchProfile: HUMAN_F1_CROTCH,

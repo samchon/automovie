@@ -21,7 +21,7 @@ import { humanF1JointsBreastTip } from "../kinematics/f1-joints/humanF1JointsBre
  * all sections). Regenerated through the engine's view loft from these numbers alone, the vertices of each section's hull lie
  * 0.12 mm from it on average and at most 1.45 mm; what lies inside that hull is not modelled. 105 independent numbers.
  */
-export const AutoMovieHumanF1Breast: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_BREAST: IAutoMovieHumanConicLoft.IFamily = {
   name: "breast",
   centres: [
     humanF1JointsBreastRoot,

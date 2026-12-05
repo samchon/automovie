@@ -132,7 +132,6 @@ export function humanNeckSurfaceDerive(
     sections[sections.length - 1]!.centre[1] / scale;
   if (
     crown === undefined ||
-    !crown.point.every((value: number): boolean => Math.abs(value) !== Infinity) ||
     crown.point[1] <= neckTopHeight
   )
     throw new Error(

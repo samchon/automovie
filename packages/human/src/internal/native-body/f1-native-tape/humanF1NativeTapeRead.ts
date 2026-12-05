@@ -68,8 +68,6 @@ export function humanF1NativeTapeRead(
           y: f.origin[1] + p[0] * f.u[1] + p[1] * f.v[1],
           z: f.origin[2] + p[0] * f.u[2] + p[1] * f.v[2],
         };
-        if (![q.x, q.y, q.z].every((value: number): boolean => Math.abs(value) !== Infinity))
-          throw new Error("overflowed native tape point");
         return q;
       };
     }
@@ -87,8 +85,6 @@ export function humanF1NativeTapeRead(
       return Array.from({ length: phases }, (_, k) => {
         pointCalls++;
         const [x, y, z] = at((2 * Math.PI * k) / phases);
-        if (![x, y, z].every((value: number): boolean => Math.abs(value) !== Infinity))
-          throw new Error("overflowed native tape point");
         return { x, y, z };
       });
     }

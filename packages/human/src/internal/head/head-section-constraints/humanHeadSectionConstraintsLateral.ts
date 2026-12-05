@@ -47,7 +47,7 @@ export function humanHeadSectionConstraintsLateral(
     u / (Math.sqrt(w * w * (1 - u) + u) + w * Math.sqrt(1 - u));
   const candidate: number = half / (1 - root * root);
   if (
-    Math.abs(candidate) !== Infinity &&
+    candidate !== Infinity &&
     candidate >= half &&
     humanHeadSectionConstraintsAccepted(residual(candidate), target)
   )
@@ -66,7 +66,6 @@ export function humanHeadSectionConstraintsLateral(
   );
   if (
     solved !== null &&
-    Math.abs(solved) !== Infinity &&
     humanHeadSectionConstraintsAccepted(residual(solved), target)
   )
     return solved;
