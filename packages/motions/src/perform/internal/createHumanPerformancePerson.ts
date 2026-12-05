@@ -1,0 +1,182 @@
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanSkill,
+  IAutoMovieMotionTarget,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { prepareStandPosture } from "../../internal/locomotion/prepareStandPosture";
+import { prepareOmitHumanLimbs } from "../../internal/limb-chain-placement/prepareOmitHumanLimbs";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { HumanSkill } from "../../skill/internal/HumanSkill";
+import {
+  prepareHumanAimTarget,
+} from "../../internal/human-performance-aim/prepareHumanAimTarget";
+import {
+  prepareHumanAimPerformer,
+} from "../../internal/human-performance-aim/prepareHumanAimPerformer";
+import {
+  prepareHumanPerformancePosture,
+} from "../../internal/human-performance-reading/prepareHumanPerformancePosture";
+import { poseInitialHoldingArm } from "../../internal/human-contact-windows/poseInitialHoldingArm";
+import { prepareInitialHoldingArm } from "../../internal/body-kinematics/prepareInitialHoldingArm";
+import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
+
+/*
+ * A performer's person as a performance starts resolving it
+ * (`HumanPerformanceState`): standing where the performer is placed, holding
+ * the props declared held by it from the film's start
+ * (`prepareInitialPropHolds`), its skill resolved from the chain seed, no
+ * action placed, its always-on layers in place
+ * (a windowed layer waits until the schedule gives its instants), and the
+ * reader its layers are written by.
+ * Parameter self: The performance's state the person's layer reader reads.
+ * Parameter performer: The performer.
+ * Parameter seed: The performance seed.
+ * Parameter initiallyHeld: This person's held props in declaration order.
+ * Returns: The person.
+ */
+export function createHumanPerformancePerson(
+  self: IAutoMovieMotionHumanPerformanceState,
+  performer: IAutoMovieMotionHumanPerformer,
+  seed: string,
+  initiallyHeld: readonly IAutoMovieMotionHumanProp[],
+): IAutoMovieMotionHumanSegment.IPerson {
+  // The props this performer holds from the film's start, their digits closed
+  // on them in the standing posture the first action enters from.
+  const held: prepareInitialPropHolds.IHeld[] = prepareInitialPropHolds(
+    performer.body,
+    performer.subject,
+    initiallyHeld,
+  );
+  const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(
+    performer.body,
+  )(performer.at, performer.yaw);
+  // A holding arm starts in the carrying posture so the prop rides ahead of
+  // the body instead of inside the thigh: the elbow is flexed by the
+  // `carry.elbow` default and the forearm comes ahead, the upper arm abducted
+  // from the stance's relaxed arm (`stand.relaxed`) as far as that forearm
+  // and the hand need to stand clear of the body
+  // (`prepareInitialHoldingArm`). The relaxed abduction alone clears a
+  // hanging arm's digits, and laid the flexed forearm across the waist.
+  // No occurrence overrides a default before the first action.
+  const carry: IAutoMovieMotionHumanDefault.Value =
+    AutoMovieMotionHumanDefaults.ENTRIES["carry.elbow"].value;
+  const elbow: number = typeof carry === "number" ? carry : 0;
+  const initial: IAutoMovieMotionHumanPosture =
+    held.length === 0
+      ? standing
+      : {
+          ...standing,
+          joints: Object.assign(
+            { ...standing.joints },
+            ...held.map(
+              (
+                h: prepareInitialPropHolds.IHeld,
+              ): IAutoMovieMotionHumanPosture["joints"] => ({
+                ...poseInitialHoldingArm(
+                  h.side,
+                  prepareInitialHoldingArm(performer.body, h.side, elbow),
+                  elbow,
+                ),
+                ...h.fingers,
+              }),
+            ),
+          ),
+          // The holding arm is written by its joints, not by a goal.
+          limbs: prepareOmitHumanLimbs(
+            held.map(
+              (h: prepareInitialPropHolds.IHeld): AutoMovieHumanLimb =>
+                h.side === "left" ? "leftArm" : "rightArm",
+            ),
+          )(standing.limbs),
+        };
+  const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
+    performer.proficiency,
+    seed,
+  );
+  const body = performer.body;
+  // The aiming person: their bones are read on a posture of theirs, resolved
+  // as the whole body.
+  const aiming: IAutoMovieMotionHumanPerformanceAim.IOwn =
+    prepareHumanAimPerformer(
+      body,
+      (
+        requested?: readonly AutoMovieHumanoidBone[],
+      ): ((posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones) => {
+        const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+          body,
+          requested,
+        );
+        const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+          prepareResolveHumanPosture(body, requested);
+        return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+          bones(resolve(posture).pose);
+      },
+      performer.subject,
+    );
+  return {
+    performer,
+    skill,
+    segments: [],
+    overlays: [],
+    intended: [],
+    initial,
+    standing: prepareResolveHumanPosture(body)(initial).pose,
+    holds: held.map(
+      (
+        h: prepareInitialPropHolds.IHeld,
+      ): IAutoMovieMotionHumanSegment.IHeld => ({
+        side: h.side,
+        prop: h.prop,
+        site: h.site,
+        grip: h.grip,
+        axialRoll: h.axialRoll,
+        fingers: h.fingers,
+        offset: h.offset,
+        start: -Infinity,
+        end: Infinity,
+      }),
+    ),
+    layers: [],
+    layer: {
+      subject: performer.subject,
+      body,
+      skill,
+      ...(performer.attributes === undefined
+        ? {}
+        : { attributes: performer.attributes }),
+      actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] => [],
+      prepareAim: (target: IAutoMovieMotionTarget) => {
+        const read: ReturnType<typeof prepareHumanAimTarget> =
+          prepareHumanAimTarget(self, target, aiming);
+        // Only a self target, the aiming performer named as a person, or
+        // a prop they may carry reads their bones, resolved from the
+        // whole posture; every other target reads at most the root and
+        // heading, so only the root channel is evaluated for it.
+        const channels: readonly "root"[] | undefined =
+          target.kind === "point" ||
+          target.kind === "none" ||
+          (target.kind === "person" && target.subject !== performer.subject)
+            ? ["root"]
+            : undefined;
+        const postureOf: ReturnType<typeof prepareHumanPerformancePosture> =
+          prepareHumanPerformancePosture(self, performer.subject);
+        return (t: number) => read(t, postureOf(t, channels));
+      },
+      random: (channel: string) =>
+        HumanSkill.stream(skill, performer.subject, "layer", 0, channel),
+    },
+  };
+}
