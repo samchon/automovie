@@ -13,10 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { HumanRideHands, IHumanRideHandsMaterialGrip } from "../../rider-placement/riding/HumanRideHands";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Refuse a fully held line hand that misses the line.
@@ -44,7 +44,7 @@ export function prepareHumanLungeHandsVerify(
       ? AutoMovieEngineBoneIndex.leftHand
       : AutoMovieEngineBoneIndex.rightHand;
   const requested: readonly AutoMovieHumanoidBone[] = [wrist];
-  const palm: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const palm: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
     "palm",

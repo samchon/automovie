@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import { HumanSkill } from "../../../skill/internal/HumanSkill";
 import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
 import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import { measureStrikingFistRadius } from "../../striking-contact/measureStrikingFistRadius";
+import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 
 /*
  * Read the held blade and the performer's axes at an action's entry.
@@ -75,6 +75,6 @@ export function humanSwordSetup(
         z: parts.forward,
       }),
     skill: (pair: readonly [number, number]): number =>
-      HumanSkill.quantity(context.skill, "speed", pair[0], pair[1]),
+      humanSkillQuantity(context.skill, "speed", pair[0], pair[1]),
   };
 }

@@ -5,11 +5,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/*
- * A performer a window simulates, with what the window reads of the performer
- * once: the displayed bones at each step, the profile they are solved with and
- * the targets in it.
- */
+/** A simulated performer, its solver targets and its sampled impulse sites. */
 export interface IHumanSimulationMember {
   /* The performer, the simulated body's id. */
   subject: string;
@@ -17,8 +13,8 @@ export interface IHumanSimulationMember {
   /* The performer's body. */
   body: IAutoMovieMotionHumanBody;
 
-  /* The displayed bones, by step. */
-  bones: readonly IAutoMovieResolvedBones[];
+  /** Displayed site bones at the sample that opens each impulse step. */
+  impulseFrames: readonly (IAutoMovieResolvedBones | undefined)[];
 
   /*
    * The profile the window solves: the body's with its welds applied

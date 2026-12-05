@@ -1,4 +1,4 @@
-import type { IMotionPreparedValue } from "../../internal/phase-clock/IMotionPreparedValue";
+import type { IMotionPreparedValue } from "./IMotionPreparedValue";
 
 /*
  * A value a plan solves when it is prepared

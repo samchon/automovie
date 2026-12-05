@@ -17,3 +17,8 @@ test(
     assert.equal(point(2), 1);
   },
 );
+
+test("reads the same interval progress when seconds are revisited out of order", () => {
+  const at: (seconds: number) => number = prepareMotionIntervalLinear(0.5, 1.25);
+  assert.deepEqual([1.25, 0.875, 0.5, 0.875].map(at), [1, 0.5, 0, 0.5]);
+});

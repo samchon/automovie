@@ -18,7 +18,7 @@ import type {
 import { humanContactSeconds } from "../../internal/human-contact-windows/humanContactSeconds";
 import {
   prepareAuthoredLimbPoint,
-} from "../../perform/internal/prepareAuthoredLimbPoint";
+} from "../../internal/prepared-track-sampling/prepareAuthoredLimbPoint";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingLimb } from "./StrikingLimb";
 import { prepareStrikingVerdictsGap } from "./prepareStrikingVerdictsGap";

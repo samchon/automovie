@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanChannelCovers } from "../../internal/action-channels/humanChannelCovers";
+import { humanChannelCovers } from "./humanChannelCovers";
 
 /*
  * Angles added to the joints a posture holds.

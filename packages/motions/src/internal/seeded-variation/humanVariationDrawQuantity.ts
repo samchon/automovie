@@ -2,8 +2,7 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieProficiency,
 } from "@automovie/interface";
-
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 
 /**
  * Read the spread row at the stated skill axis.
@@ -15,5 +14,5 @@ export function humanVariationDrawQuantity(
   axis: IAutoMovieProficiency.Axis,
   spread: readonly [number, number],
 ): number {
-  return HumanSkill.quantity(source.skill, axis, spread[0], spread[1]);
+  return humanSkillQuantity(source.skill, axis, spread[0], spread[1]);
 }

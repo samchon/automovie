@@ -14,7 +14,7 @@ import { prepareReadPreparedLimb } from "../prepared-track-sampling/prepareReadP
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
-import { refineHumanLimbSocketContact } from "../../posture/internal/refineHumanLimbSocketContact";
+import { refineHumanLimbSocketContact } from "../limb-chain-placement/refineHumanLimbSocketContact";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 
 /* Re-aim a native leg at its actual sole pivot, then bake the ankle curve. */
