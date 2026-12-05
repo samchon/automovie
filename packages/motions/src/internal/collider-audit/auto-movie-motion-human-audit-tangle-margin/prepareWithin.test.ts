@@ -1,0 +1,161 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import { prepareExcess } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareExcess";
+import { prepareMotionHumanAuditDepths } from "../prepareMotionHumanAuditDepths";
+import type { IReading } from "./IReading";
+import { prepareWithin } from "./prepareWithin";
+
+/** A cube's half size, metres. */
+const HALF: number = 0.05;
+
+/** How far the bar's lower edge lies inside the cube, metres. */
+const DEPTH: number = 0.008;
+
+/** The tolerance of the exact depth, metres. */
+const ROUNDING: number = 1e-9;
+
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
+
+/** A box shape of the half extents at its segment's origin. */
+function box(id: string, halfExtents: IAutoMovieVector3): IAutoMoviePhysicalShape {
+  return {
+    id,
+    material: "skin",
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+    kind: "box",
+    halfExtents,
+  };
+}
+
+/** A box's eight corners. */
+function corners(h: IAutoMovieVector3): IAutoMovieVector3[] {
+  const out: IAutoMovieVector3[] = [];
+  for (const x of [-h.x, h.x]) for (const y of [-h.y, h.y]) for (const z of [-h.z, h.z]) out.push({ x, y, z });
+  return out;
+}
+
+/*
+ * Two segments of one body: a cube of 0.1 m (the chest) at the origin, and a
+ * bar of 0.6 x 0.1 x 0.1 m (the right forearm) turned 45 degrees about its
+ * length. Its lower edge runs along X `DEPTH` below the cube's top face, where
+ * the bar's section is narrower than the cube, so no corner of either lies in
+ * the other while the edge does.
+ */
+const CUBE: IAutoMovieVector3 = { x: HALF, y: HALF, z: HALF };
+const BAR: IAutoMovieVector3 = { x: 0.3, y: HALF, z: HALF };
+const SHAPES: readonly IAutoMoviePhysicalShape[] = [box("chest", CUBE), box("bar", BAR)];
+const BONES: readonly AutoMovieHumanoidBone[] = ["chest", "rightLowerArm"];
+const PARTS: IAutoMovieMotionHumanAuditTangleModel.IPart[] = [CUBE, BAR].map(
+  (h: IAutoMovieVector3, i: number): IAutoMovieMotionHumanAuditTangleModel.IPart => {
+    const radius: number = Math.hypot(h.x, h.y, h.z);
+    return {
+      bone: BONES[i]!,
+      shapes: [SHAPES[i]!],
+      probes: corners(h),
+      surface: 8,
+      centre: { x: 0, y: 0, z: 0 },
+      radius,
+      extent: radius,
+      offset: 0,
+    };
+  },
+);
+
+/** The bar's height whose lower edge, its diamond section's apex, lies `DEPTH` into the cube. */
+const CROSSING: number = HALF - DEPTH + HALF * Math.SQRT2;
+
+/** The two segments with the bar's axis at `y`. */
+function place(y: number): IAutoMovieMotionHumanColliders.IPlaced[] {
+  const turn: number = Math.PI / 8;
+  return [
+    { bone: "chest", pose: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY }, shapes: [SHAPES[0]!] },
+    {
+      bone: "rightLowerArm",
+      pose: { position: { x: 0, y, z: 0 }, rotation: { x: Math.sin(turn), y: 0, z: 0, w: Math.cos(turn) } },
+      shapes: [SHAPES[1]!],
+    },
+  ];
+}
+
+/** The model of the two segments with both reference postures `reference`. */
+function model(reference: IAutoMovieMotionHumanColliders.IPlaced[]): IAutoMovieMotionHumanAuditTangleModel.IModel {
+  return {
+    parts: PARTS,
+    related: [
+      [true, false],
+      [false, true],
+    ],
+    arms: { left: [false, false], right: [false, true] },
+    rest: reference,
+    stance: reference,
+    baseline: [0, 1, 2, 3].map((): Float64Array => new Float64Array(8)),
+  };
+}
+
+/** The pairs of the readings. */
+const pairs = (readings: readonly IReading[]) => readings.flatMap((r: IReading) => r.pair ?? []);
+
+describe("prepareWithin", () => {
+  const crossed: IAutoMovieMotionHumanColliders.IPlaced[] = place(CROSSING);
+  const free: IAutoMovieMotionHumanAuditTangleModel.IModel = model(place(CROSSING + 1));
+
+  test("reads a face passing between another's corners by the exact depth the corner probes miss", () => {
+    const depths = PARTS.map((part) => prepareMotionHumanAuditDepths(part.shapes));
+    for (const [i, j] of [
+      [0, 1],
+      [1, 0],
+    ] as const)
+      assert.equal(prepareExcess(free, i, j)(crossed[i]!, depths[j]!(crossed[j]!)), 0);
+    const [met, ...rest] = pairs(prepareWithin(free, [])(crossed, []));
+    assert.deepEqual(rest, []);
+    assert.equal(met!.a, "chest");
+    assert.equal(met!.b, "rightLowerArm");
+    assert.equal(met!.time, 0);
+    assert.ok(Math.abs(met!.depth - DEPTH) <= ROUNDING);
+  });
+
+  test("reads segments a metre apart by their bounding spheres' gap, with no pair", () => {
+    const [reading, ...rest] = prepareWithin(free, [])(place(CROSSING + 1), []);
+    assert.deepEqual(rest, []);
+    assert.equal(reading!.index, 1);
+    assert.equal(reading!.apart, true);
+    assert.equal(reading!.depth, 0);
+    assert.ok(reading!.base > 0);
+    assert.equal(reading!.pair, undefined);
+  });
+
+  test("reads the overlap both reference postures hold as the pair's reference, nothing beyond it", () => {
+    assert.deepEqual(pairs(prepareWithin(model(crossed), [])(crossed, [])), []);
+  });
+
+  test("leaves a held exempt contact unread, reads only past a held allowance, and ignores one not held", () => {
+    const exempt = (depth?: number) => [
+      { holds: () => true, pairs: [["rightLowerArm", "chest"]] as const, ...(depth === undefined ? {} : { depth }) },
+    ];
+    assert.deepEqual(prepareWithin(free, exempt())(crossed, [true]), []);
+    const [allowed] = pairs(prepareWithin(free, exempt(0.005))(crossed, [true]));
+    assert.ok(Math.abs(allowed!.depth - (DEPTH - 0.005)) <= ROUNDING);
+    assert.equal(pairs(prepareWithin(free, exempt())(crossed, [false])).length, 1);
+  });
+
+  test("reads only the pairs the gate marks due", () => {
+    const within = prepareWithin(free, []);
+    const asked: number[] = [];
+    assert.deepEqual(
+      within(crossed, [], (index: number): boolean => {
+        asked.push(index);
+        return false;
+      }),
+      [],
+    );
+    assert.deepEqual(asked, [1]);
+  });
+});
