@@ -32,7 +32,6 @@ import { VEHICLE_FRONT_CONTACT_STEP } from "./vehicle-front/VEHICLE_FRONT_CONTAC
 import { VEHICLE_FRONT_VELOCITY_STEP } from "./vehicle-front/VEHICLE_FRONT_VELOCITY_STEP";
 import type { IVehicleFront } from "./vehicle-front/IVehicleFront";
 import { readVehicleFront } from "./vehicle-front/readVehicleFront";
-import { readVehicleFrontWorldPoint } from "./vehicle-front/readVehicleFrontWorldPoint";
 import { prepareVehicleFrontVelocity } from "./vehicle-front/prepareVehicleFrontVelocity";
 import { readVehicleFrontContact } from "./vehicle-front/readVehicleFrontContact";
 import { refuseVehicleFrontContact } from "./vehicle-front/refuseVehicleFrontContact";
@@ -237,8 +236,9 @@ export function planVehicleHit(
     const turn: IAutoMovieQuaternion = turnAboutEdge(-theta);
     // The body slides back over the edge as it turns, so the hips come to
     // rest over the leading edge with the body's underside on the bonnet.
-    const hips: IAutoMovieVector3 = readVehicleFrontWorldPoint(
+    const hips: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
       frame,
+    )(
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
           pivot,
