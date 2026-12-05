@@ -10,10 +10,10 @@ import { planHumanAction } from "../../internal/action-preparation/planHumanActi
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { prepareHumanMaterialGlove } from "../../authoring/internal/prepareHumanMaterialGlove";
 import { prepareHumanMaterialSock } from "../footwear/prepareHumanMaterialSock";
-import { prepareHumanMaterialThread } from "../../authoring/internal/prepareHumanMaterialThread";
+import { prepareHumanMaterialThread } from "../apparel/hands/prepareHumanMaterialThread";
 import { prepareHumanMaterialTrouser } from "../apparel/prepareHumanMaterialTrouser";
 import { prepareHumanReachClosedCollar } from "../apparel/overhead/prepareHumanReachClosedCollar";
-import { prepareHumanReachFootwear } from "../../authoring/internal/prepareHumanReachFootwear";
+import { prepareHumanReachFootwear } from "../footwear/prepareHumanReachFootwear";
 import { prepareHumanReachRemoveClosedCollar } from "../prepared-tracks/prepareHumanReachRemoveClosedCollar";
 import { prepareHumanThreadSleeve as prepareSleeve } from "../apparel/hands/prepareHumanThreadSleeve";
 import { refuseHumanThreadTimes as threadTimes } from "../apparel/overhead/refuseHumanThreadTimes";

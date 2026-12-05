@@ -20,21 +20,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../internal/partner-contact/humanBaseUnder";
-import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
-import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
-import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
-import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
-import { prepareWardrobeArm } from "../../internal/apparel/hands/prepareWardrobeArm";
-import { prepareWardrobeGrip } from "../../internal/apparel/hands/prepareWardrobeGrip";
-import { prepareWardrobeHandPath } from "../../internal/apparel/hands/prepareWardrobeHandPath";
-import { prepareVerifyWardrobeGrip } from "../../internal/apparel/hands/prepareVerifyWardrobeGrip";
-import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
-import { HUMAN_BONES_ARMS } from "../../internal/body-kinematics/HUMAN_BONES_ARMS";
-import { HUMAN_HAND_OWN_BONES } from "../../internal/hand-kinematics/HUMAN_HAND_OWN_BONES";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { measureHumanThreadOpening } from "../../internal/apparel/overhead/measureHumanThreadOpening";
-import { prepareHumanThreadRoll } from "../../internal/apparel/hands/prepareHumanThreadRoll";
+import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
+import { planHumanAction } from "../../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { prepareWardrobeArm } from "./prepareWardrobeArm";
+import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
+import { prepareWardrobeHandPath } from "./prepareWardrobeHandPath";
+import { prepareVerifyWardrobeGrip } from "./prepareVerifyWardrobeGrip";
+import { createWardrobeRefusal } from "./createWardrobeRefusal";
+import { HUMAN_BONES_ARMS } from "../../body-kinematics/HUMAN_BONES_ARMS";
+import { HUMAN_HAND_OWN_BONES } from "../../hand-kinematics/HUMAN_HAND_OWN_BONES";
+import { measureHumanThreadOpening } from "../overhead/measureHumanThreadOpening";
+import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
+import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 
 /** Fit the free arm through an independently solved, held material rim. */
 export function prepareHumanMaterialThread<Instant extends string>(
@@ -83,6 +83,7 @@ export function prepareHumanMaterialThread<Instant extends string>(
       "place the passage inside the garment's solved span",
     );
 
+  // Whether a bone belongs to the threading arm, shoulder to fingertips.
   function armBone(name: AutoMovieHumanoidBone): boolean {
     return (
       name.startsWith(side) &&
@@ -141,6 +142,7 @@ export function prepareHumanMaterialThread<Instant extends string>(
   // Scale the full stroke so its shorter side still clears the hand.
   const travel: number = depth / Math.min(crossingShare, 1 - crossingShare);
   const axial: number = props.direction === "off" ? -travel : travel;
+  // The grip on the rim's guide centre, along the passage axis at a second.
   function position(t: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.addScaled(
       pass.centre(t),
@@ -148,7 +150,7 @@ export function prepareHumanMaterialThread<Instant extends string>(
       axial * (crossingShare - share((t - ready) / duration)),
     );
   }
-  const orient = HumanHand.prepareRotation(side);
+  const orient = prepareRotation(side);
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle(pass.normal);
   const fingers: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     pass.normal,
@@ -342,21 +344,36 @@ function transverse(
 
 /** The pass and part boundaries in action seconds. */
 interface IMaterialTimes {
+  /** The hand arrives before the rim. */
   ready: number;
+
+  /** The hand crosses the rim. */
   opening: number;
+
+  /** The hand leaves the rim behind. */
   clear: number;
+
+  /** The action ends. */
   end: number;
 }
 
 /** One reference plane and the prepared guide centre over the pass. */
 interface IRimPassage {
+  /** The rim's normal at the crossing. */
   normal: IAutoMovieVector3;
+
+  /** The rim's first edge, across the normal. */
   edge: IAutoMovieVector3;
+
+  /** The rim's centre at an action second. */
   centre(t: number): IAutoMovieVector3;
 }
 
 /** An observation for certifying the next material interval's margin. */
 interface IRimKey {
+  /** The rim's points about its centre, across the normal. */
   relative: readonly IAutoMovieVector3[];
+
+  /** The least distance from the centre to a rim edge. */
   margin: number;
 }

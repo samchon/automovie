@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { measureWardrobeFoot } from "../../internal/footwear/measureWardrobeFoot";
-import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
-import type { HumanThreadInput } from "../../internal/apparel/overhead/HumanThreadInput";
+import { measureWardrobeFoot } from "./measureWardrobeFoot";
+import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
+import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 
 /** Admit the opening and handle names and bind the working limbs. */
-function footwear(
+export function readHumanReachFootwear(
   context: IAutoMovieMotionHumanActionContext,
   props: HumanThreadInput,
 ): Parameters<typeof measureWardrobeFoot> {
@@ -55,5 +55,3 @@ function footwear(
     off,
   ];
 }
-
-export { footwear as readHumanReachFootwear };

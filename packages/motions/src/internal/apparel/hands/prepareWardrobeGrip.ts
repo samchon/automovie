@@ -8,10 +8,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
+import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 
 /*
  * Prepare the grip frame sampled in the display's actual hand rotation.
@@ -24,7 +24,7 @@ export function prepareWardrobeGrip(
   side: AutoMovieHumanSide,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
   const selected: readonly AutoMovieHumanoidBone[] = [
-    ...HumanHand.frameBones(body, side, "grip"),
+    ...humanHandFrameBones(body, side, "grip"),
   ];
   const hand: number =
     side === "left"
@@ -36,8 +36,8 @@ export function prepareWardrobeGrip(
     body,
     selected,
   );
-  const frame: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, side, "grip");
+  const frame: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, side, "grip");
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieRigidTransform => {
