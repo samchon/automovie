@@ -5,6 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { STRIKING_CONTACT_DWELL as DWELL } from "./STRIKING_CONTACT_DWELL";
+
 /** Combine the staged stroke and its optional tracking on the same authored clock. */
 export function createStrikingStroke(
   input: IAutoMovieMotionHumanStrikingStroke.IInput,
