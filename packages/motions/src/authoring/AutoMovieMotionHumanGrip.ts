@@ -79,10 +79,8 @@ import { readPrehensionAperture } from "../internal/prehension/readPrehensionApe
 import type { IHumanGripChoiceChosen } from "../internal/grasp/IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "../internal/grasp/IHumanGripChoiceProps";
 import { motionHumanGripChoice } from "../internal/grasp/motionHumanGripChoice";
-import {
-  prepareSelectiveSetDownGripMeasure,
-  prepareSelectiveSetDownPinch,
-} from "../internal/grasp/prepareSelectiveSetDownGrip";
+import { prepareSelectiveSetDownGripMeasure } from "../internal/grasp/prepareSelectiveSetDownGripMeasure";
+import { prepareSelectiveSetDownPinch } from "../internal/grasp/prepareSelectiveSetDownPinch";
 import { preparePickUp as preparePickupMotion } from "../internal/pickup/preparePickUp";
 import { preparePickUpDigitTrajectory } from "../internal/pickup/preparePickUpDigitTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";

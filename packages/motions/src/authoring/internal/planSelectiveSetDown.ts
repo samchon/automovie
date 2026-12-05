@@ -65,13 +65,11 @@ import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import { pickUpLift } from "../../handling/internal/pickUpLift";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { SET_DOWN_HAND_OPEN_SECONDS } from "../../internal/put-down/SET_DOWN_HAND_OPEN_SECONDS";
-import {
-  type ISelectiveSetDownGrip,
-  type ISelectiveSetDownGripMeasure,
-  SELECTIVE_SET_DOWN_CONTACT,
-  prepareSelectiveSetDownGrip,
-  prepareSelectiveSetDownGripMeasure,
-} from "../../internal/grasp/prepareSelectiveSetDownGrip";
+import type { ISelectiveSetDownGrip } from "../../internal/grasp/ISelectiveSetDownGrip";
+import type { ISelectiveSetDownGripMeasure } from "../../internal/grasp/ISelectiveSetDownGripMeasure";
+import { SELECTIVE_SET_DOWN_CONTACT } from "../../internal/grasp/SELECTIVE_SET_DOWN_CONTACT";
+import { prepareSelectiveSetDownGrip } from "../../internal/grasp/prepareSelectiveSetDownGrip";
+import { prepareSelectiveSetDownGripMeasure } from "../../internal/grasp/prepareSelectiveSetDownGripMeasure";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../internal/material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
