@@ -20,4 +20,4 @@ Record the selected cases, the behavior they exercise and the results.
 
 ## CI
 
-CI runs unit suites and scenarios across four shards. When type checking fails, CI still runs the scenarios from the esbuild bundle and keeps the check failed. Set `AUTOMOVIE_TEST_PROFILE=1` to profile CPU time, garbage collection and hot functions in scenario runs.
+CI type-checks the test program once and runs unit suites and bundled scenarios across four shards. Set `AUTOMOVIE_TEST_PROFILE=1` to profile CPU time, garbage collection and hot functions in scenario runs.

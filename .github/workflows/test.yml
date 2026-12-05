@@ -31,38 +31,22 @@ jobs:
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
       - id: ttsc-cache
+        if: ${{ matrix.shard == 0 }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/ttsc
           key: ttsc-test-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
-      # ttsx returns 2 for entry check failures. A dependency can also fail
-      # its check when the running program first imports it and exits 1.
-      - id: tests
-        name: Type-check and run the tests
-        shell: pwsh
-        working-directory: test
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $rootCheckFailed = $false
-          & ./node_modules/.bin/ttsx src/index.ts --shard=${{ matrix.shard }}/${{ matrix.count }} 2>&1 | ForEach-Object {
-            $line = [string]$_
-            Write-Output $line
-            if ($line.StartsWith('Error: ttsx: root check failed for ', [StringComparison]::Ordinal)) {
-              $rootCheckFailed = $true
-            }
-          }
-          $status = $LASTEXITCODE
-          $checkFailed = ($status -eq 2) -or ($status -eq 1 -and $rootCheckFailed)
-          "check_failed=$($checkFailed.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
-          exit $status
+      # One shard type-checks the whole test program once. Running scenarios
+      # through ttsx checked each package root as it loaded and took five
+      # hours per shard; the esbuild bundle runs them in minutes.
+      - name: Type-check the test program
+        if: ${{ matrix.shard == 0 }}
+        run: pnpm --filter @automovie/test build
         env:
           NODE_OPTIONS: --max-old-space-size=8192
-      # A type error left a push with no test result. Run the tests then from
-      # an esbuild bundle, as `pnpm test:esbuild` does locally; the job fails
-      # either way.
-      - name: Run the tests from an esbuild bundle after a type error
-        if: ${{ failure() && steps.tests.outputs.check_failed == 'true' }}
+      - name: Run the scenarios from an esbuild bundle
+        if: ${{ !cancelled() }}
         run: pnpm --filter @automovie/test esbuild --shard=${{ matrix.shard }}/${{ matrix.count }}
         env:
           NODE_OPTIONS: --max-old-space-size=8192
@@ -70,10 +54,10 @@ jobs:
         if: ${{ !cancelled() }}
         shell: pwsh
         run: pnpm test:unit --shard=${{ matrix.shard }}/${{ matrix.count }}
-      # ttsc builds its plugins before it checks a type or runs a test, so a
-      # run that fails still saves them; the next push then skips the
-      # minutes a plugin build costs.
-      - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
+      # ttsc builds its plugins before it checks a type, so a run that fails
+      # still saves them; the next push then skips the minutes a plugin build
+      # costs.
+      - if: ${{ !cancelled() && matrix.shard == 0 && steps.ttsc-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -86,7 +70,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(github.event.pull_request.body, '<!-- automovie:motion-benchmark -->')
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     defaults:
       run:
         shell: pwsh
