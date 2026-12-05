@@ -266,6 +266,25 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
     });
     return reach(goal);
   }
+  // The same chain with the tip's attitude kept. A key's free fit is already
+  // in hand when an attitude is tried, so a missed attitude is not solved
+  // free again.
+  const attitude: ReturnType<typeof AutoMovieEngineMotionChain.prepareReachAttitude> =
+    AutoMovieEngineMotionChain.prepareReachAttitude({
+      chain: chain.links,
+      point: region.point,
+      solver: HUMAN_HEAD_TARGET_CHAIN_KEY,
+    });
+  function fitAttitude(
+    goal: AutoMovieEngineMotionChain.IReachGoal & { rotation: IAutoMovieQuaternion },
+  ): IAutoMovieMotionChain.IReachResult {
+    context.work?.({
+      kind: "solve",
+      operation: "AutoMovieEngineMotionChain.reachAttitude",
+      command: "AutoMovieMotionHumanTrunk.head",
+    });
+    return attitude(goal);
+  }
   function solve(
     posture: IAutoMovieMotionHumanPosture,
     goalPoint: IAutoMovieVector3,
@@ -394,13 +413,19 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
           );
           let best: number = distance;
           for (const rotation of [tip, aligned]) {
-            const result: IAutoMovieMotionChain.IReachResult = fit({
+            const result: IAutoMovieMotionChain.IReachResult = fitAttitude({
               base: solved.placed.base,
               parent: solved.placed.parent,
               target: goalFrame.position,
               rotation,
             });
-            if (result.residual > tolerance.value) continue;
+            // An attitude the point misses with leaves the free fit, whose
+            // posture is `changed` and does not clear.
+            if (
+              result.residual > HUMAN_HEAD_TARGET_CHAIN_KEY.tolerance ||
+              result.residual > tolerance.value
+            )
+              continue;
             const candidate: IAutoMovieMotionHumanPosture = display({ ...solved, result }, weight);
             const separation: number = gap(candidate);
             if (separation >= 0) return { ...key, beneath, changed: candidate };
