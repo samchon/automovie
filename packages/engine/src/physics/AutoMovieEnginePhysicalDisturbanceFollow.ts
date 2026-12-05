@@ -51,7 +51,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
 
   /** The fixed-reference evaluator and its interval solver. */
   export interface IPreparedFollow {
+    /** The reference's capture point and rate at second `t`. */
     at(t: number): AutoMovieEnginePhysicalIcpPlannerTools.IState;
+
+    /** Follow the reference from a state over an interval, as `follow`. */
     follow(input: IFollowState): IFollowResult;
   }
 
@@ -384,7 +387,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
 
   /** An authored piece and its two prepared readers. */
   export interface IPreparedPiece extends AutoMovieEnginePhysicalDisturbanceForm.IPiece {
+    /** The piece's capture point and rate at second `t`. */
     capture(t: number): AutoMovieEnginePhysicalIcpPlannerTools.IState;
+
+    /** The piece's centre of mass on the floor at second `t`. */
     center(t: number): AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
   }
 
@@ -472,7 +478,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
 
   /** A contact key and the outlines holding until the next key. */
   export interface ISpanContact {
+    /** The second the contact change takes effect. */
     start: number;
+
+    /** The outlines of the planted feet until the next key. */
     outlines: readonly AutoMovieEnginePhysicalSupportSpanContacts.IContact[];
 
   }

@@ -435,11 +435,22 @@ export namespace AutoMovieEngineMotionBallistic {
 
   /** Props and launch rates for one loose sphere in a staged set. */
   export interface ISceneFlightInput {
+    /** The staged set that places every participant. */
     readonly staged: IAutoMovieStagedSetSuccess;
+
+    /** The participants' models, matched to their nodes. */
     readonly models: readonly IAutoMovieModel[];
+
+    /** The node of the loose sphere launched. */
     readonly prop: string;
+
+    /** The nodes of the fixed round props the sphere may contact. */
     readonly colliders: readonly string[];
+
+    /** The launch velocity, world metres per second. */
     readonly velocity: IAutoMovieVector3;
+
+    /** Gravity, metres per second squared. */
     readonly gravity: IAutoMovieVector3;
     /** Film seconds covered by this launch. */
     readonly interval: IAutoMovieMotionInterval;
@@ -447,22 +458,37 @@ export namespace AutoMovieEngineMotionBallistic {
 
   /** A launch bound to its placed prop, collider set and film interval. */
   export interface ISceneFlight {
+    /** Brands a flight `prepareSceneFlight` bound. */
     readonly [SCENE_FLIGHT]: true;
+
+    /** Film seconds covered by the launch. */
     readonly interval: Readonly<IAutoMovieMotionInterval>;
   }
 
   /** World-space contact witnessed on one bound flight's launch clock. */
   export interface ISceneHit extends IAutoMovieHit {
+    /** Brands a hit `touch` witnessed on a bound flight. */
     readonly [SCENE_HIT]: true;
+
+    /** Seconds since launch at first contact. */
     readonly time: number;
+
+    /** Contact point, world metres. */
     readonly point: Readonly<IAutoMovieVector3>;
+
+    /** The node of the collider met. */
     readonly collider: string;
+
+    /** The struck surface's outward unit normal, world frame. */
     readonly normal: Readonly<IAutoMovieVector3>;
   }
 
   /** A continuation produced from a bound flight and contact. */
   export interface ISceneRebound {
+    /** Brands a continuation from a bound flight. */
     readonly [SCENE_REBOUND]: true;
+
+    /** The continuation segment's kind: flight, roll or rest. */
     readonly kind: IAutoMovieProjectileContinue.ISegment["kind"];
     /** Start on the film clock, in seconds. */
     readonly start: number;

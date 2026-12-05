@@ -64,6 +64,7 @@ export namespace AutoMovieEngineMotionOscillator {
 
   /** A response that remains compressive and within the material's travel. */
   export interface ISupportSuccess {
+    /** Marks a valid support response. */
     success: true;
     /** Greatest depth, including the static limit, metres. */
     peak: number;
@@ -75,7 +76,14 @@ export namespace AutoMovieEngineMotionOscillator {
 
   /** A response outside the domain of an attached compressive support. */
   export interface ISupportFailure {
+    /** Marks a refused support response. */
     success: false;
+
+    /**
+     * `parameter` for a nonpositive frequency, acceleration or travel or a
+     * negative speed, `travel` when the peak depth exceeds the travel, and
+     * `separation` when the reaction would pull after an overshoot.
+     */
     type: "parameter" | "travel" | "separation";
   }
 

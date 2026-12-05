@@ -211,6 +211,7 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
 
   /** A reach limit whose radius is fixed and centre may move with the body. */
   export interface IReachAt<State> extends Omit<IReach, "center"> {
+    /** The fixed centre, or the reader of the centre at a body state. */
     center:
       | AutoMovieEnginePhysicalPlanarPolygon.IPoint
       | ((state: State) => AutoMovieEnginePhysicalPlanarPolygon.IPoint);

@@ -91,6 +91,11 @@ export namespace AutoMovieEngineSolidIntersection {
   /** Resampled points of the arclength spline per traced point. */
   export const WALK_POINTS: number = 4;
 
-  /** @deprecated Compatibility constant for the former closing secant walk. */
+  /**
+   * The former closing secant walk's trial limit, kept for compatibility.
+   *
+   * @deprecated No replacement: `trace` now closes a loop within its walk
+   *   steps, and this value no longer changes its result.
+   */
   export const CLOSING_STEPS: number = 6;
 }

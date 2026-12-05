@@ -25,12 +25,21 @@ export namespace AutoMovieEngineMotionFrame {
 
   /** An entity reader that can use an input supplied with each timed read. */
   export interface IReader<Input> extends IAutoMovieMotionEntityReader {
+    /** The root frame at film second `t`, world metres. */
     root(t: number, input?: Input): IAutoMovieRigidTransform;
+
+    /** A link's frame reader, world metres; refuses a link the rig lacks. */
     link(link: string): IAt<IAutoMovieRigidTransform, Input>;
+
+    /** A site's frame reader, world metres, `+Y` out of the contact. */
     site(site: string): IAt<IAutoMovieRigidTransform, Input>;
+
+    /** A segment's frame reader, as `IAutoMovieMotionEntityReader.segment`. */
     segment(
       ...args: Parameters<IAutoMovieMotionEntityReader["segment"]>
     ): IAt<IAutoMovieRigidTransform, Input>;
+
+    /** A target's rate reader; null where the plan has no closed form. */
     rate(
       target: IAutoMovieMotionEntityReader.ITarget,
     ): IAt<IAutoMovieMotionFrameSample | null, Input>;
@@ -38,6 +47,7 @@ export namespace AutoMovieEngineMotionFrame {
 
   /** The frame readers that accept the caller's optional timed input. */
   export interface IScope<Input> extends IAutoMovieMotionEntityReader.IScope {
+    /** The reader of the named entity. */
     reader(entity: string): IReader<Input>;
   }
 

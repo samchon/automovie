@@ -316,10 +316,19 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
   /** Fixed geometry until the next contact change. */
   export interface IPreparedSupport {
+    /** The convex hull of every foot's outline. */
     polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
+
+    /** Each foot's outline, in the feet's order. */
     outlines: readonly AutoMovieEnginePhysicalSupportSpanContacts.IContact[];
+
+    /** Whether a floor point lies inside `polygon`. */
     inside(point: AutoMovieEnginePhysicalPlanarPolygon.IPoint): boolean;
+
+    /** Each foot's centroid; the hull's centroid for a single foot. */
     centers: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
+
+    /** Bind a reference to this support. */
     follow(reference: AutoMovieEnginePhysicalDisturbanceForm.IReference):
       AutoMovieEnginePhysicalDisturbanceFollow.IPreparedFollow;
   }

@@ -8,7 +8,10 @@ export namespace AutoMovieEngineMotionPlantedSpring {
 
   /** A vector in the vertical plane through the pivot. */
   export interface IPlane {
+    /** The horizontal component in the plane. */
     forward: number;
+
+    /** The vertical component, positive upward. */
     up: number;
   }
 
@@ -32,9 +35,16 @@ export namespace AutoMovieEngineMotionPlantedSpring {
 
   /** The moving end's state on the clock starting at first contact. */
   export interface ISample {
+    /** Seconds since first contact. */
     time: number;
+
+    /** The moving end relative to the pivot, metres. */
     position: IPlane;
+
+    /** The moving end's velocity, metres per second. */
     velocity: IPlane;
+
+    /** The moving end's acceleration, metres per second squared. */
     acceleration: IPlane;
   }
 
@@ -55,13 +65,19 @@ export namespace AutoMovieEngineMotionPlantedSpring {
 
   /** The strut recovered its unloaded chord while still above the pivot. */
   export interface ISuccess {
+    /** Marks a prepared recoil. */
     success: true;
+
+    /** The prepared compression history. */
     value: ISwing;
   }
 
   /** The request did not produce a complete compressive response. */
   export interface IFailure {
+    /** Marks a refused request. */
     success: false;
+
+    /** Why the model reached no recoil. */
     reason: string;
   }
 

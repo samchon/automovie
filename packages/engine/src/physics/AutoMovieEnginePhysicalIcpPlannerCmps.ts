@@ -117,7 +117,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
 
   /** Prepared entry pivot and the exit pivot toward a particular landing. */
   export interface IPreparedStep {
+    /** The entry pivot on the floor. */
     entry: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
+
+    /** The exit pivot toward the upcoming landing. */
     exit(upcoming: AutoMovieEnginePhysicalIcpPlannerTools.IFloor):
       AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
   }

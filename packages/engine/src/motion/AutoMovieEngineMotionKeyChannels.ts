@@ -34,7 +34,10 @@ export namespace AutoMovieEngineMotionKeyChannels {
     Channels extends readonly IChannel[] = readonly IChannel[],
   >
     extends Curve.IPeakOptions {
+    /** The key seconds every channel shares. */
     readonly times: readonly number[];
+
+    /** The channels, each with one value per key second. */
     readonly channels: Channels;
   }
 
@@ -51,7 +54,10 @@ export namespace AutoMovieEngineMotionKeyChannels {
 
   /** Bind one channel index and the measure it contributes. */
   export interface IReadSelection {
+    /** The channel's index in `channels`. */
     readonly channel: number;
+
+    /** The measure read from the channel. */
     readonly demand: ReadDemand;
   }
 
@@ -69,7 +75,10 @@ export namespace AutoMovieEngineMotionKeyChannels {
   export interface IPrepared<
     Channels extends readonly IChannel[] = readonly IChannel[],
   > {
+    /** The shared key seconds. */
     readonly times: readonly number[];
+
+    /** Each channel's prepared reader, in input order. */
     readonly channels: {
       readonly [Slot in keyof Channels]: IPreparedChannel<Channels[Slot]>;
     };

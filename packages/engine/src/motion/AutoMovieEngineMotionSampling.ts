@@ -85,8 +85,13 @@ export namespace AutoMovieEngineMotionSampling {
 
   /** Source domain and presentation in parent seconds. */
   export interface IPlaybackTime {
+    /** The source's domain, source seconds. */
     readonly source: IAutoMovieMotionInterval;
+
+    /** Maps source seconds to parent seconds. */
     readonly placement: IAutoMovieMotionTimePlacement;
+
+    /** How the source repeats past its domain. */
     readonly loop: AutoMovieMotionLoop;
 
     /** Display window with a separately readable closing instant. */
@@ -98,7 +103,10 @@ export namespace AutoMovieEngineMotionSampling {
 
   /** Selected source state and clock differential. */
   export interface IPlaybackSecond {
+    /** The selected source second. */
     readonly time: number;
+
+    /** The side the source is read from at `time`. */
     readonly side: AutoMovieMotionSampleSide;
 
     /**

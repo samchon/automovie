@@ -97,8 +97,13 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
   export interface IPrepared<
     Plan extends IAutoMoviePhysicalTargetInterval.IPlan,
   > {
+    /** The fitted plan. */
     plan: Plan;
+
+    /** The share of the plan at a second, as `prepareFraction` reads it. */
     fraction: ReturnType<typeof prepareFraction>;
+
+    /** The bones' goals at a second, as `prepareSample` reads them. */
     sample: ReturnType<typeof prepareSample>;
   }
 

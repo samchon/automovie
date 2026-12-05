@@ -234,7 +234,10 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
 
   /** A trial time and the region it qualified on, if it qualified. */
   export interface ISwingTime {
+    /** The selected trial time, or the fallback when none qualified. */
     time: number;
+
+    /** The region `time` qualified on, or undefined for the fallback. */
     region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined;
   }
 
