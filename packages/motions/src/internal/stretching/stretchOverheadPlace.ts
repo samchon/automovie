@@ -22,7 +22,7 @@ export function stretchOverheadPlace(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanPosture,
   prepared: boolean,
-): (side: AutoMovieHumanSide) => Place {
+): (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPlaced.IArm["place"] {
   const carry:
     | ReturnType<typeof prepareHumanPlacedCarryFrom>
     | undefined = prepared
@@ -33,7 +33,7 @@ export function stretchOverheadPlace(
     | undefined = prepared ? undefined : prepareHumanPlacedCarried(body, entry);
   const toward: ReturnType<typeof prepareHumanFramePoint> =
     prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw });
-  return (side: AutoMovieHumanSide): Place => {
+  return (side: AutoMovieHumanSide): IAutoMovieMotionHumanPlaced.IArm["place"] => {
     /**
      * The overhead point in the standing body's grid.
      */
@@ -74,8 +74,3 @@ export function stretchOverheadPlace(
     };
   };
 }
-
-/**
- * A placed arm reads its world point and facing from the current posture.
- */
-type Place = IAutoMovieMotionHumanPlaced.IArm["place"];

@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPlaced,
-  IAutoMovieMotionHumanArmAngles,
 } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { IStretchCrossBodyArmsProps } from "./IStretchCrossBodyArmsProps";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { prepareHumanHandSurface } from "../hand-kinematics/prepareHumanHandSurface";
 import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
@@ -22,7 +22,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  * arm's resting angles, the weight over time and the entry heading.
  * Returns: The primitives.
  */
-export function stretchCrossBodyArms(props: IArmsProps): IAutoMovieMotionHumanPrimitive[] {
+export function stretchCrossBodyArms(props: IStretchCrossBodyArmsProps): IAutoMovieMotionHumanPrimitive[] {
   const { body, side, rest, weight, forward, yaw } = props;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
@@ -140,16 +140,3 @@ export function stretchCrossBodyArms(props: IArmsProps): IAutoMovieMotionHumanPr
     }),
   ];
 }
-
-/**
- * The record of `IArmsProps`'s site.
- */
-type IArmsProps = {
-  body: IAutoMovieMotionHumanBody;
-  side: AutoMovieHumanSide;
-  duration: number;
-  rest: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanArmAngles.IAngles;
-  weight: (t: number) => number;
-  forward: IAutoMovieVector3;
-  yaw: number;
-};

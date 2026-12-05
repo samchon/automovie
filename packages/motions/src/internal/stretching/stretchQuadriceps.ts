@@ -1,10 +1,10 @@
 import type {
   IAutoMovieVector3,
   IAutoMovieMotionHumanBody,
-  AutoMovieHumanSide,
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
+import type { IStretchQuadricepsProps } from "./IStretchQuadricepsProps";
 import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 
 /**
@@ -74,15 +74,3 @@ export function stretchQuadriceps(
   }
   return ankle(knee, hip);
 }
-
-/**
- * The record of `IStretchQuadricepsProps`'s site.
- */
-type IStretchQuadricepsProps = {
-  body: IAutoMovieMotionHumanBody;
-  side: AutoMovieHumanSide;
-  hip: IAutoMovieVector3;
-  shoulder: IAutoMovieVector3;
-  forward: IAutoMovieVector3;
-  least: number;
-};

@@ -21,7 +21,9 @@ export function stretchHoldInputs(
     Object.keys(entry.holds).length === 0 &&
     Object.keys(entry.uses).length === 0 &&
     entry.supports.every(
-      (support: Support): boolean => support.support.kind === "ground",
+      (
+        support: IAutoMovieMotionHumanEntryState["supports"][number],
+      ): boolean => support.support.kind === "ground",
     ) &&
     entry.posture.digits === undefined &&
     entry.posture.rotation === undefined &&
@@ -35,8 +37,3 @@ export function stretchHoldInputs(
     )
   );
 }
-
-/**
- * One support the entry stands on.
- */
-type Support = IAutoMovieMotionHumanEntryState["supports"][number];
