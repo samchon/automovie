@@ -22,7 +22,7 @@ import { prepareHumanColliderPlacement } from "../../collider-placement/prepareH
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanMountOnFrameFrame } from "./HumanMountOnFrame";
-import { PREPARE_MOUNT_MATERIAL_SEAT_DATA_MODEL } from "./PrepareMountMaterialSeatData";
+import { PREPARE_MOUNT_MATERIAL_SEAT_DATA_MODEL } from "./PREPARE_MOUNT_MATERIAL_SEAT_DATA_MODEL";
 import {
   prepareMountSeat,
   type IPrepareMountSeatSeat,

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BOARD_ADMIT_DATA_BOUNDS } from "./HumanBoardAdmitData";
+import { HUMAN_BOARD_ADMIT_DATA_BOUNDS } from "./HUMAN_BOARD_ADMIT_DATA_BOUNDS";
 
 /*
  * The board admission's checks.

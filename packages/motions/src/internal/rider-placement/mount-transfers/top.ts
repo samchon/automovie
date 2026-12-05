@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { PREPARE_MOUNT_MATERIAL_SEAT_DATA_UP } from "./PrepareMountMaterialSeatData";
+import { PREPARE_MOUNT_MATERIAL_SEAT_DATA_UP } from "./PREPARE_MOUNT_MATERIAL_SEAT_DATA_UP";
 import type { SeatBox } from "./SeatBox";
 
 /**

@@ -13,7 +13,7 @@ import {
   type IHumanLanceCouchCarriageCarriage,
 } from "./HumanLanceCouchCarriage";
 import { type IHumanLanceCouchClearHorseBody } from "./HumanLanceCouchClear";
-import { HUMAN_LANCE_COUCH_HANGING_DATA_UPPER } from "./HumanLanceCouchHangingData";
+import { HUMAN_LANCE_COUCH_HANGING_DATA_UPPER } from "./HUMAN_LANCE_COUCH_HANGING_DATA_UPPER";
 import {
   HumanLanceCouchPick,
   type IHumanLanceCouchPickOption,
