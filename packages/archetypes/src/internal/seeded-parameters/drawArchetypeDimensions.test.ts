@@ -1,3 +1,5 @@
+import { AutoMovieEngineRandom } from "@automovie/engine";
+
 import { assert, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
@@ -94,4 +96,43 @@ test("keeps the recorded catalogue value and provenance after drawing its band",
   assert.deepEqual(state.values, { width: 1.75 });
   assert.deepEqual(state.bands, {});
   assert.deepEqual(state.figures, { width: "size" });
+});
+
+/** The engine's seeded share for one dimension of a producer's stream. */
+function share(seed: number, producer: string, name: string): number {
+  const root: string = AutoMovieEngineRandom.deriveSeed(String(seed), "archetype", producer);
+  return AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(root, name)).float(0);
+}
+
+test("takes the band's midpoint unseeded, halving first when the endpoint sum overflows", (): void => {
+  const end: number = 2 ** 1023;
+  const state: PanelDraw = createArchetypeDrawState("beam", UNITS, undefined);
+  assert.deepEqual(
+    drawArchetypeDimensions("beam", state, {
+      width: { ...WIDTH, minimum: end, maximum: end },
+      height: { ...WIDTH, minimum: end, maximum: 1.5 * end },
+    }),
+    { width: end, height: 1.25 * end },
+  );
+});
+
+test("draws a seeded value at its share of the band, also when the width overflows", (): void => {
+  const end: number = 2 ** 1023;
+  for (const seed of [0, 7, 503]) {
+    const state: PanelDraw = createArchetypeDrawState("beam", UNITS, seed);
+    const drawn = drawArchetypeDimensions("beam", state, {
+      width: WIDTH,
+      height: { ...WIDTH, minimum: -end, maximum: end },
+    });
+    assert.equal(drawn.width, 1 + share(seed, "beam", "width"));
+    assert.equal(drawn.height, (2 * share(seed, "beam", "height") - 1) * end);
+  }
+});
+
+test("records each drawn value with its band and unit", (): void => {
+  const state: PanelDraw = createArchetypeDrawState("panel", UNITS, undefined, { height: 1.25 });
+  drawArchetypeDimensions("panel", state, { width: WIDTH, height: WIDTH });
+  assert.deepEqual(state.values, { width: 1.5, height: 1.25 });
+  assert.deepEqual(state.bands, { width: WIDTH, height: WIDTH });
+  assert.deepEqual(state.given, { width: "m", height: "m" });
 });

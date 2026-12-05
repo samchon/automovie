@@ -32,6 +32,17 @@ test("rounds a subnormal point mass's moment only at its final product", (): voi
   assert.equal(aboutMassArchetype(point, ORIGIN, { x: 0, y: 1, z: 0 }), 2 * Number.MIN_VALUE);
 });
 
+test("reads the tensor about any scaled axis and adds m d^2 for an offset axis", (): void => {
+  const body: AutoMovieArchetypeMass.IProperties = {
+    mass: 2,
+    centerOfMass: ORIGIN,
+    inertia: { xx: 2, yy: 3, zz: 4, xy: 0, xz: 0, yz: 0 },
+  };
+  for (const z of [1, 5]) assert.equal(aboutMassArchetype(body, ORIGIN, { x: 0, y: 0, z }), 4);
+  // The +Y line through (1, 0, 0) lies 1 m from the centre: 3 + 2 * 1^2.
+  assert.equal(aboutMassArchetype(body, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }), 5);
+});
+
 test("refuses a zero direction", (): void => {
   assert.throws(() => aboutMassArchetype(FAR, ORIGIN, ORIGIN));
 });

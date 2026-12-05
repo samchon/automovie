@@ -44,6 +44,31 @@ test("refuses an inexact subnormal implicit weight and keeps exact or authored-z
   assert.equal(partsMassArchetype(distant(1), 1, { b: 0.5 }, { b: 0 }).b, 0);
 });
 
+test("allocates by volume, then by relative density, then by explicit share", (): void => {
+  // A 1 m^3 block and a 2 m^3 slab carry 3 kg in proportion to their weights.
+  const block: IAutoMovieModelPart = part("block", UNIT, ORIGIN);
+  const slab: IAutoMovieModelPart = part("slab", { type: "box", width: 1, height: 1, depth: 2 }, { x: 2, y: 0, z: 0 });
+  const plane: IAutoMovieModelPart = {
+    ...part("plane", UNIT, ORIGIN),
+    geometry: { type: "primitive", shape: { type: "plane", width: 4, depth: 4 } },
+  };
+  for (const [parts, densities, shares, masses] of [
+    [[block, slab], {}, {}, { block: 1, slab: 2 }],
+    [[block, slab], { slab: 0.5 }, {}, { block: 1.5, slab: 1.5 }],
+    [[block, slab], {}, { block: 3, slab: 1 }, { block: 2.25, slab: 0.75 }],
+    [[block, slab, plane], {}, {}, { block: 1, slab: 2, plane: 0 }],
+  ] as const) {
+    const actual: Record<string, number> = partsMassArchetype(parts, 3, densities, shares);
+    assert.deepEqual(Object.keys(actual).sort(), Object.keys(masses).sort());
+    for (const [id, expected] of Object.entries(masses))
+      assert.ok(Math.abs(actual[id]! - expected) <= 1e-12, id);
+  }
+  assert.deepEqual(partsMassArchetype([plane], 3), { plane: 0 });
+  assert.deepEqual(partsMassArchetype([], 3), {});
+  assert.throws(() => partsMassArchetype([block], 3, {}, { block: 0 }), /positive solid volume or mass share/u);
+  assert.throws(() => partsMassArchetype([plane], 0), /positive total mass/u);
+});
+
 function cube(side: number): IAutoMoviePrimitiveShape {
   return { type: "box", width: side, height: side, depth: side };
 }

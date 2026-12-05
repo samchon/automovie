@@ -177,6 +177,23 @@ test("weights separated convex cells by their own volumes", (): void => {
 /**
  * A part showing an admitted convex cell, turned by `rotation` and moved to `at`.
  */
+test("centres the body on the masses its densities and shares allocate", (): void => {
+  // Block at x = 0 and slab at x = 2, both centred 0.5 m up.
+  const block: IAutoMovieModelPart = part("block", { type: "box", width: 1, height: 1, depth: 1 }, { x: 0, y: 0.5, z: 0 });
+  const slab: IAutoMovieModelPart = part("slab", { type: "box", width: 1, height: 1, depth: 2 }, { x: 2, y: 0.5, z: 0 });
+  for (const [densities, shares, x] of [
+    [{}, {}, 4 / 3],
+    [{ slab: 0.5 }, {}, 1],
+    [{}, { block: 3, slab: 1 }, 0.5],
+  ] as const)
+    near(ofMassArchetype([block, slab], 3, densities, shares).centerOfMass, { x, y: 0.5, z: 0 });
+});
+
+test("refuses a positive mass carried by no solid volume or share", (): void => {
+  const plane: IAutoMovieModelPart = part("plane", { type: "plane", width: 4, depth: 4 }, ORIGIN);
+  assert.throws(() => ofMassArchetype([plane], 3), /positive solid volume or mass share/u);
+});
+
 function cellPart(
   id: string,
   cell: AutoMovieArchetypeConvexCell.ICell,

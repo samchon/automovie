@@ -1,6 +1,59 @@
 import { assert, test } from "../../../../../test/src/support/unit";
 import { createSeat } from "./createSeat";
 
+/** Blackler et al. 2018's chair seat height band, 0.43 to 0.457 m. */
+const CHAIR: readonly [number, number] = [0.43, 0.457];
+
+test("seats a dining chair at its band's midpoint unseeded and replays a seeded height", (): void => {
+  const at = (seed?: number): number => createSeat({ kind: "dining" }, seed).affordance("seat").frame.translation.y;
+  assert.ok(Math.abs(at() - (CHAIR[0] + CHAIR[1]) / 2) <= 1e-12);
+  const sampled: number = at(31);
+  assert.ok(sampled >= CHAIR[0] && sampled <= CHAIR[1]);
+  assert.equal(at(31), sampled);
+});
+
+test("keeps an authored dining height and refuses one outside the band", (): void => {
+  assert.equal(createSeat({ kind: "dining", seatHeight: 0.44 }).dimensions.seatHeight, 0.44);
+  for (const seatHeight of [0.5, Infinity])
+    assert.throws(() => createSeat({ kind: "dining", seatHeight }), {
+      name: "AutoMovieArchetypeRefusal",
+      kind: "parameter",
+      archetype: "seat",
+      axis: "seatHeight",
+      value: seatHeight,
+      feasible: { kind: "range", minimum: CHAIR[0], maximum: CHAIR[1], unit: "m" },
+    });
+});
+
+test("centres each sitter on their own 610 mm place of a bench", (): void => {
+  // Two NKBA places of 0.61 m; ADA 903.5's 0.43 to 0.485 m seat at its midpoint.
+  const bench = createSeat({ kind: "bench" });
+  assert.ok(Math.abs(bench.affordance("seat").width! - 2 * 0.61) <= 1e-12);
+  for (const [ratio, x] of [
+    [0.25, -0.305],
+    [0.75, 0.305],
+  ] as const) {
+    const at = bench.site("seat", ratio).translation;
+    assert.ok(Math.hypot(at.x - x, at.y - (0.43 + 0.485) / 2, at.z) <= 1e-12);
+  }
+});
+
+test("gives one seat width to each authored place", (): void => {
+  for (const params of [
+    { kind: "dining", places: 1 },
+    { kind: "bench", places: 3 },
+  ] as const) {
+    const seat = createSeat(params, 31);
+    assert.ok(Math.abs(seat.affordance("seat").width! - params.places * seat.dimensions.seatWidth!) <= 1e-12);
+  }
+});
+
+test("hangs a bar stool's footrest a chair's seat height under its seat", (): void => {
+  // The drop band is the chair band; unseeded it takes the midpoint.
+  const stool = createSeat({ kind: "barStool", seatHeight: 0.78 });
+  assert.ok(Math.abs(stool.affordance("footrest").frame.translation.y - (0.78 - (CHAIR[0] + CHAIR[1]) / 2)) <= 1e-12);
+});
+
 test("emits an upright seat disc at both ends of the Blackler stool and NKBA bar stool bands", (): void => {
   // NKBA's 42 in counter less 12 or 10 in of knee room.
   for (const [kind, height, diameter] of [

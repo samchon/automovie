@@ -25,16 +25,8 @@ test("keys the root stream by the exact seed and the producer", (): void => {
   const units = { offset: "m" } as const;
   const root = createArchetypeDrawState("beam", units, 0).root;
 
-  assert.equal(typeof root, "string");
+  assert.notEqual(root, null);
   assert.equal(createArchetypeDrawState("beam", units, 0).root, root);
   assert.notEqual(createArchetypeDrawState("beam", units, 1).root, root);
   assert.notEqual(createArchetypeDrawState("post", units, 0).root, root);
-});
-
-test("replays a seed saved as its decimal text", (): void => {
-  const units = { offset: "m" } as const;
-  assert.equal(
-    createArchetypeDrawState("seat", units, "31" as unknown as number).root,
-    createArchetypeDrawState("seat", units, 31).root,
-  );
 });

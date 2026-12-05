@@ -1,0 +1,20 @@
+import { assert, test } from "../../../../../test/src/support/unit";
+import { cannonTowing } from "./cannonTowing";
+import { createCannonArchetype } from "./createCannonArchetype";
+
+test("tows a field gun on the axle midway between its wheel spins", (): void => {
+  const gun = createCannonArchetype({ kind: "fieldGun" });
+  const support = cannonTowing(gun);
+  assert.equal(support.kind, "singleAxle");
+  const left = gun.affordance("leftSpin").frame.translation;
+  const right = gun.affordance("rightSpin").frame.translation;
+  // The wheels sit mirrored about the centreline on one transverse line, so the axle is on the centreline at their height.
+  assert.ok(left.x * right.x < 0);
+  assert.ok(Math.hypot(support.axle.x, support.axle.y - left.y, support.axle.z - left.z) <= 1e-12);
+  assert.ok(support.axle.y > 0);
+});
+
+test("refuses every gun but the two-wheel field gun", (): void => {
+  for (const kind of ["navalGun", "mortar", "swivelGun"] as const)
+    assert.throws(() => cannonTowing(createCannonArchetype({ kind })), RangeError);
+});
