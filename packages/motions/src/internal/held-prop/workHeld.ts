@@ -33,17 +33,16 @@ import type { IHeldWorkPush } from "./IHeldWorkPush";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { HUMAN_GRASP_TURNS } from "./HUMAN_GRASP_TURNS";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { humanHeldGrip } from "./humanHeldGrip";
 import { humanHeldHold } from "./humanHeldHold";
 import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
 import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
-import { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { prepareHeldStrokeDrives } from "../held-stroke/prepareHeldStrokeDrives";
 import { prepareHeldStrokeMount } from "../held-stroke/prepareHeldStrokeMount";
 import { requireHeldStrokeReach } from "../held-stroke/requireHeldStrokeReach";
@@ -56,6 +55,7 @@ import { HELD_WORK_LEVEL_RIM } from "./HELD_WORK_LEVEL_RIM";
 import { HELD_WORK_MAXIMUM_TIP } from "./HELD_WORK_MAXIMUM_TIP";
 import { prepareHeldDigits } from "./prepareHeldDigits";
 import { prepareHeldWorkPush } from "./prepareHeldWorkPush";
+import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up-posture/prepareReaches";
 
 /*
  * Work a prop the hand already holds without letting go: the fingers drive its
@@ -266,7 +266,7 @@ function place(
           undefined,
           HUMAN_GRASP_TURNS,
           undefined,
-          pickUpPosture.prepareReaches(context, side)(context.entry.posture),
+          pickUpPosturePrepareReaches(context, side)(context.entry.posture),
         ).wrist
       : holding(prop.rotation);
   const rotation: IAutoMovieQuaternion = chosen.rotation;

@@ -13,10 +13,10 @@ import { readStagedHangHold } from "../suspension-exercise/readStagedHangHold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanPerformanceProp,
-} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
+} from "./prepareHumanPerformanceProp";
 import {
   findHumanProp,
-} from "../../internal/action-placement";
+} from "../action-placement";
 import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
 
 /*

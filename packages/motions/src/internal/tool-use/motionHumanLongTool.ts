@@ -19,10 +19,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { HumanHandAxis } from "../hand-kinematics/HumanHandAxis";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import {
@@ -39,6 +38,7 @@ import type { ILongToolStrokePose } from "./ILongToolStrokePose";
 import { prepareLongToolStroke } from "./prepareLongToolStroke";
 import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /* Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
@@ -183,12 +183,12 @@ export function motionHumanLongTool(
       support: { kind: "prop", subject: params.prop, carries: false },
     },
   ];
-  const trailGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+  const trailGrip: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     body,
     trail,
     "grip",
   )();
-  const leadGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+  const leadGrip: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     body,
     lead,
     "grip",

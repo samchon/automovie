@@ -7,7 +7,7 @@ import type {
 
 import {
   prepareHumanPerformancePerformer,
-} from "../../internal/human-performance-reading/prepareHumanPerformancePerformer";
+} from "./prepareHumanPerformancePerformer";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
