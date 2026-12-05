@@ -20,7 +20,6 @@ export async function discoverScenarioInventory(
   const files: string[] = (await Promise.all([
     caseFiles(repository, "test/src/features", /^test_.*\.ts$/u),
     caseFiles(repository, "test/src/integration", /^test_.*\.tsx?$/u),
-    caseFiles(repository, "integration", /^test_.*\.tsx?$/u),
     ...packages.filter((entry) => entry.isDirectory()).flatMap((entry) => [
       caseFiles(repository, `packages/${entry.name}/src`, /^test_.*\.test\.tsx?$/u),
       caseFiles(repository, `packages/${entry.name}/test/integration`, /^test_.*\.tsx?$/u),
