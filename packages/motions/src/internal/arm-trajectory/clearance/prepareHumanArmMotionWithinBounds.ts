@@ -1,9 +1,10 @@
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+
 import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
 import type { IHumanArmMotionBoundReach } from "./IHumanArmMotionBoundReach";
 import { measureHumanArmSegmentMotions } from "./measureHumanArmSegmentMotions";
 import type { IHumanArmSegmentMotion } from "./IHumanArmSegmentMotion";
 import { HUMAN_ARM_MOTION_BOUND_ROUNDING } from "./HUMAN_ARM_MOTION_BOUND_ROUNDING";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * Whether every segment of one arm moves its points less than its pairs'
@@ -17,7 +18,7 @@ import { HUMAN_ARM_MOTION_BOUND_ROUNDING } from "./HUMAN_ARM_MOTION_BOUND_ROUNDI
  * keeps within its margin; undefined otherwise.
  */
 export function prepareHumanArmMotionWithinBounds(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   k: number,
 ): (

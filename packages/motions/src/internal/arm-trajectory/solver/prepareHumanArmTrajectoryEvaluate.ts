@@ -22,10 +22,6 @@ import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../body-kinematics/HUMAN_ARM_TRAJ
 import { preparePlacedHumanArmColliders, type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import type { IHumanArmSweepStepNear } from "../clearance/IHumanArmSweepStepNear";
 import type { IHumanArmSweepHalfStep } from "../clearance/IHumanArmSweepHalfStep";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryOverlap } from "../../../posture/internal/HumanArmTrajectoryOverlap";
-import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
-import { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
 import type { IHumanArmSurfaceLiftReading } from "../../arm-contact/surface/IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
@@ -36,6 +32,24 @@ import { prepareHumanArmTrajectoryRangeExcess } from "./prepareHumanArmTrajector
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
+import { prepareStepLimit } from "../human-arm-trajectory-model/prepareStepLimit";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
+import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
+import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
+import { prepareLinks as humanArmTrajectorySweepPrepareLinks } from "../human-arm-trajectory-sweep/prepareLinks";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
+import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
+import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
+import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
+import { angle as humanArmTrajectoryPairsAngle } from "../human-arm-trajectory-pairs/angle";
+import type { IPair as IHumanArmTrajectoryPairsPair } from "../human-arm-trajectory-pairs/IPair";
+import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "../human-arm-trajectory-overlap/IEmbedded";
+import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-trajectory-model/IWorst";
 
 /*
  * The objective and the constraints' violations of an arms' trajectory at an
@@ -80,13 +94,13 @@ import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep"
  * past the tolerance.
  */
 export function prepareHumanArmTrajectoryEvaluate(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   contact?: readonly boolean[],
 ): (
   x: readonly (readonly number[])[][],
   kept?: IHumanArmTrajectoryEvaluateKept,
   fixed?: FixedPlacements,
-) => HumanArmTrajectoryModel.IEvaluation {
+) => IHumanArmTrajectoryModelEvaluation {
   const n: number = c.n;
   const times: readonly number[] = c.times;
   // Whether each waypoint's clearance is read.
@@ -101,10 +115,10 @@ export function prepareHumanArmTrajectoryEvaluate(
       following[k] = next;
       next = k;
     }
-  const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
-    HumanArmTrajectoryModel.prepareInner(c);
-  const stepLimit: ReturnType<typeof HumanArmTrajectoryModel.prepareStepLimit> =
-    HumanArmTrajectoryModel.prepareStepLimit(c);
+  const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
+    humanArmTrajectoryModelPrepareInner(c);
+  const stepLimit: ReturnType<typeof prepareStepLimit> =
+    prepareStepLimit(c);
   const probes: readonly ISpeedProbe[] = c.still ? [] : PROBES;
   const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
     prepareNameArmTrajectoryPair(c);
@@ -114,10 +128,10 @@ export function prepareHumanArmTrajectoryEvaluate(
       const disc: number = humanArmSwingRadius(c, a);
       const place: ReturnType<typeof preparePlaceHumanArm> =
         preparePlaceHumanArm(setup);
-      const locateAt = HumanArmTrajectoryPairs.prepareLocated(c, a);
-      const deepestAt = HumanArmTrajectoryPairs.prepareDeepest(c, a, HUMAN_ARM_TRAJECTORY_CHECK);
-      const embeddedAt = HumanArmTrajectoryOverlap.prepareEmbedded(c, a, HUMAN_ARM_TRAJECTORY_CHECK);
-      const sweepAt = HumanArmTrajectorySweep.prepareLinks(c, a);
+      const locateAt = humanArmTrajectoryPairsPrepareLocated(c, a);
+      const deepestAt = humanArmTrajectoryPairsPrepareDeepest(c, a, HUMAN_ARM_TRAJECTORY_CHECK);
+      const embeddedAt = prepareEmbedded(c, a, HUMAN_ARM_TRAJECTORY_CHECK);
+      const sweepAt = humanArmTrajectorySweepPrepareLinks(c, a);
       return {
         native,
         // How far the hand's far end moves a degree of its turn, millimetres.
@@ -141,7 +155,7 @@ export function prepareHumanArmTrajectoryEvaluate(
         excess: prepareHumanArmTrajectoryRangeExcess(c, a, disc),
         held: c.sites[a]!.map(
           (
-            site: HumanArmTrajectoryModel.ISite | undefined,
+            site: IHumanArmTrajectoryModelSite | undefined,
             k: number,
           ): IHeldSite | undefined =>
             site === undefined || !inner(k)
@@ -153,11 +167,11 @@ export function prepareHumanArmTrajectoryEvaluate(
                     c.frames[a]![k]!,
                   ),
                   locate: locateAt(k, site),
-                  pad: HumanArmTrajectoryPairs.preparePad(site.contact),
+                  pad: humanArmTrajectoryPairsPreparePad(site.contact),
                   held:
                     site.rotation === undefined
                       ? undefined
-                      : HumanArmTrajectoryPairs.prepareHeld(site),
+                      : humanArmTrajectoryPairsPrepareHeld(site),
                 },
         ),
         deepest: times.map(
@@ -166,7 +180,7 @@ export function prepareHumanArmTrajectoryEvaluate(
             k: number,
           ):
             | ReturnType<
-                ReturnType<typeof HumanArmTrajectoryPairs.prepareDeepest>
+                ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest>
               >
             | undefined =>
             reads[k] === true && inner(k) ? deepestAt(k) : undefined,
@@ -177,7 +191,7 @@ export function prepareHumanArmTrajectoryEvaluate(
             k: number,
           ):
             | ReturnType<
-                ReturnType<typeof HumanArmTrajectoryOverlap.prepareEmbedded>
+                ReturnType<typeof prepareEmbedded>
               >
             | undefined =>
             reads[k] === true && inner(k) ? embeddedAt(k) : undefined,
@@ -188,7 +202,7 @@ export function prepareHumanArmTrajectoryEvaluate(
             k: number,
           ):
             | ReturnType<
-                ReturnType<typeof HumanArmTrajectorySweep.prepareLinks>
+                ReturnType<typeof humanArmTrajectorySweepPrepareLinks>
               >
             | undefined =>
             c.still || reads[k] !== true || following[k]! < 0
@@ -212,17 +226,17 @@ export function prepareHumanArmTrajectoryEvaluate(
   );
   // The arms' crossings at each waypoint two arms read.
   const crossings: readonly (
-    | ReturnType<ReturnType<typeof HumanArmTrajectoryOverlap.prepareCrossing>>
+    | ReturnType<ReturnType<typeof prepareCrossing>>
     | undefined
   )[] = times.map(
     (
       _: number,
       k: number,
     ):
-      | ReturnType<ReturnType<typeof HumanArmTrajectoryOverlap.prepareCrossing>>
+      | ReturnType<ReturnType<typeof prepareCrossing>>
       | undefined =>
       c.setups.length === 2 && inner(k) && reads[k] === true
-        ? HumanArmTrajectoryOverlap.prepareCrossing(
+        ? prepareCrossing(
             c,
             HUMAN_ARM_TRAJECTORY_CHECK,
           )(k)
@@ -232,7 +246,7 @@ export function prepareHumanArmTrajectoryEvaluate(
     x: readonly (readonly number[])[][],
     kept?: IHumanArmTrajectoryEvaluateKept,
     fixed?: FixedPlacements,
-  ): HumanArmTrajectoryModel.IEvaluation => {
+  ): IHumanArmTrajectoryModelEvaluation => {
     // Whether a waypoint's reading is the earlier one's.
     function same(k: number): boolean {
       return kept !== undefined && kept.laid[k] !== true;
@@ -307,16 +321,16 @@ export function prepareHumanArmTrajectoryEvaluate(
     // order, and added up once they are all read.
     let objective: number = 0;
     const notes: INote[] = [];
-    const pairs: HumanArmTrajectoryModel.IEvaluation["pairs"] = x.map(
-      (): HumanArmTrajectoryModel.IEvaluation["pairs"][number] => [],
+    const pairs: IHumanArmTrajectoryModelEvaluation["pairs"] = x.map(
+      (): IHumanArmTrajectoryModelEvaluation["pairs"][number] => [],
     );
-    const swept: HumanArmTrajectoryModel.IEvaluation["swept"] = x.map(
-      (): HumanArmTrajectoryModel.IEvaluation["swept"][number] => [],
+    const swept: IHumanArmTrajectoryModelEvaluation["swept"] = x.map(
+      (): IHumanArmTrajectoryModelEvaluation["swept"][number] => [],
     );
-    const lifts: HumanArmTrajectoryModel.IEvaluation["lifts"] = x.map(
-      (): HumanArmTrajectoryModel.IEvaluation["lifts"][number] => [],
+    const lifts: IHumanArmTrajectoryModelEvaluation["lifts"] = x.map(
+      (): IHumanArmTrajectoryModelEvaluation["lifts"][number] => [],
     );
-    const crossing: HumanArmTrajectoryModel.IEvaluation["crossing"] = [];
+    const crossing: IHumanArmTrajectoryModelEvaluation["crossing"] = [];
     for (let a: number = 0; a < x.length; ++a) {
       const arm: readonly (readonly number[])[] = x[a]!;
       const {
@@ -383,7 +397,7 @@ export function prepareHumanArmTrajectoryEvaluate(
         }
         // The collider probes swept from a read waypoint to the next.
         const next: number = following[k]!;
-        const sweeps: HumanArmTrajectorySweep.ISwept[] =
+        const sweeps: IHumanArmTrajectorySweepSwept[] =
           c.still || reads[k] !== true || next < 0
             ? []
             : sameInterval(a, k)
@@ -412,7 +426,7 @@ export function prepareHumanArmTrajectoryEvaluate(
         const task: IHeldSite | undefined = held[k];
         if (task !== undefined) {
           const { site, limits, locate, pad, held: heldAt }: IHeldSite = task;
-          const at: HumanArmTrajectoryPairs.ILocated = locate(
+          const at: IHumanArmTrajectoryPairsLocated = locate(
             (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
               placed[b]![k]!,
           );
@@ -486,7 +500,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           if (site.rotation !== undefined) {
             // Read off the asked rotation turned by the hand's twist about the
             // site's free axis, where it has one (`HumanArmTrajectoryPairs.prepareHeld`).
-            const turned: number = HumanArmTrajectoryPairs.angle(
+            const turned: number = humanArmTrajectoryPairsAngle(
               heldAt!(at, placed[a]![k]!.hand)!,
               placed[a]![k]!.hand,
             );
@@ -522,13 +536,13 @@ export function prepareHumanArmTrajectoryEvaluate(
         // function of its own placement, so they are the earlier reading's
         // wherever the waypoint is.
         const known:
-          | HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
+          | IHumanArmTrajectoryModelEvaluation["pairs"][number][number]
           | undefined = same(k) ? kept!.reading.pairs[a]![k] : undefined;
-        const deepest: HumanArmTrajectoryPairs.IPair[] =
+        const deepest: IHumanArmTrajectoryPairsPair[] =
           reads[k] !== true
             ? []
             : (known?.deepest ?? deepestAt[k]!(placed[a]![k]!, undefined, undefined, colliders(a, k)));
-        const embedded: HumanArmTrajectoryOverlap.IEmbedded[] =
+        const embedded: IHumanArmTrajectoryOverlapEmbedded[] =
           known?.embedded ??
           (reads[k] === true ? embeddedAt[k]!(placed[a]![k]!, undefined, colliders(a, k)) : []);
         pairs[a]![k] = { deepest, embedded };
@@ -571,7 +585,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           const sweepMaterial: MaterialSweep | undefined = material[k];
           if (sweepMaterial === undefined) continue;
           const next: number = following[k]!;
-          const found: HumanArmTrajectorySweep.ISwept[] = sweepMaterial(
+          const found: IHumanArmTrajectorySweepSwept[] = sweepMaterial(
             placed[a]![k]!,
             placed[a]![next]!,
             pairs[a]!,
@@ -619,7 +633,7 @@ export function prepareHumanArmTrajectoryEvaluate(
   // A sweep past its bound as a violation: it is placed over a step, said after
   // a waypoint and its shape named at the interval's first.
   function sweptNote(
-    sweep: HumanArmTrajectorySweep.ISwept,
+    sweep: IHumanArmTrajectorySweepSwept,
     at: number,
     other: number,
     after: number,
@@ -646,11 +660,11 @@ function tally(
   notes: readonly INote[],
   n: number,
 ): Pick<
-  HumanArmTrajectoryModel.IEvaluation,
+  IHumanArmTrajectoryModelEvaluation,
   "violation" | "worst" | "placement" | "failing"
 > {
   let violation: number = 0;
-  let worst: HumanArmTrajectoryModel.IWorst = {
+  let worst: IHumanArmTrajectoryModelWorst = {
     value: 0,
     what: "",
     axis: "region",
@@ -658,7 +672,7 @@ function tally(
     term: "",
   };
   // The worst of every term but the speed (`HumanArmTrajectoryModel.IEvaluation.placement`).
-  let placement: HumanArmTrajectoryModel.IWorst = worst;
+  let placement: IHumanArmTrajectoryModelWorst = worst;
   const failing: boolean[] = new Array<boolean>(n).fill(false);
   // What else bears at each waypoint, read when a site is missed there: the
   // term that keeps the hand off its site.
@@ -684,7 +698,7 @@ function tally(
     if (!over && !placing) continue;
     // A term's refusal axis: a speed asks for time, a task point names its
     // target, every other term the region.
-    const noted: HumanArmTrajectoryModel.IWorst = {
+    const noted: IHumanArmTrajectoryModelWorst = {
       value,
       what: what(),
       at,
@@ -698,8 +712,8 @@ function tally(
   // A missed site or task point names what kept the hand off it: an
   // obstacle, a speed or another arm, as read at the same waypoint.
   function held(
-    w: HumanArmTrajectoryModel.IWorst,
-  ): HumanArmTrajectoryModel.IWorst {
+    w: IHumanArmTrajectoryModelWorst,
+  ): IHumanArmTrajectoryModelWorst {
     const by: IBearing | undefined =
       w.term === "site" || w.term === "limit" ? bearing[w.at] : undefined;
     return by === undefined
@@ -790,7 +804,7 @@ interface IArm {
    * Its pairs at each read waypoint.
    */
   deepest: readonly (
-    | ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareDeepest>>
+    | ReturnType<ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest>>
     | undefined
   )[];
 
@@ -798,7 +812,7 @@ interface IArm {
    * Its embedded corners at each read waypoint.
    */
   embedded: readonly (
-    | ReturnType<ReturnType<typeof HumanArmTrajectoryOverlap.prepareEmbedded>>
+    | ReturnType<ReturnType<typeof prepareEmbedded>>
     | undefined
   )[];
 
@@ -806,7 +820,7 @@ interface IArm {
    * Its collider probes' sweeps over the interval each read waypoint starts.
    */
   links: readonly (
-    | ReturnType<ReturnType<typeof HumanArmTrajectorySweep.prepareLinks>>
+    | ReturnType<ReturnType<typeof humanArmTrajectorySweepPrepareLinks>>
     | undefined
   )[];
 
@@ -828,7 +842,7 @@ interface IHeldSite {
   /*
    * The site.
    */
-  site: HumanArmTrajectoryModel.ISite;
+  site: IHumanArmTrajectoryModelSite;
 
   /*
    * Its task points.
@@ -838,17 +852,17 @@ interface IHeldSite {
   /*
    * The site as the arms placed put it.
    */
-  locate: ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated>>;
+  locate: ReturnType<ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>>;
 
   /*
    * The contact's point on an arm placed.
    */
-  pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad>;
+  pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad>;
 
   /*
    * The rotation the hand is held at; none for a site that asks none.
    */
-  held: ReturnType<typeof HumanArmTrajectoryPairs.prepareHeld> | undefined;
+  held: ReturnType<typeof humanArmTrajectoryPairsPrepareHeld> | undefined;
 }
 
 /*
@@ -901,7 +915,7 @@ type HumanArmTrajectoryEvaluateNoteTerm =
  * The record of `IHumanArmTrajectoryEvaluateKept`'s site.
  */
 type IHumanArmTrajectoryEvaluateKept = {
-  reading: HumanArmTrajectoryModel.IEvaluation;
+  reading: IHumanArmTrajectoryModelEvaluation;
   laid: readonly boolean[];
 };
 

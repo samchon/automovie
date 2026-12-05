@@ -9,7 +9,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 import type { IHumanLimbView } from "./IHumanLimbView";
 
 /*

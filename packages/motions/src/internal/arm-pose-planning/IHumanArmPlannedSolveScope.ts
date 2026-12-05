@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import type { IHumanArmPlannedProblemReaders } from "../../compose/internal/IHumanArmPlannedProblemReaders";
-import type { IHumanArmPlannedReads } from "../../compose/internal/IHumanArmPlannedReads";
+import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
+import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
-import type { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
-import type { prepareHumanArmTrajectoryTrajectory } from "../../compose/internal/prepareHumanArmTrajectoryTrajectory";
+import type { humanArmPlannedPlanned } from "./humanArmPlannedPlanned";
+import type { prepareHumanArmTrajectoryTrajectory } from "../arm-trajectory/solver/prepareHumanArmTrajectoryTrajectory";
 
 /*
  * What an arms' plan solves with.

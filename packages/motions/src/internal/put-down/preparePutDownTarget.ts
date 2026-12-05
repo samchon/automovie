@@ -9,8 +9,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePutDownSocketTarget } from "./preparePutDownSocketTarget";
 
 /*

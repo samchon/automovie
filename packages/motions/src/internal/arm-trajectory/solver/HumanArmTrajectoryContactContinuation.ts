@@ -13,22 +13,28 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmContactConfigurations } from "../../arm-contact/HumanArmContactConfigurations";
-import { HumanArmOptimiser } from "../../../posture/internal/HumanArmOptimiser";
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
 import { readmitHumanArmTrajectory } from "./readmitHumanArmTrajectory";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm";
 import {
   prepareHumanArmTrajectoryContactCircle,
-} from "../../../posture/internal/prepareHumanArmTrajectoryContactCircle";
+} from "../prepareHumanArmTrajectoryContactCircle";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { preparePinnedHumanArmContact } from "../../arm-contact/preparePinnedHumanArmContact";
 import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import { prepareSolveHumanArmDifferentialStep } from "../prepareSolveHumanArmDifferentialStep";
 import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
+import type { IOptimised as IHumanArmOptimiserOptimised } from "../timing/human-arm-optimiser/IOptimised";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
+import { angle as humanArmTrajectoryPairsAngle } from "../human-arm-trajectory-pairs/angle";
 
 /*
  * Trace each feasible endpoint swivel component towards an admitted hold in
@@ -47,16 +53,16 @@ export function HumanArmTrajectoryContactContinuation(
   trajectory: IAdmittedHumanArmTrajectory,
   tempo?: number,
 ): IAdmittedHumanArmTrajectory {
-  const evaluated: HumanArmTrajectoryModel.IEvaluation | undefined = trajectory.read.evaluation;
+  const evaluated: IHumanArmTrajectoryModelEvaluation | undefined = trajectory.read.evaluation;
   if (trajectory.admitted || evaluated === undefined) return trajectory;
   // Bound after narrowing: the hoisted helpers below read it.
-  const previous: HumanArmTrajectoryModel.IEvaluation = evaluated;
+  const previous: IHumanArmTrajectoryModelEvaluation = evaluated;
   // Interior-only failures already have two fixed boundaries for the
   // trajectory owner's local splice. Reconstruct an endpoint branch only
   // when one of the held endpoints actually belongs to a failed interval.
   if (!previous.failing[held[0]!] && !previous.failing[held[held.length - 1]!])
     return trajectory;
-  const c: HumanArmTrajectoryModel.IContext = trajectory.read.context;
+  const c: IHumanArmTrajectoryModelContext = trajectory.read.context;
   let first: number = 0;
   let length: number = 0;
   let run: number = 0;
@@ -90,18 +96,18 @@ export function HumanArmTrajectoryContactContinuation(
     ))(q);
   }
   const ranged: readonly ReturnType<
-    typeof HumanArmTrajectoryModel.prepareRanged
+    typeof humanArmTrajectoryModelPrepareRanged
   >[] = c.setups.map(
     (
       _: IAutoMovieMotionHumanArmGeometry.ISetup,
       a: number,
-    ): ReturnType<typeof HumanArmTrajectoryModel.prepareRanged> =>
-      HumanArmTrajectoryModel.prepareRanged(c, a),
+    ): ReturnType<typeof humanArmTrajectoryModelPrepareRanged> =>
+      humanArmTrajectoryModelPrepareRanged(c, a),
   );
-  const canonical: HumanArmTrajectory.IProblem = trajectory.read.problem;
+  const canonical: IHumanArmTrajectoryProblem = trajectory.read.problem;
 
   // Retain the original geometry and allowances at each physical instant.
-  function subcontext(frames: readonly number[], still: boolean): HumanArmTrajectoryModel.IContext {
+  function subcontext(frames: readonly number[], still: boolean): IHumanArmTrajectoryModelContext {
     return (
       windowHumanArmTrajectoryContext(c, frames, still) ??
       trajectory.read.of(
@@ -111,7 +117,7 @@ export function HumanArmTrajectoryContactContinuation(
           times: frames.map((i: number): number => c.times[i]!),
           bases: frames.map((i: number) => canonical.bases[i]!),
           arms: canonical.arms.map(
-            (arm: HumanArmTrajectory.IArm): HumanArmTrajectory.IArm => ({
+            (arm: IHumanArmTrajectoryArm): IHumanArmTrajectoryArm => ({
               ...arm,
               sites: frames.map((i: number) => arm.sites[i]),
             }),
@@ -129,7 +135,7 @@ export function HumanArmTrajectoryContactContinuation(
   ): IFollowed | undefined {
     if (boundary === terminal) return { join: boundary, x };
     const direction: number = Math.sign(boundary - terminal);
-    const point: HumanArmTrajectoryModel.IContext = subcontext(
+    const point: IHumanArmTrajectoryModelContext = subcontext(
       [Math.max(0, terminal - 1), terminal, Math.min(c.n - 1, terminal + 1)],
       true,
     );
@@ -189,7 +195,7 @@ export function HumanArmTrajectoryContactContinuation(
         const k: number = from + direction;
         const next: number = k + direction;
         const pace: number = c.speed((c.times[k]! + c.times[from]!) / 2);
-        const local: HumanArmTrajectoryModel.IContext = {
+        const local: IHumanArmTrajectoryModelContext = {
           ...subcontext([from, k], false),
           times: [0, Math.abs(c.times[k]! - c.times[from]!)],
           speed: (): number => pace,
@@ -209,7 +215,7 @@ export function HumanArmTrajectoryContactContinuation(
       // Exact frame sites and swept intervals decide how much can be taken
       // directly; only the remainder needs scored swivels or a local solve.
       const curve: number[][][] = curveTo(end);
-      const inspected: HumanArmTrajectoryModel.IEvaluation = along(curve);
+      const inspected: IHumanArmTrajectoryModelEvaluation = along(curve);
       // A frame of a held contact keeps the hand's frame its site asks
       // (`keeps`), or the span fails there.
       let passed: number = 0;
@@ -259,7 +265,7 @@ export function HumanArmTrajectoryContactContinuation(
             (q: number[], a: number): number[][] => [q, x[a]![k]!],
           );
           if (direction * (k - boundary) >= 0) {
-            const meeting: HumanArmTrajectoryModel.IEvaluation =
+            const meeting: IHumanArmTrajectoryModelEvaluation =
               evaluate(joined);
             if (meeting.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
               const speed: number = fastest(meeting.placed);
@@ -305,7 +311,7 @@ export function HumanArmTrajectoryContactContinuation(
             const circle: number[] | undefined = circles(q)[0];
             if (circle !== undefined)
               return { pair: [q, circle], unpinned: false };
-            const site: HumanArmTrajectoryModel.ISite | undefined =
+            const site: IHumanArmTrajectoryModelSite | undefined =
               c.sites[a]![k];
             if (site === undefined || site.on !== undefined)
               return { pair: [q, x[a]![k]!], unpinned: false };
@@ -328,11 +334,11 @@ export function HumanArmTrajectoryContactContinuation(
             ({ pair }: ISeed): number[][] => pair,
           );
           let tracked: number[][][] = seed;
-          let measured: HumanArmTrajectoryModel.IEvaluation = evaluate(seed);
+          let measured: IHumanArmTrajectoryModelEvaluation = evaluate(seed);
           if (measured.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-            const optimise: ReturnType<typeof HumanArmOptimiser.prepareOptimise> =
-              (interval.optimise ??= HumanArmOptimiser.prepareOptimise(interval.local));
-            const fit: HumanArmOptimiser.IOptimised = optimise(seed);
+            const optimise: ReturnType<typeof prepareOptimise> =
+              (interval.optimise ??= prepareOptimise(interval.local));
+            const fit: IHumanArmOptimiserOptimised = optimise(seed);
             if (fit.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) break;
             tracked = fit.x;
             measured = fit.evaluation;
@@ -421,7 +427,7 @@ interface IInterval {
   /*
    * The step's own context, which its reading and a local solve read.
    */
-  local: HumanArmTrajectoryModel.IContext;
+  local: IHumanArmTrajectoryModelContext;
 
   /*
    * The waypoint the step starts at.
@@ -445,7 +451,7 @@ interface IInterval {
   fastest?: ReturnType<typeof prepareFastest>;
   circles: (ReturnType<typeof prepareHumanArmTrajectoryContactCircle> | undefined)[];
   freeSiteSteps?: (ReturnType<typeof prepareFreeSiteStep> | undefined)[];
-  optimise?: ReturnType<typeof HumanArmOptimiser.prepareOptimise>;
+  optimise?: ReturnType<typeof prepareOptimise>;
 
   /*
    * The speed of the original trajectory as it leaves this step's end.
@@ -494,13 +500,13 @@ function replaced(
 function prepareFreeSiteStep(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-  { point, contact }: Pick<HumanArmTrajectoryModel.ISite, "point" | "contact">,
-  ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged>,
+  { point, contact }: Pick<IHumanArmTrajectoryModelSite, "point" | "contact">,
+  ranged: ReturnType<typeof humanArmTrajectoryModelPrepareRanged>,
 ): (q: readonly number[]) => number[] {
   const resolve: ReturnType<ReturnType<typeof prepareResolveHumanArmChain>> =
     prepareResolveHumanArmChain(setup)(frame);
-  const pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad> =
-    HumanArmTrajectoryPairs.preparePad(contact);
+  const pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad> =
+    humanArmTrajectoryPairsPreparePad(contact);
   const stepAt: ReturnType<ReturnType<typeof prepareSolveHumanArmDifferentialStep>> =
     prepareSolveHumanArmDifferentialStep(setup, contact)(frame);
   return (q: readonly number[]): number[] => {
@@ -518,12 +524,12 @@ function prepareFreeSiteStep(
  * no farther off than the ones they replace.
  */
 function prepareKeeps(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   k: number,
   before: readonly number[],
 ): (q: readonly number[]) => boolean {
-  const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
+  const site: IHumanArmTrajectoryModelSite | undefined = c.sites[a]![k];
   if (
     site === undefined ||
     site.on !== undefined ||
@@ -547,7 +553,7 @@ function prepareKeeps(
  * asks.
  */
 function prepareTurned(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   k: number,
   rotation: IAutoMovieQuaternion,
@@ -557,7 +563,7 @@ function prepareTurned(
   const resolve: ReturnType<ReturnType<typeof prepareResolveHumanArmChain>> =
     prepareResolveHumanArmChain(setup)(frame);
   return (q: readonly number[]): number =>
-    HumanArmTrajectoryPairs.angle(resolve(q).hand, rotation);
+    humanArmTrajectoryPairsAngle(resolve(q).hand, rotation);
 }
 
 /*
@@ -565,7 +571,7 @@ function prepareTurned(
  * in seconds.
  */
 function prepareEndpointCurve(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   x: readonly number[][][],
   frames: readonly number[],
 ): (endpoint: readonly number[][]) => number[][][] {
@@ -642,7 +648,7 @@ interface ICurveEnd {
  * Peak native probe speed across one tested transition in either direction.
  */
 function prepareFastest(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   from: number,
   to: number,
 ): (

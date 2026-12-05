@@ -8,13 +8,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
 import { readHumanReachDistalShare as distalShare } from "./readHumanReachDistalShare";
 import { readHumanReachEntryHand as handAtEntry } from "./readHumanReachEntryHand";
 import { readHumanReachMiddleBone as middleBone } from "./readHumanReachMiddleBone";
 import { readHumanReachSocketName as socketName } from "./readHumanReachSocketName";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Where the effector stands on the entry posture, world metres.
@@ -48,7 +48,7 @@ export function readHumanReachEntryEffector(
       hand.position,
       AutoMovieEngineQuaternion.rotateVector(
         hand.rotation,
-        HumanHand.prepareOffset(
+        humanHandPrepareOffset(
           context.body,
           props.side,
           surface,

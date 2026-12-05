@@ -1,4 +1,5 @@
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 
 /*
  * An arms' trajectory read on the frame grid as it is played back
@@ -13,5 +14,5 @@ export interface IHumanArmTrajectoryReading {
   /*
    * The model's evaluation of them on the grid's context.
    */
-  evaluation: HumanArmTrajectoryModel.IEvaluation;
+  evaluation: IHumanArmTrajectoryModelEvaluation;
 }

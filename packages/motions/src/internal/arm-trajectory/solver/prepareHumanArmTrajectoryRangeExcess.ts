@@ -1,6 +1,6 @@
 import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * How far one arm's coordinates at a frame pass their hard ranges: each bounded
@@ -18,7 +18,7 @@ import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoord
  * coordinates at a frame.
  */
 export function prepareHumanArmTrajectoryRangeExcess(
-  c: Pick<HumanArmTrajectoryModel.IContext, "free" | "bounds">,
+  c: Pick<IHumanArmTrajectoryModelContext, "free" | "bounds">,
   a: number,
   swing: number,
 ): (v: readonly number[]) => number {

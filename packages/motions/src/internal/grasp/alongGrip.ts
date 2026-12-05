@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 
 /** Resolve the chosen bar point in affordance-local metres. */
 export function alongGrip<Instant extends string>(

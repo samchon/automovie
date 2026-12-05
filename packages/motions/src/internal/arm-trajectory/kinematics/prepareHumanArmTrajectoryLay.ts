@@ -10,7 +10,6 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
 import type { IHumanArmTrajectoryDetour } from "../clearance/IHumanArmTrajectoryDetour";
 import { prepareHumanArmDetourWeight } from "../clearance/prepareHumanArmDetourWeight";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type {
   IHumanArmTrajectoryLayScope,
 } from "./IHumanArmTrajectoryLayScope";
@@ -24,6 +23,9 @@ import {
   prepareHumanArmTrajectoryEffector,
 } from "./prepareHumanArmTrajectoryEffector";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
+import { UNIT as HUMAN_ARM_TRAJECTORY_MODEL_UNIT } from "../human-arm-trajectory-model/UNIT";
 
 /*
  * One transport of a laid trajectory between two waypoints already laid
@@ -58,13 +60,13 @@ export function prepareHumanArmTrajectoryLay(
     (setup: IAutoMovieMotionHumanArmGeometry.ISetup, a: number): IArm => {
       const { sites }: IHumanArmTrajectoryLayScope["read"]["arms"][number] =
         read.arms[a]!;
-      const leaves: HumanArmTrajectoryModel.ISite | undefined = sites[from];
-      const meets: HumanArmTrajectoryModel.ISite | undefined = sites[to];
+      const leaves: IHumanArmTrajectoryModelSite | undefined = sites[from];
+      const meets: IHumanArmTrajectoryModelSite | undefined = sites[to];
       return {
         setup,
         start: context.frames[a]![from]!,
         end: context.frames[a]![to]!,
-        ranged: HumanArmTrajectoryModel.prepareRanged(context, a),
+        ranged: humanArmTrajectoryModelPrepareRanged(context, a),
         placing: preparePlaceHumanArm(setup, false)(context.frames[a]![from]!),
         effector: prepareHumanArmTrajectoryEffector(setup),
         contact:
@@ -163,7 +165,7 @@ export function prepareHumanArmTrajectoryLay(
       before = now;
     }
     const arc: number = arcs[ARC]!;
-    const pace: number = known ?? (HumanArmTrajectoryModel.UNIT * arc) / length;
+    const pace: number = known ?? (HUMAN_ARM_TRAJECTORY_MODEL_UNIT * arc) / length;
 
     // A single interval has a pace but no interior waypoint to lay.
     if (to - from === 1)
@@ -249,7 +251,7 @@ interface IArm {
   /*
    * Its coordinates projected onto their ranges.
    */
-  ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged>;
+  ranged: ReturnType<typeof humanArmTrajectoryModelPrepareRanged>;
 
   /*
    * Its coordinates placed in its frame at the first waypoint.

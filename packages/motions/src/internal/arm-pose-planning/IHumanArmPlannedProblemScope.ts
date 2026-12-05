@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import type { IHumanArmPlannedReads } from "../../compose/internal/IHumanArmPlannedReads";
+import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 
 /*
  * What an arms' plan builds its problem from.

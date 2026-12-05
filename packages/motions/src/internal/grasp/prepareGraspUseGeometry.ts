@@ -20,9 +20,9 @@ import type { IGraspUseRequest } from "./IGraspUseRequest";
 import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
 import { graspUseRegion } from "./graspUseRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { placeGraspUse } from "./placeGraspUse";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * The tool line's rise above the level line when presented, degrees, by use.
@@ -205,7 +205,7 @@ export function prepareGraspUseGeometry(
     props.side,
     context.entry.posture.yaw,
   );
-  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     props.side,
     "grip",

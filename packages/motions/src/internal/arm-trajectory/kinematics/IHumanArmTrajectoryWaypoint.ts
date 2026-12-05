@@ -2,8 +2,7 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
 /*
  * What a context holds at one waypoint for every arm, built once with the
@@ -20,7 +19,7 @@ export interface IHumanArmTrajectoryWaypoint {
   /*
    * Each arm's site, on the hold.
    */
-  sites: (HumanArmTrajectoryModel.ISite | undefined)[];
+  sites: (IHumanArmTrajectoryModelSite | undefined)[];
   /*
    * Each arm resting at the waypoint, placed: the rest arm, or at a fixed
    * last waypoint the arm the action leaves to, which the waypoint holds.

@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type {
   IHumanReachMeasuredResult as IMeasuredReach,
 } from "./IHumanReachMeasuredResult";

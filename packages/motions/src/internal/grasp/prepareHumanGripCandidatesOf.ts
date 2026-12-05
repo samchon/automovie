@@ -15,7 +15,7 @@ import type { IHumanGripCandidatesClosed } from "./IHumanGripCandidatesClosed";
 import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanGripCandidatesOf } from "./IHumanGripCandidatesOf";
 import { humanGripCandidatesTilts } from "./humanGripCandidatesTilts";
-import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 
 /*
  * The candidate family of a grasp (see the namespace).

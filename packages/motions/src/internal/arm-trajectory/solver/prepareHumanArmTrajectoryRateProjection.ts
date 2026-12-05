@@ -1,9 +1,10 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * A knotted iterate's rates projected onto the ranges its positions keep: a
@@ -25,7 +26,7 @@ export function prepareHumanArmTrajectoryRateProjection(
   x: readonly (readonly (readonly number[])[])[],
   rates: IHumanArmTrajectoryKnotRates,
 ) => IHumanArmTrajectoryKnotRates {
-  const inner: (k: number) => boolean = HumanArmTrajectoryModel.prepareInner(c);
+  const inner: (k: number) => boolean = humanArmTrajectoryModelPrepareInner(c);
   const knots: IKnot[] = [];
   for (let k: number = 1; k < c.n; ++k)
     if (inner(k))
@@ -120,7 +121,7 @@ interface IArmRange {
  * Physical ranges and the clock shared by the adjacent quintics.
  */
 type RangeContext = Pick<
-  HumanArmTrajectoryModel.IContext,
+  IHumanArmTrajectoryModelContext,
   "times" | "n" | "open" | "free" | "bounds" | "rest" | "back"
 >;
 

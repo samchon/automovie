@@ -1,6 +1,6 @@
 import type {
   IHumanColliderPlacementPlaced,
-} from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
+} from "../collider-placement/IHumanColliderPlacementPlaced";
 import type {
   IHumanDigitSegmentRead as IDigitSegmentRead,
 } from "./IHumanDigitSegmentRead";

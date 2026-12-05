@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_GRIP_CANDIDATES_STEP } from "./HUMAN_GRIP_CANDIDATES_STEP";
-import { humanGraspHandOblique } from "../../compose/internal/humanGraspHandOblique";
+import { humanGraspHandOblique } from "./humanGraspHandOblique";
 
 /*
  * The tilts a round part is taken at in a power grip, degrees: from the

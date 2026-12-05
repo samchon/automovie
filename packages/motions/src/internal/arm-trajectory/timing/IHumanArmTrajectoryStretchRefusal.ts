@@ -1,5 +1,5 @@
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
+import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "../human-arm-trajectory/IMirrorTold";
 
 /**
  * An unadmitted solve's refusal, and the solution a `duration` refusal was
@@ -7,5 +7,5 @@ import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTraje
  */
 export interface IHumanArmTrajectoryStretchRefusal {
   refusal: AutoMovieMotionHumanRefusal;
-  state?: HumanArmTrajectory.IMirrorTold["state"];
+  state?: IHumanArmTrajectoryMirrorTold["state"];
 }

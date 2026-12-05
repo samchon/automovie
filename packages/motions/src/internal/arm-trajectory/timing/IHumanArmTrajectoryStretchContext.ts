@@ -1,6 +1,6 @@
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../posture/internal/prepareHumanArmTrajectoryContext";
+} from "../prepareHumanArmTrajectoryContext";
 
 /**
  * The context builder the solve reads every refinement's problem with.

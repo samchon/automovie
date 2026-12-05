@@ -1,6 +1,6 @@
 import {
   prepareHumanArmTargetTarget,
-} from "../../compose/internal/prepareHumanArmTargetTarget";
+} from "../arm-targeting/prepareHumanArmTargetTarget";
 
 /*
  * Existing raw-row producer, retaining only genuine fixed local-surface

@@ -7,7 +7,7 @@ import type {
 
 import {
   placeHumanHandSurfaceOnBone as placed,
-} from "../hand-kinematics/placeHumanHandSurfaceOnBone";
+} from "../../internal/hand-kinematics/placeHumanHandSurfaceOnBone";
 
 /*
  * Place the wrist whose rigidly carried local hand surface meets a world point.

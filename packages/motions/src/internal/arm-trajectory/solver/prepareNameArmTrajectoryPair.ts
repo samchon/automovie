@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * A probe and the shape it enters, named for a refusal: the arm segment the
@@ -13,9 +13,9 @@ import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArm
  * probe and shape indices.
  */
 export function prepareNameArmTrajectoryPair(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
 ): (a: number, k: number, probe: number, shape: number) => string {
-  const frames: HumanArmTrajectoryModel.IContext["frames"] = c.frames;
+  const frames: IHumanArmTrajectoryModelContext["frames"] = c.frames;
   return (a: number, k: number, probe: number, shape: number): string => {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = frames[a]![k]!;
     const site: IAutoMovieMotionHumanArmGeometry.IFrameProbe | undefined =

@@ -11,15 +11,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanAuditHeldSole } from "../../internal/floor-contact-audit/prepareHumanAuditHeldSole";
-import { HUMAN_MOTION_AUDIT_LIMITS } from "../../internal/human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
-import { readHumanAuditSampleTimes } from "../../internal/motion-audit-timing/readHumanAuditSampleTimes";
+import { prepareHumanAuditHeldSole } from "../floor-contact-audit/prepareHumanAuditHeldSole";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
+import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import type { HumanReachTrajectoryRead } from "../../internal/reach-placement/HumanReachTrajectoryRead";
-import { humanTrunkPoseKneeInclineReach } from "../../internal/trunk-pose/humanTrunkPoseKneeInclineReach";
-import { prepareCheckHumanReach } from "../../internal/reach-placement/prepareCheckHumanReach";
-import { prepareHumanTrunkPoseKneeAngles } from "../../internal/trunk-pose/prepareHumanTrunkPoseKneeAngles";
-import { prepareHumanLegPlantTrack } from "../../internal/prepared-tracks/prepareHumanLegPlantTrack";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
+import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
+import { prepareHumanTrunkPoseKneeAngles } from "../trunk-pose/prepareHumanTrunkPoseKneeAngles";
+import { prepareHumanLegPlantTrack } from "../prepared-tracks/prepareHumanLegPlantTrack";
 import { contactWindowSocket } from "../law/contactWindowSocket";
 import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";

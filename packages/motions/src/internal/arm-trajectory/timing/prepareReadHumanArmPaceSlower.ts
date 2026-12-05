@@ -5,9 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 
 /*
  * The timing readings of an arm trajectory's solve (`HumanArmTrajectory`): the
@@ -26,12 +27,12 @@ import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep"
  */
 export function prepareReadHumanArmPaceSlower(
   c: Pick<
-    HumanArmTrajectoryModel.IContext,
+    IHumanArmTrajectoryModelContext,
     "n" | "times" | "frames" | "setups" | "speed"
   >,
 ): (
   x: readonly (readonly number[])[][],
-  placed?: HumanArmTrajectoryModel.IEvaluation["placed"],
+  placed?: IHumanArmTrajectoryModelEvaluation["placed"],
 ) => number {
   if (c.n < 2) return (): number => 1;
   const limits: number[] = Array.from(
@@ -55,7 +56,7 @@ export function prepareReadHumanArmPaceSlower(
   });
   return (
     x: readonly (readonly number[])[][],
-    placed?: HumanArmTrajectoryModel.IEvaluation["placed"],
+    placed?: IHumanArmTrajectoryModelEvaluation["placed"],
   ): number => {
     let most: number = 1;
     x.forEach((arm: readonly (readonly number[])[], a: number): void => {

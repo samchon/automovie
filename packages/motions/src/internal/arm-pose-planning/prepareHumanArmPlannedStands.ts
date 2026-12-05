@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
-import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
+import { humanArmPlannedPlanned } from "./humanArmPlannedPlanned";
 
 /*
  * Whether the arms can hold at one instant: the trajectory's own still problem

@@ -1,7 +1,8 @@
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
+
 import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
 import type { IHumanArmTrajectoryStretchKnots } from "./IHumanArmTrajectoryStretchKnots";
 import { prepareKnottedHumanArmTrajectoryContext } from "./prepareKnottedHumanArmTrajectoryContext";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 
 /**
  * The problem and its context on given knots.
@@ -10,7 +11,7 @@ import { prepareKnottedHumanArmTrajectoryContext } from "./prepareKnottedHumanAr
  * Returns: The knots.
  */
 export function placeHumanArmTrajectoryKnots(grid: IHumanArmTrajectoryStretchGrid, knots: number[]): IHumanArmTrajectoryStretchKnots {
-  const problem: HumanArmTrajectory.IProblem = grid.reading(
+  const problem: IHumanArmTrajectoryProblem = grid.reading(
     knots.map((g: number): number => grid.grid[g]!),
   );
   return { knots, problem, context: prepareKnottedHumanArmTrajectoryContext(grid, knots, problem) };

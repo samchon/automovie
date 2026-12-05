@@ -1,6 +1,7 @@
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+
 import type { IHumanArmViolation } from "./IHumanArmViolation";
 import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * The coordinate terms of the reading, in its order: each free coordinate's
@@ -14,7 +15,7 @@ import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
  */
 export function prepareHumanArmCoordinateExcess(
   c: Pick<
-    HumanArmTrajectoryModel.IContext,
+    IHumanArmTrajectoryModelContext,
     "free" | "bounds" | "rest" | "back"
   >,
   a: number,

@@ -12,9 +12,9 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { preparePosedHumanArmClearance } from "../../internal/arm-clearance/HumanArmClearance";
+import { preparePosedHumanArmClearance } from "../arm-clearance/HumanArmClearance";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";

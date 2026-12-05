@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assembleHumanArmTarget } from "../arm-targeting/assembleHumanArmTarget";
+import { assembleHumanArmTarget } from "../../internal/arm-targeting/assembleHumanArmTarget";
 
 /*
  * Keep an already placed wrist and its actual elbow hint as a contact goal.

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
-
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
 
 /*
  * A trajectory's arms at a context's waypoints as coordinates, its first and
@@ -11,14 +11,14 @@ import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm
  * laid trajectory.
  */
 export function prepareTraceHumanArmWaypoints(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
 ): (
   trajectory: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
 ) => number[][][] {
   const returned: number = c.open ? c.n : c.n - 1;
   const encoders = c.setups.map(prepareEncodeHumanArm);
   const ranges = c.setups.map((_, a) =>
-    HumanArmTrajectoryModel.prepareRanged(c, a),
+    humanArmTrajectoryModelPrepareRanged(c, a),
   );
   return (
     trajectory: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],

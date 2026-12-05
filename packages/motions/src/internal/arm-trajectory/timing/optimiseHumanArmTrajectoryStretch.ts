@@ -1,13 +1,10 @@
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmOptimiser } from "../../../posture/internal/HumanArmOptimiser";
-import { HumanArmSeed } from "../../../posture/internal/HumanArmSeed";
 import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
 import { prepareReadHumanArmKnots } from "./prepareReadHumanArmKnots";
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import { prepareReadHumanArmKnotPosition } from "./prepareReadHumanArmKnotPosition";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryReading } from "../solver/IHumanArmTrajectoryReading";
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { prepareHumanArmTrajectoryEvaluate } from "../solver/prepareHumanArmTrajectoryEvaluate";
@@ -17,6 +14,11 @@ import type { IHumanArmTrajectoryStretchKnots } from "./IHumanArmTrajectoryStret
 import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
 import { placeHumanArmTrajectoryKnots } from "./placeHumanArmTrajectoryKnots";
 import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStretchAdmitted";
+import type { IHolds as IHumanArmSeedHolds } from "../clearance/human-arm-seed/IHolds";
+import type { IOptimised as IHumanArmOptimiserOptimised } from "./human-arm-optimiser/IOptimised";
+import { prepareOptimise } from "./human-arm-optimiser/prepareOptimise";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import { prepareHolds as humanArmSeedPrepareHolds } from "../clearance/human-arm-seed/prepareHolds";
 
 /**
  * The knots' trajectory solved from a seed, and solved again only where the
@@ -68,7 +70,7 @@ export function optimiseHumanArmTrajectoryStretch(
   from: IHumanArmTrajectoryStretchKnots,
   seed: number[][][],
   penalty?: number,
-  pinned?: HumanArmSeed.IHolds,
+  pinned?: IHumanArmSeedHolds,
   evaluateFine?: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>,
 ): IHumanArmTrajectoryStretchSolution {
   const evaluate:
@@ -101,7 +103,7 @@ function solve(
   from: IHumanArmTrajectoryStretchKnots,
   seed: number[][][],
   penalty: number | undefined,
-  pinned: HumanArmSeed.IHolds | undefined,
+  pinned: IHumanArmSeedHolds | undefined,
   dense: boolean,
   evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> | undefined,
 ): IHumanArmTrajectoryStretchSolution {
@@ -110,8 +112,8 @@ function solve(
   // read on the frame grid is the trajectory played.
   function knotRates(
     on: IHumanArmTrajectoryStretchKnots,
-    answer: HumanArmOptimiser.IOptimised,
-  ): HumanArmOptimiser.IOptimised {
+    answer: IHumanArmOptimiserOptimised,
+  ): IHumanArmOptimiserOptimised {
     return !dense && !on.context.still && grid.fine.n > on.context.n
       ? {
           ...answer,
@@ -119,9 +121,9 @@ function solve(
         }
       : answer;
   }
-  let solved: HumanArmOptimiser.IOptimised = knotRates(
+  let solved: IHumanArmOptimiserOptimised = knotRates(
     at,
-    HumanArmOptimiser.prepareOptimise(
+    prepareOptimise(
       at.context,
       dense ? grid.fine : undefined,
       pinned,
@@ -142,7 +144,7 @@ function solve(
     // reading certifies its point and reverse-corner contacts before it
     // admits the trajectory or attributes a refusal only to its pace.
     // Refinement starts on knots, so every knotted pass has an evaluator.
-    const evaluation: HumanArmTrajectoryModel.IEvaluation =
+    const evaluation: IHumanArmTrajectoryModelEvaluation =
       knotted &&
       (!dense ||
         solved.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
@@ -207,7 +209,7 @@ function solve(
     );
     at = next;
     if (pinned !== undefined)
-      pinned = HumanArmSeed.prepareHolds(
+      pinned = humanArmSeedPrepareHolds(
         at.problem,
         at.context,
         before,
@@ -215,7 +217,7 @@ function solve(
       )(carried);
     solved = knotRates(
       at,
-      HumanArmOptimiser.prepareOptimise(
+      prepareOptimise(
         at.context,
         dense ? grid.fine : undefined,
         pinned,

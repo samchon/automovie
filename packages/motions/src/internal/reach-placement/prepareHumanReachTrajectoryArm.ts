@@ -24,9 +24,8 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareHumanHandAlignment,
 } from "../hand-kinematics/prepareHumanHandAlignment";
@@ -38,8 +37,9 @@ import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * The trajectory of a limb's goal stages, the solver behind
@@ -87,7 +87,7 @@ export function prepareHumanReachTrajectoryArm(
     );
     const surface: IAutoMovieMotionHumanHand.Surface =
       effector.surface ?? "palm";
-    const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+    const rest: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
       context.body,
       props.side,
       surface,

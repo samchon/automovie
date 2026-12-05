@@ -2,7 +2,6 @@ import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 import type { IHumanArmViolation } from "../solver/IHumanArmViolation";
 import { createHumanArmExcess } from "../solver/createHumanArmExcess";
@@ -14,6 +13,7 @@ import type { IHumanArmMotionBoundRead } from "./IHumanArmMotionBoundRead";
 import type { IHumanArmMotionBoundComparison } from "./IHumanArmMotionBoundComparison";
 import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
 import { readHumanArmMotionBoundMargins } from "./readHumanArmMotionBoundMargins";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * Read a configuration's validity as `prepareHumanArmTrajectoryInvalid` does,
@@ -24,7 +24,7 @@ import { readHumanArmMotionBoundMargins } from "./readHumanArmMotionBoundMargins
  * reading otherwise.
  */
 export function prepareHumanArmMotionBoundStates(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   waypoints: readonly IHumanArmMotionBoundWaypoint[],
 ): {
   read: (state: IHumanArmMotionBoundState) => IHumanArmMotionBoundRead | null;
@@ -69,7 +69,7 @@ export function prepareHumanArmMotionBoundStates(
  * A configuration's chains.
  */
 function prepareChains(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
 ): (state: IHumanArmMotionBoundState) => IHumanArmMotionBoundChain[] {
   const resolves = c.setups.map((setup, a: number) =>
     c.frames[a]!.map(prepareResolveHumanArmChain(setup)),
