@@ -55,15 +55,12 @@ export namespace FamilyConicRelief {
     reach?: number;
 
     /**
-     * The region's fairing cutoff, mm: the wavelength the net keeps at half its amplitude along each direction (lofting.md, Fitting and
-     * verification: "Fair measured sections at the intended feature scale"; `FamilyConicConvert.cutoff` reads it from the region's narrowest
-     * kept hollow). The second-difference penalty takes the weight of the periodic smoothing spline's law, harmonic n shrunk by
-     * 1 / (1 + (n / cut)^4) (`FamilyConicFair`), at each direction's control spacing. Absent, the net is only held fair where the
-     * observations leave it open (`FAIR`), and it follows the reference's facets.
+     * The reference's facet length where the window's casts land, mm, for a net fitted from observed points alone; absent, read from the
+     * section edges the casts cross (`fit`, fairing).
      */
-    fairMm?: number;
+    facetMm?: number;
 
-    /** The window's mean girth across its phases on the wall, mm, for a net fitted from observed points alone (`fairMm`). */
+    /** The window's mean girth across its phases on the wall, mm, for a net fitted from observed points alone (fairing). */
     girthMm?: number;
 
     /**
@@ -167,6 +164,9 @@ export namespace FamilyConicRelief {
 
     /** Largest along-axis miss on withheld sections, mm. */
     heldMaxMm: number;
+
+    /** The fairing's cutoff, mm: twice the reference's longest ripple under the window; absent where no cast crossed a facet. */
+    cutoffMm?: number;
   }
 
   /** Least cosine between the relief axis and the wall's radial direction for a phase to be observed. */
@@ -175,8 +175,15 @@ export namespace FamilyConicRelief {
   /** Phase samples per control span. */
   const PER_SPAN: number = 4;
 
-  /** Weight of the squared second differences of the net against the summed squared misses, per control point. */
+  /** Least weight of the squared second differences of the net against the summed squared misses, per control point. */
   const FAIR: number = 1e-3;
+
+  /**
+   * Share of the facet lengths where the casts land that the fairing reads as the reference's ripple: the longest facets but a tenth. A
+   * cut of a faceted mesh turns at every edge it crosses, so its ripple runs at the facets' own lengths, and the longest of them is the
+   * longest ripple the net must not follow.
+   */
+  export const FACET_QUANTILE: number = 0.9;
 
   /** A height observed directly at a chart point, for a window whose cast is not taken in the section planes. */
   export interface IObserved {
@@ -283,6 +290,8 @@ export namespace FamilyConicRelief {
     }[] = [];
     const sine: number =
       window.graze === undefined ? 0 : Math.sin((window.graze * Math.PI) / 180);
+    // The lengths of the section edges the observed casts cross, mm: the reference's facets under the window.
+    const facets: number[] = [];
     for (const row of rows) {
       if (row.s <= window.stations[0] || row.s >= window.stations[1]) continue;
       const [iu, wu] = basis(
@@ -323,11 +332,7 @@ export namespace FamilyConicRelief {
         }
         const from: C.P = row.wall(window.phases[0] + offset);
         const direction: C.P = [axis[0] / inPlane, axis[1] / inPlane];
-        const hit: { along: number; normal: C.P } | null = crossing(
-          row.skin,
-          from,
-          direction,
-        );
+        const hit: ICrossing | null = crossing(row.skin, from, direction);
         if (hit === null) {
           if (dumped)
             records.push({ s: row.s, phi, heldout: row.heldout, why: "miss" });
@@ -418,6 +423,7 @@ export namespace FamilyConicRelief {
         // A landing partly on a neighbour's footprint weighs less (`IRow.open`).
         const unseen: boolean | number | undefined =
           held >= 1 ? undefined : row.open?.(landing);
+        if (held < 1) facets.push(hit.length);
         samples.push({
           weights,
           target,
@@ -475,12 +481,32 @@ export namespace FamilyConicRelief {
           A[i]![j]! += sample.weight * wi * wj;
       }
     }
-    const density: number = Math.max(1, samples.length / Math.max(1, unknowns));
-    // At the cutoff the penalty and the data weigh a harmonic equally: per control, density (2 pi h / L)^4 against the data's density.
+    // Observations per control: the training samples' total weight, as the normal equations hold them.
+    const density: number = Math.max(
+      1,
+      samples.reduce(
+        (sum: number, sample): number =>
+          sample.heldout ? sum : sum + sample.weight,
+        0,
+      ) / Math.max(1, unknowns),
+    );
+    // The fairing (lofting.md, Fitting and verification: "Fair measured sections at the intended feature scale"). The net follows the
+    // reference's form, not its facets: the second-difference penalty takes the law of the periodic smoothing spline (`FamilyConicFair`),
+    // harmonic n shrunk by 1 / (1 + (n / cut)^4), with its cutoff twice the reference's longest ripple (`FACET_QUANTILE`), so that ripple
+    // keeps a seventeenth of itself and a form twice the cutoff wide keeps 94 percent. At the cutoff the penalty and the data weigh a
+    // harmonic equally: per control, density (L / (2 pi h))^4 against the data's density, for the control spacing h of each direction.
+    // scipy's `make_smoothing_spline` penalises the same integrated squared second derivative.
+    const facetMm: number | undefined =
+      window.facetMm ?? quantile(facets, FACET_QUANTILE);
+    const cutoffMm: number | undefined =
+      facetMm === undefined ? undefined : 2 * facetMm;
     function weight(spacingMm: number): number {
-      return window.fairMm === undefined
-        ? FAIR * density
-        : density * (window.fairMm / (2 * Math.PI * spacingMm)) ** 4;
+      return Math.max(
+        FAIR * density,
+        cutoffMm === undefined || !(spacingMm > 0)
+          ? 0
+          : density * (cutoffMm / (2 * Math.PI * spacingMm)) ** 4,
+      );
     }
     const along: number = weight(
       (window.stations[1] - window.stations[0]) / (R - 3),
@@ -602,6 +628,7 @@ export namespace FamilyConicRelief {
       deepestMm: deepest,
       trainMaxMm,
       heldMaxMm,
+      ...(cutoffMm === undefined ? {} : { cutoffMm }),
     };
   }
 
@@ -621,6 +648,9 @@ export namespace FamilyConicRelief {
 
     /** Unit normal of the crossed edge in the chart; its sign follows the polygon's winding. */
     normal: C.P;
+
+    /** Length of the crossed edge, mm: a section of a faceted mesh has one edge per facet it cuts. */
+    length: number;
   }
 
   /** The nearest crossing as `cast` finds it, with the unit normal of the polygon's edge there. */
@@ -631,6 +661,7 @@ export namespace FamilyConicRelief {
   ): ICrossing | null {
     let best: number | null = null;
     let normal: C.P = [0, 0];
+    let crossed: number = 0;
     for (let i: number = 0; i < polygon.length; ++i) {
       const a: C.P = polygon[i]!;
       const e: C.P = polygon[(i + 1) % polygon.length]!;
@@ -646,9 +677,25 @@ export namespace FamilyConicRelief {
         best = t;
         const length: number = Math.hypot(edge[0], edge[1]);
         normal = [edge[1] / length, -edge[0] / length];
+        crossed = length;
       }
     }
-    return best === null ? null : { along: best, normal };
+    return best === null ? null : { along: best, normal, length: crossed };
+  }
+
+  /** The value below which a share of the values lies, or undefined for none. */
+  export function quantile(
+    values: readonly number[],
+    share: number,
+  ): number | undefined {
+    if (values.length === 0) return undefined;
+    const sorted: number[] = [...values].sort(
+      (a: number, b: number): number => a - b,
+    );
+    return sorted[Math.min(
+      sorted.length - 1,
+      Math.floor(share * sorted.length),
+    )];
   }
 
   /** The engine's uniform cubic B-spline span and weights at a parameter (`AutoMovieEngineLoftRelief`'s private `basis`). */
