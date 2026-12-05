@@ -1,6 +1,18 @@
 import { assert, test } from "../../../../../test/src/support/unit";
 import { createCarArchetype } from "./createCarArchetype";
 
+test("fits a Transit the requested tyre and records it", (): void => {
+  // A tyre's outer diameter: the rim plus twice the section height, metres.
+  for (const [tyre, diameter] of [
+    ["r16c", 16 * 0.0254 + 2 * 0.215 * 0.65],
+    ["r17c", 17 * 0.0254 + 2 * 0.215 * 0.6],
+  ] as const) {
+    const van = createCarArchetype({ kind: "van", model: "transitL1", tyre }, 31);
+    assert.equal(van.provenance.models.tyre, tyre);
+    assert.ok(Math.abs(van.dimensions.wheelDiameter! - diameter) <= 1e-12, tyre);
+  }
+});
+
 test("stands a sedan's driver seat on its own cushion's front top edge at both Class A heights", (): void => {
   // The seating reference sits 0.0975 m below the cushion's top, over a 0.3 m floor.
   for (const [model, height] of [

@@ -2,7 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeDinghyData } from "../internal/watercraft-geometry/AutoMovieArchetypeDinghyData";
+import { DINGHY_HULL_SOURCE } from "../internal/watercraft-geometry/DINGHY_HULL_SOURCE";
+import { DINGHY_RIG_SOURCE } from "../internal/watercraft-geometry/DINGHY_RIG_SOURCE";
 
 import { createDinghyArchetype } from "../internal/watercraft-geometry/createDinghyArchetype";
 
@@ -114,18 +115,18 @@ export namespace AutoMovieArchetypeDinghy {
     length: AutoMovieArchetypeBand.metres(
       3.64,
       3.64,
-      AutoMovieArchetypeDinghyData.HULL,
+      DINGHY_HULL_SOURCE,
     ),
     beam: AutoMovieArchetypeBand.metres(
       1.42,
       1.42,
-      AutoMovieArchetypeDinghyData.HULL,
+      DINGHY_HULL_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       82,
       82,
-      `${AutoMovieArchetypeDinghyData.HULL}. Published hull 73 kg with provisional 9 kg rig (${AutoMovieArchetypeDinghyData.RIG}).`,
+      `${DINGHY_HULL_SOURCE}. Published hull 73 kg with provisional 9 kg rig (${DINGHY_RIG_SOURCE}).`,
       true,
     ),
   };

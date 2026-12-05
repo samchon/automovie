@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedEquipmentPlan } from "../internal/quadruped-equipment/QuadrupedEquipmentPlan";
+import type { IQuadrupedEquipmentPlan } from "../internal/quadruped-equipment/IQuadrupedEquipmentPlan";
 import { layQuadrupedEquipmentArchetype } from "../internal/quadruped-anatomy/layQuadrupedEquipmentArchetype";
 
 import { prepareQuadrupedEquipmentArchetype } from "../internal/quadruped-equipment/prepareQuadrupedEquipmentArchetype";
@@ -206,7 +206,7 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
     params: IParams,
     archetype: string,
     spheres: readonly ISphere[] | undefined = undefined,
-  ): QuadrupedEquipmentPlan {
+  ): IQuadrupedEquipmentPlan {
     return prepareQuadrupedEquipmentArchetype(rig, params, archetype, spheres);
   }
 }

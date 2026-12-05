@@ -4,7 +4,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeKayakData } from "./AutoMovieArchetypeKayakData";
 import { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
 
 /** Build a sit-inside kayak with an open cockpit and fixed footbraces. */
@@ -32,7 +31,7 @@ export function createKayakArchetype(
     draw,
   });
   hull(builder, dimensions);
-  const seat: IAutoMovieVector3 = AutoMovieArchetypeKayakData.v(
+  const seat: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     FLOOR + 0.094,
     -0.29,
@@ -41,7 +40,7 @@ export function createKayakArchetype(
   const seatWidth: number = 0.39;
   builder.box(
     "seat-pan",
-    AutoMovieArchetypeKayakData.v(seatWidth, 0.058, seatDepth),
+    AutoMovieEngineVector3.create(seatWidth, 0.058, seatDepth),
     { ...seat, y: seat.y - 0.029 },
     {
       color: POLYMER,
@@ -49,8 +48,8 @@ export function createKayakArchetype(
   );
   builder.box(
     "seat-back",
-    AutoMovieArchetypeKayakData.v(seatWidth * 0.84, 0.17, 0.064),
-    AutoMovieArchetypeKayakData.v(
+    AutoMovieEngineVector3.create(seatWidth * 0.84, 0.17, 0.064),
+    AutoMovieEngineVector3.create(
       0,
       seat.y + 0.062,
       seat.z - seatDepth * 0.48,
@@ -58,7 +57,7 @@ export function createKayakArchetype(
     {
       color: POLYMER,
       rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieArchetypeKayakData.v(1, 0, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
 )(
         -9,
       ),
@@ -140,12 +139,12 @@ function hull(
     const bottom: number = s.bottom + (inner ? WALL : 0);
     const chine: number = (s.bottom + rim) * 0.46 + (inner ? WALL : 0);
     return [
-      AutoMovieArchetypeKayakData.v(-w * 0.94, rim, s.z),
-      AutoMovieArchetypeKayakData.v(-w, chine, s.z),
-      AutoMovieArchetypeKayakData.v(-w * 0.56, bottom, s.z),
-      AutoMovieArchetypeKayakData.v(w * 0.56, bottom, s.z),
-      AutoMovieArchetypeKayakData.v(w, chine, s.z),
-      AutoMovieArchetypeKayakData.v(w * 0.94, rim, s.z),
+      AutoMovieEngineVector3.create(-w * 0.94, rim, s.z),
+      AutoMovieEngineVector3.create(-w, chine, s.z),
+      AutoMovieEngineVector3.create(-w * 0.56, bottom, s.z),
+      AutoMovieEngineVector3.create(w * 0.56, bottom, s.z),
+      AutoMovieEngineVector3.create(w, chine, s.z),
+      AutoMovieEngineVector3.create(w * 0.94, rim, s.z),
     ];
   }
   const sections = stations.map((s) => ({
@@ -174,7 +173,7 @@ function hull(
     ] as const) {
       const corners: IAutoMovieVector3[] = [first, next].flatMap((s) => [
         s.outer[index]!,
-        AutoMovieArchetypeKayakData.v(sign * s.opening, rim, s.z),
+        AutoMovieEngineVector3.create(sign * s.opening, rim, s.z),
       ]);
       builder.convex(
         `deck-${i}-${index}`,
@@ -186,8 +185,8 @@ function hull(
         builder.rod(
           `coaming-${i}-${index}`,
           0.012,
-          AutoMovieArchetypeKayakData.v(sign * first.opening, rim, first.z),
-          AutoMovieArchetypeKayakData.v(sign * next.opening, rim, next.z),
+          AutoMovieEngineVector3.create(sign * first.opening, rim, first.z),
+          AutoMovieEngineVector3.create(sign * next.opening, rim, next.z),
           { color: POLYMER },
         );
     }
@@ -202,28 +201,28 @@ function brace(
   id: AutoMovieArchetypeKayak.Brace,
   sign: number,
 ): void {
-  const at: IAutoMovieVector3 = AutoMovieArchetypeKayakData.v(
+  const at: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     sign * 0.16,
     FLOOR + 0.125,
     0.53,
   );
   const rotation: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(
-      AutoMovieArchetypeKayakData.v(1, 0, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
 )(
       -70,
     );
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
-    AutoMovieArchetypeKayakData.v(0, 1, 0),
+    AutoMovieEngineVector3.create(0, 1, 0),
   );
   const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
-    AutoMovieArchetypeKayakData.v(0, 0, 1),
+    AutoMovieEngineVector3.create(0, 0, 1),
   );
   builder.box(
     `${id}-plate`,
-    AutoMovieArchetypeKayakData.v(0.105, 0.024, 0.21),
+    AutoMovieEngineVector3.create(0.105, 0.024, 0.21),
     at,
     {
       color: POLYMER,

@@ -1,9 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { yokeQuadrupedEquipmentBearing as quadrupedEquipmentBearingYoke } from "./yokeQuadrupedEquipmentBearing";
-import { packQuadrupedEquipmentBearing as quadrupedEquipmentBearingPack } from "./packQuadrupedEquipmentBearing";
-import { QuadrupedEquipmentPlan } from "./QuadrupedEquipmentPlan";
+import { yokeQuadrupedEquipmentBearing } from "./yokeQuadrupedEquipmentBearing";
+import { packQuadrupedEquipmentBearing } from "./packQuadrupedEquipmentBearing";
+import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
+import { prepareQuadrupedEquipmentPlan } from "./prepareQuadrupedEquipmentPlan";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 
 /** Admit and plan complete authored equipment without mutating a builder. */
@@ -12,8 +13,8 @@ export function prepareQuadrupedEquipmentArchetype(
   params: AutoMovieArchetypeQuadrupedEquipment.IParams,
   archetype: string,
   spheres: readonly AutoMovieArchetypeQuadrupedEquipment.ISphere[] = [],
-): QuadrupedEquipmentPlan {
-  const plan: QuadrupedEquipmentPlan = new QuadrupedEquipmentPlan(
+): IQuadrupedEquipmentPlan {
+  const plan: IQuadrupedEquipmentPlan = prepareQuadrupedEquipmentPlan(
     archetype,
     spheres,
   );
@@ -37,7 +38,7 @@ const METAL: string = "#575851";
    * hitch.
    */
 function planYoke(
-  plan: QuadrupedEquipmentPlan,
+  plan: IQuadrupedEquipmentPlan,
   rig: AutoMovieArchetypeQuadrupedBody.IRig,
   yoke: AutoMovieArchetypeQuadrupedEquipment.IYoke,
 ): void {
@@ -113,7 +114,7 @@ function planYoke(
     yoke.clearance,
   );
   plan.hook("yoke-hitch", "hitch", hook, yoke.hook, METAL, yoke.clearance);
-  quadrupedEquipmentBearingYoke(plan, rig, yoke, centre, WOOD);
+  yokeQuadrupedEquipmentBearing(plan, rig, yoke, centre, WOOD);
 }
 
 /**
@@ -121,7 +122,7 @@ function planYoke(
    * endpoints.
    */
 function planPack(
-  plan: QuadrupedEquipmentPlan,
+  plan: IQuadrupedEquipmentPlan,
   rig: AutoMovieArchetypeQuadrupedBody.IRig,
   pack: AutoMovieArchetypeQuadrupedEquipment.IPack,
 ): void {
@@ -189,7 +190,7 @@ function planPack(
       WOOD,
       pack.clearance,
     );
-    quadrupedEquipmentBearingPack(
+    packQuadrupedEquipmentBearing(
       plan,
       rig,
       pack,

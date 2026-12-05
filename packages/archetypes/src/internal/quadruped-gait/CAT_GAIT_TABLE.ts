@@ -1,7 +1,16 @@
 import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { CAT_BODY_REFERENCE } from "../quadruped-anatomy/CAT_BODY_REFERENCE";
-import { CatGaitData } from "./CatGaitData";
+
+/**
+ * Male mean forelimb cycle period in seconds, Verdugo et al., Table 3.
+ */
+const STRIDE: number = 0.8;
+
+/**
+ * Mean ipsilateral hind-to-fore offset, Audet et al., overground trials.
+ */
+const FORE_LAG: number = 0.206;
 
 /*
  * The representative overground level walk of an adult domestic cat.
@@ -36,16 +45,16 @@ export const CAT_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
       phases: {
         leftFore: 0,
         rightFore: 0.5,
-        leftHind: 1 - CatGaitData.FORE_LAG,
-        rightHind: 0.5 - CatGaitData.FORE_LAG,
+        leftHind: 1 - FORE_LAG,
+        rightHind: 0.5 - FORE_LAG,
       },
       rows: [
         {
           speed: 0.63,
-          stride: CatGaitData.STRIDE,
+          stride: STRIDE,
           deviation: 0.09,
-          stance: CatGaitData.STRIDE * 0.5951,
-          hindStance: CatGaitData.STRIDE * 0.5487,
+          stance: STRIDE * 0.5951,
+          hindStance: STRIDE * 0.5487,
         },
       ],
     },

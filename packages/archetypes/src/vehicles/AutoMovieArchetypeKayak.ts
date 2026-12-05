@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeKayakData } from "../internal/watercraft-geometry/AutoMovieArchetypeKayakData";
+import { KAYAK_SOURCE } from "../internal/watercraft-geometry/KAYAK_SOURCE";
 
 import { createKayakArchetype } from "../internal/watercraft-geometry/createKayakArchetype";
 
@@ -77,33 +77,33 @@ export namespace AutoMovieArchetypeKayak {
     length: AutoMovieArchetypeBand.metres(
       3.66,
       3.66,
-      AutoMovieArchetypeKayakData.SOURCE,
+      KAYAK_SOURCE,
     ),
     beam: AutoMovieArchetypeBand.metres(
       0.74,
       0.74,
-      AutoMovieArchetypeKayakData.SOURCE,
+      KAYAK_SOURCE,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.33,
       0.33,
-      AutoMovieArchetypeKayakData.SOURCE,
+      KAYAK_SOURCE,
     ),
     cockpitLength: AutoMovieArchetypeBand.metres(
       1.45,
       1.45,
-      AutoMovieArchetypeKayakData.SOURCE,
+      KAYAK_SOURCE,
     ),
     cockpitWidth: AutoMovieArchetypeBand.metres(
       0.56,
       0.56,
-      AutoMovieArchetypeKayakData.SOURCE,
+      KAYAK_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       22,
       22,
-      AutoMovieArchetypeKayakData.SOURCE,
+      KAYAK_SOURCE,
     ),
   };
 }

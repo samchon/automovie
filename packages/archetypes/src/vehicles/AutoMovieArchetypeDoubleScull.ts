@@ -2,7 +2,10 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeDoubleScullData } from "../internal/watercraft-geometry/AutoMovieArchetypeDoubleScullData";
+import { DOUBLE_SCULL_HULL_SOURCE } from "../internal/watercraft-geometry/DOUBLE_SCULL_HULL_SOURCE";
+import { DOUBLE_SCULL_WEIGHT_SOURCE } from "../internal/watercraft-geometry/DOUBLE_SCULL_WEIGHT_SOURCE";
+import { DOUBLE_SCULL_OARS_SOURCE } from "../internal/watercraft-geometry/DOUBLE_SCULL_OARS_SOURCE";
+import { DOUBLE_SCULL_RIG_SOURCE } from "../internal/watercraft-geometry/DOUBLE_SCULL_RIG_SOURCE";
 
 import { createDoubleScullArchetype } from "../internal/watercraft-geometry/createDoubleScullArchetype";
 
@@ -88,23 +91,23 @@ export namespace AutoMovieArchetypeDoubleScull {
     length: AutoMovieArchetypeBand.metres(
       9.4,
       9.4,
-      AutoMovieArchetypeDoubleScullData.HULL,
+      DOUBLE_SCULL_HULL_SOURCE,
     ),
     beam: AutoMovieArchetypeBand.metres(
       0.33,
       0.33,
-      AutoMovieArchetypeDoubleScullData.HULL,
+      DOUBLE_SCULL_HULL_SOURCE,
     ),
     oarLength: AutoMovieArchetypeBand.metres(
       2.9,
       2.9,
-      `${AutoMovieArchetypeDoubleScullData.OARS}; rigged to ${AutoMovieArchetypeDoubleScullData.RIG}`,
+      `${DOUBLE_SCULL_OARS_SOURCE}; rigged to ${DOUBLE_SCULL_RIG_SOURCE}`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       32.64,
       32.64,
-      `${AutoMovieArchetypeDoubleScullData.WEIGHT}; plus four 1.41 kg sculls (${AutoMovieArchetypeDoubleScullData.OARS})`,
+      `${DOUBLE_SCULL_WEIGHT_SOURCE}; plus four 1.41 kg sculls (${DOUBLE_SCULL_OARS_SOURCE})`,
     ),
   };
 }

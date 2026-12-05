@@ -4,7 +4,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMotorcycleData } from "../internal/road-vehicle-geometry/AutoMovieArchetypeMotorcycleData";
+import { MOTORCYCLE_TRIANGLE_SOURCE } from "../internal/road-vehicle-geometry/MOTORCYCLE_TRIANGLE_SOURCE";
 import { vehicleMotorcycleArchetype } from "../internal/vehicle-structures/vehicleMotorcycleArchetype";
 
 import { createMotorcycleArchetype } from "../internal/vehicle-structures/createMotorcycleArchetype";
@@ -219,7 +219,7 @@ export namespace AutoMovieArchetypeMotorcycle {
       footrestHeight: AutoMovieArchetypeBand.metres(
         0.3,
         0.38,
-        AutoMovieArchetypeMotorcycleData.TRIANGLE,
+        MOTORCYCLE_TRIANGLE_SOURCE,
         true,
       ),
     },
@@ -233,7 +233,7 @@ export namespace AutoMovieArchetypeMotorcycle {
       footrestHeight: AutoMovieArchetypeBand.metres(
         0.25,
         0.3,
-        AutoMovieArchetypeMotorcycleData.TRIANGLE,
+        MOTORCYCLE_TRIANGLE_SOURCE,
         true,
       ),
     },

@@ -2,7 +2,8 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import { QuadrupedLeadPlan } from "./QuadrupedLeadPlan";
+import { emitQuadrupedLeadPlan } from "./emitQuadrupedLeadPlan";
+import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
 
 import { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
 
@@ -17,5 +18,5 @@ export function layQuadrupedLeadArchetype<Id extends string, Dimension extends s
   tack: AutoMovieArchetypeQuadrupedLead.IParams,
   archetype: string,
 ): void {
-  new QuadrupedLeadPlan(rig, tack, archetype).emit(builder, id);
+  emitQuadrupedLeadPlan(prepareQuadrupedLeadPlan(rig, tack, archetype), builder, id);
 }

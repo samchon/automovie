@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePramData } from "../internal/wheeled-carriages/AutoMovieArchetypePramData";
+import { PRAM_BUGABOO_SOURCE } from "../internal/wheeled-carriages/PRAM_BUGABOO_SOURCE";
 
 import { createPramArchetype } from "../internal/vehicle-structures/createPramArchetype";
 
@@ -94,23 +94,23 @@ export namespace AutoMovieArchetypePram {
     length: AutoMovieArchetypeBand.metres(
       36.6 * AutoMovieArchetypeUnits.INCH,
       36.6 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypePramData.BUGABOO,
+      PRAM_BUGABOO_SOURCE,
     ),
     width: AutoMovieArchetypeBand.metres(
       23.6 * AutoMovieArchetypeUnits.INCH,
       23.6 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypePramData.BUGABOO,
+      PRAM_BUGABOO_SOURCE,
     ),
     handleHeight: AutoMovieArchetypeBand.metres(
       41.3 * AutoMovieArchetypeUnits.INCH,
       41.3 * AutoMovieArchetypeUnits.INCH,
-      `${AutoMovieArchetypePramData.BUGABOO}: its height open, the push bar's`,
+      `${PRAM_BUGABOO_SOURCE}: its height open, the push bar's`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       22.9 * AutoMovieArchetypeUnits.POUND,
       27.8 * AutoMovieArchetypeUnits.POUND,
-      AutoMovieArchetypePramData.BUGABOO,
+      PRAM_BUGABOO_SOURCE,
     ),
   };
 

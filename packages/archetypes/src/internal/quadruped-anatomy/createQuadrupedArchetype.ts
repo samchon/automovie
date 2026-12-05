@@ -27,7 +27,6 @@ export function createQuadrupedArchetype(
   AutoMovieArchetypeQuadruped.Affordance,
   AutoMovieArchetypeQuadruped.Dimension
 > {
-  params.kind;
   if (params.kind === "dog")
     return AutoMovieArchetypeDog.create(params, seed);
   if (params.kind === "cat")

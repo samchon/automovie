@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
-import type { QuadrupedEquipmentPlan } from "./QuadrupedEquipmentPlan";
+import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
 
 import { joinQuadrupedEquipmentBearing } from "./joinQuadrupedEquipmentBearing";
 
@@ -27,9 +27,9 @@ import { joinQuadrupedEquipmentBearing } from "./joinQuadrupedEquipmentBearing";
  * Parameter color: Display color without a physical-material inference.
  */
 export function yokeQuadrupedEquipmentBearing(
-  plan: QuadrupedEquipmentPlan,
+  plan: IQuadrupedEquipmentPlan,
   rig: AutoMovieArchetypeQuadrupedBody.IRig,
-  yokeQuadrupedEquipmentBearing: AutoMovieArchetypeQuadrupedEquipment.IYoke,
+  yoke: AutoMovieArchetypeQuadrupedEquipment.IYoke,
   beam: IAutoMovieVector3,
   color: string,
 ): void {
@@ -49,25 +49,25 @@ export function yokeQuadrupedEquipmentBearing(
   };
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     normal,
-    rig.neckRadius + yokeQuadrupedEquipmentBearing.radius,
+    rig.neckRadius + yoke.radius,
   );
-  const low: number = Math.max(0, yokeQuadrupedEquipmentBearing.neckAt - yokeQuadrupedEquipmentBearing.radius);
-  const high: number = Math.min(length, yokeQuadrupedEquipmentBearing.neckAt + yokeQuadrupedEquipmentBearing.radius);
+  const low: number = Math.max(0, yoke.neckAt - yoke.radius);
+  const high: number = Math.min(length, yoke.neckAt + yoke.radius);
   const from: IAutoMovieVector3 = point(low);
   const to: IAutoMovieVector3 = point(high);
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(from, to),
     0.5,
   );
-  plan.rod("yoke-bearing", yokeQuadrupedEquipmentBearing.radius, from, to, color, yokeQuadrupedEquipmentBearing.clearance);
+  plan.rod("yoke-bearing", yoke.radius, from, to, color, yoke.clearance);
   joinQuadrupedEquipmentBearing(
     plan,
     "yoke-bearing-link",
-    yokeQuadrupedEquipmentBearing.radius,
+    yoke.radius,
     middle,
     beam,
     color,
-    yokeQuadrupedEquipmentBearing.clearance,
+    yoke.clearance,
   );
 
   /**

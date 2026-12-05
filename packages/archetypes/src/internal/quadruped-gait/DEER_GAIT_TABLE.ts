@@ -2,7 +2,33 @@ import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEq
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { DEER_COHORTS_MEASURES } from "../quadruped-anatomy/DEER_COHORTS_MEASURES";
 import { DEER_COHORTS_DEFAULT } from "../quadruped-anatomy/DEER_COHORTS_DEFAULT";
-import { DeerGaitData } from "./DeerGaitData";
+
+/**
+ * Figure 2 supplement 2D, Cervusnippon row: mean stride period, seconds.
+ */
+const STRIDE: number = 1.136111111111111;
+
+/**
+ * Figure 2 supplement 2C, fore stance percentage divided by 100.
+ */
+const FORE_DUTY: number = 0.7704956892177161;
+
+/**
+ * Figure 2 supplement 2C, hind stance percentage divided by 100.
+ */
+const HIND_DUTY: number = 0.7239413565500523;
+
+/**
+ * Figure 2 supplement 2B, camera-facing fore onset relative to ipsilateral
+ * hind touchdown.
+ */
+const FORE_PHASE: number = 0.2589911698607351;
+
+/**
+ * Figure 2 supplement 2B, opposite fore onset on the same hind-referenced
+ * clock.
+ */
+const OPPOSITE_FORE_PHASE: number = 0.7700624657146398;
 
 /*
  * An observed sika walking clock, with explicit construction-only pose data.
@@ -45,17 +71,17 @@ export const DEER_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
       nod: { range: 0, timing: "support" },
       phases: {
         leftFore: 0,
-        rightFore: DeerGaitData.OPPOSITE_FORE_PHASE - DeerGaitData.FORE_PHASE,
-        leftHind: 1 - DeerGaitData.FORE_PHASE,
-        rightHind: 0.5 - DeerGaitData.FORE_PHASE,
+        rightFore: OPPOSITE_FORE_PHASE - FORE_PHASE,
+        leftHind: 1 - FORE_PHASE,
+        rightHind: 0.5 - FORE_PHASE,
       },
       rows: [
         {
           speed: 0.78,
-          stride: DeerGaitData.STRIDE,
+          stride: STRIDE,
           deviation: 0,
-          stance: DeerGaitData.STRIDE * DeerGaitData.FORE_DUTY,
-          hindStance: DeerGaitData.STRIDE * DeerGaitData.HIND_DUTY,
+          stance: STRIDE * FORE_DUTY,
+          hindStance: STRIDE * HIND_DUTY,
         },
       ],
     },

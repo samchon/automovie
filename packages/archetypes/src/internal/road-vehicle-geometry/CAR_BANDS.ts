@@ -10,7 +10,7 @@ import { CAR_BANDS_DATA_PICKUP } from "./CAR_BANDS_DATA_PICKUP";
 import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
 import { CAR_BANDS_DATA_TURNS } from "./CAR_BANDS_DATA_TURNS";
 import { CAR_BANDS_DATA_VAN } from "./CAR_BANDS_DATA_VAN";
-import { hatchbacksCarBandsData } from "./hatchbacksCarBandsData";
+import { rangeHatchbackCarFigures } from "./rangeHatchbackCarFigures";
 
 /**
  * The band of each free dimension of a car, by class, with the source it was
@@ -39,7 +39,7 @@ export const CAR_BANDS: Readonly<
     ...CAR_BANDS_DATA_CAR,
     lockTurns: CAR_BANDS_DATA_TURNS,
     wheelDiameter: AutoMovieArchetypeBand.metres(
-      ...hatchbacksCarBandsData("wheelDiameter"),
+      ...rangeHatchbackCarFigures("wheelDiameter"),
       `${CAR_BANDS_DATA_HATCH}: the span of the grades' tyres' outer diameters, computed from their sizes, borrowed for want of a sedan's read tyre`,
       true,
     ),

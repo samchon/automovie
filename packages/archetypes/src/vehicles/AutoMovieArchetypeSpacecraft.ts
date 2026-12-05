@@ -2,7 +2,9 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSpacecraftData } from "../internal/vehicle-structures/AutoMovieArchetypeSpacecraftData";
+import { SPACECRAFT_CAPSULE_SOURCE } from "../internal/vehicle-structures/SPACECRAFT_CAPSULE_SOURCE";
+import { SPACECRAFT_CREW_COMPARTMENT_SOURCE } from "../internal/vehicle-structures/SPACECRAFT_CREW_COMPARTMENT_SOURCE";
+import { SPACECRAFT_PASSAGE_SOURCE } from "../internal/vehicle-structures/SPACECRAFT_PASSAGE_SOURCE";
 
 import { createSpacecraftArchetype } from "../internal/vehicle-structures/createSpacecraftArchetype";
 
@@ -118,32 +120,32 @@ export namespace AutoMovieArchetypeSpacecraft {
     length: AutoMovieArchetypeBand.metres(
       6,
       9,
-      `Fictional set length for a blunt tapered silhouette. Analogy: ${AutoMovieArchetypeSpacecraftData.CAPSULE}`,
+      `Fictional set length for a blunt tapered silhouette. Analogy: ${SPACECRAFT_CAPSULE_SOURCE}`,
     ),
     width: AutoMovieArchetypeBand.metres(
       3.4,
       5,
-      `Fictional cabin width for the central route beside the crew station. Analogy: ${AutoMovieArchetypeSpacecraftData.CREW_COMPARTMENT}`,
+      `Fictional cabin width for the central route beside the crew station. Analogy: ${SPACECRAFT_CREW_COMPARTMENT_SOURCE}`,
     ),
     cabinHeight: AutoMovieArchetypeBand.metres(
       2.45,
       3.25,
-      `Fictional standing floor-to-ceiling height for cabin scenes. Analogy: ${AutoMovieArchetypeSpacecraftData.CREW_COMPARTMENT}`,
+      `Fictional standing floor-to-ceiling height for cabin scenes. Analogy: ${SPACECRAFT_CREW_COMPARTMENT_SOURCE}`,
     ),
     hatchWidth: AutoMovieArchetypeBand.metres(
       1.25,
       1.6,
-      `Fictional clear opening sized for an upright performer. Analogy: ${AutoMovieArchetypeSpacecraftData.CAPSULE}`,
+      `Fictional clear opening sized for an upright performer. Analogy: ${SPACECRAFT_CAPSULE_SOURCE}`,
     ),
     hatchHeight: AutoMovieArchetypeBand.metres(
       1.95,
       2.2,
-      `Fictional clearance for the boarding performer. Analogy: ${AutoMovieArchetypeSpacecraftData.CAPSULE}`,
+      `Fictional clearance for the boarding performer. Analogy: ${SPACECRAFT_CAPSULE_SOURCE}`,
     ),
     walkwayLength: AutoMovieArchetypeBand.metres(
       2,
       4,
-      `Fictional run for a full boarding stride before the threshold. Analogy: ${AutoMovieArchetypeSpacecraftData.PASSAGE}`,
+      `Fictional run for a full boarding stride before the threshold. Analogy: ${SPACECRAFT_PASSAGE_SOURCE}`,
     ),
   };
 }

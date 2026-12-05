@@ -5,7 +5,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeEscalatorData } from "./AutoMovieArchetypeEscalatorData";
+import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
+import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
+import { ESCALATOR_LANDING } from "./ESCALATOR_LANDING";
 import { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 
 /**
@@ -100,28 +102,28 @@ export function createEscalatorArchetype(
   builder.box(
     "lowerLanding",
     AutoMovieEngineVector3.create(
-      width + 2 * AutoMovieArchetypeEscalatorData.RAIL_OFFSET,
-      AutoMovieArchetypeEscalatorData.PLATE,
-      AutoMovieArchetypeEscalatorData.LANDING,
+      width + 2 * ESCALATOR_RAIL_OFFSET,
+      ESCALATOR_PLATE,
+      ESCALATOR_LANDING,
     ),
     AutoMovieEngineVector3.create(
       0,
-      -AutoMovieArchetypeEscalatorData.PLATE / 2,
-      -AutoMovieArchetypeEscalatorData.LANDING / 2,
+      -ESCALATOR_PLATE / 2,
+      -ESCALATOR_LANDING / 2,
     ),
     { color: "#8a8f96" },
   );
   builder.box(
     "upperLanding",
     AutoMovieEngineVector3.create(
-      width + 2 * AutoMovieArchetypeEscalatorData.RAIL_OFFSET,
-      AutoMovieArchetypeEscalatorData.PLATE,
-      AutoMovieArchetypeEscalatorData.LANDING,
+      width + 2 * ESCALATOR_RAIL_OFFSET,
+      ESCALATOR_PLATE,
+      ESCALATOR_LANDING,
     ),
     AutoMovieEngineVector3.create(
       0,
-      rise - AutoMovieArchetypeEscalatorData.PLATE / 2,
-      top.z + AutoMovieArchetypeEscalatorData.LANDING / 2,
+      rise - ESCALATOR_PLATE / 2,
+      top.z + ESCALATOR_LANDING / 2,
     ),
     { color: "#8a8f96" },
   );
@@ -143,7 +145,7 @@ export function createEscalatorArchetype(
       id,
       AutoMovieEngineVector3.create(
         width,
-        AutoMovieArchetypeEscalatorData.PLATE,
+        ESCALATOR_PLATE,
         AutoMovieEngineVector3.length(span),
       ),
       AutoMovieEngineVector3.add(
@@ -153,7 +155,7 @@ export function createEscalatorArchetype(
         ),
         {
           x: 0,
-          y: -AutoMovieArchetypeEscalatorData.PLATE / 2,
+          y: -ESCALATOR_PLATE / 2,
           z: 0,
         },
       ),
@@ -172,12 +174,12 @@ export function createEscalatorArchetype(
         0.04,
         {
           ...from,
-          x: side * (width / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET),
+          x: side * (width / 2 + ESCALATOR_RAIL_OFFSET),
           y: from.y + handrail,
         },
         {
           ...to,
-          x: side * (width / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET),
+          x: side * (width / 2 + ESCALATOR_RAIL_OFFSET),
           y: to.y + handrail,
         },
         { color: "#111111" },
@@ -191,12 +193,12 @@ export function createEscalatorArchetype(
       AutoMovieEngineVector3.create(
         0,
         0,
-        -AutoMovieArchetypeEscalatorData.LANDING / 2,
+        -ESCALATOR_LANDING / 2,
       ),
     ),
     extent: null,
     width,
-    depth: AutoMovieArchetypeEscalatorData.LANDING,
+    depth: ESCALATOR_LANDING,
   });
   builder.affordance({
     id: "upperLanding",
@@ -205,12 +207,12 @@ export function createEscalatorArchetype(
       AutoMovieEngineVector3.create(
         0,
         rise,
-        top.z + AutoMovieArchetypeEscalatorData.LANDING / 2,
+        top.z + ESCALATOR_LANDING / 2,
       ),
     ),
     extent: null,
     width,
-    depth: AutoMovieArchetypeEscalatorData.LANDING,
+    depth: ESCALATOR_LANDING,
   });
   for (const side of [-1, 1] as const)
     builder.affordance({
@@ -220,7 +222,7 @@ export function createEscalatorArchetype(
       grip: "power",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(
-          side * (width / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET),
+          side * (width / 2 + ESCALATOR_RAIL_OFFSET),
           handrail,
           profile.flat / 2,
         ),

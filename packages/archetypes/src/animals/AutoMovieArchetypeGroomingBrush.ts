@@ -2,9 +2,9 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeGroomingBrushData } from "../internal/animal-care-props/AutoMovieArchetypeGroomingBrushData";
+import { GROOMING_BRUSH_SOURCE } from "../internal/animal-care-props/GROOMING_BRUSH_SOURCE";
 
-import { createGroomingBrushArchetype } from "../internal/quadruped-anatomy/createGroomingBrushArchetype";
+import { createGroomingBrushArchetype } from "../internal/animal-care-props/createGroomingBrushArchetype";
 
 /**
  * Constructs the grooming brush archetype from its recipe, with its types and
@@ -68,17 +68,17 @@ export namespace AutoMovieArchetypeGroomingBrush {
     length: AutoMovieArchetypeBand.metres(
       0.17,
       0.2,
-      AutoMovieArchetypeGroomingBrushData.SOURCE,
+      GROOMING_BRUSH_SOURCE,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.08,
       0.085,
-      AutoMovieArchetypeGroomingBrushData.SOURCE,
+      GROOMING_BRUSH_SOURCE,
     ),
     bristle: AutoMovieArchetypeBand.metres(
       0.025,
       0.03,
-      AutoMovieArchetypeGroomingBrushData.SOURCE,
+      GROOMING_BRUSH_SOURCE,
     ),
   };
 }

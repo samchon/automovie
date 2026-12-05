@@ -4,7 +4,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeDoubleScullData } from "./AutoMovieArchetypeDoubleScullData";
 import { AutoMovieArchetypeDoubleScull } from "../../vehicles/AutoMovieArchetypeDoubleScull";
 
 /** Build a two-station racing shell with four articulated sculls. */
@@ -107,12 +106,12 @@ function shell(builder: Build, length: number, beam: number): void {
     const floor: number = s.bottom + (inset ? WALL : 0);
     const chine: number = inset ? WALL : 0;
     return [
-      AutoMovieArchetypeDoubleScullData.v(-w * 1.1, RIM, s.z),
-      AutoMovieArchetypeDoubleScullData.v(-w, chine, s.z),
-      AutoMovieArchetypeDoubleScullData.v(-w * 0.57, floor, s.z),
-      AutoMovieArchetypeDoubleScullData.v(w * 0.57, floor, s.z),
-      AutoMovieArchetypeDoubleScullData.v(w, chine, s.z),
-      AutoMovieArchetypeDoubleScullData.v(w * 1.1, RIM, s.z),
+      AutoMovieEngineVector3.create(-w * 1.1, RIM, s.z),
+      AutoMovieEngineVector3.create(-w, chine, s.z),
+      AutoMovieEngineVector3.create(-w * 0.57, floor, s.z),
+      AutoMovieEngineVector3.create(w * 0.57, floor, s.z),
+      AutoMovieEngineVector3.create(w, chine, s.z),
+      AutoMovieEngineVector3.create(w * 1.1, RIM, s.z),
     ];
   }
   const rings = sections.map((s) => ({
@@ -163,12 +162,12 @@ function station(
   for (const side of [-1, 1])
     builder.box(
       `${id}-rail-${side}`,
-      AutoMovieArchetypeDoubleScullData.v(
+      AutoMovieEngineVector3.create(
         0.023,
         0.035,
         SEAT.travel + SEAT.depth,
       ),
-      AutoMovieArchetypeDoubleScullData.v(
+      AutoMovieEngineVector3.create(
         side * 0.105,
         railY,
         at + SEAT.travel / 2,
@@ -177,8 +176,8 @@ function station(
     );
   builder.box(
     coaster,
-    AutoMovieArchetypeDoubleScullData.v(SEAT.width, 0.03, SEAT.depth),
-    AutoMovieArchetypeDoubleScullData.v(0, SEAT.y - 0.015, at),
+    AutoMovieEngineVector3.create(SEAT.width, 0.03, SEAT.depth),
+    AutoMovieEngineVector3.create(0, SEAT.y - 0.015, at),
     {
       color: CARBON,
     },
@@ -187,9 +186,9 @@ function station(
     id: slide,
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieArchetypeDoubleScullData.v(0, railY, at),
-      AutoMovieArchetypeDoubleScullData.v(0, 1, 0),
-      AutoMovieArchetypeDoubleScullData.v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, railY, at),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: SEAT.travel,
@@ -199,9 +198,9 @@ function station(
     id: `${id}Seat`,
     kind: "seat",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieArchetypeDoubleScullData.v(0, SEAT.y, front),
-      AutoMovieArchetypeDoubleScullData.v(0, 1, 0),
-      AutoMovieArchetypeDoubleScullData.v(-1, 0, 0),
+      AutoMovieEngineVector3.create(0, SEAT.y, front),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(-1, 0, 0),
     ),
     extent: null,
     depth: SEAT.depth,
@@ -209,31 +208,31 @@ function station(
     rides: slide,
   });
   const footRotation = AutoMovieEngineQuaternion.prepareAxisAngle(
-    AutoMovieArchetypeDoubleScullData.v(1, 0, 0),
+    AutoMovieEngineVector3.create(1, 0, 0),
 )(
     PLATE.tilt,
   );
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     footRotation,
-    AutoMovieArchetypeDoubleScullData.v(0, 1, 0),
+    AutoMovieEngineVector3.create(0, 1, 0),
   );
   const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     footRotation,
-    AutoMovieArchetypeDoubleScullData.v(0, 0, -1),
+    AutoMovieEngineVector3.create(0, 0, -1),
   );
   for (const [side, sign] of [
     ["Left", -1],
     ["Right", 1],
   ] as const) {
     const name: `${AutoMovieArchetypeDoubleScull.Station}${typeof side}` = `${id}${side}`;
-    const foot: IAutoMovieVector3 = AutoMovieArchetypeDoubleScullData.v(
+    const foot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sign * 0.067,
       -0.015,
       at - 0.47,
     );
     builder.box(
       `${name}-footplate`,
-      AutoMovieArchetypeDoubleScullData.v(PLATE.width, 0.024, PLATE.depth),
+      AutoMovieEngineVector3.create(PLATE.width, 0.024, PLATE.depth),
       foot,
       {
         color: CARBON,
@@ -278,7 +277,7 @@ function scull(
   // sculling shell, one side 1 to 2 cm higher so the crossing handles pass
   // one over the other (Nolte, Rowing Faster, 2nd ed., 2011, rigging; FISA
   // rigging charts).
-  const pivot: IAutoMovieVector3 = AutoMovieArchetypeDoubleScullData.v(
+  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     sign * 0.795,
     SEAT.y + (sign < 0 ? WORK.high : WORK.low),
     z,
@@ -286,15 +285,15 @@ function scull(
   function at(distance: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       pivot,
-      AutoMovieArchetypeDoubleScullData.v(sign * distance, 0, 0),
+      AutoMovieEngineVector3.create(sign * distance, 0, 0),
     );
   }
-  const along: IAutoMovieVector3 = AutoMovieArchetypeDoubleScullData.v(
+  const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     sign,
     0,
     0,
   );
-  const up: IAutoMovieVector3 = AutoMovieArchetypeDoubleScullData.v(0, 1, 0);
+  const up: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 1, 0);
   const turn: AutoMovieArchetypeDoubleScull.Affordance = `${name}Sweep`;
   const dip: AutoMovieArchetypeDoubleScull.Affordance = `${name}Dip`;
   const grip: string = `${name}-grip`;
@@ -303,7 +302,7 @@ function scull(
   builder.rod(
     `${name}-rigger`,
     0.016,
-    AutoMovieArchetypeDoubleScullData.v(sign * 0.17, RIM, z + 0.24),
+    AutoMovieEngineVector3.create(sign * 0.17, RIM, z + 0.24),
     pivot,
     {
       color: CARBON,
@@ -323,7 +322,7 @@ function scull(
   );
   builder.box(
     blade,
-    AutoMovieArchetypeDoubleScullData.v(bladeLength, 0.22, 0.012),
+    AutoMovieEngineVector3.create(bladeLength, 0.22, 0.012),
     at(bladeEnd - bladeLength / 2),
     {
       color: DECK,
@@ -334,8 +333,8 @@ function scull(
     kind: "wheel",
     frame: AutoMovieArchetypeFrame.facing(
       pivot,
-      AutoMovieArchetypeDoubleScullData.v(0, -sign, 0),
-      AutoMovieArchetypeDoubleScullData.v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, -sign, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: 60,
@@ -345,7 +344,7 @@ function scull(
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       pivot,
-      AutoMovieArchetypeDoubleScullData.v(0, 0, sign),
+      AutoMovieEngineVector3.create(0, 0, sign),
       along,
     ),
     extent: null,
@@ -375,7 +374,7 @@ function scull(
     frame: AutoMovieArchetypeFrame.facing(
       at(bladeEnd),
       along,
-      AutoMovieArchetypeDoubleScullData.v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     width: 0.012,

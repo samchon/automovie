@@ -7,7 +7,7 @@ import { donkeyEquineEarProfiles } from "../internal/equine-animation-data/donke
 import { lengthsEquineSegments as equineSegmentsLengths } from "../internal/equine-body-placement/lengthsEquineSegments";
 import { EQUINE_SEGMENTS_BREEDS } from "../internal/equine-body-placement/EQUINE_SEGMENTS_BREEDS";
 import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
-import { AutoMovieArchetypeDonkeyData } from "../internal/quadruped-anatomy/AutoMovieArchetypeDonkeyData";
+import { DONKEY_VERACRUZ_SOURCE } from "../internal/quadruped-anatomy/DONKEY_VERACRUZ_SOURCE";
 
 import { createDonkeyArchetype } from "../internal/quadruped-anatomy/createDonkeyArchetype";
 
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeDonkey {
     withersHeight: AutoMovieArchetypeBand.metres(
       0.93,
       1.27,
-      AutoMovieArchetypeDonkeyData.VERACRUZ,
+      DONKEY_VERACRUZ_SOURCE,
     ),
     stirrupDrop: HORSE_BANDS.stirrupDrop,
     stirrupWidth: HORSE_BANDS.stirrupWidth,

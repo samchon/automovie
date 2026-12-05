@@ -7,7 +7,9 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedAnimal } from "./QuadrupedAnimal";
-import { QuadrupedLeadPlan } from "./QuadrupedLeadPlan";
+import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
+import { emitQuadrupedLeadPlan } from "./emitQuadrupedLeadPlan";
+import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
 
 import type { ICreateCohortQuadrupedProps } from "./ICreateCohortQuadrupedProps";
 import type { CreateCohortQuadrupedAffordance } from "./CreateCohortQuadrupedAffordance";
@@ -91,10 +93,10 @@ export function createCohortQuadruped<Cohort extends string>(
         girth: reference.girth,
       });
     try {
-      const lead: QuadrupedLeadPlan | undefined =
+      const lead: IQuadrupedLeadPlan | undefined =
         props.params.lead === undefined
           ? undefined
-          : new QuadrupedLeadPlan(rig, props.params.lead, props.kind);
+          : prepareQuadrupedLeadPlan(rig, props.params.lead, props.kind);
       prepared.set(key, { body, lead, addition: props.prepare?.(rig, key) });
     } catch (error) {
       if (
@@ -163,7 +165,8 @@ export function createCohortQuadruped<Cohort extends string>(
       >,
     ): void => {
       actual.addition?.(builder);
-      actual.lead?.emit(builder, "lead");
+      if (actual.lead !== undefined)
+        emitQuadrupedLeadPlan(actual.lead, builder, "lead");
     },
   });
 
@@ -212,7 +215,7 @@ interface PreparedReference {
   /**
    * Non-emitting collar/lead plan, absent when none was requested.
    */
-  lead: QuadrupedLeadPlan | undefined;
+  lead: IQuadrupedLeadPlan | undefined;
   /**
    * Non-emitting species/equipment preparation, absent when no extra parts
    * exist.

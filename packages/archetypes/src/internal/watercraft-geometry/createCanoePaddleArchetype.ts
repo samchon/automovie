@@ -1,10 +1,9 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
-import { AutoMovieArchetypeCanoePaddleData } from "./AutoMovieArchetypeCanoePaddleData";
 
 import { drawPaddleBlade } from "./drawPaddleBlade";
 import { gripPaddleBlade } from "./gripPaddleBlade";
@@ -47,8 +46,8 @@ export function createCanoePaddleArchetype(
   builder.rod(
     "shaft",
     diameter / 2,
-    AutoMovieArchetypeCanoePaddleData.v(shoulder, 0, 0),
-    AutoMovieArchetypeCanoePaddleData.v(top, 0, 0),
+    AutoMovieEngineVector3.create(shoulder, 0, 0),
+    AutoMovieEngineVector3.create(top, 0, 0),
     {
       color: wood,
     },
@@ -56,8 +55,8 @@ export function createCanoePaddleArchetype(
   builder.rod(
     "top-grip",
     0.017,
-    AutoMovieArchetypeCanoePaddleData.v(top, 0, -handleSpan / 2),
-    AutoMovieArchetypeCanoePaddleData.v(top, 0, handleSpan / 2),
+    AutoMovieEngineVector3.create(top, 0, -handleSpan / 2),
+    AutoMovieEngineVector3.create(top, 0, handleSpan / 2),
     {
       color: "#5d3c25",
     },
@@ -75,19 +74,19 @@ export function createCanoePaddleArchetype(
   gripPaddleBlade(
     builder,
     "shaftGrip",
-    AutoMovieArchetypeCanoePaddleData.v(shoulder + 0.24, 0, 0),
-    AutoMovieArchetypeCanoePaddleData.v(1, 0, 0),
+    AutoMovieEngineVector3.create(shoulder + 0.24, 0, 0),
+    AutoMovieEngineVector3.create(1, 0, 0),
     diameter,
     0.14,
   );
   gripPaddleBlade(
     builder,
     "topGrip",
-    AutoMovieArchetypeCanoePaddleData.v(top, 0, 0),
-    AutoMovieArchetypeCanoePaddleData.v(0, 0, 1),
+    AutoMovieEngineVector3.create(top, 0, 0),
+    AutoMovieEngineVector3.create(0, 0, 1),
     0.034,
     handleSpan,
-    AutoMovieArchetypeCanoePaddleData.v(1, 0, 0),
+    AutoMovieEngineVector3.create(1, 0, 0),
   );
   tipPaddleBlade(builder, "bladeTip", -half, -1, d.bladeWidth);
   return builder.build(d.mass);

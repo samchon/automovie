@@ -6,7 +6,7 @@ import type { IQuadrupedBarrelSection } from "../quadruped-anatomy/IQuadrupedBar
 import type { IQuadrupedBarrelWrap } from "../quadruped-anatomy/IQuadrupedBarrelWrap";
 import { QUADRUPED_BARREL_SIDES } from "../quadruped-anatomy/QUADRUPED_BARREL_SIDES";
 import { vertexQuadrupedBarrel } from "../quadruped-anatomy/vertexQuadrupedBarrel";
-import type { QuadrupedEquipmentPlan } from "./QuadrupedEquipmentPlan";
+import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
 
 import { joinQuadrupedEquipmentBearing } from "./joinQuadrupedEquipmentBearing";
 
@@ -21,9 +21,9 @@ import { joinQuadrupedEquipmentBearing } from "./joinQuadrupedEquipmentBearing";
  * Parameter color: Display color without a material-physics inference.
  */
 export function packQuadrupedEquipmentBearing(
-  plan: QuadrupedEquipmentPlan,
+  plan: IQuadrupedEquipmentPlan,
   rig: AutoMovieArchetypeQuadrupedBody.IRig,
-  packQuadrupedEquipmentBearing: AutoMovieArchetypeQuadrupedEquipment.IPack,
+  pack: AutoMovieArchetypeQuadrupedEquipment.IPack,
   side: "left" | "right",
   rail: IAutoMovieVector3,
   color: string,
@@ -41,29 +41,29 @@ export function packQuadrupedEquipmentBearing(
     plan,
     rig.barrel,
     outward,
-    packQuadrupedEquipmentBearing.railRadius,
+    pack.railRadius,
   );
   const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     AutoMovieEngineVector3.add(centre, station.point),
-    AutoMovieEngineVector3.scale(station.normal, packQuadrupedEquipmentBearing.railRadius),
+    AutoMovieEngineVector3.scale(station.normal, pack.railRadius),
   );
   plan.rod(
     `pack-${side}-bearing`,
-    packQuadrupedEquipmentBearing.railRadius,
-    { ...at, z: -packQuadrupedEquipmentBearing.length / 2 },
-    { ...at, z: packQuadrupedEquipmentBearing.length / 2 },
+    pack.railRadius,
+    { ...at, z: -pack.length / 2 },
+    { ...at, z: pack.length / 2 },
     color,
-    packQuadrupedEquipmentBearing.clearance,
+    pack.clearance,
   );
   for (const end of [-1, 1] as const)
     joinQuadrupedEquipmentBearing(
       plan,
       `pack-${side}-bearing-link-${end}`,
-      packQuadrupedEquipmentBearing.railRadius,
-      { ...at, z: (end * packQuadrupedEquipmentBearing.length) / 2 },
-      { ...rail, z: (end * packQuadrupedEquipmentBearing.length) / 2 },
+      pack.railRadius,
+      { ...at, z: (end * pack.length) / 2 },
+      { ...rail, z: (end * pack.length) / 2 },
       color,
-      packQuadrupedEquipmentBearing.clearance,
+      pack.clearance,
     );
 }
 
@@ -76,7 +76,7 @@ export function packQuadrupedEquipmentBearing(
  * plane.
  */
 function packStation(
-  plan: QuadrupedEquipmentPlan,
+  plan: IQuadrupedEquipmentPlan,
   section: IQuadrupedBarrelSection,
   frame: IAutoMovieVector3,
   separation: number,

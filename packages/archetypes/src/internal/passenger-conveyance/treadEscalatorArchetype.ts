@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeEscalatorData } from "./AutoMovieArchetypeEscalatorData";
+import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
+import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
+import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 
@@ -30,7 +32,7 @@ export function treadEscalatorArchetype(
       {},
     );
   draw.derive("width", width);
-  draw.derive("depth", AutoMovieArchetypeEscalatorData.PITCH);
+  draw.derive("depth", ESCALATOR_PITCH);
   draw.derive("mass", 15);
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeEscalator.TreadAffordance, AutoMovieArchetypeEscalator.TreadDimension> =
     new AutoMovieArchetypeBuilder({
@@ -42,12 +44,12 @@ export function treadEscalatorArchetype(
     "tread",
     AutoMovieEngineVector3.create(
       width,
-      AutoMovieArchetypeEscalatorData.PLATE,
-      AutoMovieArchetypeEscalatorData.PITCH,
+      ESCALATOR_PLATE,
+      ESCALATOR_PITCH,
     ),
     AutoMovieEngineVector3.create(
       0,
-      -AutoMovieArchetypeEscalatorData.PLATE / 2,
+      -ESCALATOR_PLATE / 2,
       0,
     ),
     { color: "#3a3f46" },
@@ -60,7 +62,7 @@ export function treadEscalatorArchetype(
     ),
     extent: null,
     width,
-    depth: AutoMovieArchetypeEscalatorData.PITCH,
+    depth: ESCALATOR_PITCH,
   });
 
   // The handrails run at the step band's speed (EN 115-1), so the grip
@@ -73,7 +75,7 @@ export function treadEscalatorArchetype(
       grip: "power",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(
-          side * (width / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET),
+          side * (width / 2 + ESCALATOR_RAIL_OFFSET),
           handrail,
           0,
         ),
@@ -81,7 +83,7 @@ export function treadEscalatorArchetype(
         AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
-      length: AutoMovieArchetypeEscalatorData.PITCH,
+      length: ESCALATOR_PITCH,
       aperture: 0.08,
     });
   return builder.build(15);

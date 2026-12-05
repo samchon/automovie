@@ -4,7 +4,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeDinghyData } from "./AutoMovieArchetypeDinghyData";
 import { AutoMovieArchetypeDinghy } from "../../vehicles/AutoMovieArchetypeDinghy";
 
 /** Build a two-person sailing dinghy with an open footwell. */
@@ -64,12 +63,12 @@ function hull(builder: Build, length: number, beam: number): void {
     const width: number = s.half * (inner ? 0.94 : 1);
     const keel: number = s.keel + (inner ? 0.017 : 0);
     return [
-      AutoMovieArchetypeDinghyData.v(-width, rim, s.z),
-      AutoMovieArchetypeDinghyData.v(-width * 0.76, keel + 0.06, s.z),
-      AutoMovieArchetypeDinghyData.v(-width * 0.44, keel, s.z),
-      AutoMovieArchetypeDinghyData.v(width * 0.44, keel, s.z),
-      AutoMovieArchetypeDinghyData.v(width * 0.76, keel + 0.06, s.z),
-      AutoMovieArchetypeDinghyData.v(width, rim, s.z),
+      AutoMovieEngineVector3.create(-width, rim, s.z),
+      AutoMovieEngineVector3.create(-width * 0.76, keel + 0.06, s.z),
+      AutoMovieEngineVector3.create(-width * 0.44, keel, s.z),
+      AutoMovieEngineVector3.create(width * 0.44, keel, s.z),
+      AutoMovieEngineVector3.create(width * 0.76, keel + 0.06, s.z),
+      AutoMovieEngineVector3.create(width, rim, s.z),
     ];
   }
   const frames: readonly IRing[] = panels.map(
@@ -108,8 +107,8 @@ function hull(builder: Build, length: number, beam: number): void {
   const depth: number = length * 0.62;
   builder.box(
     "cockpit",
-    AutoMovieArchetypeDinghyData.v(width, 0.055, depth),
-    AutoMovieArchetypeDinghyData.v(0, FLOOR - 0.0275, -length * 0.11),
+    AutoMovieEngineVector3.create(width, 0.055, depth),
+    AutoMovieEngineVector3.create(0, FLOOR - 0.0275, -length * 0.11),
     {
       color: DECK,
     },
@@ -122,7 +121,7 @@ function hull(builder: Build, length: number, beam: number): void {
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieArchetypeDinghyData.v(0, FLOOR, z),
+        AutoMovieEngineVector3.create(0, FLOOR, z),
       ),
       extent: null,
       width,
@@ -130,8 +129,8 @@ function hull(builder: Build, length: number, beam: number): void {
     });
   builder.box(
     "daggerboard",
-    AutoMovieArchetypeDinghyData.v(0.046, 0.56, 0.29),
-    AutoMovieArchetypeDinghyData.v(0, -0.37, 0.51),
+    AutoMovieEngineVector3.create(0.046, 0.56, 0.29),
+    AutoMovieEngineVector3.create(0, -0.37, 0.51),
     {
       color: SPARS,
     },
@@ -142,7 +141,7 @@ function hull(builder: Build, length: number, beam: number): void {
  * Main sail, boom and sheet, sharing the mast pivot and a posed hand end.
  */
 function mainRig(builder: Build, length: number): void {
-  const tack: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(
+  const tack: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     1.18,
     length * 0.25,
@@ -162,7 +161,7 @@ function mainRig(builder: Build, length: number): void {
   builder.rod(
     "mast",
     0.045,
-    AutoMovieArchetypeDinghyData.v(0, FLOOR, tack.z),
+    AutoMovieEngineVector3.create(0, FLOOR, tack.z),
     { ...head, y: head.y + 0.08 },
     { color: SPARS },
   );
@@ -174,8 +173,8 @@ function mainRig(builder: Build, length: number): void {
     builder.convex(
       id,
       face.flatMap((point) => [
-        AutoMovieArchetypeDinghyData.v(-0.006, point.y, point.z),
-        AutoMovieArchetypeDinghyData.v(0.006, point.y, point.z),
+        AutoMovieEngineVector3.create(-0.006, point.y, point.z),
+        AutoMovieEngineVector3.create(0.006, point.y, point.z),
       ]),
       undefined,
       { color },
@@ -185,8 +184,8 @@ function mainRig(builder: Build, length: number): void {
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       tack,
-      AutoMovieArchetypeDinghyData.v(0, 1, 0),
-      AutoMovieArchetypeDinghyData.v(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
     ),
     extent: null,
     reverse: 65,
@@ -202,12 +201,12 @@ function mainRig(builder: Build, length: number): void {
   });
   // Centre mainsheet: the sheet runs from the clew down to a floor block,
   // and its tail leads up from the block to the helm's forward hand.
-  const block: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(
+  const block: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     FLOOR + 0.11,
     -0.05,
   );
-  const take: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(0, 0.7, 0.45);
+  const take: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0.7, 0.45);
   builder.ball("sheet-block", 0.049, block, { color: SPARS });
   builder.affordance({
     id: "sheetBlock",
@@ -222,8 +221,8 @@ function mainRig(builder: Build, length: number): void {
     kind: "wheel",
     frame: AutoMovieArchetypeFrame.facing(
       block,
-      AutoMovieArchetypeDinghyData.v(0, 1, 0),
-      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: 180,
@@ -233,8 +232,8 @@ function mainRig(builder: Build, length: number): void {
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       block,
-      AutoMovieArchetypeDinghyData.v(-1, 0, 0),
-      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     reverse: 60,
@@ -247,7 +246,7 @@ function mainRig(builder: Build, length: number): void {
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
       take,
-      AutoMovieArchetypeDinghyData.v(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 0, -1),
       AutoMovieEngineVector3.subtract(take, block),
     ),
     extent: null,
@@ -285,13 +284,13 @@ function mainRig(builder: Build, length: number): void {
  * hinged tiller extension does.
  */
 function helm(builder: Build, length: number): void {
-  const pivot: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(
+  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     0.32,
     -length / 2,
   );
-  const end: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(0, 0.42, -0.95);
-  const tip: IAutoMovieVector3 = AutoMovieArchetypeDinghyData.v(
+  const end: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0.42, -0.95);
+  const tip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     end.y,
     end.z + AutoMovieArchetypeDinghy.EXTENSION,
@@ -301,8 +300,8 @@ function helm(builder: Build, length: number): void {
   );
   builder.box(
     "rudder-blade",
-    AutoMovieArchetypeDinghyData.v(0.049, 0.72, 0.29),
-    AutoMovieArchetypeDinghyData.v(0, -0.21, pivot.z - 0.08),
+    AutoMovieEngineVector3.create(0.049, 0.72, 0.29),
+    AutoMovieEngineVector3.create(0, -0.21, pivot.z - 0.08),
     {
       color: SPARS,
     },
@@ -314,8 +313,8 @@ function helm(builder: Build, length: number): void {
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       pivot,
-      AutoMovieArchetypeDinghyData.v(0, 1, 0),
-      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     reverse: 40,
@@ -334,8 +333,8 @@ function helm(builder: Build, length: number): void {
     kind: "wheel",
     frame: AutoMovieArchetypeFrame.facing(
       end,
-      AutoMovieArchetypeDinghyData.v(0, 1, 0),
-      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: 120,
@@ -346,8 +345,8 @@ function helm(builder: Build, length: number): void {
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       end,
-      AutoMovieArchetypeDinghyData.v(-1, 0, 0),
-      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     reverse: 20,
@@ -361,8 +360,8 @@ function helm(builder: Build, length: number): void {
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
       grip,
-      AutoMovieArchetypeDinghyData.v(0, 1, 0),
-      AutoMovieArchetypeDinghyData.v(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",

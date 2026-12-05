@@ -1,7 +1,33 @@
 import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { OX_BODY_MEASURES } from "../quadruped-anatomy/OX_BODY_MEASURES";
-import { OxGaitData } from "./OxGaitData";
+
+/**
+ * Figure 2 supplement 2D, Bostaurus row: mean stride period, seconds.
+ */
+const STRIDE: number = 1.3083333333333333;
+
+/**
+ * Figure 2 supplement 2C, FLstanceduration percentage divided by 100.
+ */
+const FORE_DUTY: number = 0.7410615271441992;
+
+/**
+ * Figure 2 supplement 2C, HLstanceduration percentage divided by 100.
+ */
+const HIND_DUTY: number = 0.6880389797326112;
+
+/**
+ * Figure 2 supplement 2B, tFL percentage divided by 100, relative to
+ * ipsilateral hind touchdown.
+ */
+const FORE_PHASE: number = 22.450064886615763 / 100;
+
+/**
+ * Figure 2 supplement 2B, tFLcontr percentage divided by 100, on the same
+ * hind-referenced clock.
+ */
+const OPPOSITE_FORE_PHASE: number = 0.7169512028591289;
 
 /*
  * An ox walk with one observed species-specific speed and clock.
@@ -44,17 +70,17 @@ export const OX_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
       nod: { range: 0, timing: "support" },
       phases: {
         leftFore: 0,
-        rightFore: OxGaitData.OPPOSITE_FORE_PHASE - OxGaitData.FORE_PHASE,
-        leftHind: 1 - OxGaitData.FORE_PHASE,
-        rightHind: 0.5 - OxGaitData.FORE_PHASE,
+        rightFore: OPPOSITE_FORE_PHASE - FORE_PHASE,
+        leftHind: 1 - FORE_PHASE,
+        rightHind: 0.5 - FORE_PHASE,
       },
       rows: [
         {
           speed: 0.71,
-          stride: OxGaitData.STRIDE,
+          stride: STRIDE,
           deviation: 0,
-          stance: OxGaitData.STRIDE * OxGaitData.FORE_DUTY,
-          hindStance: OxGaitData.STRIDE * OxGaitData.HIND_DUTY,
+          stance: STRIDE * FORE_DUTY,
+          hindStance: STRIDE * HIND_DUTY,
         },
       ],
     },

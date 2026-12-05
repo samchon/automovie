@@ -4,7 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-import { AutoMovieArchetypeEscalatorData } from "./AutoMovieArchetypeEscalatorData";
+import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
+import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 
@@ -29,9 +30,9 @@ export function profileEscalatorArchetype(
         "the rise does not leave a straight run between the transition curves",
       fix: "give a rise above the two transitions' combined height",
     });
-  const flat: number = d.level! * AutoMovieArchetypeEscalatorData.PITCH;
+  const flat: number = d.level! * ESCALATOR_PITCH;
   return {
-    pitch: AutoMovieArchetypeEscalatorData.PITCH,
+    pitch: ESCALATOR_PITCH,
     angle,
     flat,
     lower: d.lowerRadius!,
@@ -41,6 +42,6 @@ export function profileEscalatorArchetype(
     rise: d.rise!,
     speed: d.speed!,
     handrail: d.handrail!,
-    rail: d.width! / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET,
+    rail: d.width! / 2 + ESCALATOR_RAIL_OFFSET,
   };
 }
