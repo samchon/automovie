@@ -292,7 +292,7 @@ export function exchangeChecks(
         kind: "review",
         id: "delivery-playback",
         title: "The independent viewer sees the set-down, pause and pickup",
-        scope: "Complete delivery camera cut at 1횞, frames [0, 240)",
+        scope: "Complete delivery camera cut at 1×, frames [0, 240)",
         file: "media/automovie/ordinary-prop-exchange/film.mp4",
         observation: "docs/acceptance/ordinary-prop-exchange/playback/review.json",
         subject,
