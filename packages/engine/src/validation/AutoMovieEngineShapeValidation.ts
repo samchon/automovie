@@ -20,7 +20,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { closestSegmentDistanceSquared } from "../internal/segment-geometry/closestSegmentDistanceSquared";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
+import { DEFAULT_SAMPLE_RATE } from "../internal/validation-shared/DEFAULT_SAMPLE_RATE";
 import { admitMotionSampleRate } from "../internal/validation-shared/admitMotionSampleRate";
 import { appendMeshTopology } from "../internal/shape-validation/appendMeshTopology";
 import { prepareValidationPose } from "../internal/validation-shared/prepareValidationPose";

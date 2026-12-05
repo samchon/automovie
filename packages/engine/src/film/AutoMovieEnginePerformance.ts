@@ -64,7 +64,7 @@ import { layerClips } from "../internal/actor-performance/layerClips";
 import { maskMotionToRegion } from "../internal/actor-performance/maskMotionToRegion";
 import { maskedAnything } from "../internal/actor-performance/maskedAnything";
 import { padRestLeadIn } from "../internal/actor-performance/padRestLeadIn";
-import { readTargetPoint } from "./internal/readTargetPoint";
+import { readTargetPoint } from "../internal/film-shared/readTargetPoint";
 import { seedRestArticulation } from "../internal/actor-performance/seedRestArticulation";
 
 /** Synthesize actor performances and launches. */

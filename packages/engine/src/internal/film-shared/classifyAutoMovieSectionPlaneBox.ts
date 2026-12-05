@@ -5,7 +5,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineCameraClearance } from "../../film/AutoMovieEngineCameraClearance";
-import { AXES } from "../../film/internal/AXES";
+import { AXES } from "./AXES";
 
 /**
  * Classify a world-space axis-aligned box, in metres, against a set of

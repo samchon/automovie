@@ -12,9 +12,10 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { appendLightMotionsArtifact } from "../../internal/shot-artifacts/appendLightMotionsArtifact";
-import { AutoMovieEngineFlame } from "../AutoMovieEngineFlame";
+import { appendLightMotionsArtifact } from "../shot-artifacts/appendLightMotionsArtifact";
+import { AutoMovieEngineFlame } from "../../film/AutoMovieEngineFlame";
 import { compilePracticalLightClip } from "./compilePracticalLightClip";
+import type { IPracticalPropMotion } from "./IPracticalPropMotion";
 import { preparePracticalPropMotion } from "./preparePracticalPropMotion";
 
 /*
@@ -59,16 +60,16 @@ export function compilePerformShotPracticalLights(
   const sources: Map<number, string> = new Map();
   const propMotions: Map<
     IAutoMovieSceneNode,
-    preparePracticalPropMotion.IMotion
+    IPracticalPropMotion
   > = new Map();
 
   function motionOf(
     prop: IAutoMovieSceneNode,
-  ): preparePracticalPropMotion.IMotion {
-    const existing: preparePracticalPropMotion.IMotion | undefined =
+  ): IPracticalPropMotion {
+    const existing: IPracticalPropMotion | undefined =
       propMotions.get(prop);
     if (existing !== undefined) return existing;
-    const prepared: preparePracticalPropMotion.IMotion =
+    const prepared: IPracticalPropMotion =
       preparePracticalPropMotion(prop, objectMotions);
     propMotions.set(prop, prepared);
     return prepared;

@@ -3,7 +3,7 @@ import {
   type IAutoMovieClosestSegmentPoints,
 } from "@automovie/interface";
 
-import { AXES } from "../../validation/internal/AXES";
+import { AXES } from "./AXES";
 import type { IFloatInterval } from "./IFloatInterval";
 import type { ISweepSample } from "./ISweepSample";
 import type { IWitness } from "./IWitness";

@@ -127,54 +127,52 @@ interface IAutomovieContactModes {
    * Synthesis row of each acoustic class.
    */
   materials: Readonly<
-    Record<AutoMovieAcousticMaterial, IAutomovieContactModes.IMaterial>
+    Record<AutoMovieAcousticMaterial, ContactModeMaterial>
   >;
 }
 
-namespace IAutomovieContactModes {
-  export type IMaterial = IThud | IBeam;
+type ContactModeMaterial = IThudContactMode | IBeamContactMode;
+
+/**
+ * A damped body heard as one fixed low mode.
+ */
+interface IThudContactMode {
+  kind: "thud";
 
   /*
-   * A damped body heard as one fixed low mode.
+   * Mode frequency in Hz, independent of size.
    */
-  export interface IThud {
-    kind: "thud";
-
-    /*
-     * Mode frequency in Hz, independent of size.
-     */
-    hz: number;
-
-    /*
-     * Amplitude decay time constant of the mode, in seconds.
-     */
-    decaySeconds: number;
-
-    /*
-     * Contact duration, the noise burst's decay time constant, in seconds.
-     */
-    contactSeconds: number;
-  }
+  hz: number;
 
   /*
-   * A rigid body ringing with free-free beam modes.
+   * Amplitude decay time constant of the mode, in seconds.
    */
-  export interface IBeam {
-    kind: "beam";
+  decaySeconds: number;
 
-    /*
-     * Bar wave speed √(E / ρ) in metres per second.
-     */
-    waveSpeed: number;
+  /*
+   * Contact duration, the noise burst's decay time constant, in seconds.
+   */
+  contactSeconds: number;
+}
 
-    /*
-     * Dimensionless loss factor η.
-     */
-    lossFactor: number;
+/**
+ * A rigid body ringing with free-free beam modes.
+ */
+interface IBeamContactMode {
+  kind: "beam";
 
-    /*
-     * Contact duration, the noise burst's decay time constant, in seconds.
-     */
-    contactSeconds: number;
-  }
+  /*
+   * Bar wave speed √(E / ρ) in metres per second.
+   */
+  waveSpeed: number;
+
+  /*
+   * Dimensionless loss factor η.
+   */
+  lossFactor: number;
+
+  /*
+   * Contact duration, the noise burst's decay time constant, in seconds.
+   */
+  contactSeconds: number;
 }

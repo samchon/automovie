@@ -39,7 +39,7 @@ import { modelRestExtent } from "../internal/model-rest-geometry/modelRestExtent
 import { modelRestExtentY } from "../internal/model-rest-geometry/modelRestExtentY";
 import { skeletonRestHeight } from "../internal/model-rest-geometry/skeletonRestHeight";
 import { prepareBakedTransform } from "../internal/film-shared/prepareBakedTransform";
-import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
+import { resolvedPerformShotPoint } from "../internal/shot-framing/resolvedPerformShotPoint";
 
 /** Measure subject boxes and rest extents and frame camera subjects. */
 export namespace AutoMovieEngineFraming {

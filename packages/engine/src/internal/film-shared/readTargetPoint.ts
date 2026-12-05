@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolvedPerformShotPoint } from "./resolvedPerformShotPoint";
+import { readPerformShotCentroid } from "../shot-framing/readPerformShotCentroid";
 
 /** Read only the placements named by a positional target. */
 export function readTargetPoint(
@@ -16,7 +16,7 @@ export function readTargetPoint(
   if (target.kind !== "group") return null;
   const nodes: readonly string[] = target.nodes;
   const units: readonly string[] = target.formations ?? [];
-  return resolvedPerformShotPoint.readPerformShotCentroid(
+  return readPerformShotCentroid(
     nodes.length + units.length,
     (index) =>
       index < nodes.length

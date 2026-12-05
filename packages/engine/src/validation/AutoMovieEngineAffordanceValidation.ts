@@ -10,7 +10,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 import { DIMENSIONS } from "../internal/affordance-admission/DIMENSIONS";
 import { REVERSIBLE } from "../internal/affordance-admission/REVERSIBLE";
-import { prepareEndpoint } from "./internal/prepareEndpoint";
+import { prepareEndpoint } from "../internal/affordance-admission/prepareEndpoint";
 import { prepareInterpolateAffordanceTravel } from "../internal/affordance-admission/prepareInterpolateAffordanceTravel";
 import { usableSpan } from "../internal/affordance-admission/usableSpan";
 import { validateOutline } from "../internal/affordance-admission/validateOutline";

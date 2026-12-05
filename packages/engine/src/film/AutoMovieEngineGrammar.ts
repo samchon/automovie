@@ -22,7 +22,7 @@ import { DEFAULT_ASPECT } from "../internal/film-shared/DEFAULT_ASPECT";
 import { DEFAULT_CONTACT_RADIUS } from "../internal/film-grammar/DEFAULT_CONTACT_RADIUS";
 import { DEFAULT_MINIMUM_CUT_ANGLE_DEGREES } from "../internal/film-grammar/DEFAULT_MINIMUM_CUT_ANGLE_DEGREES";
 import { DEFAULT_REESTABLISH_DISTANCE } from "../internal/film-grammar/DEFAULT_REESTABLISH_DISTANCE";
-import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
+import { DEFAULT_SAMPLE_RATE } from "../internal/film-grammar/DEFAULT_SAMPLE_RATE";
 import { DEFAULT_SILHOUETTE_RADIUS } from "../internal/film-grammar/DEFAULT_SILHOUETTE_RADIUS";
 import type { IPerformer } from "../internal/film-grammar/IPerformer";
 import type { ShotSizeOf } from "../internal/film-grammar/ShotSizeOf";
