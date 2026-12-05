@@ -6,7 +6,8 @@ import type {
 
 import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { type ICoverWallContext, readCoverWall } from "./coverWall";
+import type { ICoverWallContext } from "./ICoverWallContext";
+import { readCoverWall } from "./readCoverWall";
 
 test("reads the wall axes and width in its displayed world frame", () => {
   const readSeconds: number[] = [];

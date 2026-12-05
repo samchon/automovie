@@ -6,7 +6,8 @@ import type {
 
 import { coverBreach } from "./coverBreach";
 import { coverPeek } from "./coverPeek";
-import { coverSidle, coverWindow } from "./coverTravel";
+import { coverSidle } from "./coverSidle";
+import { coverWindow } from "./coverWindow";
 
 /*
  * Prepare a cover move by its kind: a peek past a wall's end, a sidle along its

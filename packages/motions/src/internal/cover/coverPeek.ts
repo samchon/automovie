@@ -20,7 +20,9 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { type ICoverFace, readCoverWall, refuseCoverWall } from "./coverWall";
+import type { ICoverFace } from "./ICoverFace";
+import { readCoverWall } from "./readCoverWall";
+import { refuseCoverWall } from "./refuseCoverWall";
 
 /*
  * A quick peek past a wall's end: from the standing entry the body above the

@@ -18,7 +18,7 @@ import type {
 
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { kick } from "../striking-actions/kick";
-import { refuseCoverWall } from "./coverWall";
+import { refuseCoverWall } from "./refuseCoverWall";
 
 /*
  * Breach a closed hinged door: a push kick with the ball of the foot at the
