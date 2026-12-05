@@ -18,7 +18,7 @@ import type { IOn as IRopeHoldsOn } from "../rope-holds/IOn";
 import { on as ropeHoldsOn } from "../rope-holds/on";
 import { prepareAtHeight } from "../rope-line/prepareAtHeight";
 import { prepareToward as ropeHoldsPrepareToward } from "../rope-holds/prepareToward";
-import { UP } from "./UP";
+import { UP } from "../../reference-frames/UP";
 import type { IStep as IRopeHoldsStep } from "../rope-holds/IStep";
 import { UPRIGHT } from "../rope-support-2/UPRIGHT";
 import { CLIMB } from "./CLIMB";

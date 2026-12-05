@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWater, IAutoMovieR
 
 import type { ISegment } from "./ISegment";
 import { prepareSegments } from "./prepareSegments";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../../reference-frames/ZERO";
 
 /** Bind the body and read the highest still placement that supports it. */
 export function prepareFloat(

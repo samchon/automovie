@@ -6,7 +6,7 @@ import type { ISegment } from "./ISegment";
 import { prepareSegments } from "./prepareSegments";
 import { STROKE_INTERVALS } from "./STROKE_INTERVALS";
 import type { IStrokeKnot } from "./IStrokeKnot";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../../reference-frames/ZERO";
 import { prepareStrokeRate } from "./prepareStrokeRate";
 
 /**

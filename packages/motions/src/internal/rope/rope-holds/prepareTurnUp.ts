@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { UP } from "./UP";
+import { UP } from "../../reference-frames/UP";
 
 /**
  * Prepare the shortest turn that takes +Y onto a unit direction: its axis is

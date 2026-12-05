@@ -14,7 +14,7 @@ import { markers as aquaticPostureMarkers } from "../../aquatic-support/aquatic-
 import { blend as aquaticPostureBlend } from "../../aquatic-support/aquatic-posture/blend";
 import { BASE_REACH } from "./BASE_REACH";
 import { prepare as aquaticTeamBasePrepare } from "../aquatic-team-base/prepare";
-import { UP as AQUATIC_TEAM_BASE_UP } from "../aquatic-team-base/UP";
+import { UP } from "../../reference-frames/UP";
 import { prepareTransfer } from "../aquatic-team-base/prepareTransfer";
 import { CONTACT_BLEND } from "./CONTACT_BLEND";
 import type { PlanLimbIndex } from "./PlanLimbIndex";
@@ -158,7 +158,7 @@ export function artistic(
   const support: ReturnType<typeof aquaticTeamBasePrepare> | undefined = base
     ? aquaticTeamBasePrepare(context, water, tHigh, high)
     : undefined;
-  const flat: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(AQUATIC_TEAM_BASE_UP)(
+  const flat: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
     high.yaw,
   );
   const transfers: Readonly<

@@ -11,7 +11,7 @@ import { EXTENSION } from "./EXTENSION";
 import type { IPalmOffer } from "./IPalmOffer";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
-import { UP as AQUATIC_TEAM_BASE_UP } from "./UP";
+import { UP } from "../../reference-frames/UP";
 import { prepareTransfer } from "./prepareTransfer";
 import { ELBOW_OUT } from "./ELBOW_OUT";
 import { ELBOW_DOWN } from "./ELBOW_DOWN";
@@ -111,7 +111,7 @@ export function prepare(
       )().point;
       const rotation: IAutoMovieQuaternion = prepareRotation(side)({
         fingers,
-        palm: AQUATIC_TEAM_BASE_UP,
+        palm: UP,
       });
       return {
         limb: side === "left" ? "leftArm" : "rightArm",

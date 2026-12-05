@@ -52,44 +52,14 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { bowViolinGrip } from "../../music/bowViolinGrip";
 import { bowViolinHairAxis } from "../../music/bowViolinHairAxis";
 import { bowViolinStroke } from "../../music/bowViolinStroke";
-import { WANDER_NOVICE as BOW_VIOLIN_DATA_WANDER_NOVICE } from "../../music/bow-violin-data/WANDER_NOVICE";
-import { WANDER_ELITE as BOW_VIOLIN_DATA_WANDER_ELITE } from "../../music/bow-violin-data/WANDER_ELITE";
+import { BOW_VIOLIN_WANDER } from "./BOW_VIOLIN_WANDER";
+import { BOW_VIOLIN_LIFT } from "./BOW_VIOLIN_LIFT";
 import { X as BOW_VIOLIN_DATA_X } from "../../music/bow-violin-data/X";
-import { Y as BOW_VIOLIN_DATA_Y } from "../../music/bow-violin-data/Y";
+import { UP } from "../../reference-frames/UP";
 import { from as bowViolinStrokeFrom } from "../../music/bow-violin-stroke/from";
 import { CLEARANCE as BOW_VIOLIN_DATA_CLEARANCE } from "../../music/bow-violin-data/CLEARANCE";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import type { IStroke as IBowViolinStrokeStroke } from "../../music/bow-violin-stroke/IStroke";
-
-// Konczak, Vander Velden and Jaeger (2009, DOI 10.3200/JMBR.41.3.243-252)
-// measured less proximal excursion with practice. The elbow height used here
-// and its 1 Hz band are provisional models of that directional effect.
-const WANDER: IAutoMovieMotionHumanVariation.IRange = {
-  key: "bowViolin.elbowWander",
-  novice: BOW_VIOLIN_DATA_WANDER_NOVICE,
-  elite: BOW_VIOLIN_DATA_WANDER_ELITE,
-  unit: "m",
-  axis: "path",
-  source: {
-    type: "provisional",
-    missing: "the bowing elbow's height excursion by violin proficiency",
-  },
-};
-
-// Verrel et al. (2013, DOI 10.3389/fnhum.2013.00157) report differences in
-// coordination at the same bow reversal, not the length of a free violin lift.
-const LIFT: IAutoMovieMotionHumanVariation.IRange = {
-  key: "bowViolin.lift",
-  novice: 0.4,
-  elite: 0.3,
-  unit: "s",
-  axis: "speed",
-  source: {
-    type: "provisional",
-    missing:
-      "the time to lift the bow clear after a stroke by violin proficiency",
-  },
-};
 
 /**
  * Prepare one scored open-string stroke and the lift after it.
@@ -153,7 +123,7 @@ export function bowViolin(
     AutoMovieEngineQuaternion.rotateVector(axes, BOW_VIOLIN_DATA_X);
   const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     axes,
-    BOW_VIOLIN_DATA_Y,
+    UP,
   );
   const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     AutoMovieEngineVector3.add(
@@ -224,13 +194,15 @@ export function bowViolin(
       ),
     ),
   );
-  const phases: IAutoMovieMotionHumanPhases<Instant> =
+  const phases: IAutoMovieMotionHumanPhases<
+      "start" | "approach" | "ready" | "contact" | "lift" | "end"
+    > =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "approach", length: reach, fixed: true },
         { name: "ready", length: 0.2, fixed: true },
         { name: "contact", length: stroke, fixed: true },
-        { name: "lift", length: { type: "range", range: LIFT } },
+        { name: "lift", length: { type: "range", range: BOW_VIOLIN_LIFT } },
       ],
     });
   const stroked: ReturnType<typeof bowViolinStroke> = bowViolinStroke(
@@ -271,7 +243,7 @@ export function bowViolin(
   const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
     prepareHumanArmTargetTarget(body, "right", "grip", "relaxed");
   const wander: IAutoMovieMotionHumanVariation.IQuantified =
-    AutoMovieMotionHumanVariation.quantity(context, { range: WANDER });
+    AutoMovieMotionHumanVariation.quantity(context, { range: BOW_VIOLIN_WANDER });
   const noise: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareSeededSmoothNoise
   > = AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
@@ -417,5 +389,3 @@ export function bowViolin(
     ],
   });
 }
-
-type Instant = "start" | "approach" | "ready" | "contact" | "lift" | "end";

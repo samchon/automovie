@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWater, IAutoMovieR
 import type { ISegment } from "./ISegment";
 import { prepareSegments } from "./prepareSegments";
 import { prepareFinDrag } from "./prepareFinDrag";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../../reference-frames/ZERO";
 
 /** Bind segment geometry and the fins before reading a pose and velocity. */
 export function prepareSum(
