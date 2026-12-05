@@ -110,9 +110,10 @@ function frameAt(
   }
   const a: IAutoMoviePathFrame = frames[low]!;
   const b: IAutoMoviePathFrame = frames[high]!;
+  // The reader admits only a time inside the bake, and the search keeps
+  // a.time <= time <= b.time, so the ratio already lies in [0, 1].
   const span: number = b.time - a.time;
-  const t: number =
-    span > 0 ? Math.min(1, Math.max(0, (time - a.time) / span)) : 0;
+  const t: number = span > 0 ? (time - a.time) / span : 0;
   function mix(p: number, q: number): number {
     return p + (q - p) * t;
   }
