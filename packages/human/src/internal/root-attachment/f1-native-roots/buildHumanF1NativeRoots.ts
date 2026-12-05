@@ -20,8 +20,8 @@ import { humanF1NativeCalibrationTranslated } from "../../calibration/f1-native-
 import { humanF1NativePathCreate } from "../../native-body/f1-native-path/humanF1NativePathCreate";
 import { humanF1NativeRootLawCalibrate } from "../f1-native-root-law/humanF1NativeRootLawCalibrate";
 import { humanF1NativeRootLawPrepare } from "../f1-native-root-law/humanF1NativeRootLawPrepare";
-import { humanF1RootRailsArm } from "../../shape-curves/f1-root-rails/humanF1RootRailsArm";
-import { humanF1RootRailsNose } from "../../shape-curves/f1-root-rails/humanF1RootRailsNose";
+import { HUMAN_F1_ROOT_RAILS_ARM } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_ARM";
+import { HUMAN_F1_ROOT_RAILS_NOSE } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_NOSE";
 import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkLengthMap";
 import { humanNativeControlLawRoot } from "../../calibration/native-control-law/humanNativeControlLawRoot";
 import { humanNativeControlLawSkinPath } from "../../calibration/native-control-law/humanNativeControlLawSkinPath";
@@ -149,7 +149,7 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
         );
       const distances: readonly number[] =
         name === "nose"
-          ? humanF1RootRailsNose
+          ? HUMAN_F1_ROOT_RAILS_NOSE
           : [HUMAN_F1_NATIVE_CALIBRATION_RAIL.breast];
       calibration = humanF1NativeRootLawCalibrate({
         name: key,
@@ -250,8 +250,8 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
         name === "arm" || name === "nose"
           ? humanPeriodicRailRangeOf(
               name === "arm"
-                ? humanF1RootRailsArm
-                : humanF1RootRailsNose,
+                ? HUMAN_F1_ROOT_RAILS_ARM
+                : HUMAN_F1_ROOT_RAILS_NOSE,
             )
           : [
               HUMAN_F1_NATIVE_CALIBRATION_RAIL[name],

@@ -12,7 +12,7 @@ import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreat
 import { humanConicLoftMirror } from "../../conic/conic-loft/humanConicLoftMirror";
 import { humanF1Around } from "./humanF1Around";
 import { humanF1Assemble } from "./humanF1Assemble";
-import { humanF1RootRailsArm } from "../../shape-curves/f1-root-rails/humanF1RootRailsArm";
+import { HUMAN_F1_ROOT_RAILS_ARM } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_ARM";
 import { humanF1RootRailsForArm } from "../../shape-curves/f1-root-rails/humanF1RootRailsForArm";
 import { humanF1TrunkChart } from "./humanF1TrunkChart";
 import { AutoMovieHumanF1Arm } from "../../arm/AutoMovieHumanF1Arm";
@@ -49,7 +49,7 @@ export function humanF1LegacyArmscye(
     { ...family, tips: undefined, reliefs: undefined },
     [
       past(0),
-      past(Math.min(...humanF1RootRailsArm) / 2),
+      past(Math.min(...HUMAN_F1_ROOT_RAILS_ARM) / 2),
       past(HUMAN_F1_RAIL_MM.arm),
       past(2 * HUMAN_F1_RAIL_MM.arm),
       past(4 * HUMAN_F1_RAIL_MM.arm),
@@ -63,7 +63,7 @@ export function humanF1LegacyArmscye(
       humanF1RootRailsForArm(side).map(
         (mm: number): number =>
           (HUMAN_F1_RAIL_MM.arm - mm) /
-          (HUMAN_F1_RAIL_MM.arm - Math.min(...humanF1RootRailsArm)),
+          (HUMAN_F1_RAIL_MM.arm - Math.min(...HUMAN_F1_ROOT_RAILS_ARM)),
       ),
     );
   const outline: [number, number][] = Array.from(

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
 import "../../../generation/AutoMovieHumanF1NativeSites";
-import { humanF1RootRailsLanding } from "../../shape-curves/f1-root-rails/humanF1RootRailsLanding";
+import { HUMAN_F1_ROOT_RAILS_LANDING } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_LANDING";
 
 
 /**
@@ -8,8 +8,8 @@ import { humanF1RootRailsLanding } from "../../shape-curves/f1-root-rails/humanF
  * lands, from the rails' single owner.
  */
 export const HUMAN_F1_NATIVE_CALIBRATION_RAIL: Record<keyof IAutoMovieHumanF1NativeLaw.IFields["roots"], number> = {
-  arm: humanF1RootRailsLanding.arm,
-  leg: humanF1RootRailsLanding.leg,
-  breast: humanF1RootRailsLanding.breast,
-  nose: humanF1RootRailsLanding.nose,
+  arm: HUMAN_F1_ROOT_RAILS_LANDING.arm,
+  leg: HUMAN_F1_ROOT_RAILS_LANDING.leg,
+  breast: HUMAN_F1_ROOT_RAILS_LANDING.breast,
+  nose: HUMAN_F1_ROOT_RAILS_LANDING.nose,
 };

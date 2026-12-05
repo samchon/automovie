@@ -1,6 +1,6 @@
 import type { AutoMovieHumanF1RootRails } from "../../../generation/AutoMovieHumanF1RootRails";
-import { humanF1RootRailsArm } from "./humanF1RootRailsArm";
-import { humanF1RootRailsNose } from "./humanF1RootRailsNose";
+import { HUMAN_F1_ROOT_RAILS_ARM } from "./HUMAN_F1_ROOT_RAILS_ARM";
+import { HUMAN_F1_ROOT_RAILS_NOSE } from "./HUMAN_F1_ROOT_RAILS_NOSE";
 
 
 type ILanding = AutoMovieHumanF1RootRails.ILanding;
@@ -12,13 +12,9 @@ type ILanding = AutoMovieHumanF1RootRails.ILanding;
  * landing stations of the leg's split band and the mammary port, f1's authored values (`AutoMovieHumanF1.RAIL_MM`, which documents
  * them). Leaf data with no import, so the calibration and the figure share it without a module cycle.
  */
-export const humanF1RootRailsLanding: ILanding = {
-  get arm(): number {
-    return Math.max(...humanF1RootRailsArm);
-  },
+export const HUMAN_F1_ROOT_RAILS_LANDING: ILanding = {
+  arm: Math.max(...HUMAN_F1_ROOT_RAILS_ARM),
   leg: 6,
   breast: 1,
-  get nose(): number {
-    return Math.min(...humanF1RootRailsNose);
-  },
+  nose: Math.min(...HUMAN_F1_ROOT_RAILS_NOSE),
 };

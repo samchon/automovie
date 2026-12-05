@@ -1,4 +1,4 @@
-import { humanF1RootRailsNose } from "../../shape-curves/f1-root-rails/humanF1RootRailsNose";
+import { HUMAN_F1_ROOT_RAILS_NOSE } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_NOSE";
 
 /**
  * Where the nose's band lands on it, mm from its first station, at its phases
@@ -36,4 +36,4 @@ import { humanF1RootRailsNose } from "../../shape-curves/f1-root-rails/humanF1Ro
  * curve, stays on the face's own skin.
  */
 export const HUMAN_F1_NOSE_RAILS_MM: readonly number[] =
-  humanF1RootRailsNose;
+  HUMAN_F1_ROOT_RAILS_NOSE;
