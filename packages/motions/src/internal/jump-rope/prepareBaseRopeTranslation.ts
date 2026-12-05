@@ -4,20 +4,26 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { BaseRopeTranslationMotion as Motion } from "./BaseRopeTranslationMotion";
-import {
-  HUMAN_BASE_ROPE_TRANSLATION_VELOCITY as VELOCITY,
-} from "./HUMAN_BASE_ROPE_TRANSLATION_VELOCITY";
 
-/** Bind a prop motion and its exact horizontal velocity to the same inputs. */
+/**
+ * Prepare a rigid anchor's horizontal constant-velocity motion: its frame at a
+ * film second in closed form, `position + velocity · t` with the rotation
+ * fixed, and the velocity it declares, as a Godot `StaticBody3D` declares
+ * `constant_linear_velocity`.
+ *
+ * Preparation normalizes the rotation and freezes the velocity once. A read
+ * is one scaled addition.
+ */
 export function prepareBaseRopeTranslation(
   props: IAutoMovieMotionHumanBase.IRopeTranslation,
-): Motion {
+): IAutoMovieMotionHumanProp.IMotion {
   const { frame, velocity } = props;
   if (velocity.y !== 0)
     throw new AutoMovieMotionHumanRefusal({
@@ -39,11 +45,15 @@ export function prepareBaseRopeTranslation(
       fix: "give the prop's world frame at film time zero",
     });
   const origin: IAutoMovieVector3 = { ...position };
-  const turn = Object.freeze(AutoMovieEngineQuaternion.normalize(rotation));
-  const rate: IAutoMovieVector3 = Object.freeze({ ...velocity });
-  const read: Motion = (film): IAutoMovieRigidTransform => ({
+  const turn: Readonly<IAutoMovieQuaternion> = Object.freeze(
+    AutoMovieEngineQuaternion.normalize(rotation),
+  );
+  const rate: Readonly<IAutoMovieVector3> = Object.freeze({ ...velocity });
+  const read: (film: number) => IAutoMovieRigidTransform = (
+    film: number,
+  ): IAutoMovieRigidTransform => ({
     position: AutoMovieEngineVector3.addScaled(origin, rate, film),
     rotation: turn,
   });
-  return Object.freeze(Object.assign(read, { [VELOCITY]: rate }));
+  return Object.freeze(Object.assign(read, { velocity: rate }));
 }

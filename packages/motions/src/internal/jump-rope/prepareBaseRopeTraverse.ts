@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRopeTraverseRope,
@@ -15,7 +14,9 @@ import type { IStationaryHangOpening } from "../container-opening/IStationaryHan
 import { planHumanHang } from "../suspension-exercise/planHumanHang";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { ROPE_TRAVERSE_TUCK } from "./ROPE_TRAVERSE_TUCK";
+import { ROPE_TRAVERSE_MONKEY } from "./ROPE_TRAVERSE_MONKEY";
+import { UP } from "../reference-frames/UP";
 import { prepareMonkeyTraverseEntry } from "../rope/prepareMonkeyTraverseEntry";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
@@ -242,7 +243,7 @@ export function prepareBaseRopeTraverse(
     IAutoMovieMotionHumanBase.IHangStance<string>,
     "prefer" | "turn"
   > = {
-    prefer: MONKEY,
+    prefer: ROPE_TRAVERSE_MONKEY,
     turn: entered !== undefined ? 0 : leads === "left" ? -90 : 90,
   };
   // The body first turns under the rope on the hands alone, still hanging,
@@ -262,12 +263,12 @@ export function prepareBaseRopeTraverse(
     stances.push(
       { time: "grip", holds: [left, right, ...grips] },
       { time: "leftOff", holds: [right, ...grips] },
-      { time: "hang", holds: grips, prefer: TUCK },
+      { time: "hang", holds: grips, prefer: ROPE_TRAVERSE_TUCK },
     );
   }
   if (monkey && entered === undefined)
     stances.push(
-      { time: "turn", holds: grips, prefer: TUCK, turn: along.turn! },
+      { time: "turn", holds: grips, prefer: ROPE_TRAVERSE_TUCK, turn: along.turn! },
       { time: "hookLeft", holds: [...grips, trailing[0]!], ...along },
       { time: "hookRight", holds: [...grips, ...trailing], ...along },
     );
@@ -289,7 +290,7 @@ export function prepareBaseRopeTraverse(
     stances.push({
       time: `move${stances.length}`,
       holds: [...grips, ...trailing],
-      ...(monkey ? along : { prefer: TUCK }),
+      ...(monkey ? along : { prefer: ROPE_TRAVERSE_TUCK }),
     });
     if (monkey) {
       trailing = feet(place);
@@ -343,51 +344,3 @@ export function prepareBaseRopeTraverse(
   };
 }
 
-/**
- * Straight up.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/**
- * The hanging tuck of a traverse: the hips and knees drawn up clear of what
- * the body stood on, the arms up on the line with the elbows bent, degrees.
- * Provisional: missing a measured hanging traverse posture.
- */
-const TUCK: IAutoMovieMotionHumanLieDown.IPose = {
-  pitch: 0,
-  roll: 0,
-  joints: {
-    ...HumanHandShape("left", "fist"),
-    ...HumanHandShape("right", "fist"),
-    leftUpperLeg: [70, 5, 0],
-    rightUpperLeg: [70, 5, 0],
-    leftLowerLeg: [100, 0, 0],
-    rightLowerLeg: [100, 0, 0],
-    leftUpperArm: [160, 20, 0],
-    rightUpperArm: [160, 20, 0],
-    leftLowerArm: [30, 0, 0],
-    rightLowerArm: [30, 0, 0],
-  },
-};
-
-/**
- * A monkey crawl's posture under the rope: lying back along it, the hips and
- * knees bent so the hooked ankles reach it behind, the arms up to the hands,
- * degrees. Provisional angles: missing a measured monkey-crawl posture.
- */
-const MONKEY: IAutoMovieMotionHumanLieDown.IPose = {
-  pitch: -90,
-  roll: 0,
-  joints: {
-    ...HumanHandShape("left", "fist"),
-    ...HumanHandShape("right", "fist"),
-    leftUpperLeg: [80, 0, 0],
-    rightUpperLeg: [80, 0, 0],
-    leftLowerLeg: [60, 0, 0],
-    rightLowerLeg: [60, 0, 0],
-    leftUpperArm: [170, 10, 0],
-    rightUpperArm: [170, 10, 0],
-    leftLowerArm: [20, 0, 0],
-    rightLowerArm: [20, 0, 0],
-  },
-};

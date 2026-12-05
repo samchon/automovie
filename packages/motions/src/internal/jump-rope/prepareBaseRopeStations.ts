@@ -1,6 +1,8 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { mirrorHumanSide } from "../bone-symmetry/mirrorHumanSide";
+import type { IBaseRopeStation } from "./IBaseRopeStation";
 
 /**
  * Lay the changing hand stations of an upright rope climb in world metres.
@@ -15,7 +17,7 @@ export function prepareBaseRopeStations(
   upper: number,
   stride: number,
   rise: number,
-): readonly IStation[] {
+): readonly IBaseRopeStation[] {
   if (rise === 0) return [];
   const lower: number = upper - stride;
   if (stride <= 0 || lower === upper)
@@ -32,30 +34,20 @@ export function prepareBaseRopeStations(
   const terminal: number = opening + rise;
   let leading: AutoMovieHumanSide = rise > 0 ? "right" : "left";
   let current: number = opening;
-  const stations: IStation[] = [];
+  const stations: IBaseRopeStation[] = [];
   const passes: number = Math.floor(Math.abs(rise) / stride);
   for (let i: number = 1; i <= passes; ++i) {
     const height: number = opening + direction * i * stride;
     if (direction * (height - terminal) > 0) break;
-    leading = opposite(leading);
+    leading = mirrorHumanSide(leading);
     current = height;
     stations.push({ side: leading, height });
   }
   if (current !== terminal)
     stations.push(
       { side: leading, height: terminal },
-      { side: opposite(leading), height: terminal - direction * stride },
+      { side: mirrorHumanSide(leading), height: terminal - direction * stride },
     );
   return stations;
 }
 
-/** A new height for one hand while the other keeps its last station. */
-interface IStation {
-  side: AutoMovieHumanSide;
-  height: number;
-}
-
-/** The other hand on the line. */
-function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
-  return side === "left" ? "right" : "left";
-}

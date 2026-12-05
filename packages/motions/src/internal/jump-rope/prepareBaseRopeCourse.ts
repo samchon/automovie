@@ -31,7 +31,9 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
 import { prepareBaseRopeStations } from "./prepareBaseRopeStations";
-import { readBaseRopeTranslation } from "./readBaseRopeTranslation";
+import { ropeCourseRefusal } from "./ropeCourseRefusal";
+import { UP } from "../reference-frames/UP";
+import { FORWARD } from "../reference-frames/FORWARD";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
 import type { IOn as IRopeHoldsOn } from "../rope/rope-holds/IOn";
@@ -52,15 +54,15 @@ export function prepareBaseRopeCourse(
   const { rise } = route;
   const { entity, site } = route.line;
   if (rise === 0)
-    throw refusal("parameter", "route.rise", rise, "the signed travel must be nonzero", "give metres up or down the rope");
+    throw ropeCourseRefusal("parameter", "route.rise", rise, "the signed travel must be nonzero", "give metres up or down the rope");
   if (hands.length === 0 || hands.length > 2 || hands[0] === hands[1])
-    throw refusal("affordance", "hands", hands, "a course needs one hand or two distinct hands", "name the hands available on the rope");
+    throw ropeCourseRefusal("affordance", "hands", hands, "a course needs one hand or two distinct hands", "name the hands available on the rope");
   if (route.feet === false)
-    throw refusal("affordance", "route.feet", false, "this vertical course transfers its weight on a foot lock", "allow both feet to lock around the line");
+    throw ropeCourseRefusal("affordance", "route.feet", false, "this vertical course transfers its weight on a foot lock", "allow both feet to lock around the line");
   const { body, entry } = action;
   const standing: boolean = entry.base.kind === "standing";
   if ((standing && rise < 0) || (!standing && entry.base.kind !== "hanging"))
-    throw refusal("base", "base", entry.base.kind, "a descent needs an entered rope hold; a climb can enter from the floor", "start hanging on this line or stand at its foot before ascending");
+    throw ropeCourseRefusal("base", "base", entry.base.kind, "a descent needs an entered rope hold; a climb can enter from the floor", "start hanging on this line or stand at its foot before ascending");
 
   const reader: IAutoMovieMotionHumanPropReader | undefined = entity === undefined || entity === action.subject
     ? undefined
@@ -72,19 +74,17 @@ export function prepareBaseRopeCourse(
     (bar?.length ?? 0) * (bar?.frame.scale.x ?? 1),
   );
   if (reader === undefined || entity === undefined || length <= 0 || reader.prop.fixed !== true || reader.prop.soft !== undefined)
-    throw refusal("affordance", "route.line", route.line, "a climb bears on a rigid fixture's bar", "name a rigid vertical rope or pole bar");
+    throw ropeCourseRefusal("affordance", "route.line", route.line, "a climb bears on a rigid fixture's bar", "name a rigid vertical rope or pole bar");
   const { prop } = reader;
-  const velocity: IAutoMovieVector3 | undefined = readBaseRopeTranslation(
-    prop.motion,
-  );
+  const velocity: IAutoMovieVector3 | undefined = prop.motion?.velocity;
   if (prop.motion !== undefined && (velocity === undefined || prop.point !== undefined ||
       prop.poseAt !== undefined || prop.tracks !== undefined ||
       (prop.articulate !== undefined && prop.hasArticulations !== false)))
-    throw refusal("affordance", "route.line", route.line,
+    throw ropeCourseRefusal("affordance", "route.line", route.line,
       "the moving bar has no proven rigid horizontal translation",
       "keep the bar still or give its prop the motion from Base.ropeTranslation");
   if (velocity !== undefined && standing)
-    throw refusal("base", "base", entry.base.kind,
+    throw ropeCourseRefusal("base", "base", entry.base.kind,
       "a translating bar requires an already established foot lock and grip",
       "enter hanging on this bar before changing stations");
   const at = velocity === undefined
@@ -113,7 +113,7 @@ export function prepareBaseRopeCourse(
     FORWARD,
   );
   if (axis.y < Math.cos(AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * AutoMovieEngineQuaternion.DEG2RAD))
-    throw refusal("affordance", "route.line", route.line, "the named bar is not vertical", "turn the bar's length axis vertically");
+    throw ropeCourseRefusal("affordance", "route.line", route.line, "the named bar is not vertical", "turn the bar's length axis vertically");
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
     UP,
@@ -152,7 +152,7 @@ export function prepareBaseRopeCourse(
         posed,
       ).position;
       if (AutoMovieEngineVector3.distance(grip, atHeight(grip.y)) > AutoMovieEngineFilmTolerance.SITE)
-        throw refusal("reach", "route.line", grip, "the displayed entry grip misses the line", "enter holding this rope before changing stations");
+        throw ropeCourseRefusal("reach", "route.line", grip, "the displayed entry grip misses the line", "enter holding this rope before changing stations");
       heights[side] = grip.y;
     }
   }
@@ -166,7 +166,7 @@ export function prepareBaseRopeCourse(
   const high: number = heights[leading];
   const low: number = paired ? heights[trailing] : high;
   if (paired && high - low < AutoMovieEngineFilmTolerance.SITE)
-    throw refusal("reach", "hands", high - low, "the two entry hands need separate rope stations", "enter with one grip above the other");
+    throw ropeCourseRefusal("reach", "hands", high - low, "the two entry hands need separate rope stations", "enter with one grip above the other");
 
   const ground: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: posed[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
@@ -197,7 +197,7 @@ export function prepareBaseRopeCourse(
       0.5,
     );
     if (AutoMovieEngineVector3.distance(middle, atHeight(middle.y)) > AutoMovieEngineFilmTolerance.SITE)
-      throw refusal("reach", "route.feet", middle, "the displayed feet do not straddle the line", "enter with a seated foot lock on this rope");
+      throw ropeCourseRefusal("reach", "route.feet", middle, "the displayed feet do not straddle the line", "enter with a seated foot lock on this rope");
   }
   const lowest: number = Math.min(low, feet.left.y, feet.right.y);
   if (lowest + Math.min(0, rise) < minimum || high + Math.max(0, rise) > maximum)
@@ -287,7 +287,7 @@ export function prepareBaseRopeCourse(
     (reader.prop.motion === undefined && reader.prop.point === undefined && reader.prop.poseAt === undefined &&
       reader.prop.tracks === undefined && (reader.prop.articulate === undefined || reader.prop.hasArticulations === false)));
   if (!through)
-    throw refusal("affordance", "route.line", route.line, "the line must remain stationary over the entire climb", "keep this bar fixed until the course ends");
+    throw ropeCourseRefusal("affordance", "route.line", route.line, "the line must remain stationary over the entire climb", "keep this bar fixed until the course ends");
   const clearance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
     context,
     { key: "hang.clearance" },
@@ -350,7 +350,7 @@ export function prepareBaseRopeCourse(
   }
 
   function refuseEntryHold(part: IAutoMovieMotionHumanContactWindow["part"]): never {
-    throw refusal(
+    throw ropeCourseRefusal(
       "base",
       "route.line",
       part,
@@ -360,15 +360,3 @@ export function prepareBaseRopeCourse(
   }
 }
 
-function refusal(
-  kind: ConstructorParameters<typeof AutoMovieMotionHumanRefusal>[0]["kind"],
-  axis: string,
-  value: unknown,
-  reason: string,
-  fix: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({ kind, axis, value, reason, fix });
-}
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

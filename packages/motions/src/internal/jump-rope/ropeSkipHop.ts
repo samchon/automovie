@@ -3,6 +3,7 @@ import { AutoMovieEngineGravity } from "@automovie/engine";
 
 import type { IRopeSkipHopHop } from "./IRopeSkipHopHop";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { isStrictlyIncreasing } from "./isStrictlyIncreasing";
 
 /**
  * A rope hop's timetable and lift: the flight (0.26 s by default, the rope's
@@ -65,10 +66,10 @@ export function ropeSkipHop(
   // The event reader reconstructs film time from the share. The pose reader
   // then subtracts the start to recover time within the action.
   if (
-    !ordered(times) ||
-    !ordered(shares) ||
-    !ordered(film) ||
-    !ordered(film.map((time: number): number => time - start))
+    !isStrictlyIncreasing(times) ||
+    !isStrictlyIncreasing(shares) ||
+    !isStrictlyIncreasing(film) ||
+    !isStrictlyIncreasing(film.map((time: number): number => time - start))
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -110,11 +111,3 @@ export function ropeSkipHop(
   };
 }
 
-/**
- * Check that every phase sample occupies a distinct clock instant.
- */
-function ordered(times: readonly number[]): boolean {
-  return times.every(
-    (time: number, i: number): boolean => i === 0 || times[i - 1]! < time,
-  );
-}

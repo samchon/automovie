@@ -40,11 +40,8 @@ export interface IAutoMovieMotionHumanProp {
    * vehicle on its trajectory, a horse at its gait, a lift. While set, the prop is
    * where this says and no grip carries it; what bears on it (a rider's seat, a
    * hand on its wheel) is carried with it.
-   *
-   * @param t Film seconds.
-   * @returns The frame.
    */
-  motion?(t: number): IAutoMovieRigidTransform;
+  motion?: IAutoMovieMotionHumanProp.IMotion;
 
   /**
    * A named point in the world at a film second, for a prop whose parts move
@@ -222,6 +219,30 @@ export interface IAutoMovieMotionHumanProp {
 
 /** Contracts used by HumanWorn.frame, ball, ladderProp, wearable. */
 export namespace IAutoMovieMotionHumanProp {
+  /**
+   * A self-moving prop's world frame by film second.
+   *
+   * A motion may also declare its constant linear velocity, as a Godot
+   * `StaticBody3D` declares `constant_linear_velocity`. `Base.ropeTranslation`
+   * declares it, and `Base.climb` carries a rope course with a declared
+   * velocity. A motion without one stays opaque.
+   */
+  export interface IMotion {
+    /**
+     * The prop's frame.
+     *
+     * @param t Film seconds.
+     * @returns The frame.
+     */
+    (t: number): IAutoMovieRigidTransform;
+
+    /**
+     * The constant world velocity of a rigid translation, metres per second.
+     * Absent for any other motion.
+     */
+    readonly velocity?: IAutoMovieVector3;
+  }
+
   /** A grid cloth, model cord or sewn panel solved with a performer's display. */
   export type ISoftDomain = IAutoMovieSoftBodyDomain | IIndexedSoftCloth;
 

@@ -3,14 +3,13 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareBaseRopeTranslation } from "./prepareBaseRopeTranslation";
-import { readBaseRopeTranslation } from "./readBaseRopeTranslation";
 
 const FRAME: IAutoMovieRigidTransform = {
   position: { x: 1, y: 2, z: -3 },
   rotation: { x: 0, y: 0, z: 0, w: 2 },
 };
 
-test("translates the anchor by its floor velocity and certifies that velocity", () => {
+test("translates the anchor by its floor velocity and declares that velocity", () => {
   const velocity = { x: 0.09, y: 0, z: -0.04 };
   const motion = prepareBaseRopeTranslation({ frame: FRAME, velocity });
   // Film seconds 0, 2.5 and -1 read origin + velocity * t: the material
@@ -24,8 +23,23 @@ test("translates the anchor by its floor velocity and certifies that velocity", 
       },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     });
-  assert.deepEqual(readBaseRopeTranslation(motion), velocity);
-  assert.equal(readBaseRopeTranslation((): IAutoMovieRigidTransform => FRAME), undefined);
+  // The declared velocity is the given one, a frozen copy the caller cannot
+  // change after preparation.
+  assert.deepEqual(motion.velocity, velocity);
+  assert.notEqual(motion.velocity, velocity);
+  velocity.x = 1;
+  assert.equal(motion.velocity!.x, 0.09);
+  assert.equal(motion(1).position.x, 1.09);
+  assert.ok(Object.isFrozen(motion) && Object.isFrozen(motion.velocity));
+});
+
+test("leaves an opaque wrapper of the motion without a declared velocity", () => {
+  const motion = prepareBaseRopeTranslation({
+    frame: FRAME,
+    velocity: { x: 0.09, y: 0, z: -0.04 },
+  });
+  const wrapped = (t: number): IAutoMovieRigidTransform => motion(t);
+  assert.equal("velocity" in wrapped, false);
 });
 
 test("refuses a climbing velocity and an anchor without an attitude", () => {
@@ -44,4 +58,11 @@ test("refuses a climbing velocity and an anchor without an attitude", () => {
       (error: unknown): boolean =>
         error instanceof AutoMovieMotionHumanRefusal && error.axis === axis,
     );
+  // The adjacent admitted values: a level velocity and any nonzero attitude.
+  assert.doesNotThrow(() =>
+    prepareBaseRopeTranslation({
+      frame: { ...FRAME, rotation: { x: 0, y: 1e-300, z: 0, w: 0 } },
+      velocity: { x: 0, y: 0, z: 0 },
+    }),
+  );
 });
