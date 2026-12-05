@@ -53,6 +53,7 @@ import { prepareHumanToolWork } from "./prepareHumanToolWork";
 import type { IToolWork } from "./IToolWork";
 import { TOOL_AMPLITUDE_ELITE } from "./TOOL_AMPLITUDE_ELITE";
 import { TOOL_AMPLITUDE_NOVICE } from "./TOOL_AMPLITUDE_NOVICE";
+import { prepareToolKnotBend } from "./prepareToolKnotBend";
 import { prepareToolPlayback } from "./prepareToolPlayback";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 import { prepareUseToolCycle } from "./prepareUseToolCycle";
@@ -335,25 +336,8 @@ export function motionHumanToolCycles(
     recover,
     edge,
     phaseAt,
-    bend: (pose: IToolGripPose, first: boolean): IAutoMovieVector3 => {
-      const goal = goalAt(pose);
-      const { point, rotation } = goal;
-      // Both fits use the same bound entry posture and trunk. Compare the
-      // recomposed wrist goal, including signed zero at phase zero.
-      if (
-        first &&
-        sawFit !== undefined &&
-        Object.is(point.x, sawFit.point.x) &&
-        Object.is(point.y, sawFit.point.y) &&
-        Object.is(point.z, sawFit.point.z) &&
-        Object.is(rotation.x, sawFit.rotation.x) &&
-        Object.is(rotation.y, sawFit.rotation.y) &&
-        Object.is(rotation.z, sawFit.rotation.z) &&
-        Object.is(rotation.w, sawFit.rotation.w)
-      )
-        return sawFit.bend;
-      return bendOf(goal);
-    },
+    // Both fits use the same bound entry posture and trunk.
+    bend: prepareToolKnotBend(goalAt, bendOf, sawFit),
   });
 
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
