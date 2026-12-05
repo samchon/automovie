@@ -33,7 +33,6 @@ import { moveQuadrupedRigDelta } from "./moveQuadrupedRigDelta";
 
 import type { IPrepareQuadrupedPosePrepared } from "./IPrepareQuadrupedPosePrepared";
 import type { IPrepareQuadrupedPoseBinding } from "./IPrepareQuadrupedPoseBinding";
-import { magnitudePrepareQuadrupedPose } from "./magnitudePrepareQuadrupedPose";
 import { endpointPrepareQuadrupedPose } from "./endpointPrepareQuadrupedPose";
 import type { IPrepareQuadrupedPosePosition } from "./IPrepareQuadrupedPosePosition";
 
@@ -166,7 +165,7 @@ export function preparePrepareQuadrupedPose<Id extends string, Dimension extends
     1,
     ...lengths,
     ...neutral.map((frame: IAutoMovieTransform | undefined): number =>
-      magnitudePrepareQuadrupedPose(frame!.translation),
+      AutoMovieEngineVector3.length(frame!.translation),
     ),
   );
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
@@ -174,7 +173,7 @@ export function preparePrepareQuadrupedPose<Id extends string, Dimension extends
       AutoMovieArchetypeQuadrupedBody.BONES[limb];
     for (let index: number = 0; index < chain.length - 1; index++) {
       const bone: AutoMovieArchetypeQuadrupedBody.Bone = chain[index]!;
-      const gap: number = magnitudePrepareQuadrupedPose(
+      const gap: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           endpointPrepareQuadrupedPose(
             neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!,
@@ -287,12 +286,12 @@ export function preparePrepareQuadrupedPose<Id extends string, Dimension extends
       sourceScale,
       ...state.frames.map(
         (frame: IAutoMovieTransform | undefined): number =>
-          magnitudePrepareQuadrupedPose(frame!.translation),
+          AutoMovieEngineVector3.length(frame!.translation),
       ),
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
         (limb: AutoMovieArchetypeQuadrupedBody.Limb): number[] =>
           limbs[limb].map((point: IAutoMovieVector3): number =>
-            magnitudePrepareQuadrupedPose(point),
+            AutoMovieEngineVector3.length(point),
           ),
       ),
     );
@@ -308,10 +307,10 @@ export function preparePrepareQuadrupedPose<Id extends string, Dimension extends
       for (let index: number = 0; index < chain.length; index++) {
         const bone: AutoMovieArchetypeQuadrupedBody.Bone = chain[index]!;
         const frame: IAutoMovieTransform = state.frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
-        const originError: number = magnitudePrepareQuadrupedPose(
+        const originError: number = AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(frame.translation, points[index]!),
         );
-        const endError: number = magnitudePrepareQuadrupedPose(
+        const endError: number = AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
             endpointPrepareQuadrupedPose(
               frame,

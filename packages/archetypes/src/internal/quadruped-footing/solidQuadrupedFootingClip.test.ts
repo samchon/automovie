@@ -1,0 +1,56 @@
+import type {
+  IAutoMovieModelPart,
+  IAutoMoviePrimitiveShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { solidQuadrupedFootingClip } from "./solidQuadrupedFootingClip";
+
+function part(shape: IAutoMoviePrimitiveShape): IAutoMovieModelPart {
+  return { id: "solid", geometry: { type: "primitive", shape } } as IAutoMovieModelPart;
+}
+
+const CUBE: IAutoMovieVector3[] = [-1, 1].flatMap((x: number) =>
+  [-1, 1].flatMap((y: number) => [-1, 1].map((z: number) => ({ x: x / 4, y: y / 4, z: z / 4 }))),
+);
+
+describe("solidQuadrupedFootingClip", (): void => {
+  test("keeps a box, a sphere and a capsule as themselves", (): void => {
+    const box = solidQuadrupedFootingClip(part({ type: "box", width: 0.4, height: 0.2, depth: 0.6 }), undefined);
+    assert.ok(box?.kind === "box");
+    assert.deepEqual(box.halfExtents, { x: 0.2, y: 0.1, z: 0.3 });
+    const sphere = solidQuadrupedFootingClip(part({ type: "sphere", radius: 0.3 }), undefined);
+    assert.ok(sphere?.kind === "sphere" && sphere.radius === 0.3);
+    const capsule = solidQuadrupedFootingClip(part({ type: "capsule", radius: 0.1, height: 0.5 }), undefined);
+    assert.ok(capsule?.kind === "capsule" && capsule.halfLength === 0.25);
+  });
+
+  test("keeps a cylinder's and a cone's flat ends rather than rounding them", (): void => {
+    for (const type of ["cylinder", "cone"] as const) {
+      const solid = solidQuadrupedFootingClip(part({ type, radius: 0.1, height: 0.5 }), undefined);
+      assert.ok(solid?.kind === type, type);
+      assert.ok("height" in solid && solid.height === 0.5 && solid.radius === 0.1, type);
+    }
+  });
+
+  test("clips a mesh part by its own convex cell, with its faces", (): void => {
+    const cell: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(CUBE);
+    const rock = { id: "rock", geometry: cell.geometry } as IAutoMovieModelPart;
+    const solid = solidQuadrupedFootingClip(rock, new Map([["rock", cell]]));
+    assert.ok(solid?.kind === "hull");
+    assert.deepEqual(solid.points, cell.points);
+    assert.ok(solid.hull !== undefined);
+  });
+
+  test("gives no solid for a plane and refuses a mesh without its matching cell", (): void => {
+    assert.equal(
+      solidQuadrupedFootingClip(part({ type: "plane", width: 1, depth: 1 } as IAutoMoviePrimitiveShape), undefined),
+      undefined,
+    );
+    const cell: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(CUBE);
+    const rock = { id: "rock", geometry: cell.geometry } as IAutoMovieModelPart;
+    assert.throws(() => solidQuadrupedFootingClip(rock, undefined), /matching convex cell/);
+  });
+});

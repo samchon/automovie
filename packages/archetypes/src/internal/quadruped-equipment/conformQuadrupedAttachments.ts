@@ -112,8 +112,6 @@ function connect(
 
   // The limb's plane cuts the oval capsule in a round capsule of the oval's half-depth there, since the axis lies across the lateral axis.
   const section: number = chordQuadrupedBarrel(parent.section, lateral);
-  if (section <= 0)
-    throw new RangeError("Neutral parent section must be positive");
   const dy: number = origin.y - nearest.y;
   const dz: number = origin.z - nearest.z;
   const distance: number = Math.hypot(dy, dz);

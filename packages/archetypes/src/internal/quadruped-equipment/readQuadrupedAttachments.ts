@@ -20,16 +20,16 @@ export function readQuadrupedAttachments(
   parents: Readonly<Record<QuadrupedAttachmentsParent, IQuadrupedAttachmentsParent>>,
 ): Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedAttachmentsAttachment>> {
   return {
-    leftFore: binding("trunk", limbs.leftFore[0]!, parents.trunk),
-    rightFore: binding("trunk", limbs.rightFore[0]!, parents.trunk),
+    leftFore: binding("trunk", limbs.leftFore[0], parents.trunk),
+    rightFore: binding("trunk", limbs.rightFore[0], parents.trunk),
     leftHind: binding(
       "hindquarters",
-      limbs.leftHind[0]!,
+      limbs.leftHind[0],
       parents.hindquarters,
     ),
     rightHind: binding(
       "hindquarters",
-      limbs.rightHind[0]!,
+      limbs.rightHind[0],
       parents.hindquarters,
     ),
   };
