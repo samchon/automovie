@@ -12,7 +12,7 @@ import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInsp
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import type { InspectionSurfacesResult } from "../collision-inspection/InspectionSurfacesResult";
 import { isInspectionTriangleDrawn } from "../collision-inspection/isInspectionTriangleDrawn";
-import { isOpaqueInspectionMaterial } from "../collision-inspection/isOpaqueInspectionMaterial";
+import { drawsOpaque } from "../collision-inspection/drawsOpaque";
 import type { IPickInspectionProps } from "./IPickInspectionProps";
 
 /**
@@ -96,7 +96,7 @@ export function pickInspection(
           bone: boneAt(surface, hit.triangle, at),
           material: material.name === "" ? null : material.name,
           materialType: material.type,
-          opaque: isOpaqueInspectionMaterial(material),
+          opaque: drawsOpaque(material),
           depth: ray.depth(at),
           point: { x: at.x, y: at.y, z: at.z },
         },

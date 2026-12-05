@@ -1,9 +1,8 @@
 import type { Matrix4 } from "three";
 
 /**
- * Whether a matrix is finite and affine, with bottom row (0, 0, 0, 1).
- * Parameter matrix: The matrix to check.
- * Returns: True when every element is finite and the bottom row is affine.
+ * Whether a matrix is affine: its bottom row is exactly (0, 0, 0, 1). The
+ * other twelve elements are not read.
  */
 export function isAffineMatrix(matrix: Matrix4): boolean {
   const elements: number[] = matrix.elements;

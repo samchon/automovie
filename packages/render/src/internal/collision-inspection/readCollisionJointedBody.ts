@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import type { IJointedRecord } from "./IJointedRecord";
 import { JOINTED } from "./JOINTED";
+import { assemblyPartsByUuid } from "./assemblyPartsByUuid";
 
 /**
  * Read surviving parts and exclusions under the bound root.
@@ -11,10 +12,7 @@ import { JOINTED } from "./JOINTED";
 export function readCollisionJointedBody(root: THREE.Object3D): AutoMovieRenderCollisionSource.IJointedBody | undefined {
   const record: IJointedRecord | undefined = root.userData[JOINTED];
   if (record === undefined) return undefined;
-  const byUuid: Map<string, THREE.Object3D> = new Map();
-  root.traverse((object: THREE.Object3D): void => {
-    byUuid.set(object.uuid, object);
-  });
+  const byUuid: ReadonlyMap<string, THREE.Object3D> = assemblyPartsByUuid(root);
   const found: (THREE.Object3D | undefined)[] = record.parts.map(
     (uuid: string): THREE.Object3D | undefined => byUuid.get(uuid),
   );
