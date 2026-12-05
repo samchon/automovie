@@ -1,11 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/**
- * Return the right-handed cross product of two Cartesian vectors.
- *
- * The first cross the second establishes orientation, so X cross Y gives
- * positive Z. The result is a fresh vector.
- */
+/** Compute the right-handed cross product of `a` and `b`. */
 export function cross(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
