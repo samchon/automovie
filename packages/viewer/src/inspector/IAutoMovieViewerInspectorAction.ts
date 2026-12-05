@@ -19,6 +19,8 @@ export type IAutoMovieViewerInspectorAction =
   | IAutoMovieViewerInspectorAction.ISubject
   | IAutoMovieViewerInspectorAction.IText
   | IAutoMovieViewerInspectorAction.IRestore;
+
+/** The inspector request edits. */
 export namespace IAutoMovieViewerInspectorAction {
   /** Add a pattern to, or remove it from, one of the request's pattern lists. */
   export interface IToggle {
@@ -34,8 +36,10 @@ export namespace IAutoMovieViewerInspectorAction {
 
   /** Set or remove one colour override for a pattern. */
   export interface IColor {
+    /** Discriminates a colour override. */
     type: "color";
 
+    /** The path pattern the colour applies to. */
     pattern: string;
 
     /** sRGB hex colour, such as `0xff3b30`, or null to remove the override. */
@@ -44,13 +48,16 @@ export namespace IAutoMovieViewerInspectorAction {
 
   /** Select a shade and clear the pass selection. */
   export interface IShade {
+    /** Discriminates a shade selection. */
     type: "shade";
 
+    /** The shade to draw. */
     shade: AutoMovieInspectionShade;
   }
 
   /** Turn one of the request's switches on or off. */
   export interface ISwitch {
+    /** Discriminates a switch edit. */
     type: "switch";
 
     /**
@@ -59,11 +66,13 @@ export namespace IAutoMovieViewerInspectorAction {
      */
     key: "surface" | "xray";
 
+    /** True turns the switch on, false turns it off. */
     on: boolean;
   }
 
   /** Draw through one view. */
   export interface IView {
+    /** Discriminates a view selection. */
     type: "view";
 
     /** A view text such as `film`, `front@ortho` or `0,1.6,4:0,1,0`. */
@@ -72,6 +81,7 @@ export namespace IAutoMovieViewerInspectorAction {
 
   /** Replace range or cue sampling with one displayed second. */
   export interface ITime {
+    /** Discriminates a fixed time. */
     type: "time";
 
     /** Subject second, zero or more. */
@@ -80,6 +90,7 @@ export namespace IAutoMovieViewerInspectorAction {
 
   /** Fix the time as in `ITime` and replace the labels with the finding's paths. */
   export interface ILocate {
+    /** Discriminates a finding location. */
     type: "locate";
 
     /** Subject second of the finding's witness, zero or more. */
@@ -91,6 +102,7 @@ export namespace IAutoMovieViewerInspectorAction {
 
   /** Inspect another subject. */
   export interface ISubject {
+    /** Discriminates a subject change. */
     type: "subject";
 
     /** The subject's name, or null for the only subject. */
@@ -99,13 +111,16 @@ export namespace IAutoMovieViewerInspectorAction {
 
   /** Replace the request from address or command text. */
   export interface IText {
+    /** Discriminates a text replacement. */
     type: "text";
 
+    /** Address query or capture command text. */
     text: string;
   }
 
   /** Restore the request the scene still draws after refusing an edit. */
   export interface IRestore {
+    /** Discriminates a restore. */
     type: "restore";
 
     /** The request the scene draws. */

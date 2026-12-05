@@ -34,6 +34,8 @@ export interface IAutoMovieViewerInspectorScene {
    */
   dispose(): void;
 }
+
+/** The console incidents a scene reports. */
 export namespace IAutoMovieViewerInspectorScene {
   /**
    * What joined the samples of a reported span: `frames` for checks at
@@ -50,6 +52,7 @@ export namespace IAutoMovieViewerInspectorScene {
 
   /** A confirmed error's first visit in the mount's recent history. */
   export interface IFirstIncident {
+    /** Discriminates a first visit. */
     kind: "first";
 
     /** The finding and the time it was observed at. */
@@ -61,6 +64,7 @@ export namespace IAutoMovieViewerInspectorScene {
    * more than one sample and includes a new observation.
    */
   export interface IEpisodeIncident {
+    /** Discriminates a closed span. */
     kind: "episode";
 
     /** What joined the span's samples. */

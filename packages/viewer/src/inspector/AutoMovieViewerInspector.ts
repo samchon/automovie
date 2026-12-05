@@ -48,15 +48,25 @@ export namespace AutoMovieViewerInspector {
   export interface IHandleKeyEvent {
     /** Use `KeyboardEvent.key`. */
     key: string;
+    /** Whether Control is held. */
     ctrlKey: boolean;
+    /** Whether Meta is held. */
     metaKey: boolean;
+    /** Whether Alt is held. */
     altKey: boolean;
     /** Use null for a non-element target. */
     target: IHandleKeyEventTarget | null;
   }
 
   /** The target object of {@link IHandleKeyEvent}. */
-  export type IHandleKeyEventTarget = { closest(selectors: string): unknown };
+  export type IHandleKeyEventTarget = {
+    /**
+     * Find the nearest matching ancestor or self, as `Element.closest`. A key
+     * whose target is inside a field, button or other control stays with the
+     * page.
+     */
+    closest(selectors: string): unknown;
+  };
 
   /** Whether a key was consumed and the resulting seek second, if any. */
   export interface IHandleKeyResult {
@@ -75,6 +85,7 @@ export namespace AutoMovieViewerInspector {
 
   /** Inputs the host supplies to mount the complete inspector page. */
   export interface IPageProps {
+    /** The element the page renders into. */
     root: Element;
     /** Keep each uniquely named subject's identity stable. */
     subjects: Readonly<Record<string, IAutoMovieRenderDrawSubject>>;
@@ -82,11 +93,16 @@ export namespace AutoMovieViewerInspector {
     location: Pick<Location, "pathname" | "search" | "hash">;
     /** The page history, whose current entry follows the request. */
     history: Pick<History, "replaceState" | "state">;
+    /**
+     * Executable and fixed arguments for capture from the host's working
+     * directory. Omit when the host only offers an address.
+     */
     captureCommand?: IAutoMovieViewerInspectorProps["captureCommand"];
   }
 
   /** Inputs the React inspector supplies to mount one subject scene. */
   export interface ISceneProps {
+    /** The subject to mount. */
     subject: IAutoMovieRenderDrawSubject;
     /** The subject name used by the request and refusal reports. */
     name: string;

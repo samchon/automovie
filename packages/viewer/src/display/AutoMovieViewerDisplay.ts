@@ -60,6 +60,7 @@ export namespace AutoMovieViewerDisplay {
   export interface IFrameCanvas {
     /** Read the opt-in observer attribute. */
     getAttribute?(name: string): string | null;
+    /** Deliver the completed-frame event to the canvas's listeners. */
     dispatchEvent?(
       event: HTMLElementEventMap["automovie:completed-frame"],
     ): boolean;
@@ -69,6 +70,7 @@ export namespace AutoMovieViewerDisplay {
   export interface IPublishCompletedFrameRequest {
     /** Canvas whose observer attribute controls event delivery. */
     canvas: IFrameCanvas;
+    /** The completed frame to publish. */
     frame: ICompletedFrame;
     /** Mark an explicit original redraw as changed. */
     explicitDraw?: boolean;
@@ -78,6 +80,7 @@ export namespace AutoMovieViewerDisplay {
   export interface IRedrawCompletedFrameRequest {
     /** Requested scene time, seconds. */
     seconds: number;
+    /** The producer's observations and callbacks. */
     options: IRedrawCompletedFrameOptions;
   }
 
@@ -113,6 +116,7 @@ export namespace AutoMovieViewerDisplay {
 
   /** Frame operations and the state controller returned by frame control. */
   export interface IFrameControl {
+    /** The state controller to publish with each completed frame. */
     control: NonNullable<ICompletedFrame["control"]>;
     /** Run one ordinary producer frame unless frozen. */
     frame(produce: () => void): void;
@@ -195,6 +199,7 @@ export namespace AutoMovieViewerDisplay {
 
   /** Native perspective lens settings. */
   export interface IPerspectiveCameraLens {
+    /** Discriminates a perspective lens. */
     kind: "perspective";
 
     /** Vertical field of view, degrees. */
@@ -209,6 +214,7 @@ export namespace AutoMovieViewerDisplay {
     /** Far clip distance, metres. */
     far: number;
 
+    /** Zoom factor; 1 keeps the field of view. */
     zoom: number;
 
     /** Film width, millimetres. */
@@ -223,25 +229,34 @@ export namespace AutoMovieViewerDisplay {
 
   /** Native orthographic lens settings, in metres except zoom. */
   export interface IOrthographicCameraLens {
+    /** Discriminates an orthographic lens. */
     kind: "orthographic";
 
+    /** Left frustum plane. */
     left: number;
 
+    /** Right frustum plane. */
     right: number;
 
+    /** Top frustum plane. */
     top: number;
 
+    /** Bottom frustum plane. */
     bottom: number;
 
+    /** Near clip distance. */
     near: number;
 
+    /** Far clip distance. */
     far: number;
 
+    /** Zoom factor; 1 keeps the frustum. */
     zoom: number;
   }
 
   /** Camera and time captured for a completed view. */
   export interface IFrameTransfer {
+    /** The camera state of the completed view. */
     camera: ICameraStateSnapshot;
 
     /** Scene seconds of the completed view, finite and nonnegative. */
@@ -255,8 +270,10 @@ export namespace AutoMovieViewerDisplay {
    * `facts` and application state belongs to its controller.
    */
   export interface ICompletedFrame {
+    /** The camera the frame was drawn through. */
     camera: THREE.Camera;
 
+    /** The scene the frame drew. */
     scene: THREE.Scene;
 
     /** Pass or composite actually drawn. */
@@ -372,6 +389,7 @@ export namespace AutoMovieViewerDisplay {
 
   /** The canvas object of {@link IApplyCaptureCanvasSizeRequest}. */
   export type IApplyCaptureCanvasSizeRequestCanvas = {
+    /** The CSS width and height the request sets. */
     style: Pick<HTMLCanvasElement["style"], "width" | "height">;
   };
 

@@ -7,6 +7,7 @@ import { playAudioCues } from "../internal/playback/playAudioCues";
 export namespace AutoMovieViewerAudio {
   /** Inputs for planning the cue starts audible from a film instant. */
   export interface IPlanPlaybackRequest {
+    /** The film's audio cues. */
     cues: readonly IAutoMovieViewerAudioCue[];
     /** Film second playback begins at. */
     seconds: number;
@@ -22,6 +23,7 @@ export namespace AutoMovieViewerAudio {
     context: BaseAudioContext;
     /** Decoded buffers keyed by asset id. */
     decoded: Readonly<Record<string, AudioBuffer>>;
+    /** The film's audio cues. */
     cues: readonly IAutoMovieViewerAudioCue[];
     /** Film second playback begins at. */
     seconds: number;

@@ -92,6 +92,8 @@ export class AutoMovieViewerInspectorPlayhead {
   }
 
 }
+
+/** The playhead's state snapshot. */
 export namespace AutoMovieViewerInspectorPlayhead {
   /** One immutable state of the playhead. */
   export interface ISnapshot {
