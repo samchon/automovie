@@ -216,6 +216,15 @@ function chord(
 /**
  * Bracket an actual parent exit along one child-depth ray, including the
  * parent's changing planes.
+ *
+ * The search bisects on its own rather than calling
+ * `AutoMovieEngineMath.bracketedCrossing`, for two reasons. A reading may be
+ * unavailable where the parent has no normal coordinate, and the bisection
+ * treats it as outside; the engine crossing needs a numeric reading at every
+ * probe. The caller also consumes the parent sections read at both bracket
+ * ends, which the engine crossing does not return. The bisection stops at a
+ * 1e-7 mm bracket and refuses after 96 halvings instead of returning an
+ * unconverged bracket.
  */
 function edge(
   parent: IAutoMovieHumanHandParent.IOutput,
