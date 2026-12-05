@@ -6,9 +6,9 @@ import type {
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { preparePhysicalPropSlide } from "./preparePhysicalPropSlide";
 
 describe("preparePhysicalPropSlide", () => {
@@ -32,7 +32,7 @@ describe("preparePhysicalPropSlide", () => {
    *
    */
   it("covers slope, friction, direction, interval and clock boundaries", (): void => {
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = STANDARD_GRAVITY;
     const sin: number = 0.5;
     const cos: number = Math.sqrt(3) / 2;
     const slope: IAutoMovieVector3 = { x: sin, y: cos, z: 0 };
@@ -113,7 +113,7 @@ describe("preparePhysicalPropSlide", () => {
    *    a moving downhill prop keeps its speed until the supplied end.
    */
   function checkBoundaries(): void {
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = STANDARD_GRAVITY;
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const level = admitted(
       slide({ x: 0, y: 1, z: 0 }, 3 / g, { x: 0, y: 0, z: 1.5 }, 4.1, 4),
@@ -200,7 +200,7 @@ describe("preparePhysicalPropSlide", () => {
     const across = admitted(
       slide({ x: 1, y: 1, z: 0 }, 2, { x: 0, y: 0, z: 2 }, 8, 3),
     );
-    const a: number = AutoMovieEngineGravity.STANDARD / Math.SQRT2;
+    const a: number = STANDARD_GRAVITY / Math.SQRT2;
     // Friction acceleration is 2a. The quantity 2|v| + v_down starts
     // at 4 m/s, decreases at 3a, and vanishes only at rest.
     assert(nclose(across.rest, 3 + 4 / (3 * a), 1e-12) &&
@@ -213,7 +213,7 @@ describe("preparePhysicalPropSlide", () => {
     const end: IAutoMovieVector3 = across.at(across.rest).transform.position;
     const downhill: number = 1 / (3 * a * Math.SQRT2);
     assert(Math.hypot(end.x - downhill, end.y + downhill, end.z - 16 / (15 * a)) <=
-        AutoMovieEngineFilmTolerance.REFINEMENT, "solved stop position");
+        FILM_REFINEMENT, "solved stop position");
     near("held beyond event", across.at(8).transform.position, end);
     near("event is at rest", across.at(across.rest).velocity, {
       x: 0,
@@ -269,7 +269,7 @@ describe("preparePhysicalPropSlide", () => {
   it("keeps the same accepted slide under a scaled support normal", (): void => {
     const speed: number = Math.sqrt(38);
     const along: number = 15 / Math.sqrt(6);
-    const pull: number = AutoMovieEngineGravity.STANDARD * Math.sqrt(2 / 3);
+    const pull: number = STANDARD_GRAVITY * Math.sqrt(2 / 3);
     const expected: number = (2 * speed + along) / (3 * pull);
     for (const scale of [1, 1e308]) {
       const plan: AutoMovieEnginePhysicalProp.ISlidePlan = admitted(

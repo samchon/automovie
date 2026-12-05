@@ -1,6 +1,6 @@
 import type { IAutoMovieResolveHydrodynamicForce } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineGravity } from "../../../physics/AutoMovieEngineGravity";
+import { STANDARD_GRAVITY } from "../../physical-gravity/STANDARD_GRAVITY";
 
 import { WATER as RESOLVE_HYDRODYNAMIC_FORCE_IMPLEMENTATION_WATER } from "./WATER";
 import { DRAG as RESOLVE_HYDRODYNAMIC_FORCE_IMPLEMENTATION_DRAG } from "./DRAG";
@@ -47,7 +47,7 @@ export function prepareResolveHydrodynamicForce(
 ) => IAutoMovieResolveHydrodynamicForce.IForce {
   const { volume } = props;
   const density: number = props.density ?? RESOLVE_HYDRODYNAMIC_FORCE_IMPLEMENTATION_WATER;
-  const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
+  const gravity: number = props.gravity ?? STANDARD_GRAVITY;
   if (volume <= 0 || density <= 0)
     return (): never => {
     throw new Error("The water's force needs a positive volume and density");

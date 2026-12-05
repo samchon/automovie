@@ -3,9 +3,9 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 
 /**
  * Prepare swept face and edge bounds and mass-weighted contact stencils over
@@ -27,7 +27,7 @@ export function prepareIndexedClothSelfContact({
     (_: unknown, index: number): Feature => [index],
   );
   const gap: number = 2 * thickness;
-  const tolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const tolerance: number = FILM_REFINEMENT;
   const prepareFaces: ReturnType<typeof prepareSweptTree> =
     prepareSweptTree(triangles, gap);
   const prepareEdges: ReturnType<typeof prepareSweptTree> =

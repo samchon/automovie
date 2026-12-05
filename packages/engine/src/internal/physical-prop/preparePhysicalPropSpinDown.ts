@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 /** Prepare the rim precession and loss of support of an Euler disc. */
 export function preparePhysicalPropSpinDown(
@@ -38,7 +38,7 @@ export function preparePhysicalPropSpinDown(
   if (normal.y <= 0 || normal.x !== 0 || normal.z !== 0)
     return refuseKernel("surface", "surface.normal", normal.y, "use a level, upward support");
   const gap: number = props.point.y - surface.point.y;
-  const tolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const tolerance: number = FILM_REFINEMENT;
   if (Math.abs(gap) > tolerance)
     return refuseKernel("apart", "point", gap, "place the spin point on the support plane", {
       minimum: -tolerance,
@@ -47,7 +47,7 @@ export function preparePhysicalPropSpinDown(
     });
 
   // Moffatt (2000), Nature 404:833–834, equations (1), (4), and (5).
-  const gravity: number = AutoMovieEngineGravity.STANDARD;
+  const gravity: number = STANDARD_GRAVITY;
   const half: number = thickness / 2;
   const alpha0: number = tilt * Quaternion.DEG2RAD;
   const dissipation: number = (2 * Math.PI * viscosity * radius) / mass;

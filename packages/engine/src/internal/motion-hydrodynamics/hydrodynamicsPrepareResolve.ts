@@ -1,6 +1,6 @@
 import type { IAutoMovieResolveHydrodynamicForce } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 import { AutoMovieEngineMotionHydrodynamics } from "../../motion/AutoMovieEngineMotionHydrodynamics";
 import { EQUIVALENT_SPHERE_RADIUS } from "./EQUIVALENT_SPHERE_RADIUS";
@@ -22,7 +22,7 @@ export function hydrodynamicsPrepareResolve(
 ) => IAutoMovieResolveHydrodynamicForce.IForce {
   const { volume, surface } = props;
   const density: number = props.density ?? AutoMovieEngineMotionHydrodynamics.WATER;
-  const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
+  const gravity: number = props.gravity ?? STANDARD_GRAVITY;
   if (volume <= 0 || density <= 0)
     throw new Error("The water's force needs a positive volume and density");
   const r: number = Math.cbrt(volume) * EQUIVALENT_SPHERE_RADIUS;

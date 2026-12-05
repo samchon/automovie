@@ -7,13 +7,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 /** Admit, plan and hold a prop's translation on its support plane. */
 export function preparePhysicalPropSlide(
@@ -41,7 +42,7 @@ export function preparePhysicalPropSlide(
     surface.normal,
   );
   const support: number = -AutoMovieEngineVector3.dot(
-    AutoMovieEngineGravity.DOWN,
+    GRAVITY_DOWN,
     normal,
   );
   if (support <= 0)
@@ -57,7 +58,7 @@ export function preparePhysicalPropSlide(
   const requestedDuration: number = end - start;
   const across: number = AutoMovieEngineVector3.dot(props.velocity, normal);
   const admitted: number =
-    AutoMovieEngineFilmTolerance.REFINEMENT / requestedDuration;
+    FILM_REFINEMENT / requestedDuration;
   if (Math.abs(across) > admitted)
     return refuseKernel(
       "leaving",
@@ -79,7 +80,7 @@ export function preparePhysicalPropSlide(
   // its vertical component from sin(theta) avoids subtracting nearly equal
   // gravity components on a shallow grade.
   const sine: number = Math.hypot(normal.x, normal.z);
-  const pull: number = AutoMovieEngineGravity.STANDARD * sine;
+  const pull: number = STANDARD_GRAVITY * sine;
   const grip: number = surface.friction * support;
   // Compute balance from the authored grade. Separately rounded gravity
   // components can turn an exactly balanced slope into a slow drift.

@@ -1,5 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
+import { HIPS_BONE_INDEX } from "../internal/skeleton-bones/HIPS_BONE_INDEX";
+
 /**
  * The fixed index of each humanoid bone.
  *
@@ -9,7 +11,7 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
 export const AutoMovieEngineBoneIndex: Readonly<
   Record<AutoMovieHumanoidBone, number>
 > = {
-  hips: 0,
+  hips: HIPS_BONE_INDEX,
   spine: 1,
   chest: 2,
   upperChest: 3,

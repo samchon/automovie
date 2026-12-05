@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
+import { HIPS_BONE_INDEX } from "../skeleton-bones/HIPS_BONE_INDEX";
 import { prepareProjectSoftBodySkin } from "./prepareProjectSoftBodySkin";
 import { prepareSoftBodySkinTargets } from "./prepareSoftBodySkinTargets";
 
@@ -144,7 +144,7 @@ function xyOffsets(skin: IAutoMovieSoftSkin): number[] {
 function translatedBones(x: number): IAutoMovieResolvedBones {
   const rotation = { x: 0, y: 0, z: 0, w: 1 };
   const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-  bones[AutoMovieEngineBoneIndex.hips] = {
+  bones[HIPS_BONE_INDEX] = {
     bone: "hips",
     localRotation: rotation,
     worldPosition: { x, y: 0, z: 0 },

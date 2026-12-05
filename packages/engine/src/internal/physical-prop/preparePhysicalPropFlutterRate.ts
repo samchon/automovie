@@ -1,5 +1,5 @@
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
 
 /** Prepare the quasi-steady air forces and pitching torque of a thin plate. */
@@ -24,7 +24,7 @@ export function preparePhysicalPropFlutterRate(
     (Math.PI / 128) * AIR_DENSITY * (chord ** 2 - thickness ** 2) ** 2;
   const inertia: number = (mass * (chord ** 2 + thickness ** 2)) / 12 + addedInertia;
   const weight: number =
-    (density - AIR_DENSITY) * thickness * chord * AutoMovieEngineGravity.STANDARD;
+    (density - AIR_DENSITY) * thickness * chord * STANDARD_GRAVITY;
   const anisotropy: number = addedY - addedX;
   const halfChord: number = chord / 2;
   const rotationalLift: number = 0.55 * chord ** 2;
