@@ -11,10 +11,12 @@ Use camelCase for methods and utility functions, and PascalCase for React compon
 ## Layout
 
 - Put public declarations in `packages/*/src/<topic>/<name>.ts`.
-- Put private code and types in `packages/*/src/<topic>/<folder>/<name>.ts`.
+- Put package-private code and types in `packages/*/src/internal/`.
 - Route re-exports between folders through their `index.ts` files.
 
 Group public SDK operations in classes or namespaces, with one namespace block per owner. Put related methods and types directly on their owner or in a separate named owner.
+
+A public operation only delegates to package-private functions, which hold all its logic. Declare package-private code as plain functions and types, with no namespace or class, and one declaration per file. Organize `src/internal/` by the algorithms and data its functions share, never as a copy of the public tree.
 
 ## Declarations
 
