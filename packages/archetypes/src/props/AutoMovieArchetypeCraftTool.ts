@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { CraftToolRecipe } from "./internal/CraftToolRecipe";
-import { createCraftTool } from "./internal/createCraftTool";
+import { CraftToolRecipe } from "../internal/hand-tool-geometry/CraftToolRecipe";
+import { createCraftTool } from "../internal/hand-tool-geometry/createCraftTool";
 
 /** Public operations for Auto Movie Archetype Craft Tool. */
 export namespace AutoMovieArchetypeCraftTool {

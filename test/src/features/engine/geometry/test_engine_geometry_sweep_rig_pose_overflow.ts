@@ -1,10 +1,4 @@
-import { AutoMovieEngineSweep } from "@automovie/engine";
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { sweepBranchedBody } from "../../internal/sweepBranchedBody";
-import { sweepBranchedSkeleton } from "../../internal/sweepBranchedSkeleton";
-import { throwsError } from "../../internal/throwsError";
+import { test_engine_geometry_sweep_rig_pose_overflow as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_sweep_rig_pose_overflow.test";
 
 /**
  * A volume-preserving sweep rig (`rigSweep`) refuses a posed scale that
@@ -26,53 +20,5 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations Multiplying MAX_VALUE by a previously measured expansion above one exceeds the finite range. The prior admitted state must remain readable after that failure.
  */
 export function test_engine_geometry_sweep_rig_pose_overflow(): void {
-  const skeleton: ReturnType<typeof sweepBranchedSkeleton> =
-    sweepBranchedSkeleton();
-  const motion: ReturnType<typeof AutoMovieEngineSweep.bufferBones> =
-    AutoMovieEngineSweep.bufferBones(skeleton.rest);
-  const binding: (typeof skeleton.bindings.sweeps)[string] =
-    skeleton.bindings.sweeps.sideLeft!;
-  function index(bone: AutoMovieHumanoidBone): number {
-    return motion.index(bone);
-  }
-  const rig: ReturnType<typeof AutoMovieEngineSweep.rigSweep> =
-    AutoMovieEngineSweep.rigSweep({
-      sweep: sweepBranchedBody().sweeps.sideLeft!,
-      binding: {
-        points: binding.points.map(index),
-        stations: binding.stations.map(
-          (bones: AutoMovieHumanoidBone[]): number[] => bones.map(index),
-        ),
-      },
-      preserveVolume: true,
-    });
-  rig.scale(0.5);
-  rig.seal();
-  motion.update(
-    skeleton.pose({
-      leftUpperArm: {
-        x: 0,
-        y: 0,
-        z: Math.sin(Math.PI / 12),
-        w: Math.cos(Math.PI / 12),
-      },
-      leftLowerArm: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
-    }),
-  );
-
-  // 1.
-  rig.pose(motion);
-  TestValidator.predicate("expansion", rig.scales[0]! > 1);
-
-  // 2.
-  rig.girth((): number => Number.MAX_VALUE);
-  const before: number[] = [...rig.scales];
-  TestValidator.predicate(
-    "overflow refused",
-    throwsError(
-      (): unknown => rig.pose(motion),
-      "posed sweep scale is not positive or overflows",
-    ),
-  );
-  TestValidator.equals("scales kept", [...rig.scales], before);
+  verify();
 }

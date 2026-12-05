@@ -1,7 +1,7 @@
 import type { IAutoMovieMaterial } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { materialTextureBindings } from "../../../../../packages/render/src/scene/internal/materialTextureBindings";
+import { materialTextureBindings } from "../../../../../packages/render/src/internal/material-textures/materialTextureBindings";
 
 /**
  * `materialTextureBindings` lists the textures a material declares, in the

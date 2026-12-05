@@ -18,8 +18,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootLowest";
-import { prepareReadHumanFoot } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanFoot";
+import { prepareHumanFootLowest } from "../../../../../packages/motions/src/internal/foot-support/prepareHumanFootLowest";
+import { prepareReadHumanFoot } from "../../../../../packages/motions/src/internal/foot-support/prepareReadHumanFoot";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

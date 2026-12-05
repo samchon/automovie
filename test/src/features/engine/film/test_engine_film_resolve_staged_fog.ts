@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   resolveStagedFog,
-} from "../../../../../packages/engine/src/film/staging/internal/resolveStagedFog";
+} from "../../../../../packages/engine/src/internal/scene-staging/resolveStagedFog";
 import { nclose } from "../../internal/nclose";
 
 /**

@@ -12,7 +12,9 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
+import { holdSolidTraceMeeting } from "../internal/solid-trace/holdSolidTraceMeeting";
+import { recordSolidTraceFailure } from "../internal/solid-trace/recordSolidTraceFailure";
+import { rejectSolidTraceTrial } from "../internal/solid-trace/rejectSolidTraceTrial";
 
 /**
  * The meeting points of an intersection trace
@@ -263,7 +265,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       f = p.face;
       if (host.kept(f, p.y, p.theta)) return p;
       if (budget.left === 0)
-        return AutoMovieSolidTraceObservation.fail(
+        return recordSolidTraceFailure(
           observation,
           "host-crossing-budget",
           [p.s, p.phi, p.y, p.theta],
@@ -272,7 +274,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
         );
       const next: ISolveNext | null = host.across(f, p.y, p.theta);
       if (next === null)
-        return AutoMovieSolidTraceObservation.fail(
+        return recordSolidTraceFailure(
           observation,
           "host-open-boundary",
           [p.s, p.phi, p.y, p.theta],
@@ -283,7 +285,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       f = next.face;
       x = [p.s, p.phi, next.u, next.v];
     }
-    return AutoMovieSolidTraceObservation.fail(
+    return recordSolidTraceFailure(
       observation,
       "host-face-limit",
       x,
@@ -412,7 +414,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       }
       // A corrected point refused by the predictor allowance is this attempt's refusal; a failed solve has recorded its own.
       if (next !== null)
-        AutoMovieSolidTraceObservation.fail(
+        recordSolidTraceFailure(
           observation,
           "branch-distance",
           [next.s, next.phi, next.y, next.theta],
@@ -494,7 +496,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       x[1],
     );
     if (initialA === null)
-      return AutoMovieSolidTraceObservation.fail(observation, "part-jet-unavailable", x, face, {
+      return recordSolidTraceFailure(observation, "part-jet-unavailable", x, face, {
         budget: budget.left,
       });
     const initialB: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
@@ -506,7 +508,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       observation,
     );
     if (initialB === null)
-      return AutoMovieSolidTraceObservation.fail(observation, "host-trial-unavailable", x, face, {
+      return recordSolidTraceFailure(observation, "host-trial-unavailable", x, face, {
         part: initialA,
         budget: budget.left,
       });
@@ -530,7 +532,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
     }
     let r: number[] = residual(a, b, x);
     let gap: number = size(r);
-    AutoMovieSolidTraceObservation.hold(observation, gap, r, a, b, budget.left);
+    holdSolidTraceMeeting(observation, gap, r, a, b, budget.left);
 
     for (let step: number = 0; step < STEPS && gap > tolerance; step++) {
       const J: number[][] = jacobian(a, b, law, t);
@@ -541,7 +543,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
         r.map((v: number): number => -v),
       );
       if (dx === null)
-        return AutoMovieSolidTraceObservation.fail(
+        return recordSolidTraceFailure(
           observation,
           "singular-newton-jacobian",
           x,
@@ -564,7 +566,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
           y[1],
         );
         if (ay === null) {
-          AutoMovieSolidTraceObservation.reject(
+          rejectSolidTraceTrial(
             observation,
             "part-jet-unavailable",
             y,
@@ -592,7 +594,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
           b = by.jet;
           r = ry;
           gap = size(ry);
-          AutoMovieSolidTraceObservation.hold(
+          holdSolidTraceMeeting(
             observation,
             gap,
             r,
@@ -603,7 +605,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
           moved = true;
           break;
         }
-        AutoMovieSolidTraceObservation.reject(
+        rejectSolidTraceTrial(
           observation,
           "residual-not-decreasing",
           mapped,
@@ -611,7 +613,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
         );
       }
       if (!moved)
-        return AutoMovieSolidTraceObservation.fail(
+        return recordSolidTraceFailure(
           observation,
           "line-search-stalled",
           x,
@@ -619,7 +621,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
         );
     }
     if (gap > tolerance)
-      return AutoMovieSolidTraceObservation.fail(observation, "newton-iterations", x, currentFace);
+      return recordSolidTraceFailure(observation, "newton-iterations", x, currentFace);
 
     // One more Newton step past the tolerance, kept only if it does not
     // widen the residual: near the root it takes the residual to rounding, so
@@ -660,7 +662,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
             x = mapped;
             a = ay;
             b = by.jet;
-            AutoMovieSolidTraceObservation.hold(
+            holdSolidTraceMeeting(
               observation,
               polishedGap,
               polishedResidual,
@@ -719,7 +721,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       -law.gt(a.p, t),
     ]);
     if (rate === null)
-      return AutoMovieSolidTraceObservation.fail(observation, "singular-first-rate", x, face);
+      return recordSolidTraceFailure(observation, "singular-first-rate", x, face);
     const [ds, dp, dy, dt] = rate as AutoMovieSolidChartVector4;
     const qa: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
       [ds * ds, a.uu],
@@ -744,7 +746,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       -qg,
     ]);
     if (rate2 === null)
-      return AutoMovieSolidTraceObservation.fail(observation, "singular-second-rate", x, face);
+      return recordSolidTraceFailure(observation, "singular-second-rate", x, face);
 
     // The angle between the tangent planes from the normals' cross product.
     const na: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(

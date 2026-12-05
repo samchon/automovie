@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { createEngineeringClaims } from "../../../../packages/evidence/src/config/claims/createEngineeringClaims";
+import { createEngineeringClaims } from "../../../../packages/evidence/src/internal/claims/createEngineeringClaims";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 import { repositoryRoot } from "../internal/repositoryRoot";
 

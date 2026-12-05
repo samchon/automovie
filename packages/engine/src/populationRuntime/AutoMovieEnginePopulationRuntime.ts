@@ -39,10 +39,10 @@ import {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
+import { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
-import { readSurfaceGround } from "../space/internal/readSurfaceGround";
-import { prepareReadGroundHeight } from "../space/world/internal/prepareReadGroundHeight";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
+import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineFormationChunkSize } from "./AutoMovieEngineFormationChunkSize";
@@ -209,7 +209,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     );
     const ground =
       instanceSet.layout.kind === "scatter" && instanceSet.layout.ground !== undefined
-        ? readSurfaceGround.prepareSurfaceGround({
+        ? prepareSurfaceGround({
             height: instanceSet.layout.ground,
           })
         : undefined;

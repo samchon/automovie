@@ -30,13 +30,13 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { motionHumanChannel } from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
-import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { handOver } from "../../../../../packages/motions/src/handling/internal/handOver";
-import { handshake } from "../../../../../packages/motions/src/handling/internal/handshake";
-import { handshakeStance } from "../../../../../packages/motions/src/handling/internal/handshakeStance";
-import { receive } from "../../../../../packages/motions/src/handling/internal/receive";
+import { motionHumanChannel } from "../../../../../packages/motions/src/internal/action-channels/motionHumanChannel";
+import { planHumanAction } from "../../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
+import { handOverLaw } from "../../../../../packages/motions/src/internal/partner-exchange/handOverLaw";
+import { handshakeStance } from "../../../../../packages/motions/src/internal/partner-exchange/handshakeStance";
+import { readHandshakeGap } from "../../../../../packages/motions/src/internal/partner-exchange/readHandshakeGap";
+import { receiveLaw } from "../../../../../packages/motions/src/internal/partner-exchange/receiveLaw";
 import { nclose } from "../../internal/nclose";
 import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
 import { qclose } from "../../internal/qclose";
@@ -69,7 +69,7 @@ export function test_motions_handling_receive_hook_continuity(): void {
     canonical.anthropometry,
   );
   const spacing =
-    handshake.gap(body, body) + 2 * handshakeStance(body, "right").sternum;
+    readHandshakeGap(body, body) + 2 * handshakeStance(body, "right").sternum;
   const shoulder = body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
   const performers: IAutoMovieMotionHumanPerformer[] = [
     {
@@ -144,7 +144,7 @@ export function test_motions_handling_receive_hook_continuity(): void {
         chain: giver,
         playing: {
           name: "handOver",
-          template: (context) => prepareTransfer(handOver, context),
+          template: (context) => prepareTransfer(handOverLaw, context),
           params: {
             prop: kind,
             handle,
@@ -159,7 +159,7 @@ export function test_motions_handling_receive_hook_continuity(): void {
         chain: receiver,
         playing: {
           name: "receive",
-          template: (context) => prepareTransfer(receive, context),
+          template: (context) => prepareTransfer(receiveLaw, context),
           params: {
             prop: kind,
             handle,

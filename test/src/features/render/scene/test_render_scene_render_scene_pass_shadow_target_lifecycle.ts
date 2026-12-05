@@ -7,7 +7,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createScenePassRendererDouble } from "../../internal/createScenePassRendererDouble";
+import { createScenePassRendererDouble } from "../../../support/render/createScenePassRendererDouble";
 import { observeThrownValue as caughtFailure } from "../../internal/observeThrownValue";
 
 /**

@@ -1,10 +1,4 @@
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieConstructionSplit,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionSplitSeam as S } from "../../internal/construction/ConstructionSplitSeam";
+import { test_engine_geometry_split_seam_refusals as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_seam_refusals.test";
 
 /**
  * A curved-seam split refuses a profile it cannot realize.
@@ -27,40 +21,5 @@ import { ConstructionSplitSeam as S } from "../../internal/construction/Construc
  * @evidence contracts/development/testing.md#independent-expectations The corner must stay below its upper angle. Coincident knots violate strict order. A 50 mm last knot cannot fit inside the authored 46.3 mm chord.
  */
 export function test_engine_geometry_split_seam_refusals(): void {
-  const bad: [IAutoMovieConstructionSplit.IProfile, string][] = [
-    [{ knots: S.KNOTS, corner: Math.PI / 2 }, "corner"],
-    [
-      {
-        knots: [
-          { alongM: 0.01, depthM: 0.005 },
-          { alongM: 0.01, depthM: 0.005 },
-        ],
-        corner: S.CORNER,
-      },
-      "knot",
-    ],
-  ];
-  for (const [profile, word] of bad) {
-    let message: string = "admitted";
-    try {
-      S.realize(S.split(profile));
-    } catch (error: unknown) {
-      message = error instanceof Error ? error.message : "refused";
-    }
-    TestValidator.predicate(`a bad ${word}`, message.includes(word));
-  }
-  const beyond: IAutoMovieConstructionRealization.IRealization = S.realize(
-    S.split({ knots: [{ alongM: 0.05, depthM: 0.005 }], corner: S.CORNER }),
-  );
-  const kept: string = beyond.body.faces
-    .map((f: { chain: string }): string => f.chain)
-    .join(",");
-  TestValidator.predicate(
-    "a knot beyond the chord",
-    beyond.diagnostics.some(
-      (d: { node: string; detail: string }): boolean =>
-        d.node === "split.legs" && d.detail.includes("seam"),
-    ),
-  );
-  TestValidator.predicate("no band", !kept.includes("band"));
+  verify();
 }

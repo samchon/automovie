@@ -12,7 +12,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceSchedule } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSchedule";
+import {
+  HUMAN_SCHEDULE_CUT_TOLERANCE,
+} from "../../../../../packages/motions/src/internal/performance-schedule/HUMAN_SCHEDULE_CUT_TOLERANCE";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -73,11 +75,11 @@ export async function test_motions_perform_align_start_residual(): Promise<void>
     const placed = performance.segments(performer.subject)[0]!;
     TestValidator.predicate(
       label,
-      nclose(placed.entryTime, 1.5, HumanPerformanceSchedule.CUT) &&
+      nclose(placed.entryTime, 1.5, HUMAN_SCHEDULE_CUT_TOLERANCE) &&
         nclose(
           performance.time({ of: "measured", event: "arrive" }),
           2,
-          HumanPerformanceSchedule.CUT,
+          HUMAN_SCHEDULE_CUT_TOLERANCE,
         ),
     );
   }

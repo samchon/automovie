@@ -1,4 +1,6 @@
-/** The state {@link physicalGlitchFilter} advances.
+/**
+ * A glitch-filtered boolean, after IHMC's `GlitchFilteredYoBoolean`.
+ *
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-robotics-toolkit/src/main/java/us/ihmc/robotics/math/filters/GlitchFilteredYoBoolean.java
  */
 export namespace AutoMovieEnginePhysicalGlitchFilter {
@@ -9,19 +11,14 @@ export namespace AutoMovieEnginePhysicalGlitchFilter {
   // same, to ihmc-yovariables.
 
   /**
-   * One update of a glitch-filtered boolean: the filtered value changes to its
-   * input only once the input has differed from it on `window` successive
-   * updates, and a change resets the count. IHMC's controllers filter contact and
-   * capture decisions this way (`WrenchBasedFootSwitch`,
-   * `PushRecoveryControlModule`, `AngularMomentumIntegrator`).
+   * Advance the filter by one update.
    *
-   * The state is plain data the caller keeps, so a checkpoint resumes the filter
-   * exactly; a window of zero or one follows the input at once, as the reference
-   * does.
+   * The value takes the input once it has differed on `window` successive
+   * updates, and a change resets the count; a window of zero or one follows
+   * at once. The state is plain data, so a checkpoint resumes it exactly.
    *
-   * @param input The filter's state, this update's input value and the window, a
-   *   count of updates.
-   * @returns The state after the update, a new one; the input is never written.
+   * @param input The state, this update's input and the window.
+   * @returns A new state; the input is never written.
    */
   export function advance(input: IInput): AutoMovieEnginePhysicalGlitchFilter.IState {
     const count: number =
@@ -53,8 +50,9 @@ export namespace AutoMovieEnginePhysicalGlitchFilter {
   }
 
   /**
-   * A filter set to a value with its count cleared, as the reference's
-   * `set(boolean)` does; a new filter starts false (l.65).
+   * Set a filter to a value with its count cleared.
+   *
+   * As the reference's `set(boolean)`; a new filter starts false (l.65).
    *
    * @param value The value, false by default.
    * @returns The new state.
@@ -64,10 +62,10 @@ export namespace AutoMovieEnginePhysicalGlitchFilter {
   }
 
   /**
-   * A reference window in this controller's updates: the reference counts its
-   * own controller's updates, so its window lasts `count` times its period;
-   * the same time in updates of `dt` is the nearest whole count, at least one,
-   * within half an update of the reference's time.
+   * Convert a reference window into this controller's updates.
+   *
+   * The window lasts `count × period`; in updates of `dt` it is the nearest
+   * whole count, at least one.
    *
    * @param count The reference's window, updates.
    * @param period The reference controller's period, seconds.

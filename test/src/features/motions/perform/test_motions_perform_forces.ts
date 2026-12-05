@@ -10,9 +10,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanForce } from "../../../../../packages/motions/src/perform/internal/HumanForce";
-import { HumanPerformanceForces } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceForces";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { resolve as humanPerformanceForcesResolve } from "../../../../../packages/motions/src/internal/performance-state/human-performance-forces/resolve";
+import { prepareAt as humanForcePrepareAt } from "../../../../../packages/motions/src/internal/force-exchange/human-force/prepareAt";
 
 /** A 120 N forward pull on the partner's right wrist, 0.4 to 1.4 s of the act. */
 const PULL: IAutoMovieMotionHumanForceSustainedInput = {
@@ -94,7 +94,7 @@ export async function test_motions_perform_forces(): Promise<void> {
     return { ...standing, people: [{ ...tori, segments: [throwing] }, uke] };
   }
   const given: (readonly IAutoMovieMotionHumanForce[])[] = [];
-  HumanPerformanceForces.resolve(input, (exerted) => {
+  humanPerformanceForcesResolve(input, (exerted) => {
     given.push(exerted);
     return state([]);
   });
@@ -104,7 +104,7 @@ export async function test_motions_perform_forces(): Promise<void> {
   );
 
   given.length = 0;
-  HumanPerformanceForces.resolve(input, (exerted) => {
+  humanPerformanceForcesResolve(input, (exerted) => {
     given.push(exerted);
     return state([PULL, GROWING, { ...PULL, start: 2.5, end: 3 }]);
   });
@@ -119,10 +119,10 @@ export async function test_motions_perform_forces(): Promise<void> {
         JSON.stringify({ type: "region", region: "wristRight" }) &&
       Math.abs(second[0]!.start - 2.4) < 1e-12 &&
       Math.abs(second[0]!.end - 3.4) < 1e-12 &&
-      HumanForce.prepareAt(second[0]!)(3).z === 120 &&
+      humanForcePrepareAt(second[0]!)(3).z === 120 &&
       Math.abs(second[1]!.start - 3.5) < 1e-12 &&
       second[1]!.end === 4 &&
-      Math.abs(HumanForce.prepareAt(second[1]!)(3.5).z - 150) < 1e-9,
+      Math.abs(humanForcePrepareAt(second[1]!)(3.5).z - 150) < 1e-9,
   );
 
   const refusal = (run: () => unknown): IAutoMovieMotionHumanRefusal | null => {
@@ -136,12 +136,12 @@ export async function test_motions_perform_forces(): Promise<void> {
   };
   let pass: number = 0;
   const shifting = refusal(() =>
-    HumanPerformanceForces.resolve(input, () =>
+    humanPerformanceForcesResolve(input, () =>
       state([{ ...PULL, end: 1 + ++pass * 0.1 }]),
     ),
   );
   const stray = refusal(() =>
-    HumanPerformanceForces.resolve(input, () =>
+    humanPerformanceForcesResolve(input, () =>
       state([{ ...PULL, subject: "referee" }]),
     ),
   );
@@ -159,7 +159,7 @@ export async function test_motions_perform_forces(): Promise<void> {
 
   const delivered = (): string => {
     const placements: (readonly IAutoMovieMotionHumanForce[])[] = [];
-    HumanPerformanceForces.resolve(input, (exerted) => {
+    humanPerformanceForcesResolve(input, (exerted) => {
       placements.push(exerted);
       return state([PULL, GROWING]);
     });
@@ -171,7 +171,7 @@ export async function test_motions_perform_forces(): Promise<void> {
             f.at,
             f.start,
             f.end,
-            HumanForce.prepareAt(f)((f.start + f.end) / 2),
+            humanForcePrepareAt(f)((f.start + f.end) / 2),
           ],
         ),
       ),

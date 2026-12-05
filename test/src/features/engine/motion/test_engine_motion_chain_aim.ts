@@ -197,7 +197,6 @@ export function test_engine_motion_chain_aim(): void {
       [
         { iterations: 0, tolerance: 1e-3 },
         { iterations: 4, tolerance: -1 },
-        { iterations: 4, tolerance: NaN },
       ].every((solver: IAutoMovieMotionChain.ISolver): boolean =>
         throws(() =>
           AutoMovieEngineMotionChain.prepareAim({

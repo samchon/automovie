@@ -10,16 +10,16 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
 import {
   prepareSupportContactPoints,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactPoints";
+} from "../../../../../packages/motions/src/internal/support-contacts/prepareSupportContactPoints";
 import {
   prepareSupportKeySolved,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeySolved";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+} from "../../../../../packages/motions/src/internal/support-contacts/prepareSupportKeySolved";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
+import { prepareRotation } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareRotation";
 
 /**
  * A support stance's hand grip that states its turn holds the hand at it.
@@ -62,7 +62,7 @@ export function test_motions_actions_support_grip_reach(): void {
     y: shoulder.y - 0.25,
     z: shoulder.z + 0.35,
   };
-  const turn: IAutoMovieQuaternion = HumanHand.prepareRotation("right")({
+  const turn: IAutoMovieQuaternion = prepareRotation("right")({
     fingers: { x: 0, y: 0, z: 1 },
     palm: { x: 0, y: -1, z: 0 },
   });

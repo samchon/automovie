@@ -13,16 +13,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The build workflow checks types and lints. This job only runs the tests,
+  # both from esbuild bundles.
   test:
-    name: test (shard ${{ matrix.shard }} of ${{ matrix.count }})
     runs-on: ubuntu-latest
-    # Each shard runs every fourth case of the name-sorted selection
-    # (`--shard=<index>/<count>`). Setup and compilation repeat per shard.
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
-        count: [4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -30,48 +24,56 @@ jobs:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
-      - id: ttsc-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules/.cache/ttsc
-          key: ttsc-test-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
-      # ttsx returns 2 for entry check failures. A dependency can also fail
-      # its check when the running program first imports it and exits 1.
-      - id: tests
-        name: Type-check and run the tests
+      - name: Run the scenarios
+        run: pnpm --filter @automovie/test esbuild
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+      - name: Run the unit suites
+        if: ${{ !cancelled() }}
         shell: pwsh
-        working-directory: test
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $rootCheckFailed = $false
-          & ./node_modules/.bin/ttsx src/index.ts --shard=${{ matrix.shard }}/${{ matrix.count }} 2>&1 | ForEach-Object {
-            $line = [string]$_
-            Write-Output $line
-            if ($line.StartsWith('Error: ttsx: root check failed for ', [StringComparison]::Ordinal)) {
-              $rootCheckFailed = $true
-            }
-          }
-          $status = $LASTEXITCODE
-          $checkFailed = ($status -eq 2) -or ($status -eq 1 -and $rootCheckFailed)
-          "check_failed=$($checkFailed.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
-          exit $status
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-      # A type error left a push with no test result. Run the tests then from
-      # an esbuild bundle, as `pnpm test:esbuild` does locally; the job fails
-      # either way.
-      - name: Run the tests from an esbuild bundle after a type error
-        if: ${{ failure() && steps.tests.outputs.check_failed == 'true' }}
-        run: pnpm --filter @automovie/test esbuild --shard=${{ matrix.shard }}/${{ matrix.count }}
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-      # ttsc builds its plugins before it checks a type or runs a test, so a
-      # run that fails still saves them; the next push then skips the
-      # minutes a plugin build costs.
-      - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
-        continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        run: pnpm test:unit
+  motion-benchmark:
+    name: Compare motion on one runner
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.body, '<!-- automovie:motion-benchmark -->')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out the baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: node_modules/.cache/ttsc
-          key: ${{ steps.ttsc-cache.outputs.cache-primary-key }}
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Check out the candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.23.2
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.1.0
+        with:
+          version: 12.18.0
+      - name: Install the baseline
+        working-directory: base
+        run: pnpm install --frozen-lockfile
+      - name: Install the candidate
+        working-directory: head
+        run: pnpm install --frozen-lockfile
+      - name: Compare staged CPU workloads
+        working-directory: head
+        run: |
+          $benchmark = Join-Path $env:GITHUB_WORKSPACE 'head/tooling/benchmarks/motion/compare.cts'
+          $baseline = Join-Path $env:GITHUB_WORKSPACE 'base'
+          pnpm --filter '@automovie/test' exec node $benchmark --base $baseline --owner-counts
+          exit $LASTEXITCODE
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192

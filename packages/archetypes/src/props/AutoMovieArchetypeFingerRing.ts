@@ -1,13 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeFingerRingData } from "./internal/AutoMovieArchetypeFingerRingData";
+import { AutoMovieArchetypeFingerRingData } from "../internal/wearable-geometry/AutoMovieArchetypeFingerRingData";
+
+import { createFingerRingArchetype } from "../internal/wearable-geometry/createFingerRingArchetype";
 
 /** Constructs a plain finger ring with an axial socket and top pinch. */
 export namespace AutoMovieArchetypeFingerRing {
@@ -25,68 +22,13 @@ export namespace AutoMovieArchetypeFingerRing {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeFingerRing.IParams = {},
+    params: AutoMovieArchetypeFingerRing.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeFingerRing.Affordance,
     AutoMovieArchetypeFingerRing.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFingerRing.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFingerRing.Dimension>(
-        "fingerRing",
-        AutoMovieArchetypeFingerRing.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeFingerRing.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeFingerRing.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeFingerRing.Affordance,
-      AutoMovieArchetypeFingerRing.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: "finger ring",
-      draw,
-    });
-
-    // The band's centreline: the inner circle's radius plus half the wire.
-    const radius: number = d.circumference / (2 * Math.PI) + d.wire / 2;
-    function at(k: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.create(
-        radius * Math.sin((2 * Math.PI * k) / PIECES),
-        radius * Math.cos((2 * Math.PI * k) / PIECES),
-        0,
-      );
-    }
-    for (let k: number = 0; k < PIECES; ++k)
-      builder.rod(`band${k}`, d.wire / 2, at(k), at(k + 1), {
-        color: "#d4af37",
-      });
-    builder.affordance({
-      id: "wear",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      depth: d.wire,
-    });
-    builder.affordance({
-      id: "hold",
-      kind: "handle",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, radius, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-      ),
-      extent: null,
-      grip: "precision",
-      aperture: d.wire,
-    });
-    return builder.build(d.mass);
+    return createFingerRingArchetype(params, seed);
   }
 
   /** Axial finger `wear` socket at the hole centre and top `hold` at the band. */
@@ -136,8 +78,3 @@ export namespace AutoMovieArchetypeFingerRing {
     ),
   };
 }
-
-/*
- * How many straight pieces draw the band's circle.
- */
-const PIECES: number = 12;

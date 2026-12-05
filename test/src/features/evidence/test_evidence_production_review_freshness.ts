@@ -5,8 +5,8 @@ import type {
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
-import { collectProductionClaims } from "../../../../packages/evidence/src/narrative/internal/collectProductionClaims";
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/internal/configuration/IProductionConfigProps";
+import { collectProductionClaims } from "../../../../packages/evidence/src/internal/configuration/collectProductionClaims";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**

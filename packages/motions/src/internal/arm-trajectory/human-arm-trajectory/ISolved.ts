@@ -1,0 +1,16 @@
+import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
+
+/**
+ * What `solve` gives: the arms' readers and the state they were read from.
+ */
+export interface ISolved {
+  /**
+   * Each arm's trajectory, in the problem's order.
+   */
+  trajectories: IAutoMovieMotionHumanArmTrajectory.Trajectory[];
+
+  /**
+   * The solution, for a later solve of the same action to start from.
+   */
+  state: IAutoMovieMotionHumanArmTrajectory.IState;
+}

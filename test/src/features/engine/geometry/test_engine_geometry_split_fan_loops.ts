@@ -1,11 +1,4 @@
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionRead } from "../../internal/construction/ConstructionRead";
-import { ConstructionSplitFan as F } from "../../internal/construction/ConstructionSplitFan";
+import { test_engine_geometry_split_fan_loops as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_fan_loops.test";
 
 /**
  * A split with further seams (`outer`) realizes one open end of its host as
@@ -34,64 +27,5 @@ import { ConstructionSplitFan as F } from "../../internal/construction/Construct
  * @evidence contracts/development/testing.md#independent-expectations The known end circle and fixed x = ±8 chords define every start point. The neighbouring bands depart on opposite x directions. A single seam partitions two loops.
  */
 export function test_engine_geometry_split_fan_loops(): void {
-  const n: number = F.COLUMNS;
-  const real: IAutoMovieConstructionRealization.IRealization = F.realize(
-    F.split({ outer: F.OUTER }),
-  );
-  TestValidator.equals("diagnostics", real.diagnostics.length, 0);
-  const names: string = real.body.faces
-    .map((f: { chain: string }): string => f.chain)
-    .sort((x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0))
-    .join(",");
-  TestValidator.equals(
-    "faces",
-    names,
-    "band.f.0,band.f.1,band.f.2,f.0,f.1,f.2,trunk",
-  );
-
-  for (const name of ["band.f.0", "band.f.1", "band.f.2"]) {
-    const band: IAutoMovieSolidSurface = ConstructionRead.surface(real, name);
-    const sides: Set<string> = new Set();
-    for (let k: number = 0; k < n; ++k) {
-      const j: IAutoMovieSolidSurface.IJet = band.jet(0, (F.TURN * k) / n);
-      const x: number = j.p[0]!;
-      const y: number = j.p[1]!;
-      const z: number = j.p[2]!;
-      const onCircle: boolean =
-        Math.abs(Math.hypot(x, y) - F.R) <= 1e-6 && Math.abs(z + 30) <= 1e-6;
-      const onChord: number =
-        Math.abs(x - 8) <= 1e-6 ? 1 : Math.abs(x + 8) <= 1e-6 ? -1 : 0;
-      TestValidator.predicate(
-        `${name} column ${k} on the ring or a seam`,
-        onCircle || onChord !== 0,
-      );
-      if (onCircle) sides.add(y > 1e-6 ? "arc+" : y < -1e-6 ? "arc-" : "arc0");
-      if (onChord !== 0 && !onCircle) {
-        sides.add("seam" + onChord);
-        const length: number = Math.hypot(j.u[0]!, j.u[1]!, j.u[2]!);
-        const own: number =
-          name === "band.f.0" ? 1 : name === "band.f.2" ? -1 : -onChord;
-        const off: number = Math.hypot(
-          j.u[0]! / length - own,
-          j.u[1]! / length,
-          j.u[2]! / length,
-        );
-        TestValidator.predicate(`${name} column ${k} ruling`, off <= 1e-9);
-      }
-    }
-    if (name === "band.f.1")
-      for (const s of ["arc+", "arc-", "seam1", "seam-1"])
-        TestValidator.predicate(`middle band holds ${s}`, sides.has(s));
-  }
-
-  const red: IAutoMovieConstructionRealization.IRealization = F.realize(
-    F.split({ children: [F.child("f.0", 0.0165), F.child("f.2", -0.0165)] }),
-  );
-  TestValidator.equals(
-    "two bands without the further seam",
-    red.body.faces.filter((f: { chain: string }): boolean =>
-      f.chain.startsWith("band."),
-    ).length,
-    2,
-  );
+  verify();
 }

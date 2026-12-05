@@ -17,15 +17,15 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
-import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
-import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
-import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
+import type { IHumanStrokeClock } from "../../../../../packages/motions/src/internal/repeat-placement/IHumanStrokeClock";
+import { humanStrokeArm } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeArm";
+import { humanStrokeClock } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeClock";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /** The window: three cycles from 0.5 s to 6.5 s. */
 const AT: number = 0.5;
@@ -74,7 +74,7 @@ export async function test_motions_authoring_repeat_trace(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext<object> = {
     ...motionActionContext(body, {}),
-    skill: HumanSkill.resolve({ type: "level", level: "novice" }, "unit"),
+    skill: humanSkillResolve({ type: "level", level: "novice" }, "unit"),
   };
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const reader =

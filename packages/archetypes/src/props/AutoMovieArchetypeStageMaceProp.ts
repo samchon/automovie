@@ -1,8 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
-import { StageShaftConstruction } from "./internal/StageShaftConstruction";
+
+import { createStageMacePropArchetype } from "../internal/stage-prop-geometry/createStageMacePropArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Mace Prop. */
 export namespace AutoMovieArchetypeStageMaceProp {
@@ -14,36 +13,19 @@ export namespace AutoMovieArchetypeStageMaceProp {
    *
    * @param params The scene identity and optional total display height in
    *   metres.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeStageMaceProp.IParams = {},
+    params: AutoMovieArchetypeStageMaceProp.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageMaceProp.Affordance,
     AutoMovieArchetypeStageMaceProp.Dimension
   > {
-    return StageShaftConstruction(
-      "mace",
-      params,
-      seed,
-      0.8,
-      (builder, height) => {
-        const radius: number = 0.115 * height;
-        builder.ball(
-          "ornament",
-          radius,
-          AutoMovieEngineVector3.create(0, height - radius, 0),
-          {
-            color: "#968ccc",
-          },
-        );
-      },
-    );
+    return createStageMacePropArchetype(params, seed);
   }
 
   /**

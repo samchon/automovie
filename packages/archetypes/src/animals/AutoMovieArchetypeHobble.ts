@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createHobble } from "./fittings/createHobble";
+import { createHobble } from "../internal/equine-equipment/createHobble";
 
 /** Public operations for Auto Movie Archetype Hobble. */
 export namespace AutoMovieArchetypeHobble {
@@ -19,7 +19,6 @@ export namespace AutoMovieArchetypeHobble {
    *
    * @param cannon The radius of the cannon the cuffs close round, metres.
    * @param params The strap's length and the model's id.
-   * @returns The hobble.
    * @throws {RangeError} For a nonpositive cannon radius or strap length.
    */
   export function create(

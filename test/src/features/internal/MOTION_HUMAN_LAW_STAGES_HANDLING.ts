@@ -35,17 +35,18 @@ import {
   AutoMovieMotionHumanWardrobe,
 } from "@automovie/motions";
 
-import { catchObject } from "../../../../packages/motions/src/compose/intercept/catchObject";
-import { planHumanAction } from "../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { handOver } from "../../../../packages/motions/src/handling/internal/handOver";
-import { handshake } from "../../../../packages/motions/src/handling/internal/handshake";
-import { handshakeStance } from "../../../../packages/motions/src/handling/internal/handshakeStance";
-import { receive } from "../../../../packages/motions/src/handling/internal/receive";
-import { prepareHumanFootOffset } from "../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
-import { useTool } from "../../../../packages/motions/src/tasks/internal/useTool";
-import { wipe } from "../../../../packages/motions/src/tasks/internal/wipe";
-import { release } from "../../../../packages/motions/src/throwing/internal/release";
+import { catchObject } from "../../../../packages/motions/src/internal/prop-interception/catchObject";
+import { planHumanAction } from "../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
+import { handOverLaw } from "../../../../packages/motions/src/internal/partner-exchange/handOverLaw";
+import { handshakeLaw } from "../../../../packages/motions/src/internal/partner-exchange/handshakeLaw";
+import { handshakeStance } from "../../../../packages/motions/src/internal/partner-exchange/handshakeStance";
+import { readHandshakeGap } from "../../../../packages/motions/src/internal/partner-exchange/readHandshakeGap";
+import { receiveLaw } from "../../../../packages/motions/src/internal/partner-exchange/receiveLaw";
+import { prepareHumanFootOffset } from "../../../../packages/motions/src/internal/jump/prepareHumanFootOffset";
+import { useTool } from "../../../../packages/motions/src/internal/tool-use/useTool";
+import { wipe } from "../../../../packages/motions/src/internal/tasks/wipe";
+import { release } from "../../../../packages/motions/src/internal/throwing/release";
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
@@ -126,7 +127,7 @@ function meeting(
   b: IAutoMovieMotionHumanBody,
 ): number {
   return (
-    handshake.gap(a, b) +
+    readHandshakeGap(a, b) +
     handshakeStance(a, "right").sternum +
     handshakeStance(b, "right").sternum
   );
@@ -198,7 +199,7 @@ function handing(
         }),
         playing: {
           name: "handOver",
-          template: (context) => prepareRole(handOver, context),
+          template: (context) => prepareRole(handOverLaw, context),
           params: { ...offer, to: "b", hand, receiverHand },
         },
       },
@@ -206,7 +207,7 @@ function handing(
         chain: standing("b", 0.3),
         playing: {
           name: "receive",
-          template: (context) => prepareRole(receive, context),
+          template: (context) => prepareRole(receiveLaw, context),
           params: { ...offer, partner: "a", hand: receiverHand, giverHand: hand },
         },
       },
@@ -403,7 +404,7 @@ export const MOTION_HUMAN_LAW_STAGES_HANDLING: Readonly<
           chain: standing("a", 0.4),
           playing: {
             name: "handshake",
-            template: (context) => prepareRole(handshake, context),
+            template: (context) => prepareRole(handshakeLaw, context),
             params: { ...side, partner: "b" },
           },
         },
@@ -411,7 +412,7 @@ export const MOTION_HUMAN_LAW_STAGES_HANDLING: Readonly<
           chain: standing("b", 0.4),
           playing: {
             name: "handshake",
-            template: (context) => prepareRole(handshake, context),
+            template: (context) => prepareRole(handshakeLaw, context),
             params: { ...side, partner: "a" },
           },
         },

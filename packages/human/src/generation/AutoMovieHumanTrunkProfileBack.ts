@@ -1,9 +1,10 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
 import type {
   IAutoMovieHumanTrunkKey,
   IAutoMovieHumanTrunkProfileBack,
-  IAutoMovieNaturalCubicSpline,
 } from "@automovie/interface";
+
+import { humanTrunkProfileBackApexes } from "../internal/trunk/trunk-profile-back/humanTrunkProfileBackApexes";
+import { humanTrunkProfileBackCreate } from "../internal/trunk/trunk-profile-back/humanTrunkProfileBackCreate";
 
 /**
  * The trunk's back median profile alone: the forward place of the back
@@ -29,22 +30,7 @@ export namespace AutoMovieHumanTrunkProfileBack {
   export function create(
     keys: readonly IAutoMovieHumanTrunkKey[],
   ): IAutoMovieHumanTrunkProfileBack.IProfile {
-    const used: IAutoMovieHumanTrunkKey[] = keys.filter(
-      (k: IAutoMovieHumanTrunkKey): boolean => k.back !== null,
-    );
-    const spline: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
-      used.map((k: IAutoMovieHumanTrunkKey): number => k.y),
-      used.map((k: IAutoMovieHumanTrunkKey): number => k.back!),
-    );
-
-    return {
-      at: (y: number): number =>
-        AutoMovieEngineNaturalSpline.evaluate(spline, y),
-      marks: used.map((k: IAutoMovieHumanTrunkKey): [number, number] => [
-        k.y,
-        k.back!,
-      ]),
-    };
+    return humanTrunkProfileBackCreate(keys);
   }
 
   /**
@@ -52,7 +38,6 @@ export namespace AutoMovieHumanTrunkProfileBack {
    * most anterior and the most posterior point of the back's midline between
    * two heights, scanned every 2 mm.
    *
-   * @param profile The profile.
    * @param lumbar Lower and upper height of the lumbar span, mm.
    * @param thoracic Lower and upper height of the thoracic span, mm.
    * @returns The lumbar apex's and the thoracic apex's heights, mm.
@@ -62,20 +47,6 @@ export namespace AutoMovieHumanTrunkProfileBack {
     lumbar: IAutoMovieHumanTrunkProfileBack.ApexesLumbar,
     thoracic: IAutoMovieHumanTrunkProfileBack.ApexesThoracic,
   ): IAutoMovieHumanTrunkProfileBack.ApexesResult {
-    function scan(from: number, to: number, sign: 1 | -1): number {
-      let best: number = from;
-      let value: number = -Infinity;
-
-      for (let y: number = from; y <= to; y += 2) {
-        const v: number = sign * profile.at(y);
-        if (v > value) {
-          value = v;
-          best = y;
-        }
-      }
-      return best;
-    }
-
-    return [scan(lumbar[0], lumbar[1], 1), scan(thoracic[0], thoracic[1], -1)];
+    return humanTrunkProfileBackApexes(profile, lumbar, thoracic);
   }
 }

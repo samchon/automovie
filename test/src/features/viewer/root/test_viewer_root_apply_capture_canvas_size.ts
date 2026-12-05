@@ -1,5 +1,4 @@
-import { AutoMovieViewerDisplay } from "@automovie/viewer";
-import { TestValidator } from "@nestia/e2e";
+import { test_viewer_root_apply_capture_canvas_size as verify } from "../../../../../packages/viewer/src/display/test_viewer_root_apply_capture_canvas_size.test";
 
 /**
  * `AutoMovieViewerDisplay.applyCaptureCanvasSize` sets a capture canvas's CSS size.
@@ -14,30 +13,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The exact CSS pixel strings give the successful state, and the same two strings must remain after each invalid input.
  */
 export function test_viewer_root_apply_capture_canvas_size(): void {
-  const canvas: { style: { width: string; height: string } } = {
-    style: { width: "", height: "" },
-  };
-  AutoMovieViewerDisplay.applyCaptureCanvasSize({
-    canvas,
-    width: 640,
-    height: 360,
-  });
-  TestValidator.equals("size", canvas.style, {
-    width: "640px",
-    height: "360px",
-  });
-  AutoMovieViewerDisplay.applyCaptureCanvasSize({
-    canvas,
-    width: 0,
-    height: 100,
-  });
-  AutoMovieViewerDisplay.applyCaptureCanvasSize({
-    canvas,
-    width: 100,
-    height: -1,
-  });
-  TestValidator.equals("kept", canvas.style, {
-    width: "640px",
-    height: "360px",
-  });
+  verify();
 }

@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTapData } from "./internal/AutoMovieArchetypeTapData";
+import { AutoMovieArchetypeTapData } from "../internal/plumbing-fixtures/AutoMovieArchetypeTapData";
+
+import { createTapArchetype } from "../internal/plumbing-fixtures/createTapArchetype";
 
 /** Constructs the tap archetype from its recipe. */
 export namespace AutoMovieArchetypeTap {
@@ -20,94 +18,17 @@ export namespace AutoMovieArchetypeTap {
    * spout's mouth, facing down, where the water comes out and a hand or a glass
    * is held under.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The tap.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeTap.IParams = {},
+    params: AutoMovieArchetypeTap.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeTap.Affordance,
     AutoMovieArchetypeTap.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTap.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTap.Dimension>(
-        "tap",
-        AutoMovieArchetypeTap.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeTap.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeTap.BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeTap.Affordance,
-      AutoMovieArchetypeTap.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: "mixer tap",
-      draw,
-    });
-    const r: number = d.diameter / 2;
-    const at: number = d.outlet + AutoMovieArchetypeTap.SPOUT / 2;
-    builder.rod(
-      "body",
-      r,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, d.height, 0),
-      { color: "#c9ccd1" },
-    );
-    builder.rod(
-      "spout",
-      AutoMovieArchetypeTap.SPOUT / 2,
-      AutoMovieEngineVector3.create(0, at, 0),
-      AutoMovieEngineVector3.create(0, at, d.reach),
-      {
-        color: "#c9ccd1",
-      },
-    );
-    builder.box(
-      "lever",
-      AutoMovieEngineVector3.create(0.015, 0.012, 0.09),
-      AutoMovieEngineVector3.create(0, d.height + 0.006, -0.02),
-      {
-        color: "#b9bcc0",
-      },
-    );
-    builder.affordance({
-      id: "lever",
-      kind: "knob",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height + 0.012, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "precision",
-      aperture: 0.015,
-      travel: AutoMovieArchetypeTap.TURN,
-      parts: ["lever"],
-    });
-    builder.affordance({
-      id: "spout",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          at - AutoMovieArchetypeTap.SPOUT / 2,
-          d.reach - AutoMovieArchetypeTap.SPOUT / 2,
-        ),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createTapArchetype(params, seed);
   }
 
   /** The spout's diameter, metres: an estimate. */

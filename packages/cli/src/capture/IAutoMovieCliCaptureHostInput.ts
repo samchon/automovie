@@ -13,8 +13,8 @@ export interface IAutoMovieCliCaptureHostInput {
   props: unknown;
 
   /**
-   * The capture's root folder, relative to the production or absolute; absent,
-   * `media/capture/<subject>` of the production.
+   * Path relative to the production or absolute. Defaults to
+   * `media/capture/<subject>`.
    */
   out?: string;
 
@@ -28,9 +28,8 @@ export interface IAutoMovieCliCaptureHostInput {
   section?: Readonly<Record<string, unknown>>;
 
   /**
-   * Journal the drawn stills, and with `reuse` keep the folder's previous files
-   * and reuse the stills an interrupted run of the same capture proved; absent
-   * journals nothing.
+   * Journal drawn stills. With `reuse`, reuse verified stills from the same
+   * interrupted capture.
    */
   resume?: IAutoMovieRunCaptureProps.IResume;
 }

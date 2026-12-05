@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   gatePerformShotCompiledMotions,
-} from "../../../../../packages/engine/src/film/internal/gatePerformShotCompiledMotions";
+} from "../../../../../packages/engine/src/internal/shot-compilation/gatePerformShotCompiledMotions";
 import { createSkeleton } from "../../internal/createSkeleton";
 import { joint } from "../../internal/joint";
 import { keyframe } from "../../internal/keyframe";

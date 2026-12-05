@@ -1,0 +1,73 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareStrikingHeldGoal } from "./prepareStrikingHeldGoal";
+import { prepareStrikingHeldDeviation } from "./prepareStrikingHeldDeviation";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+
+/**
+ * Bind the hand fit and measure in metres its largest kept- or working-point
+ * error at the decisive posture.
+ */
+export function prepareStrikingReachMiss(
+  context: Pick<IAutoMovieMotionHumanActionContext, "body">,
+  tool: IAutoMovieMotionHumanStrikingHeld.ITool,
+  back: number,
+): (
+  frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+  posture: IAutoMovieMotionHumanPosture,
+) => number {
+  const left: boolean = tool.side === "left";
+  const goalOf: ReturnType<typeof prepareStrikingHeldGoal> =
+    prepareStrikingHeldGoal(context, tool, back);
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(context.body, tool.side);
+  const resolveAt: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  const handAt: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+    [left ? "leftHand" : "rightHand"],
+  );
+  const gripAt: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(context.body, tool.side, "grip");
+  const hand: number = left
+    ? AutoMovieEngineBoneIndex.leftHand
+    : AutoMovieEngineBoneIndex.rightHand;
+  const strayed: ReturnType<typeof prepareStrikingHeldDeviation> =
+    prepareStrikingHeldDeviation(tool, back);
+  const bend: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  return (
+    frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+    posture: IAutoMovieMotionHumanPosture,
+  ): number => {
+    const arm: IAutoMovieHumanLimbGoal = {
+      ...goalOf(frame, bend),
+      // The hanging arm remains the named fallback for an unconstrained elbow.
+      bend: hang(posture),
+    };
+    const fittedPose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      resolveAt({
+        ...posture,
+        limbs: {
+          ...posture.limbs,
+          ...(left ? { leftArm: arm } : { rightArm: arm }),
+        },
+      });
+    const bones: IAutoMovieResolvedBones = handAt(fittedPose.pose);
+    const fitted: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
+      point: gripAt(bones).point,
+      rotation: bones[hand]!.worldRotation,
+    };
+    return strayed(fitted, frame);
+  };
+}

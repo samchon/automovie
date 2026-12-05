@@ -7,7 +7,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { buildSceneSoftProps } from "../../../../../packages/render/src/scene/internal/buildSceneSoftProps";
+import { buildSceneSoftProps } from "../../../../../packages/render/src/internal/soft-surface/buildSceneSoftProps";
 import { nclose } from "../../internal/predicates";
 
 /**

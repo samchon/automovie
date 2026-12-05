@@ -4,6 +4,14 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
+import { HUMAN_BODY_BOX_FIELDS } from "../internal/body-anatomy/body-box/HUMAN_BODY_BOX_FIELDS";
+import { HUMAN_BODY_BOX_LEVELS } from "../internal/body-anatomy/body-box/HUMAN_BODY_BOX_LEVELS";
+import { HUMAN_BODY_BOX_ROUNDING } from "../internal/body-anatomy/body-box/HUMAN_BODY_BOX_ROUNDING";
+import { humanBodyBoxDiagnose } from "../internal/body-anatomy/body-box/humanBodyBoxDiagnose";
+import { humanBodyBoxOf } from "../internal/body-anatomy/body-box/humanBodyBoxOf";
+import { humanBodyBoxPlace } from "../internal/body-anatomy/body-box/humanBodyBoxPlace";
+import { humanBodyBoxRange } from "../internal/body-anatomy/body-box/humanBodyBoxRange";
+
 /**
  * The trunk's three boxes: at the chest, the natural waist and the hip, the
  * published breadth W and depth D of the level and the tape girth G that wraps
@@ -31,39 +39,17 @@ import type {
  */
 export namespace AutoMovieHumanBodyBox {
   /** The three levels, top down. */
-  export const LEVELS: readonly IAutoMovieHumanBodyBox.Level[] = [
-    "chest",
-    "waist",
-    "hip",
-  ];
+  export const LEVELS = HUMAN_BODY_BOX_LEVELS;
 
   /** Each level's measures, by their `IAutoMovieHumanBodyAnatomy` names. */
-  export const FIELDS: Readonly<
-    Record<IAutoMovieHumanBodyBox.Level, IAutoMovieHumanBodyBox.IFields>
-  > = {
-    chest: {
-      breadth: "chestBreadth",
-      depth: "chestDepth",
-      girth: "chestCircumference",
-    },
-    waist: {
-      breadth: "waistBreadth",
-      depth: "waistDepth",
-      girth: "waistCircumference",
-    },
-    hip: {
-      breadth: "hipBreadth",
-      depth: "buttockDepth",
-      girth: "hipCircumference",
-    },
-  };
+  export const FIELDS = HUMAN_BODY_BOX_FIELDS;
 
   /**
    * Floating-point slack of the range test, mm: a default held at an end of
    * the range by {@link place} lands there only to rounding, a millionth of a
    * micrometre, far below any measurement.
    */
-  export const ROUNDING: number = 1e-9;
+  export const ROUNDING = HUMAN_BODY_BOX_ROUNDING;
 
   /**
    * The range of taut-tape perimeters of a convex section touching all four
@@ -77,7 +63,7 @@ export namespace AutoMovieHumanBodyBox {
     breadth: number,
     depth: number,
   ): IAutoMovieHumanBodyBox.RangeResult {
-    return [2 * Math.hypot(breadth, depth), 2 * (breadth + depth)];
+    return humanBodyBoxRange(breadth, depth);
   }
 
   /**
@@ -88,26 +74,7 @@ export namespace AutoMovieHumanBodyBox {
   export function of(
     measures: IAutoMovieHumanBodyMeasures,
   ): IAutoMovieHumanBodyBox.IBox[] {
-    return LEVELS.map(
-      (level: IAutoMovieHumanBodyBox.Level): IAutoMovieHumanBodyBox.IBox => {
-        const fields: IAutoMovieHumanBodyBox.IFields = FIELDS[level];
-        const breadth: number = measures[fields.breadth];
-        const depth: number = measures[fields.depth];
-        const girth: number = measures[fields.girth];
-        const [rhombus, box] = range(breadth, depth);
-        const tape: number = Math.min(box, Math.max(rhombus, girth));
-        return {
-          level,
-          breadth,
-          depth,
-          girth,
-          rhombus,
-          box,
-          tape,
-          fullness: (tape - rhombus) / (box - rhombus),
-        };
-      },
-    );
+    return humanBodyBoxOf(measures);
   }
 
   /**
@@ -124,24 +91,7 @@ export namespace AutoMovieHumanBodyBox {
   export function diagnose(
     measures: IAutoMovieHumanBodyMeasures,
   ): IAutoMovieLoftContract.IDiagnostic[] {
-    return of(measures)
-      .filter(
-        (b: IAutoMovieHumanBodyBox.IBox): boolean =>
-          b.girth < b.rhombus - ROUNDING || b.girth > b.box + ROUNDING,
-      )
-      .map(
-        (
-          b: IAutoMovieHumanBodyBox.IBox,
-        ): IAutoMovieLoftContract.IDiagnostic => ({
-          producer: "human.inputs",
-          level: 1,
-          contract: `the ${b.level} girth lies inside its breadth and depth's box`,
-          detail:
-            `${b.level}: breadth ${b.breadth.toFixed(1)} mm, depth ${b.depth.toFixed(1)} mm, girth ${b.girth.toFixed(1)} mm ` +
-            `${b.girth < b.rhombus ? "below the rhombus" : "above the box"}; a convex section touching that box takes ` +
-            `${b.rhombus.toFixed(1)} to ${b.box.toFixed(1)} mm, so the section takes ${b.tape.toFixed(1)} mm`,
-        }),
-      );
+    return humanBodyBoxDiagnose(measures);
   }
 
   /**
@@ -176,43 +126,6 @@ export namespace AutoMovieHumanBodyBox {
     breadth: IAutoMovieHumanBodyBox.PlaceBreadth,
     depth: IAutoMovieHumanBodyBox.PlaceDepth,
   ): IAutoMovieHumanBodyBox.IPlaceResult {
-    const g: number = supplied.girth ?? girth;
-    const w: number = supplied.breadth ?? breadth(g);
-    const d: number = supplied.depth ?? depth(g);
-    if (supplied.girth === undefined) {
-      const [rhombus, box] = range(w, d);
-      return {
-        breadth: w,
-        depth: d,
-        girth: Math.min(box, Math.max(rhombus, g)),
-      };
-    }
-    if (supplied.breadth === undefined && supplied.depth === undefined) {
-      const [rhombus, box] = range(w, d);
-      const s: number = Math.min(g / rhombus, Math.max(g / box, 1));
-      return { breadth: s * w, depth: s * d, girth: g };
-    }
-    if (supplied.breadth === undefined)
-      return { breadth: within(w, g, d), depth: d, girth: g };
-    if (supplied.depth === undefined)
-      return { breadth: w, depth: within(d, g, w), girth: g };
-    return { breadth: w, depth: d, girth: g };
-  }
-
-  /*
-   * A default side of a box held so that a girth lies in the box with the
-   * other, supplied side; unchanged when no side can (the supplied side is
-   * more than half the girth).
-   * Parameter value: The default side, mm.
-   * Parameter girth: The girth, mm.
-   * Parameter other: The supplied side, mm.
-   */
-  function within(value: number, girth: number, other: number): number {
-    const half: number = girth / 2;
-    if (other > half) return value;
-    return Math.min(
-      Math.sqrt(half * half - other * other),
-      Math.max(half - other, value),
-    );
+    return humanBodyBoxPlace(supplied, girth, breadth, depth);
   }
 }

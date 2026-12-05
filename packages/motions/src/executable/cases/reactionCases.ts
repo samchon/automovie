@@ -12,11 +12,11 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
 import { AutoMovieMotionHumanReaction } from "../../reaction/AutoMovieMotionHumanReaction";
-import { flinch } from "../../reaction/internal/flinch";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { StrikingQuality } from "../../striking/internal/StrikingQuality";
+import { flinch } from "../../internal/human-reaction/contact-response/flinch";
+import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
+import { measureStrikingFistRadius } from "../../internal/striking-contact/measureStrikingFistRadius";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -60,8 +60,8 @@ export function reactionCases(
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     const head: number = body.measure.stature * 0.93;
     // The body's face region and lowest collider readers, prepared once.
-    const faceOf: ReturnType<typeof StrikingBody.prepareRegion> =
-      StrikingBody.prepareRegion(body, "face");
+    const faceOf: ReturnType<typeof prepareStrikingRegion> =
+      prepareStrikingRegion(body, "face");
     const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
       prepareHumanCollidersLowest(body);
     const threats: [string, IAutoMovieVector3][] = [
@@ -98,7 +98,7 @@ export function reactionCases(
       const face = faceOf(bones);
       const reach: number =
         body.measure.forearmRadius +
-        2 * StrikingQuality.fist(body.measure.hand) +
+        2 * measureStrikingFistRadius(body.measure.hand) +
         body.measure.hand;
       const start = bonesOf(0);
       const verdicts: IMotionCaptureCase.IVerdict[] = [

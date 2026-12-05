@@ -1,4 +1,3 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBindingLimb,
@@ -7,9 +6,12 @@ import type {
   IAutoMovieHumanCrotchBinding,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLimbCapsule } from "./AutoMovieHumanLimbCapsule";
-import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
-import { AutoMovieHumanSkinStep } from "./AutoMovieHumanSkinStep";
+import { HUMAN_CROTCH_BINDING_CROTCH } from "../internal/anatomical-support/crotch-binding/HUMAN_CROTCH_BINDING_CROTCH";
+import { HUMAN_CROTCH_BINDING_CROTCH_RAMP } from "../internal/anatomical-support/crotch-binding/HUMAN_CROTCH_BINDING_CROTCH_RAMP";
+import { humanCrotchBindingHeight } from "../internal/anatomical-support/crotch-binding/humanCrotchBindingHeight";
+import { humanCrotchBindingPlace } from "../internal/anatomical-support/crotch-binding/humanCrotchBindingPlace";
+import { humanCrotchBindingRelease } from "../internal/anatomical-support/crotch-binding/humanCrotchBindingRelease";
+import { humanCrotchBindingStart } from "../internal/anatomical-support/crotch-binding/humanCrotchBindingStart";
 
 /**
  * The crotch region: where the legs part below the pelvis, and the inner thigh
@@ -27,10 +29,10 @@ export namespace AutoMovieHumanCrotchBinding {
    * Where a thigh has left the crotch, in skin depths at the hip below the hip
    * (convention).
    */
-  export const CROTCH: number = 1.7;
+  export const CROTCH = HUMAN_CROTCH_BINDING_CROTCH;
 
   /** Least half of that release, in skin depths at the hip (convention). */
-  export const CROTCH_RAMP: number = 0.6;
+  export const CROTCH_RAMP = HUMAN_CROTCH_BINDING_CROTCH_RAMP;
 
   /**
    * The crotch's height: the trunk's lowest skin on the midline.
@@ -43,17 +45,7 @@ export namespace AutoMovieHumanCrotchBinding {
     calibration: IAutoMovieHumanBodyCalibration,
     scale: number,
   ): number {
-    const trunk: IAutoMovieHumanBodyCalibration["chains"][number] | undefined =
-      calibration.chains.find(
-        (c: IAutoMovieHumanBodyCalibration["chains"][number]): boolean =>
-          c.name === "trunk",
-      );
-    let low: number = Infinity;
-    if (trunk !== undefined)
-      for (const layer of trunk.layers)
-        for (const p of AutoMovieEngineLoftChain.ring(trunk, layer.y, PHASES))
-          if (Math.abs(p[2]) < BAND) low = Math.min(low, p[1]);
-    return low * scale;
+    return humanCrotchBindingHeight(calibration, scale);
   }
 
   /**
@@ -70,15 +62,7 @@ export namespace AutoMovieHumanCrotchBinding {
     along: AutoMovieVector3Tuple,
     reach: number,
   ): IAutoMovieHumanBindingPlane {
-    return {
-      at: AutoMovieHumanSkeletonMath.add(
-        hip,
-        AutoMovieHumanSkeletonMath.times(along, CROTCH * reach),
-      ),
-      normal: along,
-      half: CROTCH_RAMP * reach,
-      step: AutoMovieHumanSkinStep.slide,
-    };
+    return humanCrotchBindingStart(hip, along, reach);
   }
 
   /**
@@ -94,22 +78,7 @@ export namespace AutoMovieHumanCrotchBinding {
     crotch: number,
     ramp: number | undefined,
   ): void {
-    const clear: IAutoMovieHumanBindingPlane | null = limb.clear;
-    if (clear === null || crotch === Infinity) return;
-    const knee: IAutoMovieHumanBindingLimb | undefined = limb.kids.find(
-      (k: IAutoMovieHumanBindingLimb): boolean => k.planes.length !== 0,
-    );
-    const moved: IAutoMovieHumanCrotchBinding.IRelease = release(
-      limb.from,
-      clear.normal,
-      crotch,
-      AutoMovieHumanLimbCapsule.length(limb),
-      knee === undefined ? 0 : knee.planes[0]!.half,
-      ramp ?? clear.half,
-      clear.half,
-    );
-    clear.at = moved.at;
-    clear.half = moved.half;
+    return humanCrotchBindingPlace(limb, crotch, ramp);
   }
 
   /**
@@ -133,37 +102,6 @@ export namespace AutoMovieHumanCrotchBinding {
     ramp: number,
     least: number,
   ): IAutoMovieHumanCrotchBinding.IRelease {
-    // The crotch's distance down the thigh from the hip's centre, metres; the
-    // release starts there (`below + half` is its middle) and its full width
-    // fits between the crotch and the knee ramp's start (derived).
-    const r: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.sub(
-      [hip[0], crotch, 0],
-      hip,
-    );
-    const below: number = r[0] * along[0] + r[1] * along[1] + r[2] * along[2];
-    const room: number = (length - below - knee) / 2;
-    const half: number = Math.max(least, Math.min(ramp, room));
-    return {
-      at: AutoMovieHumanSkeletonMath.add(
-        hip,
-        AutoMovieHumanSkeletonMath.times(along, below + half),
-      ),
-      half,
-    };
+    return humanCrotchBindingRelease(hip, along, crotch, length, knee, ramp, least);
   }
 }
-
-/*
- * Phases sampling the trunk's sections for its midline, finely enough to land
- * on it (convention: 96, under 4 degrees apart, so a symmetric ring lands on
- * the median plane at its front and back).
- */
-const PHASES: number[] = Array.from(
-  { length: 96 },
-  (_: unknown, i: number): number => (2 * Math.PI * i) / 96,
-);
-
-/*
- * Distance from the median plane within which a section's point is on the midline, calibration mm (convention).
- */
-const BAND: number = 1;

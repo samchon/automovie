@@ -1,8 +1,8 @@
 import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { planVideoSceneCuts } from "../../../../packages/render/src/capture/internal/planVideoSceneCuts";
-import { readVideoSceneCuts } from "../../../../packages/render/src/capture/internal/readVideoSceneCuts";
+import { planVideoSceneCuts } from "../../../../packages/render/src/internal/encoded-media/planVideoSceneCuts";
+import { readVideoSceneCuts } from "../../../../packages/render/src/internal/encoded-media/readVideoSceneCuts";
 import { throwsError } from "../internal/throwsError";
 
 /**

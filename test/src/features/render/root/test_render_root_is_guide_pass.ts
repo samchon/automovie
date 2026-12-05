@@ -1,7 +1,7 @@
 import { AutoMovieRenderMedia } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { isGuidePass } from "../../../../../packages/render/src/internal/isGuidePass";
+import { isGuidePass } from "../../../../../packages/render/src/internal/capture-guides/isGuidePass";
 
 /**
  * `isGuidePass` admits exactly the closed list of guide passes.

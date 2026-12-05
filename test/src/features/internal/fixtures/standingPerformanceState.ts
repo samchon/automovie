@@ -12,7 +12,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 
-import { HumanPerformanceState } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceState";
+import { HumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/HumanPerformanceState";
 import { humanFixtureBody } from "./humanFixtureBody";
 
 /**

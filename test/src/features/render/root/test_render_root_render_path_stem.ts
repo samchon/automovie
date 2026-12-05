@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { renderPathStem } from "../../../../../packages/render/src/renderPathStem";
+import { renderPathStem } from "../../../../../packages/render/src/internal/capture-layout/renderPathStem";
 
 /**
  * `renderPathStem` maps a target to one safe path component: runs outside

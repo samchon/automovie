@@ -1,0 +1,184 @@
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IPreparedGymnasticsFrame } from "../gymnastics-support/IPreparedGymnasticsFrame";
+import type { prepareGymnasticsFrame } from "../gymnastics-support/prepareGymnasticsFrame";
+import { prepareAt as gymnasticsFlightPrepareAt } from "../airborne-motion/gymnastics-flight/prepareAt";
+import { fall as gymnasticsFlightFall } from "../airborne-motion/gymnastics-flight/fall";
+import { touchdown as gymnasticsFlightTouchdown } from "../airborne-motion/gymnastics-flight/touchdown";
+import { mass as prepareGymnasticsFrameMass } from "../gymnastics-support/prepare-gymnastics-frame/mass";
+
+/** Prepare the arched and piked body on its ballistic centre trajectory. */
+export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
+  const {
+    body,
+    from,
+    arch,
+    pike,
+    prepareFrame,
+    placeMass,
+    c0,
+    v,
+    rising,
+    surface,
+    bar,
+  } = input;
+
+  // The flight posture at seconds since the take-off: the joints keyed,
+  // the half turn over the rise and the somersault through the flight
+  // at constant rates from the take-off, the centre on its parabola.
+  const start: IAutoMovieMotionHumanExerciseKey.IKey = {
+    pitch: 0,
+    roll: 0,
+    yaw: 0,
+    lift: 0,
+    joints: from.joints,
+  };
+  function ease(ratio: number): number {
+    const u: number = Math.min(1, Math.max(0, ratio));
+    return u * u * (3 - 2 * u);
+  }
+  // The somersault eases in over the first half of the rise, as the turn
+  // a take-off starts is not at full rate in its first instant, then runs
+  // at the constant rate that lays the body level at the apex.
+  const ramp: number = 0.5 * rising;
+  const spin: number = 90 / (rising - ramp / 2);
+  function somersault(t: number): number {
+    return t < ramp ? (spin * t * t) / (2 * ramp) : spin * (t - ramp / 2);
+  }
+  const arching: ReturnType<typeof prepareExerciseKeyBlend> =
+    prepareExerciseKeyBlend(start, arch);
+  const piking: ReturnType<typeof prepareExerciseKeyBlend> =
+    prepareExerciseKeyBlend(arch, pike);
+  function raw(t: number): IAutoMovieMotionHumanPosture {
+    const ratio: number = ease(t / rising);
+    const key: IAutoMovieMotionHumanExerciseKey.IKey =
+      t < rising ? arching(ratio) : piking(ease((t - rising) / rising));
+    return {
+      ...from,
+      joints: key.joints,
+      yaw: from.yaw + 180 * ratio,
+      pitch: -somersault(t),
+    };
+  }
+  const centre: ReturnType<typeof gymnasticsFlightPrepareAt> =
+    gymnasticsFlightPrepareAt(c0, v);
+  function flying(
+    t: number,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ): IAutoMovieMotionHumanPosture {
+    return placeMass(raw(t), centre(t), projection);
+  }
+
+  // The touchdown: the lowest shape meets the surface on the way down.
+  const down: number = ((): number => {
+    const floorProjection: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
+    function lowest(t: number): number {
+      const frame: IPreparedGymnasticsFrame = prepareFrame(
+        raw(t),
+        centre(t),
+        floorProjection,
+      );
+      return frame.posture.root.y - frame.floor();
+    }
+    const apexLowest: number = lowest(rising);
+    if (apexLowest <= surface)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "bar",
+        value: bar,
+        reason: `at the apex the body's lowest point is at ${apexLowest.toFixed(2)} m, no higher than the landing surface at ${surface.toFixed(2)} m`,
+        fix: "raise the bar, or land on a lower surface",
+      });
+    const fallen: number = gymnasticsFlightFall(c0.y, v.y, surface)!;
+    return gymnasticsFlightTouchdown(rising, fallen, lowest, surface);
+  })();
+
+  return { flying, down };
+}
+
+/**
+ * The takeoff, key poses and world-space inputs for a high jump's flight.
+ */
+interface IHighJumpFlight {
+  /**
+   * The performer.
+   */
+  body: IAutoMovieMotionHumanBody;
+
+  /**
+   * The frozen takeoff posture that supplies the departure joints and heading.
+   */
+  from: IAutoMovieMotionHumanPosture;
+
+  /**
+   * The arched pose at the apex.
+   */
+  arch: IAutoMovieMotionHumanExerciseKey.IKey;
+
+  /**
+   * The pike target after the apex.
+   */
+  pike: IAutoMovieMotionHumanExerciseKey.IKey;
+
+  /**
+   * The reader for canonical placement and floor observations.
+   */
+  prepareFrame: ReturnType<typeof prepareGymnasticsFrame>;
+
+  /**
+   * The reader for ordinary flight samples, which need only COM placement.
+   */
+  placeMass: ReturnType<typeof prepareGymnasticsFrameMass>;
+
+  /**
+   * The takeoff centre of mass, in world metres.
+   */
+  c0: IAutoMovieVector3;
+
+  /**
+   * The takeoff velocity, in world metres per second.
+   */
+  v: IAutoMovieVector3;
+
+  /**
+   * The time from takeoff to the apex, in seconds.
+   */
+  rising: number;
+
+  /**
+   * The landing surface height, in world metres.
+   */
+  surface: number;
+
+  /**
+   * The crossbar height, in world metres, for the refusal message.
+   */
+  bar: number;
+}
+
+/**
+ * The flight reader and its touchdown instant.
+ */
+interface IHighJumpAirborne {
+  /**
+   * Sample the posture at seconds since takeoff with optional synchronous FK
+   * and projection loans.
+   */
+  flying: (
+    t: number,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => IAutoMovieMotionHumanPosture;
+
+  /**
+   * Touchdown, in seconds since takeoff.
+   */
+  down: number;
+}

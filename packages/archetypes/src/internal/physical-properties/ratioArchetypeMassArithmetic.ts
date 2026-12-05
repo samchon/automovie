@@ -1,0 +1,44 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
+
+import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
+import { ARCHETYPE_MASS_ARITHMETIC_HIGH } from "./ARCHETYPE_MASS_ARITHMETIC_HIGH";
+import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
+import { multiplyArchetypeMassArithmetic } from "./multiplyArchetypeMassArithmetic";
+
+/*
+ * Scalar arithmetic shared by archetype mass allocation and weighted centres.
+ * Ordinary finite products use binary64 directly; representability boundaries
+ * and a scaled mean losing subnormal precision use exact dyadic arithmetic.
+ */
+/**
+ * Compute a_b/(c_d) without losing a representable result to intermediate
+ * scale.
+ * Parameter a: Finite nonnegative first numerator factor.
+ * Parameter b: Finite nonnegative second numerator factor.
+ * Parameter c: Finite positive first denominator factor.
+ * Parameter d: Finite positive second denominator factor.
+ * Returns: The ratio, with binary64 underflow/overflow only at the final
+ * result.
+ * For invalid scalar premises.
+ */
+export function ratioArchetypeMassArithmetic(a: number, b: number, c: number, d: number): number {
+  if (a < 0 || b < 0 || c <= 0 || d <= 0)
+    throw new Error(
+      "Mass ratios need nonnegative numerators and positive denominators",
+    );
+  if (a === 0 || b === 0) return 0;
+  const numerator: number = a * b;
+  const denominator: number = c * d;
+  const ordinary: number = numerator / denominator;
+  if (
+    numerator >= ARCHETYPE_MASS_ARITHMETIC_NORMAL &&
+    denominator >= ARCHETYPE_MASS_ARITHMETIC_NORMAL &&
+    ordinary >= ARCHETYPE_MASS_ARITHMETIC_NORMAL &&
+    ordinary < ARCHETYPE_MASS_ARITHMETIC_HIGH
+  )
+    return ordinary;
+  return quotientArchetypeMassArithmetic(
+    multiplyArchetypeMassArithmetic([a, b], AutoMovieEngineMath.decomposeFiniteBinary64),
+    multiplyArchetypeMassArithmetic([c, d], AutoMovieEngineMath.decomposeFiniteBinary64),
+  );
+}

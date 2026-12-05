@@ -4,7 +4,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /** A bounded ray read through a posed collider's signed distance. */
 export namespace AutoMovieEnginePhysicalShapeRay {
-  /** The first traced point, its outward normal and the distance sample there. */
+  /** The first traced point with its outward normal and sample. */
   export interface IHit<Sample> {
     /** The traced point, world metres. */
     point: IAutoMovieVector3;
@@ -17,15 +17,16 @@ export namespace AutoMovieEnginePhysicalShapeRay {
   }
 
   /**
-   * Advance by the current signed distance until the ray reaches a surface. The
-   * point starts inside when the first distance is negative. Estimate the
-   * outward normal by central differences of the same distance field.
+   * Sphere-trace a ray to the first surface of a signed distance field.
+   *
+   * A start inside, at a negative distance, hits at once. The normal is the
+   * field's central difference there.
    *
    * @param read Signed metres and any caller metadata at a point.
    * @param from The ray's start in metres.
    * @param direction The ray's nonzero direction.
    * @param reach The maximum travel in metres.
-   * @returns The first hit within the trace tolerance and step budget.
+   * @returns The first hit within the tolerance and step budget.
    */
   export function cast<Sample extends ISample>(
     read: (point: IAutoMovieVector3) => Sample,
@@ -73,13 +74,16 @@ export namespace AutoMovieEnginePhysicalShapeRay {
   }
 }
 
-/* Surface tolerance and central-difference half-step, metres. */
+/** Distance counted as touching the surface, metres. */
 const TOLERANCE: number = 1e-5;
+
+/** Central-difference half-step of the normal, metres. */
 const PROBE: number = 1e-4;
 
-/* Grazing rays may exhaust this budget before touching a surface. */
+/** Step budget; grazing rays may exhaust it before touching a surface. */
 const STEPS: number = 64;
 
+/** Normal probes along each world axis. */
 const PROBE_X: IAutoMovieVector3 = { x: PROBE, y: 0, z: 0 };
 const PROBE_Y: IAutoMovieVector3 = { x: 0, y: PROBE, z: 0 };
 const PROBE_Z: IAutoMovieVector3 = { x: 0, y: 0, z: PROBE };

@@ -79,8 +79,11 @@ export namespace AutoMovieEngineConstructionProfilePhase {
         );
       const frame: IAutoMovieLoftSectionFrame = source.plane.axis.at(station);
 
-      /*
-       * At fixed station only the actual local curve differentiates in phase.
+      /**
+       * Carry a scaled section-plane vector into the world.
+       *
+       * At a fixed station only the local curve differentiates in phase, so
+       * derivatives map through the frame alone.
        */
       function world(
         value: readonly [number, number],
@@ -115,20 +118,12 @@ export namespace AutoMovieEngineConstructionProfilePhase {
   }
 }
 
-/*
- * One already admitted original chart and its actual station ownership.
- */
+/** One admitted original chart and the stations it owns. */
 type Chart = {
-  /*
-   * Actual physical station interval, kernel millimetres.
-   */
+  /** Physical station interval, in kernel millimetres. */
   domain: [number, number];
-  /*
-   * Exact original clock interval and direction.
-   */
+  /** Original clock interval and direction. */
   piece: IAutoMovieConstructionProfilePiece;
-  /*
-   * Borrowed immutable generating function owner.
-   */
+  /** Borrowed immutable generating curve. */
   curve: IAutoMovieConstructionProfileSource.ICurve;
 };

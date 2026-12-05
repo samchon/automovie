@@ -9,7 +9,7 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { flattenInstancedModel } from "../../../../../packages/render/src/scene/internal/flattenInstancedModel";
+import { flattenInstancedModel } from "../../../../../packages/render/src/internal/formation-instancing/flattenInstancedModel";
 import { IDENTITY_TRANSFORM, createModel } from "../../internal/fixtures";
 
 /**

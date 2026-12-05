@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFrameScope } from "../../../../../packages/motions/src/authoring/internal/humanFrameScope";
-import { prepareHumanCarrier } from "../../../../../packages/motions/src/perform/internal/prepareHumanCarrier";
+import * as humanFrameScope from "../../../../../packages/motions/src/internal/reference-frames/humanFrameScope";
+import { prepareHumanCarrier } from "../../../../../packages/motions/src/internal/reference-frames/prepareHumanCarrier";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { qclose } from "../../internal/qclose";

@@ -25,7 +25,7 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { HumanRope } from "../../../../../packages/motions/src/lexicon/internal/HumanRope";
+import { humanRopeRope } from "../../../../../packages/motions/src/internal/locomotion/traversal/humanRopeRope";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { vclose } from "../../internal/vclose";
@@ -97,7 +97,7 @@ export async function test_motions_rope_rappel_terminal_descent(): Promise<void>
           parts: [],
         });
       },
-    }).play({ name: "rappel", params, template: HumanRope.rope }).play({
+    }).play({ name: "rappel", params, template: humanRopeRope }).play({
       name: "stand", params: {},
       template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
         const phases = AutoMovieMotionHumanPhases.sequence(context, {
@@ -184,12 +184,12 @@ export async function test_motions_rope_rappel_terminal_descent(): Promise<void>
   assert.deepEqual(failures, []);
   assert.throws(
     () =>
-      HumanRope.rope({ ...descent.context, params: { ...params, speed: 0 } }),
+      humanRopeRope({ ...descent.context, params: { ...params, speed: 0 } }),
     (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "speed",
   );
   assert.throws(
     () =>
-      HumanRope.rope({
+      humanRopeRope({
         ...descent.context,
         params: { ...params, style: "fastRope", distance: 0.04 },
       }),

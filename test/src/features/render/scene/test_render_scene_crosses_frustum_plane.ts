@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { crossesFrustumPlane } from "../../../../../packages/render/src/scene/inspection/internal/crossesFrustumPlane";
+import { crossesFrustumPlane } from "../../../../../packages/render/src/internal/camera-inspection/crossesFrustumPlane";
 
 /**
  * `crossesFrustumPlane` is true when a box reaches behind a plane.

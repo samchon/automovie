@@ -9,8 +9,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
-import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/internal/configuration/IProductionConfigProps";
+import { createGraphConfig } from "../../../../packages/evidence/src/internal/configuration/createGraphConfig";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**

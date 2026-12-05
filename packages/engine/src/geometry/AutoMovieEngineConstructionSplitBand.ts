@@ -65,7 +65,6 @@ export namespace AutoMovieEngineConstructionSplitBand {
    * The rail's station on a side at a phase: its curve's when it has one, else
    * its one station.
    *
-   * @param side The side.
    * @param psi The side's phase, radians.
    * @returns The station, mm.
    */
@@ -95,6 +94,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     );
     if (!made.success || factor === 1) return made;
     const value: IAutoMovieConstructionSplitBand.IBand = made.value;
+    /** Keep every `factor`-th strip column, the mesh's own columns. */
     function every<T>(list: T[]): T[] {
       return list.filter((_: T, j: number): boolean => j % factor === 0);
     }
@@ -166,6 +166,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
         }
       },
     );
+    /** Read the stretch before stretch `i`, cyclically. */
     function previous(i: number): IAutoMovieConstructionSplitBand.IStretch {
       return stretches[(i - 1 + stretches.length) % stretches.length]!;
     }
@@ -187,6 +188,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
           ? null
           : input.host.surface.jet(input.host.station, phase),
     );
+    /** Read a seam column's share along its seam, in seam direction. */
     function share(
       s: IAutoMovieConstructionSplitBandStretchSeam,
       j: number,
@@ -239,6 +241,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
         success: false,
         reason: "a seam plane holds the direction toward the band's loop",
       };
+    /** Fade a fork's turn by clock distance: 1 at the fork, 0 by `corner`. */
     function turn(d: number): number {
       if (d >= input.corner) return 0;
       const x: number = d / input.corner;
@@ -247,6 +250,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     // The ribbons' reach toward each fork (`IAutoMovieConstructionSplit.IProfile.reach`): first derivative by the share, second by its
     // square, so each column only slows across its start and its curvature there, and the band's G2 to the host, are kept.
     const reach: number = input.reach ?? 1;
+    /** Read column `k`'s near cross jet, slowed by `reach` at the forks. */
     function near(
       k: number,
       L: number,
@@ -273,6 +277,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
         },
       };
     }
+    /** Read column `k`'s cross jet turned toward its neighbouring forks. */
     function turned(
       k: number,
       L: number,
@@ -816,18 +821,15 @@ export namespace AutoMovieEngineConstructionSplitBand {
     return lo;
   }
 
-  /*
-   * The strip's columns per mesh column for a curved seam: at a fork the clock
-   * spline's tangent mixes the one-sided chords to its neighbours, and a chord
-   * deviates from its side's tangent by half that side's turn per column, out
-   * of the host's tangent plane where the ring curves out of it (O(h kappa),
-   * test_construction_split_seam: 7.0 deg at 11.25 deg per column). The strip
-   * is therefore built on `F` times the columns, `F` the largest turn between
-   * adjacent chords next to either fork, on the arc and on the seam, in
-   * degrees, rounded up, so each one-sided chord deviates by at most half a
-   * degree; the mesh columns are every `F`-th strip column, at the same clocks,
-   * so the shared vertices are the strip's own knots. At most 16; 1 for the
-   * straight chord, whose corners are declared creases.
+  /**
+   * Read the strip columns per mesh column for a curved seam, at most 16.
+   *
+   * At a fork a chord deviates from its side's tangent by half that side's
+   * turn per column, out of the host's tangent plane (O(h kappa); 7.0 deg at
+   * 11.25 deg per column). `F` is the largest adjacent-chord turn next to
+   * either fork in degrees, rounded up, so each chord deviates at most half a
+   * degree; mesh columns are every `F`-th strip column. A straight chord,
+   * whose corners are declared creases, takes 1.
    */
   function refine(input: IAutoMovieConstructionSplitBand.IInput): number {
     const seam: IAutoMovieConstructionSplitBand.IInput["seam"] = input.seam;
@@ -840,6 +842,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     const n: number = input.count;
     const m: number = n / 2;
     const [alpha, beta]: [number, number] = input.arc;
+    /** Read the host ring's point at arc column `k`. */
     function ring(k: number): AutoMovieVector3Tuple {
       return input.host.surface.jet(
         input.host.station,
@@ -850,9 +853,11 @@ export namespace AutoMovieEngineConstructionSplitBand {
     const finish: AutoMovieVector3Tuple = ring(m);
     const reversed: boolean =
       AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(curve.ends[0], finish)) > AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(curve.ends[0], start));
+    /** Read the seam's point at seam column `k`, from `m` to `n`. */
     function onSeam(k: number): AutoMovieVector3Tuple {
       return curve.at(reversed ? 1 - (k - m) / m : (k - m) / m).point;
     }
+    /** Measure the turn between chords `ab` and `bc`, in degrees. */
     function turn(
       a: AutoMovieVector3Tuple,
       b: AutoMovieVector3Tuple,
@@ -877,9 +882,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
     return Math.min(16, Math.max(1, Math.ceil(Math.max(...turns))));
   }
 
-  /*
-   * One band on exactly `input.count` columns.
-   */
+  /** Build one band on exactly `input.count` columns. */
   function build(
     input: IAutoMovieConstructionSplitBand.IInput,
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
@@ -987,11 +990,13 @@ export namespace AutoMovieEngineConstructionSplitBand {
     // `pi / 4` at a fork, falling by the quintic smoothstep to 0 at `corner`
     // of clock from it, so the ribbon fields stay C2 along the loop.
     const step: number = (2 * Math.PI) / n;
+    /** Fade a fork's share by clock distance: 1 at the fork, 0 by `corner`. */
     function share(d: number): number {
       if (seam === undefined || d >= seam.corner) return 0;
       const x: number = d / seam.corner;
       return 1 - x * x * x * (10 - 15 * x + 6 * x * x);
     }
+    /** Read column `k`'s near cross jet, on the seam past column `m`. */
     function near(
       k: number,
       L: number,
@@ -1138,24 +1143,16 @@ export namespace AutoMovieEngineConstructionSplitBand {
       : { success: true, value: { ...made.value, hostPhases } };
   }
 
-  /*
-   * A profiled band's interior cross sections
-   * (`IAutoMovieConstructionBandProfile64`): at every share any profile names,
-   * each column's point and station derivatives on the plain band, per unit
-   * share, carried in along the plain band's inward unit normal by the sum of
-   * the profiles' depths there, each weighted by its window at the column's
-   * clock, with the depth's own slope and bend across the band. The normal's
-   * own turn across the band is left out of the derivatives; the strip stays a
-   * C2 piecewise quintic through its rails and these sections, and its rails
-   * keep their 2-jets.
-   * Parameter plain: The plain band's surface: station mm from 0 at the loop to `L`
-   * at the rail, phase the loop clock.
-   * Parameter L: The plain band's span, mm.
-   * Parameter n: The columns, at clocks `2 pi k / n`.
-   * Parameter profiles: The profiles, depths in mm.
-   * Parameter normals: The surface whose inward unit normal carries the depth, in
-   * the plain band's chart; absent, the plain band itself.
-   * Returns: The sections in increasing share.
+  /**
+   * Build a profiled band's interior cross sections, in increasing share.
+   *
+   * At each share a profile names (`IAutoMovieConstructionBandProfile64`),
+   * each column's plain-band point moves along the inward unit normal by the
+   * windowed sum of profile depths, with the depth's own slope and bend. The
+   * normal's turn is left out of the derivatives, so the strip stays a C2
+   * piecewise quintic and its rails keep their 2-jets. `plain` runs station 0
+   * to `L` mm from loop to rail; the `n` columns sit at clocks `2 pi k / n`;
+   * `normals` defaults to the plain band.
    */
   function sections(
     plain: IAutoMovieSolidSurface,
@@ -1241,10 +1238,10 @@ export namespace AutoMovieEngineConstructionSplitBand {
     );
   }
 
-  /*
-   * The cubic spline through `(x_i, y_i)` with zero slope at both ends, read as
-   * its value and its first and second derivatives: the clamped spline's second
-   * derivatives solved by the tridiagonal (Thomas) sweep.
+  /**
+   * Prepare the clamped cubic spline through `(x_i, y_i)` and two derivatives.
+   *
+   * Both end slopes are zero; the second derivatives come from a Thomas sweep.
    */
   function clamped(
     x: readonly number[],
@@ -1297,15 +1294,13 @@ export namespace AutoMovieEngineConstructionSplitBand {
     };
   }
 
-  /*
-   * Whether a column, its ribbons scaled by `f` (first by `f`, second by
-   * `f^2`), advances monotonically along its chord: the quintic Hermite in the
-   * cross parameter `w` written as its six Bezier control points (curves.md,
-   * Preserve the Actual Parameter, with `h = 1`), each projected on the chord,
-   * never decreasing. By the variation-diminishing property of the Bezier form
-   * this is sufficient for the column's own projection to be monotone
-   * (curves.md, Diagnose the Controls), so the column cannot turn back and fold
-   * over itself.
+  /**
+   * Whether a column with ribbons scaled by `f` advances along its chord.
+   *
+   * First ribbons scale by `f` and second by `f^2`. The quintic Hermite's six
+   * Bezier controls (curves.md, Preserve the Actual Parameter, `h = 1`) must
+   * project on the chord without decreasing; by variation diminishing the
+   * column then cannot fold back (curves.md, Diagnose the Controls).
    */
   function monotone(column: IAutoMovieBlendColumn, f: number): boolean {
     const a: AutoMovieVector3Tuple = column.start.point;
@@ -1364,59 +1359,32 @@ export namespace AutoMovieEngineConstructionSplitBand {
     );
   }
 
-  /*
-   * How fast a column's ribbon scale may grow away from a column that needs a
-   * smaller one, in natural log per radian of clock: from a column held at a
-   * tenth, the field is back at 1 about 0.6 rad round the loop.
+  /**
+   * Growth of ribbon scale away from a held column, in log per clock radian.
+   *
+   * From a column held at a tenth, the field is back at 1 about 0.6 rad away.
    */
   const LOCAL_SLOPE: number = 4;
 
-  /*
-   * The width of the Gaussian that smooths the scale field along the loop,
-   * radians of clock: about five columns of 192.
-   */
+  /** Width of the scale field's smoothing Gaussian, in clock radians. */
   const LOCAL_SMOOTH: number = 0.15;
 
-  /*
-   * Each column's own ribbon scale: a field smooth along the loop that stays at
-   * or below every forward column's largest monotone scale. In log scale it is
-   * the lower envelope of the columns' targets, each widened by `LOCAL_SLOPE`
-   * per radian of clock, smoothed by a periodic Gaussian of `LOCAL_SMOOTH`. A
-   * column's target starts at its own log scale; where the smoothing carries
-   * the field above a column's own (it rounds off the envelope's corner at a
-   * hard column) that column's target is pushed down by the excess, and a
-   * column that still fails at its field value takes its largest monotone scale
-   * below it, and the field is read again, so the field is lowered only about
-   * the columns that need it. A backward column takes the field of its
-   * neighbours, since it turns back at any scale.
-   * Parameter columns: Every column's ribbons, in clock order at `2 pi k / n`.
-   * Parameter backward: The indices of the columns that point back against their
-   * chord.
-   * Parameter factors: The forward columns' largest monotone scales at or below 1,
-   * in their order.
-   * Parameter forward: The forward columns, in their order.
-   * Returns: The scale of every column, or the refusal when a column has no
-   * monotone scale.
+  /**
+   * Read each column's ribbon scale, or the refusal for a column with none.
    *
-   * Scaling one column's first derivatives by `f` and its second by `f^2`
-   * reparameterizes it across the band, so each rail stays G2; a field smooth
-   * in the clock keeps the columns' periodic spline interpolation smooth
-   * along the loop, and the envelope keeps every forward column monotone. No
-   * column is given more than its own monotone scale; a column with none
-   * refuses the band as the common scale does. The work is one envelope, one
-   * smoothing, one lowering and a check per column, repeated only for a
-   * column that fails: O(n^2) for n columns per pass, a few hundred columns
-   * once per band, returning one array of n numbers. It is a numeric field
-   * over already built columns and coordinates no work, and `create` answers
-   * the contracts for the band it builds.
+   * The scale field is smooth along the loop and at or below every forward
+   * column's largest monotone scale (`factors`). In log scale it is the lower
+   * envelope of the targets, each widened by `LOCAL_SLOPE`, smoothed by a
+   * periodic `LOCAL_SMOOTH` Gaussian. Where smoothing lifts the field above a
+   * column's own scale, that target drops by the excess; a column still
+   * failing takes its largest monotone scale below the field, and the field is
+   * read again. A `backward` column takes its neighbours' field.
    *
-   * After 64 passes that changed only above-own goals, the last computed field
-   * receives one uniform attenuation through LocalScaleMinorant. Original
-   * held factors and the actual projected-control predicate certify it again;
-   * scaled ribbon jets must stay finite and nonzero first vectors may not
-   * vanish. The existing settled returns and every predicate-changing refusal
-   * remain unchanged. This certifies column data, not interpolation between
-   * columns.
+   * Scaling first derivatives by `f` and second by `f^2` reparameterizes a
+   * column, so each rail stays G2. Each pass costs O(n^2). After 64 passes
+   * changing only above-own goals, the last field takes one uniform
+   * attenuation through LocalScaleMinorant and is certified again on the
+   * column data, not the interpolation between columns.
    */
   function local(
     columns: readonly IAutoMovieBlendColumn[],
@@ -1435,6 +1403,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
         return i < 0 ? Infinity : Math.log(factors[i]!);
       },
     );
+    /** Measure the cyclic clock distance between two columns, in radians. */
     function distance(j: number, k: number): number {
       const d: number = Math.abs(j - k) % n;
       return (turn * Math.min(d, n - d)) / n;
@@ -1616,26 +1585,31 @@ export namespace AutoMovieEngineConstructionSplitBand {
     return { success: false, reason };
   }
 
+  /** A strip column's cross jets at the loop and at the rail. */
   interface IStripColumn {
     start: IAutoMovieBlendCrossJet;
     end: IAutoMovieBlendCrossJet;
   }
 
+  /** The plain strip's chain and span. */
   interface IStripPlain {
     chain: IAutoMovieLoftChain;
     length: number;
   }
 
+  /** The published strip's chain and span. */
   interface IStripPublished {
     chain: IAutoMovieLoftChain;
     length: number;
   }
 
+  /** A profiled strip's chain and span. */
   interface IProfiledMade {
     chain: IAutoMovieLoftChain;
     length: number;
   }
 
+  /** One interior cross section: its share and each column's 2-jet. */
   interface ISectionsResultItem {
     t: number;
     jets: [

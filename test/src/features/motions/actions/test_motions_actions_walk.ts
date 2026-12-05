@@ -25,42 +25,42 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IWalkHeadingSeparated,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkHeadingSeparated";
+} from "../../../../../packages/motions/src/internal/walk-footprints/IWalkHeadingSeparated";
 import type {
   IWalkStationPlan,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkStationPlan";
+} from "../../../../../packages/motions/src/internal/walk-tempo/IWalkStationPlan";
 import type {
   IWalkTempoClock,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoClock";
-import { WalkTurn } from "../../../../../packages/motions/src/compose/locomotion/WalkTurn";
+} from "../../../../../packages/motions/src/internal/walk-tempo/IWalkTempoClock";
+import { WalkTurn } from "../../../../../packages/motions/src/internal/walk-footprints/WalkTurn";
 import {
   prepareWalkHeadingAbout,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingAbout";
+} from "../../../../../packages/motions/src/internal/walk-footprints/prepareWalkHeadingAbout";
 import {
   prepareWalkHeadingAround,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingAround";
+} from "../../../../../packages/motions/src/internal/walk-footprints/prepareWalkHeadingAround";
 import {
   prepareWalkHeadingLeaned,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingLeaned";
+} from "../../../../../packages/motions/src/internal/walk-footprints/prepareWalkHeadingLeaned";
 import {
   prepareWalkHeadingOpening,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingOpening";
+} from "../../../../../packages/motions/src/internal/walk-footprints/prepareWalkHeadingOpening";
 import {
   prepareWalkHeadingSeparated,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingSeparated";
+} from "../../../../../packages/motions/src/internal/walk-footprints/prepareWalkHeadingSeparated";
 import {
   prepareWalkHeadingUncrossed,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingUncrossed";
+} from "../../../../../packages/motions/src/internal/walk-footprints/prepareWalkHeadingUncrossed";
 import {
   walkTempo,
-} from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+} from "../../../../../packages/motions/src/internal/walk-tempo/walkTempo";
 import {
   walkTempoEntrainment,
-} from "../../../../../packages/motions/src/compose/locomotion/walkTempoEntrainment";
+} from "../../../../../packages/motions/src/internal/walk-tempo/walkTempoEntrainment";
 import {
   walkTempoStrikes,
-} from "../../../../../packages/motions/src/compose/locomotion/walkTempoStrikes";
-import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
+} from "../../../../../packages/motions/src/internal/walk-tempo/walkTempoStrikes";
+import { prepareReadPreparedVector } from "../../../../../packages/motions/src/internal/prepared-track-sampling/prepareReadPreparedVector";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

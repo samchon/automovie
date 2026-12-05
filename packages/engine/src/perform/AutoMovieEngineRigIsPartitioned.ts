@@ -1,4 +1,6 @@
-import { AutomovieRigIsPartitionedData } from "./internal/AutomovieRigIsPartitionedData";
+import {
+  RIG_IS_PARTITIONED,
+} from "../internal/actor-synthesis/RIG_IS_PARTITIONED";
 
 /**
  * Build-time proof that {@link bodyRegionBones} partitions the whole rig.
@@ -12,4 +14,4 @@ import { AutomovieRigIsPartitionedData } from "./internal/AutomovieRigIsPartitio
  * literals to learn the type of a constant that is `true`.
  */
 export const AutoMovieEngineRigIsPartitioned: true =
-  AutomovieRigIsPartitionedData.RIG_IS_PARTITIONED;
+  RIG_IS_PARTITIONED;

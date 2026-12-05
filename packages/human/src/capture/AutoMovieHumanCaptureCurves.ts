@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieHumanConicLoft } from "../generation/AutoMovieHumanConicLoft";
 
-/*
+/**
  * Builds construction-curve inspection marks for a Human capture figure.
  */
 export namespace AutoMovieHumanCaptureCurves {

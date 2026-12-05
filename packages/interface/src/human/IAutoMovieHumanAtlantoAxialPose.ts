@@ -2,8 +2,9 @@
 export interface IAutoMovieHumanAtlantoAxialPose {
   /**
    * Head rotation, 40 each way; positive turns the face toward the person's
-   * left. Schema constraints: Minimum: -40; Maximum: 40; retained by Human's
-   * schema refinement.
+   * left.
+   *
+   * Accepted range [-40, 40].
    */
   rotation?: number;
 }

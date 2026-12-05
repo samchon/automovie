@@ -1,7 +1,7 @@
 import type { IAutoMovieRenderSpec } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { ffmpegArgs } from "../../../../../packages/render/src/internal/ffmpegArgs";
+import { ffmpegArgs } from "../../../../../packages/render/src/internal/encoded-media/ffmpegArgs";
 
 /**
  * `ffmpegArgs` encodes a render spec as the pinned ffmpeg command: H.264 at the

@@ -1,14 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { locateSpanArchetype } from "../internal/articulated-placement/locateSpanArchetype";
+import { preparePoseSpanArchetype } from "../internal/articulated-placement/preparePoseSpanArchetype";
 
-import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { poseArchetypeSpanGrips } from "./internal/poseArchetypeSpanGrips";
-import { prepareResolveArchetypeSpanParts } from "./internal/prepareResolveArchetypeSpanParts";
+import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
+import { laySpanArchetype } from "../internal/articulated-placement/laySpanArchetype";
 
 /**
  * A taut line between two frames of a model that move apart: a bowstring from a
@@ -129,45 +128,7 @@ export namespace AutoMovieArchetypeSpan {
     parts: readonly IAutoMovieModelPart[],
     affordances: readonly IAutoMovieAffordance[],
   ): IAutoMovieVector3 {
-    if (end.affordance !== undefined) {
-      const found: IAutoMovieAffordance | undefined = affordances.find(
-        (a: IAutoMovieAffordance): boolean => a.id === end.affordance,
-      );
-      if (found === undefined)
-        throw new AutoMovieArchetypeRefusal({
-          kind: "affordance",
-          archetype,
-          axis: "span",
-          value: end.affordance,
-          feasible: {
-            kind: "alternatives",
-            values: affordances.map((a: IAutoMovieAffordance): string => a.id),
-          },
-          reason: `a span ends at "${end.affordance}", which the model does not declare`,
-          fix: "end the span at an affordance the model declares",
-        });
-      return { ...found.frame.translation };
-    }
-    const part: IAutoMovieModelPart | undefined = parts.find(
-      (p: IAutoMovieModelPart): boolean => p.id === end.part,
-    );
-    if (part === undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype,
-        axis: "span",
-        value: end.part,
-        feasible: {
-          kind: "alternatives",
-          values: parts.map((p: IAutoMovieModelPart): string => p.id),
-        },
-        reason: `a span ends on the part "${end.part}", which the model does not have`,
-        fix: "end the span on a part the model has",
-      });
-    return AutoMovieArchetypeFrame.point(
-      part.transform ?? AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
-      end.at,
-    );
+    return locateSpanArchetype(archetype, end, parts, affordances);
   }
 
   /**
@@ -188,71 +149,7 @@ export namespace AutoMovieArchetypeSpan {
     parts: readonly IAutoMovieModelPart[],
     affordances: readonly IAutoMovieAffordance[],
   ): IState {
-    const start: IAutoMovieVector3 = locate(
-      archetype,
-      span.from,
-      parts,
-      affordances,
-    );
-    const end: IAutoMovieVector3 = locate(
-      archetype,
-      span.to,
-      parts,
-      affordances,
-    );
-    const fromOverhang: number = overhang(archetype, span.id, span.from);
-    const toOverhang: number = overhang(archetype, span.id, span.to);
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      end,
-      start,
-    );
-    const distance: number = Math.hypot(offset.x, offset.y, offset.z);
-    if (
-      span.radius <= 0 ||
-      (span.length !== null && span.length < 0) ||
-      distance === 0 ||
-      Math.abs(distance) === Infinity
-    )
-      refuse(
-        archetype,
-        span.id,
-        distance,
-        "span geometry and held overhang need distinct anchors for an extension",
-      );
-    let from: IAutoMovieVector3 = start;
-    let to: IAutoMovieVector3 = end;
-    let length: number = distance;
-    if (fromOverhang > 0 || toOverhang > 0) {
-      const direction: IAutoMovieVector3 = {
-        x: offset.x / distance,
-        y: offset.y / distance,
-        z: offset.z / distance,
-      };
-      if (fromOverhang > 0)
-        from = AutoMovieEngineVector3.subtract(
-          start,
-          AutoMovieEngineVector3.scale(direction, fromOverhang),
-        );
-      if (toOverhang > 0)
-        to = AutoMovieEngineVector3.add(
-          end,
-          AutoMovieEngineVector3.scale(direction, toOverhang),
-        );
-      length = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
-      if (length === 0 || Math.abs(length) === Infinity)
-        refuse(
-          archetype,
-          span.id,
-          length,
-          "the extended span cannot be represented as geometry",
-        );
-    }
-    return {
-      from,
-      to,
-      length,
-      slack: span.length !== null && length < span.length,
-    };
+    return stateSpanArchetype(archetype, span, parts, affordances);
   }
 
   /**
@@ -273,8 +170,7 @@ export namespace AutoMovieArchetypeSpan {
     parts: IAutoMovieModelPart[],
     affordances: readonly IAutoMovieAffordance[],
   ): IAutoMovieModelPart[] {
-    if (spans.length === 0) return parts;
-    return resolve(archetype, spans, parts, affordances).parts;
+    return laySpanArchetype(archetype, spans, parts, affordances);
   }
 
   /**
@@ -304,87 +200,6 @@ export namespace AutoMovieArchetypeSpan {
     spans: readonly ISpan[],
     rest: readonly IAutoMovieModelPart[],
   ): (parts: IAutoMovieModelPart[], affordances: IAutoMovieAffordance[]) => IPose {
-    if (spans.length === 0) return (parts, affordances) => ({ parts, affordances });
-    try {
-      const resolve = prepareResolveArchetypeSpanParts(archetype, spans, rest);
-      return (parts, affordances) => {
-        const resolved = resolve(parts, (span, current) =>
-          state(archetype, span, current, affordances),
-        );
-        return {
-          parts: resolved.parts,
-          affordances: poseArchetypeSpanGrips(
-            archetype,
-            spans,
-            resolved.states,
-            affordances,
-          ),
-        };
-      };
-    } catch (error) {
-      // An invalid declaration still refuses after the articulation was read.
-      return () => {
-        throw error;
-      };
-    }
-  }
-
-  /*
-   * Endpoint semantics stay with this namespace while graph/geometry work has
-   * one shared owner.
-   */
-  function resolve(
-    archetype: string,
-    spans: readonly ISpan[],
-    parts: IAutoMovieModelPart[],
-    affordances: readonly IAutoMovieAffordance[],
-  ): ReturnType<ReturnType<typeof prepareResolveArchetypeSpanParts>> {
-    return prepareResolveArchetypeSpanParts(
-      archetype,
-      spans,
-      parts,
-    )(
-      parts,
-      (span: ISpan, current: readonly IAutoMovieModelPart[]): IState =>
-        state(archetype, span, current, affordances),
-    );
-  }
-
-  /*
-   * A held extension is a physical length, never a missing or negative anchor.
-   */
-  function overhang(archetype: string, id: string, end: IEnd): number {
-    const value: number = end.overhang === undefined ? 0 : end.overhang;
-    if (
-      value < 0 ||
-      (end.affordance === undefined && end.overhang !== undefined)
-    )
-      refuse(
-        archetype,
-        id,
-        value,
-        "held overhang must be a nonnegative affordance-end length",
-      );
-    return value;
-  }
-
-  /*
-   * One existing refusal type carries the original physical request.
-   */
-  function refuse(
-    archetype: string,
-    id: string,
-    value: unknown,
-    reason: string,
-  ): never {
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype,
-      axis: id,
-      value,
-      feasible: null,
-      reason,
-      fix: "supply distinct anchors and compatible explicitly held line directions",
-    });
+    return preparePoseSpanArchetype(archetype, spans, rest);
   }
 }

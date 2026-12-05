@@ -8,23 +8,21 @@ import type {
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
-import { admitFilmDialogue } from "./internal/admitFilmDialogue";
-import { encodeWavPcm16 } from "./internal/encodeWavPcm16";
-import { measureDialogueLipSync } from "./internal/measureDialogueLipSync";
-import { mixFilmSound } from "./internal/mixFilmSound";
-import { planDialogueMouths } from "./internal/planDialogueMouths";
+import { admitFilmDialogue } from "../internal/dialogue-audio/admitFilmDialogue";
+import { encodeWavPcm16 } from "../internal/dialogue-audio/encodeWavPcm16";
+import { measureDialogueLipSync } from "../internal/dialogue-audio/measureDialogueLipSync";
+import { mixFilmSound } from "../internal/dialogue-audio/mixFilmSound";
+import { planDialogueMouths } from "../internal/dialogue-audio/planDialogueMouths";
 
-/** Render's film audio admission, planning and encoding operations. */
+/** Admit, plan and encode a film's soundtrack. */
 export class AutoMovieRenderAudio {
   private constructor() {}
 
   /**
-   * Admit film dialogue receipts and place decoded lines on the film clock.
-   * Reads use the supplied host, line ids must be unique, and speech may not
-   * exceed the film duration. Every line is decoded at 48 kHz.
+   * Admit film dialogue in list order on the film clock.
    *
-   * @param props The film sound, clock, frame count and file reader.
-   * @returns Admitted lines in list order, with speech spans and samples.
+   * Read through the supplied host and decode at 48 kHz. Refuse repeated line
+   * ids and speech extending past the film.
    */
   public static admitDialogue(
     props: Pick<
@@ -36,16 +34,10 @@ export class AutoMovieRenderAudio {
   }
 
   /**
-   * Encode equal-length normalized channels as deterministic stereo PCM16 WAVE.
-   * Supply finite samples in [-1, 1] and a positive integer rate whose stereo
-   * byte rate of four times the sample rate fits a 32-bit RIFF field.
+   * Encode stereo PCM16 WAVE with a 44-byte header.
    *
-   * @param left Left channel.
-   * @param right Right channel.
-   * @param sampleRate Samples per second.
-   * @returns Canonical 44-byte-header RIFF/WAVE bytes.
-   * @throws {Error} When channel lengths are empty, unequal or exceed the RIFF
-   *   limit, the rate is nonpositive, or a sample magnitude exceeds one.
+   * Supply nonempty equal-length channels with samples in [-1, 1] and a
+   * positive integer sample rate. The stereo byte rate and data must fit RIFF.
    */
   public static encodeWavPcm16(
     left: Float32Array,
@@ -56,12 +48,10 @@ export class AutoMovieRenderAudio {
   }
 
   /**
-   * Mix the film sound list into its mastered 48 kHz stereo PCM16 soundtrack.
-   * All source bytes are read through the supplied host; repeated cue or line
-   * ids, missing files and invalid admission or sound plans are refused.
+   * Mix and master 48 kHz stereo PCM16 through the supplied host.
    *
-   * @param props The sound list, film clock, reader and optional loudness.
-   * @returns The WAVE bytes and digest, plan, analysis, loudness and lines.
+   * Refuse duplicate ids within the cue or dialogue list, missing files and
+   * invalid sound plans.
    */
   public static mixFilmSound(
     props: IAutoMovieMixFilmSound.IProps,
@@ -70,12 +60,9 @@ export class AutoMovieRenderAudio {
   }
 
   /**
-   * Plan dialogue mouths from admitted lines and speaker-to-actor bindings.
-   * Only lines bound to exactly one actor produce a mouth entry; each admitted
-   * line carries its envelope jaw and, when present, phoneme-derived visemes.
+   * Plan mouth motion for lines bound to exactly one actor.
    *
-   * @param props The admitted lines, speaker bindings and admission frame rate.
-   * @returns The film's dialogue mouth track.
+   * Include the envelope jaw and visemes when phonemes are available.
    */
   public static planDialogueMouths(
     props: AutoMovieRenderAudio.IPlanDialogueMouthsProps,
@@ -84,16 +71,12 @@ export class AutoMovieRenderAudio {
   }
 
   /**
-   * Measure each adopted line's lip-sync lag from the mouths read on drawn
-   * frames, without reading pixels. Unbound lines report speaker-not-bound.
-   * Lines without phoneme ranges report envelope-jaw; otherwise the viseme jaw
-   * channel is compared with the line level over its speech span widened by
-   * ceil(0.25 * fps). A read jaw without visemes reports envelope-jaw, and a
-   * line with neither read reports mouth-not-drawn.
+   * Measure lip-sync in line order from mouth readings on drawn frames.
    *
-   * @param props The adopted lines, handed mouth track, film plan and drawn
-   *   frame mouths.
-   * @returns One measurement entry per line in list order.
+   * Compare the viseme jaw with speech levels in a window widened by
+   * `ceil(0.25 * fps)` frames on each side. Report separately
+   * when a speaker is unbound, only an envelope jaw is available, or its
+   * mouth was not drawn.
    */
   public static measureDialogueLipSync(
     props: AutoMovieRenderAudio.IMeasureDialogueLipSyncProps,

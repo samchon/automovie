@@ -3,8 +3,9 @@ import type {
   IAutoMovieHumanArmSpanEnd,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmRows } from "./AutoMovieHumanArmRows";
-import { AutoMovieHumanForearmBelly } from "./AutoMovieHumanForearmBelly";
+import { HUMAN_WRIST_SPAN_FALL_EIGHTY } from "../internal/hand/wrist-span/HUMAN_WRIST_SPAN_FALL_EIGHTY";
+import { humanWristSpanEnd } from "../internal/hand/wrist-span/humanWristSpanEnd";
+import { humanWristSpanPiece } from "../internal/hand/wrist-span/humanWristSpanPiece";
 
 /**
  * The wrist span: from the musculotendinous junction to the wrist crease, where
@@ -24,7 +25,7 @@ import { AutoMovieHumanForearmBelly } from "./AutoMovieHumanForearmBelly";
  */
 export namespace AutoMovieHumanWristSpan {
   /** Girth at 0.8, share of the way from the wrist tape to the forearm tape: fitted, median 0.201, spread 0.06. */
-  export const FALL_EIGHTY: number = 0.201;
+  export const FALL_EIGHTY = HUMAN_WRIST_SPAN_FALL_EIGHTY;
 
   /**
    * The row and girth knot at the wrist crease, which this span owns and the
@@ -41,61 +42,15 @@ export namespace AutoMovieHumanWristSpan {
   export function end(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmSpanEnd {
-    const s: number = inputs.axis.fore(inputs.stylion);
-
-    return {
-      row: AutoMovieHumanArmRows.row("f0.95", s),
-      knot: [s, inputs.tapes.wrist],
-    };
+    return humanWristSpanEnd(inputs);
   }
 
   /**
    * Build the span from the fixed inputs alone.
-   *
-   * @param inputs The fixed inputs.
    */
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    const near: IPieceNear =
-      AutoMovieHumanForearmBelly.end(inputs);
-    const far: IPieceFar =
-      end(inputs);
-    const { forearm, wrist } = inputs.tapes;
-    const eighty: number = inputs.axis.fore(0.8 * inputs.stylion);
-    const flat: number = inputs.axis.fore(0.95 * inputs.stylion);
-    function girthsAtWrist(wrist: number): readonly number[] {
-      return [
-        AutoMovieHumanForearmBelly.girthAtJunction(forearm, wrist),
-        wrist + FALL_EIGHTY * (forearm - wrist),
-        wrist,
-      ];
-    }
-    const girths: readonly number[] = girthsAtWrist(wrist);
-
-    return {
-      name: "wrist",
-      from: "musculotendinous junction",
-      to: "wrist crease",
-      walk: [near.row.s, far.row.s],
-      rows: [
-        near.row,
-        AutoMovieHumanArmRows.row("f0.8", eighty),
-        AutoMovieHumanArmRows.row("f0.95", flat),
-        far.row,
-      ],
-      knots: [near.knot, [eighty, girths[1]!], far.knot],
-      girthsAtWrist,
-    };
-  }
-
-  interface IPieceNear {
-    row: IAutoMovieHumanArmPiece.IRow;
-    knot: [number, number];
-  }
-
-  interface IPieceFar {
-    row: IAutoMovieHumanArmPiece.IRow;
-    knot: [number, number];
+    return humanWristSpanPiece(inputs);
   }
 }

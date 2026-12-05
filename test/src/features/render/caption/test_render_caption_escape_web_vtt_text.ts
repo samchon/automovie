@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   escapeWebVttText,
-} from "../../../../../packages/render/src/caption/internal/escapeWebVttText";
+} from "../../../../../packages/render/src/internal/caption-text/escapeWebVttText";
 
 /**
  * `escapeWebVttText` escapes `&`, `<` and `>` and nothing else.

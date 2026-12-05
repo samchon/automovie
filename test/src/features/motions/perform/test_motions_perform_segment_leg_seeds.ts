@@ -14,9 +14,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { prepareSolveHumanGoals } from "../../../../../packages/motions/src/perform/internal/prepareSolveHumanGoals";
-import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanLimbSeed";
+import {
+  prepareHumanPerformanceBones,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
+import { prepareSolveHumanGoals } from "../../../../../packages/motions/src/internal/action-preparation/prepareSolveHumanGoals";
+import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/internal/body-kinematics/prepareReadHumanLimbSeed";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
@@ -36,7 +38,7 @@ export async function test_motions_perform_segment_leg_seeds(): Promise<void> {
   const { state, context } = await standingPerformanceState();
   const { body, entry }: typeof context = context;
   const bones: IAutoMovieResolvedBones =
-    HumanPerformanceRead.prepareBones(state, "actor")(0);
+    prepareHumanPerformanceBones(state, "actor")(0);
   const leftFoot: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex.leftFoot]!;
   const rightFoot: IAutoMovieResolvedBone =

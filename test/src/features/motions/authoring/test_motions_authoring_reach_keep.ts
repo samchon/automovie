@@ -27,10 +27,10 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { prepareFrameRead } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareFrameRead";
 
 /**
  * An arm's `keep` holds its whole trajectory out of a kept partner: the
@@ -144,7 +144,7 @@ export async function test_motions_authoring_reach_keep(): Promise<void> {
     least(kept) >= CLEARANCE - AutoMovieEngineFilmTolerance.SELF - PROBE,
   );
   const contact: number = phases.time("contact");
-  const hand = HumanHand.prepareFrameRead(body, "right", "palm", "relaxed");
+  const hand = prepareFrameRead(body, "right", "palm", "relaxed");
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const demand = body.poseResolution.prepareBones(hand.requiredBones());
   const palm = (plan: ReadPosture): IAutoMovieVector3 =>

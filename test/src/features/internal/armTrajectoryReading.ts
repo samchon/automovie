@@ -6,9 +6,8 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { HumanArmTrajectoryModel } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { prepareHumanArmSetup } from "../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
+import { prepareHumanArmSetup } from "../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSetup";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
 
 /** Straight, axis-aligned arms and spherical colliders with dyadic lengths. */
 export namespace armTrajectoryReading {
@@ -127,7 +126,7 @@ export namespace armTrajectoryReading {
     frames: IAutoMovieMotionHumanArmGeometry.IFrame[][],
     times: readonly number[],
     still: boolean,
-  ): HumanArmTrajectoryModel.IContext {
+  ): IHumanArmTrajectoryModelContext {
     const free: number[][] = setups.map((setup) =>
       setup.free.flatMap((free, index) => (free ? [index] : [])),
     );

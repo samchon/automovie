@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   normalizeRenderTier,
-} from "../../../../../packages/render/src/film/internal/normalizeRenderTier";
+} from "../../../../../packages/render/src/internal/production-scheduling/normalizeRenderTier";
 
 /**
  * `normalizeRenderTier` admits the final tier or a bounded cheaper proxy.

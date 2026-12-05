@@ -239,8 +239,8 @@ export function test_engine_motion_stride_foothold(): void {
     Partial<IAutoMovieMotionStride.IFootholdSearch>,
   ][] = [
     ["spacing", { spacing: 0.0005 }],
-    ["spacing", { spacing: NaN }],
-    ["radius", { radius: NaN }],
+    ["radius", { radius: -1 }],
+    ["radius", { radius: Infinity }],
   ];
   for (const [axis, patch] of invalidSearches) {
     const invalid = AutoMovieEngineMotionStride.preparePlace({

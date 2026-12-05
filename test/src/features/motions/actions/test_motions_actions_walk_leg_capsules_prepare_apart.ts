@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareWalkLegCapsulesApart,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLegCapsulesApart";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareWalkLegCapsulesApart";
 import { nclose } from "../../internal/nclose";
 
 /**

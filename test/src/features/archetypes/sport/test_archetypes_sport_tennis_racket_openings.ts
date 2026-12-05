@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   buildTennisRacketHead,
-} from "../../../../../packages/archetypes/src/sport/internal/buildTennisRacketHead";
+} from "../../../../../packages/archetypes/src/internal/racquet-geometry/buildTennisRacketHead";
 import { nclose } from "../../internal/nclose";
 
 /**

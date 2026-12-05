@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalizeCaptionText } from "../../../../../packages/render/src/caption/internal/canonicalizeCaptionText";
+import { canonicalizeCaptionText } from "../../../../../packages/render/src/internal/caption-text/canonicalizeCaptionText";
 
 /**
  * `canonicalizeCaptionText` turns CRLF and CR breaks into LF and each

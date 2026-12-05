@@ -4,6 +4,8 @@ import type {
   IAutoMovieHumanHeadPrior,
 } from "@automovie/interface";
 
+import { humanHeadNoseFrameAt } from "../internal/head/head-nose-frame/humanHeadNoseFrameAt";
+
 /**
  * The nose's own frame: origin at the pronasale's height, the axis running
  * from the tip up to the nasion, so that every nasal piece reads one
@@ -32,13 +34,6 @@ export namespace AutoMovieHumanHeadNoseFrame {
     face: Pick<IAutoMovieHumanHeadPrior.IFace, "ala">,
     y: number,
   ): IAutoMovieHumanHeadNoseFrame.IFrame {
-    const span: number = plan.nasion - plan.tip;
-    return {
-      span,
-      width: plan.noseWidth,
-      lead: plan.noseLead,
-      v: (y - plan.tip) / span,
-      lobeY: plan.subnasale + face.ala[2]! * span,
-    };
+    return humanHeadNoseFrameAt(plan, face, y);
   }
 }

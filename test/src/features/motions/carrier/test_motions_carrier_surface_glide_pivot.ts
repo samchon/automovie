@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareMeasureSurfaceGlide } from "../../../../../packages/motions/src/carrier/internal/prepareMeasureSurfaceGlide";
-import { preparePivotSurfaceFoot } from "../../../../../packages/motions/src/carrier/internal/preparePivotSurfaceFoot";
+import { prepareMeasureSurfaceGlide } from "../../../../../packages/motions/src/internal/surface-glide/prepareMeasureSurfaceGlide";
+import { preparePivotSurfaceFoot } from "../../../../../packages/motions/src/internal/surface-glide/preparePivotSurfaceFoot";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";

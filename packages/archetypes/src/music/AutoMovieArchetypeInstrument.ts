@@ -4,10 +4,13 @@ import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
-import { InstrumentBuild } from "./internal/InstrumentBuild";
-import { createCymbal as createCymbalImplementation } from "./internal/createCymbal";
-import { createDrumstick as createDrumstickImplementation } from "./internal/createDrumstick";
-import { createViolinBow as createViolinBowImplementation } from "./internal/createViolinBow";
+import { INSTRUMENT_BUILD_UNITS } from "../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
+import { INSTRUMENT_BUILD_BANDS } from "../internal/instrument-construction/INSTRUMENT_BUILD_BANDS";
+
+import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
+import { createCymbalInstrumentArchetype } from "../internal/percussion-geometry/createCymbalInstrumentArchetype";
+import { createDrumstick as createDrumstickImplementation } from "../internal/percussion-geometry/createDrumstick";
+import { createViolinBow as createViolinBowImplementation } from "../internal/stringed-instruments/createViolinBow";
 
 /** Constructs the instrument archetype from its recipe. */
 export namespace AutoMovieArchetypeInstrument {
@@ -28,8 +31,7 @@ export namespace AutoMovieArchetypeInstrument {
     AutoMovieArchetypeInstrument.Affordance,
     AutoMovieArchetypeInstrument.Dimension
   > {
-    const kind: AutoMovieArchetypeInstrument.Kind = params.kind;
-    return AutoMovieArchetypeInstrument.PRODUCERS[kind](params, seed);
+    return createInstrumentArchetype(params, seed);
   }
 
   /**
@@ -46,9 +48,9 @@ export namespace AutoMovieArchetypeInstrument {
    *   local −Z and `bell` at the raised center.
    */
   export function createCymbal(
-    params: ICreateCymbalParams = {},
+    params: ICreateCymbalParams | undefined = undefined,
   ): AutoMovieArchetype<"edge" | "bell", never> {
-    return createCymbalImplementation(params);
+    return createCymbalInstrumentArchetype(params);
   }
 
   /**
@@ -64,7 +66,7 @@ export namespace AutoMovieArchetypeInstrument {
    * @returns A rigid wooden stick with `grip` and `face` contacts.
    */
   export function createDrumstick(
-    params: ICreateDrumstickParams = {},
+    params: ICreateDrumstickParams | undefined = undefined,
   ): AutoMovieArchetype<"grip" | "face", never> {
     return createDrumstickImplementation(params);
   }
@@ -83,7 +85,7 @@ export namespace AutoMovieArchetypeInstrument {
    * @returns A bow with grip, hairFrog and hairTip affordances.
    */
   export function createViolinBow(
-    params: ICreateViolinBowParams = {},
+    params: ICreateViolinBowParams | undefined = undefined,
   ): AutoMovieArchetype<"grip" | "hairFrog" | "hairTip", never> {
     return createViolinBowImplementation(params);
   }
@@ -190,7 +192,7 @@ export namespace AutoMovieArchetypeInstrument {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof InstrumentBuild.UNITS = InstrumentBuild.UNITS;
+  export const UNITS: typeof INSTRUMENT_BUILD_UNITS = INSTRUMENT_BUILD_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -205,7 +207,7 @@ export namespace AutoMovieArchetypeInstrument {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof InstrumentBuild.BANDS = InstrumentBuild.BANDS;
+  export const BANDS: typeof INSTRUMENT_BUILD_BANDS = INSTRUMENT_BUILD_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {

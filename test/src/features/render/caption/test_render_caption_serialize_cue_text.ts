@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { serializeWebVttCueTextImplementation } from "../../../../../packages/render/src/caption/internal/serializeWebVttCueTextImplementation";
+import { serializeWebVttCueTextImplementation } from "../../../../../packages/render/src/internal/caption-text/serializeWebVttCueTextImplementation";
 
 /**
  * `serializeWebVttCueTextImplementation` canonicalizes breaks, escapes each

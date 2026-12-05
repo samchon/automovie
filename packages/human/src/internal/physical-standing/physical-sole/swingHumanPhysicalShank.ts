@@ -1,0 +1,175 @@
+import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieFitHumanPhysicalStandingPose, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+
+import { humanPhysicalSoleAnchor } from "./humanPhysicalSoleAnchor";
+
+/**
+ * Seed one leg to a planted foot from a lowered body: the thigh kept where
+ * the knee still stands a shank's length from the planted ankle, which the
+ * body's drop gives the leg that needed it most; a leg the drop brought
+ * nearer bends its knee forward, in the plane of its current bend, by the
+ * law of cosines. The shank then turns by its shortest arc to the ankle and
+ * the toes ride with the foot. False when the hip cannot reach the ankle.
+ */
+export function swingHumanPhysicalShank(
+  profile: IAutoMovieFitHumanPhysicalStandingPose.IInput["profile"],
+  poses: Record<string, IAutoMovieRigidTransform>,
+  side: "left" | "right",
+  foot: IAutoMovieRigidTransform,
+): boolean {
+  const upper: string = `${side}UpperLeg`;
+  const lower: string = `${side}LowerLeg`;
+  const ankleBone: string = `${side}Foot`;
+  const toes: string = `${side}Toes`;
+  const hip: IAutoMovieVector3 = humanPhysicalSoleAnchor(profile, poses, upper);
+  let knee: IAutoMovieVector3 = humanPhysicalSoleAnchor(profile, poses, lower);
+  let ankle: IAutoMovieVector3 = humanPhysicalSoleAnchor(profile, poses, ankleBone);
+  const target: IAutoMovieVector3 = humanPhysicalSoleAnchor(
+    profile,
+    { ...poses, [ankleBone]: foot },
+    ankleBone,
+  );
+  const thigh: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(knee, hip),
+  );
+  const shank: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(ankle, knee),
+  );
+  if (
+    Math.abs(
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(target, knee),
+      ) - shank,
+    ) > REACH_ROUNDOFF
+  ) {
+    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      target,
+      hip,
+    );
+    const distance: number = AutoMovieEngineVector3.length(reach);
+    if (distance <= 0 || distance > thigh + shank) return false;
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      reach,
+      1 / distance,
+    );
+    const bend: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      knee,
+      hip,
+    );
+    const lift: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(
+        bend,
+        AutoMovieEngineVector3.scale(
+          axis,
+          AutoMovieEngineVector3.dot(bend, axis),
+        ),
+      ),
+    );
+    const angle: number = Math.acos(
+      Math.max(
+        -1,
+        Math.min(
+          1,
+          (thigh * thigh + distance * distance - shank * shank) /
+            (2 * thigh * distance),
+        ),
+      ),
+    );
+    const bent: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      hip,
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(axis, thigh * Math.cos(angle)),
+        AutoMovieEngineVector3.scale(lift, thigh * Math.sin(angle)),
+      ),
+    );
+    const turnUpper: IAutoMovieQuaternion =
+      AutoMovieEngineMath.rotationBetween(
+        bend,
+        AutoMovieEngineVector3.subtract(bent, hip),
+      );
+    poses[upper] = {
+      position: AutoMovieEngineVector3.add(
+        hip,
+        AutoMovieEngineQuaternion.rotateVector(
+          turnUpper,
+          AutoMovieEngineVector3.subtract(poses[upper]!.position, hip),
+        ),
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        turnUpper,
+        poses[upper]!.rotation,
+      ),
+    };
+    poses[lower] = {
+      position: AutoMovieEngineVector3.add(
+        bent,
+        AutoMovieEngineQuaternion.rotateVector(
+          turnUpper,
+          AutoMovieEngineVector3.subtract(poses[lower]!.position, knee),
+        ),
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        turnUpper,
+        poses[lower]!.rotation,
+      ),
+    };
+    ankle = AutoMovieEngineVector3.add(
+      bent,
+      AutoMovieEngineQuaternion.rotateVector(
+        turnUpper,
+        AutoMovieEngineVector3.subtract(ankle, knee),
+      ),
+    );
+    knee = bent;
+  }
+  const turnLower: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
+    AutoMovieEngineVector3.subtract(ankle, knee),
+    AutoMovieEngineVector3.subtract(target, knee),
+  );
+  const toesLocal: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(poses[ankleBone]!.rotation),
+      AutoMovieEngineVector3.subtract(
+        poses[toes]!.position,
+        poses[ankleBone]!.position,
+      ),
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(poses[ankleBone]!.rotation),
+      poses[toes]!.rotation,
+    ),
+  };
+  poses[lower] = {
+    position: AutoMovieEngineVector3.add(
+      knee,
+      AutoMovieEngineQuaternion.rotateVector(
+        turnLower,
+        AutoMovieEngineVector3.subtract(poses[lower]!.position, knee),
+      ),
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      turnLower,
+      poses[lower]!.rotation,
+    ),
+  };
+  poses[ankleBone] = foot;
+  poses[toes] = {
+    position: AutoMovieEngineVector3.add(
+      foot.position,
+      AutoMovieEngineQuaternion.rotateVector(
+        foot.rotation,
+        toesLocal.position,
+      ),
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      foot.rotation,
+      toesLocal.rotation,
+    ),
+  };
+  return true;
+}
+
+/**
+ * Below this gap between a knee's shank reach and the planted ankle, metres, the leg keeps its thigh.
+ */
+const REACH_ROUNDOFF: number = 1e-9;

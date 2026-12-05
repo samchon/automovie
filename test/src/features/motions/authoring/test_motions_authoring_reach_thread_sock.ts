@@ -507,6 +507,7 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
     transferTime - domain.solver.fixedStepDuration / 2,
     heldTime,
   ];
+  const clearanceSegments = prepareClothClearanceSegments(body);
   for (const time of outOfOrder) {
     const particles: readonly number[] = transferredCloth(time);
     const previous: readonly number[] = time < transferTime
@@ -529,7 +530,7 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
       particles,
       domain.indices,
       posed,
-      body,
+      clearanceSegments,
       time,
       findings,
     );
@@ -618,7 +619,7 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
       particles,
       domain.indices,
       posed,
-      body,
+      clearanceSegments,
       time,
       findings,
     );
@@ -647,21 +648,45 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
   assert.deepEqual(findings, []);
 }
 
+/** Prepare the limb's fixed shape geometry before reading displayed poses. */
+function prepareClothClearanceSegments(
+  body: IAutoMovieMotionHumanBody,
+): ISockClearanceSegment[] {
+  return body.colliders.segments.flatMap(
+    ({ bone, offset, rotation, shapes }): ISockClearanceSegment[] => {
+      if (bone !== "leftLowerLeg" && bone !== "leftFoot" && bone !== "leftToes")
+        return [];
+      return [
+        {
+          bone,
+          index: AutoMovieEngineBoneIndex[bone],
+          local: { position: offset, rotation },
+          shapes: shapes.map((shape) => AutoMovieEnginePhysics.prepareShapeContact(shape)),
+        },
+      ];
+    },
+  );
+}
+
 /** Compare native shin, foot and toe solids with each displayed material face. */
 function verifyClothClearance(
   particles: readonly number[],
   indices: readonly number[],
   posed: IAutoMovieResolvedBones,
-  body: IAutoMovieMotionHumanBody,
+  segments: readonly ISockClearanceSegment[],
   time: number,
   findings: string[],
 ): void {
-  const solids = body.colliders.segments.flatMap(({ bone, offset, rotation, shapes }) => {
-    if (bone !== "leftLowerLeg" && bone !== "leftFoot" && bone !== "leftToes") return [];
+  const solids = segments.flatMap(({ bone, index, local, shapes }) => {
     const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
-      AutoMovieEngineRigidTransform.bone(posed[AutoMovieEngineBoneIndex[bone]]!),
-    )({ position: offset, rotation });
-    return shapes.map((shape) => ({ bone, pose, geometry: AutoMovieEnginePhysics.prepareShapeContact(shape) }));
+      AutoMovieEngineRigidTransform.bone(posed[index]!),
+    )(local);
+    return shapes.map((geometry) => ({
+      bone,
+      pose,
+      geometry,
+      bounds: geometry.bounds(pose),
+    }));
   });
   const skin: number = AutoMovieEngineFilmTolerance.REFINEMENT / 2;
   for (let face: number = 0; face < indices.length; face += 3) {
@@ -699,13 +724,13 @@ function verifyClothClearance(
       rotation: identity,
     };
     const faceBounds: IAutoMoviePropBox = cloth.bounds(facePose);
-    for (const { bone, pose, geometry } of solids) {
+    for (const { bone, pose, geometry, bounds } of solids) {
       const distance: number = AutoMovieEnginePhysics.readShapePairContact(
         geometry,
         cloth,
         pose,
         facePose,
-        [geometry.bounds(pose), faceBounds],
+        [bounds, faceBounds],
       ).distance;
       if (distance <= 0) findings.push(`${bone} overlaps cloth face ${face / 3} at ${time} s by ${-distance} m`);
     }
@@ -729,6 +754,13 @@ function socket(bones: IAutoMovieResolvedBones, body: IAutoMovieMotionHumanBody,
   return AutoMovieEngineRigidTransform.preparePoint(
     AutoMovieEngineRigidTransform.bone(bones[AutoMovieEngineBoneIndex[site.bone]]!),
   )(site.point);
+}
+
+interface ISockClearanceSegment {
+  bone: string;
+  index: number;
+  local: IAutoMovieRigidTransform;
+  shapes: readonly ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>[];
 }
 
 interface ISockFixture {

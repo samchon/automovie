@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareStandFeet } from "../../../../../packages/motions/src/compose/locomotion/prepareStandFeet";
+import { prepareStandFeet } from "../../../../../packages/motions/src/internal/foot-support/prepareStandFeet";
 import {
   prepareStandFeetOffset,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandFeetOffset";
+} from "../../../../../packages/motions/src/internal/foot-support/prepareStandFeetOffset";
 import {
   prepareWriteStandFeet,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWriteStandFeet";
+} from "../../../../../packages/motions/src/internal/foot-support/prepareWriteStandFeet";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";

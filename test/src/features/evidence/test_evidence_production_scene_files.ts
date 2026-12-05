@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { createNarrativeUnitFiles } from "../../../../packages/evidence/src/narrative/internal/createNarrativeUnitFiles";
-import { createSettingsFiles } from "../../../../packages/evidence/src/narrative/internal/createSettingsFiles";
+import { createNarrativeUnitFiles } from "../../../../packages/evidence/src/internal/manuscript/createNarrativeUnitFiles";
+import { createSettingsFiles } from "../../../../packages/evidence/src/internal/manuscript/createSettingsFiles";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**

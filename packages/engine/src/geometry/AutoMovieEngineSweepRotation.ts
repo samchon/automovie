@@ -1,7 +1,7 @@
 import type { IAutoMovieSweepRotation } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "../math/AutoMovieEngineQuaternionNlerpDotThreshold";
-import { readBasisQuaternion } from "../math/internal/readBasisQuaternion";
+import { readBasisQuaternion } from "../internal/rotation/readBasisQuaternion";
 
 /**
  * Quaternion operations on caller-owned arrays, `[x, y, z, w]` at an offset,
@@ -173,9 +173,7 @@ export namespace AutoMovieEngineSweepRotation {
     out[oi + 3] = aw * wa + bw * wb;
   }
 
-  /*
-   * Write and normalize the completed X/Y/Z/W components at the output offset.
-   */
+  /** Write and normalize the completed X/Y/Z/W components at the offset. */
   function writeBasisRotation(
     x: number,
     y: number,

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { MotionKeyFraction as Exact } from "../math/internal/MotionKeyFraction";
+import { type IMotionKeyFraction, addMotionKeyFractions, scaleMotionKeyFraction, compareMotionKeyFractions, divideMotionKeyFractions, multiplyMotionKeyFractions, MOTION_KEY_ZERO, maxMotionKeyFraction, subtractMotionKeyFractions, toMotionKeyFraction, roundMotionKeyFraction } from "../internal/exact-polynomials/motionKeyFraction";
 import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
 import { AutoMovieEngineGeometry } from "./AutoMovieEngineGeometry";
 
@@ -31,7 +31,7 @@ import { AutoMovieEngineGeometry } from "./AutoMovieEngineGeometry";
  * 3. This notice may not be removed or altered from any source distribution.
  */
 
-type Scalar = Exact.IMotionKeyFraction;
+type Scalar = IMotionKeyFraction;
 
 interface IPoint {
   x: Scalar;
@@ -167,20 +167,20 @@ function clipCell(
       index,
       plane: {
         normal,
-        offset: Exact.add(dot(normal, seed), Exact.scale(squared, 1n, 2n)),
+        offset: addMotionKeyFractions(dot(normal, seed), scaleMotionKeyFraction(squared, 1n, 2n)),
       },
       squared,
     });
   }
   neighbors.sort(
     (a: INeighbor, b: INeighbor): number =>
-      Exact.compare(a.squared, b.squared) || a.index - b.index,
+      compareMotionKeyFractions(a.squared, b.squared) || a.index - b.index,
   );
   let planes: IPlane[] = hull.slice();
   let vertices: IPoint[] = corners;
   let reach: Scalar = cellReach(vertices, seed);
   for (const neighbor of neighbors) {
-    if (Exact.compare(neighbor.squared, reach) >= 0) break;
+    if (compareMotionKeyFractions(neighbor.squared, reach) >= 0) break;
     const plane: IPlane = neighbor.plane;
     const outside: number = vertices.findIndex(
       (point: IPoint): boolean => side(plane, point) > 0,
@@ -243,13 +243,13 @@ function intersect(a: IPlane, b: IPlane, c: IPlane): IPoint | undefined {
   const ca: IPoint = cross(c.normal, a.normal);
   const ab: IPoint = cross(a.normal, b.normal);
   function coordinate(key: keyof IPoint): Scalar {
-    return Exact.divide(
-      Exact.add(
-        Exact.add(
-          Exact.multiply(a.offset, bc[key]),
-          Exact.multiply(b.offset, ca[key]),
+    return divideMotionKeyFractions(
+      addMotionKeyFractions(
+        addMotionKeyFractions(
+          multiplyMotionKeyFractions(a.offset, bc[key]),
+          multiplyMotionKeyFractions(b.offset, ca[key]),
         ),
-        Exact.multiply(c.offset, ab[key]),
+        multiplyMotionKeyFractions(c.offset, ab[key]),
       ),
       determinant,
     );
@@ -258,54 +258,54 @@ function intersect(a: IPlane, b: IPlane, c: IPlane): IPoint | undefined {
 }
 
 function cellReach(vertices: readonly IPoint[], seed: IPoint): Scalar {
-  let furthest: Scalar = Exact.zero;
+  let furthest: Scalar = MOTION_KEY_ZERO;
   for (const point of vertices) {
     const vector: IPoint = subtract(point, seed);
-    furthest = Exact.maximum(furthest, dot(vector, vector));
+    furthest = maxMotionKeyFraction(furthest, dot(vector, vector));
   }
-  return Exact.scale(furthest, 4n);
+  return scaleMotionKeyFraction(furthest, 4n);
 }
 
 function side(plane: IPlane, point: IPoint): number {
-  return Exact.compare(dot(plane.normal, point), plane.offset);
+  return compareMotionKeyFractions(dot(plane.normal, point), plane.offset);
 }
 
 function dot(a: IPoint, b: IPoint): Scalar {
-  return Exact.add(
-    Exact.add(Exact.multiply(a.x, b.x), Exact.multiply(a.y, b.y)),
-    Exact.multiply(a.z, b.z),
+  return addMotionKeyFractions(
+    addMotionKeyFractions(multiplyMotionKeyFractions(a.x, b.x), multiplyMotionKeyFractions(a.y, b.y)),
+    multiplyMotionKeyFractions(a.z, b.z),
   );
 }
 
 function cross(a: IPoint, b: IPoint): IPoint {
   return {
-    x: Exact.subtract(Exact.multiply(a.y, b.z), Exact.multiply(a.z, b.y)),
-    y: Exact.subtract(Exact.multiply(a.z, b.x), Exact.multiply(a.x, b.z)),
-    z: Exact.subtract(Exact.multiply(a.x, b.y), Exact.multiply(a.y, b.x)),
+    x: subtractMotionKeyFractions(multiplyMotionKeyFractions(a.y, b.z), multiplyMotionKeyFractions(a.z, b.y)),
+    y: subtractMotionKeyFractions(multiplyMotionKeyFractions(a.z, b.x), multiplyMotionKeyFractions(a.x, b.z)),
+    z: subtractMotionKeyFractions(multiplyMotionKeyFractions(a.x, b.y), multiplyMotionKeyFractions(a.y, b.x)),
   };
 }
 
 function subtract(a: IPoint, b: IPoint): IPoint {
   return {
-    x: Exact.subtract(a.x, b.x),
-    y: Exact.subtract(a.y, b.y),
-    z: Exact.subtract(a.z, b.z),
+    x: subtractMotionKeyFractions(a.x, b.x),
+    y: subtractMotionKeyFractions(a.y, b.y),
+    z: subtractMotionKeyFractions(a.z, b.z),
   };
 }
 
 function exactPoint(point: IAutoMovieVector3): IPoint {
   return {
-    x: Exact.from(point.x),
-    y: Exact.from(point.y),
-    z: Exact.from(point.z),
+    x: toMotionKeyFraction(point.x),
+    y: toMotionKeyFraction(point.y),
+    z: toMotionKeyFraction(point.z),
   };
 }
 
 function roundedPoint(point: IPoint): IAutoMovieVector3 {
   return {
-    x: Exact.round(point.x),
-    y: Exact.round(point.y),
-    z: Exact.round(point.z),
+    x: roundMotionKeyFraction(point.x),
+    y: roundMotionKeyFraction(point.y),
+    z: roundMotionKeyFraction(point.z),
   };
 }
 

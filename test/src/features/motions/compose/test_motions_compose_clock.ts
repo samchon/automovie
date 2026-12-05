@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { prepareMotionClock } from "../../../../../packages/motions/src/compose/internal/prepareMotionClock";
+import { motionClock } from "../../../../../packages/motions/src/internal/phase-clock/motionClock";
+import { prepareMotionClock } from "../../../../../packages/motions/src/internal/floor-support/kneeling/prepareMotionClock";
 import { joint, keyframe, makeMotion, makePose } from "../../internal/fixtures";
 import { nclose } from "../../internal/nclose";
 

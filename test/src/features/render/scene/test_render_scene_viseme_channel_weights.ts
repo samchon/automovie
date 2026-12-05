@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   visemeChannelWeights,
-} from "../../../../../packages/render/src/scene/internal/visemeChannelWeights";
+} from "../../../../../packages/render/src/internal/skeletal-pose/visemeChannelWeights";
 
 /**
  * `visemeChannelWeights` sums viseme weights onto mouth presets and

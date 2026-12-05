@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   buildTennisNet,
-} from "../../../../../packages/archetypes/src/sport/internal/buildTennisNet";
+} from "../../../../../packages/archetypes/src/internal/racquet-geometry/buildTennisNet";
 
 /**
  * The doubles net emits open twine cells beneath its sagging band.

@@ -1,5 +1,4 @@
-import { AutoMovieViewerInspector } from "@automovie/viewer";
-import { TestValidator } from "@nestia/e2e";
+import { test_viewer_inspector_format_command as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_format_command.test";
 
 /**
  * `AutoMovieViewerInspector.formatCommand` writes a request as `automovie capture`
@@ -19,46 +18,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Expected literals encode spaces and embedded quotes in their respective shell syntax. Distinct executable and script-prefix cases establish when PowerShell needs the invocation operator.
  */
 export function test_viewer_inspector_format_command(): void {
-  TestValidator.equals(
-    "a plain option",
-    AutoMovieViewerInspector.formatCommand(
-      AutoMovieViewerInspector.readAddress("at=1"),
-    ),
-    { options: ["--at=1"], text: "automovie capture --at=1" },
-  );
-  TestValidator.equals(
-    "a quoted option",
-    AutoMovieViewerInspector.formatCommand(
-      AutoMovieViewerInspector.readAddress(`subject=${encodeURIComponent("a b's")}`),
-    ).text,
-    "automovie capture '--subject=a b'\\''s'",
-  );
-  TestValidator.equals(
-    "PowerShell executable and literal arguments",
-    AutoMovieViewerInspector.formatCommand(
-      AutoMovieViewerInspector.readAddress(
-        `subject=${encodeURIComponent("editor's ‘$cut’")}`,
-      ),
-      {
-        command: [
-          "C:\\Program Files\\node.exe",
-          "capture",
-          "--module=C:\\Film Work\\O'Brien\\subjects.ts",
-        ],
-        shell: "powershell",
-      },
-    ),
-    {
-      options: ["--subject=editor's ‘$cut’"],
-      text: "& 'C:\\Program Files\\node.exe' capture '--module=C:\\Film Work\\O''Brien\\subjects.ts' '--subject=editor''s ‘‘$cut’’'",
-    },
-  );
-  TestValidator.equals(
-    "PowerShell script prefix",
-    AutoMovieViewerInspector.formatCommand(AutoMovieViewerInspector.readAddress("at=1"), {
-      command: ["pnpm", "run", "capture"],
-      shell: "powershell",
-    }).text,
-    "pnpm run capture --at=1",
-  );
+  verify();
 }

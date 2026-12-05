@@ -1,0 +1,120 @@
+import { AutoMovieEngineVector3 as Vector } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../test/src/support/unit";
+
+describe("vector arithmetic", () => {
+  test("computes components directly and gives each result its own record", () => {
+    const left = Vector.create(1, 2, 3);
+    const right = Vector.create(4, 5, 6);
+    assert.deepEqual(Vector.add(left, right), { x: 5, y: 7, z: 9 });
+    assert.deepEqual(Vector.subtract(right, left), { x: 3, y: 3, z: 3 });
+    assert.deepEqual(Vector.scale(left, 2), { x: 2, y: 4, z: 6 });
+    assert.equal(Vector.dot(left, right), 32);
+    const step = { x: 2, y: -3, z: 4 };
+    const expected = { x: 2, y: 0.5, z: 5 };
+    const displaced = Vector.addScaled(left, step, 0.5);
+    assert.deepEqual(displaced, expected);
+    displaced.x = 999;
+    assert.deepEqual(Vector.addScaled(left, step, 0.5), expected);
+    const zero = { x: -0, y: -0, z: -0 };
+    assert.deepEqual(Vector.addScaled(zero, zero, 1), zero);
+  });
+
+  test("writes the oriented cross product even when the output aliases any input", () => {
+    const x = Vector.create(1, 0, 0);
+    const y = Vector.create(0, 1, 0);
+    near(Vector.cross(x, y), { x: 0, y: 0, z: 1 });
+    near(Vector.cross(y, x), { x: 0, y: 0, z: -1 });
+    for (const targetIndex of [0, 1, 2, 3]) {
+      const values = [
+        { x: 0, y: 0, z: 0 },
+        { x: 1, y: 2, z: 3 },
+        { x: 4, y: 6, z: 3 },
+        { x: 1, y: 2, z: 5 },
+      ] as const;
+      const [separate, origin, first, second] = values.map((entry) => ({ ...entry }));
+      const inputs = [separate!, origin!, first!, second!];
+      Vector.crossDifferenceInto(inputs[targetIndex]!, origin!, first!, second!);
+      near(inputs[targetIndex]!, { x: 8, y: -6, z: 0 });
+      inputs.forEach((entry, index) => {
+        if (index !== targetIndex) assert.deepEqual(entry, values[index]);
+      });
+    }
+  });
+
+  test("keeps length and normalization stable across binary64 extremes", () => {
+    const origin = Vector.create();
+    assert.equal(Vector.length(origin), 0);
+    assert.deepEqual(Vector.normalize(origin), origin);
+    assert.equal(Vector.distance({ x: 1, y: 2, z: 3 }, { x: 4, y: 6, z: 3 }), 5);
+    for (const scale of [1e155, 1e-200]) {
+      const vector = { x: 3 * scale, y: -4 * scale, z: 0 };
+      near(Vector.normalize(vector), { x: 0.6, y: -0.8, z: 0 });
+      assert.ok(Math.abs(Vector.length(vector) / scale - 5) <= 1e-12);
+      assert.ok(Math.abs(Vector.distance(vector, origin) / scale - 5) <= 1e-12);
+    }
+    for (const component of [Number.MIN_VALUE, Number.MAX_VALUE]) {
+      const length = 1 / Math.sqrt(3);
+      near(Vector.normalize({ x: component, y: component, z: component }), {
+        x: length, y: length, z: length,
+      });
+    }
+    assert.equal(Vector.length({ x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 }), Infinity);
+    for (const size of [1e155, 1e-200, Number.MIN_VALUE, 2 ** -511, 2 ** 511]) {
+      const axis = { x: 0, y: 0, z: size };
+      near(Vector.normalize(axis), { x: 0, y: 0, z: 1 });
+      assert.ok(Math.abs(Vector.length(axis) / size - 1) <= 1e-12, `length ${size}`);
+    }
+    // A power-of-two distance along one axis is exact at either exponent extreme.
+    for (const exponent of [-600, -500, 500, 600])
+      assert.equal(Vector.distance({ x: 2 ** exponent, y: 0, z: 0 }, origin), 2 ** exponent);
+  });
+});
+
+describe("vector views", () => {
+  test("preserves axis order and distinguishes adjacent component values", () => {
+    const vector = { x: 1, y: 2, z: 3 };
+    const copy = Vector.copy(vector);
+    assert.notEqual(copy, vector);
+    assert.equal(Vector.equals(vector, copy), true);
+    assert.equal(Vector.equals(vector, { ...vector, z: 3 + 2 ** -51 }), false);
+    assert.deepEqual(Vector.toTuple(vector), [1, 2, 3]);
+    assert.deepEqual([0, 1, 2].map((axis) => Vector.component(vector, axis)), [1, 2, 3]);
+    near(Vector.mean([{ x: 0, y: 0, z: 0 }, { x: 3, y: 0, z: 0 }, { x: 0, y: 6, z: 9 }]), vector);
+  });
+
+  test("projects onto the horizontal plane and traverses box corners with z fastest", () => {
+    const raised = { x: 3, y: 7, z: 4 };
+    const origin = { x: 0, y: 0, z: 0 };
+    assert.deepEqual(Vector.horizontal(raised), { x: 3, y: 0, z: 4 });
+    assert.equal(Vector.horizontalDistance(raised, origin), 5);
+    assert.deepEqual(Vector.boxCorners(origin, { x: 1, y: 2, z: 3 }).map(Vector.toTuple), [
+      [0, 0, 0], [0, 0, 3], [0, 2, 0], [0, 2, 3],
+      [1, 0, 0], [1, 0, 3], [1, 2, 0], [1, 2, 3],
+    ]);
+  });
+
+  test("interpolates and extrapolates from a snapshot on repeated and out-of-order reads", () => {
+    const from = { x: 1, y: 2, z: 3 };
+    const to = { x: 5, y: -2, z: 7 };
+    const read = Vector.prepareLerp(from, to);
+    assert.deepEqual(read(0), from);
+    assert.deepEqual(read(1), to);
+    from.x = 99;
+    to.y = 88;
+    assert.deepEqual(read(1.5), { x: 7, y: -4, z: 9 });
+    const sample = read(0.25);
+    assert.deepEqual(sample, { x: 2, y: 1, z: 4 });
+    sample.x = 123;
+    assert.deepEqual(read(-0.5), { x: -1, y: 4, z: 1 });
+    assert.deepEqual(read(0.25), { x: 2, y: 1, z: 4 });
+    // A new preparation reads the edited endpoints (99, 2, 3) and (5, 88, 7).
+    assert.deepEqual(Vector.prepareLerp(from, to)(0.25), { x: 75.5, y: 23.5, z: 4 });
+  });
+});
+
+function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
+  for (const axis of ["x", "y", "z"] as const)
+    assert.ok(Math.abs(actual[axis] - expected[axis]) <= 1e-12, `Incorrect ${axis} component.`);
+}

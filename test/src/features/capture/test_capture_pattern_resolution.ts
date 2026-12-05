@@ -2,7 +2,7 @@ import type { IAutoMovieCaptureResolution } from "@automovie/interface";
 import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { resolveCapturePatterns } from "../../../../packages/render/src/capture/internal/resolveCapturePatterns";
+import { resolveCapturePatterns } from "../../../../packages/render/src/internal/capture-layout/resolveCapturePatterns";
 
 /**
  * Object paths of a small scene, then the paths of the marks it draws, in scene

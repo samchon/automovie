@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { decodeDrawPixels } from "../../../../../packages/render/src/draw/internal/decodeDrawPixels";
-import { encodeDrawPixels } from "../../../../../packages/render/src/draw/internal/encodeDrawPixels";
+import { decodeDrawPixels } from "../../../../../packages/render/src/internal/raster-processing/decodeDrawPixels";
+import { encodeDrawPixels } from "../../../../../packages/render/src/internal/raster-processing/encodeDrawPixels";
 
 /**
  * `encodeDrawPixels` flips a drawn target to rows from the top, averages

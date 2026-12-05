@@ -2,7 +2,7 @@ import type { IAutoMovieMark } from "@automovie/interface";
 import { AutoMovieRenderInspectionPalette } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { legendInspectionMarks } from "../../../../../packages/render/src/scene/inspection/internal/legendInspectionMarks";
+import { legendInspectionMarks } from "../../../../../packages/render/src/internal/diagnostic-overlays/legendInspectionMarks";
 
 /**
  * `legendInspectionMarks` counts marks by kind, flagged ones apart.

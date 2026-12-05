@@ -5,9 +5,8 @@ import {
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  QuadrupedChange,
-} from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedChange";
+import { calledQuadrupedChange } from "../../../../../packages/archetypes/src/internal/quadruped-gait/calledQuadrupedChange";
+import { pointQuadrupedChange } from "../../../../../packages/archetypes/src/internal/quadruped-gait/pointQuadrupedChange";
 import { nclose } from "../../internal/nclose";
 
 /** Roundoff in SI threshold arithmetic with these metre/kilogram inputs. */
@@ -40,12 +39,12 @@ export function test_archetypes_animals_gait_change_boundary(): void {
   TestValidator.predicate(
     "Froude and mass reduce to their independent reference values",
     nclose(
-      QuadrupedChange.point(horse, "walk", "trot", dimensions, hip),
+      pointQuadrupedChange(horse, "walk", "trot", dimensions, hip),
       walk,
       SPEED_ROUNDOFF,
     ) &&
       nclose(
-        QuadrupedChange.point(horse, "trot", "canter", dimensions, hip),
+        pointQuadrupedChange(horse, "trot", "canter", dimensions, hip),
         5,
         SPEED_ROUNDOFF,
       ),
@@ -54,28 +53,28 @@ export function test_archetypes_animals_gait_change_boundary(): void {
   const upper: number = walk + 0.2;
   TestValidator.equals(
     "equality at the upper physical threshold holds walk",
-    QuadrupedChange.called(horse, upper, "walk", dimensions, hip),
+    calledQuadrupedChange(horse, upper, "walk", dimensions, hip),
     "walk",
   );
   TestValidator.equals(
     "a speed above that threshold enters trot",
-    QuadrupedChange.called(horse, upper + 0.001, "walk", dimensions, hip),
+    calledQuadrupedChange(horse, upper + 0.001, "walk", dimensions, hip),
     "trot",
   );
   TestValidator.equals(
     "equality at the lower physical threshold holds trot",
-    QuadrupedChange.called(horse, lower, "trot", dimensions, hip),
+    calledQuadrupedChange(horse, lower, "trot", dimensions, hip),
     "trot",
   );
   TestValidator.equals(
     "a speed below the lower threshold returns to walk",
-    QuadrupedChange.called(horse, lower - 0.001, "trot", dimensions, hip),
+    calledQuadrupedChange(horse, lower - 0.001, "trot", dimensions, hip),
     "walk",
   );
   for (const previous of ["walk", "trot"] as const)
     TestValidator.equals(
       `the open overlap retains ${previous}`,
-      QuadrupedChange.called(horse, walk, previous, dimensions, hip),
+      calledQuadrupedChange(horse, walk, previous, dimensions, hip),
       previous,
     );
 
@@ -83,12 +82,12 @@ export function test_archetypes_animals_gait_change_boundary(): void {
   for (const previous of ["walk", "trot"] as const) {
     TestValidator.equals(
       `the canine 2.69 m/s boundary selects trot from ${previous}`,
-      QuadrupedChange.called(dog, 2.69, previous, dimensions, hip),
+      calledQuadrupedChange(dog, 2.69, previous, dimensions, hip),
       "trot",
     );
     TestValidator.equals(
       `the preceding speed selects walk from ${previous}`,
-      QuadrupedChange.called(dog, 2.689, previous, dimensions, hip),
+      calledQuadrupedChange(dog, 2.689, previous, dimensions, hip),
       "walk",
     );
   }

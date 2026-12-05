@@ -3,15 +3,15 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
- * The stance's weighted objective (`AutoMovieEnginePhysicalStanceBalance`): the
- * momentum, yaw and centre-of-pressure weights and the centre-of-pressure
- * command row.
+ * The stance's weighted whole-body objective.
+ *
+ * The momentum, yaw and centre-of-pressure weights and the command row.
  */
 export namespace AutoMovieEnginePhysicalStancePressure {
   /**
-   * IHMC's weighted whole-body objective over the contact wrench
-   * (`AutoMovieEngineXpbdWorld.IObjective`), the centre of pressure command's
-   * foot named by its limb's place, all the stance's when absent.
+   * IHMC's weighted whole-body objective over the contact wrench.
+   *
+   * The command's foot is named by its limb's place; absent, the stance's.
    */
   export interface IObjective {
     /** Each axis's weight on the force's residual, world x, y and z. */
@@ -44,12 +44,11 @@ export namespace AutoMovieEnginePhysicalStancePressure {
   }
 
   /**
-   * Zulu's linear momentum rate weight, (0.5, 0.5, 0.02) in IHMC's x, y and z
-   * (develop `ZuluMomentumOptimizationSettings` l.19, also its recovery weight,
-   * `MomentumOptimizationSettings.getRecoveryLinearMomentumWeight` l.21-24),
-   * world x and z horizontal and y up; the vertical row is selected, as
-   * `controlHeightWithMomentum` is true (`WalkingControllerParameters`
-   * l.817-819, `LinearMomentumRateControlModule` l.420).
+   * Zulu's linear momentum rate weight, (0.5, 0.5, 0.02) in IHMC's X, Y, Z.
+   *
+   * Also its recovery weight (develop `ZuluMomentumOptimizationSettings`
+   * l.19); here X and Z are horizontal and Y up, and the vertical row is on,
+   * as `controlHeightWithMomentum` is true (l.817-819, l.420).
    */
   export const BIPED_MOMENTUM_WEIGHT: Readonly<IAutoMovieVector3> = {
     x: 0.5,
@@ -58,27 +57,21 @@ export namespace AutoMovieEnginePhysicalStancePressure {
   };
 
   /**
-   * Zulu's yaw angular momentum rate weight (`ZuluMomentumOptimizationSettings`
-   * l.21), selected while a foot swings
-   * (`ZuluWalkingControllerParameters.minimizeAngularMomentumRateZDuringSwing`
-   * l.135-137, `LinearMomentumRateControlModule` l.421).
+   * Zulu's yaw angular momentum rate weight (l.21), on while a foot swings.
+   *
+   * `minimizeAngularMomentumRateZDuringSwing` (l.135-137, l.421).
    */
   export const BIPED_YAW_WEIGHT: number = 0.1;
 
-  /**
-   * The centre of pressure command's weight on both rows
-   * (`CenterOfPressureCommandCalculator.CenterOfPressureObjectiveWeight`,
-   * develop l.39).
-   */
+  /** The centre-of-pressure command's weight on both rows (develop l.39). */
   export const CENTER_OF_PRESSURE_WEIGHT: number = 15.0;
 
   /**
-   * The biped's weighted objective: IHMC's controllers ask the whole-body solve
-   * for their linear momentum rate, aimed through the pivot (develop
-   * `LinearMomentumRateControlModule.computeDesiredLinearMomentumRateOfChange`
-   * l.603-628), as weighted objectives over the contact wrench rather than a
-   * moment (`AutoMovieEngineXpbdWorld.IObjective`); the trunk's orientation
-   * stays the root task's spin row, its own task.
+   * The biped's weighted objective over the contact wrench.
+   *
+   * IHMC asks the solve for the linear momentum rate through the pivot
+   * (develop l.603-628) as weights, not a moment; the trunk's orientation
+   * stays the root task's spin row.
    *
    * @param input The centre of mass, whether a limb swings, the planted limbs,
    *   and the controller's centre of pressure.
@@ -121,19 +114,15 @@ export namespace AutoMovieEnginePhysicalStancePressure {
     point: IAutoMovieVector3;
   }
 
-  /*
-   * IHMC's centre of pressure command for a biped
-   * (`CenterOfPressureCommandCalculator.computeCenterOfPressureCommand`,
-   * develop l.52-101): with one foot in contact, the command on that foot's
-   * contacts; with two, on the foot the desired centre of pressure lies inside
-   * of and to its outer side (left of the left sole, right of the right,
-   * l.73-88), else on both; with none, no command (weight zero, l.97-101). The
-   * weight is `CenterOfPressureObjectiveWeight` (l.39). The sole frames face +z
-   * as the authored stance does, so the left one is the foot of the larger x.
-   * Parameter outlines: The planted stance limbs, their endpoints and outlines,
-   * world metres.
-   * Parameter point: The ICP controller's desired centre of pressure, world metres.
-   * Returns: The command, or none.
+  /**
+   * Build a biped's centre of pressure command, or none.
+   *
+   * As IHMC's
+   * `CenterOfPressureCommandCalculator.computeCenterOfPressureCommand`
+   * (develop l.52-101): one foot in contact takes the command; with two, the
+   * foot whose outer side holds the desired point (l.73-88), else both; with
+   * none, no command. The weight is `CenterOfPressureObjectiveWeight` (l.39).
+   * Soles face +z, so the left foot has the larger x. Points are world metres.
    */
   function pressureCommand(
     outlines: readonly IObjectiveInputOutline[],

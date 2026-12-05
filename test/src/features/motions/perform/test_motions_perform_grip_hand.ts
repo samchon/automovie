@@ -11,9 +11,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_CHANNEL_ORDER } from "../../../../../packages/motions/src/compose/internal/HUMAN_CHANNEL_ORDER";
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import { HUMAN_CHANNEL_ORDER } from "../../../../../packages/motions/src/internal/action-channels/HUMAN_CHANNEL_ORDER";
+import {
+  prepareHumanPerformanceBones,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  prepareHumanPerformanceHand,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceHand";
+import { composeHumanSegment } from "../../../../../packages/motions/src/internal/part-composition/composeHumanSegment";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { qclose } from "../../internal/qclose";
@@ -44,10 +49,10 @@ export async function test_motions_perform_grip_hand(): Promise<void> {
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       gripRight,
     );
-  const bones = HumanPerformanceRead.prepareBones(state, "actor", [
+  const bones = prepareHumanPerformanceBones(state, "actor", [
     gripRight.bone,
   ]);
-  const hand = HumanPerformanceRead.prepareHand(state, "actor", "right");
+  const hand = prepareHumanPerformanceHand(state, "actor", "right");
   for (let k: number = 2; k <= 16; ++k) {
     const t: number = k / 10;
     const bone: IAutoMovieResolvedBone = bones(t)[index]!;
@@ -102,7 +107,7 @@ export async function test_motions_perform_grip_hand(): Promise<void> {
     ...state,
     people: [branch],
   };
-  const replaced = HumanPerformanceRead.prepareHand(branched, "actor", "right");
+  const replaced = prepareHumanPerformanceHand(branched, "actor", "right");
   const quantum: number = Number.EPSILON * Math.max(1, Math.abs(join));
   for (const t of [join / Math.SQRT2, join - quantum, join, join + quantum]) {
     const original: IAutoMovieRigidTransform = hand(t);

@@ -6,8 +6,8 @@ import type {
   IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
 
-import { compilePracticalLightClip } from "./internal/compilePracticalLightClip";
-import { preparePracticalPropMotion } from "./internal/preparePracticalPropMotion";
+import { compilePracticalLightClip } from "../internal/shot-practicals/compilePracticalLightClip";
+import { preparePracticalPropMotion } from "../internal/shot-practicals/preparePracticalPropMotion";
 
 /** Compile practical lights and sample practical surface materials. */
 export namespace AutoMovieEnginePractical {

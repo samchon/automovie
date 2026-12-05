@@ -1,5 +1,4 @@
-import { AutoMovieViewerInspector } from "@automovie/viewer";
-import { TestValidator } from "@nestia/e2e";
+import { test_viewer_inspector_address_writer as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_address_writer.test";
 
 /**
  * `AutoMovieViewerInspector.createAddressWriter` replaces the page address's query
@@ -18,27 +17,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations A fixed /draw location and #t fragment remain in both expected URLs. Adding depth contributes one query and clearing restores the original path and fragment.
  */
 export function test_viewer_inspector_address_writer(): void {
-  const writes: string[] = [];
-  const location: { pathname: string; search: string; hash: string } = {
-    pathname: "/draw",
-    search: "",
-    hash: "#t",
-  };
-  const write: (text: string) => void = AutoMovieViewerInspector.createAddressWriter({
-    location,
-    history: {
-      state: null,
-      replaceState: (_state: unknown, _title: string, url?: string | URL | null): void => {
-        writes.push(String(url));
-        const query: number = String(url).indexOf("?");
-        location.search =
-          query < 0 ? "" : String(url).slice(query, String(url).indexOf("#"));
-      },
-    },
-  });
-  write("shade=depth");
-  write("shade=depth");
-  TestValidator.equals("written once", writes, ["/draw?shade=depth#t"]);
-  write("");
-  TestValidator.equals("cleared", writes, ["/draw?shade=depth#t", "/draw#t"]);
+  verify();
 }

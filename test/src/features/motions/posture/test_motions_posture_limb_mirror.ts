@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { mirrorHumanJoint } from "../../../../../packages/motions/src/posture/internal/mirrorHumanJoint";
-import { mirrorHumanLimb } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimb";
-import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
-import { mirrorHumanPose } from "../../../../../packages/motions/src/posture/internal/mirrorHumanPose";
-import { mirrorHumanSide } from "../../../../../packages/motions/src/posture/internal/mirrorHumanSide";
+import { mirrorHumanJoint } from "../../../../../packages/motions/src/internal/bone-symmetry/mirrorHumanJoint";
+import { mirrorHumanLimb } from "../../../../../packages/motions/src/internal/bone-symmetry/mirrorHumanLimb";
+import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/internal/bone-symmetry/mirrorHumanLimbGoal";
+import { mirrorHumanPose } from "../../../../../packages/motions/src/internal/bone-symmetry/mirrorHumanPose";
+import { mirrorHumanSide } from "../../../../../packages/motions/src/internal/bone-symmetry/mirrorHumanSide";
 import { vclose } from "../../internal/vclose";
 
 /**

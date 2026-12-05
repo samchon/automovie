@@ -1,13 +1,16 @@
 import type {
   IAutoMovieHumanScapularMass,
   IAutoMovieHumanTrunkFeature,
-  IAutoMovieHumanTrunkFeatureFrame,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkFeatureFrame } from "./AutoMovieHumanTrunkFeatureFrame";
-import { AutoMovieHumanTrunkFeatureProfile } from "./AutoMovieHumanTrunkFeatureProfile";
-import { AutoMovieHumanTrunkReliefNet } from "./AutoMovieHumanTrunkReliefNet";
+import { HUMAN_SCAPULAR_MASS_LOWER } from "../internal/chest/scapular-mass/HUMAN_SCAPULAR_MASS_LOWER";
+import { HUMAN_SCAPULAR_MASS_MEDIAL } from "../internal/chest/scapular-mass/HUMAN_SCAPULAR_MASS_MEDIAL";
+import { HUMAN_SCAPULAR_MASS_OUTER } from "../internal/chest/scapular-mass/HUMAN_SCAPULAR_MASS_OUTER";
+import { HUMAN_SCAPULAR_MASS_PROJECTION } from "../internal/chest/scapular-mass/HUMAN_SCAPULAR_MASS_PROJECTION";
+import { HUMAN_SCAPULAR_MASS_UPPER } from "../internal/chest/scapular-mass/HUMAN_SCAPULAR_MASS_UPPER";
+import { humanScapularMassCreate } from "../internal/chest/scapular-mass/humanScapularMassCreate";
+import { humanScapularMassFeature } from "../internal/chest/scapular-mass/humanScapularMassFeature";
 
 /**
  * The scapula and the muscles on it (supraspinatus, infraspinatus, teres)
@@ -22,19 +25,19 @@ import { AutoMovieHumanTrunkReliefNet } from "./AutoMovieHumanTrunkReliefNet";
  */
 export namespace AutoMovieHumanScapularMass {
   /** The footprint's medial share of the half width: the blade's medial border. Conventional, flagged. */
-  export const MEDIAL: number = 0.25;
+  export const MEDIAL = HUMAN_SCAPULAR_MASS_MEDIAL;
 
   /** The footprint's outer share of the half width: the blade's lateral border at the posterior axillary fold. Conventional, flagged. */
-  export const OUTER: number = 0.8;
+  export const OUTER = HUMAN_SCAPULAR_MASS_OUTER;
 
   /** The footprint's reach below the centre, a share of the crotch-to-cervicale span: down to the inferior angle at the seventh rib. Conventional, flagged. */
-  export const LOWER: number = 0.11;
+  export const LOWER = HUMAN_SCAPULAR_MASS_LOWER;
 
   /** The footprint's reach above the centre, the same share basis: up to the superior angle at the second rib. Conventional, flagged. */
-  export const UPPER: number = 0.09;
+  export const UPPER = HUMAN_SCAPULAR_MASS_UPPER;
 
   /** The mass's projection over the envelope at its centre, mm. Conventional, flagged: no published skin relief of the blade is on the record. */
-  export const PROJECTION: number = 4;
+  export const PROJECTION = HUMAN_SCAPULAR_MASS_PROJECTION;
 
   /**
    * The left mass as a feature.
@@ -45,30 +48,7 @@ export namespace AutoMovieHumanScapularMass {
   export function feature(
     input: IAutoMovieHumanScapularMass.IInput,
   ): IAutoMovieHumanTrunkFeature {
-    // The tangent turned a quarter back points backward and outward on the back wall.
-    const frame: IAutoMovieHumanTrunkFeatureFrame.IFrame =
-      AutoMovieHumanTrunkFeatureFrame.create(input.centre, [
-        input.tangent[1],
-        0,
-        -input.tangent[0],
-      ]);
-    const half: number = ((OUTER - MEDIAL) / 2) * input.width;
-    const lower: number = LOWER * input.span;
-    const upper: number = Math.max(
-      1,
-      Math.min(UPPER * input.span, input.ceiling - input.centre[1]),
-    );
-
-    return {
-      frame,
-      height: (u: number, v: number): number =>
-        PROJECTION *
-        AutoMovieHumanTrunkFeatureProfile.bump(
-          AutoMovieHumanTrunkFeatureProfile.rho(u, v, half, lower, upper),
-        ),
-      reach: { u: [-half, half], v: [-lower, upper] },
-      apex: [0, 0],
-    };
+    return humanScapularMassFeature(input);
   }
 
   /**
@@ -80,37 +60,6 @@ export namespace AutoMovieHumanScapularMass {
   export function create(
     input: IAutoMovieHumanScapularMass.IInput,
   ): IAutoMovieLoftRelief[] {
-    const mass: IAutoMovieHumanTrunkFeature = feature(input);
-    const o: [number, number, number] = mass.frame.origin;
-    const stations = {
-      start: o[1] + mass.reach.v[0],
-      end: o[1] + mass.reach.v[1],
-    };
-
-    // On the back the phase falls as the lateral place rises.
-    function lateralOf(u: number): number {
-      return o[2] + u * mass.frame.lateral[2];
-    }
-    const edges: number[] = [
-      input.phaseOf(lateralOf(mass.reach.u[0])),
-      input.phaseOf(lateralOf(mass.reach.u[1])),
-    ];
-    const phases = { start: Math.min(...edges), end: Math.max(...edges) };
-    const apex = {
-      station: (o[1] - stations.start) / (stations.end - stations.start),
-      phase:
-        (input.phaseOf(o[2]) - phases.start) / (phases.end - phases.start),
-    };
-    const left: IAutoMovieLoftRelief = AutoMovieHumanTrunkReliefNet.fromFeature(
-      "trunk.scapula.left",
-      mass,
-      { stations, phases, apex },
-      input.base,
-    );
-
-    return [
-      left,
-      AutoMovieHumanTrunkReliefNet.mirror(left, "trunk.scapula.right"),
-    ];
+    return humanScapularMassCreate(input);
   }
 }

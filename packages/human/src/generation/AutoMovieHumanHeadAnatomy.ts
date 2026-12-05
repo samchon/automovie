@@ -1,16 +1,16 @@
 import type {
-  AutoMovieHumanSexPair,
-  IAutoMovieAffineCoefficients,
-  IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanEar,
-  IAutoMovieHumanEye,
-  IAutoMovieHumanHeadAnatomy,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
-import { AutoMovieHumanBodyAnatomy } from "./AutoMovieHumanBodyAnatomy";
+import { HUMAN_HEAD_ANATOMY_EAR } from "../internal/head/head-anatomy/HUMAN_HEAD_ANATOMY_EAR";
+import { HUMAN_HEAD_ANATOMY_FACE } from "../internal/head/head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
+import { HUMAN_HEAD_ANATOMY_FACE_WIDTH_ON_STATURE } from "../internal/head/head-anatomy/HUMAN_HEAD_ANATOMY_FACE_WIDTH_ON_STATURE";
+import { HUMAN_HEAD_ANATOMY_HEAD_BREADTH_ON_STATURE } from "../internal/head/head-anatomy/HUMAN_HEAD_ANATOMY_HEAD_BREADTH_ON_STATURE";
+import { HUMAN_HEAD_ANATOMY_HEAD_CIRCUMFERENCE_ON_STATURE } from "../internal/head/head-anatomy/HUMAN_HEAD_ANATOMY_HEAD_CIRCUMFERENCE_ON_STATURE";
+import { HUMAN_HEAD_ANATOMY_HEAD_LENGTH_ON_STATURE } from "../internal/head/head-anatomy/HUMAN_HEAD_ANATOMY_HEAD_LENGTH_ON_STATURE";
+import { HUMAN_HEAD_ANATOMY_STATURE_OVER_HEAD_HEIGHT } from "../internal/head/head-anatomy/HUMAN_HEAD_ANATOMY_STATURE_OVER_HEAD_HEIGHT";
+import { humanHeadAnatomyResolve } from "../internal/head/head-anatomy/humanHeadAnatomyResolve";
 
 /**
  * The head's measures, each the person's own or the adult survey default of
@@ -37,247 +37,27 @@ export namespace AutoMovieHumanHeadAnatomy {
   export function resolve(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanHeadIdentity {
-    const body: IAutoMovieHumanBodyMeasures =
-      AutoMovieHumanBodyAnatomy.resolve(params);
-    const k: 0 | 1 = body.sex === AutoMovieHumanSex.Female ? 0 : 1;
-    const S: number = body.stature;
-    const given: IAutoMovieHumanHeadAnatomy.IInput = params.head ?? {};
-    function of(pair: readonly [number, number]): number {
-      return pair[k];
-    }
-    function line(
-      fit: readonly [
-        IAutoMovieAffineCoefficients,
-        IAutoMovieAffineCoefficients,
-      ],
-    ): number {
-      return fit[k].a + fit[k].b * S;
-    }
-    const length: number = given.length ?? line(HEAD_LENGTH_ON_STATURE);
-    function eye(
-      side: Partial<IAutoMovieHumanEye> | undefined,
-    ): IAutoMovieHumanEye {
-      return ({
-      palpebralFissureLength:
-        side?.palpebralFissureLength ?? of(FACE.palpebralFissureLength),
-      palpebralFissureHeight:
-        side?.palpebralFissureHeight ?? of(FACE.palpebralFissureHeight),
-    });
-    }
-    function ear(
-      side: Partial<IAutoMovieHumanEar> | undefined,
-    ): IAutoMovieHumanEar {
-      return ({
-        length: side?.length ?? of(EAR.length),
-        breadth: side?.breadth ?? of(EAR.breadth),
-        protrusion: side?.protrusion ?? of(EAR.protrusion),
-      });
-    }
-    return {
-      length,
-      cephalicIndex:
-        given.cephalicIndex ?? (100 * line(HEAD_BREADTH_ON_STATURE)) / length,
-      circumference: given.circumference ?? line(HEAD_CIRCUMFERENCE_ON_STATURE),
-      height: given.height ?? S / STATURE_OVER_HEAD_HEIGHT,
-      faceHeight: given.faceHeight ?? of(FACE.faceHeight),
-      faceWidth: given.faceWidth ?? line(FACE_WIDTH_ON_STATURE),
-      mandibularWidth: given.mandibularWidth ?? of(FACE.mandibularWidth),
-      minimumFrontalWidth:
-        given.minimumFrontalWidth ?? of(FACE.minimumFrontalWidth),
-      mouthOpening: given.mouthOpening ?? of(FACE.mouthOpening),
-      mandibularLaterotrusion:
-        given.mandibularLaterotrusion ?? of(FACE.mandibularLaterotrusion),
-      // The person's own measured face inputs pass through when given; absent, each reader keeps its documented default law.
-      ...(given.bitragionMentonArc !== undefined
-        ? { bitragionMentonArc: Number(given.bitragionMentonArc) }
-        : {}),
-      ...(given.bitragionSubnasaleArc !== undefined
-        ? { bitragionSubnasaleArc: Number(given.bitragionSubnasaleArc) }
-        : {}),
-      ...(given.submentalInclination !== undefined
-        ? { submentalInclination: Number(given.submentalInclination) }
-        : {}),
-      ...(given.subnasaleAheadOfGlabella !== undefined
-        ? { subnasaleAheadOfGlabella: Number(given.subnasaleAheadOfGlabella) }
-        : {}),
-      ...(given.glabellaAheadOfNasion !== undefined
-        ? { glabellaAheadOfNasion: Number(given.glabellaAheadOfNasion) }
-        : {}),
-      ...(given.glabellaAboveNasion !== undefined
-        ? { glabellaAboveNasion: Number(given.glabellaAboveNasion) }
-        : {}),
-      ...(given.pogonionAheadOfGlabella !== undefined
-        ? { pogonionAheadOfGlabella: Number(given.pogonionAheadOfGlabella) }
-        : {}),
-      ...(given.pogonionAboveMenton !== undefined
-        ? { pogonionAboveMenton: Number(given.pogonionAboveMenton) }
-        : {}),
-      ...(given.tragionNasionDepth !== undefined
-        ? { tragionNasionDepth: Number(given.tragionNasionDepth) }
-        : {}),
-      ...(given.tragionSubnasaleDepth !== undefined
-        ? { tragionSubnasaleDepth: Number(given.tragionSubnasaleDepth) }
-        : {}),
-      ...(given.tragionGnathionDepth !== undefined
-        ? { tragionGnathionDepth: Number(given.tragionGnathionDepth) }
-        : {}),
-      ...(given.upperLipProtrusion !== undefined
-        ? { upperLipProtrusion: Number(given.upperLipProtrusion) }
-        : {}),
-      ...(given.lowerLipProtrusion !== undefined
-        ? { lowerLipProtrusion: Number(given.lowerLipProtrusion) }
-        : {}),
-      ...(given.bitragionBreadth !== undefined
-        ? { bitragionBreadth: Number(given.bitragionBreadth) }
-        : {}),
-      ...(given.nasalBridgeLength !== undefined
-        ? { nasalBridgeLength: Number(given.nasalBridgeLength) }
-        : {}),
-      ...(given.tragionTopOfHead !== undefined
-        ? { tragionTopOfHead: Number(given.tragionTopOfHead) }
-        : {}),
-      ...(given.upperFacialHeight !== undefined
-        ? { upperFacialHeight: Number(given.upperFacialHeight) }
-        : {}),
-      ...(given.upperLipHeight !== undefined
-        ? { upperLipHeight: Number(given.upperLipHeight) }
-        : {}),
-      ...(given.bitragionCoronalArc !== undefined
-        ? { bitragionCoronalArc: Number(given.bitragionCoronalArc) }
-        : {}),
-      ...(given.cervicalArrowApexBehindTragion !== undefined
-        ? {
-            cervicalArrowApexBehindTragion: Number(
-              given.cervicalArrowApexBehindTragion,
-            ),
-          }
-        : {}),
-      ...(given.cervicalArrowApexBelowTragion !== undefined
-        ? {
-            cervicalArrowApexBelowTragion: Number(
-              given.cervicalArrowApexBelowTragion,
-            ),
-          }
-        : {}),
-      face: {
-        eyePair: {
-          left: eye(given.face?.eyePair?.left),
-          right: eye(given.face?.eyePair?.right),
-        },
-        intercanthalWidth:
-          given.face?.intercanthalWidth ?? of(FACE.intercanthalWidth),
-        nose: {
-          width: given.face?.nose?.width ?? of(FACE.noseWidth),
-          height: given.face?.nose?.height ?? of(FACE.noseHeight),
-          protrusion: given.face?.nose?.protrusion ?? of(FACE.noseProtrusion),
-        },
-        mouth: {
-          width: given.face?.mouth?.width ?? of(FACE.mouthWidth),
-          upperVermilionHeight:
-            given.face?.mouth?.upperVermilionHeight ??
-            of(FACE.upperVermilionHeight),
-          lowerVermilionHeight:
-            given.face?.mouth?.lowerVermilionHeight ??
-            of(FACE.lowerVermilionHeight),
-        },
-      },
-      earPair: {
-        left: ear(given.earPair?.left),
-        right: ear(given.earPair?.right),
-      },
-    };
+    return humanHeadAnatomyResolve(params);
   }
 
   /** Head length g-op on stature, mm; ANSUR II, women then men. */
-  export const HEAD_LENGTH_ON_STATURE: AutoMovieHumanSexPair<IAutoMovieAffineCoefficients> =
-    [
-      { a: 122.19, b: 0.0415 },
-      { a: 133.08, b: 0.0378 },
-    ];
+  export const HEAD_LENGTH_ON_STATURE = HUMAN_HEAD_ANATOMY_HEAD_LENGTH_ON_STATURE;
 
   /** Head breadth eu-eu on stature, mm; ANSUR II. */
-  export const HEAD_BREADTH_ON_STATURE: readonly [
-    IAutoMovieAffineCoefficients,
-    IAutoMovieAffineCoefficients,
-  ] = [
-    { a: 127.19, b: 0.0126 },
-    { a: 143.69, b: 0.0061 },
-  ];
+  export const HEAD_BREADTH_ON_STATURE = HUMAN_HEAD_ANATOMY_HEAD_BREADTH_ON_STATURE;
 
   /** Head circumference on stature, mm; ANSUR II. */
-  export const HEAD_CIRCUMFERENCE_ON_STATURE: readonly [
-    IAutoMovieAffineCoefficients,
-    IAutoMovieAffineCoefficients,
-  ] = [
-    { a: 406.66, b: 0.0948 },
-    { a: 433.53, b: 0.0802 },
-  ];
+  export const HEAD_CIRCUMFERENCE_ON_STATURE = HUMAN_HEAD_ANATOMY_HEAD_CIRCUMFERENCE_ON_STATURE;
 
   /** Bizygomatic breadth zy-zy on stature, mm; ANSUR II. */
-  export const FACE_WIDTH_ON_STATURE: readonly [
-    IAutoMovieAffineCoefficients,
-    IAutoMovieAffineCoefficients,
-  ] = [
-    { a: 107.09, b: 0.0164 },
-    { a: 120.01, b: 0.0129 },
-  ];
+  export const FACE_WIDTH_ON_STATURE = HUMAN_HEAD_ANATOMY_FACE_WIDTH_ON_STATURE;
 
   /** Stature over menton-vertex head height in late adolescence (Snyder et al. 1977, UM-HSRI-77-17). */
-  export const STATURE_OVER_HEAD_HEIGHT: number = 8.0;
+  export const STATURE_OVER_HEAD_HEIGHT = HUMAN_HEAD_ANATOMY_STATURE_OVER_HEAD_HEIGHT;
 
   /** Adult means by sex, women then men, mm. */
-  export const FACE: Readonly<
-    Record<IAutoMovieHumanHeadAnatomy.FaceMean, readonly [number, number]>
-  > = {
-    /** Morphological face height n-gn; Weinberg 2016: 118.6 (6.1) and 127.2 (6.6). */
-    faceHeight: [118.6, 127.2],
-
-    /** Mandibular width go-go; Weinberg 2016: 97.0 (7.0) and 104.5 (7.5). */
-    mandibularWidth: [97.0, 104.5],
-
-    /** Minimum frontal width ft-ft; Weinberg 2016: 105.5 (8.0) and 111.4 (9.1). */
-    minimumFrontalWidth: [105.5, 111.4],
-
-    /** Active maximum mouth opening at 18 years; Verkouteren 2022: 50.5 and 55.3. */
-    mouthOpening: [50.5, 55.3],
-
-    /** Lateral excursion of the lower incisors at 18 years; Verkouteren 2022: 10.3 and 10.4. */
-    mandibularLaterotrusion: [10.3, 10.4],
-
-    /** Palpebral fissure length en-ex; Weinberg 2016: 27.8 (2.0) and 28.8 (1.9). */
-    palpebralFissureLength: [27.8, 28.8],
-
-    /** Palpebral fissure height at the pupil; Gao 2025, Caucasian adults: 11.63 (1.04) and 11.61 (1.02). */
-    palpebralFissureHeight: [11.63, 11.61],
-
-    /** Intercanthal width en-en; Weinberg 2016: 31.3 (2.8) and 32.7 (3.0). */
-    intercanthalWidth: [31.3, 32.7],
-
-    /** Nasal width al-al; Weinberg 2016: 32.6 (2.3) and 36.1 (2.6). */
-    noseWidth: [32.6, 36.1],
-
-    /** Nasal height n-sn; Weinberg 2016: 54.7 (3.9) and 56.6 (3.9). */
-    noseHeight: [54.7, 56.6],
-
-    /** Nasal protrusion sn-prn; Weinberg 2016: 20.2 (1.9) and 21.0 (2.0). */
-    noseProtrusion: [20.2, 21.0],
-
-    /** Labial fissure width ch-ch; Weinberg 2016: 48.1 (3.5) and 50.9 (3.8). */
-    mouthWidth: [48.1, 50.9],
-
-    /** Upper vermilion height ls-sto; Weinberg 2016: 7.4 (1.4) and 7.5 (1.7). */
-    upperVermilionHeight: [7.4, 7.5],
-
-    /** Lower vermilion height sto-li; Weinberg 2016: 8.5 (1.9) and 8.7 (2.3). */
-    lowerVermilionHeight: [8.5, 8.7],
-  };
+  export const FACE = HUMAN_HEAD_ANATOMY_FACE;
 
   /** Auricle means by sex, mm; Cho et al. 2025, both sides averaged: length, breadth and protrusion at the tragal level. */
-  export const EAR: Readonly<
-    Record<keyof IAutoMovieHumanEar, readonly [number, number]>
-  > = {
-    length: [64.5, 67.0],
-    breadth: [27.4, 29.05],
-    protrusion: [17.3, 19.5],
-  };
+  export const EAR = HUMAN_HEAD_ANATOMY_EAR;
 }

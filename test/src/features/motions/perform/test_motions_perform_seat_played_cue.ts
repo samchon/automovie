@@ -29,7 +29,15 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceActionEvents } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceActionEvents";
+import {
+  readPlayedHumanActionEvents,
+} from "../../../../../packages/motions/src/internal/performance-cues/readPlayedHumanActionEvents";
+import {
+  findAbandonedHumanActionEvent,
+} from "../../../../../packages/motions/src/internal/performance-cues/findAbandonedHumanActionEvent";
+import {
+  readHumanLayerAction,
+} from "../../../../../packages/motions/src/internal/performance-cues/readHumanLayerAction";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose, qclose, vclose } from "../../internal/predicates";
 
@@ -424,9 +432,9 @@ function verifyCopies(
     offset: copied.offset + 0.05,
   };
   const first: IAutoMovieMotionHumanLayer.IAction =
-    HumanPerformanceActionEvents.action(copied);
+    readHumanLayerAction(copied);
   const next: IAutoMovieMotionHumanLayer.IAction =
-    HumanPerformanceActionEvents.action(copied);
+    readHumanLayerAction(copied);
   TestValidator.predicate(
     "a genuine shallow copy preserves the exact cut and owns fresh events",
     nclose(first.end, end, CLOCK) &&
@@ -437,14 +445,14 @@ function verifyCopies(
   );
   TestValidator.equals(
     "a reconstructed action can use its own film bounds and plan",
-    HumanPerformanceActionEvents.action(restored).events.map(
+    readHumanLayerAction(restored).events.map(
       (event: IAutoMovieScheduleCue): string => event.name,
     ),
     ["commit", "seatContact"],
   );
   TestValidator.equals(
     "a replacement plan cannot reuse another plan's scheduled events",
-    HumanPerformanceActionEvents.action(remounted).events.map(
+    readHumanLayerAction(remounted).events.map(
       (event: IAutoMovieScheduleCue): string => event.name,
     ),
     ["entry-control"],
@@ -460,22 +468,22 @@ function verifyCopies(
     },
   };
   const lost: IAutoMovieScheduleCue | undefined =
-    HumanPerformanceActionEvents.abandoned(repeated, end, "step", 1);
+    findAbandonedHumanActionEvent(repeated, end, "step", 1);
   TestValidator.predicate(
     "a repeated event counts played occurrences before abandoned ones",
-    HumanPerformanceActionEvents.played(repeated, end).length === 1 &&
-      HumanPerformanceActionEvents.abandoned(repeated, end, "step", 0) ===
+    readPlayedHumanActionEvents(repeated, end).length === 1 &&
+      findAbandonedHumanActionEvent(repeated, end, "step", 0) ===
         undefined &&
       lost !== undefined &&
       nclose(lost.time, repeated.offset + repeated.motion.end, CLOCK) &&
-      HumanPerformanceActionEvents.abandoned(repeated, end, "step", 2) ===
+      findAbandonedHumanActionEvent(repeated, end, "step", 2) ===
         undefined &&
-      HumanPerformanceActionEvents.abandoned(repeated, end, "seated", 0) ===
+      findAbandonedHumanActionEvent(repeated, end, "seated", 0) ===
         undefined,
   );
   TestValidator.equals(
     "a replaced time origin cannot borrow the prior placement clock",
-    HumanPerformanceActionEvents.action(movedOrigin).events.length,
+    readHumanLayerAction(movedOrigin).events.length,
     0,
   );
 }

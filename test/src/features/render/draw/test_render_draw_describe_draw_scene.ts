@@ -5,7 +5,7 @@ import {
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
-import { describeDrawScene } from "../../../../../packages/render/src/draw/internal/describeDrawScene";
+import { describeDrawScene } from "../../../../../packages/render/src/internal/draw-session/describeDrawScene";
 
 /**
  * Capture can request declared kinds that appear after an empty opening,

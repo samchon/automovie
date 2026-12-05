@@ -12,13 +12,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { createEngineeringClaims } from "../../../../packages/evidence/src/config/claims/createEngineeringClaims";
-import { createResearchClaims } from "../../../../packages/evidence/src/config/claims/createResearchClaims";
-import { createDevelopmentContractClaims } from "../../../../packages/evidence/src/development/claims/createDevelopmentContractClaims";
-import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
-import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
-import { createPackageChecklistClaim } from "../../../../packages/evidence/src/narrative/internal/createPackageChecklistClaim";
-import { createPackagePopulationContract } from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
+import { createEngineeringClaims } from "../../../../packages/evidence/src/internal/claims/createEngineeringClaims";
+import { createResearchClaims } from "../../../../packages/evidence/src/internal/claims/createResearchClaims";
+import { createDevelopmentContractClaims } from "../../../../packages/evidence/src/internal/claims/createDevelopmentContractClaims";
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/internal/configuration/IProductionConfigProps";
+import { createGraphConfig } from "../../../../packages/evidence/src/internal/configuration/createGraphConfig";
+import { createPackageChecklistClaim } from "../../../../packages/evidence/src/internal/claims/createPackageChecklistClaim";
+import { createPackagePopulationContract } from "../../../../packages/evidence/src/internal/claims/createPackagePopulationContract";
 
 /**
  * A workspace's shared skills tree roots the bundled contracts, the production

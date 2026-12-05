@@ -12,7 +12,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
-import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
+import { prepareReadPreparedVector } from "../../../../../packages/motions/src/internal/prepared-track-sampling/prepareReadPreparedVector";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

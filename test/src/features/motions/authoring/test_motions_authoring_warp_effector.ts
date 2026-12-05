@@ -27,12 +27,12 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { prepareFrame as humanHandPrepareFrame } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareFrame";
 
 /** The window: it opens at 0.5 s and lands at 1.5 s of a 2 s action. */
 const FROM: number = 0.5;
@@ -101,7 +101,7 @@ export async function test_motions_authoring_warp_effector(): Promise<void> {
   const bones = (posture: IAutoMovieMotionHumanPosture) => demand.map(
     display(posture),
   );
-  const surface = HumanHand.prepareFrame(body, "right", "palm", "relaxed");
+  const surface = humanHandPrepareFrame(body, "right", "palm", "relaxed");
   const palm = (posture: IAutoMovieMotionHumanPosture) => surface(
     bones(posture),
   ).point;

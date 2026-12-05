@@ -158,9 +158,7 @@ export namespace AutoMovieEngineConstructionLocalScaleMinorant {
     return { success: true, field, alpha, limitingIndices };
   }
 
-  /*
-   * Preserve the failing numerical stage and the geometry owner's reason.
-   */
+  /** Refuse with the failing numerical stage and the owner's reason. */
   function refuse(
     stage: IAutoMovieConstructionLocalScaleMinorantResultRefused["stage"],
     index: number | null,

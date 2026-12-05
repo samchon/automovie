@@ -26,7 +26,7 @@ import {
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
-import { HUMANOID_GAITS } from "../../../../packages/motions/src/compose/locomotion/HUMANOID_GAITS";
+import { HUMANOID_GAITS } from "../../../../packages/motions/src/internal/gait-admission/HUMANOID_GAITS";
 import { environmentExampleBody } from "./environmentExampleBody";
 
 /**

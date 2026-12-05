@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ValveRecipe } from "./internal/ValveRecipe";
-import { createValve } from "./internal/createValve";
+import { ValveRecipe } from "../internal/plumbing-fixtures/ValveRecipe";
+
+import { createValveArchetype } from "../internal/plumbing-fixtures/createValveArchetype";
 
 /** Public operations for Auto Movie Archetype Valve. */
 export namespace AutoMovieArchetypeValve {
@@ -24,18 +25,17 @@ export namespace AutoMovieArchetypeValve {
    * @param seed The seed that draws the model when it is not given and every
    *   dimension left free inside its band; absent, the first model and the
    *   middle of each band.
-   * @returns The valve.
    * @throws {AutoMovieArchetypeRefusal} For a model the sheet does not list, or
    *   a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeValve.IParams = {},
+    params: AutoMovieArchetypeValve.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeValve.Affordance,
     AutoMovieArchetypeValve.Dimension
   > {
-    return createValve(params, seed);
+    return createValveArchetype(params, seed);
   }
 
   /**

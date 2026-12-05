@@ -1,11 +1,11 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanKnot } from "../../../../../packages/motions/src/posture/internal/IHumanKnot";
-import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingLimit";
-import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
-import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
-import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
+import type { IHumanKnot } from "../../../../../packages/motions/src/internal/posture-curves/IHumanKnot";
+import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/internal/posture-curves/IHumanKnotTimingLimit";
+import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/internal/posture-curves/quintic/IHumanQuinticSegmentState";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
+import { parametrizeHumanKnots } from "../../../../../packages/motions/src/internal/posture-curves/parametrizeHumanKnots";
+import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanKnotTrajectory";
 import { nclose } from "../../internal/nclose";
 
 /**

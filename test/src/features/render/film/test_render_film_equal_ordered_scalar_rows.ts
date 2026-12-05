@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { equalOrderedScalarRows } from "../../../../../packages/render/src/film/internal/equalOrderedScalarRows";
+import { equalOrderedScalarRows } from "../../../../../packages/render/src/internal/production-admission/equalOrderedScalarRows";
 
 /**
  * `equalOrderedScalarRows` compares lists of scalar rows: as many rows, each

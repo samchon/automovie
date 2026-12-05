@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { admitHumanInputs } from "../../../../../packages/motions/src/compose/prepared/admitHumanInputs";
-import { joinHumanParts } from "../../../../../packages/motions/src/compose/prepared/joinHumanParts";
-import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
+import { admitHumanInputs } from "../../../../../packages/motions/src/internal/part-composition/admitHumanInputs";
+import { joinHumanParts } from "../../../../../packages/motions/src/internal/part-composition/joinHumanParts";
+import { prepareHumanPart } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPart";
 
 /**
  * `prepareHumanPart` fills a command's lists, and `joinHumanParts` joins parts

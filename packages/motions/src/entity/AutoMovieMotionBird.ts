@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineMotionCycle,
   AutoMovieEngineMotionFlight,
   AutoMovieEngineMotionWing,
   type IAutoMovieEngineRefusal,
@@ -7,16 +6,16 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieGaitTable,
-  IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
-  IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-
-import { AutoMovieMotionLegged } from "../legged";
-import { prepareBirdWingJoints } from "./internal/prepareBirdWingJoints";
+import {
+  walk as walkImplementation,
+  bindWings as bindWingsImplementation,
+  flight as flightImplementation,
+} from "../internal/nonhuman-propulsion/bird";
 
 /** Bird actions on an articulated rig and an authored course. */
 export namespace AutoMovieMotionBird {
@@ -140,131 +139,57 @@ export namespace AutoMovieMotionBird {
     | IAutoMovieEngineRefusal<AutoMovieEngineMotionFlight.RefusalKind>;
 
   /**
-   * Walk a bird along its course with alternating planted feet.
+   * Walk with alternating planted feet.
    *
-   * The rig declares `leftFoot` and `rightFoot` as its planting effectors.
-   * The right foot lands half a stride after the left. Supply the species'
-   * observed speeds, stride times and contact durations, with at least half
-   * a stride of bearing in each row. The legged command prepares both
-   * placements and publishes their contact cues. Wings stay at rig rest.
+   * Supply planting effectors `leftFoot` and `rightFoot` and measured gait
+   * rows with at least half a stride of bearing. The right foot lands half a
+   * stride after the left. The action emits contact cues and rests the wings.
    *
-   * @param props The bird, walking measurements and prepared ground course.
-   * @returns The posed walk and its footfalls or the legged refusal.
    * @see AutoMovieMotionLegged.move
    * @see https://doi.org/10.1111/j.1469-7998.1991.tb04794.x Gatesy and Biewener's measured avian stride and duty factors.
    */
   export function walk<Link extends string>(
     props: IWalk<Link>,
   ): IAutoMovieMotionLegged.IMoveResult<"walk", WalkFoot, Link> {
-    const { gait, reference, ...motion }: IWalk<Link> = props;
-    return AutoMovieMotionLegged.move<"walk", WalkFoot, Link>({
-      ...motion,
-      table: {
-        reference,
-        order: ["walk"],
-        limbs: [
-          { effector: "leftFoot", pair: "legs", side: "left" },
-          { effector: "rightFoot", pair: "legs", side: "right" },
-        ],
-        gaits: { walk: { ...gait, phases: { leftFoot: 0, rightFoot: 0.5 } } },
-        follow: { legs: 0 },
-        hysteresis: 0,
-      },
-    });
+    return walkImplementation<Link>(props);
   }
 
   /**
-   * Bind the wings to a prepared course and publish an entity pose plan.
+   * Bind wing motion to a prepared course.
+   *
+   * The course supplies root placement, rates and cues. Wing time starts at
+   * the course's first second and holds the endpoint poses outside it.
+   * Continuous `flap` emits `wingbeat`; `glide` and `soar` keep the wings
+   * spread. The full stroke must fit every binding's range. A `wing-joint`
+   * refusal names an inadmissible rig, a missing or shared hinge, a coupled or
+   * interlocked binding, or a fold without tuck travel or on the wrong
+   * shoulder.
    *
    * Link binding follows three.js PropertyBinding
    * (`55ac1a2b1c21705e768cac2d0542f48d7e69bd32`,
-   * `src/animation/PropertyBinding.js:277`). The three.js bird example keeps
-   * the wing animation and the body path separate
-   * (`examples/webgl_gpgpu_birds_gltf.html:235` at the same revision).
-   *
-   * The course owns root placement, rates and named instants. The wing's time
-   * starts at the course's first second. Reads outside the course hold the
-   * nearer end's wing pose. A continuous `flap` publishes a `wingbeat` clock.
-   * Intermittent strokes follow the wing kernel's pauses. The `glide` and
-   * `soar` modes keep the wings spread through the course.
-   *
-   * @param props The entity, wing law and rig links.
-   * @param course The prepared course on the film clock.
-   * @returns The entity plan, a wing-kernel refusal, or a `wing-joint` refusal
-   *   for an inadmissible rig, a missing or shared hinge, a coupled or
-   *   interlocked wing binding, or a fold that lacks tucked travel or hangs
-   *   from the wrong shoulder. The full stroke must fit every binding's range.
+   * `src/animation/PropertyBinding.js:277`); its bird example keeps the wing
+   * animation apart from the body path
+   * (`examples/webgl_gpgpu_birds_gltf.html:235`).
    */
   export function bindWings<Link extends string>(
     props: IBindWings<Link>,
     course: AutoMovieEngineMotionFlight.IPlan,
   ): IBindingResult<Link> {
-    const { entity, wings }: IBindWings<Link> = props;
-    const wing: ReturnType<typeof AutoMovieEngineMotionWing.prepare> =
-      AutoMovieEngineMotionWing.prepare(wings);
-    if (!wing.success) return wing;
-    const joints: ReturnType<typeof prepareBirdWingJoints<Link>> =
-      prepareBirdWingJoints(entity, wings);
-    if (!joints.success) return joints;
-    const { start, end }: AutoMovieEngineMotionFlight.IPlan = course;
-    const travels: (t: number) => IAutoMovieMotionPose<Link>["travels"] =
-      wing.value.frequency === 0
-        ? (): IAutoMovieMotionPose<Link>["travels"] => ({})
-        : (t: number): IAutoMovieMotionPose<Link>["travels"] =>
-            joints.value(
-              wing.value.at(Math.max(start, Math.min(t, end)) - start),
-            );
-    const cycles: IAutoMovieMotionCycle[] =
-      wings.mode === "flap"
-        ? [
-            AutoMovieEngineMotionCycle.prepareFromTime({
-              name: "wingbeat",
-              start,
-              end,
-              frequency: wing.value.frequency,
-            }),
-          ]
-        : [];
-    return {
-      success: true,
-      value: {
-        entity,
-        start,
-        end,
-        pose: (t: number): IAutoMovieMotionPose<Link> => ({
-          root: course.at(t).transform,
-          links: {},
-          travels: travels(t),
-        }),
-        rate: course.at,
-        cycles,
-        instants: course.instants.map(
-          ({ label, time }): IAutoMovieMotionEntityPlan.IInstant => ({
-            name: label,
-            time,
-          }),
-        ),
-      },
-    };
+    return bindWingsImplementation<Link>(props, course);
   }
 
   /**
-   * Fly a bird with an authored course and a flapping or spread-wing pose.
+   * Fly along a prescribed course.
    *
-   * The wing kernel owns the harmonic stroke, frequency and intermittent
-   * timing (Pennycuick 1990, DOI 10.1242/jeb.150.1.171, and Tobalske 2007,
-   * DOI 10.1242/jeb.000273). To stage soaring, supply the course's climbing
-   * or banked legs and the `soar` wing mode. The trajectory is prescribed by
-   * the caller, including any climb sustained by an updraft.
+   * To soar, supply climbing or banked legs and the `soar` wing mode.
+   * Include any updraft climb in the course.
    *
-   * @param props The bird, its wing motion and the course.
-   * @returns The pose plan or the first refusal from course or wing binding.
+   * @see https://doi.org/10.1242/jeb.150.1.171 for harmonic stroke.
+   * @see https://doi.org/10.1242/jeb.000273 for intermittent timing.
    */
   export function flight<Link extends string>(
     props: IFlight<Link>,
   ): IFlightResult<Link> {
-    const course: ReturnType<typeof AutoMovieEngineMotionFlight.prepare> =
-      AutoMovieEngineMotionFlight.prepare(props.course);
-    return course.success ? bindWings(props, course.value) : course;
+    return flightImplementation<Link>(props);
   }
 }

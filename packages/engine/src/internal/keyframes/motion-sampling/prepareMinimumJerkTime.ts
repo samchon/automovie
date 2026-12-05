@@ -1,0 +1,35 @@
+import type {
+  AutoMovieEngineMotionSampling,
+} from "../../../motion/AutoMovieEngineMotionSampling";
+import { prepareMinimumJerk } from "./prepareMinimumJerk";
+
+/**
+ * Prepare the normalized time at which the profile has covered a share of its
+ * travel, the inverse of `share`: 0 for a share of none or less, 1 for the
+ * whole travel or more, and otherwise the time `share` reaches it at, by
+ * bisection to 2^-48 of the unit, since the quintic is strictly increasing on
+ * [0, 1] and has no closed-form inverse.
+ */
+export function prepareMinimumJerkTime(): (travel: number) => number {
+  const { share, rate }: AutoMovieEngineMotionSampling.IMinimumJerk = prepareMinimumJerk();
+  return (travel: number): number => {
+    if (travel <= 0) return 0;
+    if (travel >= 1) return 1;
+    let low: number = 0;
+    let high: number = 1;
+    let u: number = travel;
+    for (let i: number = 0; i < 64; ++i) {
+      const miss: number = share(u) - travel;
+      if (miss === 0) return u;
+      if (miss < 0) low = u;
+      else high = u;
+      const slope: number = rate(u);
+      let next: number = slope > 0 ? u - miss / slope : NaN;
+      if (!(next > low && next < high)) next = (low + high) / 2;
+      if (Math.abs(next - u) <= 2 ** -48 || high - low <= 2 ** -48)
+        return next;
+      u = next;
+    }
+    return u;
+  };
+}

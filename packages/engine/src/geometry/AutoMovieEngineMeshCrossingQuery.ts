@@ -4,10 +4,11 @@ import type {
   IAutoMovieMeshCrossingOptions,
 } from "@automovie/interface";
 
-import { AutoMovieMeshCrossingGeometry } from "./mesh-crossing/internal/AutoMovieMeshCrossingGeometry";
-import type { IAutoMovieMeshCrossingSnapshot } from "./mesh-crossing/internal/IAutoMovieMeshCrossingSnapshot";
-import type { IAutoMovieMeshCrossingTriangle } from "./mesh-crossing/internal/IAutoMovieMeshCrossingTriangle";
-import { measureMeshCrossings } from "./mesh-crossing/internal/measureMeshCrossings";
+import { prepareMeshCrossingGeometry } from "../internal/mesh-crossing/prepareMeshCrossingGeometry";
+import { replaceMeshCrossingPositions } from "../internal/mesh-crossing/replaceMeshCrossingPositions";
+import type { IAutoMovieMeshCrossingSnapshot } from "../internal/mesh-crossing/IAutoMovieMeshCrossingSnapshot";
+import type { IAutoMovieMeshCrossingTriangle } from "../internal/mesh-crossing/IAutoMovieMeshCrossingTriangle";
+import { measureMeshCrossings } from "../internal/mesh-crossing/measureMeshCrossings";
 
 /**
  * Query strict triangle crossings against an immutable target mesh snapshot.
@@ -32,7 +33,7 @@ export class AutoMovieEngineMeshCrossingQuery {
     second: IAutoMovieMesh,
   ): AutoMovieEngineMeshCrossingQuery {
     return new AutoMovieEngineMeshCrossingQuery(
-      AutoMovieMeshCrossingGeometry.prepare(second),
+      prepareMeshCrossingGeometry(second),
     );
   }
 
@@ -122,7 +123,7 @@ export class AutoMovieEngineMeshCrossingQuery {
     positions: readonly number[],
   ): AutoMovieEngineMeshCrossingQuery {
     return new AutoMovieEngineMeshCrossingQuery(
-      AutoMovieMeshCrossingGeometry.withPositions(this.#snapshot, positions),
+      replaceMeshCrossingPositions(this.#snapshot, positions),
     );
   }
 

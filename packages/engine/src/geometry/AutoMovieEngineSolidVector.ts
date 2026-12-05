@@ -107,9 +107,27 @@ export namespace AutoMovieEngineSolidVector {
   }
 
   /**
+   * A vector turned about a unit axis by Rodrigues' formula, `a cos θ + (k x
+   * a) sin θ + k (k · a)(1 - cos θ)`.
+   *
+   * @param a The vector.
+   * @param axis The unit axis `k`; a vector along it is left unchanged.
+   * @param angle The right-handed turn `θ` about the axis, in radians.
+   * @returns The turned vector.
+   */
+  export function rotate(
+    a: Readonly<AutoMovieVector3Tuple>,
+    axis: Readonly<AutoMovieVector3Tuple>,
+    angle: number,
+  ): AutoMovieVector3Tuple {
+    const c: number = Math.cos(angle);
+    const s: number = Math.sin(angle);
+    return add(add(scale(a, c), scale(cross(axis, a), s)), scale(axis, dot(axis, a) * (1 - c)));
+  }
+
+  /**
    * The sum of any number of vectors.
    *
-   * @param vectors The vectors.
    * @returns Their sum; the zero vector for none.
    */
   export function sum(

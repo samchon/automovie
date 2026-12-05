@@ -1,14 +1,13 @@
-import {
-  AutoMovieEngineMotionFlight,
-  type IAutoMovieEngineRefusal,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionFlight, type IAutoMovieEngineRefusal } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
-
-import { bindEntityRootMotion } from "./internal/bindEntityRootMotion";
+import {
+  flight as flightImplementation,
+  along as alongImplementation,
+} from "../internal/nonhuman-transport/aircraft";
 
 /** Fixed-wing aircraft and glider actions on the film clock. */
 export namespace AutoMovieMotionAircraft {
@@ -52,11 +51,7 @@ export namespace AutoMovieMotionAircraft {
   export function flight<Link extends string>(
     props: IFlight<Link>,
   ): IResult<Link> {
-    const course: ReturnType<typeof AutoMovieEngineMotionFlight.prepare> =
-      AutoMovieEngineMotionFlight.prepare(props.course);
-    return course.success
-      ? bindEntityRootMotion(props.entity, course.value)
-      : course;
+    return flightImplementation<Link>(props);
   }
 
   /**
@@ -71,10 +66,6 @@ export namespace AutoMovieMotionAircraft {
    *   bank refusal when a declared bend exceeds the limit.
    */
   export function along<Link extends string>(props: IAlong<Link>): IResult<Link> {
-    const course: ReturnType<typeof AutoMovieEngineMotionFlight.along> =
-      AutoMovieEngineMotionFlight.along(props);
-    return course.success
-      ? bindEntityRootMotion(props.entity, course.value)
-      : course;
+    return alongImplementation<Link>(props);
   }
 }

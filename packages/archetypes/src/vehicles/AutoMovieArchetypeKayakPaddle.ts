@@ -1,12 +1,11 @@
 import "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeKayakPaddleData } from "./internal/AutoMovieArchetypeKayakPaddleData";
-import { PaddleBlade } from "./internal/PaddleBlade";
+import { AutoMovieArchetypeKayakPaddleData } from "../internal/watercraft-geometry/AutoMovieArchetypeKayakPaddleData";
+
+import { createKayakPaddleArchetype } from "../internal/watercraft-geometry/createKayakPaddleArchetype";
 
 /** Constructs the kayak paddle archetype from its recipe. */
 export namespace AutoMovieArchetypeKayakPaddle {
@@ -25,70 +24,13 @@ export namespace AutoMovieArchetypeKayakPaddle {
    * @throws {AutoMovieArchetypeRefusal} For a fixed value outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeKayakPaddle.IParams = {},
+    params: AutoMovieArchetypeKayakPaddle.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeKayakPaddle.Affordance,
     AutoMovieArchetypeKayakPaddle.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeKayakPaddle.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "kayakPaddle",
-        AutoMovieArchetypeKayakPaddle.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeKayakPaddle.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeKayakPaddle.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeKayakPaddle.Affordance,
-      AutoMovieArchetypeKayakPaddle.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      name: "kayak paddle",
-      material: "composite",
-      acoustic: "plastic",
-      id: params.id,
-      draw,
-    });
-    const half: number = d.length / 2;
-    const shoulder: number = half - d.bladeLength;
-
-    // The shaft's 29 mm diameter is authored.
-    const diameter: number = 0.029;
-    builder.rod(
-      "shaft",
-      diameter / 2,
-      AutoMovieArchetypeKayakPaddleData.v(-shoulder, 0, 0),
-      AutoMovieArchetypeKayakPaddleData.v(shoulder, 0, 0),
-      {
-        color: "#353b40",
-      },
-    );
-    for (const [side, sign] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const) {
-      PaddleBlade.draw(
-        builder,
-        `${side}-blade`,
-        sign * shoulder,
-        sign,
-        d.bladeLength,
-        d.bladeWidth,
-        0.011,
-        "#e3af2b",
-      );
-      PaddleBlade.grip(
-        builder,
-        `${side}Grip`,
-        AutoMovieArchetypeKayakPaddleData.v(sign * 0.27, 0, 0),
-        AutoMovieArchetypeKayakPaddleData.v(-sign, 0, 0),
-        diameter,
-        0.15,
-      );
-      PaddleBlade.tip(builder, `${side}Tip`, sign * half, sign, d.bladeWidth);
-    }
-    return builder.build(d.mass);
+    return createKayakPaddleArchetype(params, seed);
   }
 
   /* The shaft dimensions, the two palm sites and the two wet blade edges. */

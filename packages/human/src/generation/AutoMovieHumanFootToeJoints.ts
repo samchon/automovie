@@ -1,11 +1,9 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanFootPrior,
   IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
+import { humanFootToeJointsOf } from "../internal/digit/foot-toe-joints/humanFootToeJointsOf";
 
 /**
  * The joints of each toe along its line: its phalanges' spans. The hallux has
@@ -24,22 +22,6 @@ export namespace AutoMovieHumanFootToeJoints {
   export function of(
     lines: readonly IAutoMovieHumanFootToeLines.ILine[],
   ): AutoMovieVector3Tuple[][] {
-    return AutoMovieHumanFootPrior.PRIOR.toes.map(
-      (
-        t: IAutoMovieHumanFootPrior.IToe,
-        k: number,
-      ): AutoMovieVector3Tuple[] => {
-        const head: AutoMovieVector3Tuple = lines[k]!.head;
-        const tip: AutoMovieVector3Tuple = lines[k]!.tip;
-
-        return [
-          head,
-          ...t.joints.map(
-            (f: number): AutoMovieVector3Tuple => AutoMovieHumanFootGeometry.lerp(head, tip, f),
-          ),
-          tip,
-        ];
-      },
-    );
+    return humanFootToeJointsOf(lines);
   }
 }

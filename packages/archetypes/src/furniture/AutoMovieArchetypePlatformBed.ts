@@ -1,7 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { BedConstruction } from "./internal/BedConstruction";
-import { PlatformBedRecipe } from "./internal/PlatformBedRecipe";
+import { PlatformBedRecipe } from "../internal/bed-geometry/PlatformBedRecipe";
+
+import { createPlatformBedArchetype } from "../internal/bed-geometry/createPlatformBedArchetype";
 
 /** Constructs raised single and double beds with a headboard. */
 export namespace AutoMovieArchetypePlatformBed {
@@ -22,7 +23,7 @@ export namespace AutoMovieArchetypePlatformBed {
     AutoMovieArchetypePlatformBed.Affordance,
     AutoMovieArchetypePlatformBed.Dimension
   > {
-    return BedConstruction.platform(params.kind, params, seed);
+    return createPlatformBedArchetype(params, seed);
   }
 
   /**

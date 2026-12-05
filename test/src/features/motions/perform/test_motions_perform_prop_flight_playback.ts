@@ -9,12 +9,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanPropFlight } from "../../../../../packages/motions/src/perform/internal/HumanPropFlight";
-import { HumanPropFlightFrame } from "../../../../../packages/motions/src/perform/internal/HumanPropFlightFrame";
-import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/perform/internal/prepareSelectHumanFlight";
+import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/internal/prop-custody/prepareSelectHumanFlight";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { vclose } from "../../internal/vclose";
+import { prepareSample as humanPropFlightFramePrepareSample } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-flight-frame/prepareSample";
+import { prepareActive as humanPropFlightPrepareActive } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-flight/prepareActive";
+import { prepareApproach } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-flight/prepareApproach";
+import { prepareFrame as humanPropFlightPrepareFrame } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-flight/prepareFrame";
 
 /**
  * Quaternion rotation, a metre-scale translation and input rounding fit 32
@@ -110,11 +111,11 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
   };
   const first: IAutoMovieMotionHumanPropFlight.IFlight = {
     ...departure,
-    frame: HumanPropFlightFrame.prepareSample(state, departure),
+    frame: humanPropFlightFramePrepareSample(state, departure),
   };
   const second: IAutoMovieMotionHumanPropFlight.IFlight = {
     ...arrival,
-    frame: HumanPropFlightFrame.prepareSample(state, arrival),
+    frame: humanPropFlightFramePrepareSample(state, arrival),
   };
   const tied: IAutoMovieMotionHumanPropFlight.IFlight = {
     ...first,
@@ -132,7 +133,7 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
       },
     ],
   };
-  const active = HumanPropFlight.prepareActive(self, "ball");
+  const active = humanPropFlightPrepareActive(self, "ball");
   TestValidator.predicate(
     "the last eligible launch owns each instant",
     active(0.875) === undefined &&
@@ -166,7 +167,7 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
     provisional(2) === second && provisional(1.5) === first,
   );
 
-  const readApproach = HumanPropFlight.prepareApproach(self, "ball");
+  const readApproach = prepareApproach(self, "ball");
   const approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
     readApproach(1.5, 1.25);
   TestValidator.predicate(
@@ -195,6 +196,6 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
 
   TestValidator.predicate(
     "ground contact takes ownership at the exact instant",
-    HumanPropFlight.prepareFrame(self, "ball")(3, 2) === second.contact!.offset,
+    humanPropFlightPrepareFrame(self, "ball")(3, 2) === second.contact!.offset,
   );
 }

@@ -22,38 +22,38 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { preparePhysicalGeometryQueries } from "../physics/internal/preparePhysicalGeometryQueries";
+import { readPlacedPhysicalGeometryContact } from "../internal/physical-geometry/readPlacedPhysicalGeometryContact";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { DEFAULT_GAIN } from "./internal/DEFAULT_GAIN";
-import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
-import type { ICollisionComparisons } from "./internal/ICollisionComparisons";
-import type { ICollisionGroup } from "./internal/ICollisionGroup";
-import type { ICollisionPair } from "./internal/ICollisionPair";
-import type { ICollisionRegion } from "./internal/ICollisionRegion";
-import type { IPenetration } from "./internal/IPenetration";
-import type { IPreparedPart } from "./internal/IPreparedPart";
-import type { ISweepCell } from "./internal/ISweepCell";
-import type { ISweepSample } from "./internal/ISweepSample";
-import type { IWitness } from "./internal/IWitness";
-import { activeAllowances } from "./internal/activeAllowances";
-import { admissible } from "./internal/admissible";
-import { blend } from "./internal/blend";
-import { comparePairs } from "./internal/comparePairs";
-import { down } from "./internal/down";
-import { measureGrip } from "./internal/measureGrip";
-import { measureStep } from "./internal/measureStep";
-import { measureSupport } from "./internal/measureSupport";
-import { measureWitness } from "./internal/measureWitness";
-import { prepareGroups } from "./internal/prepareGroups";
-import { prepareValidationPose } from "./internal/prepareValidationPose";
-import { regionsOf } from "./internal/regionsOf";
-import { sample } from "./internal/sample";
-import { squaredBoxGap } from "./internal/squaredBoxGap";
-import { suggestResponse } from "./internal/suggestResponse";
-import { up } from "./internal/up";
-import { validateActorCapsules } from "./internal/validateActorCapsules";
+import { DEFAULT_GAIN } from "../internal/collision-validation/DEFAULT_GAIN";
+import { DEFAULT_SAMPLE_RATE } from "../internal/validation-shared/DEFAULT_SAMPLE_RATE";
+import type { ICollisionComparisons } from "../internal/collision-validation/ICollisionComparisons";
+import type { ICollisionGroup } from "../internal/collision-validation/ICollisionGroup";
+import type { ICollisionPair } from "../internal/collision-validation/ICollisionPair";
+import type { ICollisionRegion } from "../internal/collision-validation/ICollisionRegion";
+import type { IPenetration } from "../internal/collision-validation/IPenetration";
+import type { IPreparedPart } from "../internal/collision-validation/IPreparedPart";
+import type { ISweepCell } from "../internal/collision-validation/ISweepCell";
+import type { ISweepSample } from "../internal/collision-validation/ISweepSample";
+import type { IWitness } from "../internal/collision-validation/IWitness";
+import { activeAllowances } from "../internal/collision-validation/activeAllowances";
+import { admissible } from "../internal/collision-validation/admissible";
+import { blend } from "../internal/collision-validation/blend";
+import { comparePairs } from "../internal/collision-validation/comparePairs";
+import { down } from "../internal/collision-validation/down";
+import { measureGrip } from "../internal/collision-validation/measureGrip";
+import { measureStep } from "../internal/collision-validation/measureStep";
+import { measureSupport } from "../internal/collision-validation/measureSupport";
+import { measureWitness } from "../internal/collision-validation/measureWitness";
+import { prepareGroups } from "../internal/collision-validation/prepareGroups";
+import { prepareValidationPose } from "../internal/validation-shared/prepareValidationPose";
+import { regionsOf } from "../internal/collision-validation/regionsOf";
+import { sample } from "../internal/collision-validation/sample";
+import { squaredBoxGap } from "../internal/collision-validation/squaredBoxGap";
+import { suggestResponse } from "../internal/collision-validation/suggestResponse";
+import { up } from "../internal/collision-validation/up";
+import { validateActorCapsules } from "../internal/collision-validation/validateActorCapsules";
 
 /** Detect and measure collisions and contact between placed bodies. */
 export namespace AutoMovieEngineCollision {
@@ -379,7 +379,7 @@ export namespace AutoMovieEngineCollision {
             contact =
               first.shape?.collider === firstShape.collider &&
               second.shape?.collider === secondShape.collider
-                ? preparePhysicalGeometryQueries.readPlacedPhysicalGeometryContact(
+                ? readPlacedPhysicalGeometryContact(
                     props.geometry,
                     first.shape,
                     second.shape,

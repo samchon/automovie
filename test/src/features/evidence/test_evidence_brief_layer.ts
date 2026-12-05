@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { createBriefFiles } from "../../../../packages/evidence/src/narrative/internal/createBriefFiles";
+import { createBriefFiles } from "../../../../packages/evidence/src/internal/manuscript/createBriefFiles";
 
 /**
  * The short route's brief is canon like settings: its own unit, population and

@@ -3,13 +3,6 @@ import { selectScenarioNames } from "#scenario-selection/selectScenarioNames";
 import { skipVanishedEntries } from "#scenario-selection/skipVanishedEntries";
 import {
   type BuildResult,
-  type OnLoadArgs,
-  type OnLoadResult,
-  type OnResolveArgs,
-  type OnResolveResult,
-  type Plugin,
-  type PluginBuild,
-  type ResolveResult,
   build,
   version,
 } from "esbuild";
@@ -20,8 +13,13 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { getHeapStatistics } from "node:v8";
 
+import type { IScenarioEntry } from "./src/IScenarioEntry.ts";
+import { discoverScenarioInventory } from "./src/discoverScenarioInventory.ts";
+import { isScenarioCoverageComponent } from "./src/isScenarioCoverageComponent.ts";
+import { workspaceSourcePlugins } from "./src/workspaceSourcePlugins.mts";
+
 /**
- * Builds the test program and runs it: `src/index.ts` and the test files the
+ * Builds the test program and runs it: the common runner and the test files the
  * arguments select as entry points of one esbuild bundle, then the built
  * program in this process, so `node esbuild.config.mts <arguments>` runs the
  * same tests as `ttsx src/index.ts <arguments>`, with two differences of the
@@ -42,8 +40,8 @@ import { getHeapStatistics } from "node:v8";
  * because a compiled file beside a source is what Node would load instead of
  * it.
  *
- * The build type-checks and lints nothing; the type-check watch and CI's `pnpm
- * test` own that.
+ * The build type-checks and lints nothing; the type-check watch and the build
+ * workflow own that.
  *
  * `AUTOMOVIE_TEST_ARTIFACT_DIR` opts into copying the unchanged output tree to
  * a new directory's `compiled/` before execution. Its parent must already
@@ -69,82 +67,9 @@ import { getHeapStatistics } from "node:v8";
  * a test pass. Neither option changes generated names or source bytes.
  */
 const root: string = import.meta.dirname;
+const repository: string = path.dirname(root);
 const runs: string = path.join(root, "bin");
 const output: string = path.join(runs, String(process.pid));
-
-/**
- * Leaves installed packages to Node and bundles the workspace's own sources.
- *
- * A workspace package resolves through its symlink to TypeScript under
- * `packages/`, which only a bundler can load; an installed package resolves
- * inside a `node_modules` directory and stays an import of that resolved file,
- * so native addons and packages with their own assets load as they do under
- * `ttsx`, and a package installed only beside the source importing it still
- * loads from the bundle's own directory.
- */
-const installed: Plugin = {
-  name: "installed-packages",
-  setup(setup: PluginBuild): void {
-    const resolving: unique symbol = Symbol("resolving");
-    setup.onResolve(
-      { filter: /^[^./]/ },
-      async (args: OnResolveArgs): Promise<OnResolveResult | undefined> => {
-        // The nested resolve below reaches this hook again; let it through.
-        if ((args.pluginData as symbol | undefined) === resolving)
-          return undefined;
-        const resolved: ResolveResult = await setup.resolve(args.path, {
-          kind: args.kind,
-          importer: args.importer,
-          resolveDir: args.resolveDir,
-          pluginData: resolving,
-        });
-        if (resolved.errors.length !== 0) return { errors: resolved.errors };
-        // A built-in stays its specifier. An installed package stays an
-        // import of the file it resolved to from its importer: the bundle
-        // runs from `bin/`, where the bare name may not resolve (a package
-        // installed only beside the workspace source that imports it).
-        if (resolved.external) return { path: args.path, external: true };
-        return resolved.path.split(/[\\/]/).includes("node_modules")
-          ? { path: pathToFileURL(resolved.path).href, external: true }
-          : { path: resolved.path };
-      },
-    );
-  },
-};
-
-/**
- * Keeps a workspace package's own location: a package that reads its files
- * relative to its source (`__dirname`, `__filename`), as `template` reads its
- * scaffold, reads them where they lie, not beside the bundle in `bin/`.
- *
- * Each such source under `packages/` reads both names from constants of its own
- * path, declared under names of its own so the bundle's banner, which gives the
- * tests and the runner their built location, keeps its two.
- */
-const packageLocation: Plugin = {
-  name: "package-location",
-  setup(setup: PluginBuild): void {
-    setup.onLoad(
-      { filter: /[\\/]packages[\\/].*\.tsx?$/ },
-      async (args: OnLoadArgs): Promise<OnLoadResult | undefined> => {
-        if (args.path.split(/[\\/]/).includes("node_modules")) return undefined;
-        const source: string = await fs.promises.readFile(args.path, "utf8");
-        if (!/\b__(?:dirname|filename)\b/.test(source)) return undefined;
-        return {
-          contents: [
-            `const __sourceFilename = ${JSON.stringify(args.path)};`,
-            `const __sourceDirname = ${JSON.stringify(path.dirname(args.path))};`,
-            source
-              .replace(/\b__dirname\b/g, "__sourceDirname")
-              .replace(/\b__filename\b/g, "__sourceFilename"),
-          ].join("\n"),
-          loader: args.path.endsWith(".tsx") ? "tsx" : "ts",
-          resolveDir: path.dirname(args.path),
-        };
-      },
-    );
-  },
-};
 
 /**
  * Whether a process of this machine is still alive.
@@ -222,7 +147,7 @@ function sha256(file: string): string {
 function preserveArtifacts(
   directory: string,
   built: BuildResult,
-  selectedNames: readonly string[],
+  selected: readonly IScenarioEntry[],
   buildOnly: boolean,
 ): void {
   if (built.metafile === undefined)
@@ -291,7 +216,11 @@ function preserveArtifacts(
         },
         workingDirectory: root,
         originalOutputDirectory: output,
-        selected: selectedNames,
+        selected: selected.map((entry) => entry.id),
+        scenarios: selected.map((entry) => ({
+          ...entry,
+          compiled: `${outputName(entry)}.mjs`,
+        })),
         inputHashScope: "post-build file snapshots",
         inputs,
         outputs,
@@ -327,13 +256,20 @@ process.on("exit", (): void =>
   fs.rmSync(output, { recursive: true, force: true }),
 );
 
-const tests: Map<string, string> = new Map(
-  fs
-    .globSync("src/features/**/test_*.ts", { cwd: root })
-    .map((file: string): [string, string] => [path.parse(file).name, file]),
-);
+/** Keep legacy bundle paths and give package and integration tests separate paths. */
+function outputName(entry: IScenarioEntry): string {
+  const relative: string = entry.kind === "legacy"
+    ? path.relative(path.join("test", "src"), entry.file)
+    : entry.file;
+  return path.join(path.dirname(relative), entry.id);
+}
+
 const selection: ReturnType<typeof parseScenarioSelection> =
   parseScenarioSelection(process.argv.slice(2));
+const tests: Map<string, IScenarioEntry> = await discoverScenarioInventory(
+  repository,
+  selection,
+);
 const coveragePackages: ReadonlySet<string> | undefined =
   process.env.AUTOMOVIE_TEST_COVERAGE_SCOPE === "package-components" &&
   selection.include.length === 0
@@ -350,16 +286,8 @@ const selected: Set<string> = selectScenarioNames(
   [...tests.keys()],
   coveragePackages === undefined
     ? undefined
-    : (name: string): boolean => {
-        const segments: string[] = path
-          .relative("src/features", tests.get(name)!)
-          .split(path.sep);
-        return (
-          segments.length === 3 &&
-          coveragePackages.has(segments[0]!) &&
-          name.startsWith(`test_${segments[0]}_`)
-        );
-      },
+    : (name: string): boolean =>
+        isScenarioCoverageComponent(tests.get(name)!, coveragePackages),
 );
 
 // A selected test file another change deletes before esbuild reads it builds
@@ -371,8 +299,14 @@ const vanished: Set<string> = new Set();
   const built: BuildResult = await build({
     absWorkingDir: root,
     entryPoints: [
-      "src/index.ts",
-      ...[...selected].map((name: string): string => tests.get(name)!),
+      { in: "src/runScenarioEntries.ts", out: "index" },
+      ...[...selected].map((name: string) => {
+        const entry: IScenarioEntry = tests.get(name)!;
+        return {
+          in: path.join(repository, entry.file),
+          out: outputName(entry),
+        };
+      }),
     ],
     outdir: output,
     outbase: "src",
@@ -384,7 +318,7 @@ const vanished: Set<string> = new Set();
     splitting: true,
     format: "esm",
     platform: "node",
-    plugins: [skipVanishedEntries(root, vanished), installed, packageLocation],
+    plugins: [skipVanishedEntries(root, vanished), ...workspaceSourcePlugins],
 
     // The sources are CommonJS and read these two names; an ES module has
     // neither, so each output file defines them from its own location.
@@ -408,7 +342,7 @@ const vanished: Set<string> = new Set();
   if (selected.size === 0)
     throw new Error("Every selected test file was deleted before the build.");
   if (artifact !== undefined)
-    preserveArtifacts(artifact, built, [...selected], buildOnly);
+    preserveArtifacts(artifact, built, [...selected].map((name) => tests.get(name)!), buildOnly);
 }
 if (buildOnly)
   console.log(
@@ -420,12 +354,20 @@ if (buildOnly)
     }),
   );
 else {
-  // The built program selects again among the files built; given the
-  // original terms, an exclude term whose files were never built would match
-  // nothing there and be refused, so it is handed the selection by name.
+  // Pass the exact prepared selection together with its emitted paths.
   process.argv = [
     ...process.argv.slice(0, 2),
     ...[...selected].flatMap((name: string): string[] => ["--include", name]),
   ];
-  await import(pathToFileURL(path.join(output, "index.mjs")).href);
+  const runner: typeof import("./src/runScenarioEntries.ts") = await import(
+    pathToFileURL(path.join(output, "index.mjs")).href
+  );
+  const entries: IScenarioEntry[] = [...selected].map((name) => {
+    const entry: IScenarioEntry = tests.get(name)!;
+    return { ...entry, file: `${outputName(entry)}.mjs` };
+  });
+  process.exit(await runner.runScenarioEntries(
+    entries,
+    (entry) => import(pathToFileURL(path.join(output, entry.file)).href),
+  ));
 }

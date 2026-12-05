@@ -1,9 +1,14 @@
 import type {
   AutoMovieHumanSex,
-  IAutoMovieAffineCoefficients,
   IAutoMovieHumanHeadArcs,
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
+
+import { HUMAN_HEAD_ARCS_ARCS } from "../internal/head/head-arcs/HUMAN_HEAD_ARCS_ARCS";
+import { HUMAN_HEAD_ARCS_ON_CIRCUMFERENCE } from "../internal/head/head-arcs/HUMAN_HEAD_ARCS_ON_CIRCUMFERENCE";
+import { HUMAN_HEAD_ARCS_TRAGION_DROP_ON_CIRCUMFERENCE } from "../internal/head/head-arcs/HUMAN_HEAD_ARCS_TRAGION_DROP_ON_CIRCUMFERENCE";
+import { humanHeadArcsOf } from "../internal/head/head-arcs/humanHeadArcsOf";
+import { humanHeadArcsTragionDrop } from "../internal/head/head-arcs/humanHeadArcsTragionDrop";
 
 /**
  * The head's surface arcs over the head from tragion to tragion and the
@@ -32,50 +37,13 @@ export namespace AutoMovieHumanHeadArcs {
    * 0.46), the face's on the bizygomatic breadth (subnasale 0.37 and 0.40,
    * menton 0.29 and 0.31, submandibular 0.26 and 0.26).
    */
-  export const ARCS: Readonly<
-    Record<
-      keyof IAutoMovieHumanHeadArcs.IArcs,
-      readonly [IAutoMovieAffineCoefficients, IAutoMovieAffineCoefficients]
-    >
-  > = {
-    coronal: [
-      { a: 49.88, b: 0.5246 },
-      { a: 82.07, b: 0.4778 },
-    ],
-    crinion: [
-      { a: 61.23, b: 0.4509 },
-      { a: 47.15, b: 0.4919 },
-    ],
-    minimumFrontal: [
-      { a: 48.52, b: 0.4382 },
-      { a: 36.42, b: 0.472 },
-    ],
-    subnasale: [
-      { a: 91.29, b: 1.4083 },
-      { a: 115.09, b: 1.2595 },
-    ],
-    menton: [
-      { a: 116.97, b: 1.4163 },
-      { a: 139.84, b: 1.3239 },
-    ],
-    submandibular: [
-      { a: 107.8, b: 1.281 },
-      { a: 117.68, b: 1.3281 },
-    ],
-  };
+  export const ARCS = HUMAN_HEAD_ARCS_ARCS;
 
   /** The arcs read on the head circumference; the rest read the bizygomatic breadth. */
-  export const ON_CIRCUMFERENCE: readonly (keyof IAutoMovieHumanHeadArcs.IArcs)[] =
-    ["coronal", "crinion", "minimumFrontal"];
+  export const ON_CIRCUMFERENCE = HUMAN_HEAD_ARCS_ON_CIRCUMFERENCE;
 
   /** Tragion to the top of the head on the head circumference, ANSUR II: R2 0.14 and 0.15, residual SD 6.1 and 5.7 mm. */
-  export const TRAGION_DROP_ON_CIRCUMFERENCE: readonly [
-    IAutoMovieAffineCoefficients,
-    IAutoMovieAffineCoefficients,
-  ] = [
-    { a: 55.33, b: 0.1268 },
-    { a: 45.85, b: 0.1485 },
-  ];
+  export const TRAGION_DROP_ON_CIRCUMFERENCE = HUMAN_HEAD_ARCS_TRAGION_DROP_ON_CIRCUMFERENCE;
 
   /**
    * The person's six arcs.
@@ -87,25 +55,7 @@ export namespace AutoMovieHumanHeadArcs {
     head: IAutoMovieHumanHeadIdentity,
     sex: AutoMovieHumanSex,
   ): IAutoMovieHumanHeadArcs.IArcs {
-    const k: 0 | 1 = sex === "female" ? 0 : 1;
-    function arc(name: keyof IAutoMovieHumanHeadArcs.IArcs): number {
-      const fit: IAutoMovieAffineCoefficients = ARCS[name][k];
-      return (
-        fit.a +
-        fit.b *
-          (ON_CIRCUMFERENCE.includes(name)
-            ? head.circumference
-            : head.faceWidth)
-      );
-    }
-    return {
-      coronal: head.bitragionCoronalArc ?? arc("coronal"),
-      crinion: arc("crinion"),
-      minimumFrontal: arc("minimumFrontal"),
-      subnasale: head.bitragionSubnasaleArc ?? arc("subnasale"),
-      menton: head.bitragionMentonArc ?? arc("menton"),
-      submandibular: arc("submandibular"),
-    };
+    return humanHeadArcsOf(head, sex);
   }
 
   /**
@@ -119,9 +69,6 @@ export namespace AutoMovieHumanHeadArcs {
     head: IAutoMovieHumanHeadIdentity,
     sex: AutoMovieHumanSex,
   ): number {
-    if (head.tragionTopOfHead !== undefined) return head.tragionTopOfHead;
-    const fit: IAutoMovieAffineCoefficients =
-      TRAGION_DROP_ON_CIRCUMFERENCE[sex === "female" ? 0 : 1];
-    return fit.a + fit.b * head.circumference;
+    return humanHeadArcsTragionDrop(head, sex);
   }
 }

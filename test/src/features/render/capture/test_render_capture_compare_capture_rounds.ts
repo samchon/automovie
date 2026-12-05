@@ -10,7 +10,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import { PerspectiveCamera } from "three";
 
-import { planCaptureLayout } from "../../../../../packages/render/src/capture/internal/planCaptureLayout";
+import { planCaptureLayout } from "../../../../../packages/render/src/internal/capture-layout/planCaptureLayout";
 import { createCaptureFolderDouble } from "../../internal/createCaptureFolderDouble";
 
 /**

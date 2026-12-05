@@ -36,42 +36,43 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { bindPreviousActorSynthesis } from "../internal/actor-synthesis/bindPreviousActorSynthesis";
 import { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
 import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
-import { positionalTargetFault } from "../perform/internal/positionalTargetFault";
+import { positionalTargetFault } from "../internal/actor-synthesis/positionalTargetFault";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { admitShotEditorialMarkers } from "../validation/internal/admitShotEditorialMarkers";
-import { appendLightMotionsArtifact } from "../validation/internal/appendLightMotionsArtifact";
-import { appendPolygonBodyCuesArtifact } from "../validation/internal/appendPolygonBodyCuesArtifact";
-import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
+import { admitShotEditorialMarkers } from "../internal/validation-shared/admitShotEditorialMarkers";
+import { appendLightMotionsArtifact } from "../internal/shot-artifacts/appendLightMotionsArtifact";
+import { appendPolygonBodyCuesArtifact } from "../internal/shot-artifacts/appendPolygonBodyCuesArtifact";
+import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
 import { AutoMovieEngineCoupling } from "./AutoMovieEngineCoupling";
 import { AutoMovieEngineFlame } from "./AutoMovieEngineFlame";
 import { AutoMovieEngineGate } from "./AutoMovieEngineGate";
 import { AutoMovieEnginePerformance } from "./AutoMovieEnginePerformance";
-import { EVENT_KIND_ORDER } from "./internal/EVENT_KIND_ORDER";
-import type { ICameraCompilation } from "./internal/ICameraCompilation";
-import type { ILaunchOutcome } from "./internal/ILaunchOutcome";
-import { admitPerformShotSurfaces } from "./internal/admitPerformShotSurfaces";
-import { compilePerformShotCameras } from "./internal/compilePerformShotCameras";
-import { compilePerformShotLaunches } from "./internal/compilePerformShotLaunches";
-import { compilePerformShotPracticalLights } from "./internal/compilePerformShotPracticalLights";
-import { copyPolygonBodyCue } from "./internal/copyPolygonBodyCue";
-import { gatePerformShotActions } from "./internal/gatePerformShotActions";
-import { gatePerformShotBlocking } from "./internal/gatePerformShotBlocking";
-import { gatePerformShotCamera } from "./internal/gatePerformShotCamera";
-import { gatePerformShotCompiledMotions } from "./internal/gatePerformShotCompiledMotions";
-import { gatePerformShotFrameOverlaps } from "./internal/gatePerformShotFrameOverlaps";
-import { gatePerformShotRegionOverlaps } from "./internal/gatePerformShotRegionOverlaps";
-import { gatePerformShotScript } from "./internal/gatePerformShotScript";
-import { memoizePerformShotSynthesis } from "./internal/memoizePerformShotSynthesis";
-import { performShotFootfalls } from "./internal/performShotFootfalls";
-import { plantPerformShotStanceFeet } from "./internal/plantPerformShotStanceFeet";
-import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
-import { scenePlacements } from "./internal/scenePlacements";
-import { validateTargetIds } from "./internal/validateTargetIds";
+import { EVENT_KIND_ORDER } from "../internal/shot-compilation/EVENT_KIND_ORDER";
+import type { ICameraCompilation } from "../internal/camera-moves/ICameraCompilation";
+import type { ILaunchOutcome } from "../internal/shot-compilation/ILaunchOutcome";
+import { admitPerformShotSurfaces } from "../internal/shot-practicals/admitPerformShotSurfaces";
+import { compilePerformShotCameras } from "../internal/camera-moves/compilePerformShotCameras";
+import { compilePerformShotLaunches } from "../internal/shot-compilation/compilePerformShotLaunches";
+import { compilePerformShotPracticalLights } from "../internal/shot-practicals/compilePerformShotPracticalLights";
+import { copyPolygonBodyCue } from "../internal/shot-compilation/copyPolygonBodyCue";
+import { gatePerformShotActions } from "../internal/shot-compilation/gatePerformShotActions";
+import { gatePerformShotBlocking } from "../internal/shot-compilation/gatePerformShotBlocking";
+import { gatePerformShotCamera } from "../internal/shot-compilation/gatePerformShotCamera";
+import { gatePerformShotCompiledMotions } from "../internal/shot-compilation/gatePerformShotCompiledMotions";
+import { gatePerformShotFrameOverlaps } from "../internal/shot-compilation/gatePerformShotFrameOverlaps";
+import { gatePerformShotRegionOverlaps } from "../internal/shot-compilation/gatePerformShotRegionOverlaps";
+import { gatePerformShotScript } from "../internal/shot-compilation/gatePerformShotScript";
+import { memoizePerformShotSynthesis } from "../internal/shot-compilation/memoizePerformShotSynthesis";
+import { performShotFootfalls } from "../internal/shot-compilation/performShotFootfalls";
+import { plantPerformShotStanceFeet } from "../internal/shot-compilation/plantPerformShotStanceFeet";
+import { readTargetPoint } from "../internal/film-shared/readTargetPoint";
+import { scenePlacements } from "../internal/shot-compilation/scenePlacements";
+import { validateTargetIds } from "../internal/shot-compilation/validateTargetIds";
 
 /** Define and perform a shot and resolve its targets. */
 export namespace AutoMovieEngineShot {
@@ -166,10 +167,6 @@ export namespace AutoMovieEngineShot {
           formation: IAutoMovieCompiledFormation,
         ): [string, IAutoMovieCompiledFormation] => [formation.id, formation],
       ),
-    );
-    const synthesize: IAutoMovieActionSynthesizer = memoizePerformShotSynthesis(
-      props.synthesize,
-      props.previous,
     );
     const rotations: Map<string, IAutoMovieQuaternion> = new Map(
       staged.scene.nodes.map(
@@ -281,6 +278,10 @@ export namespace AutoMovieEngineShot {
       actions,
     );
     gatePerformShotFrameOverlaps(context, plan.frames);
+    const synthesize: IAutoMovieActionSynthesizer = memoizePerformShotSynthesis(
+      bindPreviousActorSynthesis(props.synthesize, props.previous),
+      props.previous,
+    );
     gatePerformShotRegionOverlaps(context, actions, synthesize);
     if (props.blocking !== undefined)
       gatePerformShotBlocking(
@@ -577,24 +578,5 @@ export namespace AutoMovieEngineShot {
     }
     return (target: IAutoMovieActionTarget): IAutoMovieVector3 | null =>
       readTargetPoint(target, pointOf);
-  }
-
-  function readTargetPoint(
-    target: IAutoMovieActionTarget,
-    pointOf: (node: string) => IAutoMovieVector3 | undefined,
-    formations?: ReadonlyMap<string, IAutoMovieVector3>,
-  ): IAutoMovieVector3 | null {
-    if (target.kind === "node") return pointOf(target.node) ?? null;
-    if (target.kind === "point") return target.point;
-    if (target.kind !== "group") return null;
-    const nodes: readonly string[] = target.nodes;
-    const units: readonly string[] = target.formations ?? [];
-    return resolvedPerformShotPoint.readPerformShotCentroid(
-      nodes.length + units.length,
-      (index) =>
-        index < nodes.length
-          ? pointOf(nodes[index]!)
-          : formations?.get(units[index - nodes.length]!),
-    );
   }
 }

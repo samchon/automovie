@@ -18,17 +18,16 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /** Type contracts for the engine-owned physical balance operations. */
 export namespace AutoMovieEnginePhysicalBalanceTypes {
-  /**
-   * Read one carrier bone's world pose in metres, or undefined when the bone
-   * has no pose.
-   */
+  /** Read one carrier bone's world pose in metres, if it has one. */
   export type PoseLookup = (
     bone: string,
   ) => IAutoMovieRigidTransform | undefined;
 
   /**
-   * The carrier poses a support footprint reads: a lookup callback, a list of
-   * native segment bodies, or fixed world transforms by bone.
+   * The carrier poses a support footprint reads.
+   *
+   * A lookup callback, native segment bodies, or fixed world transforms by
+   * bone.
    */
   export type PoseSource =
     | AutoMovieEnginePhysicalBalanceTypes.PoseLookup
@@ -44,7 +43,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   export interface ISenseInput {
     /** The body's provider profile. */
     profile: IAutoMoviePhysicalProfile;
-    /** The world segment wrappers, by bone, read before this step's integration. */
+    /** The world segment wrappers by bone, read before this integration. */
     segments: readonly AutoMovieEngineXpbdBody[];
     /** The numerical support and motor policy. */
     policy: IAutoMoviePhysicalRecoveryPolicy;
@@ -66,9 +65,10 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     supports: readonly IAutoMovieCollectPhysicalSupports.ISupport[];
 
     /**
-     * The authored pose's centre of mass, world metres, its velocity and its
-     * acceleration, the command a biped's recovery plan stands in for; absent,
-     * a centre at rest on the authored segments' poses.
+     * The authored centre of mass, velocity and acceleration, world metres.
+     *
+     * The command a biped's recovery plan stands in for; absent, a centre at
+     * rest on the authored segments' poses.
      */
     command?: ISenseInputCommand;
   }
@@ -96,8 +96,9 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     /** The root segment, which no joint has as its child, and its body. */
     root: ISenseRoot;
     /**
-     * A limb's measured floor load this substep: its normal impulse over the
-     * substep. Every limb is read by its place in `limbs`.
+     * A limb's measured floor load: this substep's normal impulse over it.
+     *
+     * Every limb is read by its place in `limbs`.
      */
     load(limb: number): number;
     /** Whether a floor constraint touches a limb this substep. */
@@ -105,22 +106,19 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     /** Whether a limb's sole stands within the floor's contact skin. */
     grounded(limb: number): boolean;
     /**
-     * The spread of a foot carrier's sole vertices' actual heights: the
-     * vertices lowest at its planted pose, the toes (a jointed segment of their
-     * own) left out.
+     * The spread of a foot carrier's actual sole heights.
+     *
+     * Over the vertices lowest at its planted pose, toes left out.
      */
     spread(limb: number): number;
     /** A limb's authored support endpoint. */
     authored(limb: number): IAutoMovieVector3;
-    /**
-     * A limb's actual support endpoint, read without moving a body's
-     * bone-origin frame.
-     */
+    /** A limb's actual support endpoint; bone-origin frames stay put. */
     actual(limb: number): IAutoMovieVector3;
     /**
-     * A stance foot's references as it actually stands when its stance begins:
-     * its support point and its world rotation, which its planted-foot hold
-     * keeps through the stance (`AutoMovieEnginePhysicalStanceJointTarget`).
+     * A stance foot's support point and world rotation at stance start.
+     *
+     * Its planted-foot hold keeps them through the stance.
      */
     latch(
       limb: number,
@@ -128,19 +126,17 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     /** A limb's swinging mass: its chain and contact carriers, kilograms. */
     legMass(limb: number): number;
     /**
-     * How much further a limb's lowest contact point hangs below its endpoint
-     * at its planned swing attitude than at its planted pose: its carriers at
-     * their authored attitude, the level foot the swing holds, carried with the
-     * endpoint to where it stands
-     * (`AutoMovieEnginePhysicalSwingReference.prepareHang`).
+     * How much lower a limb's contact hangs in swing than when planted.
+     *
+     * Its carriers at their authored attitude, the foot level, carried with
+     * the endpoint (`AutoMovieEnginePhysicalSwingReference.prepareHang`).
      */
     hang(limb: number): number;
     /**
-     * A limb's support patch: its contact shapes' outline on the floor
-     * (`physicalSupportFootprint`), where it bears or would bear again, seated
-     * by the recovery's seating and moved by its landed offset; with a place,
-     * its planted outline moved so its endpoint stands there, as where a
-     * swinging limb lifted from.
+     * A limb's support patch: its contact outline on the floor.
+     *
+     * Seated by the recovery and moved by its landed offset; with a place,
+     * the planted outline moved so its endpoint stands there.
      */
     footprint(
       /** The limb whose planted or lifted support patch is read. */
@@ -153,11 +149,11 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
       at?: IAutoMovieVector3,
     ): IAutoMoviePhysicalSupportPatch;
     /**
-     * From a limb's endpoint to the middle of its planted footprint,
-     * horizontal, both at its planted pose moved by its landed offset: a target
-     * for the footprint's middle less this is the endpoint's (Pratt et al.,
-     * M2V2, Section VII-C2). The planted pose, not the present one, so a foot
-     * rolling as it unloads does not move where it is aimed.
+     * The horizontal offset from a limb's endpoint to its footprint's middle.
+     *
+     * Read at the planted pose, so an unloading foot's roll moves no aim; a
+     * footprint target less this is the endpoint's (Pratt et al., M2V2,
+     * Section VII-C2).
      */
     inset(
       /** The limb whose planted-foot inset is read. */
@@ -252,8 +248,9 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     error: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /**
-     * The feed-forward centre of pressure the feedback is added to, metres; it
-     * offsets the support constraint (`ConstraintToConvexRegion` l.167-172).
+     * The feed-forward centre of pressure the feedback adds to, metres.
+     *
+     * It offsets the support constraint (`ConstraintToConvexRegion` l.167-172).
      */
     feedForwardCop: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
@@ -270,21 +267,20 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     previous: IIcpControllerQpSolution;
 
     /**
-     * The support polygon's vertices in any order, metres; its convex hull
-     * constrains the centre of pressure, and none constrains it when empty.
+     * The support polygon's vertices in any order, metres.
+     *
+     * Their hull bounds the centre of pressure; empty leaves it free.
      */
     support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
     /**
-     * The total feedback's bound, |T (dCoP + dCMP)| per axis, with T the
-     * transform into the plan's motion frame; infinite bounds add no row.
+     * The total feedback's bound `|T (dCoP + dCMP)|` per axis.
+     *
+     * `T` maps into the plan's motion frame; infinite bounds add no row.
      */
     maximum: IIcpControllerQpInputMaximum;
 
-    /**
-     * The total feedback's rate bound, metres per second; an infinite rate adds
-     * no row.
-     */
+    /** The total feedback's rate bound, m/s; infinite adds no row. */
     rateLimit: number;
   }
 
@@ -316,7 +312,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     /** The centre of mass just after it, world metres. */
     center: IAutoMovieVector3;
 
-    /** Its velocity, metres per second, the push's impulse over the mass added. */
+    /** Its velocity with the push's impulse over the mass added, m/s. */
     velocity: IAutoMovieVector3;
 
     /** The pendulum's rate, per second (IHMC's omega0). */
@@ -329,13 +325,14 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     gravity: number;
 
     /**
-     * The two planted feet: each its endpoint bone, its side, its sole frame
-     * and its contact outline in that frame, x forward and y to the left
+     * The two planted feet.
+     *
+     * Each sole frame has X forward and Y to the left
      * (`AutoMovieEnginePhysicalSupportSole.foot`).
      */
     feet: readonly IPrepareDisturbanceSpanFoot[];
 
-    /** The authored capture point and its rate at the push, held for the span. */
+    /** The authored capture point and rate at the push, held for the span. */
     authored: IPrepareDisturbanceSpanInputAuthored;
 
     /** The pushes after the first, each its time and velocity jump. */
@@ -399,10 +396,11 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     polygon: IPrepareDisturbanceSpanFootPolygonItem[];
 
     /**
-     * Its leg's reach, when known: the hip anchor's horizontal offset from the
-     * centre of mass, world x and z, its height over the floor, and the leg's
-     * chain length, metres. A footstep stays within sqrt(L^2 - h^2) of the hip
-     * where it stands at touchdown, carried by the centre of mass.
+     * Its leg's reach, when known, metres.
+     *
+     * The hip's horizontal offset from the centre of mass, its height and the
+     * chain length; a footstep stays within `√(L² - h²)` of the hip at
+     * touchdown.
      */
     leg?: IPrepareDisturbanceSpanFootLeg;
   }
@@ -487,10 +485,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     /** Each foot's endpoint on the floor, world metres, by bone. */
     feet: Record<string, IAutoMovieVector3>;
 
-    /**
-     * The ground's reaction, newtons, at the pivot on the floor: m omega^2 (c -
-     * cmp) across and the weight up.
-     */
+    /** The ground's reaction at the pivot, `m ω² (c - cmp)` and weight, N. */
     reaction: IPrepareDisturbanceSpanSampleReaction;
 
     /** Each planted foot's share of the reaction, by bone, summing to one. */
@@ -538,15 +533,17 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     footstep?: IPrepareDisturbanceSpanResultFootstep;
 
     /**
-     * When the response has settled within `maxErrorToStanding` of its plan
-     * after its last branch point, or falls, local seconds: where the body is
-     * handed back to the physics.
+     * When the body returns to the physics, local seconds.
+     *
+     * The response has settled within `maxErrorToStanding` after its last
+     * branch point, or falls.
      */
     end: number;
 
     /**
-     * The response at a time: pure, in any order; before the push, the state
-     * just after it.
+     * Read the response at a time, in any order.
+     *
+     * Before the push, the state just after it.
      *
      * @param t Local seconds.
      * @returns The response.

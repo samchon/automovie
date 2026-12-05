@@ -20,7 +20,6 @@ export namespace AutoMovieEngineSolidMeshLoop {
    * Whether a grid vertex lies on a loop's kept side, at least `margin` mm from
    * it.
    *
-   * @param loop The loop.
    * @param u The vertex's station.
    * @param v The vertex's phase.
    * @param jet The surface's jet there, for the metric.
@@ -109,7 +108,6 @@ export namespace AutoMovieEngineSolidMeshLoop {
    * The mean chart distance from a cycle's points to a loop, for matching a
    * drawn-cell cycle to its loop.
    *
-   * @param loop The loop.
    * @param points The cycle's chart points, at least one.
    * @param period The face's phase period, or undefined.
    * @returns The mean distance. Coordinates use their raw chart units, so this
@@ -145,6 +143,7 @@ export namespace AutoMovieEngineSolidMeshLoop {
     mesh: IAutoMovieSolidMesh.IMesh,
     ids: readonly number[],
   ): number[] {
+    /** Read a mesh vertex's position. */
     function p(v: number): AutoMovieVector3Tuple {
       return [
         mesh.positions[3 * v]!,
@@ -181,6 +180,7 @@ export namespace AutoMovieEngineSolidMeshLoop {
     loop: readonly number[],
     cycle: readonly number[],
   ): number[] {
+    /** Read a mesh vertex's position. */
     function p(v: number): AutoMovieVector3Tuple {
       return [
         mesh.positions[3 * v]!,
@@ -197,6 +197,7 @@ export namespace AutoMovieEngineSolidMeshLoop {
       (_: number, k: number): number => cycle[(start + k) % cycle.length]!,
     );
     const backward: number[] = [forward[0]!, ...forward.slice(1).reverse()];
+    /** Read the point a quarter turn along a vertex order. */
     function quarter(ids: readonly number[]): AutoMovieVector3Tuple {
       const a: number[] = arc(mesh, ids);
       const k: number = a.findIndex((x: number): boolean => x >= Math.PI / 2);
@@ -209,38 +210,26 @@ export namespace AutoMovieEngineSolidMeshLoop {
       : backward;
   }
 
-  /*
-   * The numerical fields the parity and metric readings consume.
-   */
+  /** The numerical fields the parity and metric readings consume. */
   type Chart = Pick<IAutoMovieSolidMesh.ILoop, "kind" | "chart">;
 
-  /*
-   * One loop's readings prepared for a face, never published into a body.
-   */
+  /** One loop's readings prepared for a face, never published to a body. */
   interface IState {
-    /*
-     * Copied numerical chart.
-     */
+    /** Copied numerical chart. */
     chart: Chart;
-    /*
-     * Existing kept-side predicate over that copy.
-     */
+    /** Kept-side predicate over that copy. */
     side: (u: number, v: number) => boolean;
-    /*
-     * Metric segment differences, dx/dy per edge.
-     */
+    /** Metric segment differences, dx/dy per edge. */
     deltas: Float64Array;
-    /*
-     * The copied chart's box: lowest and highest station, then the middle and
-     * half width of its unwrapped phases, an Infinity half width when they span
-     * half a period or more.
+    /**
+     * Chart box: lowest and highest station, then phase middle and half width.
+     *
+     * The half width is Infinity when the phases span half a period or more.
      */
     box: readonly [number, number, number, number];
   }
 
-  /*
-   * Copy one loop's chart and prepare its side, differences and box.
-   */
+  /** Copy one loop's chart and prepare its side, differences and box. */
   function state(
     loop: IAutoMovieSolidMesh.ILoop,
     period: number | undefined,
@@ -288,10 +277,7 @@ export namespace AutoMovieEngineSolidMeshLoop {
     };
   }
 
-  /*
-   * Live metric reading after kept-side acceptance, preserving its original
-   * operation order.
-   */
+  /** Read the live metric minimum after kept-side acceptance. */
   function minimum(
     loop: Pick<IAutoMovieSolidMesh.ILoop, "chart">,
     u: number,
@@ -306,9 +292,10 @@ export namespace AutoMovieEngineSolidMeshLoop {
     return distance(loop, u, v, E, F, G, period) >= margin;
   }
 
-  /*
-   * Full segment minimum; optional differences are the same subtractions
-   * prepared once.
+  /**
+   * Measure the minimum distance over all segments.
+   *
+   * Optional `deltas` are the same subtractions prepared once.
    */
   function distance(
     loop: Pick<IAutoMovieSolidMesh.ILoop, "chart">,
@@ -346,9 +333,7 @@ export namespace AutoMovieEngineSolidMeshLoop {
     return least;
   }
 
-  /*
-   * The metric distance from a chart offset to a chart segment, mm.
-   */
+  /** Measure the metric distance from a chart offset to a segment, in mm. */
   function segment(
     px: number,
     py: number,

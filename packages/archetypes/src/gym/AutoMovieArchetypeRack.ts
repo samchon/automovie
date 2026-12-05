@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { RackRecipe } from "./internal/RackRecipe";
-import { createRack } from "./internal/createRack";
+import { RackRecipe } from "../internal/load-models/RackRecipe";
+import { createRack } from "../internal/load-models/createRack";
 
 /** Public operations for Auto Movie Archetype Rack. */
 export namespace AutoMovieArchetypeRack {
@@ -15,9 +15,7 @@ export namespace AutoMovieArchetypeRack {
    * middle lies, on the bar's axis, with `+Y` up.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The rack.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

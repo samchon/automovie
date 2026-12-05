@@ -1,14 +1,5 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanGrip,
-  IAutoMovieMotionHumanOperate,
-  IAutoMovieMotionHumanPrepared,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { operate as operating } from "./internal/operate";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import { affordanceOperate } from "../internal/affordance/affordanceOperate";
 
 /** Action templates that work an object's affordances. */
 export namespace AutoMovieMotionHumanAffordance {
@@ -27,21 +18,6 @@ export namespace AutoMovieMotionHumanAffordance {
   export function operate(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const motion: IAutoMovieMotionHumanGrip.IOperation =
-      AutoMovieMotionHumanGrip.operate(context, context.params);
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "operate", length: motion.end, fixed: true, event: false },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: motion,
-      parts: [],
-      interrupts: operating.interrupts,
-      overlay: operating.overlay,
-      balance: operating.balance,
-      ...(motion.decisive === undefined ? {} : { decisive: motion.decisive }),
-    });
+    return affordanceOperate(context);
   }
 }

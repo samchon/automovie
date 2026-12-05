@@ -15,38 +15,26 @@ import {
 } from "./AutoMovieEnginePhysicalTracking";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
-import {
-  physicalShapeBoundsImplementation,
-} from "./internal/physicalShapeBoundsImplementation";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
+import { preparePhysicalShapeBoundsLowest } from "../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
 
 /**
- * The input {@link AutoMovieEnginePhysicalSupportTracking.track} reads for one
- * body and one substep. Each optional member widens the default: without a
- * recovery bone every limb may get force, without an actuation map forces act
- * on the carriers, without constrained limbs no stance yields and without a
- * dynamic set every bone may get an endpoint force.
+ * Support tracking: bounded forces pulling support endpoints to their goals.
+ *
+ * Each optional input member, absent, widens the default.
  */
 export namespace AutoMovieEnginePhysicalSupportTracking {
   /**
-   * Prepare a body's support tracking, which pulls each enabled support endpoint
-   * toward its interpolated world goal with a bounded force, leaving the rest of
-   * the body's motion to the solver.
+   * Prepare a body's support tracking toward interpolated world goals.
    *
-   * A limb's strength is the target's strength times its declared support
-   * strength; a limb with none, the limb an active recovery swing owns, or a
-   * limb on an authored segment gets no force. The force is the stable
-   * finite-step PD law of `AutoMovieEnginePhysicalTracking.prepareForce` on the
-   * endpoint's world error and its velocity error against the goal point's
-   * velocity (`v + w x r`), with the carrier's mass and the policy's stiffness,
-   * damping and maximum force scaled by the strength, in newtons. Under
-   * internal actuation the force becomes joint torques through
-   * `accumulatePhysicalMotorTorques`, and a stationary goal on a patch that a
-   * real floor constraint already holds yields to that constraint while its
-   * goal geometry stays floor-compatible (within the contact tolerance above
-   * the floor and no deeper than the material compresses); otherwise it acts on
-   * the carrier at the endpoint. An endpoint whose world position overflows
-   * throws instead of reaching the solver.
+   * A limb's strength is the target's times its support strength; a limb
+   * with none, owned by a recovery swing, or on an authored segment gets no
+   * force. The force is `AutoMovieEnginePhysicalTracking.prepareForce`'s PD
+   * law against the goal velocity `v + ω × r`, scaled by the strength, in
+   * newtons. Under internal actuation it becomes joint torques, and a
+   * stationary goal a floor constraint already holds yields while its goal
+   * stays floor-compatible; otherwise it acts on the carrier. An overflowing
+   * endpoint position throws before reaching the solver.
    *
    * @param prepared The body, its segment bodies, the substep and the floor.
    * @returns The tracking by a substep's target, goals and actuation context.
@@ -163,11 +151,12 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       }
     };
 
-    /*
-     * Prepare a limb's declared surface geometry, read at the goals: a
-     * stationary task may yield to stance only while it remains
-     * floor-compatible. Explicit witnesses all share the plane; otherwise the
-     * declared patch's lowest convex point owns contact.
+    /**
+     * Prepare whether a limb's declared surface at the goals meets the floor.
+     *
+     * A stationary task may yield to stance only while this holds. Explicit
+     * witnesses must all share the plane; otherwise the declared patch's
+     * lowest convex point owns contact.
      */
     function prepareMatchesFloor(
       limb: ILimb,
@@ -212,7 +201,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
           segment.shapes.map(
             (shape: IAutoMoviePhysicalShape): IFloorShape => ({
               bone: segment.bone,
-              lowest: physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest(
+              lowest: preparePhysicalShapeBoundsLowest(
                 shape,
               ),
               compression: compressionOf(shape),
@@ -241,10 +230,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       };
     }
 
-    /*
-     * A shape's material's maximum compression, metres; zero for a rigid
-     * material.
-     */
+    /** Read a shape material's maximum compression in metres; 0 if rigid. */
     function compressionOf(shape: IAutoMoviePhysicalShape): number {
       return (
         body.profile.materials.find(
@@ -275,41 +261,42 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
 
   /** What one support-tracking substep needs. */
   export interface IInput {
-    /**
-     * The current admitted target: strength, support strengths and unavailable
-     * supports.
-     */
+    /** The admitted target: strengths and unavailable supports. */
     target: IAutoMoviePhysicalSimulationInput.ITarget;
 
-    /** Interpolated world goals by bone, including accepted recovery offsets. */
+    /** Interpolated world goals by bone, with accepted recovery offsets. */
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>;
 
     /**
-     * The limbs an active recovery swing drives itself, a diagonal pair's both;
-     * they get no force here.
+     * The limbs a recovery swing drives itself, both of a diagonal pair.
+     *
+     * Absent, every limb may get force.
      */
     recoveryBones?: readonly string[];
 
     /**
-     * Joint torques by joint, N m, that internal actuation accumulates into;
-     * absent, forces act on the carriers directly.
+     * Joint torques by joint, N m, that internal actuation accumulates into.
+     *
+     * Absent, forces act on the carriers directly.
      */
     actuation?: (IAutoMovieVector3 | undefined)[];
 
-    /** Limbs a real floor constraint holds this substep. */
+    /** Limbs a real floor constraint holds this substep; absent, none yield. */
     constrained?: readonly string[];
 
     /**
      * Bones the solver owns; an authored segment gets no endpoint force.
+     *
      * Absent, every bone may.
      */
     dynamic?: readonly string[];
   }
 }
 
-/*
- * One limb of the pattern, its endpoint's place in the profile and whether its
- * surface at the goals is floor-compatible.
+/**
+ * One limb of the pattern with its endpoint's profile place.
+ *
+ * `matchesFloor` reads whether its surface at the goals meets the floor.
  */
 interface ITrackLimb {
   limb: ILimb;
@@ -322,45 +309,33 @@ interface ITrackLimb {
   ) => boolean;
 }
 
-/*
- * One declared floor witness and its minimum permitted clearance, metres.
- */
+/** One declared floor witness and its minimum clearance, in metres. */
 interface IFloorPoint {
   bone: string;
   point: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
   minimum: number;
 }
 
-/*
- * One shape of a limb's patch, its segment and how deep it may compress, metres.
- */
+/** One patch shape, its segment and how deep it may compress, in metres. */
 interface IFloorShape {
   bone: string;
   lowest: (pose: IAutoMovieRigidTransform) => number;
   compression: number;
 }
 
-/*
- * A support limb of a body's support-tracking pattern.
- */
+/** A support limb of a body's support-tracking pattern. */
 type ILimb = NonNullable<
   IAutoMoviePhysicalSimulationInput.IBody["supportTracking"]
 >["pattern"]["limbs"][number];
 
-/*
- * The lowest point of a patch's goal geometry and how deep its material may
- * compress.
- */
+/** The lowest point of a patch's goal geometry and its compression. */
 interface ILowest {
-  /*
-   * World height of the lowest convex point, metres.
-   */
+  /** World height of the lowest convex point, in metres. */
   height: number;
 
-  /*
-   * The material's maximum compression, metres; zero for a rigid one.
-   */
+  /** The material's maximum compression in metres; 0 if rigid. */
   compression: number;
 }
 
+/** The zero vector. */
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

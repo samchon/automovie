@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   validateBlockingAnchors,
-} from "../../../../../packages/engine/src/film/internal/validateBlockingAnchors";
+} from "../../../../../packages/engine/src/internal/shot-contract/validateBlockingAnchors";
 
 /**
  * Anchors describe a sequence in authored order inside the beat's closed range.

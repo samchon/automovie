@@ -1,6 +1,26 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
+import type {
+  IHumanArmTrajectoryKnotRates,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
+import {
+  prepareHumanArmKnotRates,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareHumanArmKnotRates";
+import {
+  prepareReadHumanArmKnotPosition,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareReadHumanArmKnotPosition";
+import type {
+  IHumanArmTrajectoryKnotWeight,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/IHumanArmTrajectoryKnotWeight";
+import {
+  prepareHumanArmKnotWeights,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareHumanArmKnotWeights";
+import {
+  prepareReadHumanArmKnots,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareReadHumanArmKnots";
+import {
+  prepareHumanArmKnotSpan,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareHumanArmKnotSpan";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -31,7 +51,7 @@ const X: number[][][] = [
 /**
  * An arm trajectory's knots each carry a position, velocity and acceleration,
  * joined by the minimum-jerk quintic that meets both ends' three
- * (`HumanArmTrajectoryKnots`).
+ * (`prepareReadHumanArmKnots`).
  *
  * Scenarios:
  *
@@ -50,9 +70,9 @@ const X: number[][][] = [
  * @evidence contracts/development/testing.md#independent-expectations An independent rest-to-rest quintic gives quarter-point position 0.103515625, velocity 0.52734375 and acceleration 1.40625 over two seconds.
  */
 export function test_motions_posture_arm_knot_quintic(): void {
-  const rates: HumanArmTrajectoryKnots.IRates =
-    HumanArmTrajectoryKnots.prepareRates(KNOTS)(X);
-  const sample = HumanArmTrajectoryKnots.prepareAt(
+  const rates: IHumanArmTrajectoryKnotRates =
+    prepareHumanArmKnotRates(KNOTS)(X);
+  const sample = prepareReadHumanArmKnotPosition(
     KNOTS,
     X[0]!,
     rates.velocities[0]!,
@@ -71,15 +91,15 @@ export function test_motions_posture_arm_knot_quintic(): void {
     }),
   );
 
-  const weights: HumanArmTrajectoryKnots.IWeight[][] = GRID.map(
-    HumanArmTrajectoryKnots.prepareWeights(KNOTS),
+  const weights: IHumanArmTrajectoryKnotWeight[][] = GRID.map(
+    prepareHumanArmKnotWeights(KNOTS),
   );
-  const read: number[][] = HumanArmTrajectoryKnots.prepareRead(KNOTS, GRID)(
+  const read: number[][] = prepareReadHumanArmKnots(KNOTS, GRID)(
     X,
     rates,
   )[0]!;
-  const span = HumanArmTrajectoryKnots.prepareSpan(KNOTS);
-  function value(w: HumanArmTrajectoryKnots.IWeight, d: number): number {
+  const span = prepareHumanArmKnotSpan(KNOTS);
+  function value(w: IHumanArmTrajectoryKnotWeight, d: number): number {
     const s: number = span(w.knot);
     return w.block === 0
       ? X[0]![w.knot]![d]!
@@ -93,7 +113,7 @@ export function test_motions_posture_arm_knot_quintic(): void {
       [0, 1].every((d: number): boolean =>
         nclose(
           weights[g]!.reduce(
-            (sum: number, w: HumanArmTrajectoryKnots.IWeight): number =>
+            (sum: number, w: IHumanArmTrajectoryKnotWeight): number =>
               sum + w.weight * value(w, d),
             0,
           ),
@@ -105,15 +125,15 @@ export function test_motions_posture_arm_knot_quintic(): void {
   );
   TestValidator.predicate(
     "two knots an instant",
-    weights.every((row: HumanArmTrajectoryKnots.IWeight[]): boolean => {
+    weights.every((row: IHumanArmTrajectoryKnotWeight[]): boolean => {
       const knots: number[] = row.map(
-        (w: HumanArmTrajectoryKnots.IWeight): number => w.knot,
+        (w: IHumanArmTrajectoryKnotWeight): number => w.knot,
       );
       return Math.max(...knots) - Math.min(...knots) <= 1;
     }),
   );
   const [position, velocity, acceleration]: [number[], number[], number[]] =
-    HumanArmTrajectoryKnots.prepareAt(
+    prepareReadHumanArmKnotPosition(
       [0, 2],
       [[0], [1]],
       [[0], [0]],

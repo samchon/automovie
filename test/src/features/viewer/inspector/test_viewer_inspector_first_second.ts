@@ -1,8 +1,4 @@
-import { TestValidator } from "@nestia/e2e";
-
-import {
-  firstInspectorSecond,
-} from "../../../../../packages/viewer/src/inspector/internal/firstInspectorSecond";
+import { test_viewer_inspector_first_second as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_first_second.test";
 
 /**
  * `firstInspectorSecond` names the first second a request samples.
@@ -17,16 +13,5 @@ import {
  * @evidence contracts/development/testing.md#independent-expectations The declared order puts four before nine in the explicit sample list. The even request declares its own start at 2.5.
  */
 export function test_viewer_inspector_first_second(): void {
-  TestValidator.equals(
-    "at",
-    firstInspectorSecond({ sampling: { kind: "at", seconds: [4, 9] } }),
-    4,
-  );
-  TestValidator.equals(
-    "even",
-    firstInspectorSecond({
-      sampling: { kind: "even", from: 2.5, to: null, rate: 1 },
-    }),
-    2.5,
-  );
+  verify();
 }

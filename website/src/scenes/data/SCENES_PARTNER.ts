@@ -260,9 +260,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
               at: { x: 0.8, y: 1.75, z: 0.54 },
             },
           },
-          { anchor: "goodnight-turned" },
         ),
-        act("checkWatch"),
+        act("checkWatch", {}, { anchor: "goodnight-watch" }),
         act("look", {
           target: {
             kind: "point",
@@ -281,7 +280,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           "flickOff",
           { target: at("par", "shoulderLeft") },
           {
-            sync: { of: "goodnight-turned", event: "end" },
+            sync: { of: "goodnight-watch", event: "end" },
           },
         ),
         act(

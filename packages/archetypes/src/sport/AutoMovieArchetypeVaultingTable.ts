@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeVaultingTableData } from "./internal/AutoMovieArchetypeVaultingTableData";
+import { AutoMovieArchetypeVaultingTableData } from "../internal/track-apparatus/AutoMovieArchetypeVaultingTableData";
+
+import { createVaultingTableArchetype } from "../internal/sport-implements/createVaultingTableArchetype";
 
 /** Constructs the vaulting table archetype from its recipe. */
 export namespace AutoMovieArchetypeVaultingTable {
@@ -52,9 +50,7 @@ export namespace AutoMovieArchetypeVaultingTable {
    * runs along `Z`; `surface` is its top, where the hands come down.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The table.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
@@ -64,81 +60,7 @@ export namespace AutoMovieArchetypeVaultingTable {
     AutoMovieArchetypeVaultingTable.Affordance,
     AutoMovieArchetypeVaultingTable.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeVaultingTable.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeVaultingTable.Dimension>(
-        "vaultingTable",
-        AutoMovieArchetypeVaultingTable.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeVaultingTable.Kind = params.kind;
-    const d: Record<AutoMovieArchetypeVaultingTable.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeVaultingTable.BANDS[kind]);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeVaultingTable.Affordance,
-      AutoMovieArchetypeVaultingTable.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "soft",
-      id: params.id,
-      name: "vaulting table",
-      draw,
-    });
-    builder.box(
-      "base",
-      AutoMovieEngineVector3.create(
-        d.width,
-        AutoMovieArchetypeVaultingTable.BASE,
-        d.length,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        AutoMovieArchetypeVaultingTable.BASE / 2,
-        0,
-      ),
-      {
-        color: "#55595f",
-        density: 4,
-      },
-    );
-    builder.rod(
-      "column",
-      AutoMovieArchetypeVaultingTable.COLUMN / 2,
-      AutoMovieEngineVector3.create(0, AutoMovieArchetypeVaultingTable.BASE, 0),
-      AutoMovieEngineVector3.create(
-        0,
-        d.height - AutoMovieArchetypeVaultingTable.TOP,
-        0,
-      ),
-      { color: "#55595f", density: 4 },
-    );
-    builder.box(
-      "top",
-      AutoMovieEngineVector3.create(
-        d.width,
-        AutoMovieArchetypeVaultingTable.TOP,
-        d.length,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        d.height - AutoMovieArchetypeVaultingTable.TOP / 2,
-        0,
-      ),
-      {
-        color: "#2f5d9e",
-      },
-    );
-    builder.affordance({
-      id: "surface",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, d.height, 0),
-      ),
-      extent: null,
-      width: d.width,
-      depth: d.length,
-    });
-    return builder.build(d.mass);
+    return createVaultingTableArchetype(params, seed);
   }
 
   /** The top block's thickness, metres. An estimate, not read at a source. */

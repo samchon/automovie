@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { EquineSaddleProp } from "../../../../../packages/archetypes/src/animals/equine/EquineSaddleProp";
+import { ofEquineSaddleProp } from "../../../../../packages/archetypes/src/internal/equine-equipment/ofEquineSaddleProp";
 import { nclose } from "../../internal/nclose";
 import { observeBarrelCell } from "../../internal/observeBarrelCell";
 
@@ -367,7 +367,7 @@ function astrideMaterial(
       findings.push(`astride saddle: ${id} floats away from its tree`);
   }
 
-  const carried: ReturnType<typeof EquineSaddleProp.of> = EquineSaddleProp.of(
+  const carried: ReturnType<typeof ofEquineSaddleProp> = ofEquineSaddleProp(
     horse,
     bare,
   );

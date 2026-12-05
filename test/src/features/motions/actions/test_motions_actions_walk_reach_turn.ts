@@ -3,17 +3,17 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   WALK_REACH_TWIST,
-} from "../../../../../packages/motions/src/compose/locomotion/WALK_REACH_TWIST";
+} from "../../../../../packages/motions/src/internal/locomotion/WALK_REACH_TWIST";
 import {
   walkReachFootPivot,
-} from "../../../../../packages/motions/src/compose/locomotion/walkReachFootPivot";
+} from "../../../../../packages/motions/src/internal/locomotion/walkReachFootPivot";
 import {
   walkReachTurn,
-} from "../../../../../packages/motions/src/compose/locomotion/walkReachTurn";
+} from "../../../../../packages/motions/src/internal/locomotion/walkReachTurn";
 import {
   walkReachWeight,
-} from "../../../../../packages/motions/src/compose/locomotion/walkReachWeight";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+} from "../../../../../packages/motions/src/internal/locomotion/walkReachWeight";
+import { HumanFootRotation } from "../../../../../packages/motions/src/internal/foot-support/HumanFootRotation";
 import { nclose } from "../../internal/nclose";
 
 /**

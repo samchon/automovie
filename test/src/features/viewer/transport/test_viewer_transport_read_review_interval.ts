@@ -1,5 +1,4 @@
-import { AutoMovieViewerTransport } from "@automovie/viewer";
-import { TestValidator } from "@nestia/e2e";
+import { test_viewer_transport_read_review_interval as verify } from "../../../../../packages/viewer/src/transport/test_viewer_transport_read_review_interval.test";
 
 /**
  * `AutoMovieViewerTransport.readInterval` reads `start`, `end` and `speed` from
@@ -18,33 +17,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Absent parameters give [0, 10] at 1× and explicit values [2, 4] at 0.5×. Blank or nonfinite times and a collapsed or out-of-range interval refuse.
  */
 export function test_viewer_transport_read_review_interval(): void {
-  function read(query: string): {
-    start: number;
-    end: number;
-    speed: number;
-  } {
-    return AutoMovieViewerTransport.readInterval(new URLSearchParams(query), {
-      start: 0,
-      end: 10,
-    });
-  }
-  TestValidator.equals("the defaults", read(""), {
-    start: 0,
-    end: 10,
-    speed: 1,
-  });
-  TestValidator.equals("requested", read("start=2&end=4&speed=0.5"), {
-    start: 2,
-    end: 4,
-    speed: 0.5,
-  });
-  for (const query of [
-    "start=",
-    "start=abc",
-    "end=1e999",
-    "end=11",
-    "start=5&end=5",
-    "speed=2",
-  ])
-    TestValidator.error(query, (): unknown => read(query));
+  verify();
 }

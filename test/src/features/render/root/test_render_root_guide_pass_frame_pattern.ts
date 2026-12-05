@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { guidePassFramePattern } from "../../../../../packages/render/src/internal/guidePassFramePattern";
+import { guidePassFramePattern } from "../../../../../packages/render/src/internal/capture-guides/guidePassFramePattern";
 
 /**
  * `guidePassFramePattern` is the printf input pattern matching

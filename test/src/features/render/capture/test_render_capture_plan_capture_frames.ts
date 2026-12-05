@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { planCaptureFrames } from "../../../../../packages/render/src/capture/internal/planCaptureFrames";
+import { planCaptureFrames } from "../../../../../packages/render/src/internal/capture-layout/planCaptureFrames";
 import { nclose } from "../../internal/predicates";
 
 /**

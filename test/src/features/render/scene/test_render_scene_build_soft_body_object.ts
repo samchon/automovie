@@ -5,7 +5,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { buildSoftBodyObject } from "../../../../../packages/render/src/scene/internal/buildSoftBodyObject";
+import { buildSoftBodyObject } from "../../../../../packages/render/src/internal/soft-surface/buildSoftBodyObject";
 import { observeThrownValue } from "../../internal/observeThrownValue";
 import { namedFacts, nclose } from "../../internal/predicates";
 import { singleMaterial } from "../../internal/singleMaterial";

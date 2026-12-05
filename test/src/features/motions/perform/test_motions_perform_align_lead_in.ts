@@ -12,7 +12,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceSchedule } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSchedule";
+import {
+  HUMAN_SCHEDULE_CUT_TOLERANCE,
+} from "../../../../../packages/motions/src/internal/performance-schedule/HUMAN_SCHEDULE_CUT_TOLERANCE";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 
@@ -102,8 +104,8 @@ export async function test_motions_perform_align_lead_in(): Promise<void> {
     segments.length === 2 &&
       synced !== undefined &&
       lead !== undefined &&
-      nclose(synced.entryTime, 0.35, HumanPerformanceSchedule.CUT) &&
-      nclose(arrive, 1.6, HumanPerformanceSchedule.CUT) &&
+      nclose(synced.entryTime, 0.35, HUMAN_SCHEDULE_CUT_TOLERANCE) &&
+      nclose(arrive, 1.6, HUMAN_SCHEDULE_CUT_TOLERANCE) &&
       nclose(lead.end, synced.entryTime, 1e-12),
   );
 
@@ -113,9 +115,9 @@ export async function test_motions_perform_align_lead_in(): Promise<void> {
     starts.length >= 2 &&
       nclose(starts[0]!, 1.6, 1e-12) &&
       starts.slice(1).every((start) =>
-        nclose(start, 0.35, HumanPerformanceSchedule.CUT),
+        nclose(start, 0.35, HUMAN_SCHEDULE_CUT_TOLERANCE),
       ) &&
-      nclose(synced!.context.offset, 0.35, HumanPerformanceSchedule.CUT),
+      nclose(synced!.context.offset, 0.35, HUMAN_SCHEDULE_CUT_TOLERANCE),
   );
 
   // 3. The start itself past the window.

@@ -1,7 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
-import { CookingPotRecipe } from "./internal/CookingPotRecipe";
-import { VesselConstruction } from "./internal/VesselConstruction";
+import { CookingPotRecipe } from "../internal/tableware-geometry/CookingPotRecipe";
+
+import { createCookingPotArchetype } from "../internal/container-geometry/createCookingPotArchetype";
 
 /** Constructs an open steel saucepan or stockpot with usable handles. */
 export namespace AutoMovieArchetypeCookingPot {
@@ -27,7 +28,7 @@ export namespace AutoMovieArchetypeCookingPot {
     AutoMovieArchetypeCookingPot.Affordance,
     AutoMovieArchetypeCookingPot.Dimension
   > {
-    return VesselConstruction.cookingPot(params.kind, params, seed);
+    return createCookingPotArchetype(params, seed);
   }
 
   /**

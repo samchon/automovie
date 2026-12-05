@@ -20,7 +20,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
+import { humanFrameTurn } from "../../../../../packages/motions/src/internal/reference-frames/humanFrameTurn";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

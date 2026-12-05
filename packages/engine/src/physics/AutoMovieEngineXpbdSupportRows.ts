@@ -1,45 +1,32 @@
-import type {
-  IAutoMovieQuadraticRow,
-  IAutoMovieSolveQuadraticProgram,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
+import { prepareCollectXpbdSupportRows } from "../internal/xpbd-support/prepareCollectXpbdSupportRows";
+import { prepareXpbdSupportLevel } from "../internal/xpbd-support/prepareXpbdSupportLevel";
+import { dotXpbdSupportRows } from "../internal/xpbd-support/dotXpbdSupportRows";
+import { readXpbdSupportImpulse } from "../internal/xpbd-support/readXpbdSupportImpulse";
+import { readXpbdSupportTwistCapacity } from "../internal/xpbd-support/readXpbdSupportTwistCapacity";
+import { readXpbdSupportVelocity } from "../internal/xpbd-support/readXpbdSupportVelocity";
+import { selectIndependentXpbdSupportRows } from "../internal/xpbd-support/selectIndependentXpbdSupportRows";
+import { solveXpbdSupportCascade } from "../internal/xpbd-support/solveXpbdSupportCascade";
+import { solveXpbdSupportComplementarity } from "../internal/xpbd-support/solveXpbdSupportComplementarity";
+import type { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import type { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import {
-  readXpbdArticulationSupportRows,
-} from "./internal/readXpbdArticulationSupportRows";
-import { solveXpbdArticulationResponse } from "./internal/solveXpbdArticulationResponse";
-import { solveXpbdSupportCascadeImplementation } from "./internal/solveXpbdSupportCascadeImplementation";
-import { solveXpbdSupportComplementarityImplementation } from "./internal/solveXpbdSupportComplementarityImplementation";
-import { solveXpbdSupportLevels } from "./internal/solveXpbdSupportLevels";
 
 /**
- * The support rows of one articulation: which contacts take part, the rows each
- * patch gives, and how a row reads and moves the tree.
+ * An articulation's support rows and how they read and move the tree.
  *
- * A patch takes part when one side is a body of the tree and the other is not
- * dynamic (the floor, a kinematic prop), with its points the step pressed
- * (`normalLambda > 0`) and those touching inside the allowed depth, which a
- * sequential-impulse solver's velocity rows also cover (Catto 2006, "Fast and
- * Simple Physics using Sequential Impulses"). Each such point gives a normal
- * row along its push direction; each patch gives two tangential rows at its
- * points' centroid (patch friction) and, when asked, a torsional row, a unit
- * moment about its normal. A sole's friction resists its turning about the
- * normal through the lever of each pressed point, as TSID's six-dimensional
- * contact models a sole by its four corner points, each in its own friction
- * cone, and sums their moments into the contact wrench (`contact-6d.cpp`,
- * `updateForceGeneratorMatrix` and `updateForceInequalityConstraints`); the
- * torsional row carries that moment, bounded by the points' levers and never
- * held, as the patch's turning is the contact passes'
- * (`solveXpbdSupportCascade`).
+ * A patch joins when one side is a tree body and the other is not dynamic;
+ * its pressed points and those touching within the allowed depth join, as in
+ * Catto 2006. Each point gives a normal row; each patch gives two tangential
+ * rows at its centroid and, when asked, a torsional row about its normal.
+ * The torsional row carries the moment the points' friction gives on their
+ * levers, as TSID's `contact-6d.cpp` sums corner moments; it is bounded and
+ * never held.
  */
 export namespace AutoMovieEngineXpbdSupportRows {
   /**
-   * The tree's pressed and touching supports on non-dynamic bodies, as rows.
+   * Prepare a collector of a tree's support rows from the step's contacts.
    *
    * @param h The substep, seconds.
    * @param torsion Whether each patch also gives its torsional row.
@@ -53,12 +40,14 @@ export namespace AutoMovieEngineXpbdSupportRows {
     tree: AutoMovieEngineXpbdArticulation.ITree,
     patches: AutoMovieEngineXpbdWorld.IPatches,
   ) => AutoMovieEngineXpbdArticulation.ISet {
-    return readXpbdArticulationSupportRows.prepareCollect(h, torsion);
+    return prepareCollectXpbdSupportRows(h, torsion);
   }
 
   /**
-   * A row's unit spatial impulse on its body: a force along the direction at
-   * the point, or a torsional row's moment about the direction.
+   * Read a row's unit spatial impulse on its body.
+   *
+   * A force along the direction at the point, or for a torsional row a moment
+   * about it.
    *
    * @param row The row.
    * @returns The spatial impulse, moment then force, about the tree origin.
@@ -69,14 +58,13 @@ export namespace AutoMovieEngineXpbdSupportRows {
       "moment" | "direction" | "point"
     >,
   ): number[] {
-    return row.moment === true
-      ? [row.direction.x, row.direction.y, row.direction.z, 0, 0, 0]
-      : AutoMovieEngineXpbdArticulation.spatialImpulse(row.point, row.direction);
+    return readXpbdSupportImpulse(row);
   }
 
   /**
-   * A row's velocity change under a response, along its direction: the point's
-   * linear change, or a torsional row's angular change about the direction.
+   * Read a row's velocity change under a response, along its direction.
+   *
+   * Linear at the point, or angular for a torsional row.
    *
    * @param row The row.
    * @param response The response.
@@ -89,25 +77,15 @@ export namespace AutoMovieEngineXpbdSupportRows {
     >,
     response: AutoMovieEngineXpbdArticulation.IResponse,
   ): number {
-    const change: number[] = response.change[row.state]!;
-    if (row.moment === true)
-      return (
-        row.direction.x * change[0]! +
-        row.direction.y * change[1]! +
-        row.direction.z * change[2]!
-      );
-    return AutoMovieEngineVector3.dot(
-      row.direction,
-      solveXpbdArticulationResponse.pointChange(change, row.point),
-    );
+    return readXpbdSupportVelocity(row, response);
   }
 
   /**
-   * A patch's torsional capacity per unit friction coefficient: each pressed
-   * point's normal impulse on its pyramid lever from the centroid, sum_i (|r_i
-   * . t1| + |r_i . t2|) N_i, the most moment about the normal its points'
-   * linearized cones give (TSID `contact-6d.cpp`); zero for a patch pressed at
-   * one point or loaded only where it has no lever.
+   * Measure a patch's torsional capacity per unit friction coefficient.
+   *
+   * `Σ (|r_i · t1| + |r_i · t2|) N_i`, the most moment about the normal the
+   * points' linearized cones give (TSID `contact-6d.cpp`); zero without a
+   * loaded lever.
    *
    * @param levers Each pressed point's offset from the centroid, metres.
    * @param tangents The patch's two unit tangents.
@@ -120,152 +98,97 @@ export namespace AutoMovieEngineXpbdSupportRows {
     tangents: readonly IAutoMovieVector3[],
     normals: readonly number[],
   ): number {
-    return levers.reduce(
-      (sum: number, lever: IAutoMovieVector3, i: number): number =>
-        sum +
-        (Math.abs(AutoMovieEngineVector3.dot(lever, tangents[0]!)) +
-          Math.abs(AutoMovieEngineVector3.dot(lever, tangents[1]!))) *
-          Math.max(0, normals[i] ?? 0),
-      0,
-    );
+    return readXpbdSupportTwistCapacity(levers, tangents, normals);
   }
 
-  /**
-   * What the cascade reads of one support row.
-   */
+  /** What the cascade reads of one support row. */
   export type IRow = Pick<
     AutoMovieEngineXpbdArticulation.IRow,
     "state" | "point" | "direction" | "velocity" | "lower" | "moment"
   >;
 
-  /**
-   * What the cascade reads of the support set.
-   */
+  /** What the cascade reads of the support set. */
   export interface ISet {
-    /**
-     * Every row.
-     */
+    /** Every row. */
     rows: readonly IRow[];
 
-    /**
-     * Every patch.
-     */
+    /** Every patch. */
     patches: readonly AutoMovieEngineXpbdArticulation.IPatch[];
   }
 
-  /**
-   * One tree's program.
-   */
+  /** One tree's cascade program. */
   export interface IInput {
-    /**
-     * Each support row's velocity change per unit impulse of every unknown,
-     * rows then actuators.
-     */
+    /** Each row's velocity change per unit impulse of each unknown. */
     k: readonly number[][];
 
-    /**
-     * Each support row's velocity change under the motors without the unknowns.
-     */
+    /** Each row's velocity change under the motors alone. */
     u: readonly number[];
 
     /**
-     * Each unknown's ground-reaction wrench per unit impulse, force then moment
-     * over the lever, or the rows of IHMC's whole-body objective.
+     * Each unknown's ground-reaction wrench per unit impulse.
+     *
+     * Force then moment over the lever, or IHMC's whole-body objective rows.
      */
     columns: readonly number[][];
 
-    /**
-     * The ground-reaction wrench the rows should add, over the substep.
-     */
+    /** The ground-reaction wrench the rows should add over the substep. */
     target: readonly number[];
 
-    /**
-     * Each wrench row's weight in level one, IHMC's command weights; one each
-     * when absent.
-     */
+    /** Each wrench row's level-one weight; one each when absent. */
     weights?: readonly number[];
 
-    /**
-     * The support rows and patches.
-     */
+    /** The support rows and patches. */
     set: ISet;
 
-    /**
-     * The actuated axes, in the unknowns' order after the rows.
-     */
+    /** The actuated axes, in the unknowns' order after the rows. */
     actuators: readonly AutoMovieEngineXpbdArticulation.IActuator[];
 
-    /**
-     * Level two's motion rows: what the posture's rates and the root's spin
-     * should be after the step.
-     */
+    /** Level two's posture-rate and root-spin rows after the step. */
     motion: readonly IMotion[];
 
-    /**
-     * Groups of normal rows whose summed impulse is bounded; none when absent.
-     */
+    /** Groups of normal rows with a bounded summed impulse. */
     bounds?: readonly IBound[];
 
-    /**
-     * The tree's active sets from the previous substep, rewritten with this
-     * one's.
-     */
+    /** The previous substep's active sets, rewritten with this one's. */
     warm: IWarm;
   }
 
-  /**
-   * One motion row: a velocity after the step, linear in the unknowns, and the
-   * change in it the row asks of them.
-   */
+  /** A velocity after the step, linear in the unknowns, and its change. */
   export interface IMotion {
-    /**
-     * The velocity's change per unit impulse of every unknown, rows then
-     * actuators.
-     */
+    /** The velocity's change per unit impulse of each unknown. */
     weights: readonly number[];
 
-    /**
-     * The change asked: the servo's velocity less the velocity without the
-     * unknowns, per second.
-     */
+    /** The servo's velocity less the velocity without the unknowns. */
     value: number;
   }
 
-  /**
-   * A group of normal rows whose summed added impulse is bounded.
-   */
+  /** A group of normal rows whose summed added impulse is bounded. */
   export interface IBound {
-    /**
-     * The rows' indices.
-     */
+    /** The rows' indices. */
     rows: readonly number[];
 
     /**
-     * The largest summed impulse they may add, newton seconds; negative takes
-     * back part of the contact passes'.
+     * The largest summed impulse they may add, newton seconds.
+     *
+     * A negative bound takes back part of the contact passes' impulse.
      */
     impulse: number;
   }
 
-  /**
-   * The inequalities each level ended active on.
-   */
+  /** The inequalities each level ended active on. */
   export interface IWarm {
-    /**
-     * Level one's.
-     */
+    /** Level one's. */
     first: WarmPlace[];
 
-    /**
-     * Level two's.
-     */
+    /** Level two's. */
     second: WarmPlace[];
   }
 
   /**
-   * A warm row's position. The first index selects normals, friction,
-   * torsion, actuator caps or grouped bounds in that order. The following
-   * indices select the owning body or edge, its patch or axis, and the row.
+   * A warm row's position.
+   *
+   * The kind selects normals, friction, torsion, actuator caps or grouped
+   * bounds; then the owning body or edge, its patch or axis, and the row.
    */
   export type WarmPlace = [
     kind: 0 | 1 | 2 | 3 | 4,
@@ -276,65 +199,48 @@ export namespace AutoMovieEngineXpbdSupportRows {
 
   /** One inequality and its identity in the warm start across substeps. */
   export interface IInequality {
+    /** Its warm-start identity. */
     place: WarmPlace;
+
+    /** The inequality row. */
     row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow;
   }
 
   /**
-   * The strict cascade of hierarchical inverse dynamics (Herzog, Rotella,
-   * Mason, Grimminger, Schaal and Righetti 2016, eq. 5) over one tree's support
-   * rows and actuated axes, each level one quadratic program over the same
-   * feasible set: the support rows bring their contacts to rest, the row's
-   * velocity after the step zero as in sticking contact (Mirtich 1996), through
-   * the independent ones, a normal row's impulse stays at or above its
-   * Signorini bound, each patch's whole friction, the contact passes' plus the
-   * rows', stays inside the inscribed pyramid `|t1| + |t2| <= mu (N + sum
-   * lambda_n)` the wrench allocation uses, a patch's torsional moment within
-   * its points' friction on their levers, every joint impulse within its
-   * motor's cap on its own direction (Herzog et al. 2016, Section 2.1), and
-   * each bounded group's summed normal impulse within its bound, the ramp a
-   * leaving contact's force follows to zero (Section 5.3).
+   * Solve a tree's strict hierarchical inverse-dynamics cascade.
    *
-   * - Level one minimizes the task's residual `e = G x - g`, regularized by
-   *   `sqrt(eps)` as the allocation is, each row by its weight when the task is
-   *   IHMC's weighted objective: develop
-   *   `InverseDynamicsOptimizationControlModule` adds the centre-of-pressure
-   *   inputs (l.422-424) and the momentum rate command (l.620-625) to one
-   *   program as weighted objectives.
-   * - Level two fixes that residual at its optimum and minimizes the motion rows'
-   *   residual `m = W x - w`: the posture's joint rates and the root's spin
-   *   after the step against what their servos ask, a task in motion, as
-   *   whole-body controllers rank posture (Herzog et al. 2016; TSID's
-   *   `TaskJointPosture`), the joint impulses left free within their caps so
-   *   the torques the support needs come out of the solve. A torque-space
-   *   posture, the motors' own impulses as targets, lets every wrench change
-   *   bend the stance unopposed.
-   * - When level one has no feasible point, the holds that cannot be met within
-   *   the caps and cones are kept as nearly as they can: a level zero minimizes
-   *   their velocity residual, fixed below the wrench and the motion, so every
-   *   level stays feasible (hierarchical least squares; Escande, Mansard and
-   *   Wieber 2014) and the support never falls back to a solve without its
-   *   task.
+   * After Herzog et al. 2016, eq. 5. Every level shares one feasible set: the
+   * independent support rows come to rest, normals stay above their Signorini
+   * bounds, each patch's total friction stays in the inscribed pyramid
+   * `|t1| + |t2| <= μ (N + Σ λ_n)` with torsion within its levers, joint
+   * impulses stay within their directional caps, and bounded groups within
+   * their bounds (Sections 2.1, 5.3).
    *
-   * Every objective is diagonal and positive, a fixed residual's weight
-   * changing nothing. Each level is solved by the dual active-set method
-   * (Goldfarb and Idnani 1983, `solveXpbdDualActiveSet`), warm-started from the
-   * active set the same level ended with on the previous substep, as whole-body
-   * controllers solve their per-cycle programs; the engine's interior-point
-   * solver is the cold fallback when the active-set solve reports no solution.
+   * - Level one minimizes the task residual `G x - g`, weighted as IHMC's
+   *   whole-body objective and regularized by `√ε`.
+   * - Level two fixes that optimum and minimizes the motion residual
+   *   `W x - w`, a posture task in motion as TSID's `TaskJointPosture`, so
+   *   the support's torques come out of the solve.
+   * - When level one is infeasible, a level zero first minimizes the unmet
+   *   holds' velocity residual (Escande et al. 2014).
    *
-   * @param input The rows, the task, the actuators, the motion rows, the bounds
-   *   and the warm start.
+   * Each level runs the dual active-set method (Goldfarb and Idnani 1983),
+   * warm-started from its previous substep, with the interior-point solver as
+   * the cold fallback.
+   *
+   * @param input The rows, task, actuators, motion rows, bounds and warm start.
    * @returns The rows' and joint impulses, or null when even the relaxed holds
    *   leave no feasible point.
    */
   export function cascade(input: IInput): number[] | null {
-    return solveXpbdSupportCascadeImplementation(input);
+    return solveXpbdSupportCascade(input);
   }
 
   /**
-   * One level: the warm active-set solve, else the interior-point solve; the
-   * warm keys become the level's active set, or none after the fallback.
+   * Prepare one cascade level's solve.
+   *
+   * The warm active-set solve, else the interior-point solve; the warm keys
+   * become the level's active set, or none after the fallback.
    */
   export function prepareLevel(
     bounded: readonly IInequality[],
@@ -344,183 +250,54 @@ export namespace AutoMovieEngineXpbdSupportRows {
     equalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[],
     warm: WarmPlace[],
   ) => number[] | null {
-    /*
-     * One level: the warm active-set solve, else the interior-point solve; the warm
-     * keys become the level's active set, or none after the fallback.
-     */
-    const inequalities = bounded.map(({ row }) => row);
-    const byPlace = bounded
-      .map(({ place }, index) => ({ place, index }))
-      .sort((a, b) => compareWarmPlace(a.place, b.place));
-    return (diagonal, linear, equalities, warm) => {
-      const previous: WarmPlace[] = [...warm].sort(compareWarmPlace);
-      const prefer: number[] = [];
-      let next: number = 0;
-      for (const { place, index } of byPlace) {
-        while (
-          next < previous.length &&
-          compareWarmPlace(previous[next]!, place) < 0
-        )
-          ++next;
-        if (
-          next < previous.length &&
-          compareWarmPlace(previous[next]!, place) === 0
-        )
-          prefer.push(index);
-      }
-      prefer.sort((a, b) => a - b);
-      const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =
-        AutoMovieEnginePhysics.solveXpbdDualActiveSet({
-          diagonal,
-          linear,
-          equalities,
-          inequalities,
-          prefer,
-        });
-      warm.length = 0;
-      if (solved !== null) {
-        for (const i of solved.active) warm.push(bounded[i]!.place);
-        return solved.primal;
-      }
-      const result: IAutoMovieSolveQuadraticProgram.IResult =
-        AutoMovieEngineMath.solveQuadraticProgram({
-          diagonal,
-          linear,
-          rows: [
-            ...equalities.map(
-              (
-                row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
-              ): IAutoMovieQuadraticRow => ({
-                indices: row.indices,
-                weights: row.weights,
-                lower: row.value,
-                upper: row.value,
-              }),
-            ),
-            ...inequalities.map(
-              (
-                row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
-              ): IAutoMovieQuadraticRow => ({
-                indices: row.indices,
-                weights: row.weights,
-                lower: row.value,
-                upper: null,
-              }),
-            ),
-          ],
-        });
-      return result.status === 1 &&
-        result.maximumViolation <= solveXpbdSupportLevels.ACCEPTANCE
-        ? result.primal
-        : null;
-    };
+    return prepareXpbdSupportLevel(bounded);
   }
 
   /**
-   * The rows whose holds are independent. A row reads its body's velocity
-   * change through its own unit impulse, `(r x d, d)`, so the rows of one patch
-   * on one rigid body are dependent exactly when those functionals are: four
-   * coplanar points span three. Gram-Schmidt over each patch's functionals,
-   * normals first, keeps a row whose functional leaves more than `sqrt(eps)` of
-   * itself outside the ones kept; the others hold with them, and leaving them
-   * out keeps the program's equality rows of full rank.
+   * Select the rows whose holds are independent.
+   *
+   * A row reads its body through `(r × d, d)`, so one patch's rows on a rigid
+   * body depend as those functionals do. Gram-Schmidt per patch, normals
+   * first, keeps a row leaving more than `√ε` outside the kept ones, so the
+   * equality rows stay of full rank.
    */
   export function independent(
     set: AutoMovieEngineXpbdSupportRows.ISet,
   ): number[] {
-    /*
-     * The rows whose holds are independent. A row reads its body's velocity change
-     * through its own unit impulse, `(r x d, d)`, so the rows of one patch on one
-     * rigid body are dependent exactly when those functionals are: four coplanar
-     * points span three. Gram-Schmidt over each patch's functionals, normals first,
-     * keeps a row whose functional leaves more than `sqrt(eps)` of itself outside
-     * the ones kept; the others hold with them, and leaving them out keeps the
-     * program's equality rows of full rank.
-     */
-    const result: number[] = [];
-    for (const patch of set.patches) {
-      const basis: number[][] = [];
-      for (const r of [...patch.normals, ...patch.tangents]) {
-        const row: AutoMovieEngineXpbdSupportRows.IRow = set.rows[r]!;
-        const functional: number[] = AutoMovieEngineXpbdSupportRows.impulse(
-          row,
-        );
-        let rest: number[] = functional;
-        for (const unit of basis) {
-          const share: number = AutoMovieEngineXpbdSupportRows.product(
-            rest,
-            unit,
-          );
-          rest = rest.map(
-            (value: number, m: number): number => value - share * unit[m]!,
-          );
-        }
-        const left: number = Math.sqrt(
-          AutoMovieEngineXpbdSupportRows.product(rest, rest),
-        );
-        if (
-          left >
-          solveXpbdSupportLevels.REGULARIZATION * Math.sqrt(AutoMovieEngineXpbdSupportRows.product(functional, functional))
-        ) {
-          basis.push(rest.map((value: number): number => value / left));
-          // A row stands in one patch, once.
-          result.push(r);
-        }
-      }
-    }
-    return result;
+    return selectIndependentXpbdSupportRows(set);
   }
 
-  /** The dot product of two equal-length arrays. */
+  /** Dot two equal-length arrays. */
   export function product(a: readonly number[], b: readonly number[]): number {
-    /*
-     * The dot product of two equal-length arrays.
-     */
-    let sum: number = 0;
-    for (let m: number = 0; m < a.length; ++m) sum += a[m]! * b[m]!;
-    return sum;
+    return dotXpbdSupportRows(a, b);
   }
 
-  /**
-   * One tree's rows.
-   */
+  /** One tree's rows. */
   export interface IComplementarityInput {
-    /**
-     * Each row's velocity change per unit impulse of every row.
-     */
+    /** Each row's velocity change per unit impulse of each row. */
     k: readonly number[][];
 
-    /**
-     * Each row's velocity change under the motors alone.
-     */
+    /** Each row's velocity change under the motors alone. */
     u: readonly number[];
 
-    /**
-     * The rows and patches.
-     */
+    /** The rows and patches. */
     set: AutoMovieEngineXpbdArticulation.ISet;
   }
 
   /**
-   * The support rows of a tree without a root task, solved as a complementarity
-   * problem by active set (Mirtich 1996, "Impulse-based Dynamic Simulation of
-   * Rigid Body Systems", chapter 6), every condition inside the one linear
-   * system of each round:
+   * Solve a tree's support rows without a root task by active set.
    *
-   * - A free row holds its velocity: `(K lambda + u)_r = 0`;
-   * - A normal row below its bound is held at it, `lambda_r = lower_r`, and
-   *   released again when, held, its point would approach (`(K lambda + u)_r <
-   *   0`), the Signorini complementarity;
-   * - A patch whose total friction, the contact passes' `F` plus the rows'
-   *   `lambda_t`, leaves its cone `mu (N + sum lambda_n)` slides along the
-   *   direction `d` the total left in: `F + lambda_t = d mu (N + sum
-   *   lambda_n)`, linear in the patch's normal impulses (Coulomb's law, sliding
-   *   branch, on the substep's whole friction).
+   * A complementarity problem (Mirtich 1996, chapter 6), each round one
+   * linear system:
    *
-   * A round that changes no row's state is the answer. Every change holds or
-   * releases one normal or starts one patch sliding, so the rounds are bounded
-   * by twice the rows; the last round's solution stands if the bound is
-   * reached.
+   * - A free row holds its velocity, `(K λ + u)_r = 0`.
+   * - A normal row below its bound is held there and released when its point
+   *   would approach (Signorini).
+   * - A patch whose total friction leaves its cone `μ (N + Σ λ_n)` slides
+   *   along its direction `d`: `F + λ_t = d μ (N + Σ λ_n)` (Coulomb).
+   *
+   * A round changing no row's state is the answer. Rounds are bounded by
+   * twice the rows; at the bound the last round's solution stands.
    *
    * @param input The rows' coupling matrix, the motors' velocity change at them
    *   and the rows.
@@ -529,10 +306,6 @@ export namespace AutoMovieEngineXpbdSupportRows {
   export function complementarity(
     input: IComplementarityInput,
   ): number[] | null {
-    return solveXpbdSupportComplementarityImplementation(input);
-  }
-
-  function compareWarmPlace(a: WarmPlace, b: WarmPlace): number {
-    return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3];
+    return solveXpbdSupportComplementarity(input);
   }
 }

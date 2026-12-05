@@ -6,10 +6,10 @@ import type {
   IAutoMovieResolveContactEvents,
 } from "@automovie/interface";
 
-import { MotionKeyFraction } from "../math/internal/MotionKeyFraction";
+import { type IMotionKeyFraction, toMotionKeyFraction, addMotionKeyFractions, multiplyMotionKeyFractions, roundMotionKeyFraction } from "../internal/exact-polynomials/motionKeyFraction";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { prepareMotionTravel } from "./internal/prepareMotionTravel";
-import { prepareRoundImpact } from "./internal/prepareRoundImpact";
+import { prepareMotionTravel } from "../internal/motion-bounds/prepareMotionTravel";
+import { prepareRoundImpact } from "../internal/motion-bounds/prepareRoundImpact";
 
 /**
  * Travel bounds for motion curves and continuous sphere and capsule contact.
@@ -171,22 +171,22 @@ export namespace AutoMovieEngineMotionBound {
   ): number | undefined {
     if (root < 0 || root === Infinity || rates.length !== levers.length)
       return undefined;
-    let speed: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(
+    let speed: IMotionKeyFraction = toMotionKeyFraction(
       root,
     );
     for (const [i, rate] of rates.entries()) {
       const lever: number = levers[i]!;
       if (rate < 0 || lever < 0 || rate === Infinity || lever === Infinity)
         return undefined;
-      speed = MotionKeyFraction.add(
+      speed = addMotionKeyFractions(
         speed,
-        MotionKeyFraction.multiply(
-          MotionKeyFraction.from(rate),
-          MotionKeyFraction.from(lever),
+        multiplyMotionKeyFractions(
+          toMotionKeyFraction(rate),
+          toMotionKeyFraction(lever),
         ),
       );
     }
-    const upper: number = MotionKeyFraction.round(speed, 1);
+    const upper: number = roundMotionKeyFraction(speed, 1);
     return upper < Infinity ? upper : undefined;
   }
 

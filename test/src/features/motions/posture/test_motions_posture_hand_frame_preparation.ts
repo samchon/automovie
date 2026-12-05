@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareHumanHandTargetFrame,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanHandTargetFrame";
+} from "../../../../../packages/motions/src/internal/hand-kinematics/prepareHumanHandTargetFrame";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { throwsError } from "../../internal/throwsError";
 

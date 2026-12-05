@@ -5,7 +5,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import { MeshBasicMaterial } from "three";
 
-import { readMaterialShaderPatches } from "../../../../../packages/render/src/scene/internal/readMaterialShaderPatches";
+import { readMaterialShaderPatches } from "../../../../../packages/render/src/internal/material-textures/readMaterialShaderPatches";
 
 /**
  * Shader registration preserves order until one key is registered again.

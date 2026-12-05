@@ -24,16 +24,16 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IRunBody,
-} from "../../../../../packages/motions/src/compose/locomotion/IRunBody";
+} from "../../../../../packages/motions/src/internal/gait-admission/IRunBody";
 import {
   planWalkSteps,
-} from "../../../../../packages/motions/src/compose/locomotion/planWalkSteps";
+} from "../../../../../packages/motions/src/internal/walk-step-schedule/planWalkSteps";
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
 import {
   runSpeed,
-} from "../../../../../packages/motions/src/compose/locomotion/runSpeed";
+} from "../../../../../packages/motions/src/internal/gait-admission/runSpeed";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";

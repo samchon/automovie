@@ -4,22 +4,23 @@
  */
 export interface IAutoMovieHumanCervicalPose {
   /**
-   * Forward bend 35, backward bend 30. Schema constraints: Minimum: -30;
-   * Maximum: 35; retained by Human's schema refinement.
+   * Forward bend 35, backward bend 30.
+   *
+   * Accepted range [-30, 35].
    */
   flexion?: number;
 
   /**
-   * Side bend, 40 each way; positive toward the person's left. Schema
-   * constraints: Minimum: -40; Maximum: 40; retained by Human's schema
-   * refinement.
+   * Side bend, 40 each way; positive toward the person's left.
+   *
+   * Accepted range [-40, 40].
    */
   lateralFlexion?: number;
 
   /**
    * Axial rotation, 20 each way; positive turns the face toward the left.
-   * Schema constraints: Minimum: -20; Maximum: 20; retained by Human's schema
-   * refinement.
+   *
+   * Accepted range [-20, 20].
    */
   rotation?: number;
 }

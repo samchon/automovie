@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PELVIS_REACH_STRAIGHT } from "../../../../../packages/motions/src/posture/internal/PELVIS_REACH_STRAIGHT";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
-import { prepareHipJoints } from "../../../../../packages/motions/src/posture/internal/prepareHipJoints";
-import { preparePelvisReachHeight } from "../../../../../packages/motions/src/posture/internal/preparePelvisReachHeight";
+import { PELVIS_REACH_STRAIGHT } from "../../../../../packages/motions/src/internal/foot-support/PELVIS_REACH_STRAIGHT";
+import { humanFrameTurn } from "../../../../../packages/motions/src/internal/reference-frames/humanFrameTurn";
+import { prepareHipJoints } from "../../../../../packages/motions/src/internal/rider-placement/equestrian/prepareHipJoints";
+import { preparePelvisReachHeight } from "../../../../../packages/motions/src/internal/foot-support/preparePelvisReachHeight";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

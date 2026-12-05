@@ -1,15 +1,16 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
 import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
 import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGrenadeProp";
 import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
 import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
 import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
-import { ProjectileRecipe } from "./internal/ProjectileRecipe";
-import { projectileFlight } from "./internal/projectileFlight";
+import { ProjectileRecipe } from "../internal/stage-prop-geometry/ProjectileRecipe";
+import { projectileFlight } from "../internal/stage-prop-geometry/projectileFlight";
+
+import { createProjectileArchetype } from "../internal/seeded-parameters/createProjectileArchetype";
 
 /** Constructs the projectile archetype from its recipe. */
 export namespace AutoMovieArchetypeProjectile {
@@ -52,7 +53,6 @@ export namespace AutoMovieArchetypeProjectile {
    * @param seed The seed that picks the object left free and draws every
    *   dimension left free inside its band; absent, the first object and the
    *   middle of each band.
-   * @returns The projectile.
    * @throws {AutoMovieArchetypeRefusal} For an object not of the kind, a fixed
    *   dimension outside its band, or one the object gives.
    */
@@ -63,70 +63,7 @@ export namespace AutoMovieArchetypeProjectile {
     AutoMovieArchetypeProjectile.Affordance,
     AutoMovieArchetypeProjectile.Dimension
   > {
-    const kind: AutoMovieArchetypeProjectile.Kind = params.kind;
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeProjectile.Kind,
-        (
-          params: AutoMovieArchetypeProjectile.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeProjectile.Affordance,
-          AutoMovieArchetypeProjectile.Dimension
-        >
-      >
-    > = {
-      ball: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypeStageBallProp.create(rest, s),
-      arrow: (p, s) =>
-        AutoMovieArchetypeStageShaftToken.create(
-          {
-            ...p,
-            kind: "arrow",
-            model: ArchetypeDraw.admit("projectile", "model", p.model, [
-              "westminster",
-              "az472",
-              "nmm11461",
-              "met33754",
-            ] as const),
-          },
-          s,
-        ),
-      bolt: (p, s) =>
-        AutoMovieArchetypeStageShaftToken.create(
-          {
-            ...p,
-            kind: "bolt",
-            model: ArchetypeDraw.admit("projectile", "model", p.model, [
-              "westminster",
-              "az472",
-              "nmm11461",
-              "met33754",
-            ] as const),
-          },
-          s,
-        ),
-      roundShot: (p, s) =>
-        AutoMovieArchetypeStageRoundProp.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("projectile", "model", p.model, [
-              "sixPounder",
-              "twelvePounder",
-            ] as const),
-          },
-          s,
-        ),
-      grenade: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypeStageGrenadeProp.create(rest, s),
-      cartridge: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypeStageCartridgeProp.create(rest, s),
-      stone: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypeStageStoneProp.create(rest, s),
-    };
-    return variants[kind](params, seed);
+    return createProjectileArchetype(params, seed);
   }
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */

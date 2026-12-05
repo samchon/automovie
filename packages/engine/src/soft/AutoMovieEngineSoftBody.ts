@@ -39,6 +39,7 @@ import {
   type IAutoMovieSolveSoftBodyCompliantSweep,
   type IAutoMovieValidateSoftBodyDomain,
   type IAutoMovieValidation,
+  type IAutoMovieValidationFailure,
   type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieViolationCollector,
@@ -58,24 +59,30 @@ import { AutoMovieEngineSoftMaxColliders } from "./AutoMovieEngineSoftMaxCollide
 import { AutoMovieEngineSoftMaxIterations } from "./AutoMovieEngineSoftMaxIterations";
 import { AutoMovieEngineSoftMaxParticles } from "./AutoMovieEngineSoftMaxParticles";
 import { AutoMovieEngineSoftMaxSteps } from "./AutoMovieEngineSoftMaxSteps";
-import { prepareIndexedClothSelfContact } from "./internal/prepareIndexedClothSelfContact";
-import { prepareIndexedSoftCloth } from "./internal/prepareIndexedSoftCloth";
-import { prepareProjectSoftBodySkin } from "./internal/prepareProjectSoftBodySkin";
-import { prepareProjectSoftBodyTethers } from "./internal/prepareProjectSoftBodyTethers";
-import { prepareSoftBodyAerodynamics } from "./internal/prepareSoftBodyAerodynamics";
-import { prepareSoftBodyDihedralAngle } from "./internal/prepareSoftBodyDihedralAngle";
-import { prepareSoftBodyDihedralGradient } from "./internal/prepareSoftBodyDihedralGradient";
-import { prepareSoftBodyPressure } from "./internal/prepareSoftBodyPressure";
-import { prepareSoftBodySkinOffsets } from "./internal/prepareSoftBodySkinOffsets";
-import { prepareSoftBodySkinTargets } from "./internal/prepareSoftBodySkinTargets";
-import { prepareSoftBodyTethers } from "./internal/prepareSoftBodyTethers";
-import { prepareSoftClothSelfContact } from "./internal/prepareSoftClothSelfContact";
-import { prepareSolveSoftBodyDihedralSweep } from "./internal/prepareSolveSoftBodyDihedralSweep";
-import { softBodyClosedVolume } from "./internal/softBodyClosedVolume";
-import { softBodyDihedralBends } from "./internal/softBodyDihedralBends";
-import { validateSoftAnchors } from "./internal/validateSoftAnchors";
-import { validateSoftBounded } from "./internal/validateSoftBounded";
-import { validateSoftSkin } from "./internal/validateSoftSkin";
+import { prepareIndexedClothSelfContact } from "../internal/soft-body-contact/prepareIndexedClothSelfContact";
+import type { ISoftBodySkinProjection } from "../internal/soft-body-skin/ISoftBodySkinProjection";
+import type { ISoftBodySkinTargets } from "../internal/soft-body-skin/ISoftBodySkinTargets";
+import { prepareProjectSoftBodySkin } from "../internal/soft-body-skin/prepareProjectSoftBodySkin";
+import { prepareSoftBodySkinTargets } from "../internal/soft-body-skin/prepareSoftBodySkinTargets";
+import type { ISoftBodyTetherState } from "../internal/soft-body-tethers/ISoftBodyTetherState";
+import { prepareSoftBodyTethers } from "../internal/soft-body-tethers/prepareSoftBodyTethers";
+import type { IIndexedSoftClothTopology } from "../internal/soft-body-topology/IIndexedSoftClothTopology";
+import type { ISoftClothEdge } from "../internal/soft-body-topology/ISoftClothEdge";
+import { prepareIndexedSoftCloth } from "../internal/soft-body-topology/prepareIndexedSoftCloth";
+import { shortestIndexedSoftClothRest } from "../internal/soft-body-topology/shortestIndexedSoftClothRest";
+import { prepareProjectSoftBodyTethers } from "../internal/soft-body-tethers/prepareProjectSoftBodyTethers";
+import { prepareSoftBodyAerodynamics } from "../internal/soft-body-aerodynamics/prepareSoftBodyAerodynamics";
+import { prepareSoftBodyDihedralAngle } from "../internal/soft-body-bending/prepareSoftBodyDihedralAngle";
+import { prepareSoftBodyDihedralGradient } from "../internal/soft-body-bending/prepareSoftBodyDihedralGradient";
+import { prepareSoftBodyPressure } from "../internal/soft-body-volume/prepareSoftBodyPressure";
+import { prepareSoftBodySkinOffsets } from "../internal/soft-body-skin/prepareSoftBodySkinOffsets";
+import { prepareSoftClothSelfContact } from "../internal/soft-body-contact/prepareSoftClothSelfContact";
+import { prepareSolveSoftBodyDihedralSweep } from "../internal/soft-body-bending/prepareSolveSoftBodyDihedralSweep";
+import { prepareSoftBodyClosedVolume } from "../internal/soft-body-volume/prepareSoftBodyClosedVolume";
+import { softBodyDihedralBends } from "../internal/soft-body-bending/softBodyDihedralBends";
+import { validateSoftAnchors } from "../internal/soft-body-skin/validateSoftAnchors";
+import { validateSoftBounded } from "../internal/soft-body-skin/validateSoftBounded";
+import { validateSoftSkin } from "../internal/soft-body-skin/validateSoftSkin";
 
 /*
  * The loads of a solve with no multipliers to read them from.
@@ -371,10 +378,12 @@ export namespace AutoMovieEngineSoftBody {
       const candidates: number[] = [];
       let contacts: number = 0;
       for (let a: number = 0; a + 2 < segments; ++a) {
+        const minimum: number = a + 2;
         cordCellNeighbours(cellIndex(predicted, cell, a, 0, originX), xs);
         cordCellNeighbours(cellIndex(predicted, cell, a, 1, originY), ys);
         cordCellNeighbours(cellIndex(predicted, cell, a, 2, originZ), zs);
         candidates.length = 0;
+        let first: readonly number[] | undefined;
         for (const x of xs) {
           const rows: Map<number, Map<number, number[]>> | undefined =
             grid.get(x);
@@ -384,14 +393,27 @@ export namespace AutoMovieEngineSoftBody {
             if (slices === undefined) continue;
             for (const z of zs) {
               const bucket: number[] | undefined = slices.get(z);
-              if (bucket === undefined) continue;
-              for (let i: number = bucket.length - 1; i >= 0; --i) {
-                const b: number = bucket[i]!;
-                if (b < a + 2) break;
-                candidates.push(b);
+              if (bucket === undefined || bucket[bucket.length - 1]! < minimum)
+                continue;
+              if (first === undefined) {
+                first = bucket;
+                continue;
               }
+              if (candidates.length === 0)
+                appendCordCandidates(first, minimum, candidates);
+              appendCordCandidates(bucket, minimum, candidates);
             }
           }
+        }
+        if (first === undefined) continue;
+        if (candidates.length === 0) {
+          // The only contributing bucket already stores the eligible suffix
+          // in the required segment order.
+          let start: number = first.length - 1;
+          while (start > 0 && first[start - 1]! >= minimum) --start;
+          for (let i: number = start; i < first.length; ++i)
+            if (separate(moment, a, first[i]!)) ++contacts;
+          continue;
         }
         candidates.sort((a: number, b: number): number => a - b);
         for (const b of candidates) if (separate(moment, a, b)) ++contacts;
@@ -423,21 +445,7 @@ export namespace AutoMovieEngineSoftBody {
       "position" | "predicted" | "inverseMass"
     >,
   ) => IAutoMovieProjectSoftClothSelfContact.IResult {
-    if (
-      !Number.isInteger(props.columns) ||
-      !Number.isInteger(props.rows) ||
-      props.columns < 2 ||
-      props.rows < 2 ||
-      props.columns * props.rows > AutoMovieEngineSoftMaxParticles
-    )
-      throw new RangeError(
-        `Cloth self-contact needs at least two rows and columns and at most ${AutoMovieEngineSoftMaxParticles} particles.`,
-      );
-    if (props.thickness <= 0 || props.friction < 0)
-      throw new RangeError(
-        "Cloth self-contact needs a positive half thickness and nonnegative friction.",
-      );
-    return prepareSoftClothSelfContact(props);
+    return prepareSoftClothSelfContact(props)();
   }
 
   /**
@@ -456,7 +464,7 @@ export namespace AutoMovieEngineSoftBody {
   export function prepareSoftBodyVolume(
     domain: IAutoMovieSoftBodyDomain,
   ): (position: ArrayLike<number>) => number {
-    return softBodyClosedVolume.prepareSoftBodyClosedVolume(
+    return prepareSoftBodyClosedVolume(
       domain.lattice.columns,
       domain.lattice.rows,
       domain.pressure?.closure ?? "tube",
@@ -484,7 +492,7 @@ export namespace AutoMovieEngineSoftBody {
    * for no structural edge or a mismatched coordinate-array length.
    */
   export function shortestRestLength(domain: ISoftDomain): number {
-    if (!("lattice" in domain)) return prepareIndexedSoftCloth(domain).shortest;
+    if (!("lattice" in domain)) return shortestIndexedSoftClothRest(domain);
     const columns: number = domain.lattice.columns;
     const rows: number = domain.lattice.rows;
     if (domain.rest.length !== columns * rows * 3) return Infinity;
@@ -680,7 +688,7 @@ export namespace AutoMovieEngineSoftBody {
     domain: ISoftDomain,
   ): IAutoMovieSoftBodyBudget {
     if (!("lattice" in domain)) {
-      const topology: prepareIndexedSoftCloth.ITopology = prepareIndexedSoftCloth(
+      const topology: IIndexedSoftClothTopology = prepareIndexedSoftCloth(
         domain,
       );
       const particles: number = domain.mass.length;
@@ -1096,6 +1104,13 @@ export namespace AutoMovieEngineSoftBody {
   export function validateSoftBodyDomain(
     props: IAutoMovieValidateSoftBodyDomain.IProps,
   ): IAutoMovieValidation {
+    return inspectSoftBodyDomain(props, shortestIndexedSoftClothRest);
+  }
+
+  function inspectSoftBodyDomain(
+    props: IAutoMovieValidateSoftBodyDomain.IProps,
+    readIndexed: (domain: IAutoMovieIndexedSoftCloth) => number,
+  ): IAutoMovieValidation {
     const { domain }: typeof props = props;
     const out: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
@@ -1263,7 +1278,7 @@ export namespace AutoMovieEngineSoftBody {
       shortest = shortestRestLength(domain);
     } else {
       try {
-        shortest = prepareIndexedSoftCloth(domain).shortest;
+        shortest = readIndexed(domain);
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
         out.push("range", `${root}.indices`, error.message, domain.indices);
@@ -1831,6 +1846,48 @@ export namespace AutoMovieEngineSoftBody {
     state: string | null = null,
     externalCapsules: readonly string[] = [],
   ): (initial: IAutoMovieSoftBodyBoundarySample) => ISoftBodyBoundaryIntegration {
+    return prepareBoundaryIntegration(domain, state, externalCapsules);
+  }
+
+  /**
+   * Admit an indexed cloth and bind its topology for later boundary integration.
+   *
+   * Other admission checks can run before integration is prepared. Keep the
+   * domain's geometry and material unchanged between admission and integration.
+   * The prepared topology preserves the constraint order from admission.
+   *
+   * @param domain The indexed cloth whose rest topology the integrations share.
+   * @returns The ordinary domain findings or a builder of independent integrations.
+   */
+  export function prepareIndexedSoftClothDomain(
+    domain: IAutoMovieIndexedSoftCloth,
+  ): IAutoMovieValidationFailure | {
+    success: true;
+    prepareStepWithBoundaries(
+      state?: string | null,
+      externalCapsules?: readonly string[],
+    ): ReturnType<typeof prepareStepSoftBodyWithBoundaries>;
+  } {
+    let indexed: IIndexedSoftClothTopology | undefined;
+    const validation = inspectSoftBodyDomain({ domain }, (cloth) => {
+      indexed = prepareIndexedSoftCloth(cloth);
+      return indexed.shortest;
+    });
+    if (!validation.success) return validation;
+    if (indexed === undefined) throw new TypeError("Expected an indexed cloth domain");
+    return {
+      success: true,
+      prepareStepWithBoundaries: (state = null, externalCapsules = []) =>
+        prepareBoundaryIntegration(domain, state, externalCapsules, indexed),
+    };
+  }
+
+  function prepareBoundaryIntegration(
+    domain: ISoftDomain,
+    state: string | null,
+    externalCapsules: readonly string[],
+    topology?: IIndexedSoftClothTopology,
+  ): ReturnType<typeof prepareStepSoftBodyWithBoundaries> {
     const authored: ReadonlySet<number> = new Set(
       domain.anchors.map(
         (anchor: IAutoMovieSoftAnchor): number => anchor.particle,
@@ -1844,6 +1901,7 @@ export namespace AutoMovieEngineSoftBody {
         state,
         authored,
         externalCapsules.length > 0,
+        topology,
       );
     return (
       initial: IAutoMovieSoftBodyBoundarySample,
@@ -2247,6 +2305,7 @@ export namespace AutoMovieEngineSoftBody {
     state: string | null,
     authored: ReadonlySet<number> | undefined,
     hasExternalCapsules: boolean = false,
+    admittedTopology?: IIndexedSoftClothTopology,
   ): (boundary: IAutoMovieSoftBodyBoundarySample | null) => ISoftBodyIntegrator {
     const lattice: IAutoMovieSoftBodyDomain | null = "lattice" in domain
       ? domain
@@ -2254,8 +2313,8 @@ export namespace AutoMovieEngineSoftBody {
     const indexed: IAutoMovieIndexedSoftCloth | null = "lattice" in domain
       ? null
       : domain;
-    const topology: prepareIndexedSoftCloth.ITopology | null =
-      indexed === null ? null : prepareIndexedSoftCloth(indexed);
+    const topology: IIndexedSoftClothTopology | null =
+      indexed === null ? null : admittedTopology ?? prepareIndexedSoftCloth(indexed);
     const columns: number = lattice?.lattice.columns ?? 0;
     const rows: number = lattice?.lattice.rows ?? 0;
     const count: number = softBodyParticleCount(domain);
@@ -2367,7 +2426,7 @@ export namespace AutoMovieEngineSoftBody {
     const tether:
       | ((
           inverseMass: Float64Array<ArrayBufferLike>,
-        ) => prepareSoftBodyTethers.IResult)
+        ) => ISoftBodyTetherState)
       | null = tethers === null
         ? null
         : prepareSoftBodyTethers(lattice!, tethers);
@@ -2391,45 +2450,57 @@ export namespace AutoMovieEngineSoftBody {
     if (skin !== null)
       for (const [index, entry] of skin.particles.entries())
         skinSlot![entry.particle] = index;
-    const skinned: ISoftBodySkinned | null =
-      skin === null
-        ? null
-        : {
-            offsets: prepareSoftBodySkinOffsets(domain.rest, skin),
-            targets: prepareSoftBodySkinTargets(columns, rows, skin, skinSlot!),
-            projection: prepareProjectSoftBodySkin(skin),
-          };
+    let skinned: ISoftBodySkinned | null = null;
+    if (skin !== null) {
+      const projection = prepareProjectSoftBodySkin(skin);
+      skinned = {
+        offsets: prepareSoftBodySkinOffsets(domain.rest, skin),
+        targets: prepareSoftBodySkinTargets(
+          columns,
+          rows,
+          skin,
+          skinSlot!,
+          projection.normalSlots,
+        ),
+        projection: projection.open,
+      };
+    }
     const contact: IAutoMovieSoftContact | null = domain.contact ?? null;
     const friction: number = contact?.friction ?? 0;
     const applyFriction: (
       moment: Omit<IAutoMovieApplySoftBodyFriction.IProps, "friction">,
     ) => void = prepareApplySoftBodyFriction(friction);
-    const projectSelfContact:
-      | ReturnType<typeof prepareProjectSoftCordSelfContact>
-      | ReturnType<typeof prepareProjectSoftClothSelfContact>
-      | null =
-      contact === null || !domain.selfCollision
-        ? null
-        : topology !== null
-          ? prepareIndexedClothSelfContact({
-              count,
-              triangles: topology.triangles,
-              edges: topology.edges.map(({ vertices }) => vertices),
-              thickness: contact.thickness,
-              friction,
-            })
-          : columns === 1 || rows === 1
-            ? prepareProjectSoftCordSelfContact({
-                count,
-                radius: contact.thickness,
-                friction,
-              })
-            : prepareProjectSoftClothSelfContact({
-                columns,
-                rows,
-                thickness: contact.thickness,
-                friction,
-              });
+    const openSelfContact: ReturnType<typeof prepareSelfContact> =
+      prepareSelfContact();
+    function prepareSelfContact():
+      | ReturnType<typeof prepareIndexedClothSelfContact>
+      | (() => ReturnType<typeof prepareProjectSoftCordSelfContact>)
+      | null {
+      if (contact === null || !domain.selfCollision) return null;
+      if (topology !== null)
+        return prepareIndexedClothSelfContact({
+          count,
+          triangles: topology.triangles,
+          edges: topology.edges.map(({ vertices }) => vertices),
+          thickness: contact.thickness,
+          friction,
+        });
+      if (columns === 1 || rows === 1) {
+        const project: ReturnType<typeof prepareProjectSoftCordSelfContact> =
+          prepareProjectSoftCordSelfContact({
+            count,
+            radius: contact.thickness,
+            friction,
+          });
+        return () => project;
+      }
+      return prepareSoftClothSelfContact({
+        columns,
+        rows,
+        thickness: contact.thickness,
+        friction,
+      });
+    }
     const projectContacts: ReturnType<typeof prepareSoftBodyContactProjection> =
       prepareSoftBodyContactProjection(domain.colliders);
     const fixedContacts: SoftBodyContactProjection | undefined =
@@ -2506,6 +2577,10 @@ export namespace AutoMovieEngineSoftBody {
         `soft body "${domain.id}" needs resolved moving boundaries for its skin`,
       );
 
+      const projectSelfContact:
+        | ReturnType<typeof prepareProjectSoftCordSelfContact>
+        | ReturnType<typeof prepareProjectSoftClothSelfContact>
+        | undefined = openSelfContact?.();
       const position: Float64Array<ArrayBuffer> = Float64Array.from(initial);
       if (first !== null) applyResolvedAnchors(position, first.anchors);
       const velocity: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
@@ -2535,12 +2610,12 @@ export namespace AutoMovieEngineSoftBody {
         : new Array<IAutoMovieSoftBodyResolvedAnchor | undefined>(count);
       const boundaryReleased = first === null ? null : new Uint8Array(count);
       const skinTargets:
-      | ((bones: IAutoMovieResolvedBones) => prepareSoftBodySkinTargets.IResult)
+      | ((bones: IAutoMovieResolvedBones) => ISoftBodySkinTargets)
       | null =
       skinned === null
         ? null
         : skinned.targets(skinned.offsets(bonesByIndex(first!.bones!)));
-      const skinProjection: prepareProjectSoftBodySkin.IResult | undefined =
+      const skinProjection: ISoftBodySkinProjection | undefined =
       skinned?.projection();
       const external: Set<number> = new Set();
       if (authored !== undefined && first !== null)
@@ -2554,7 +2629,10 @@ export namespace AutoMovieEngineSoftBody {
       let tethered: ISoftBodyTethered | null = external.size === 0
         ? fixedTethers
         : null;
-      let previous: ISoftBodyCheckpoint | undefined;
+      // One checkpoint is reused while saves continue; `saved` says whether it
+      // holds the step before the latest advance.
+      let checkpoint: ISoftBodyCheckpoint | undefined;
+      let saved: boolean = false;
 
       function advance(
       boundary: IAutoMovieSoftBodyBoundarySample | null,
@@ -2563,8 +2641,9 @@ export namespace AutoMovieEngineSoftBody {
     ): void {
       // A fixed-step checkpoint holds the integration state, as in MuJoCo's
       // mj_getState/mj_setState (da8449a12f4c, src/engine/engine_support.c).
-        previous = keepPrevious
-        ? {
+        if (!keepPrevious) checkpoint = undefined;
+        else if (checkpoint === undefined)
+          checkpoint = {
             position: position.slice(),
             velocity: velocity.slice(),
             carried: carried.slice(),
@@ -2573,8 +2652,19 @@ export namespace AutoMovieEngineSoftBody {
             external: Array.from(external),
             contacts,
             tethered,
-          }
-        : undefined;
+          };
+        else {
+          checkpoint.position.set(position);
+          checkpoint.velocity.set(velocity);
+          checkpoint.carried.set(carried);
+          checkpoint.inverseMass.set(inverseMass);
+          checkpoint.free.set(free);
+          checkpoint.external.length = 0;
+          for (const particle of external) checkpoint.external.push(particle);
+          checkpoint.contacts = contacts;
+          checkpoint.tethered = tethered;
+        }
+        saved = keepPrevious;
         const index: number = ticks;
       // The step's moving anchors by particle, the first where one repeats.
         const anchors = boundary === null ? null : boundaryAnchors!;
@@ -2624,7 +2714,7 @@ export namespace AutoMovieEngineSoftBody {
       // The tethers are built again when a moving anchor is held or released.
         if (tether !== null && (tethered === null || changed))
         tethered = buildTethers(inverseMass);
-        const posed: prepareSoftBodySkinTargets.IResult | null =
+        const posed: ISoftBodySkinTargets | null =
         skinTargets === null
           ? null
           : skinTargets(bonesByIndex(boundary!.bones!));
@@ -2674,11 +2764,8 @@ export namespace AutoMovieEngineSoftBody {
         lambda.fill(0);
         bendLambda.fill(0);
         tetherLambda.fill(0);
-        skinProjection?.placeBackStops(
-          inverseMass,
-          posed!.target,
-          posed!.normal,
-        );
+        if (posed?.normal !== undefined)
+          skinProjection?.placeBackStops(inverseMass, posed.target, posed.normal);
         for (let sweep: number = 0; sweep < domain.solver.iterations; ++sweep) {
           if (sweepBends !== null) sweepBends(predicted, inverseMass, bendLambda);
           if (compliant !== null)
@@ -2695,8 +2782,7 @@ export namespace AutoMovieEngineSoftBody {
           }
           if (tethered !== null)
           tethered.project(predicted, inverseMass, tetherLambda);
-          if (projectSelfContact !== null)
-          projectSelfContact({ position, predicted, inverseMass });
+          projectSelfContact?.({ position, predicted, inverseMass });
           skinProjection?.project(predicted, inverseMass, posed!.target);
         }
 
@@ -2875,8 +2961,9 @@ export namespace AutoMovieEngineSoftBody {
       advance,
       read,
       rewind: (): void => {
-        if (previous === undefined)
+        if (!saved)
           throw new Error(`soft body "${domain.id}" has no previous step saved`);
+        const previous: ISoftBodyCheckpoint = checkpoint!;
         position.set(previous.position);
         velocity.set(previous.velocity);
         carried.set(previous.carried);
@@ -2886,7 +2973,7 @@ export namespace AutoMovieEngineSoftBody {
         for (const particle of previous.external) external.add(particle);
         contacts = previous.contacts;
         tethered = previous.tethered;
-        previous = undefined;
+        saved = false;
         --ticks;
       },
     };
@@ -3073,7 +3160,7 @@ interface ISoftBodyCheckpoint {
   carried: Float64Array<ArrayBuffer>;
   inverseMass: Float64Array<ArrayBuffer>;
   free: Uint8Array<ArrayBuffer>;
-  external: readonly number[];
+  external: number[];
   contacts: number;
   tethered: ISoftBodyTethered | null;
 }
@@ -3150,7 +3237,7 @@ function softBodyEdges(
 /** Bind each indexed stretch edge to one multiplier at its lower particle. */
 function indexedSoftBodyEdges(
   count: number,
-  edges: readonly prepareIndexedSoftCloth.IEdge[],
+  edges: readonly ISoftClothEdge[],
 ): ISoftBodyEdge[][] {
   const out: ISoftBodyEdge[][] = Array.from(
     { length: count },
@@ -3188,8 +3275,8 @@ interface ISoftBodySkinned {
   offsets: (bind: IAutoMovieResolvedBones) => number[];
   targets: (
     offsets: readonly number[],
-  ) => (bones: IAutoMovieResolvedBones) => prepareSoftBodySkinTargets.IResult;
-  projection: () => prepareProjectSoftBodySkin.IResult;
+  ) => (bones: IAutoMovieResolvedBones) => ISoftBodySkinTargets;
+  projection: () => ISoftBodySkinProjection;
 }
 
 /*
@@ -3268,6 +3355,19 @@ function cordCellNeighbours(centre: number, cells: number[]): void {
   if (magnitude <= CORD_GRID_CELL_LIMIT + 3)
     for (let offset: number = -3; offset <= 3; ++offset)
       cells.push(centre + offset);
+}
+
+/** Append the eligible suffix of one bucket for a combined sort. */
+function appendCordCandidates(
+  bucket: readonly number[],
+  minimum: number,
+  candidates: number[],
+): void {
+  for (let i: number = bucket.length - 1; i >= 0; --i) {
+    const segment: number = bucket[i]!;
+    if (segment < minimum) break;
+    candidates.push(segment);
+  }
 }
 
 /*

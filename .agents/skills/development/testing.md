@@ -2,57 +2,45 @@
 
 ## Type checking
 
-Read type errors from the type-check watch, `pnpm test:types:watch`, which covers the test program and emits nothing. Start it only when none is running.
+Use one `pnpm test:types:watch` process for all local type checking. It checks the test program without emitting files.
 
 Never leave the checkout uncompilable. Commit a file only after a watch cycle that started after its last edit reports no error in it.
 
-Report files outside the test program as unchecked unless authorized to check them separately.
+Report files outside the watched test program as unchecked.
 
-## Tests
+## Unit tests
 
-### Scope
+Give each function under a package's `src/internal`, exported or not, its own unit suite. Skip only a function without logic of its own, such as a re-export, and record the skip with its reason.
 
-Use a pure unit test for each independently verifiable contract. Call the smallest public operation that owns the behavior. Supply prepared inputs to test a composition's decisions and exercise each part directly.
+Write no unit test for a public facade, wrapper or public template. The suites of the internal functions it calls verify it.
 
-Keep cases independent and repeatable. Use the fewest cases that distinguish outcomes, boundaries, refusals and regressions. Group equivalent variants in a table. Keep each assertion that catches a distinct defect.
+Derive each expectation independently of the code under test:
 
-Use a focused integration check for a contract that requires components to interact. Use an end-to-end check when the contract requires the full workflow. Run installation, rendering and end-to-end checks separately from the unit suite. [Testing checklist](../contracts/development/testing.md)
+- a value computed by hand or from a closed form;
+- an invariant or conservation law the function must keep;
+- each boundary, refusal and regression the function owns;
+- an inverse round trip;
+- the result of the open-source implementation the function ports.
 
-### Cases
+Write no case that repeats a fixture, constant or data shape, asserts a type or an existence, or checks only that a call delegates.
 
-Open each case's doc comment with what it pins, then a numbered `Scenarios:` list.
+Put each suite beside its source as `<owner>.test.ts`. Use `node:test` with `describe` and `test`, and `node:assert/strict`. Where a package forbids direct `node:` imports, import both from `test/src/support/unit.ts`.
 
-### Fixtures
+Build inputs in memory from typed declarations and deterministic builders. Keep a fixture that several suites share in `test/src/support/<package>/`. Compare floating-point results within a stated tolerance. Keep cases independent, and group equivalent variants in a table.
 
-Build unit test inputs in memory from typed declarations and deterministic builders. Define expected results in typed source independently of the code under test. Type checking then flags fixtures that no longer match the contract.
+Give each package a `test` script that runs its suites. Include `*.types.test.ts` in the no-emit test program and exclude them from runtime discovery. Exclude test files from production emission, package exports and published files.
 
-Reduce a recorded failure to the smallest input that still reproduces it. For tests of file I/O, create the files from typed values within the test.
+## Migration
 
-### Assertions
+Move the legacy suites from `test/` into their owning packages in bulk first. Then write the unit suites above for every internal function of the package. Delete a moved legacy case once a unit suite detects the same defect. Record each old ID in the pull request with its new suite, or with the removal reason and the check that preserves the behavior.
 
-Observe through the product's public entry points or its own output, and never replace globals or foreign methods in a test.
+## Other checks
 
-Compare floating-point results within a stated tolerance, never by deep equality.
-
-### Performance
-
-Before changing performance, state the suspected cause, the work the change should save and the expected time savings. Measure before and after with the same inputs and host conditions.
-
-Measure preparation latency separately from playback. Count preparation calls across repeated and out-of-order reads. Verify the contact, tolerance and refusal contracts that the preparation enforces.
-
-### Running
-
-Start with the smallest case that fails. Locally, run only the cases the change affects, all in one invocation so they compile once:
-
-```powershell
-pnpm test:esbuild --include x y z
-```
-
-Each term selects every case whose name contains it, such as `handling_shared_carton` for one case or `sport_aquatic_` for the aquatic family.
-
-[Test runs](../../../test/AGENTS.md#runs) gives each runner's limits, the profiling switch and how CI runs the cases when the type check fails.
-
-Never run the full suite locally; CI runs it.
+| Read | For |
+| --- | --- |
+| [Work-count guards](testing/work-counts.md) | Guard an optimization or a prepared value |
+| [Integration checks](testing/integration.md) | Check a real host, installed SDK or package wiring |
+| [Running](testing/running.md) | Select and run tests locally or in CI |
 
 ## Visual changes
 

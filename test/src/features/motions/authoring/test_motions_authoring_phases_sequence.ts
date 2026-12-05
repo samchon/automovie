@@ -8,11 +8,10 @@ import {
   AutoMovieMotionHumanVariation,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /** The walk to a ladder's base and the steady hold on it, seconds. */
 const WALK: number = 1.2;
@@ -76,7 +75,7 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
   // The trained performer's own times for the grip and the release.
   const trained = {
     ...motionActionContext(body, {}),
-    skill: HumanSkill.resolve({ type: "level", level: "trained" }, "unit"),
+    skill: humanSkillResolve({ type: "level", level: "trained" }, "unit"),
   };
   const grip: number = AutoMovieMotionHumanVariation.accuracy(trained, {
     distance: GRIP.reach,
@@ -93,7 +92,7 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     AutoMovieMotionHumanPhases.sequence(
       {
         ...motionActionContext(body, {}),
-        skill: HumanSkill.resolve({ type: "level", level }, "unit"),
+        skill: humanSkillResolve({ type: "level", level }, "unit"),
       },
       {
         phases: [
@@ -126,7 +125,7 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     const phases = lay(level, false);
     const own = {
       ...motionActionContext(body, {}),
-      skill: HumanSkill.resolve({ type: "level", level }, "unit"),
+      skill: humanSkillResolve({ type: "level", level }, "unit"),
     };
     const ownGrip: number = AutoMovieMotionHumanVariation.accuracy(own, {
       distance: GRIP.reach,

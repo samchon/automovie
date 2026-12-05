@@ -1,0 +1,155 @@
+import type {
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
+
+type IXpbdContactCandidate = Parameters<typeof readXpbdContactCandidates>[0][number];
+
+describe("readXpbdContactCandidates", () => {
+  it("orders closed-boundary pairs by creation and skips ineligible owners", () => {
+    const awake = { dynamic: true };
+    const colliders: IXpbdContactCandidate[] = [
+      collider(awake, vector(3, 0, 0), vector(4, 1, 1)),
+      collider({ dynamic: false }, vector(1, 1, 0), vector(3, 2, 1)),
+      collider({ dynamic: false }, vector(2, 1, 0), vector(3, 2, 1)),
+      collider(awake, vector(2, 1, 0), vector(3, 2, 1)),
+      collider({ dynamic: true }, vector(3, 0, 1), vector(4, 1, 2)),
+      collider({ dynamic: true }, vector(3, 0, 2.25), vector(4, 1, 3.25)),
+    ];
+    const expected: [number, number][] = [
+      [0, 1],
+      [0, 2],
+      [0, 4],
+      [1, 3],
+      [1, 4],
+      [2, 3],
+      [2, 4],
+      [3, 4],
+    ];
+    assert.deepEqual(decode(colliders), expected);
+  });
+
+  for (const axis of ["y", "z"] as const)
+    it(`finds every touching pair in separate ${axis.toUpperCase()} slabs that overlap on X`, () => {
+      const count: number = 18;
+      const colliders: IXpbdContactCandidate[] = Array.from(
+        { length: 2 * count },
+        (_: unknown, i: number): IXpbdContactCandidate => {
+          const start: number =
+            3 * (count - 1 - (i % count)) + (i < count ? 0 : 1);
+          return collider(
+            { dynamic: i < count },
+            { ...vector(0, 0, 0), [axis]: start },
+            { ...vector(1, 1, 1), [axis]: start + 1 },
+          );
+        },
+      );
+      // Each slab contributes one touching pair and has a full gap to the next.
+      const expected: [number, number][] = Array.from(
+        { length: count },
+        (_: unknown, i: number): [number, number] => [i, count + i],
+      );
+      assert.deepEqual(decode(colliders), expected);
+    });
+
+  it("rereads bounds and activation without changing a prior result", () => {
+    const body = { dynamic: false };
+    const origin = vector(0, 0, 0);
+    const one = vector(1, 1, 1);
+    const placed: IAutoMoviePhysicalShapeBounds.IResult = { min: origin, max: one };
+    const colliders: IXpbdContactCandidate[] = [
+      collider({ dynamic: false }, origin, one),
+      { body, bounds: () => placed },
+    ];
+
+    assert.deepEqual(readXpbdContactCandidates(colliders), []);
+    body.dynamic = true;
+    const touching: number[] = readXpbdContactCandidates(colliders);
+    assert.deepEqual(touching, [1]);
+
+    placed.min = vector(2, 0, 0);
+    placed.max = vector(3, 1, 1);
+    assert.deepEqual(readXpbdContactCandidates(colliders), []);
+    assert.deepEqual(touching, [1]);
+  });
+
+  it("pairs a single responder with touching bounds on either side in creation order", () => {
+    const active = { dynamic: true };
+    const passive = { dynamic: false };
+    const origin = vector(0, 0, 0);
+    const one = vector(1, 1, 1);
+    const colliders: IXpbdContactCandidate[] = [
+      collider(passive, vector(1, 0, 0), vector(2, 1, 1)),
+      collider(passive, vector(0, 1.01, 0), vector(1, 2, 1)),
+      collider(active, origin, one),
+      collider(passive, vector(0, 0, -1), vector(1, 1, 0)),
+      collider(passive, vector(-1, -1, 0), vector(0, 0, 1)),
+      collider(passive, vector(0, 0, 1.01), vector(1, 1, 2)),
+    ];
+    const reads = Array<number>(colliders.length).fill(0);
+    const observed = colliders.map((item, index): IXpbdContactCandidate => ({
+      body: item.body,
+      bounds: (): IAutoMoviePhysicalShapeBounds.IResult => {
+        reads[index]! += 1;
+        return item.bounds();
+      },
+    }));
+    assert.deepEqual(decode(observed), [[0, 2], [2, 3], [2, 4]]);
+    assert.deepEqual(reads, [1, 1, 1, 1, 1, 1]);
+  });
+
+  it("checks one X interval per counterpart with a single responder", () => {
+    const count = 256;
+    const active = 180;
+    let xReads = 0;
+    const boundary = (value: number, edge: number): IAutoMovieVector3 => ({
+      get x(): number {
+        ++xReads;
+        return value;
+      },
+      y: edge,
+      z: edge,
+    });
+    const colliders = Array.from(
+      { length: count },
+      (_, index): IXpbdContactCandidate => {
+        const x = 4 * ((73 * index) % count);
+        const min = boundary(index === active ? 481 : x, 0);
+        const max = boundary(index === active ? 484 : x + 1, 1);
+        return collider({ dynamic: index === active }, min, max);
+      },
+    );
+    // Slots 120 and 121 are bounds [480, 481] and [484, 485]; all others miss.
+    assert.deepEqual(decode(colliders), [[177, active], [active, 184]]);
+    assert.ok(
+      xReads <= 4 * (count - 1),
+      `one closed X-interval check per counterpart, saw ${xReads} reads`,
+    );
+  });
+});
+
+function collider(
+  body: IXpbdContactCandidate["body"],
+  min: IAutoMovieVector3,
+  max: IAutoMovieVector3,
+): IXpbdContactCandidate {
+  return { body, bounds: () => ({ min, max }) };
+}
+
+function decode(
+  colliders: readonly IXpbdContactCandidate[],
+): [number, number][] {
+  return readXpbdContactCandidates(colliders).map(
+    (pair: number): [number, number] => [
+      Math.floor(pair / colliders.length),
+      pair % colliders.length,
+    ],
+  );
+}
+
+function vector(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}

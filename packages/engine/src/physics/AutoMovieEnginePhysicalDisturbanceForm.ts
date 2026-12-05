@@ -13,9 +13,10 @@ import {
 } from "./AutoMovieEnginePhysicalSupportSpanContacts";
 
 /**
- * The closed forms a disturbance response is laid from
- * (`preparePhysicalDisturbanceSpan`): the plans' capture-point forms, their
- * values and the centre of mass's response to them, and the floor frame.
+ * The closed forms a disturbance response is laid from.
+ *
+ * The plans' capture-point forms and values, the centre of mass's response
+ * to them, and the floor frame.
  */
 export namespace AutoMovieEnginePhysicalDisturbanceForm {
   /** One planted foot of a disturbance span, as the span prepares it. */
@@ -23,13 +24,12 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
 
   /**
-   * Zulu's walking timing the response is laid with: its default swing time
-   * (`ZuluWalkingControllerParameters` l.709-712), which IHMC 201903 gives a
-   * swing out of a double-support fall (`WalkingSingleSupportState` l.206-216);
-   * its controller's period (`ZuluRobotModel.DEFAULT_CONTROL_DT` l.68), over
-   * which the push recovery's windows count and the program's active constraint
-   * is taken again; and the shortest swing out of a fall
-   * (`WalkingSingleSupportState.hasMinimumTimePassed` l.412-413).
+   * Zulu's walking timing the response is laid with.
+   *
+   * The default swing, which IHMC 201903 gives a swing out of a fall
+   * (l.709-712, l.206-216); the control period, over which recovery windows
+   * count and the active set is retaken (l.68); and the shortest swing out of
+   * a fall (l.412-413).
    */
   export const ZULU: Readonly<IZulu> = {
     swingTime: 0.6,
@@ -47,12 +47,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
   }
 
   /**
-   * One closed form of a plan's capture point from a start time: q + r e^(omega
-   * (t - start)), or a0 + a1 u + a2 u^2 + a3 u^3 with u = t - start.
+   * One closed form of a plan's capture point from a start time.
+   *
+   * `q + r e^(ω u)` or `a0 + a1 u + a2 u² + a3 u³`, with `u = t - start`.
    */
   export type IForm = IFormExp | IFormPoly;
 
-  /** A plan's capture point as consecutive closed forms, each until the next. */
+  /** A plan's capture point as consecutive closed forms. */
   export type IReference = readonly IForm[];
 
   /** One closed-form piece of the response. */
@@ -133,11 +134,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     return [{ kind: "exp", start, q: p, r: { x: 0, z: 0 } }];
   }
 
-  /**
-   * A cubic over a duration from one point and rate to another
-   * (`AutoMovieEnginePhysicalIcpPlannerTools.prepareCubic`), then the final
-   * point at rest.
-   */
+  /** A cubic from one point and rate to another, then the end at rest. */
   export function cubic(
     start: number,
     duration: number,
@@ -187,10 +184,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
   }
 
   /**
-   * A single-support plan on its own soles as closed forms: the divergence from
-   * the entry pivot, the cubic across the pivot switch, and the divergence from
-   * the exit pivot after (`AutoMovieEnginePhysicalIcpPlannerSegments`), its
-   * world copies being its sole copies on the soles it was made on.
+   * A single-support plan on its own soles as closed forms.
+   *
+   * Entry divergence, the cubic across the switch, then exit divergence; its
+   * world copies equal its sole copies on the soles it was made on.
    */
   export function segmented(
     start: number,
@@ -221,9 +218,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
   }
 
   /**
-   * A double-support plan's cubic on fixed soles: its ends carried to where
-   * their frames are (`AutoMovieEnginePhysicalIcpPlanner`), then its final
-   * point at rest.
+   * A double-support plan's cubic on fixed soles, then its end at rest.
+   *
+   * Its ends are carried to where their frames are.
    */
   export function transfer(
     start: number,
@@ -301,10 +298,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
   }
 
   /**
-   * The reader of a form's particular centre of mass under c' = omega (xi - c):
-   * the constant pivot's, q + r / 2 e^(omega u)
-   * (`integrateCoMPositionWithConstantCMP`), or the cubic's
-   * (`integrateCoMPositionOverPolynomial` l.355-370).
+   * Prepare a form's particular centre of mass under `c' = ω (ξ - c)`.
+   *
+   * `q + r / 2 e^(ω u)` for a constant pivot, or the cubic's (l.355-370).
    */
   export function prepareParticular(
     form: IForm,
@@ -366,10 +362,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     };
   }
 
-  /**
-   * The reader of a piece's centre of mass at a time, its homogeneous term from
-   * c0.
-   */
+  /** Prepare a piece's centre of mass reader, homogeneous term from `c0`. */
   export function prepareCenter(
     piece: IPiece,
     omega: number,
@@ -554,9 +547,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     gain: number;
   }
 
-  /*
-   * The frame a double-support plan's end rides on.
-   */
+  /** Read the frame a double-support plan's end rides on. */
   function attached(
     attachment: AutoMovieEnginePhysicalIcpPlanner.IAttachment,
     middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
@@ -569,9 +560,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
         : soles.right;
   }
 
-  /*
-   * The index of the form of a reference in force at a time.
-   */
+  /** Prepare the index of a reference's form in force at a time. */
   function prepareFormIndex(reference: IReference): (t: number) => number {
     const after: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(

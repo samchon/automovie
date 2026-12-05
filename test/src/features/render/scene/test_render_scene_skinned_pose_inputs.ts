@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 
 import { AutoMovieRenderSkinnedMesh } from "../../../../../packages/render/src/scene/AutoMovieRenderSkinnedMesh";
-import { applySampledObjectMotion } from "../../../../../packages/render/src/scene/internal/applySampledObjectMotion";
+import { applySampledObjectMotion } from "../../../../../packages/render/src/internal/skeletal-pose/applySampledObjectMotion";
 import { nclose, vclose } from "../../internal/predicates";
 
 /**

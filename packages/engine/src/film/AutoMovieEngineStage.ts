@@ -25,15 +25,15 @@ import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngi
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
-import { UNIT_QUATERNION_TOLERANCE } from "./internal/UNIT_QUATERNION_TOLERANCE";
-import { UP } from "./internal/UP";
-import { reRooted } from "./internal/reRooted";
-import { admitStageCast } from "./staging/internal/admitStageCast";
-import { admitStageSupport } from "./staging/internal/admitStageSupport";
-import { prepareStageNodeClaim } from "./staging/internal/prepareStageNodeClaim";
-import { resolveStagedFog } from "./staging/internal/resolveStagedFog";
-import { resolveStagedMedium } from "./staging/internal/resolveStagedMedium";
-import { validateStageCamera } from "./staging/internal/validateStageCamera";
+import { UNIT_QUATERNION_TOLERANCE } from "../internal/scene-staging/UNIT_QUATERNION_TOLERANCE";
+import { UP } from "../internal/film-shared/UP";
+import { reRooted } from "../internal/scene-staging/reRooted";
+import { admitStageCast } from "../internal/scene-staging/admitStageCast";
+import { admitStageSupport } from "../internal/scene-staging/admitStageSupport";
+import { prepareStageNodeClaim } from "../internal/scene-staging/prepareStageNodeClaim";
+import { resolveStagedFog } from "../internal/scene-staging/resolveStagedFog";
+import { resolveStagedMedium } from "../internal/scene-staging/resolveStagedMedium";
+import { validateStageCamera } from "../internal/scene-staging/validateStageCamera";
 
 /** Stage an authored scene. */
 export namespace AutoMovieEngineStage {

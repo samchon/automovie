@@ -1,11 +1,6 @@
 import type { IRecoveryCancellation } from "./IRecoveryCancellation";
 
-/**
- * Poll the caller's cancellation probe once and record the answer.
- *
- * @param cancellation The operation's cancellation record.
- * @returns Whether the caller asked to stop.
- */
+/** Polls the caller's cancellation probe once and records the answer. */
 export function pollRecoveryCancellation(
   cancellation: IRecoveryCancellation,
 ): boolean {

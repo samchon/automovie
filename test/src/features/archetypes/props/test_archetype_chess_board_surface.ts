@@ -10,7 +10,7 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { appendSurfaceGraphicsArtifact } from "../../../../../packages/engine/src/validation/internal/appendSurfaceGraphicsArtifact";
+import { appendSurfaceGraphicsArtifact } from "../../../../../packages/engine/src/internal/shot-artifacts/appendSurfaceGraphicsArtifact";
 
 /**
  * The archived chessboard's playing surface can carry print on its own slab.

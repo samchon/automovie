@@ -21,14 +21,15 @@ import {
 } from "./AutoMovieEnginePhysicalPushRecovery";
 
 /**
- * The branch points of a disturbance response being laid
- * (`preparePhysicalDisturbanceSpan`): each moves the response on from the
- * instant it is reached.
+ * The branch points of a disturbance response being laid.
+ *
+ * Each moves the response on from the instant it is reached.
  */
 export namespace AutoMovieEnginePhysicalDisturbanceBranches {
   /**
-   * A push: the velocity's jump, then the state's own test; in single support,
-   * the footstep checked again and, when it moves, the plan made again.
+   * Apply a push: the velocity's jump, then the state's own test.
+   *
+   * In single support the footstep is rechecked and, if it moves, replanned.
    *
    * @param scope The response, at the push.
    * @returns The response after the push, fallen when it fell there.
@@ -455,11 +456,5 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
   }
 }
 
-/*
- * The closed forms the branch points lay.
- */
-
-/*
- * A planted foot.
- */
+/** A planted foot. */
 type Foot = AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;

@@ -23,7 +23,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDuck } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDuck";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/internal/collider-placement/prepareHumanCollidersPlaced";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

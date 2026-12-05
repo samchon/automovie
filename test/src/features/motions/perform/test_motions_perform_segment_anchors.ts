@@ -16,20 +16,19 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
-import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import { composeHumanSegment } from "../../../../../packages/motions/src/internal/part-composition/composeHumanSegment";
 import {
   preparePosedHumanFrame,
-} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
-import { settleHumanSegments } from "../../../../../packages/motions/src/perform/internal/settleHumanSegments";
-import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
-import { prepareHumanLimbReference } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbReference";
-import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanLimbSeed";
+} from "../../../../../packages/motions/src/internal/frame-composition/preparePosedHumanFrame";
+import { settleHumanSegments } from "../../../../../packages/motions/src/internal/limb-swivel/settleHumanSegments";
+import { prepareHumanLimbAt } from "../../../../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbAt";
+import { prepareHumanLimbReference } from "../../../../../packages/motions/src/internal/mobility-aids/crutches/prepareHumanLimbReference";
+import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/internal/body-kinematics/prepareReadHumanLimbSeed";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../../../../packages/motions/src/internal/action-placement/human-segment-clock/FADE";
 
 /** Film seconds of the two anchors and the switch between the two holds. */
 const START: number = 1;
@@ -199,7 +198,7 @@ export async function test_motions_perform_segment_anchors(): Promise<void> {
       fingers: {},
       carry: value,
       ...(early
-        ? { start: 0, end: MIDDLE - HumanSegmentClock.FADE, riding: true }
+        ? { start: 0, end: MIDDLE - HUMAN_SEGMENT_CLOCK_FADE, riding: true }
         : { start: MIDDLE, end: Infinity }),
     };
   }

@@ -2,13 +2,13 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IWalkLegLegs,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkLegLegs";
+} from "../../../../../packages/motions/src/internal/locomotion/IWalkLegLegs";
 import {
   prepareWalkLegBehind,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLegBehind";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareWalkLegBehind";
 import {
   prepareWalkLegTrailing,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLegTrailing";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareWalkLegTrailing";
 import { nclose } from "../../internal/nclose";
 
 /**

@@ -14,7 +14,8 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "./AutoMovieEngineSwingTwistBasis";
-import { swingTwistReachBound } from "./internal/swingTwistReachBound";
+import type { ISwingTwistReachBound } from "../internal/kinematics/swing-twist/ISwingTwistReachBound";
+import { prepareSwingTwistReachBound } from "../internal/kinematics/swing-twist/prepareSwingTwistReachBound";
 
 /**
  * The swing region of a ball joint: the farthest the limb may point from its
@@ -47,36 +48,30 @@ export namespace AutoMovieEngineSwingTwistRegion {
   }
 }
 
-/*
- * The fastest the region's radius may change with the azimuth, degrees per
- * degree (provisional: three, so a projection's step is at most about three
- * times the azimuth's step).
+/**
+ * Fastest change of the region's radius with azimuth, in degrees per degree.
+ *
+ * Provisional: a projection's step is at most about three times the azimuth's.
  */
 const SLOPE: number = 3;
 
-/*
- * The step of the scan for the farthest reached swing on a ray, degrees.
- */
+/** Step of the scan for the farthest reached swing on a ray, in degrees. */
 const SCAN: number = 0.5;
 
-/*
- * The bisections that refine it: twenty halve half a degree to under a
- * millionth.
- */
+/** Bisections refining the scan: twenty halve half a degree below 1e-6. */
 const HALVINGS: number = 20;
 
-/*
- * How far before a grid step, degrees, the closed form's interval of reached
- * swings must begin for the step's cell to count as inside from the step on:
- * far above the interval's own margins (a sine widened by 1e-9 moves an end by
- * up to 0.003 degrees beside a quarter turn), far under the grid's half
+/**
+ * Lead before a grid step, in degrees, that makes its cell inside from it on.
+ *
+ * The closed form's interval of reached swings must begin this far before the
+ * step: far above the interval's own margins (a sine widened by 1e-9 moves an
+ * end up to 0.003 degrees beside a quarter turn), far under the grid's half
  * degree.
  */
 const COVERED: number = 0.01;
 
-/*
- * The region's radius on each ray: reached, widened and raised.
- */
+/** Build the region's radius on each ray: reached, widened and raised. */
 function build(
   constraint: IAutoMovieJointConstraint,
   joint: IAutoMovieJointRotationFrame,
@@ -89,10 +84,11 @@ function build(
   );
 }
 
-/*
- * The farthest swing along each ray at which the flexion and abduction
- * intervals reach the direction, found by a scan from the far end in `SCAN`
- * degree steps toward the rest direction and refined by `HALVINGS` bisections.
+/**
+ * Find the farthest swing on each ray that flexion and abduction reach.
+ *
+ * Scans from the far end in `SCAN` degree steps toward the rest direction,
+ * then refines by `HALVINGS` bisections.
  */
 function reach(
   clinical: IAutoMovieJointConstraint,
@@ -130,8 +126,8 @@ function reach(
   // antipode is reached on every great circle, in an interval far narrower
   // than a step, and the scan passed it by a hundred steps on half of them.
   const bound:
-    | ((cosine: number, sine: number) => swingTwistReachBound.IReach)
-    | null = swingTwistReachBound.prepare(
+    | ((cosine: number, sine: number) => ISwingTwistReachBound)
+    | null = prepareSwingTwistReachBound(
       constraint,
       frame,
       basis,
@@ -168,7 +164,7 @@ function reach(
       return reached(direction(swing));
     }
     const angle: number = azimuth / AutoMovieEngineSwingTwistBasis.DEG;
-    const span: swingTwistReachBound.IReach | null =
+    const span: ISwingTwistReachBound | null =
       bound === null ? null : bound(Math.cos(angle), Math.sin(angle));
     const farthest: number = span === null ? 180 : span.most;
     if (free) {
@@ -203,22 +199,15 @@ function reach(
   return table;
 }
 
-/*
- * The scan's own answer on a ray, placed from the closed form instead of
- * searched for, or null when the closed form does not place it.
+/**
+ * Place the scan's own answer on a ray from the closed form; null if unplaced.
  *
- * The scan stops at the farthest grid step inside and bisects the cell above it
- * `HALVINGS` times, so its answer is that step plus a whole number of `SCAN / 2
- * ** HALVINGS`: the farthest point of that lattice that is inside with the next
- * one outside, wherever the cell is inside up to one swing and outside past it.
- * The closed form gives that (`swingTwistReachBound.IReach`): `cell` is the
- * farthest grid step an interval of reached swings holds, that interval covers
- * the cell from the step when it begins at least `COVERED` before it, nothing
- * is reached past the interval's end `ended` inside the cell, and the cell's
- * top is a grid step no interval holds. The lattice point is sought from the
- * one at or under `ended` downward, by steps that double and a bisection of the
- * lattice between the last point outside and the first inside. Every answer is
- * read off the scan's own test, so it is the scan's.
+ * The scan's answer is the farthest point of the `SCAN / 2 ** HALVINGS`
+ * lattice above its last inside grid step that is inside with the next one
+ * outside. The closed form (`ISwingTwistReachBound`) gives the grid step
+ * `cell`, coverage from `COVERED` before it, and the interval end `ended`.
+ * The point is sought downward from `ended` by doubling steps and a lattice
+ * bisection, each read off the scan's own test, so the answer is the scan's.
  */
 function latticed(
   inside: (swing: number) => boolean,
@@ -259,11 +248,11 @@ function latticed(
   return cell + low * (SCAN / cells);
 }
 
-/*
- * Whether the swing cone removes no direction the flexion and abduction
- * intervals reach: the greatest combined swing over the box, `2 acos(cos(f / 2)
- * cos(a / 2))` at the least product of the two half-angle cosines, is within
- * the cone, or the constraint states none.
+/**
+ * Whether the swing cone removes no direction flexion and abduction reach.
+ *
+ * True when the greatest combined swing over the box,
+ * `2 acos(cos(f / 2) cos(a / 2))`, lies within the cone, or there is no cone.
  */
 function coneFree(constraint: IAutoMovieJointConstraint): boolean {
   if (typeof constraint.swingDeg !== "number") return true;
@@ -307,12 +296,12 @@ function coneFree(constraint: IAutoMovieJointConstraint): boolean {
   );
 }
 
-/*
- * A proximal twist turns about the rest axis outside the flexion and the
- * abduction, so it carries every reached direction around the rest direction by
- * its own angle: on a hip flexed forward it swings the thigh sideways. The
- * directions its interval reaches are then those of no twist turned by any
- * twist in it, which shifts each ray's reach along the azimuth.
+/**
+ * Widen each ray's reach by the proximal twist interval.
+ *
+ * A proximal twist turns every reached direction about the rest direction by
+ * its angle (on a hip flexed forward it swings the thigh sideways), shifting
+ * each ray's reach along the azimuth.
  */
 function widen(
   table: Float64Array,
@@ -366,18 +355,14 @@ function widen(
   return turned;
 }
 
-/*
- * Where the region's edge runs along a ray the farthest reach jumps between two
- * rays, and a projection along the rays would jump with it. So the radius is
- * raised to the least function at or above it that turns no faster than `SLOPE`
- * degrees of radius per degree of azimuth: the region gains a sliver beside
- * such an edge and loses nothing.
+/**
+ * Raise the radius to the least `SLOPE`-limited function at or above it.
  *
- * A ray `apart` rays away lends `table[other] - SLOPE * apart * width`, which
- * is not positive once `SLOPE * apart * width` reaches the table's greatest
- * radius, and the raised radius is never below zero: only the rays nearer than
- * that are read, each by the same expression, so every value is the one all
- * rays would give.
+ * Where the region's edge runs along a ray, the reach jumps between rays and
+ * so would a projection; raising gains a sliver beside such an edge and loses
+ * nothing. A ray `apart` away lends `table[other] - SLOPE * apart * width`,
+ * which stops being positive past the greatest radius, so only nearer rays are
+ * read and each value equals what all rays would give.
  */
 function raise(table: Float64Array): Float64Array {
   const raised: Float64Array = new Float64Array(
@@ -402,13 +387,12 @@ function raise(table: Float64Array): Float64Array {
   return raised;
 }
 
-/*
- * Whether the flexion and abduction intervals, with no twist and within the
- * swing cone, reach a direction in either reading. The caller maps its inner
- * and outer factors to flexion and abduction respectively. The mapped flexion
- * turns `u` within the plane normal to the flexion axis, and the abduction then
- * turns it about its own axis, which keeps the part along that axis, so that
- * part gives the flexion twice and the abduction follows for each.
+/**
+ * Prepare whether flexion and abduction reach a direction in either reading.
+ *
+ * Twist is zero and the swing cone applies. The caller maps its inner and
+ * outer factors to flexion and abduction. Abduction keeps the part along its
+ * own axis, so that part gives two flexions and an abduction for each.
  */
 function prepareReached(
   constraint: IAutoMovieJointConstraint,
@@ -479,9 +463,10 @@ function prepareReached(
   };
 }
 
-/*
- * Prepare the test of one clinical reading with the same frame, interval and
- * swing-cone order.
+/**
+ * Prepare the test of one clinical reading.
+ *
+ * Frame, interval and swing cone are tested in the same order.
  */
 function prepareAdmits(
   constraint: IAutoMovieJointConstraint,
@@ -505,9 +490,7 @@ function prepareAdmits(
   };
 }
 
-/*
- * A vector with its part along a unit axis taken off.
- */
+/** Remove a vector's part along a unit axis. */
 function flat(
   v: IAutoMovieVector3,
   axis: IAutoMovieVector3,

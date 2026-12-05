@@ -7,17 +7,19 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
-import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/posture/internal/prepareClampHumanArmJoint";
-import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareEncodeHumanArm";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareClampHumanArmJoint";
+import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/prepareEncodeHumanArm";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IProblem";
+import type { ISolved as IHumanArmTrajectorySolved } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/ISolved";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-pairs/prepareLocated";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-pairs/preparePad";
 
 /** Report distal range violations and discontinuous joints in played motion. */
 export function armPlannerPlayback(
@@ -70,9 +72,9 @@ export function armPlannerPlayback(
 export namespace armPlannerPlayback {
   /** Read the played arms on an authored grid with sites and physical constraints. */
   export function model(
-    problem: HumanArmTrajectory.IProblem,
-    solved: HumanArmTrajectory.ISolved,
-    speed?: HumanArmTrajectoryModel.IContext["speed"],
+    problem: IHumanArmTrajectoryProblem,
+    solved: IHumanArmTrajectorySolved,
+    speed?: IHumanArmTrajectoryModelContext["speed"],
   ): string[] {
     const prepared = prepareHumanArmTrajectoryContext(
       problem.body,
@@ -91,11 +93,11 @@ export namespace armPlannerPlayback {
       return coordinates[a]!.map((q, k) => place(context.frames[a]![k]!)(q));
     });
     context.sites.forEach((sites, a) => {
-      const locate = HumanArmTrajectoryPairs.prepareLocated(context, a);
+      const locate = humanArmTrajectoryPairsPrepareLocated(context, a);
       sites.forEach((site, k) => {
         if (site === undefined) return;
         const target = locate(k, site)((arm) => placements[arm]![k]!);
-        const pad = HumanArmTrajectoryPairs.preparePad(site.contact);
+        const pad = humanArmTrajectoryPairsPreparePad(site.contact);
         const gap = AutoMovieEngineVector3.distance(
           pad(placements[a]![k]!),
           target.point,

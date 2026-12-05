@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   webVttTime,
-} from "../../../../../packages/render/src/caption/internal/webVttTime";
+} from "../../../../../packages/render/src/internal/caption-text/webVttTime";
 
 /**
  * `webVttTime` spells a millisecond offset as `HH:MM:SS.mmm`.

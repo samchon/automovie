@@ -15,10 +15,12 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import {
   solveHumanPerformanceSoft,
-} from "../../../../../packages/motions/src/perform/internal/solveHumanPerformanceSoft";
+} from "../../../../../packages/motions/src/internal/soft-prop-boundary/solveHumanPerformanceSoft";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { softPanel } from "../../internal/softPanel";
 import { vclose } from "../../internal/vclose";
@@ -54,8 +56,8 @@ export async function test_motions_perform_soft_replay_plan(): Promise<void> {
     ...state,
     end: count * dt,
   };
-  const bones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-    HumanPerformanceRead.prepareBones(self, "actor");
+  const bones: ReturnType<typeof prepareHumanPerformanceBones> =
+    prepareHumanPerformanceBones(self, "actor");
   const { sockets } = self.people[0]!.performer.body.surfaces;
   const socket = (side: AutoMovieHumanSide, t: number): IAutoMovieVector3 => {
     const hand: IAutoMovieResolvedBone = bones(t)[

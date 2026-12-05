@@ -2,8 +2,13 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
-import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
+import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/HumanArmTrajectoryContactContinuation";
+import {
+  prepareAdmittedHumanArmTrajectory,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
+import type {
+  IAdmittedHumanArmTrajectory,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
 
 /**
@@ -25,7 +30,7 @@ export function test_motions_posture_arm_planner_mug_pick_up(): void {
   const carry = fixture.site({ ...rest, lower: [100, 0, -25] });
   const held = [1, 2, 3, 4];
   const last = held.at(-1)!;
-  const laid = HumanArmTrajectoryLaid.admitted(
+  const laid = prepareAdmittedHumanArmTrajectory(
     {
       ...fixture.problem,
       arms: [{ ...arm, sites: [undefined, grip, grip, grip, carry] }],
@@ -40,7 +45,7 @@ export function test_motions_posture_arm_planner_mug_pick_up(): void {
     [false, "site"],
   );
 
-  function miss(trajectory: HumanArmTrajectoryLaid.IAdmitted): number {
+  function miss(trajectory: IAdmittedHumanArmTrajectory): number {
     const wrist = fixture.frame(trajectory.read.x[0]![last]!).wrist;
     return Math.hypot(
       wrist.x - carry.point.x,

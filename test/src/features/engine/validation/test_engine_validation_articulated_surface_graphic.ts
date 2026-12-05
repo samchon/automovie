@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { appendSurfaceGraphicsArtifact } from "../../../../../packages/engine/src/validation/internal/appendSurfaceGraphicsArtifact";
+import { appendSurfaceGraphicsArtifact } from "../../../../../packages/engine/src/internal/shot-artifacts/appendSurfaceGraphicsArtifact";
 
 /**
  * A graphic admits the stock map's rigid moving panel.

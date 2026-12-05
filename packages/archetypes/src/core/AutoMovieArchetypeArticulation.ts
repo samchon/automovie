@@ -1,18 +1,15 @@
-import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineAffordanceValidation,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
   IAutoMovieTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { prepareArchetypeArticulationState } from "./internal/prepareArchetypeArticulationState";
+import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
+
+import { motionArticulationArchetype } from "../internal/articulated-placement/motionArticulationArchetype";
+import { preparePoseArticulationArchetype } from "../internal/articulated-placement/preparePoseArticulationArchetype";
+import { prepareArticulationArchetype } from "../internal/articulated-placement/prepareArticulationArchetype";
 
 /**
  * Resolves articulation travels and poses the model parts they carry.
@@ -76,10 +73,7 @@ export namespace AutoMovieArchetypeArticulation {
     affordance: IAutoMovieAffordance,
     travel: number,
   ): AutoMovieArchetypeFrame.IMotion {
-    return (
-      prepareMotion(affordance)?.(travel) ??
-      copyMotion(AutoMovieArchetypeFrame.STILL)
-    );
+    return motionArticulationArchetype(affordance, travel);
   }
 
   /**
@@ -111,43 +105,7 @@ export namespace AutoMovieArchetypeArticulation {
     archetype: string,
     rest: IPosed,
   ): IPreparedPose {
-    const model = prepareModel(archetype, rest);
-    let upright: IAutoMovieTransform | undefined;
-    const partsAtRest = rest.parts.map((part) => {
-      const owner: number | undefined = model.partOwners.get(part.id)?.place;
-      return {
-        part,
-        owner,
-        frame:
-          owner === undefined
-            ? undefined
-            : (part.transform ??
-              (upright ??= AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }))),
-      };
-    });
-    const pose = (state: ReadonlyMap<string, number>): IResult => {
-      const selected: IPosedState = model.project(state);
-      const affordances: IAutoMovieAffordance[] = rest.affordances.map(
-        (a, place) => ({
-          ...a,
-          frame: AutoMovieArchetypeFrame.move(selected.motion(place), a.frame),
-        }),
-      );
-      const parts: IAutoMovieModelPart[] = partsAtRest.map(
-        ({ part, owner, frame }) =>
-          owner === undefined || frame === undefined
-            ? part
-            : {
-                ...part,
-                transform: AutoMovieArchetypeFrame.move(
-                  selected.motion(owner),
-                  frame,
-                ),
-              },
-      );
-      return { parts, affordances, travels: selected.travels };
-    };
-    return Object.assign(pose, { project: prepareProjection(rest, model) });
+    return preparePoseArticulationArchetype(archetype, rest);
   }
 
   /** Full and selected reads backed by the same prepared rest model. */
@@ -160,10 +118,7 @@ export namespace AutoMovieArchetypeArticulation {
   export function travels<Id extends string>(
     state: Partial<Record<Id, number>>,
   ): Map<string, number> {
-    const inputs: Map<string, number> = new Map();
-    for (const [id, value] of Object.entries<number | undefined>(state))
-      if (value !== undefined) inputs.set(id, value);
-    return inputs;
+    return travelsArticulationArchetype<Id>(state);
   }
   /**
    * One admitted travel state, whose contact frames can be evaluated
@@ -196,7 +151,7 @@ export namespace AutoMovieArchetypeArticulation {
     archetype: string,
     rest: IPosed,
   ): (state: ReadonlyMap<string, number>) => IProjection {
-    return prepareProjection(rest, prepareModel(archetype, rest));
+    return prepareArticulationArchetype(archetype, rest);
   }
 
   /** The result of `range`. */
@@ -207,233 +162,4 @@ export namespace AutoMovieArchetypeArticulation {
     /** Greatest travel in the kind's unit, or null for an end without a limit. */
     maximum: number | null;
   }
-
-  function prepareProjection(
-    rest: IPosed,
-    { byId, project }: ReturnType<typeof prepareModel>,
-  ): (state: ReadonlyMap<string, number>) => IProjection {
-    return (state): IProjection => {
-      const selected: IPosedState = project(state);
-      return {
-        travels: selected.travels,
-        motion: (contact) => copyMotion(selected.motion(byId.get(contact.id)!)),
-        frame: (id: string): IAutoMovieTransform | undefined => {
-          const place: number | undefined = byId.get(id);
-          return place === undefined
-            ? undefined
-            : AutoMovieArchetypeFrame.move(
-                selected.motion(place),
-                rest.affordances[place]!.frame,
-              );
-        },
-      };
-    };
-  }
-
-  function prepareModel(archetype: string, rest: IPosed) {
-    const byId: Map<string, number> = new Map();
-    const restById: Map<string, IAutoMovieAffordance> = new Map();
-    const drives: number[] = [];
-    const partOwners: Map<string, { place: number; drive: number | undefined }> =
-      new Map();
-    for (const [place, contact] of rest.affordances.entries()) {
-      byId.set(contact.id, place);
-      restById.set(contact.id, contact);
-      const driven: boolean = KINDS.includes(contact.kind);
-      if (driven) drives.push(place);
-      for (const part of contact.parts ?? [])
-        partOwners.set(part, {
-          place,
-          drive: driven ? place : partOwners.get(part)?.drive,
-        });
-    }
-    const articulations: string[] = drives.map(
-      (place) => rest.affordances[place]!.id,
-    );
-    const admit = prepareArchetypeArticulationState(
-      archetype,
-      restById,
-      articulations,
-    );
-    const contacts = rest.affordances.map((a) => {
-      const own = prepareMotion(a);
-      const owner: number | undefined =
-        a.materialPart === undefined || own !== undefined
-          ? undefined
-          : partOwners.get(a.materialPart)?.drive;
-      const carrier: number | undefined =
-        owner ?? (a.rides === undefined ? undefined : byId.get(a.rides));
-      const spindle: boolean =
-        owner === undefined &&
-        a.kind === "pedal" &&
-        carrier !== undefined &&
-        rest.affordances[carrier]!.kind === "crank";
-      const leader: number | undefined =
-        a.follows === undefined ? undefined : byId.get(a.follows.id);
-      const follows =
-        own === undefined || a.follows === undefined
-          ? undefined
-          : {
-              id: a.follows.id,
-              drive:
-                leader === undefined ||
-                !KINDS.includes(rest.affordances[leader]!.kind)
-                  ? undefined
-                  : {
-                      place: leader,
-                      read: AutoMovieEngineAffordanceValidation.prepareAffordanceFollowedTravel(
-                        a.follows,
-                      ),
-                    },
-              range: AutoMovieEngineAffordanceValidation.affordanceTravelRange(a),
-            };
-      return { a, own, carrier, spindle, follows };
-    });
-    const project = (state: ReadonlyMap<string, number>): IPosedState => {
-      // Input refusals precede the follower traversal, which keeps drive order.
-      const inputs: ReadonlyMap<string, number> = admit(state);
-      const travels: Map<string, number> = new Map();
-      const travelAt: number[] = [];
-      const visiting: Set<string> = new Set();
-      function travelOf(place: number): number {
-        const { a, follows } = contacts[place]!;
-        const known: number | undefined = travels.get(a.id);
-        if (known !== undefined) return (travelAt[place] = known);
-        if (follows === undefined) {
-          const set: number = inputs.get(a.id) ?? 0;
-          travels.set(a.id, set);
-          return (travelAt[place] = set);
-        }
-        if (follows.drive === undefined || visiting.has(a.id))
-          throw new AutoMovieArchetypeRefusal({
-            kind: "articulation",
-            archetype,
-            axis: a.id,
-            value: follows.id,
-            feasible: {
-              kind: "alternatives",
-              values: articulations.filter(
-                (id: string): boolean => id !== a.id && !visiting.has(id),
-              ),
-            },
-            reason:
-              follows.drive === undefined
-                ? `"${a.id}" follows "${follows.id}", which is no articulation of this model`
-                : `the chain of leaders from "${a.id}" returns to it`,
-            fix: "make the follower follow an articulation that does not follow it",
-          });
-        visiting.add(a.id);
-        const lead: number = travelOf(follows.drive.place);
-        visiting.delete(a.id);
-        const followed: number = follows.drive.read(lead);
-        const { minimum, maximum } = follows.range;
-        if (
-          !(
-            (minimum === null || followed >= minimum) &&
-            (maximum === null || followed <= maximum)
-          )
-        )
-          throw new AutoMovieArchetypeRefusal({
-            kind: "articulation",
-            archetype,
-            axis: a.id,
-            value: followed,
-            feasible: {
-              kind: "range",
-              minimum,
-              maximum,
-              unit: TURNING.has(a.kind) ? "degrees" : "m",
-            },
-            reason: `"${a.id}" follows "${follows.id}" at ${lead} to ${followed}, outside its range`,
-            fix: "keep the follower's rule inside its range over its leader's",
-          });
-        travels.set(a.id, followed);
-        return (travelAt[place] = followed);
-      }
-      for (const drive of drives) travelOf(drive);
-
-      const own: AutoMovieArchetypeFrame.IMotion[] = [];
-      const total: AutoMovieArchetypeFrame.IMotion[] = [];
-      function ownMotion(place: number): AutoMovieArchetypeFrame.IMotion {
-        const contact = contacts[place]!;
-        return (own[place] ??=
-          contact.own?.(travelAt[place] ?? 0) ??
-          AutoMovieArchetypeFrame.STILL);
-      }
-      function motionAt(place: number): AutoMovieArchetypeFrame.IMotion {
-        return (total[place] ??=
-          AutoMovieArchetypeFrame.chain(carried(place), ownMotion(place)));
-      }
-      function carried(place: number): AutoMovieArchetypeFrame.IMotion {
-        const { a, carrier, spindle } = contacts[place]!;
-        if (carrier === undefined) return AutoMovieArchetypeFrame.STILL;
-        if (!spindle) return motionAt(carrier);
-        // The crank carries the spindle around its axis without turning the plate.
-        const turned: IAutoMovieVector3 = AutoMovieArchetypeFrame.move(
-          ownMotion(carrier),
-          a.frame,
-        ).translation;
-        return AutoMovieArchetypeFrame.chain(carried(carrier), {
-          rotation: AutoMovieArchetypeFrame.STILL.rotation,
-          translation: AutoMovieEngineVector3.subtract(
-            turned,
-            a.frame.translation,
-          ),
-        });
-      }
-      return { travels, motion: motionAt };
-    };
-    return { byId, partOwners, project };
-  }
 }
-
-interface IPosedState {
-  travels: ReadonlyMap<string, number>;
-  motion: (place: number) => AutoMovieArchetypeFrame.IMotion;
-}
-
-/* Prepare the rest-frame axis and origin only for an articulation that moves. */
-function prepareMotion(
-  affordance: IAutoMovieAffordance,
-): ((travel: number) => AutoMovieArchetypeFrame.IMotion) | undefined {
-  const { kind, frame } = affordance;
-  if (TURNING.has(kind))
-    return AutoMovieArchetypeFrame.prepareTurn(
-      frame.translation,
-      AutoMovieArchetypeFrame.axis(frame, "y"),
-    );
-  if (
-    kind !== "slider" &&
-    kind !== "button" &&
-    kind !== "pedal" &&
-    kind !== "trigger"
-  )
-    return undefined;
-  const slider: boolean = kind === "slider";
-  const axis: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
-    frame,
-    slider ? "x" : "y",
-  );
-  const sign: number = slider ? 1 : -1;
-  return (travel) => ({
-    rotation: { ...AutoMovieArchetypeFrame.STILL.rotation },
-    translation: AutoMovieEngineVector3.scale(axis, sign * travel),
-  });
-}
-
-/* Give callers a writable motion without lending the identity or a cached row. */
-function copyMotion(
-  value: AutoMovieArchetypeFrame.IMotion,
-): AutoMovieArchetypeFrame.IMotion {
-  return {
-    rotation: { ...value.rotation },
-    translation: { ...value.translation },
-  };
-}
-
-/*
- * The kinds whose travel is an angle in degrees.
- */
-const TURNING: ReadonlySet<IAutoMovieAffordance["kind"]> = new Set<
-  IAutoMovieAffordance["kind"]
->(["hinge", "knob", "crank", "wheel"]);

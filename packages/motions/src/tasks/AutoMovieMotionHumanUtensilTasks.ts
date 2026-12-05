@@ -3,25 +3,31 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import { prepareHumanSnip } from "../internal/utensil-actions/prepareHumanSnip";
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanHand,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanTrace,
-} from "../authoring";
+  prepareHumanChopstickPinch,
+} from "../internal/utensil-actions/prepareHumanChopstickPinch";
+import {
+  prepareHumanCutWithKnifeAndFork,
+} from "../internal/utensil-actions/prepareHumanCutWithKnifeAndFork";
+import { prepareHumanSweep } from "../internal/floor-cleaning/prepareHumanSweep";
+import { prepareHumanMop } from "../internal/floor-cleaning/prepareHumanMop";
+import { prepareHumanVacuum } from "../internal/floor-cleaning/prepareHumanVacuum";
+import {
+  prepareHumanJarOpening,
+} from "../internal/container-opening/prepareHumanJarOpening";
+import {
+  prepareHumanBottleOpening,
+} from "../internal/container-opening/prepareHumanBottleOpening";
+import {
+  prepareHumanWrenchTurn,
+} from "../internal/workshop-actions/prepareHumanWrenchTurn";
+import { prepareHumanDrill } from "../internal/workshop-actions/prepareHumanDrill";
 
 /** Action templates for utensils, cleaning implements and workshop tools. */
 export namespace AutoMovieMotionHumanUtensilTasks {
@@ -43,43 +49,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function snip(
     context: IAutoMovieMotionHumanActionContext<ISnip>,
   ): IAutoMovieMotionHumanPrepared {
-    const { scissors, side, thumbRing, openSeconds, dwellSeconds, closeSeconds }: ISnip =
-      context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "opening" | "opened" | "closing" | "snipped" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "opening", length: openSeconds, fixed: true, event: false },
-          { name: "opened", length: dwellSeconds, fixed: true },
-          { name: "closing", length: closeSeconds, fixed: true },
-          { name: "snipped", length: 0, fixed: true },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: scissors,
-          sides: [side],
-          start: "start",
-          end: "end",
-        }),
-        AutoMovieMotionHumanHand.driveHeld(context, {
-          phases,
-          prop: scissors,
-          side,
-          by: { digit: "thumb", site: thumbRing },
-          start: "start",
-          time: "opened",
-          holdEnd: "closing",
-          end: "snipped",
-        }),
-      ],
-      decisive: "snipped",
-      family: "snip",
-      interrupts: repeatGrip("snip"),
-    });
+    return prepareHumanSnip(context);
   }
 
   /**
@@ -100,42 +70,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function pinchChopsticks(
     context: IAutoMovieMotionHumanActionContext<IPinchChopsticks>,
   ): IAutoMovieMotionHumanPrepared {
-    const { chopsticks, side, indexSite, pinchSeconds, dwellSeconds, openSeconds }: IPinchChopsticks =
-      context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "closing" | "pinched" | "opening" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "closing", length: pinchSeconds, fixed: true, event: false },
-          { name: "pinched", length: dwellSeconds, fixed: true },
-          { name: "opening", length: openSeconds, fixed: true },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: chopsticks,
-          sides: [side],
-          start: "start",
-          end: "end",
-        }),
-        AutoMovieMotionHumanHand.driveHeld(context, {
-          phases,
-          prop: chopsticks,
-          side,
-          by: { digit: "index", site: indexSite },
-          start: "start",
-          time: "pinched",
-          holdEnd: "opening",
-          end: "end",
-        }),
-      ],
-      decisive: "pinched",
-      family: "pinchChopsticks",
-      interrupts: repeatGrip("pinchChopsticks"),
-    });
+    return prepareHumanChopstickPinch(context);
   }
 
   /**
@@ -157,46 +92,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function cutWithKnifeAndFork(
     context: IAutoMovieMotionHumanActionContext<ICutWithKnifeAndFork>,
   ): IAutoMovieMotionHumanPrepared {
-    const { knife, knifeSide, blade, fork, forkSide, course, path, seconds }: ICutWithKnifeAndFork =
-      context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "cutStart" | "cutEnd" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "cutStart", length: seconds, fixed: true },
-          { name: "cutEnd", length: 0, fixed: true },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: fork,
-          sides: [forkSide],
-          start: "start",
-          end: "end",
-        }),
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: knife,
-          sides: [knifeSide],
-          start: "start",
-          end: "end",
-        }),
-        AutoMovieMotionHumanTrace.along(context, {
-          phases,
-          start: "cutStart",
-          end: "cutEnd",
-          frame: course,
-          effector: { type: "held", prop: knife, site: blade },
-          path,
-        }),
-      ],
-      decisive: "cutEnd",
-      family: "cutWithKnifeAndFork",
-      interrupts: repeatGrip("cutWithKnifeAndFork"),
-    });
+    return prepareHumanCutWithKnifeAndFork(context);
   }
 
   /**
@@ -218,10 +114,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function sweep(
     context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
   ): IAutoMovieMotionHumanPrepared {
-    return floorStroke(context, "sweep", "swept", [
-      { side: "left", site: context.params.leftGrip },
-      { side: "right", site: context.params.rightGrip },
-    ]);
+    return prepareHumanSweep(context);
   }
 
   /**
@@ -242,10 +135,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function mop(
     context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
   ): IAutoMovieMotionHumanPrepared {
-    return floorStroke(context, "mop", "pushed", [
-      { side: "left", site: context.params.leftGrip },
-      { side: "right", site: context.params.rightGrip },
-    ]);
+    return prepareHumanMop(context);
   }
 
   /**
@@ -266,9 +156,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function vacuum(
     context: IAutoMovieMotionHumanActionContext<IVacuum>,
   ): IAutoMovieMotionHumanPrepared {
-    return floorStroke(context, "vacuum", "forward", [
-      { side: context.params.side, site: context.params.grip },
-    ]);
+    return prepareHumanVacuum(context);
   }
 
   /**
@@ -289,12 +177,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function openJar(
     context: IAutoMovieMotionHumanActionContext<IOpenJar>,
   ): IAutoMovieMotionHumanPrepared {
-    return openClosure(
-      context,
-      context.params.jar,
-      context.params.lid,
-      "openJar",
-    );
+    return prepareHumanJarOpening(context);
   }
 
   /**
@@ -314,12 +197,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function openBottle(
     context: IAutoMovieMotionHumanActionContext<IOpenBottle>,
   ): IAutoMovieMotionHumanPrepared {
-    return openClosure(
-      context,
-      context.params.bottle,
-      context.params.cap,
-      "openBottle",
-    );
+    return prepareHumanBottleOpening(context);
   }
 
   /**
@@ -340,34 +218,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function wrenchTurn(
     context: IAutoMovieMotionHumanActionContext<IWrenchTurn>,
   ): IAutoMovieMotionHumanPrepared {
-    const { wrench, side, frame, via, turned, firstSeconds, finishSeconds }: IWrenchTurn =
-      context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "turning" | "via" | "turned" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "turning", length: firstSeconds, fixed: true, event: false },
-          { name: "via", length: finishSeconds, fixed: true, event: false },
-          { name: "turned", length: 0, fixed: true },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.move(context, {
-          phases,
-          prop: wrench,
-          lead: side,
-          frame,
-          path: [
-            { time: "via", pose: via },
-            { time: "turned", pose: turned },
-          ],
-        }),
-      ],
-      decisive: "turned",
-      family: "wrenchTurn",
-    });
+    return prepareHumanWrenchTurn(context);
   }
 
   /**
@@ -389,58 +240,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function drill(
     context: IAutoMovieMotionHumanActionContext<IDrill>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      drill: tool, side, trigger, bit, work, ready, depth, squeezeSeconds,
-      feedSeconds, withdrawSeconds, releaseSeconds,
-    }: IDrill = context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "squeeze" | "feed" | "fed" | "withdrawn" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "squeeze", length: squeezeSeconds, fixed: true, event: false },
-          { name: "feed", length: feedSeconds, fixed: true },
-          { name: "fed", length: withdrawSeconds, fixed: true },
-          { name: "withdrawn", length: releaseSeconds, fixed: true },
-        ],
-      });
-    const ratio: (seconds: number) => number = phases.linear(
-      "feed",
-      "withdrawn",
-    );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: tool,
-          sides: [side],
-          start: "start",
-          end: "end",
-        }),
-        AutoMovieMotionHumanHand.driveHeld(context, {
-          phases,
-          prop: tool,
-          side,
-          by: { digit: "index", site: trigger },
-          start: "start",
-          time: "feed",
-          holdEnd: "withdrawn",
-          end: "end",
-        }),
-        AutoMovieMotionHumanTrace.along(context, {
-          phases,
-          start: "feed",
-          end: "withdrawn",
-          frame: work,
-          effector: { type: "held", prop: tool, site: bit },
-          path: { type: "polyline", points: [ready, depth, ready] },
-          ratios: [0, ratio(phases.time("fed")), 1],
-        }),
-      ],
-      decisive: "fed",
-      family: "drill",
-      interrupts: repeatGrip("drill"),
-    });
+    return prepareHumanDrill(context);
   }
 
   /** A scissor cycle starting from the closed position. */
@@ -606,100 +406,4 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     /** Positive seconds to release the trigger. */
     releaseSeconds: number;
   }
-}
-
-/** Carry the entered grip across a repeat cut at the end. */
-function repeatGrip(family: string): IAutoMovieMotionHumanPreparedCuts {
-  return AutoMovieMotionHumanCut.table({
-    rows: [{ target: family, window: { start: 1, end: 1 }, keep: ["grip"] }],
-  });
-}
-
-/** Share the fixed world course across the entered shaft or handle grips. */
-function floorStroke(
-  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IFloorStroke>,
-  family: "sweep" | "mop" | "vacuum",
-  turn: "swept" | "pushed" | "forward",
-  holders: readonly IAutoMovieMotionHumanCustody.IHolder<"start" | "stroke" | typeof turn | "recovered" | "end">[],
-): IAutoMovieMotionHumanPrepared {
-  const { tool, frame, ready, far, recovered, strokeSeconds, recoverSeconds } =
-    context.params;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "stroke" | typeof turn | "recovered" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "stroke", length: strokeSeconds, fixed: true },
-        { name: turn, length: recoverSeconds, fixed: true },
-        { name: "recovered", length: 0, fixed: true },
-      ],
-    });
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base,
-    parts: [
-      AutoMovieMotionHumanCustody.share(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        {
-          phases,
-          prop: tool,
-          frame,
-          holders,
-          recourse: [],
-          path: [
-            { time: "start", pose: ready },
-            { time: turn, pose: far },
-            { time: "recovered", pose: recovered },
-          ],
-        },
-      ),
-    ],
-    decisive: turn,
-    family,
-    interrupts: repeatGrip(family),
-  });
-}
-
-/** Keep the container still while the opposite hand turns and lifts its closure. */
-function openClosure(
-  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IClosureCourse>,
-  vessel: string,
-  closure: string,
-  family: "openJar" | "openBottle",
-): IAutoMovieMotionHumanPrepared {
-  const { frame, side, steady, loosened, lifted, turnSeconds, liftSeconds } =
-    context.params;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "turn" | "loosened" | "opened" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "turn", length: turnSeconds, fixed: true, event: false },
-        { name: "loosened", length: liftSeconds, fixed: true },
-        { name: "opened", length: 0, fixed: true },
-      ],
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: vessel,
-        sides: [steady],
-        start: "start",
-        end: "end",
-      }),
-      AutoMovieMotionHumanCustody.move(context, {
-        phases,
-        prop: closure,
-        lead: side,
-        frame,
-        path: [
-          { time: "loosened", pose: loosened },
-          { time: "opened", pose: lifted },
-        ],
-      }),
-    ],
-    decisive: "opened",
-    family,
-  });
 }

@@ -1,7 +1,7 @@
 import type { IAutoMoviePose } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanGripFingers } from "../../../../../packages/motions/src/compose/internal/prepareHumanGripFingers";
+import { prepareHumanGripFingers } from "../../../../../packages/motions/src/internal/partner-exchange/prepareHumanGripFingers";
 
 /**
  * Pin the clinical finger angles that a performed hold forwards at a cut.

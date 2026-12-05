@@ -85,7 +85,7 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
     ): AutoMovieEnginePhysicalBalance.IAdvanceResult | undefined => {
     const { t, target, authoredGoals } = moment;
     // The authored command the plan phases follow where IHMC follows its
-    // planner (`physicalAuthoredCapture`): its centre of mass and velocity;
+    // planner's authored capture: its centre of mass and velocity;
     // their acceleration is the authored velocity differentiated over the
     // controller period, sampled again a substep earlier within the cache
     // interval: a derivative of the input, not a control rule.
@@ -93,7 +93,7 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
     const before: AutoMovieEnginePhysics.IAuthoredCenter = centerOf(
       authoredAt(t - dt),
     );
-    if (!moment.rootDynamic || !(target.strength > 0)) return undefined;
+    if (!moment.rootDynamic || target.strength <= 0) return undefined;
     return advance({
       contacts: moment.contacts,
       command: {
@@ -235,7 +235,6 @@ function prepareDisturbance(
     });
   const ticks: number[] = pushes
     .map(({ tick }): number => tick)
-    .filter((tick: number): boolean => !Number.isNaN(tick))
     .sort((first, second): number => first - second);
   const atOrAfter: (tick: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(

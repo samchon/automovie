@@ -8,7 +8,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineSwivelArcs } from "./AutoMovieEngineSwivelArcs";
-import { prepareSphericalBoxMiss } from "./internal/prepareSphericalBoxMiss";
+import { prepareSphericalBoxMiss } from "../internal/joint-rom/prepareSphericalBoxMiss";
 
 /**
  * The swivels at which the mid segment of a chain that twists distally (a
@@ -270,9 +270,10 @@ export namespace AutoMovieEngineDistalTwistSwivelRange {
   }
 }
 
-/*
- * Prepare n . T(u, -r) x = alpha + beta cos r + gamma sin r (Rodrigues) for one
- * direction and axis.
+/**
+ * Prepare one direction's harmonic about an axis.
+ *
+ * `n . T(u, -r) x = alpha + beta cos r + gamma sin r`, by Rodrigues.
  */
 function prepareHarmonic(
   n: IAutoMovieVector3,
@@ -289,7 +290,5 @@ function prepareHarmonic(
   };
 }
 
-/*
- * The three coefficients of one direction's harmonic at a carried axis.
- */
+/** The three coefficients of one direction's harmonic at a carried axis. */
 type IHarmonic = (x: IAutoMovieVector3) => [number, number, number];

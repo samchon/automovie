@@ -16,19 +16,19 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/compose/internal/HUMAN_VARIATION_DRAW_TRUNCATE";
-import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
-import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
-import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
-import { humanStrokeDecisive } from "../../../../../packages/motions/src/compose/internal/humanStrokeDecisive";
-import { humanStrokeSide } from "../../../../../packages/motions/src/compose/internal/humanStrokeSide";
-import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanStrokeAt";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/internal/seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
+import type { IHumanStrokeClock } from "../../../../../packages/motions/src/internal/repeat-placement/IHumanStrokeClock";
+import { humanStrokeArm } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeArm";
+import { humanStrokeClock } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeClock";
+import { humanStrokeDecisive } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeDecisive";
+import { humanStrokeSide } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeSide";
+import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/internal/repeat-placement/prepareHumanStrokeAt";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /** The window: four cycles from 0.5 s to 2.5 s. */
 const AT: number = 0.5;
@@ -75,7 +75,7 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
     level: "novice" | "elite",
   ): IAutoMovieMotionHumanActionContext<object> => ({
     ...motionActionContext(body, {}),
-    skill: HumanSkill.resolve({ type: "level", level }, "unit"),
+    skill: humanSkillResolve({ type: "level", level }, "unit"),
   });
   const novice = contextAt("novice");
   const elite = contextAt("elite");

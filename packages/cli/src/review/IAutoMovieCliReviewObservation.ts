@@ -4,6 +4,9 @@ import type {
   IAutoMovieInspectionPickPoint,
 } from "@automovie/interface";
 
+import type { IResolvedReviewCut } from "../internal/review/IResolvedReviewCut";
+import type { IUnassignedReviewCut } from "../internal/review/IUnassignedReviewCut";
+
 /**
  * A review mark bound to the published file and the inspection its reviewer
  * explicitly reports, and, when the reviewer pointed at the picture, what the
@@ -112,16 +115,4 @@ export namespace IAutoMovieCliReviewObservation {
     /** Native exclusive end of the final frame. */
     end: IAutoMovieDeliveryContentAudit.ITimestamp;
   }
-}
-
-interface IResolvedReviewCut {
-  success: true;
-  entry: number;
-  shot: string;
-}
-
-interface IUnassignedReviewCut {
-  success: false;
-  type: "ambiguous" | "unavailable";
-  reason: string;
 }

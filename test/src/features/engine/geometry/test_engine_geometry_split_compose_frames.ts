@@ -1,7 +1,4 @@
-import type { IAutoMovieConstructionSplit } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionSplitCompose as C } from "../../internal/construction/ConstructionSplitCompose";
+import { test_engine_geometry_split_compose_frames as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_compose_frames.test";
 
 /**
  * A composed split is a function of the children's frames, and its profile
@@ -25,53 +22,5 @@ import { ConstructionSplitCompose as C } from "../../internal/construction/Const
  * @evidence contracts/development/testing.md#independent-expectations Using b = 0.45 in the crossing formula fixes the moved fork. Authored knots and heading conflict with planes determined from the child frames.
  */
 export function test_engine_geometry_split_compose_frames(): void {
-  const wide = C.realize(
-    C.split({
-      lean: 0.45,
-      compose: {
-        frame: "tree",
-        plane: { point: [0, 0, -0.03], normal: [0, 0, -1] },
-        round: 0.001,
-      },
-    }),
-  );
-  TestValidator.equals("lean 0.45 diagnostics", wide.diagnostics.length, 0);
-  const sides: [string, number][] = [
-    ["band.f.0", 1],
-    ["band.f.2", -1],
-  ];
-  for (const [name, sign] of sides)
-    TestValidator.predicate(
-      `lean 0.45 ${name}`,
-      Math.abs(C.loop(wide, name, 0).p[0]! - sign * C.fork(0.45)) <= 1e-6,
-    );
-
-  const turned = C.realize(
-    C.split({ lean: C.LEAN, profile: { knots: [], corner: 0.3 } }),
-  );
-  TestValidator.equals(
-    "empty profile diagnostics",
-    turned.diagnostics.length,
-    0,
-  );
-  const chordHalf: number = Math.sqrt(81 - C.fork(C.LEAN) ** 2);
-  const conflicts: [string, IAutoMovieConstructionSplit.IProfile][] = [
-    [
-      "a knot",
-      { knots: [{ alongM: chordHalf / 1000, depthM: 0.006 }], corner: 0.3 },
-    ],
-    ["a heading", { knots: [], corner: 0.3, heading: [0, 0, -1] }],
-  ];
-  for (const [what, profile] of conflicts) {
-    let message: string = "admitted";
-    try {
-      C.realize(C.split({ lean: C.LEAN, profile }));
-    } catch (error: unknown) {
-      message = error instanceof Error ? error.message : "refused";
-    }
-    TestValidator.predicate(
-      `profile with ${what}`,
-      message.includes("conflict"),
-    );
-  }
+  verify();
 }

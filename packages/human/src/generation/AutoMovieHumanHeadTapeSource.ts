@@ -1,18 +1,12 @@
-import {
-  AutoMovieEngineCurve,
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineLoftViewSource,
-} from "@automovie/engine";
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
-  IAutoMovieHumanHeadTapeStation,
-  IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadTapeStation } from "./AutoMovieHumanHeadTapeStation";
+import { humanHeadTapeSourceAt } from "../internal/head/head-tape-source/humanHeadTapeSourceAt";
+import { humanHeadTapeSourceMeasure } from "../internal/head/head-tape-source/humanHeadTapeSourceMeasure";
+import { humanHeadTapeSourceOf } from "../internal/head/head-tape-source/humanHeadTapeSourceOf";
+import { humanHeadTapeSourcePlane } from "../internal/head/head-tape-source/humanHeadTapeSourcePlane";
 
 /**
  * Actual oblique head-tape paths on the original native generating field.
@@ -45,13 +39,7 @@ export namespace AutoMovieHumanHeadTapeSource {
   export function of(
     part: IAutoMovieViewPart,
   ): IAutoMovieHumanHeadTapeSource.IReader {
-    const admitted: IAutoMovieLoftViewSource.IResult | null =
-      AutoMovieEngineLoftViewSource.create(part);
-    if (admitted === null || admitted.source === null)
-      throw new Error(
-        `Head tape has no admitted direct original source: ${part.name}`,
-      );
-    return { part, source: admitted.source };
+    return humanHeadTapeSourceOf(part);
   }
 
   /**
@@ -70,32 +58,7 @@ export namespace AutoMovieHumanHeadTapeSource {
     front: number,
     back: number,
   ): IAutoMovieHumanHeadTapeSource.IPlane {
-    if (
-      front < back || back < reader.source.domain[0] || front > reader.source.domain[1]
-    )
-      throw new Error(
-        "Head tape needs ordered original stations inside its domain",
-      );
-    const p: AutoMovieVector3Tuple = AutoMovieHumanHeadTapeStation.prepare(
-      reader,
-      front,
-    ).point(0);
-    const q: AutoMovieVector3Tuple = AutoMovieHumanHeadTapeStation.prepare(
-      reader,
-      back,
-    ).point(Math.PI);
-    if (p[0] <= q[0] || p[1] < q[1])
-      throw new Error(
-        "Head tape has no front-higher positive sagittal anchor span",
-      );
-    const b: number = (p[1] - q[1]) / (p[0] - q[0]);
-    return {
-      a: p[1] - b * p[0],
-      b,
-      front: p,
-      back: q,
-      range: { start: back, end: front },
-    };
+    return humanHeadTapeSourcePlane(reader, front, back);
   }
 
   /**
@@ -114,15 +77,7 @@ export namespace AutoMovieHumanHeadTapeSource {
     plane: IAutoMovieHumanHeadTapeSource.IPlane,
     phase: number,
   ): IAutoMovieHumanHeadTapeSource.IReading {
-    return path(
-      reader,
-      plane,
-      phase,
-      AutoMovieHumanHeadTapeStation.create(reader, [
-        plane.range.start,
-        plane.range.end,
-      ]),
-    );
+    return humanHeadTapeSourceAt(reader, plane, phase);
   }
 
   /**
@@ -139,208 +94,8 @@ export namespace AutoMovieHumanHeadTapeSource {
   export function measure(
     reader: IAutoMovieHumanHeadTapeSource.IReader,
     plane: IAutoMovieHumanHeadTapeSource.IPlane,
-    subdivisions: number = 1,
+    subdivisions: number | undefined = undefined,
   ): IAutoMovieHumanHeadTapeSource.MeasureResult {
-    const sites: number[] = AutoMovieHumanHeadTapeStation.partition(
-      reader,
-      plane,
-    );
-
-    const sources: IAutoMovieHumanHeadTapeStation.IOutput =
-      AutoMovieHumanHeadTapeStation.create(reader, [
-        plane.range.start,
-        plane.range.end,
-      ]);
-
-    return AutoMovieEngineCurve.measureCurveLength64(
-      sites
-        .slice(1)
-        .map(
-          (
-            high: number,
-            index: number,
-          ): Parameters<typeof AutoMovieEngineCurve.measureCurveLength64>[0][number] => ({
-            domain: { start: sites[index]!, end: high },
-            derivative: (phase: number): AutoMovieVector3Tuple =>
-              path(reader, plane, phase, sources).derivative,
-          }),
-        ),
-      subdivisions,
-    );
+    return humanHeadTapeSourceMeasure(reader, plane, subdivisions);
   }
-
-  /*
-   * The unchanged final phase/physical2 reading, with a caller-owned Point0
-   * inverse.
-   */
-  function path(
-    reader: IAutoMovieHumanHeadTapeSource.IReader,
-    plane: IAutoMovieHumanHeadTapeSource.IPlane,
-    phase: number,
-    sources: IAutoMovieHumanHeadTapeStation.IOutput,
-  ): IAutoMovieHumanHeadTapeSource.IReading {
-    const selected: ILocated = locate(plane, phase, sources.point);
-    const station: number = selected.station;
-    const original: IAutoMovieHumanHeadTapeStation.IReading = sources.value(
-      station,
-      phase,
-      selected.source,
-    );
-    const turn: AutoMovieVector3Tuple = AutoMovieHumanHeadTapeStation.vector(
-      original.frame,
-      original.local.t,
-    );
-    if (plane.b === 0)
-      return { station, point: original.point, derivative: turn };
-    const inputs = AutoMovieEngineLoftViewRead.jets(reader.source, station);
-    const frame:
-      | ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>>
-      | undefined = reader.part.axis.jet?.(station);
-    if (!inputs.success || frame === null || frame === undefined)
-      throw new Error(
-        `Head tape physical source/frame derivative unavailable: ${!inputs.success ? inputs.reason : station}`,
-      );
-    const local: ReturnType<ReturnType<typeof AutoMovieEngineLoftSectionNative.jet>> =
-      AutoMovieEngineLoftSectionNative.jet(inputs.value)(phase);
-    const along: AutoMovieVector3Tuple = frame.first.origin.map(
-      (x: number, i: number): number =>
-        x +
-        frame.first.u[i]! * local.p[0] +
-        frame.value.u[i]! * local.s[0] +
-        frame.first.v[i]! * local.p[1] +
-        frame.value.v[i]! * local.s[1],
-    ) as AutoMovieVector3Tuple;
-    const denominator: number = along[1] - plane.b * along[0];
-    if (denominator <= 0 || Math.abs(denominator) === Infinity)
-      throw new Error(
-        "Head tape plane is not a regular positively oriented source loop",
-      );
-    const rate: number = -(turn[1] - plane.b * turn[0]) / denominator;
-    const derivative: AutoMovieVector3Tuple = turn.map(
-      (x: number, i: number): number => x + rate * along[i]!,
-    ) as AutoMovieVector3Tuple;
-    if (!derivative.every((value: number): boolean => Math.abs(value) !== Infinity))
-      throw new Error("Head tape has an overflowed original world tangent");
-    return { station, point: original.point, derivative };
-  }
-
-  /*
-   * Safeguarded value-only plane inverse, preserving exact original anchor
-   * stations.
-   */
-  function locate(
-    plane: IAutoMovieHumanHeadTapeSource.IPlane,
-    phase: number,
-    readPoint: (
-      station: number,
-      phi: number,
-    ) => IAutoMovieHumanHeadTapeStation.IValue,
-  ): ILocated {
-    if (plane.b === 0) return { station: plane.range.start };
-    const angle: number =
-      ((phase % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-    if (angle === 0) return { station: plane.range.end };
-    if (angle === Math.PI) return { station: plane.range.start };
-    function residual(station: number): IResidual {
-      const at: IAutoMovieHumanHeadTapeStation.IValue = readPoint(
-        station,
-        phase,
-      );
-      return {
-        value: at.point[1] - plane.a - plane.b * at.point[0],
-        source: at.source,
-      };
-    }
-    let low: number = plane.range.start;
-    let high: number = plane.range.end;
-    let a: IResidual = residual(low);
-    let b: IResidual = residual(high);
-    if (a.value === 0) return { station: low, source: a.source };
-    if (b.value === 0) return { station: high, source: b.source };
-    if (a.value >= 0 || b.value <= 0)
-      throw new Error(
-        "Head tape phase does not bracket its original plane intersection",
-      );
-    const allowance: number =
-      32 *
-      Number.EPSILON *
-      Math.max(
-        1,
-        Math.abs(plane.a),
-        Math.abs(plane.front[1]),
-        Math.abs(plane.back[1]),
-      );
-    // Illinois regula falsi (Dowell and Jarratt, BIT 11, 1971) on the sign
-    // bracket: each step is the false-position point of the two ends, and an
-    // end kept for a second consecutive step has its stored residual halved.
-    // It replaces the former secant with a forced bisection on every fourth
-    // step. Both keep the bracket and stop at the same residual allowance;
-    // Illinois converges superlinearly at this simple root, so each path
-    // node needs fewer native section preparations. Only the halved weight
-    // differs from the true residual; every accepted station is still
-    // checked on its own actual residual.
-    let weightLow: number = a.value;
-    let weightHigh: number = b.value;
-    let kept: -1 | 0 | 1 = 0;
-    for (let iteration: number = 0; iteration < 48; iteration++) {
-      let middle: number =
-        low - (weightLow * (high - low)) / (weightHigh - weightLow);
-      if (middle <= low || middle >= high) middle = (low + high) / 2;
-      if (middle <= low || middle >= high) break;
-      const at: IResidual = residual(middle);
-      if (Math.abs(at.value) <= allowance)
-        return { station: middle, source: at.source };
-      if (at.value < 0) {
-        low = middle;
-        a = at;
-        weightLow = at.value;
-        if (kept === 1) weightHigh /= 2;
-        kept = 1;
-      } else {
-        high = middle;
-        b = at;
-        weightHigh = at.value;
-        if (kept === -1) weightLow /= 2;
-        kept = -1;
-      }
-    }
-    if (Math.min(Math.abs(a.value), Math.abs(b.value)) <= allowance)
-      return Math.abs(a.value) < Math.abs(b.value)
-        ? { station: low, source: a.source }
-        : { station: high, source: b.source };
-    throw new Error(
-      "Head tape original plane inverse did not resolve within its numerical budget",
-    );
-  }
-}
-
-/*
- * One numerical trial and the exact source used at that station.
- */
-interface ILocated {
-  /*
-   * Actual selected physical station, calibration mm.
-   */
-  station: number;
-
-  /*
-   * Present after numerical inversion; exact anchors request their own station
-   * directly.
-   */
-  source?: IAutoMovieHumanHeadTapeStation.IPrepared;
-}
-
-/*
- * An original plane residual and its same-trial numeric source.
- */
-interface IResidual {
-  /*
-   * Actual world-plane residual, calibration mm.
-   */
-  value: number;
-
-  /*
-   * Exact scalar/native station used to compute that residual.
-   */
-  source: IAutoMovieHumanHeadTapeStation.IPrepared;
 }

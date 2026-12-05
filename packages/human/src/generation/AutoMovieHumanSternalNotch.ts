@@ -6,9 +6,10 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSternalNotchProfile } from "./AutoMovieHumanSternalNotchProfile";
-import { AutoMovieHumanTrunkFeatureFrame } from "./AutoMovieHumanTrunkFeatureFrame";
-import { AutoMovieHumanTrunkReliefNet } from "./AutoMovieHumanTrunkReliefNet";
+import { HUMAN_STERNAL_NOTCH_CLEARANCE } from "../internal/chest/sternal-notch/HUMAN_STERNAL_NOTCH_CLEARANCE";
+import { humanSternalNotchCreate } from "../internal/chest/sternal-notch/humanSternalNotchCreate";
+import { humanSternalNotchFeature } from "../internal/chest/sternal-notch/humanSternalNotchFeature";
+import { humanSternalNotchFrame } from "../internal/chest/sternal-notch/humanSternalNotchFrame";
 
 /**
  * The sternal notch carved into the shoulders: the hollow as a relief window
@@ -21,7 +22,7 @@ import { AutoMovieHumanTrunkReliefNet } from "./AutoMovieHumanTrunkReliefNet";
  */
 export namespace AutoMovieHumanSternalNotch {
   /** Gap between the window's top and the neck's bottom ring, mm: the window ends inside the shoulders' chain. */
-  export const CLEARANCE: number = 1;
+  export const CLEARANCE = HUMAN_STERNAL_NOTCH_CLEARANCE;
 
   /**
    * The notch's frame under a neck ring.
@@ -34,10 +35,7 @@ export namespace AutoMovieHumanSternalNotch {
     neck: number,
     front: IAutoMovieHumanSternalNotch.FrameFront,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    const y: number =
-      neck - CLEARANCE - AutoMovieHumanSternalNotchProfile.UPPER;
-
-    return AutoMovieHumanTrunkFeatureFrame.midline(y, front(y), "front");
+    return humanSternalNotchFrame(neck, front);
   }
 
   /**
@@ -49,22 +47,7 @@ export namespace AutoMovieHumanSternalNotch {
   export function feature(
     at: IAutoMovieHumanTrunkFeatureFrame.IFrame,
   ): IAutoMovieHumanTrunkFeature {
-    return {
-      frame: at,
-      height: (u: number, v: number): number =>
-        AutoMovieHumanSternalNotchProfile.height(u, v),
-      reach: {
-        u: [
-          -AutoMovieHumanSternalNotchProfile.HALF,
-          AutoMovieHumanSternalNotchProfile.HALF,
-        ],
-        v: [
-          -AutoMovieHumanSternalNotchProfile.LOWER,
-          AutoMovieHumanSternalNotchProfile.UPPER,
-        ],
-      },
-      apex: [0, 0],
-    };
+    return humanSternalNotchFeature(at);
   }
 
   /**
@@ -80,29 +63,6 @@ export namespace AutoMovieHumanSternalNotch {
     base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
-    const y: number = at.origin[1];
-
-    return AutoMovieHumanTrunkReliefNet.fromFeature(
-      "trunk.sternalNotch",
-      feature(at),
-      {
-        stations: {
-          start: y - AutoMovieHumanSternalNotchProfile.LOWER,
-          end: y + AutoMovieHumanSternalNotchProfile.UPPER,
-        },
-        phases: {
-          start: 2 * Math.PI - halfPhase,
-          end: 2 * Math.PI + halfPhase,
-        },
-        apex: {
-          station:
-            AutoMovieHumanSternalNotchProfile.LOWER /
-            (AutoMovieHumanSternalNotchProfile.LOWER +
-              AutoMovieHumanSternalNotchProfile.UPPER),
-          phase: 0.5,
-        },
-      },
-      base,
-    );
+    return humanSternalNotchCreate(at, base, halfPhase);
   }
 }

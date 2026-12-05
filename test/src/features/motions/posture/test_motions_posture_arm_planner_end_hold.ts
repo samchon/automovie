@@ -1,15 +1,14 @@
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
-import type { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
 import {
   windowHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/windowHumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/windowHumanArmTrajectoryContext";
 import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
 import { nclose } from "../../internal/nclose";
+import type { IArm as IHumanArmTrajectoryArm } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IArm";
+import { prepareHolds as humanArmSeedPrepareHolds } from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/human-arm-seed/prepareHolds";
 
 /**
  * When the law fixes the arm at the end of a hold, the last waypoint is a
@@ -34,7 +33,7 @@ export function test_motions_posture_arm_planner_end_hold(): void {
   const { rest } = fixture.problem.arms[0]!;
   const end = { ...rest, lower: [100, 0, -25] as const };
   const site = fixture.site(end);
-  const arm: HumanArmTrajectory.IArm = {
+  const arm: IHumanArmTrajectoryArm = {
     side: "right",
     rest,
     sites: [undefined, undefined, site, site, site],
@@ -68,7 +67,7 @@ export function test_motions_posture_arm_planner_end_hold(): void {
   );
 
   const seeded = [expected];
-  const holds = HumanArmSeed.prepareHolds(
+  const holds = humanArmSeedPrepareHolds(
     ended,
     fixed,
     [1, 1.5, 2],

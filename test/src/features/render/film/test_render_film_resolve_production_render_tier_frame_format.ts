@@ -1,7 +1,7 @@
 import type { IAutoMovieProductionDesign } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { resolveProductionRenderTierFrameFormat } from "../../../../../packages/render/src/film/internal/resolveProductionRenderTierFrameFormat";
+import { resolveProductionRenderTierFrameFormat } from "../../../../../packages/render/src/internal/production-scheduling/resolveProductionRenderTierFrameFormat";
 
 /**
  * `resolveProductionRenderTierFrameFormat` keeps the source format for the

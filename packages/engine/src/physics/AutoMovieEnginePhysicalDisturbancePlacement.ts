@@ -17,19 +17,18 @@ import {
 } from "./AutoMovieEnginePhysicalSupportSpanContacts";
 
 /**
- * Where a disturbance response's swinging limb can step
- * (`preparePhysicalDisturbanceSpan`): the capture region it can reach, the
- * swing time it prefers, the footstep projected into the region, and the plan
- * to it.
+ * Where a disturbance response's swinging limb can step.
+ *
+ * The reachable capture region, the preferred swing time, the footstep
+ * projected into the region and the plan to it.
  */
 export namespace AutoMovieEnginePhysicalDisturbancePlacement {
   /**
-   * The region a swinging limb can step into with a swing time left: the
-   * remaining support's one-step capture region cut by the discs it can reach,
-   * the maximum endpoint travel about its lift-off place
-   * (`IAutoMoviePhysicalBalance.maximumStep`) and, with its leg known, the
-   * leg's reach about its hip carried by the centre of mass
-   * (`AutoMovieEnginePhysicalSupportSpanContacts.prepareCaptureRegion`).
+   * Read the region a swinging limb can step into with a swing time left.
+   *
+   * The remaining support's one-step capture region, cut by the
+   * `maximumStep` disc about the lift-off place and, with the leg known, its
+   * reach about the hip carried by the centre of mass.
    */
   export function prepareReachable(
     scope: Pick<AutoMovieEnginePhysicalDisturbanceResponse.IResponse, "input" | "omega">,
@@ -69,10 +68,10 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
   }
 
   /**
-   * The swing time a recovery prefers: the time left, reduced by tenths of it
-   * while the region is empty
-   * (`AutoMovieEnginePhysicalPushRecovery.preferredSwingTime`,
-   * `computePreferredSwingTimeForRecovering` l.197-220).
+   * Read the swing time a recovery prefers.
+   *
+   * The time left, reduced by tenths while the region is empty
+   * (`computePreferredSwingTimeForRecovering` l.197-220).
    */
   export function preferred(
     reachable: (
@@ -94,10 +93,10 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
   }
 
   /**
-   * The footstep projected into the region once per recovery, not while the
-   * capture point's error is small nor within `MINIMUM_TIME_TO_REPLAN` of
-   * touchdown (`AutoMovieEnginePhysicalPushRecovery.checkAndUpdate` l.231-281,
-   * `AutoMovieEnginePhysicalFootstepAdjustor`).
+   * Project the footstep into the region once per recovery.
+   *
+   * Not while the capture point's error is small nor within
+   * `MINIMUM_TIME_TO_REPLAN` of touchdown (`checkAndUpdate` l.231-281).
    */
   export function preparePlace(
     scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,

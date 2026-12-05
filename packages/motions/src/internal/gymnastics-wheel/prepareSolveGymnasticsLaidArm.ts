@@ -1,0 +1,135 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHingedArmSwivel,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareHandReach } from "../body-kinematics/prepareHandReach";
+import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+
+/** Prepare the laid arm fit while keeping its bearing hand in place. */
+export function prepareSolveGymnasticsLaidArm(
+  body: IAutoMovieMotionHumanBody,
+  limb: AutoMovieHumanLimb,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  shown: IAutoMoviePose,
+  goal: IAutoMovieHumanLimbGoal,
+  digits: IAutoMovieMotionHumanPosture["joints"],
+) => (readonly [number, number, number] | undefined)[] {
+  const side: AutoMovieHumanSide = limb === "leftArm" ? "left" : "right";
+  const reach = prepareHandReach(body, side, "palm", "flat");
+  const resolve = prepareResolveHumanPosture(body);
+  const readSeed = prepareReadHumanLimbSeed(body, limb);
+  const goalOf: (
+    value: IAutoMovieHumanLimbGoal,
+  ) => IAutoMovieMotionHumanPosture["limbs"] = prepareLimbRecord(limb);
+  const nearOf: (
+    value: IAutoMovieSwivelNear,
+  ) => IAutoMovieMotionHumanResolveHumanPosture.INear = prepareLimbRecord(limb);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    shown: IAutoMoviePose,
+    goal: IAutoMovieHumanLimbGoal,
+    digits: IAutoMovieMotionHumanPosture["joints"],
+  ): (readonly [number, number, number] | undefined)[] => {
+    const seed: IAutoMovieSwivelSeed | null = readSeed(shown);
+    const laid: IAutoMovieMotionHumanPosture = {
+      ...posture,
+      joints: { ...posture.joints, ...digits },
+    };
+    // The palm is laid by its surface point; the hand's own colliders reach a
+    // little past that surface at its heel and borders, by the laid hand's own
+    // depth along the floor's normal (`handReach`, read in the hand's frame at
+    // the goal's turn), so the goal is laid that much higher before its one
+    // solve: the hand rests on the floor, never in it.
+    const depth: number =
+      goal.rotation === undefined
+        ? 0
+        : Math.max(0, reach({ ...laid, limbs: {} })(goal.rotation, DOWN));
+    const solved: IAutoMoviePose = resolve(
+      {
+        ...laid,
+        limbs: goalOf(
+          depth > 0
+            ? { ...goal, point: { ...goal.point, y: goal.point.y + depth } }
+            : goal,
+        ),
+      },
+      {
+        near:
+          seed === null
+            ? {}
+            : nearOf({
+                ...seed,
+                tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                prescribed: true,
+              }),
+      },
+    ).pose;
+    const before: (IAutoMovieJointPose | undefined)[] = [];
+    for (const j of shown.joints) before[AutoMovieEngineBoneIndex[j.bone]] = j;
+    const changed: (readonly [number, number, number] | undefined)[] = [];
+    for (const at of solved.joints) {
+      const was: IAutoMovieJointPose | undefined =
+        before[AutoMovieEngineBoneIndex[at.bone]];
+      const to: readonly [number, number, number] = [
+        at.flexion ?? 0,
+        at.abduction ?? 0,
+        at.twist ?? 0,
+      ];
+      if (
+        Math.abs(to[0] - (was?.flexion ?? 0)) +
+          Math.abs(to[1] - (was?.abduction ?? 0)) +
+          Math.abs(to[2] - (was?.twist ?? 0)) >
+        1e-9
+      )
+        changed[AutoMovieEngineBoneIndex[at.bone]] = to;
+    }
+    return changed;
+  };
+}
+
+/**
+ * Prepare the record that holds one value on one limb.
+ */
+function prepareLimbRecord<Value>(
+  limb: AutoMovieHumanLimb,
+): (value: Value) => Partial<Record<AutoMovieHumanLimb, Value>> {
+  switch (limb) {
+    case "leftArm":
+      return (value: Value): Partial<Record<AutoMovieHumanLimb, Value>> => ({
+        leftArm: value,
+      });
+    case "rightArm":
+      return (value: Value): Partial<Record<AutoMovieHumanLimb, Value>> => ({
+        rightArm: value,
+      });
+    case "leftLeg":
+      return (value: Value): Partial<Record<AutoMovieHumanLimb, Value>> => ({
+        leftLeg: value,
+      });
+    case "rightLeg":
+      return (value: Value): Partial<Record<AutoMovieHumanLimb, Value>> => ({
+        rightLeg: value,
+      });
+  }
+}
+
+/**
+ * The floor's inward normal, world: straight down.
+ */
+const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };

@@ -1,0 +1,99 @@
+import type { AutoMovieEngineSparseQuadratic } from "@automovie/engine";
+
+import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
+import { prepareSparseQuadratic } from "./prepareSparseQuadratic";
+
+describe("sparse quadratic program", () => {
+  test("reuses one pattern when fixed rows open, flip sides, clear and return", () => {
+    const column = { rows: 1, columns: 1, start: [0, 1], index: [0], value: [1] };
+    const data = { hessian: { ...column, value: [2] }, constraints: column, linear: [-6] };
+    const solve = prepareSparseQuadratic(data).solve;
+    // The objective is (x - 3)² - 9. Each answer is the nearest permitted point.
+    for (const [lower, upper, x, cost] of [
+      [1, 1, 1, -5],
+      [1, 5, 3, -9],
+      [4, 4, 4, -8],
+      [-Infinity, 2, 2, -8],
+      [4, Infinity, 4, -8],
+      [-Infinity, Infinity, 3, -9],
+      [-Infinity, 2, 2, -8],
+    ]) {
+      solved(solve({ ...data, lower: [lower!], upper: [upper!] }), [x!], cost!);
+    }
+  });
+
+  test("adopts in-place Hessian, constraint and objective updates on an existing binding", () => {
+    const hessian = { rows: 1, columns: 1, start: [0, 1], index: [0], value: [2] };
+    const constraints = { ...hessian, value: [1] };
+    const data = { hessian, constraints, linear: [-6], lower: [0], upper: [2] };
+    const solve = prepareSparseQuadratic(data).solve;
+    solved(solve(data), [2], -8);
+    hessian.value[0] = 4;
+    solved(solve(data), [1.5], -4.5);
+    hessian.value[0] = 2;
+    constraints.value[0] = 2;
+    solved(solve(data), [1], -5);
+    constraints.value[0] = 1;
+    data.linear[0] = -2;
+    solved(solve(data), [1], -1);
+    data.linear[0] = -6;
+    solved(solve(data), [2], -8);
+  });
+
+  test("updates a coupled Hessian and recovers after both refusal statuses", () => {
+    const data = {
+      hessian: { rows: 2, columns: 2, start: [0, 1, 3], index: [0, 0, 1], value: [4, 1, 2] },
+      constraints: { rows: 3, columns: 2, start: [0, 2, 4], index: [0, 1, 0, 2], value: [1, 1, 1, 1] },
+      linear: [1, 1],
+      lower: [1, 0, 0],
+      upper: [1, 0.9, 0.65],
+    };
+    const solve = prepareSparseQuadratic(data).solve;
+    // Substitute y=1-x: before clipping, the objective is 2*x² - x + 2.
+    // y<=0.65 forces x>=0.35.
+    solved(solve(data), [0.35, 0.65], 1.895);
+    data.upper[2] = 0.9;
+    solved(solve(data), [0.25, 0.75], 1.875);
+    data.upper[2] = 0.65;
+    assert.deepEqual(solve({ ...data, upper: [1, 0.4, 0.4] }), { success: false, type: "infeasible" });
+
+    // Along (-t,t) the rank-one Hessian vanishes and the objective is -2*t.
+    assert.deepEqual(solve({
+      ...data,
+      hessian: { ...data.hessian, value: [1, 1, 1] },
+      linear: [1, -1],
+      lower: [-Infinity, -Infinity, -Infinity],
+      upper: [1, 1, Infinity],
+    }), { success: false, type: "unbounded" });
+    solved(solve({
+      ...data,
+      hessian: { ...data.hessian, value: [2, 0, 2] },
+      constraints: { ...data.constraints, value: [2, 1, 2, 1] },
+      lower: [2, -Infinity, -Infinity],
+      upper: [2, Infinity, Infinity],
+    }), [0.5, 0.5], 1.5);
+    solved(solve(data), [0.35, 0.65], 1.895);
+  });
+
+  test("owns the sparsity structure and rejects a different slot order", () => {
+    const hessian = { rows: 2, columns: 2, start: [0, 1, 2], index: [0, 1], value: [2, 2] };
+    const constraints = { rows: 1, columns: 2, start: [0, 1, 2], index: [0, 0], value: [1, 1] };
+    const solve = prepareSparseQuadratic({ hessian, constraints }).solve;
+    const data = { hessian: { ...hessian, index: [0, 1] }, constraints, linear: [-2, -4], lower: [1], upper: [1] };
+    hessian.index[1] = 0;
+    // On x+y=1 the derivatives agree at x=0, y=1.
+    solved(solve(data), [0, 1], -3);
+    assert.throws(() => solve({ ...data, hessian }), /differs from its prepared pattern/);
+  });
+});
+
+function solved(
+  value: AutoMovieEngineSparseQuadratic.ISolved | AutoMovieEngineSparseQuadratic.IRefused,
+  expected: readonly number[],
+  cost: number,
+): void {
+  assert.ok(value.success, JSON.stringify(value));
+  assert.equal(value.x.length, expected.length);
+  expected.forEach((entry, i) => assert.ok(Math.abs(value.x[i]! - entry) < 1e-7));
+  assert.ok(Math.abs(value.cost - cost) < 1e-7);
+}

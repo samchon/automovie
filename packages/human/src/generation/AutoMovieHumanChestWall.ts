@@ -1,11 +1,10 @@
-import { AutoMovieEngineViewSection } from "@automovie/engine";
 import type {
-  AutoMovieHumanSexPair,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanChestWall,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
+import { HUMAN_CHEST_WALL_LINES } from "../internal/chest/chest-wall/HUMAN_CHEST_WALL_LINES";
+import { humanChestWallBox } from "../internal/chest/chest-wall/humanChestWallBox";
 
 /**
  * The chest wall's box at a girth: the thorax's breadth and depth without the
@@ -43,10 +42,7 @@ export namespace AutoMovieHumanChestWall {
    * 0.38 and 0.49 (residual SD 14.5 and 15.3 mm), diameter R2 0.54 and 0.53
    * (12.4 and 14.3 mm).
    */
-  export const LINES: AutoMovieHumanSexPair<IAutoMovieHumanChestWall.IWall> = [
-    { depth: { a: 19.97, b: 0.1828 }, breadth: { a: 74.78, b: 0.2164 } },
-    { depth: { a: -2.46, b: 0.2085 }, breadth: { a: 87.04, b: 0.2104 } },
-  ];
+  export const LINES = HUMAN_CHEST_WALL_LINES;
 
   /**
    * The chest wall's box at a girth.
@@ -67,27 +63,6 @@ export namespace AutoMovieHumanChestWall {
     measures: IAutoMovieHumanBodyMeasures,
     girth: number,
   ): IAutoMovieHumanChestWall.IBoxResult {
-    const wall: IAutoMovieHumanChestWall.IWall =
-      LINES[measures.sex === AutoMovieHumanSex.Female ? 0 : 1];
-    const breadth: number = wall.breadth.a + wall.breadth.b * girth;
-    const depth: number = wall.depth.a + wall.depth.b * girth;
-    if (breadth <= 0 || depth <= 0 || girth <= 0)
-      throw new Error(
-        "Chest-wall template needs positive tape and compressed-caliper predictions",
-      );
-    const perimeter: number = AutoMovieEngineViewSection.of(
-      { extents: [depth / 2, breadth / 2, depth / 2, breadth / 2] },
-      [
-        AutoMovieEngineViewSection.ELLIPSE,
-        AutoMovieEngineViewSection.ELLIPSE,
-        AutoMovieEngineViewSection.ELLIPSE,
-        AutoMovieEngineViewSection.ELLIPSE,
-      ],
-    ).girth;
-    // A quadrature that admits no finite length measures Infinity.
-    if (perimeter === Infinity)
-      throw new Error("Chest-wall ellipse has no admitted perimeter");
-    const scale: number = girth / perimeter;
-    return { breadth: breadth * scale, depth: depth * scale };
+    return humanChestWallBox(measures, girth);
   }
 }

@@ -1,12 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeJavelinData } from "./internal/AutoMovieArchetypeJavelinData";
+import { mJavelinData } from "../internal/sport-implements/mJavelinData";
+import { JAVELIN_DATA_RULE } from "../internal/sport-implements/JAVELIN_DATA_RULE";
+
+import { createJavelinArchetype } from "../internal/sport-implements/createJavelinArchetype";
 
 /** Canonical producer and authoring contract for Javelin. */
 export namespace AutoMovieArchetypeJavelin {
@@ -81,17 +80,17 @@ export namespace AutoMovieArchetypeJavelin {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      length: AutoMovieArchetypeJavelinData.m(
+      length: mJavelinData(
         2.6,
         2.7,
         "the men's 2.60 to 2.70 m long",
       ),
-      diameter: AutoMovieArchetypeJavelinData.m(
+      diameter: mJavelinData(
         0.025,
         0.03,
         "the men's shaft 25 to 30 mm across at its thickest",
       ),
-      balance: AutoMovieArchetypeJavelinData.m(
+      balance: mJavelinData(
         0.9,
         1.06,
         "the men's centre of gravity 0.90 to 1.06 m from the point",
@@ -100,21 +99,21 @@ export namespace AutoMovieArchetypeJavelin {
         "kg",
         0.8,
         0.8,
-        `${AutoMovieArchetypeJavelinData.RULE}: the men's at least 800 g for admission, the minimum the model takes`,
+        `${JAVELIN_DATA_RULE}: the men's at least 800 g for admission, the minimum the model takes`,
       ),
     },
     women: {
-      length: AutoMovieArchetypeJavelinData.m(
+      length: mJavelinData(
         2.2,
         2.3,
         "the women's 2.20 to 2.30 m long",
       ),
-      diameter: AutoMovieArchetypeJavelinData.m(
+      diameter: mJavelinData(
         0.02,
         0.025,
         "the women's shaft 20 to 25 mm across at its thickest",
       ),
-      balance: AutoMovieArchetypeJavelinData.m(
+      balance: mJavelinData(
         0.8,
         0.92,
         "the women's centre of gravity 0.80 to 0.92 m from the point",
@@ -123,7 +122,7 @@ export namespace AutoMovieArchetypeJavelin {
         "kg",
         0.6,
         0.6,
-        `${AutoMovieArchetypeJavelinData.RULE}: the women's at least 600 g for admission, the minimum the model takes`,
+        `${JAVELIN_DATA_RULE}: the women's at least 600 g for admission, the minimum the model takes`,
       ),
     },
   };
@@ -138,9 +137,7 @@ export namespace AutoMovieArchetypeJavelin {
    * plants.
    *
    * @param params The category and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The javelin.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
@@ -150,76 +147,6 @@ export namespace AutoMovieArchetypeJavelin {
     AutoMovieArchetypeJavelin.Affordance,
     AutoMovieArchetypeJavelin.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeJavelin.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeJavelin.Dimension>(
-        "javelin",
-        AutoMovieArchetypeJavelin.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeJavelin.Kind = params.kind;
-    const d: Record<AutoMovieArchetypeJavelin.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeJavelin.BANDS[kind]);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeJavelin.Affordance,
-      AutoMovieArchetypeJavelin.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: `${kind}'s javelin`,
-      draw,
-    });
-    const cord: number = d.diameter + 2 * AutoMovieArchetypeJavelin.CORD;
-    const width: number = AutoMovieArchetypeJavelin.CORD_WIDTH[kind];
-    // The shaft in two lengths meeting at the drawn centre of gravity, their mass shares chosen so the whole balances there as the rule places it: the fore length's middle is `balance / 2` from the point and the aft's `(balance + length) / 2`, so the aft carries `balance / length` of the mass and the fore the rest; the cord sits on the balance point and carries none, its mass unread.
-    const aft: number = d.balance / d.length;
-    builder.rod(
-      "shaft",
-      d.diameter / 2,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, d.balance, 0),
-      { color: "#c9ccd1", share: 1 - aft },
-    );
-    builder.rod(
-      "tail",
-      d.diameter / 2,
-      AutoMovieEngineVector3.create(0, d.balance, 0),
-      AutoMovieEngineVector3.create(0, d.length, 0),
-      { color: "#c9ccd1", share: aft },
-    );
-    builder.rod(
-      "cord",
-      cord / 2,
-      AutoMovieEngineVector3.create(0, d.balance - width / 2, 0),
-      AutoMovieEngineVector3.create(0, d.balance + width / 2, 0),
-      { color: "#2c2f33", share: 0 },
-    );
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.balance, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: cord,
-      length: width,
-    });
-    builder.affordance({
-      id: "point",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createJavelinArchetype(params, seed);
   }
 }

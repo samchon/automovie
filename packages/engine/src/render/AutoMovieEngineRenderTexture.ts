@@ -18,6 +18,8 @@ import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineMod
 import { AutoMovieEngineRenderMaterial } from "./AutoMovieEngineRenderMaterial";
 import { AutoMovieEngineRenderTarget } from "./AutoMovieEngineRenderTarget";
 
+import { readTextureFormatBytes } from "../internal/render-inventory/readTextureFormatBytes";
+
 /** Public operations for Auto Movie Engine Render Texture. */
 export namespace AutoMovieEngineRenderTexture {
   /**
@@ -366,23 +368,11 @@ export namespace AutoMovieEngineRenderTexture {
     ]);
   }
 
-  /**
-   * One component-layout owner for source uploads and framebuffer attachments.
-   * RG half-float has two two-byte components; RGBA byte/half/float has four
-   * one/two/four-byte components. Unreported layout keeps storage unknown.
-   */
+  /** Read bytes per texel for a declared texture format. */
   export function autoMovieTextureFormatBytes(
     format: IAutoMovieRenderTextureSource["format"],
   ): number | null {
-    return format === "r16f"
-      ? 2
-      : format === "rgba8" || format === "rg16f"
-        ? 4
-        : format === "rgba16f"
-          ? 8
-          : format === "rgba32f"
-            ? 16
-            : null;
+    return readTextureFormatBytes(format);
   }
 
   /**

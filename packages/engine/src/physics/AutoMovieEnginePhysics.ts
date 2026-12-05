@@ -133,42 +133,61 @@ import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import {
   type IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
-import type { IPhysicalContactPoseReference } from "./internal/IPhysicalContactPoseReference";
-import type { IPhysicalContactTargetSeed } from "./internal/IPhysicalContactTargetSeed";
-import { PhysicalShapePairDistanceImplementationData } from "./internal/PhysicalShapePairDistanceImplementationData";
-import { contactReceiptFault } from "./internal/contactReceiptFault";
-import { hasPhysicalHandoff } from "./internal/hasPhysicalHandoff";
-import { isPhysicalActuatorChain } from "./internal/isPhysicalActuatorChain";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
-import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
-import { physicalShapeFaceContactImplementation } from "./internal/physicalShapeFaceContactImplementation";
-import { physicalShapeFrame } from "./internal/physicalShapeFrame";
-import { physicalShapeGjkImplementation } from "./internal/physicalShapeGjkImplementation";
-import { physicalShapeNormalImplementation } from "./internal/physicalShapeNormalImplementation";
-import { physicalShapePairDistanceImplementation } from "./internal/physicalShapePairDistanceImplementation";
-import { physicalShapePenetration } from "./internal/physicalShapePenetration";
-import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
-import { physicalSupportIdentity as supportIdentity } from "./internal/physicalSupportIdentity";
-import { prepareFitPhysicalCoupledTargetGroup } from "./internal/prepareFitPhysicalCoupledTargetGroup";
-import { prepareInitialPhysicalContactTargets } from "./internal/prepareInitialPhysicalContactTargets";
-import { preparePhysicalContactBindingAdmission } from "./internal/preparePhysicalContactBindingAdmission";
-import { preparePhysicalContactBindingRows } from "./internal/preparePhysicalContactBindingRows";
-import { preparePhysicalContactTargetBones } from "./internal/preparePhysicalContactTargetBones";
-import { preparePhysicalContactTargetRows } from "./internal/preparePhysicalContactTargetRows";
-import { preparePhysicalFloorChainFit } from "./internal/preparePhysicalFloorChainFit";
-import { preparePhysicalGeometryQueries } from "./internal/preparePhysicalGeometryQueries";
-import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
-import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
-import { preparePlaceShapeSupport } from "./internal/preparePlaceShapeSupport";
-import type { prepareReadPhysicalScene } from "./internal/prepareReadPhysicalScene";
-import { prepareReadShapeSupport } from "./internal/prepareReadShapeSupport";
-import { prepareSeedPhysicalChainTarget } from "./internal/prepareSeedPhysicalChainTarget";
-import { prepareSolvePhysicalTargetForest } from "./internal/prepareSolvePhysicalTargetForest";
-import type { prepareTrackPhysicalCoupledTargets } from "./internal/prepareTrackPhysicalCoupledTargets";
-import { segmentBoxBound } from "./internal/segmentBoxBound";
-import { solveHullSegment } from "./internal/solveHullSegment";
-import { tagPhysicalMotionAnchor } from "./internal/tagPhysicalMotionAnchor";
-import { tagPhysicalPointReference } from "./internal/tagPhysicalPointReference";
+import type { IPhysicalContactPoseReference } from "../internal/physical-contact-targets/IPhysicalContactPoseReference";
+import type { IPhysicalContactTargetSeed } from "../internal/physical-contact-targets/IPhysicalContactTargetSeed";
+import { physicalBoxEdges } from "../internal/physical-shape/pair/physicalBoxEdges";
+import { contactReceiptFault } from "../internal/physical-simulation/contactReceiptFault";
+import { hasPhysicalHandoff } from "../internal/physical-simulation/hasPhysicalHandoff";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
+import { preparePhysicalShapeBounds as bindShapeBounds } from "../internal/physical-bounds/preparePhysicalShapeBounds";
+import { preparePhysicalShapeBoundsFromFrame as bindShapeBoundsFromFrame } from "../internal/physical-bounds/preparePhysicalShapeBoundsFromFrame";
+import { preparePhysicalShapeBoundsLowest as bindShapeBoundsLowest } from "../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
+import { preparePhysicalShapeBoundsLowestFromParent as bindShapeBoundsLowestFromParent } from "../internal/physical-bounds/preparePhysicalShapeBoundsLowestFromParent";
+import { preparePhysicalShapeFaceContact as bindPhysicalShapeFaceContact } from "../internal/physical-shape/face-contact/preparePhysicalShapeFaceContact";
+import { preparePhysicalShapeFrame } from "../internal/physical-shape/frame/preparePhysicalShapeFrame";
+import type { IPhysicalShapeFrame } from "../internal/physical-shape/frame/IPhysicalShapeFrame";
+import { physicalShapeGjkCast as castPhysicalShapeGjk } from "../internal/physical-shape/gjk/physicalShapeGjkCast";
+import { physicalShapeGjkWitness as readPhysicalShapeGjkWitness } from "../internal/physical-shape/gjk/physicalShapeGjkWitness";
+import { preparePhysicalShapeGjk as bindPhysicalShapeGjk } from "../internal/physical-shape/gjk/preparePhysicalShapeGjk";
+import { preparePhysicalShapeGjkAdmitted as bindPhysicalShapeGjkAdmitted } from "../internal/physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
+import { preparePhysicalShapeGjkPair as bindPhysicalShapeGjkPair } from "../internal/physical-shape/gjk/preparePhysicalShapeGjkPair";
+import { preparePhysicalShapeGjkSolid as bindPhysicalShapeGjkSolid } from "../internal/physical-shape/gjk/preparePhysicalShapeGjkSolid";
+import { preparePhysicalShapeNormal as bindPhysicalShapeNormal } from "../internal/physical-shape/normal/preparePhysicalShapeNormal";
+import { preparePhysicalShapePairDistance as bindPhysicalShapePairDistance } from "../internal/physical-shape/pair/preparePhysicalShapePairDistance";
+import { readPhysicalShapeWires } from "../internal/physical-shape/pair/readPhysicalShapeWires";
+import { physicalShapePenetration } from "../internal/physical-shape/penetration/physicalShapePenetration";
+import type { IPhysicalShapePenetration } from "../internal/physical-shape/penetration/IPhysicalShapePenetration";
+import { preparePhysicalShapeNearestQuery } from "../internal/physical-shape/query/preparePhysicalShapeNearestQuery";
+import { preparePhysicalShapeDistanceRead } from "../internal/physical-shape/query/preparePhysicalShapeDistanceRead";
+import { prepareFiniteFaceDistance as bindFiniteFaceDistance } from "../internal/physical-shape/query/prepareFiniteFaceDistance";
+import { physicalSupportIdentity as supportIdentity } from "../internal/physical-balance/physicalSupportIdentity";
+import { prepareFitPhysicalCoupledTargetGroup } from "../internal/physical-contact-tracking/prepareFitPhysicalCoupledTargetGroup";
+import { prepareInitialPhysicalContactTargets } from "../internal/physical-contact-targets/prepareInitialPhysicalContactTargets";
+import { preparePhysicalContactBindingAdmission } from "../internal/physical-contact-targets/preparePhysicalContactBindingAdmission";
+import { preparePhysicalContactBindingRows } from "../internal/physical-contact-targets/preparePhysicalContactBindingRows";
+import { preparePhysicalContactTargetBones } from "../internal/physical-contact-targets/preparePhysicalContactTargetBones";
+import { preparePhysicalContactTargetRows } from "../internal/physical-contact-targets/preparePhysicalContactTargetRows";
+import { preparePhysicalFloorChainFit } from "../internal/physical-balance/preparePhysicalFloorChainFit";
+import { preparePhysicalGeometryContact } from "../internal/physical-geometry/preparePhysicalGeometryContact";
+import { preparePhysicalGeometryMinimumY } from "../internal/physical-geometry/preparePhysicalGeometryMinimumY";
+import { preparePhysicalGeometryShape } from "../internal/physical-geometry/preparePhysicalGeometryShape";
+import { preparePhysicalSupportFootprint } from "../internal/physical-balance/preparePhysicalSupportFootprint";
+import { preparePhysicalSupportPoseLookup } from "../internal/physical-balance/preparePhysicalSupportPoseLookup";
+import { preparePhysicalTargetVelocity } from "../internal/physical-contact-targets/preparePhysicalTargetVelocity";
+import { placePhysicalShapeSupportFrame } from "../internal/physical-shape/support/placePhysicalShapeSupportFrame";
+import { preparePlaceShapeSupport } from "../internal/physical-shape/support/preparePlaceShapeSupport";
+import type { prepareReadPhysicalScene } from "../internal/physical-simulation/prepareReadPhysicalScene";
+import { prepareReadShapeSupport } from "../internal/physical-shape/support/prepareReadShapeSupport";
+import { prepareSeedPhysicalChainTarget } from "../internal/physical-simulation/prepareSeedPhysicalChainTarget";
+import { prepareSolvePhysicalTargetForest } from "../internal/physical-contact-tracking/prepareSolvePhysicalTargetForest";
+import type { IPhysicalContactTrackingBody } from "../internal/physical-contact-tracking/IPhysicalContactTrackingBody";
+import type { prepareTrackPhysicalCoupledTargets } from "../internal/physical-contact-tracking/prepareTrackPhysicalCoupledTargets";
+import { segmentBoxBound } from "../internal/physical-geometry/segmentBoxBound";
+import { prepareSolveHullSegment } from "../internal/convex-hull/physical-hull/prepareSolveHullSegment";
+import { readPhysicalShapeHull } from "../internal/convex-hull/physical-hull/readPhysicalShapeHull";
+import { prepareMeasurePhysicalMotionConstraint as measurePhysicalMotionConstraint } from "../internal/physical-motion-measurement/prepareMeasurePhysicalMotionConstraint";
+import { admitPhysicalPointBounds as admitAuthoredPhysicalPointBounds } from "../internal/physical-point-bounds/admitPhysicalPointBounds";
+import { preparePhysicalPointProjection as prepareAuthoredPhysicalPointProjection } from "../internal/physical-point-bounds/preparePhysicalPointProjection";
 
 /** Neutral contact, mass and support geometry operations. */
 export namespace AutoMovieEnginePhysics {
@@ -260,7 +279,7 @@ export namespace AutoMovieEnginePhysics {
     poseB: IAutoMovieRigidTransform,
     best?: number,
   ) => number {
-    return physicalShapePairDistanceImplementation.preparePhysicalShapePairDistance(
+    return bindPhysicalShapePairDistance(
       shapeA,
       shapeB,
     );
@@ -284,7 +303,7 @@ export namespace AutoMovieEnginePhysics {
      * Parameter shape: The shape.
      * Returns: Its wire frame, shape-local metres.
      */
-    return physicalShapePairDistanceImplementation.physicalShapePairDistanceWires(
+    return readPhysicalShapeWires(
       shape,
     );
   }
@@ -309,7 +328,7 @@ export namespace AutoMovieEnginePhysics {
     point: IAutoMovieVector3,
     fallback: IAutoMovieVector3,
   ) => IAutoMovieVector3 {
-    return physicalShapeNormalImplementation.preparePhysicalShapeNormal(shape);
+    return bindPhysicalShapeNormal(shape);
   }
 
   /**
@@ -350,9 +369,9 @@ export namespace AutoMovieEnginePhysics {
         ? AutoMovieEnginePhysics.physicalShapeHull(shape)
         : undefined;
     const normalAt: undefined | ReturnType<
-      typeof physicalShapeNormalImplementation.preparePhysicalShapeNormal
+      typeof bindPhysicalShapeNormal
     > = shape.kind === "sphere" || shape.kind === "capsule"
-      ? physicalShapeNormalImplementation.preparePhysicalShapeNormal(shape)
+      ? bindPhysicalShapeNormal(shape)
       : undefined;
     const placeAt: ReturnType<typeof preparePlaceShapeSupport> =
       preparePlaceShapeSupport(shape);
@@ -504,7 +523,7 @@ export namespace AutoMovieEnginePhysics {
     halfWidth: number,
     halfDepth: number,
   ): (point: IAutoMovieVector3) => number {
-    return physicalShapeQueryImplementation.prepareFiniteFaceDistance(
+    return bindFiniteFaceDistance(
       halfWidth,
       halfDepth,
     );
@@ -518,7 +537,7 @@ export namespace AutoMovieEnginePhysics {
   export function preparePhysicalShapeSegmentDistance(
     shape: IAutoMoviePhysicalShape,
   ): (pose: IAutoMovieRigidTransform) => ISegmentDistance {
-    return physicalShapeQueryImplementation.prepareDistance(shape);
+    return preparePhysicalShapeDistanceRead(shape);
   }
 
   /**
@@ -544,14 +563,14 @@ export namespace AutoMovieEnginePhysics {
   export function preparePhysicalShapeBounds(
     shape: IAutoMoviePhysicalShape,
   ): (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult {
-    return physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape);
+    return bindShapeBounds(shape);
   }
 
   /** The reader of the exact minimum world Y of an admitted placed shape. */
   export function preparePhysicalShapeBoundsLowest(
     shape: IAutoMoviePhysicalShape,
   ): (pose: IAutoMovieRigidTransform) => number {
-    return physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest(
+    return bindShapeBoundsLowest(
       shape,
     );
   }
@@ -563,7 +582,7 @@ export namespace AutoMovieEnginePhysics {
     parentY: number,
     parentRotation: IAutoMovieRigidTransform["rotation"],
   ) => number {
-    return physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowestFromParent(
+    return bindShapeBoundsLowestFromParent(
       shape,
     );
   }
@@ -576,7 +595,7 @@ export namespace AutoMovieEnginePhysics {
     rotation: IAutoMovieRigidTransform["rotation"],
     takeHullPoint?: (point: IAutoMovieVector3) => void,
   ) => IAutoMoviePhysicalShapeBounds.IResult {
-    return physicalShapeBoundsImplementation.preparePhysicalShapeBoundsFromFrame(
+    return bindShapeBoundsFromFrame(
       shape,
     );
   }
@@ -596,7 +615,7 @@ export namespace AutoMovieEnginePhysics {
      * Parameter shape: A shape of kind `hull`.
      * Returns: Its faces, vertices and bounding radii.
      */
-    return shape.hull ?? AutoMovieEnginePhysicalHullFaces.build(shape.points);
+    return readPhysicalShapeHull(shape);
   }
 
   /**
@@ -625,7 +644,7 @@ export namespace AutoMovieEnginePhysics {
   ) => (
     pose: IAutoMovieRigidTransform,
   ) => AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined {
-    return physicalShapeFaceContactImplementation.preparePhysicalShapeFaceContact(
+    return bindPhysicalShapeFaceContact(
       face,
       outline,
       column,
@@ -760,7 +779,25 @@ export namespace AutoMovieEnginePhysics {
     b: AutoMovieEnginePhysicsGjkTypes.ISolid,
     axis?: IAutoMovieVector3,
   ) => AutoMovieEnginePhysicsGjkTypes.IBound {
-    return physicalShapeGjkImplementation.preparePhysicalShapeGjk(floor);
+    return bindPhysicalShapeGjk(floor);
+  }
+
+  /**
+   * Prepare signed-distance queries over solids admitted once.
+   *
+   * `admit` checks a solid's core and radius once, so a fixed obstacle or a
+   * posed core queried against many others is not scanned again per query.
+   * `query` runs the same cold certified GJK as `preparePhysicalShapeGjk` and
+   * returns the same bounds. JoltPhysics 7f019b7,
+   * `Jolt/Geometry/GJKClosestPoint.h`, `GetClosestPoints`.
+   *
+   * @param floor Clearance in metres, or omit it to use the GJK gap stop.
+   * @returns Admission and query readers sharing one exact arithmetic.
+   */
+  export function preparePhysicalShapeGjkAdmitted(
+    floor?: number,
+  ): AutoMovieEnginePhysicsGjkTypes.IAdmittedQueries {
+    return bindPhysicalShapeGjkAdmitted(floor);
   }
 
   /**
@@ -775,11 +812,7 @@ export namespace AutoMovieEnginePhysics {
     b: IAutoMoviePhysicalShape,
     floor?: number,
   ): AutoMovieEnginePhysicsGjkTypes.PlacedPairBounds {
-    return physicalShapeGjkImplementation.preparePhysicalShapeGjkPair(
-      a,
-      b,
-      floor,
-    );
+    return bindPhysicalShapeGjkPair(a, b, floor);
   }
 
   /**
@@ -793,11 +826,7 @@ export namespace AutoMovieEnginePhysics {
     b: AutoMovieEnginePhysicsGjkTypes.Support,
     tolerance: number,
   ): IPhysicalShapeGjkWitnessResult {
-    return physicalShapeGjkImplementation.physicalShapeGjkWitness(
-      a,
-      b,
-      tolerance,
-    );
+    return readPhysicalShapeGjkWitness(a, b, tolerance);
   }
 
   /**
@@ -811,7 +840,7 @@ export namespace AutoMovieEnginePhysics {
   export function preparePhysicalShapeGjkSolid(
     shape: IAutoMoviePhysicalShape,
   ): (pose: IAutoMovieRigidTransform) => AutoMovieEnginePhysicsGjkTypes.ISolid {
-    return physicalShapeGjkImplementation.preparePhysicalShapeGjkSolid(shape);
+    return bindPhysicalShapeGjkSolid(shape);
   }
 
   /**
@@ -936,7 +965,7 @@ export namespace AutoMovieEnginePhysics {
      * Parameter stray: The margin, metres, not negative.
      * Returns: The cast.
      */
-    return physicalShapeGjkImplementation.physicalShapeGjkCast(from, to, stray);
+    return castPhysicalShapeGjk(from, to, stray);
   }
 
   /** Reads the declared center of mass or derives it from primitive solids. */
@@ -1302,8 +1331,8 @@ export namespace AutoMovieEnginePhysics {
      */
     let best: IAutoMoviePhysicalShapePairContact | null = null;
     let core: number = Infinity;
-    let frameA: physicalShapeFrame.IFrame | undefined;
-    let frameB: physicalShapeFrame.IFrame | undefined;
+    let frameA: IPhysicalShapeFrame | undefined;
+    let frameB: IPhysicalShapeFrame | undefined;
     for (const first of [true, false]) {
       const {
         frame,
@@ -1315,8 +1344,8 @@ export namespace AutoMovieEnginePhysics {
       const nearestAt: ShapeNearestAt | undefined = nearest[SHAPE_NEAREST_AT];
       const pose: IAutoMovieRigidTransform = first ? poseA : poseB;
       const otherPose: IAutoMovieRigidTransform = first ? poseB : poseA;
-      const placed: physicalShapeFrame.IFrame = frame(pose);
-      const { centre, rotation }: physicalShapeFrame.IFrame = placed;
+      const placed: IPhysicalShapeFrame = frame(pose);
+      const { centre, rotation }: IPhysicalShapeFrame = placed;
       if (shareFrame === true) {
         if (first) frameA = placed;
         else frameB = placed;
@@ -1334,7 +1363,7 @@ export namespace AutoMovieEnginePhysics {
           to = a === b ? from : place(b);
         } else {
           const [i, j] =
-            PhysicalShapePairDistanceImplementationData.BOX_EDGES[edge++]!;
+            physicalBoxEdges[edge++]!;
           from = corners[i]!;
           to = corners[j]!;
         }
@@ -1385,12 +1414,12 @@ export namespace AutoMovieEnginePhysics {
     // the depth is then the cores' Minkowski difference's, by EPA, widened by
     // the round shape's radius.
     if (core <= 0) {
-      const deep: physicalShapePenetration.IResult | null =
+      const deep: IPhysicalShapePenetration | null =
         physicalShapePenetration(
           a.support(
             frameA === undefined
               ? a.place(poseA)
-              : preparePlaceShapeSupport.fromFrame(
+              : placePhysicalShapeSupportFrame(
                   frameA.rotation,
                   frameA.centre,
                 ),
@@ -1398,7 +1427,7 @@ export namespace AutoMovieEnginePhysics {
           b.support(
             frameB === undefined
               ? b.place(poseB)
-              : preparePlaceShapeSupport.fromFrame(
+              : placePhysicalShapeSupportFrame(
                   frameB.rotation,
                   frameB.centre,
                 ),
@@ -1439,7 +1468,7 @@ export namespace AutoMovieEnginePhysics {
   ) => IAutoMovieVector3[] {
     const footprint: ReturnType<typeof preparePhysicalSupportFootprint> =
       preparePhysicalSupportFootprint(profile, limb, floor);
-    const lookup = preparePhysicalSupportFootprint.prepareLookup(profile);
+    const lookup = preparePhysicalSupportPoseLookup(profile);
     return (
       poses: AutoMovieEnginePhysicalBalanceTypes.PoseSource,
     ): IAutoMovieVector3[] =>
@@ -3004,7 +3033,7 @@ export namespace AutoMovieEnginePhysics {
   export function preparePhysicalHullFacesSegment(
     hull: IAutoMoviePhysicalHullFaces.IHull,
   ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
-    return solveHullSegment.prepareSolveHullSegment(hull);
+    return prepareSolveHullSegment(hull);
   }
 
   /**
@@ -3052,8 +3081,8 @@ export namespace AutoMovieEnginePhysics {
     b: IAutoMovieVector3,
   ) => IAutoMoviePhysicalShapeNearest.IResult {
     const nearestAt: ReturnType<
-      typeof physicalShapeQueryImplementation.prepareNearest
-    > = physicalShapeQueryImplementation.prepareNearest(shape, taper);
+      typeof preparePhysicalShapeNearestQuery
+    > = preparePhysicalShapeNearestQuery(shape, taper);
     return (
       pose: IAutoMovieRigidTransform,
       a: IAutoMovieVector3,
@@ -3343,7 +3372,7 @@ export namespace AutoMovieEnginePhysics {
     previous: IAutoMoviePhysicalFrame | undefined,
   ) => IBindPhysicalKinematicFrameResult {
     const floor: number = input.floor - input.contactTolerance!;
-    const velocityBetween = preparePhysicalTargetSampler.preparePhysicalTargetVelocity(
+    const velocityBetween = preparePhysicalTargetVelocity(
       input.rate,
     );
     const prepared: readonly IBindPhysicalKinematicFrameBody[] =
@@ -3390,10 +3419,10 @@ export namespace AutoMovieEnginePhysics {
               return [{
                 source: a,
                 target: b,
-                contact: preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
+                contact: preparePhysicalGeometryContact(
                   geometry,
-                  preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, a),
-                  preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, b),
+                  preparePhysicalGeometryShape(geometry, a),
+                  preparePhysicalGeometryShape(geometry, b),
                 ),
               }];
             },
@@ -3588,7 +3617,7 @@ export namespace AutoMovieEnginePhysics {
   export function prepareCreatePhysicalKinematicFrame(
     input: IAutoMoviePhysicalSimulationInput.IInput,
   ): (step: number) => IAutoMoviePhysicalFrame {
-    const velocityBetween = preparePhysicalTargetSampler.preparePhysicalTargetVelocity(
+    const velocityBetween = preparePhysicalTargetVelocity(
       input.rate,
     );
     return (step: number): IAutoMoviePhysicalFrame => {
@@ -4266,137 +4295,7 @@ export namespace AutoMovieEnginePhysics {
     states: Readonly<Record<string, IAutoMoviePhysicalSegmentState>>,
     t: number,
   ) => number {
-    /*
-     * Measure authored endpoint, separation and bend promises from displayed bone
-     * frames. No clinical catalogue, species, actor or screenplay window is
-     * selected here. A missing frame, coincident ray or zero-length angle refuses
-     * the audit instead of turning an undefined measurement into a passing zero.
-     */
-    function preparePoint(
-      anchor: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor,
-    ): (
-      states: Readonly<Record<string, IAutoMoviePhysicalSegmentState>>,
-    ) => IAutoMovieVector3 {
-      const { bone } = anchor;
-      const source: tagPhysicalMotionAnchor.TaggedPhysicalMotionAnchor =
-        tagPhysicalMotionAnchor(anchor);
-      function carrier(
-        states: Readonly<Record<string, IAutoMoviePhysicalSegmentState>>,
-      ): IAutoMoviePhysicalSegmentState {
-        const frame: IAutoMoviePhysicalSegmentState | undefined = states[bone];
-        if (!frame) throw new Error(`Motion audit point missing: ${bone}`);
-        return frame;
-      }
-      if (source.type === "blend") {
-        const { other: name, weight } = source.blend;
-        const outside: boolean = weight < 0 || weight > 1;
-        return (states): IAutoMovieVector3 => {
-          const frame: IAutoMoviePhysicalSegmentState = carrier(states);
-          const other: IAutoMoviePhysicalSegmentState | undefined =
-            states[name];
-          if (!other || outside)
-            throw new Error("Invalid motion audit blended point");
-          return AutoMovieEngineVector3.add(
-            frame.position,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(other.position, frame.position),
-              weight,
-            ),
-          );
-        };
-      }
-      if (source.type === "ray") {
-        const { from: name, distance } = source.ray;
-        return (states): IAutoMovieVector3 => {
-          const frame: IAutoMoviePhysicalSegmentState = carrier(states);
-          const from: IAutoMoviePhysicalSegmentState | undefined =
-            states[name];
-          if (!from || distance < 0)
-            throw new Error("Invalid motion audit ray");
-          const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            frame.position,
-            from.position,
-          );
-          const length: number = AutoMovieEngineVector3.length(delta);
-          if (length <= 0) throw new Error("Degenerate motion audit ray");
-          return AutoMovieEngineVector3.add(
-            frame.position,
-            AutoMovieEngineVector3.scale(delta, distance / length),
-          );
-        };
-      }
-      const { localPoint } = source;
-      return localPoint
-        ? (states): IAutoMovieVector3 => {
-            const frame: IAutoMoviePhysicalSegmentState = carrier(states);
-            return AutoMovieEngineVector3.add(
-              frame.position,
-              AutoMovieEngineQuaternion.rotateVector(
-                frame.rotation,
-                localPoint,
-              ),
-            );
-          }
-        : (states): IAutoMovieVector3 => carrier(states).position;
-    }
-    if (constraint.kind === "goal") {
-      const point: ReturnType<typeof preparePoint> = preparePoint(
-        constraint.point,
-      );
-      return (states, t): number =>
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(point(states), constraint.target(t)),
-        );
-    }
-    const fromPoint: ReturnType<typeof preparePoint> = preparePoint(
-      constraint.from,
-    );
-    const toPoint: ReturnType<typeof preparePoint> = preparePoint(
-      constraint.to,
-    );
-    if (constraint.kind === "distance") {
-      const horizontal: boolean = constraint.horizontal === true;
-      return (states): number => {
-        const displacement: IAutoMovieVector3 =
-          AutoMovieEngineVector3.subtract(fromPoint(states), toPoint(states));
-        return horizontal
-          ? Math.hypot(displacement.x, displacement.z)
-          : AutoMovieEngineVector3.length(displacement);
-      };
-    }
-    const pivotPoint: ReturnType<typeof preparePoint> = preparePoint(
-      constraint.pivot,
-    );
-    return (states): number => {
-      const pivot: IAutoMovieVector3 = pivotPoint(states);
-      const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        fromPoint(states),
-        pivot,
-      );
-      const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        toPoint(states),
-        pivot,
-      );
-      if (
-      AutoMovieEngineVector3.length(a) <= 0 ||
-      AutoMovieEngineVector3.length(b) <= 0
-    )
-      throw new Error("Degenerate motion audit angle");
-      return (
-      Math.PI -
-      Math.acos(
-        Math.max(
-          -1,
-          Math.min(
-            1,
-            AutoMovieEngineVector3.dot(a, b) /
-              (AutoMovieEngineVector3.length(a) *
-                AutoMovieEngineVector3.length(b)),
-          ),
-        ),
-      )
-    );
-    };
+    return measurePhysicalMotionConstraint(constraint);
   }
 
   /**
@@ -6086,7 +5985,7 @@ export namespace AutoMovieEnginePhysics {
             (
               shape: IAutoMoviePhysicalShape,
             ): IAutoMovieLinearizePhysicalTargetRows.IRows => {
-              const lowest = preparePhysicalGeometryQueries.preparePhysicalGeometryMinimumY(input.geometry, {
+              const lowest = preparePhysicalGeometryMinimumY(input.geometry, {
                 body: input.body,
                 bone: segment.bone,
                 shape,
@@ -8357,10 +8256,10 @@ export namespace AutoMovieEnginePhysics {
       preparePhysicalShapeContactFeatureAtBand(a.shape),
       preparePhysicalShapeContactFeatureAtBand(b.shape),
     );
-    const readContact = preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
+    const readContact = preparePhysicalGeometryContact(
       geometry,
-      preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, a),
-      preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, b),
+      preparePhysicalGeometryShape(geometry, a),
+      preparePhysicalGeometryShape(geometry, b),
     );
     return (
       acceptedA: IAutoMovieRigidTransform,
@@ -8820,56 +8719,7 @@ export namespace AutoMovieEnginePhysics {
     bounds: readonly IAutoMoviePhysicalPointBound[],
     ids: string[],
   ): void {
-    /*
-     * Admit candidate-relative point intervals without inventing anatomy, axes or a
-     * goal point.
-     */
-    if (bounds.length > 256) throw new Error("Invalid point relationship budget");
-    const profile: IAutoMoviePhysicalProfile | undefined = Object.hasOwn(
-      profiles,
-      body,
-    )
-      ? profiles[body]
-      : undefined;
-    for (const bound of bounds) {
-      const point: tagPhysicalPointReference.TaggedPhysicalPointReference = tagPhysicalPointReference(
-        bound.reference,
-      );
-      const reference: IAutoMoviePhysicalProfile | undefined = Object.hasOwn(
-        profiles,
-        point.body,
-      )
-        ? profiles[point.body]
-        : undefined;
-      if (
-        !profile ||
-        !bound.id.trim() ||
-        ids.includes(bound.id) ||
-        (point.type === "shape" &&
-          !reference?.segments.some(
-            (segment: IAutoMoviePhysicalSegment): boolean =>
-              segment.bone === point.bone &&
-              segment.shapes.some(
-                (shape: IAutoMoviePhysicalShape): boolean =>
-                  shape.id === point.shape,
-              ),
-          )) ||
-        !reference?.segments.some(
-          (segment: IAutoMoviePhysicalSegment): boolean =>
-            segment.bone === point.bone,
-        ) ||
-        !isPhysicalActuatorChain(profile, bound.chain, bound.source.bone) ||
-        Math.abs(Math.hypot(bound.axis.x, bound.axis.y, bound.axis.z) - 1) >
-          1e-6 ||
-        (bound.minimum === undefined && bound.maximum === undefined) ||
-        (bound.minimum ?? -Infinity) > (bound.maximum ?? Infinity) ||
-        bound.iterations < 1 ||
-        bound.iterations > 32 ||
-        bound.tolerance <= 0
-      )
-        throw new Error("Invalid physical point relationship");
-      ids.push(bound.id);
-    }
+    admitAuthoredPhysicalPointBounds(profiles, body, bounds, ids);
   }
 
   /**
@@ -8985,68 +8835,7 @@ export namespace AutoMovieEnginePhysics {
     >,
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ) => number {
-    /*
-     * Evaluate one scalar relationship with coherent same-body motion and an actual
-     * external reference. The shape direction is converted from world to bone-local
-     * coordinates.
-     */
-    const source: tagPhysicalPointReference.TaggedPhysicalPointReference = tagPhysicalPointReference(
-      bound.reference,
-    );
-    const own: boolean = source.body === body;
-    function prepareReference(): (
-      reference: IAutoMovieRigidTransform,
-    ) => IAutoMovieVector3 {
-      if (source.type !== "shape")
-        return AutoMovieEnginePhysics.preparePhysicalSupportPoint(
-          source.localPoint,
-        );
-      const anchor: ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
-      > = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(
-        profiles[source.body]!.segments.find(
-          (segment: IAutoMoviePhysicalSegment): boolean =>
-            segment.bone === source.bone,
-        )!.shapes.find(
-          (shape: IAutoMoviePhysicalShape): boolean =>
-            shape.id === source.shape,
-        )!,
-      );
-      return (reference) =>
-        anchor(
-          reference,
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(reference.rotation),
-            bound.axis,
-          ),
-        ).point;
-    }
-    const pointOf: (reference: IAutoMovieRigidTransform) => IAutoMovieVector3 =
-      prepareReference();
-    const bone: string = bound.source.bone;
-    const sourceOf: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3 =
-      AutoMovieEnginePhysics.preparePhysicalSupportPoint(
-        bound.source.localPoint,
-      );
-    return (
-      actual: Readonly<
-        Record<string, Readonly<Record<string, IAutoMovieRigidTransform>>>
-      >,
-      poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-    ): number => {
-      const reference: IAutoMovieRigidTransform | undefined = own
-        ? poses[source.bone]
-        : actual[source.body]?.[source.bone];
-      if (!reference)
-        throw new Error(
-          "Point relationship is missing its actual reference: " + bound.id,
-        );
-      const point: IAutoMovieVector3 = pointOf(reference);
-      return AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(sourceOf(poses[bone]!), point),
-        bound.axis,
-      );
-    };
+    return prepareAuthoredPhysicalPointProjection(body, profiles, bound);
   }
 
   /**
@@ -10057,7 +9846,7 @@ export namespace AutoMovieEnginePhysics {
    */
   export function prepareTrackPhysicalContactTargets(
     input: IAutoMoviePhysicalSimulationInput.IInput,
-    prepared: prepareTrackPhysicalCoupledTargets.IPhysicalContactTrackingBody,
+    prepared: IPhysicalContactTrackingBody,
     bound: IAutoMovieEnginePhysicalBinding,
     readScene: ReturnType<typeof prepareReadPhysicalScene>,
     trackCoupled: ReturnType<typeof prepareTrackPhysicalCoupledTargets> | undefined,
@@ -10664,15 +10453,15 @@ export namespace AutoMovieEnginePhysics {
         : source;
     const core: IAutoMoviePhysicalShape = cored(shape);
     const wireTransform: IAutoMovieRigidTransform = shape.transform;
-    const frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame> =
-      physicalShapeFrame.preparePhysicalShapeFrame({
+    const frame: ReturnType<typeof preparePhysicalShapeFrame> =
+      preparePhysicalShapeFrame({
         transform: wireTransform,
       });
     const wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
       physicalShapePairDistanceWires(shape);
     const bounds: IShapeContact["bounds"] = preparePhysicalShapeBounds(shape);
     const nearestAt: ShapeNearestAt =
-      physicalShapeQueryImplementation.prepareNearest(shape);
+      preparePhysicalShapeNearestQuery(shape);
     const corners: readonly IAutoMovieVector3[] | undefined =
       owned && shape.kind === "box" ? readContactBoxCorners(wires) : undefined;
     const contactRadius: number = radius(shape);
@@ -10714,7 +10503,7 @@ export namespace AutoMovieEnginePhysics {
   interface IBindPhysicalKinematicFrameContact {
     source: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">;
     target: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">;
-    contact: ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryContact>;
+    contact: ReturnType<typeof preparePhysicalGeometryContact>;
   }
   /** One admitted coupled group's fit of one frame. */
   type IBindPhysicalKinematicFrameFit = ReturnType<
@@ -11659,8 +11448,8 @@ function cored(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
  */
 function prepareRoundContact(
   shape: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule,
-  frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame> =
-    physicalShapeFrame.preparePhysicalShapeFrame(shape),
+  frame: ReturnType<typeof preparePhysicalShapeFrame> =
+    preparePhysicalShapeFrame(shape),
 ): IRoundContact {
   return {
     kind: shape.kind,
@@ -11677,8 +11466,8 @@ function readRoundPair(
   poseB: IAutoMovieRigidTransform,
 ): IAutoMoviePhysicalShapePairContact {
   const turned: boolean = shapeA.kind === "sphere" && shapeB.kind === "capsule";
-  const a: physicalShapeFrame.IFrame = shapeA.frame(poseA);
-  const b: physicalShapeFrame.IFrame = shapeB.frame(poseB);
+  const a: IPhysicalShapeFrame = shapeA.frame(poseA);
+  const b: IPhysicalShapeFrame = shapeB.frame(poseB);
   const [a0, a1]: [IAutoMovieVector3, IAutoMovieVector3] = shapeA.axis(a);
   const [b0, b1]: [IAutoMovieVector3, IAutoMovieVector3] = shapeB.axis(b);
   const closest: IAutoMovieClosestSegmentPoints =
@@ -11740,7 +11529,7 @@ function readRoundPair(
 function prepareAxis(
   shape: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule,
 ): (
-  at: physicalShapeFrame.IFrame,
+  at: IPhysicalShapeFrame,
 ) => [IAutoMovieVector3, IAutoMovieVector3] {
   if (shape.kind === "sphere") return (at) => [at.centre, at.centre];
   const end: IAutoMovieVector3 = { x: 0, y: shape.halfLength, z: 0 };
@@ -11760,7 +11549,7 @@ function prepareAxis(
  * One shape of a pair, with its wires and the readers of the other.
  */
 interface IShapeContact {
-  frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame>;
+  frame: ReturnType<typeof preparePhysicalShapeFrame>;
   wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires;
   readonly [CONTACT_BOX_CORNERS]?: readonly IAutoMovieVector3[];
   readonly [CONTACT_SUPPORT_FRAME]?: boolean;
@@ -11780,7 +11569,7 @@ function readContactBoxCorners(
   wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires,
 ): readonly IAutoMovieVector3[] | undefined {
   const corners: IAutoMovieVector3[] = [];
-  const edges = PhysicalShapePairDistanceImplementationData.BOX_EDGES;
+  const edges = physicalBoxEdges;
   for (const [edge, [a, b]] of edges.entries()) {
     const [from, to] = wires.segments[edge]!;
     if (!keep(a, from) || !keep(b, to)) return undefined;
@@ -11804,7 +11593,7 @@ function readContactBoxCorners(
 const SHAPE_NEAREST_AT: unique symbol = Symbol("shapeNearestAt");
 
 type ShapeNearestAt = ReturnType<
-  typeof physicalShapeQueryImplementation.prepareNearest
+  typeof preparePhysicalShapeNearestQuery
 >;
 
 type ShapeNearest = ReturnType<
@@ -11819,7 +11608,7 @@ interface IRoundContact {
   kind: "sphere" | "capsule";
   radius: number;
   axis: ReturnType<typeof prepareAxis>;
-  frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame>;
+  frame: ReturnType<typeof preparePhysicalShapeFrame>;
 }
 
 interface ICompliantShape {

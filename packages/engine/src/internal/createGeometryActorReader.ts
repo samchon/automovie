@@ -19,7 +19,7 @@ import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 
-/*
+/**
  * Read actor roots, bones and pose summaries from borrowed compiled shots at
  * shot-local seconds; ambiguous actors and unresolved records throw.
  */
@@ -261,7 +261,7 @@ function prepareActorSpatial(
   );
 }
 
-/*
+/**
  * Bind the same shot placement and motion offset for either a pose or its root.
  */
 function prepareActorSample<State, Result>(

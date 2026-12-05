@@ -15,15 +15,13 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
-import { prepareHumanTargetFallback } from "../../compose/internal/prepareHumanTargetFallback";
-import { prepareVaryHumanVariationPlace } from "../../compose/internal/prepareVaryHumanVariationPlace";
+import { HUMAN_TARGET_DEFAULTS } from "../../internal/reference-frames/HUMAN_TARGET_DEFAULTS";
+import { humanTimingTransport } from "../../internal/partner-contact/humanTimingTransport";
+import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
+import { prepareHumanTargetFallback } from "../../internal/reference-frames/prepareHumanTargetFallback";
+import { prepareVaryHumanVariationPlace } from "../../internal/seeded-variation/prepareVaryHumanVariationPlace";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { humanFrameHeading } from "../../internal/reference-frames/humanFrameHeading";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -31,6 +29,9 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
 import { VariationSeries } from "./VariationSeries";
 import { VariationStrikes } from "./VariationStrikes";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
+import { resolve as humanSkillResolve } from "../../internal/striking-timing/human-skill/resolve";
+import { series as humanSkillSeries } from "../../internal/striking-timing/human-skill/series";
 
 /*
  * Capture cases of the seeded variation of symbolic slots on the polygon men,
@@ -330,8 +331,8 @@ function gestures(
   const middles: number[] = [];
   const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
   const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
-  const palmOf: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, "right", "palm");
+  const palmOf: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, "right", "palm");
   const repeats: IRepeat[] = performance
     .segments("a")
     .map((g: IAutoMovieMotionHumanSegment): IRepeat => {
@@ -390,7 +391,7 @@ function prepareReached(
       y: shoulder.y - body.measure.upperArm - body.measure.forearm,
     }),
   );
-  const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
+  const skill: IAutoMovieMotionHumanSkill = humanSkillResolve(
     { type: "continuous", p: 0 },
     "variation",
   );
@@ -401,7 +402,7 @@ function prepareReached(
         {
           skill,
           series: (channel: string) => ({
-            random: HumanSkill.series(skill, "a", "reach", channel),
+            random: humanSkillSeries(skill, "a", "reach", channel),
             index,
           }),
         },

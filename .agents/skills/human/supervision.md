@@ -40,7 +40,8 @@ At each audit, record each check below as verified, violated or pending, with it
     - The profile gives variables, calls, points and time per stage.
   - Check retained state and lifetimes.
   - Each immutable scope is prepared once per invocation, with a partial reader.
-  - No result cache, memo map, module-level result or last-result field exists.
+  - No module-level, `WeakMap` or serialized-key cache, stash or last result.
+  - Each table is filled once in its prepared scope and read by index.
 - Reusable work
   - A rejected candidate keeps its receipts, evidence and verified improvements.
   - The exact reusable changes and their verification are named.

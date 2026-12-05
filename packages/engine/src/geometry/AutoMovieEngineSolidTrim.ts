@@ -224,11 +224,10 @@ export namespace AutoMovieEngineSolidTrim {
     };
   }
 
-  /*
-   * The first sample whose edge crosses a later non-adjacent edge of a closed
-   * polygon, or -1 when it is simple.
-   * Parameter points: The closed polygon.
-   * Returns: The sample index or -1.
+  /**
+   * Find a closed polygon's first sample whose edge crosses a later one.
+   *
+   * Only non-adjacent edges count; -1 when the polygon is simple.
    */
   function selfCrossing(points: readonly [number, number][]): number {
     const n: number = points.length;

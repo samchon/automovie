@@ -8,12 +8,20 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import {
+  prepareAdmittedHumanArmTrajectory,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
+import type {
+  IAdmittedHumanArmTrajectory,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
+import {
+  readmitHumanArmTrajectory,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/solver/readmitHumanArmTrajectory";
 import { armPlannerAuthored } from "../../internal/armPlanner/armPlannerAuthored";
 import { armPlannerPlayback } from "../../internal/armPlanner/armPlannerPlayback";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { motionHumanBody } from "../../internal/motionHumanBody";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/ISite";
 
 /**
  * Both hands place a ribbon around a moving head. One end has a world cue,
@@ -65,7 +73,7 @@ export function test_motions_posture_arm_planner_place_over_head_ribbon(): void 
   const shape = armTrajectoryReading.sphere(radius);
   const rotation = AutoMovieEngineQuaternion.identity();
   const sites = placed.map((path, a) =>
-    path.map((at, k): HumanArmTrajectoryModel.ISite | undefined => {
+    path.map((at, k): IHumanArmTrajectoryModelSite | undefined => {
       if (!hold.includes(k)) return undefined;
       const point = pad(at);
       if (a === 0) return { point, contact, disc };
@@ -90,7 +98,7 @@ export function test_motions_posture_arm_planner_place_over_head_ribbon(): void 
     path.map((q, k) => (hold.includes(k) ? q : undefined)),
   );
   const lagging = held[1]!.map((q, k) => (k === 2 ? held[1]![1] : q));
-  const refused = HumanArmTrajectoryLaid.admitted(
+  const refused = prepareAdmittedHumanArmTrajectory(
     {
       body,
       times: clock,
@@ -120,7 +128,7 @@ export function test_motions_posture_arm_planner_place_over_head_ribbon(): void 
     [refused.admitted, refused.refused, refused.read.evaluation?.worst.at],
     [false, "site", 2],
   );
-  const miss = (a: number, k: number, laid: HumanArmTrajectoryLaid.IAdmitted) =>
+  const miss = (a: number, k: number, laid: IAdmittedHumanArmTrajectory) =>
     AutoMovieEngineVector3.distance(
       pad(frame[a]!(arms[a]!.encode(laid.trajectories[a]!(clock[k]!)))),
       pad(placed[a]![k]!),
@@ -130,7 +138,7 @@ export function test_motions_posture_arm_planner_place_over_head_ribbon(): void 
     miss(1, 2, refused) > 0.02,
   );
 
-  const corrected = HumanArmTrajectoryLaid.readmit(refused, held);
+  const corrected = readmitHumanArmTrajectory(refused, held);
   TestValidator.predicate(
     "the corrected ribbon is admitted",
     corrected.admitted,

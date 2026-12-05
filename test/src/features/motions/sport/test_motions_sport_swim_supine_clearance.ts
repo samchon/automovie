@@ -11,8 +11,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import { humanFrameForward } from "../../../../../packages/motions/src/posture/internal/humanFrameForward";
-import { swim } from "../../../../../packages/motions/src/sport/internal/swim";
+import { humanFrameForward } from "../../../../../packages/motions/src/internal/floor-support/crawl/humanFrameForward";
+import { prepareSurfaceSwim } from "../../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
 
 const ACTOR = "a";
 const CLEARANCE = 0.02;
@@ -68,7 +68,7 @@ export function test_motions_sport_swim_supine_clearance(): void {
           composition: AutoMovieMotionHumanChain.subject(ACTOR).play({
             name: "swim",
             anchor: "bout",
-            template: swim.template,
+            template: prepareSurfaceSwim,
             params: { kind, water, count: 2 },
           }).node,
         });

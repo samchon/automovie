@@ -91,10 +91,7 @@ export namespace AutoMovieEngineConstructionPortCurve {
     const s: number = loop.sense;
     const turn: number = 2 * Math.PI;
 
-    /*
-     * The normalized chart point of a chart point, its phase on the branch
-     * nearest the centre.
-     */
+    /** Normalize a chart point, its phase on the branch nearest the centre. */
     function normal(u: number, v: number): [number, number] {
       return [
         (u - y0) / a,
@@ -153,15 +150,15 @@ export namespace AutoMovieEngineConstructionPortCurve {
   ): IAutoMovieResult<number[]> {
     return kind === "length" ? lengths(child, loop) : phases(child, loop);
   }
-  /*
-   * The child's rail phase at each loop point by arclength, for a split's child
-   * and a port's alike: the ring is the child's rail read at its station at
-   * each phase (`railAt`, a port's rail curve when it has one), and every
-   * column takes the phase that stands as far round the ring, as a share of the
-   * ring's length, as the column stands round the loop, the two run the same
-   * way when their Newell normals agree, from the start on the ring at which
-   * the two curves, each about its own centroid, stand closest in the
-   * least-squares sense. Neither curve need be star-shaped about the centroid.
+  /**
+   * Read the child's rail phase at each loop point by arclength share.
+   *
+   * Serves a split's child and a port alike. The ring is the child's rail at
+   * its station (`railAt`). Each column takes the phase as far round the
+   * ring, by share of length, as it stands round the loop: both run the same
+   * way when their Newell normals agree, from the ring start where the
+   * centred curves stand closest by least squares. Neither curve need be
+   * star-shaped.
    */
   function lengths(
     child: IAutoMovieConstructionSplitBand.ISide,
@@ -298,10 +295,11 @@ export namespace AutoMovieEngineConstructionPortCurve {
     return { success: true, value: out };
   }
 
-  /*
-   * The child's rail phase at each loop point: the phase whose rail point
-   * stands at the loop point's angle about the rail ring's centroid, in the
-   * ring's Newell plane; or why none is admitted.
+  /**
+   * Read the child's rail phase at each loop point by angle, or the refusal.
+   *
+   * Each phase's rail point stands at the loop point's angle about the rail
+   * ring's centroid, in the ring's Newell plane.
    */
   function phases(
     child: IAutoMovieConstructionSplitBand.ISide,

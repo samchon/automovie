@@ -8,14 +8,14 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   WALK_FOOT_STANCE_STRIKE,
-} from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_STRIKE";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import {
   prepareWalkFootStance,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkFootStance";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
-import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/prepareWalkFootStance";
+import { HumanFootRotation } from "../../../../../packages/motions/src/internal/foot-support/HumanFootRotation";
+import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/internal/foot-support/IHumanFootOffsetBody";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/internal/foot-support/humanFootHeadingPitch";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/internal/dance-choreography/prepareHumanFootPoint";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

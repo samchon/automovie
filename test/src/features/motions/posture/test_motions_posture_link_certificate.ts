@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanLinkCertificateCertify } from "../../../../../packages/motions/src/posture/internal/prepareHumanLinkCertificateCertify";
+import { prepareHumanLinkCertificateCertify } from "../../../../../packages/motions/src/internal/limb-chain-placement/prepareHumanLinkCertificateCertify";
 import {
   prepareHumanLinkCertificateClearance,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanLinkCertificateClearance";
+} from "../../../../../packages/motions/src/internal/limb-chain-placement/prepareHumanLinkCertificateClearance";
 import { nclose } from "../../internal/nclose";
 
 /**

@@ -12,16 +12,16 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IJumpAirborneTurningTurning,
-} from "../../../../../packages/motions/src/compose/airborne/IJumpAirborneTurningTurning";
+} from "../../../../../packages/motions/src/internal/jump/IJumpAirborneTurningTurning";
 import type {
   IJumpFlightFlight,
-} from "../../../../../packages/motions/src/compose/airborne/IJumpFlightFlight";
+} from "../../../../../packages/motions/src/internal/jump/IJumpFlightFlight";
 import {
   prepareJumpAirborneTurning,
-} from "../../../../../packages/motions/src/compose/airborne/prepareJumpAirborneTurning";
+} from "../../../../../packages/motions/src/internal/jump/prepareJumpAirborneTurning";
 import {
   prepareJumpFlightSolve,
-} from "../../../../../packages/motions/src/compose/airborne/prepareJumpFlightSolve";
+} from "../../../../../packages/motions/src/internal/jump/prepareJumpFlightSolve";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";

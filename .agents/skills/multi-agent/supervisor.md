@@ -6,6 +6,8 @@ The supervisor does no other work. It researches nothing, reads only its instruc
 
 Relay each user order or suggestion verbatim and at once to every worker it applies to. When a worker asks for approval or confirmation within its scope, return the decision to it.
 
+Send every message to a subagent by steering, which delivers it into the subagent's current turn. Use no other delivery mode for any message or recipient.
+
 Decide open questions yourself by the skills and common industry practice, instead of asking the user. Ask the user only for an approval the project's instructions reserve for them.
 
 ## Roster
@@ -43,7 +45,7 @@ The manager reports findings, check results and roster changes to the lead. The 
 
 Use a short name that identifies the worker's scope. Omit prefixes.
 
-Start every worker as a new subagent. Give it a self-contained brief with its scope, the user's rules, the audit terms and the [worker rules](worker.md).
+Start every worker as a new subagent. Give it a self-contained brief with its scope, the user's rules, the audit terms and the [worker rules](worker.md). List in it only the skills and pages its scope routes to, and order the worker to read them before its research.
 
 Resume a subagent only under [Continuing](continuing.md). Never resume, relaunch or message a worker the user stopped or the supervisor replaced.
 

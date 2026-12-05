@@ -1,5 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_random_reference_vectors as verifyReferenceVectors } from "../../../../packages/engine/src/random/test_random_reference_vectors.test";
 
 /**
  * The pinned generator reproduces its published algorithms and stays pure,
@@ -20,76 +19,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/common.md#meaningful-documentation Names the reference vectors, seekable stream reads and seed separation.
  */
 export function test_random_reference_vectors(): void {
-  function hex(words: number[]): string[] {
-    return words.map((w: number): string => w.toString(16).padStart(8, "0"));
-  }
-  TestValidator.equals(
-    "Philox4x32-10 zero vector",
-    hex(AutoMovieEngineRandom.philox4x32([0, 0, 0, 0], [0, 0])),
-    ["6627e8d5", "e169c58d", "bc57ac4c", "9b00dbd8"],
-  );
-  TestValidator.equals(
-    "Philox4x32-10 all-ones vector",
-    hex(
-      AutoMovieEngineRandom.philox4x32(
-        [0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff],
-        [0xffffffff, 0xffffffff],
-      ),
-    ),
-    ["408f276d", "41c83b0e", "a20bc7c6", "6d5451fd"],
-  );
-  TestValidator.equals(
-    "Philox4x32-10 pi vector",
-    hex(
-      AutoMovieEngineRandom.philox4x32(
-        [0x243f6a88, 0x85a308d3, 0x13198a2e, 0x03707344],
-        [0xa4093822, 0x299f31d0],
-      ),
-    ),
-    ["d16cfe09", "94fdcceb", "5001e420", "24126ea1"],
-  );
-  function bytes(text: string): Uint8Array {
-    return new TextEncoder().encode(text);
-  }
-  TestValidator.equals(
-    "FNV-1a 64 reference hashes",
-    ["", "a", "foobar"].map((t: string): string =>
-      AutoMovieEngineRandom.hashFnv1a64(bytes(t)),
-    ),
-    ["cbf29ce484222325", "af63dc4c8601ec8c", "85944171f73967e8"],
-  );
-
-  // Purity and seeking.
-  const random = AutoMovieEngineRandom.createRandom(
-    AutoMovieEngineRandom.deriveSeed("film", "noise"),
-  );
-  const forward: number[] = [0, 1, 2, 3, 4, 2 ** 32, 2 ** 40].map(random.float);
-  const backward: number[] = [2 ** 40, 2 ** 32, 4, 3, 2, 1, 0]
-    .map(random.float)
-    .reverse();
-  TestValidator.equals("order-free values", backward, forward);
-  TestValidator.predicate(
-    "unit interval",
-    forward.every((x: number): boolean => x >= 0 && x < 1) &&
-      new Set(forward).size === forward.length,
-  );
-
-  // Seeds and stream independence.
-  TestValidator.predicate(
-    "id boundaries and every id matter",
-    new Set([
-      AutoMovieEngineRandom.deriveSeed("film", "ab", "c"),
-      AutoMovieEngineRandom.deriveSeed("film", "a", "bc"),
-      AutoMovieEngineRandom.deriveSeed("film", "a", "b"),
-      AutoMovieEngineRandom.deriveSeed("other", "a", "b"),
-    ]).size === 4,
-  );
-  const left = random.stream("left");
-  const right = random.stream("right");
-  TestValidator.predicate(
-    "keyed streams differ and repeat",
-    left.uint32(0) !== right.uint32(0) &&
-      left.seed === random.stream("left").seed &&
-      left.uint32(7) === random.stream("left").uint32(7),
-  );
+  verifyReferenceVectors();
 }

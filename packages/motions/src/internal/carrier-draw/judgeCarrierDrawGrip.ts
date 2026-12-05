@@ -1,0 +1,90 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanDrawFromCarrier,
+  IAutoMovieMotionHumanPrehension,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { ICarrierDrawPull } from "./ICarrierDrawPull";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { CARRIER_DRAW_GRIP_SAMPLES } from "./CARRIER_DRAW_GRIP_SAMPLES";
+import { CARRIER_DRAW_GRIP_SLACK } from "./CARRIER_DRAW_GRIP_SLACK";
+
+/**
+ * Judge a draw's fitted hands against their planned wrists: at each of `JUDGED`
+ *
+ * - 1 even samples of the draw the plan's posture is resolved, and the drawing
+ *   hand (and the pulling hand, when one pulls) must lie within `GRIP` of its
+ *   planned wrist.
+ * Parameter context: The draw's context.
+ * Parameter plan: The draw's plan.
+ * Parameter bone: The drawing hand's bone.
+ * Parameter transport: The drawing wrist's transport.
+ * Parameter pulled: The other hand's pull, when it pulls.
+ * Parameter retreat: The pulling wrist's transport, when it pulls.
+ * Parameter prop: The drawn object.
+ * Parameter aperture: The carrier's aperture the draw leaves by.
+ * On `from.aperture` when a hand leaves its grip by more
+ * than `GRIP`.
+ */
+export function judgeCarrierDrawGrip(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDrawFromCarrier>,
+  plan: IAutoMovieMotionHumanActionPlan,
+  bone: AutoMovieHumanoidBone,
+  transport: IAutoMovieMotionHumanPrehension.ITransport,
+  pulled: ICarrierDrawPull | null,
+  retreat: IAutoMovieMotionHumanPrehension.ITransport | null,
+  prop: string,
+  aperture: string,
+): void {
+  const duration: number = transport.duration;
+  const drawing: number = AutoMovieEngineBoneIndex[bone];
+  const pulling: number | undefined =
+    pulled === null
+      ? undefined
+      : AutoMovieEngineBoneIndex[`${pulled.side}Hand`];
+  const readHands: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+    pulled === null ? [bone] : [bone, `${pulled.side}Hand`],
+  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  for (let k: number = 0; k <= CARRIER_DRAW_GRIP_SAMPLES; ++k) {
+    const t: number = (duration * k) / CARRIER_DRAW_GRIP_SAMPLES;
+    const pose: IAutoMoviePose = resolve(plan.posture(t), {
+      base: context.entry.pose,
+    }).pose;
+    const hands: IAutoMovieResolvedBones = readHands(pose);
+    const off: number = Math.max(
+      AutoMovieEngineVector3.distance(
+        hands[drawing]!.worldPosition,
+        transport.wrist(t),
+      ),
+      pulling === undefined || retreat === null
+        ? 0
+        : AutoMovieEngineVector3.distance(
+            hands[pulling]!.worldPosition,
+            retreat.wrist(t),
+          ),
+    );
+    if (off > CARRIER_DRAW_GRIP_SLACK)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "from.aperture",
+        value: aperture,
+        feasible: {
+          kind: "range",
+          unit: "m",
+          minimum: 0,
+          maximum: CARRIER_DRAW_GRIP_SLACK,
+        },
+        reason: `the drawing hand leaves ${prop}'s grip by ${off.toFixed(3)} m at ${(k / CARRIER_DRAW_GRIP_SAMPLES).toFixed(2)} of the draw`,
+        fix: "wear the carrier where the drawing arm can follow its line",
+      });
+  }
+}

@@ -18,10 +18,7 @@ import type { IAutoMovieRepaintRequestEvidence } from "./IAutoMovieRepaintReques
 import type { IAutoMovieSoundPropagationProfile } from "./IAutoMovieSoundPropagationProfile";
 import type { IAutoMovieStoryClock } from "./IAutoMovieStoryClock";
 
-/**
- * Authored frame, story, appearance, sound and delivery decisions shared by
- * engine and render callers.
- */
+/** Production-wide decisions supplied to film authoring and delivery. */
 export interface IAutoMovieProductionDesign {
   /** Non-blank stable production id; film-level acceptance targets use it. */
   id: string;
@@ -42,11 +39,10 @@ export interface IAutoMovieProductionDesign {
   targetRuntimeSeconds: number;
 
   /**
-   * Legacy all-one-lane shorthand or an explicit mixed film delivery.
+   * Intended delivery across the film.
    *
-   * Deterministic delivery uses engine/render output directly. Repainted
-   * delivery expresses an intended appearance lane over that technical truth;
-   * this field has no surviving automatic receipt-bound delivery gate.
+   * Deterministic delivery uses Engine and Render output directly. Repainted
+   * delivery declares an appearance lane. Delivery admission does not read it.
    */
   visualDelivery: "deterministic" | "repainted" | "mixed";
 
@@ -66,129 +62,73 @@ export interface IAutoMovieProductionDesign {
   storyClock?: IAutoMovieStoryClock;
 
   /**
-   * The production's own light sources and their motion on the story clock.
+   * Light sources shared across shots on the story clock.
    *
-   * Where {@link storyClock} says when a shot happens, this says what the light
-   * is doing then. A shot's `lightMotions` is the right unit for a light that
-   * belongs to the moment and the wrong unit for one that belongs to the
-   * production: stated per shot, every shot restages the same source and
-   * nothing relates the light in the first shot to the light in the last. A
-   * production that runs across a stretch of story could not say that its light
-   * travelled over that stretch, whatever the subject.
-   *
-   * This field has no surviving assembly reader after production package
-   * retirement. Engine lighting samplers require explicit inputs, and
-   * shot-local lightMotions own continued change within a shot.
+   * Pass them explicitly to Engine lighting samplers. Use shot-local
+   * `lightMotions` for changes owned by a shot.
    */
   lighting?: IAutoMovieProductionLighting;
 
   /**
-   * Render cost limits this production holds its own artifacts to, by tier.
+   * Render cost limits by authored tier.
    *
-   * The engine ships no preset tiers. A budget declares what this production is
-   * willing to draw; explicit evaluation reports omitted limits as unbudgeted
-   * instead of choosing thresholds for the author.
-   *
-   * Each entry names an intended tier, such as review or delivery.
-   * Explicit-argument Render preflight helpers can select and evaluate such a
-   * budget, but the current repository has no execution reader connecting this
-   * design field to render-job refusal. Presence changes no automatic budget
-   * gate; omission retains current caller-selected behavior.
+   * Pass the budgets explicitly to Render preflight. An omitted limit is
+   * unbudgeted.
    */
   renderBudgets?: IAutoMovieRenderBudget[];
 
   /**
    * User-selected external motion adoptions, unique by id and clip.
    *
-   * These records preserve the author's intended asset, take, actor, adoption
-   * mode and mapping. The production adoption writer is retired; presence
-   * performs no conversion or actor mutation, and source-authored motion
-   * remains separate.
+   * Conversion and actor changes require a separate operation.
    */
   externalMotions?: IAutoMovieExternalMotionAdoption[];
 
   /**
    * Production-owned caption readability profiles, unique by language.
    *
-   * Omission provides no implicit thresholds. This field has no surviving
-   * automatic caption-measurement reader; retaining a profile does not run an
-   * inspection.
+   * Supply profiles explicitly to caption measurement. Omission supplies no
+   * thresholds.
    */
   captionReadabilityProfiles?: IAutoMovieCaptionReadabilityProfile[];
 
   /**
-   * Optional production-owned propagation, room-response, and dialogue choices.
+   * Authored propagation, room-response, and dialogue choices.
    *
-   * Explicit Engine sound callers choose propagation and room-response inputs
-   * independently of this metadata field. The engine does not choose a physical
-   * profile, external provider, adopted asset or room mapping.
-   *
-   * Dialogue generator and speaker declarations retain authored choices, not
-   * independently verified rights or synthesis effects. These design fields and
-   * their supplied TTS receipt integration have no surviving automatic
-   * production reader; explicit engine sound operations remain separate.
+   * Pass propagation and room responses explicitly to Engine. Verify dialogue
+   * rights and synthesis separately from the declared provider and receipt.
    */
   sound?: IAutoMovieProductionDesign.ISound;
 
   /**
-   * Authored proxy and final tier declarations, currently without a reader of
-   * this design field.
+   * Intended proxy and final tiers for review and delivery.
    *
-   * Raster scale and frame stride describe intended review and delivery work.
-   * Render's explicit tier arguments use corresponding normalization rules, but
-   * current callers do not obtain those arguments from this field.
-   *
-   * Presence alone changes no render tier in the current repository. Omission
-   * retains existing caller-selected tier behavior rather than selecting a pair
-   * of defaults through this record.
+   * Pass tier choices explicitly to Render.
    */
   renderTiers?: IAutoMovieProductionDesign.IRenderTiers;
 
   /**
-   * Authored appearance-generator, execution-policy and shot-request
-   * declarations.
+   * Intended repaint generator, policy, and shot requests.
    *
-   * These fields retain the intended generator, execution boundary, retry and
-   * cost policy, prompt, seed, preservation strength and role-specific
-   * references. The production repaint service and design-acquisition identity
-   * are retired; this metadata installs no execution host or request writer.
-   *
-   * Candidate selection and sequence observation use separate records. This
-   * declaration does not prove a request was reviewed, freeze its object or
-   * enforce the intended visualDelivery lane; production delivery admission is
-   * retired.
+   * Execution, candidate selection, and sequence observation require separate
+   * operations and records.
    */
   repaint?: IAutoMovieProductionDesign.IRepaint;
 
   /**
-   * Authored production-wide order intended for live moving-boundary soft
-   * domains.
+   * Intended order of live moving-boundary soft domains.
    *
-   * The explicit Engine selector accepts this list as an argument, preserves
-   * each authored budget slot, skips selected domains absent from a shot and
-   * refuses present static selections or unselected moving domains. No
-   * Production/Viewer execution caller currently reads this design field into
-   * that selector, and no builder-wide equality gate proves the list matches
-   * every compiled shot's moving-domain population.
-   *
-   * Omission supplies no intended live list and creates no runtime solve.
-   * Explicit selector callers must supply their own admitted list; retaining
-   * this metadata does not install a live host or enforce an omission refusal
-   * during ordinary production compilation.
+   * Pass the list explicitly to the Engine selector. It preserves budget slots,
+   * skips domains absent from the shot, and refuses selected static domains or
+   * unselected moving domains.
    */
   simulation?: IAutoMovieProductionDesign.ISimulation;
 
   /**
-   * Read-only site context every environmental analysis is measured against.
+   * Site conditions for environmental analysis.
    *
-   * Sun, sky, reference ground and neighbouring occluder masses are conditions
-   * a building is subject to, not parts of it. Declaring them here keeps that
-   * direction one-way: an analysis reads the context and the building, and
-   * neither the context nor a result it produces can become design.
-   *
-   * Explicit Engine context validation and analysis callers own identity
-   * collisions and analysis invocation. The production review reader is
-   * retired, and this field alone adds no shared context check or analysis.
+   * Pass the context explicitly to Engine validation and analysis. Ground,
+   * weather, and neighbouring occluders stay outside the building model.
    */
   environmentContext?: IAutoMovieEnvironmentContext;
 

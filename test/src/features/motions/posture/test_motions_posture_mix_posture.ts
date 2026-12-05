@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareMixHumanPosture,
-} from "../../../../../packages/motions/src/posture/internal/prepareMixHumanPosture";
+} from "../../../../../packages/motions/src/internal/rider-placement/equestrian/prepareMixHumanPosture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 

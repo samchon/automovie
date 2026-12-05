@@ -2,6 +2,32 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  create as createVector3,
+  copy as copyVector3,
+  toTuple as toTupleVector3,
+  component as componentVector3,
+  equals as equalsVector3,
+  mean as meanVector3,
+  horizontal as horizontalVector3,
+  horizontalDistance as horizontalDistanceVector3,
+  heading as headingVector3,
+  elevation as elevationVector3,
+  fromHeading as fromHeadingVector3,
+  boxCorners as boxCornersVector3,
+  add as addVector3,
+  subtract as subtractVector3,
+  scale as scaleVector3,
+  addScaled as addScaledVector3,
+  dot as dotVector3,
+  cross as crossVector3,
+  crossDifferenceInto as crossDifferenceIntoVector3,
+  length as lengthVector3,
+  distance as distanceVector3,
+  normalize as normalizeVector3,
+  normalizeTuple as normalizeTupleVector3,
+  prepareLerp as prepareLerpVector3,
+} from "../internal/vectors/vector3";
 
 /**
  * Pure vector math over {@link IAutoMovieVector3} records and Cartesian tuples.
@@ -20,25 +46,15 @@ export namespace AutoMovieEngineVector3 {
    */
   export function create(
     x: number = 0,
-    y: number = 0,
-    z: number = 0,
+    y?: number,
+    z?: number,
   ): IAutoMovieVector3 {
-    return {
-      x,
-      y,
-      z,
-    };
+    return createVector3(x, y, z);
   }
 
-  /**
-   * Copy a vector's components into a fresh record, so a later edit of the
-   * source leaves the copy unchanged.
-   *
-   * @param a The vector.
-   * @returns The copy, without the source's further members.
-   */
+  /** Copy only the vector's three components into a fresh record. */
   export function copy(a: IAutoMovieVector3): IAutoMovieVector3 {
-    return { x: a.x, y: a.y, z: a.z };
+    return copyVector3(a);
   }
 
   /**
@@ -48,30 +64,17 @@ export namespace AutoMovieEngineVector3 {
    * @returns A fresh tuple.
    */
   export function toTuple(a: IAutoMovieVector3): AutoMovieVector3Tuple {
-    return [a.x, a.y, a.z];
+    return toTupleVector3(a);
   }
 
-  /**
-   * Read one component by its axis index.
-   *
-   * @param a The vector.
-   * @param axis 0 for X, 1 for Y; any other index reads Z.
-   * @returns The component.
-   */
+  /** Read X at index 0, Y at index 1, and Z otherwise. */
   export function component(a: IAutoMovieVector3, axis: number): number {
-    return axis === 0 ? a.x : axis === 1 ? a.y : a.z;
+    return componentVector3(a, axis);
   }
 
-  /**
-   * Whether two vectors hold the same components, compared exactly; use
-   * {@link distance} for a tolerance.
-   *
-   * @param a The first vector.
-   * @param b The second vector.
-   * @returns Whether every component equals its counterpart.
-   */
+  /** Compare vector components exactly. */
   export function equals(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-    return a.x === b.x && a.y === b.y && a.z === b.z;
+    return equalsVector3(a, b);
   }
 
   /**
@@ -83,16 +86,7 @@ export namespace AutoMovieEngineVector3 {
   export function mean(
     points: readonly IAutoMovieVector3[],
   ): IAutoMovieVector3 {
-    let x: number = 0;
-    let y: number = 0;
-    let z: number = 0;
-    for (const point of points) {
-      x += point.x;
-      y += point.y;
-      z += point.z;
-    }
-    const share: number = 1 / points.length;
-    return { x: x * share, y: y * share, z: z * share };
+    return meanVector3(points);
   }
 
   /**
@@ -102,82 +96,54 @@ export namespace AutoMovieEngineVector3 {
    * @returns The vector with a zero Y.
    */
   export function horizontal(a: IAutoMovieVector3): IAutoMovieVector3 {
-    return { x: a.x, y: 0, z: a.z };
+    return horizontalVector3(a);
   }
 
-  /**
-   * Measure the distance between two positions in plan, ignoring their
-   * heights.
-   *
-   * @param a The first position, Y up.
-   * @param b The second position, in the same frame and unit.
-   * @returns The distance in the XZ plane.
-   */
+  /** Measure distance in the XZ plane in the shared coordinate unit. */
   export function horizontalDistance(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): number {
-    return Math.hypot(a.x - b.x, a.z - b.z);
+    return horizontalDistanceVector3(a, b);
   }
 
   /**
-   * Measure a direction's heading over the ground: its turn about +Y from +Z,
-   * right-handed, so +X is 90.
+   * Measure a right-handed heading in degrees around +Y from +Z.
    *
-   * Port of three.js `Spherical.setFromCartesianCoords`'s theta, in degrees
-   * (MIT, `src/math/Spherical.js`).
-   *
-   * @param a The direction, Y up; its height and length change nothing.
-   * @returns Degrees in (-180, 180]; 0 for a vertical direction.
+   * Return a value in `(-180, 180]` , or zero for a vertical direction.
+   * Adapted from three.js `Spherical.setFromCartesianCoords` (MIT).
    */
   export function heading(a: IAutoMovieVector3): number {
-    return (Math.atan2(a.x, a.z) * 180) / Math.PI;
+    return headingVector3(a);
   }
 
   /**
-   * Measure a direction's elevation above the ground plane.
+   * Measure elevation in degrees above the XZ plane.
    *
-   * Complement of three.js `Spherical.setFromCartesianCoords`'s phi, in
-   * degrees (MIT, `src/math/Spherical.js`).
-   *
-   * @param a The direction, Y up; its length changes nothing.
-   * @returns Degrees in [-90, 90], positive upward; 0 for a zero vector.
+   * Return a value in `[-90, 90]` , or zero for a zero vector. Complement of
+   * the angle from three.js `Spherical.setFromCartesianCoords` (MIT).
    */
   export function elevation(a: IAutoMovieVector3): number {
-    return (Math.atan2(a.y, Math.hypot(a.x, a.z)) * 180) / Math.PI;
+    return elevationVector3(a);
   }
 
   /**
-   * Make the level unit direction of a heading, the inverse of `heading`.
+   * Read the level unit direction for degrees about +Y from +Z.
    *
-   * Port of three.js `Vector3.setFromCylindricalCoords` at radius 1 and
-   * height 0, in degrees (MIT, `src/math/Vector3.js`).
-   *
-   * @param heading Degrees about +Y from +Z.
-   * @returns `(sin heading, 0, cos heading)`.
+   * Adapted from three.js `Vector3.setFromCylindricalCoords` (MIT).
    */
   export function fromHeading(heading: number): IAutoMovieVector3 {
-    const angle: number = (heading * Math.PI) / 180;
-    return { x: Math.sin(angle), y: 0, z: Math.cos(angle) };
+    return fromHeadingVector3(heading);
   }
 
   /**
-   * List the eight corners of an axis-aligned box, X outermost and Z
-   * innermost.
-   *
-   * @param min The box's least corner.
-   * @param max The box's greatest corner.
-   * @returns The corners, from `min` to `max`.
+   * List all box corners from minimum to maximum, X outermost and Z innermost.
    */
   export function boxCorners(
     min: IAutoMovieVector3,
     max: IAutoMovieVector3,
   ): IAutoMovieVector3[] {
-    const corners: IAutoMovieVector3[] = [];
-    for (const x of [min.x, max.x])
-      for (const y of [min.y, max.y])
-        for (const z of [min.z, max.z]) corners.push({ x, y, z });
-    return corners;
+    return boxCornersVector3(min, max);
   }
 
   /**
@@ -190,7 +156,7 @@ export namespace AutoMovieEngineVector3 {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z };
+    return addVector3(a, b);
   }
 
   /**
@@ -203,7 +169,7 @@ export namespace AutoMovieEngineVector3 {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+    return subtractVector3(a, b);
   }
 
   /**
@@ -213,25 +179,20 @@ export namespace AutoMovieEngineVector3 {
    * rounding and overflow.
    */
   export function scale(a: IAutoMovieVector3, s: number): IAutoMovieVector3 {
-    return { x: a.x * s, y: a.y * s, z: a.z * s };
+    return scaleVector3(a, s);
   }
 
   /**
-   * Return a fresh point formed by adding a scaled direction to a base point.
+   * Return a fresh point offset by a direction times scale.
    *
-   * Use compatible frames and offset units. Products are evaluated before the
-   * coordinate sums, with the same binary64 behavior as separately scaling the
-   * direction and adding it.
+   * Use compatible frames and units. Multiply before adding each component.
    */
   export function addScaled(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
     s: number,
   ): IAutoMovieVector3 {
-    const offsetX: number = b.x * s;
-    const offsetY: number = b.y * s;
-    const offsetZ: number = b.z * s;
-    return { x: a.x + offsetX, y: a.y + offsetY, z: a.z + offsetZ };
+    return addScaledVector3(a, b, s);
   }
 
   /**
@@ -241,7 +202,7 @@ export namespace AutoMovieEngineVector3 {
    * vectors the mathematical result is the cosine of their angle.
    */
   export function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
+    return dotVector3(a, b);
   }
 
   /**
@@ -254,20 +215,14 @@ export namespace AutoMovieEngineVector3 {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return {
-      x: a.y * b.z - a.z * b.y,
-      y: a.z * b.x - a.x * b.z,
-      z: a.x * b.y - a.y * b.x,
-    };
+    return crossVector3(a, b);
   }
 
   /**
-   * Write the right-handed cross product of two edges sharing an origin into a
-   * caller-owned vector.
+   * Write the right-handed cross product of two edges sharing an origin.
    *
-   * Read both endpoint differences before writing. The target can alias the
-   * origin or either endpoint. Edge order determines orientation, and all
-   * operands share a coordinate frame.
+   * The target may alias the origin or either endpoint. All operands use the
+   * same frame.
    */
   export function crossDifferenceInto(
     target: IAutoMovieVector3,
@@ -275,71 +230,36 @@ export namespace AutoMovieEngineVector3 {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): void {
-    const ax: number = a.x - origin.x;
-    const ay: number = a.y - origin.y;
-    const az: number = a.z - origin.z;
-    const bx: number = b.x - origin.x;
-    const by: number = b.y - origin.y;
-    const bz: number = b.z - origin.z;
-    const x: number = ay * bz - az * by;
-    const y: number = az * bx - ax * bz;
-    const z: number = ax * by - ay * bx;
-    target.x = x;
-    target.y = y;
-    target.z = z;
+    crossDifferenceIntoVector3(target, origin, a, b);
   }
 
   /**
-   * Measure the Euclidean length of a Cartesian vector in its coordinate unit.
+   * Measure Euclidean length in the coordinate unit.
    *
-   * Ordinary magnitudes use the square root of the dot product with itself.
-   * Extreme finite values use a scaled norm to preserve a representable length.
-   * The mathematical length itself can exceed the finite numeric range.
+   * A scaled norm preserves representable extreme results. A true length
+   * beyond the numeric range overflows.
    */
   export function length(a: IAutoMovieVector3): number {
-    return normalizationScale(a) === 0
-      ? Math.sqrt(dot(a, a))
-      : Math.hypot(a.x, a.y, a.z);
+    return lengthVector3(a);
   }
 
   /**
-   * Measure Euclidean distance between two positions in the same frame and
-   * unit.
+   * Measure Euclidean distance in the shared coordinate unit.
    *
-   * Use the same component subtraction and norm as measuring their
-   * displacement. Large component differences or a true length outside the
-   * finite range can produce a nonfinite result.
+   * Component differences or lengths beyond the numeric range can overflow.
    */
   export function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-    const x: number = a.x - b.x;
-    const y: number = a.y - b.y;
-    const z: number = a.z - b.z;
-    const squared: number = x * x + y * y + z * z;
-    if (squared >= 2 ** -1000 && squared <= 2 ** 1000)
-      return Math.sqrt(squared);
-    const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-    return extremeScale(largest) === 0
-      ? Math.sqrt(squared)
-      : Math.hypot(x, y, z);
+    return distanceVector3(a, b);
   }
 
   /**
-   * Return a unit vector in the same direction, or a fresh zero vector for a
-   * zero input.
+   * Return a unit direction or a fresh zero vector for zero input.
    *
-   * For an extreme finite magnitude, divide coordinates by the largest absolute
-   * component before measuring the norm. This retains direction when the
-   * original norm is subnormal or too large to represent. Callers admit
-   * coordinates where their model requires them.
+   * Extreme finite components are rescaled to retain direction when the
+   * original norm underflows or overflows.
    */
   export function normalize(a: IAutoMovieVector3): IAutoMovieVector3 {
-    const divisor: number = normalizationScale(a);
-    const value: IAutoMovieVector3 =
-      divisor === 0
-        ? a
-        : { x: a.x / divisor, y: a.y / divisor, z: a.z / divisor };
-    const len: number = length(value);
-    return len === 0 ? create(0, 0, 0) : scale(value, 1 / len);
+    return normalizeVector3(a);
   }
 
   /**
@@ -351,63 +271,19 @@ export namespace AutoMovieEngineVector3 {
   export function normalizeTuple(
     value: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    const result: IAutoMovieVector3 = normalize({
-      x: value[0],
-      y: value[1],
-      z: value[2],
-    });
-    return [result.x, result.y, result.z];
+    return normalizeTupleVector3(value);
   }
 
   /**
-   * Snapshot a vector segment and return a function that evaluates its affine
-   * line.
+   * Prepare affine reads from a snapshot of both endpoints.
    *
-   * Use one Cartesian frame and unit for both endpoints. The evaluator retains
-   * the initial origin and coordinate differences. Later edits to the endpoint
-   * records are invisible. Each call adds the origin to the endpoint difference
-   * multiplied by the ratio, returns a fresh vector and allows extrapolation.
-   * Ordinary binary64 operations apply, including overflow in the difference.
+   * Return fresh vectors and permit extrapolation. Endpoint changes after
+   * preparation have no effect.
    */
   export function prepareLerp(
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
   ): (ratio: number) => IAutoMovieVector3 {
-    const x: number = from.x;
-    const dx: number = to.x - from.x;
-    const y: number = from.y;
-    const dy: number = to.y - from.y;
-    const z: number = from.z;
-    const dz: number = to.z - from.z;
-    return (ratio: number): IAutoMovieVector3 => ({
-      x: x + dx * ratio,
-      y: y + dy * ratio,
-      z: z + dz * ratio,
-    });
-  }
-
-  /*
-   * The largest component magnitude when it lies outside `[2^-511, 2^511]`, or
-   * zero otherwise. Inside that range the largest square is a normal binary64
-   * number and the sum of three squares cannot overflow, so the plain formula
-   * is safe; zero and non-finite vectors also return zero and take it.
-   */
-  function normalizationScale(a: IAutoMovieVector3): number {
-    const largest: number = Math.max(
-      Math.abs(a.x),
-      Math.abs(a.y),
-      Math.abs(a.z),
-    );
-    return extremeScale(largest);
-  }
-
-  /*
-   * Shared binary64 magnitude gate; zero and nonfinite inputs retain the
-   * ordinary norm path.
-   */
-  function extremeScale(largest: number): number {
-    return largest > 0 && (largest < 2 ** -511 || largest > 2 ** 511)
-      ? largest
-      : 0;
+    return prepareLerpVector3(from, to);
   }
 }

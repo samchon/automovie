@@ -19,7 +19,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanFlightFeetFirstWaterEntry } from "../../../../../packages/motions/src/authoring/internal/prepareHumanFlightFeetFirstWaterEntry";
+import { prepareHumanFlightFeetFirstWaterEntry } from "../../../../../packages/motions/src/internal/airborne-motion/prepareHumanFlightFeetFirstWaterEntry";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

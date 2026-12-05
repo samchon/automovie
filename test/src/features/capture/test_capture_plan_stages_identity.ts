@@ -19,7 +19,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { describeDrawScene } from "../../../../packages/render/src/draw/internal/describeDrawScene";
+import { describeDrawScene } from "../../../../packages/render/src/internal/draw-session/describeDrawScene";
 import { InspectionScene } from "../internal/InspectionScene";
 import { createModel } from "../internal/createModel";
 import { primitivePart } from "../internal/primitivePart";

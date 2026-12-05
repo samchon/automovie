@@ -147,6 +147,7 @@ export namespace AutoMovieEngineSolidRail {
         ? { partWidth: width.chord }
         : { partStation: width.station }),
     };
+    /** Explain a refusal by its premise, with the quantities read so far. */
     function refuse(premise: string): IAutoMovieSolidRail.IExplanation {
       return {
         rail: null,
@@ -383,10 +384,10 @@ export namespace AutoMovieEngineSolidRail {
     };
   }
 
-  /*
-   * Unit normal of the plane spanned by the preimage jet j's surface normal and
-   * the world image of square chart direction e; failed normalization returns
-   * [0,0,0].
+  /**
+   * Read the unit normal of the plane spanned by `j`'s normal and image of `e`.
+   *
+   * A failed normalization returns [0,0,0].
    */
   function plane(j: IAutoMovieSolidSurface.IJet, e: readonly [number, number]): AutoMovieVector3Tuple {
     const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
@@ -396,11 +397,12 @@ export namespace AutoMovieEngineSolidRail {
     return AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.cross(j.u, j.v), d)) ?? [0, 0, 0];
   }
 
-  /*
-   * From a nearby chart start, solve (S-from).m=0 and |S-from|²=width² with
-   * world point from and positive chord width in mm and unit plane normal m;
-   * return a chart pair or null on failed Newton/degenerate direction. An
-   * accepted residual still takes one final unchecked update.
+  /**
+   * Solve (S-from).m=0 and |S-from|²=width² from a nearby chart start.
+   *
+   * `from` and `width` are in mm, `m` a unit plane normal. Null on a failed
+   * Newton or degenerate direction; an accepted residual still takes one
+   * final unchecked update.
    */
   function section(
     surface: IAutoMovieSolidSurface,
@@ -420,11 +422,12 @@ export namespace AutoMovieEngineSolidRail {
     );
   }
 
-  /*
-   * From surface jet j and preimage chart tangent (u',v'), return the
-   * inverse-metric square chart direction at unit world speed, signed along
-   * world direction toward for side=1 and against it for -1; return null for a
-   * failed metric solve, vanishing speed or zero sidedness.
+  /**
+   * Read the square chart direction at unit world speed from jet `j`.
+   *
+   * Built by the inverse metric from the chart tangent (u',v'), signed along
+   * `toward` for side=1 and against it for -1. Null for a failed metric
+   * solve, vanishing speed or zero sidedness.
    */
   function square(
     j: IAutoMovieSolidSurface.IJet,
@@ -466,13 +469,13 @@ export namespace AutoMovieEngineSolidRail {
     return [e[0] * turn, e[1] * turn];
   }
 
-  /*
-   * Lean the unit square chart direction e along the surface's station line, in
-   * place. With x and y the station direction's parts square to the curve and
-   * along it, the lean's tangent is `x y / (x^2 + LEAN^2)`: the station line's
-   * own `y / x` where it crosses the curve well, and nothing where it runs along
-   * it, through which its sign turns over continuously. The share kept scales
-   * the tangent.
+  /**
+   * Lean the unit square chart direction `e` along the station line, in place.
+   *
+   * With x and y the station direction's parts square to and along the curve,
+   * the lean's tangent is `x y / (x^2 + LEAN^2)`: the station line's `y / x`
+   * where it crosses well, nothing where it runs along, its sign turning over
+   * continuously. The share kept scales the tangent.
    */
   function leaned(
     j: IAutoMovieSolidSurface.IJet,
@@ -518,12 +521,12 @@ export namespace AutoMovieEngineSolidRail {
   /** The sine of the crossing under which a station line no longer leads the rail. */
   const LEAN: number = 0.35;
 
-  /*
-   * Solve chart distance l along the jet callback along(l) and chart direction
-   * d at positive world chord width from world point from, both in mm. The
-   * initial remaining-chord guess is start or width, divided by world speed;
-   * failed/invalid offsets return null, and an accepted residual takes one
-   * final unchecked Newton update.
+  /**
+   * Solve the chart distance along `along` reaching chord `width` from `from`.
+   *
+   * Lengths are in mm. The first guess is `start` or `width` over world speed;
+   * a failed offset returns null, and an accepted residual takes one final
+   * unchecked Newton update.
    */
   function offset(
     along: (l: number) => IAutoMovieSolidSurface.IJet | null,
@@ -543,6 +546,7 @@ export namespace AutoMovieEngineSolidRail {
     );
   }
 
+  /** A failed premise with its named quantities. */
   interface IExplainReport {
     reason: string;
     numbers: Record<string, number>;

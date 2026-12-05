@@ -14,10 +14,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGraspTarget";
-import type { IHumanGripOnHeld } from "../../../../../packages/motions/src/compose/internal/IHumanGripOnHeld";
-import { humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/humanContactFreedom";
-import { prepareHumanGripOnAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanGripOnAt";
+import { HumanGraspTarget } from "../../../../../packages/motions/src/internal/grasp-target/HumanGraspTarget";
+import type { IHumanGripOnHeld } from "../../../../../packages/motions/src/internal/grasp/IHumanGripOnHeld";
+import { humanContactFreedom } from "../../../../../packages/motions/src/internal/contact-freedom/humanContactFreedom";
+import { prepareHumanGripOnAt } from "../../../../../packages/motions/src/internal/grasp/prepareHumanGripOnAt";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { nclose } from "../../internal/nclose";

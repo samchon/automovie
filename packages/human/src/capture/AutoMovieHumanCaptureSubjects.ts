@@ -1,6 +1,6 @@
 import { HUMAN_CAPTURE_PEOPLE } from "./HUMAN_CAPTURE_PEOPLE";
 
-/*
+/**
  * Lists every person and pose offered for Human capture.
  */
 export namespace AutoMovieHumanCaptureSubjects {

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareTwoBonePlacement } from "./internal/prepareTwoBonePlacement";
+import { prepareTwoBonePlacement } from "../internal/motion-chain/prepareTwoBonePlacement";
 
 /**
  * Places a two-bone limb, such as an arm, a leg or a boom, so its end meets a

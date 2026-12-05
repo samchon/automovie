@@ -1,11 +1,4 @@
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionRead } from "../../internal/construction/ConstructionRead";
-import { ConstructionSplitSeam as S } from "../../internal/construction/ConstructionSplitSeam";
+import { test_engine_geometry_split_seam_fork as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_seam_fork.test";
 
 /**
  * Where a curved seam leaves a fork, each band meets the host G1; the straight
@@ -33,33 +26,5 @@ import { ConstructionSplitSeam as S } from "../../internal/construction/Construc
  * @evidence contracts/development/testing.md#independent-expectations The normalized sum of the host's outward station direction and band ruling fixes the diagonal. G1 requires matching surface normals within the independently stated angular sampling bound.
  */
 export function test_engine_geometry_split_seam_fork(): void {
-  const m: number = S.COLUMNS / 2;
-  const real: IAutoMovieConstructionRealization.IRealization = S.realize(
-    S.split(S.profile()),
-  );
-  const trunk: IAutoMovieSolidSurface = ConstructionRead.surface(real, "trunk");
-  const band: IAutoMovieSolidSurface = ConstructionRead.surface(real, "band.a");
-  const corners: [number, number][] = [
-    [0, 0],
-    [m, Math.PI],
-  ];
-  for (const [k, phi] of corners) {
-    const diagonal: S.V3 = S.unit(trunk.jet(30, phi).u);
-    diagonal[1] += 1;
-    TestValidator.predicate(
-      `column ${k} diagonal`,
-      S.off(band.jet(0, S.clock(k)).u, diagonal) <= 1e-9,
-    );
-    TestValidator.predicate(
-      `column ${k} normals`,
-      S.fork(real, "band.a", k, phi) < 1,
-    );
-  }
-  const straight: IAutoMovieConstructionRealization.IRealization = S.realize(
-    S.split(undefined),
-  );
-  TestValidator.predicate(
-    "straight chord crease",
-    S.fork(straight, "band.a", 0, 0) > 20,
-  );
+  verify();
 }

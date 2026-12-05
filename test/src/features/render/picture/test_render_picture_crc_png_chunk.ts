@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   crcPngChunk,
-} from "../../../../../packages/render/src/picture/internal/crcPngChunk";
+} from "../../../../../packages/render/src/internal/raster-processing/crcPngChunk";
 
 /**
  * `crcPngChunk` is the CRC-32 of PNG chunk bytes.

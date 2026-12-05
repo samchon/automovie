@@ -1,7 +1,7 @@
 import type { IAutoMovieGuidePassOutput } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { planGuidePassOutputs } from "../../../../../packages/render/src/internal/planGuidePassOutputs";
+import { planGuidePassOutputs } from "../../../../../packages/render/src/internal/capture-guides/planGuidePassOutputs";
 
 /**
  * `planGuidePassOutputs` gives each distinct pass, in first-occurrence order,

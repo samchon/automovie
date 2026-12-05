@@ -26,7 +26,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareRotatingHumanDisplaySpeed } from "../../../../../packages/motions/src/perform/internal/prepareRotatingHumanDisplaySpeed";
+import {
+  prepareRotatingHumanDisplaySpeed,
+} from "../../../../../packages/motions/src/internal/performance-schedule/prepareRotatingHumanDisplaySpeed";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { proximityDisplayFixture } from "./proximityDisplayFixture";

@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { TightropeRecipe } from "./internal/TightropeRecipe";
-import { createTightrope } from "./internal/createTightrope";
+import { TightropeRecipe } from "../internal/balance-apparatus/TightropeRecipe";
+
+import { createTightropeArchetype } from "../internal/balance-apparatus/createTightropeArchetype";
 
 /** Public operations for Auto Movie Archetype Tightrope. */
 export namespace AutoMovieArchetypeTightrope {
@@ -14,20 +15,18 @@ export namespace AutoMovieArchetypeTightrope {
    * stands on it anywhere along its length (`lineWalk`, which also takes the
    * sag its load gives it).
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The rope.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeTightrope.IParams = {},
+    params: AutoMovieArchetypeTightrope.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeTightrope.Affordance,
     AutoMovieArchetypeTightrope.Dimension
   > {
-    return createTightrope(params, seed);
+    return createTightropeArchetype(params, seed);
   }
 
   /** A post's radius, metres. An estimate, not read at a source. */

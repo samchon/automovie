@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import { doesNotThrow } from "node:assert/strict";
 
-import { assertMetricRasterBudget } from "../../../../../packages/render/src/scene/internal/assertMetricRasterBudget";
+import { assertMetricRasterBudget } from "../../../../../packages/render/src/internal/render-budget/assertMetricRasterBudget";
 import { throwsError } from "../../internal/throwsError";
 
 /**

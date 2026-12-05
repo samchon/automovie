@@ -9,7 +9,11 @@ export function createEvidenceConfig(
   props: ICreateEvidenceConfigProps = {},
 ): IEvidenceConfig {
   const files: string[] = (props.extensions ?? ["ts"]).flatMap(
-    (extension): string[] => [`src/*.${extension}`, `src/*/*.${extension}`],
+    (extension): string[] => [
+      `src/*.${extension}`,
+      `src/*/*.${extension}`,
+      `!src/**/*.test.${extension}`,
+    ],
   );
   const claims: IEvidenceConfig["claims"] = [
     {

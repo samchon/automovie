@@ -9,36 +9,20 @@ import {
 /** What {@link AutoMovieEnginePhysicalBipedPressure} returns. */
 export namespace AutoMovieEnginePhysicalBipedPressure {
   /**
-   * The biped's centre of pressure and centroidal moment pivot this update,
-   * from IHMC's capture-point feedback controller
-   * (`AutoMovieEnginePhysicalIcpController`, Zulu's parameters) in the stance's
-   * demand (`AutoMovieEnginePhysicalStanceDemand.demand`).
+   * Prepare the biped's centre of pressure and moment pivot per update.
    *
-   * The controller's inputs are IHMC's (`LinearMomentumRateControlModule
-   * .computeICPController` l.540-571): the support polygon of the feet in
-   * contact, their planted outlines joined; the plain capture point xi = c + v
-   * / omega, the angular capture point being off by default
-   * (`WalkingControllerParameters.useAngularCapturePointForFeedback`); and the
-   * plan's capture point and rate, which the plan phase writes
-   * (`physicalBalancePlan`): the authored motion's, the authored motion playing
-   * the planner's role. A demand given no plan, as a recording made before the
-   * plan existed, takes the authored centre of mass's capture point at rest.
-   * Its pivot sets the linear momentum and its centre of pressure the support's
-   * moment about it; the trunk's servo is left to the root task's spin row, as
-   * IHMC leaves the chest to the whole-body solve.
+   * IHMC's capture-point feedback controller with Zulu's parameters reads
+   * IHMC's inputs (`computeICPController` l.540-571): the joined planted
+   * outlines, the plain capture point `ξ = c + v / ω`, and the plan's capture
+   * point and rate. Without a plan, the authored centre of mass's capture
+   * point at rest stands in. The pivot sets the linear momentum; the trunk is
+   * left to the root task's spin row. Points map to the controller frame as
+   * (world x, world z), valid under the floor's rotations and reflections.
    *
-   * Points are mapped to the controller's frame as (world x, world z), which a
-   * rotation and reflection of the floor leave valid: the controller's tasks
-   * are symmetric and its rows are built from a hull in the same coordinates.
-   *
-   * @param prepared The controller's update period, seconds, and the floor's
-   *   height.
-   * @returns The update: from the controller's state, the planted stance feet's
-   *   outlines, world metres, the plan's capture point and rate, world x and z,
-   *   if any, the authored centre of mass and velocity, the actual centre of
-   *   mass and its velocity and the pendulum's rate, per second, the centre of
-   *   pressure and pivot on the floor, world metres,
-   *   whether the program was solved, and the controller's next state.
+   * @param prepared The update period, seconds, and the floor's height.
+   * @returns The update from the controller state, outlines, plan, authored
+   *   and actual centre of mass and pendulum rate to the centre of pressure,
+   *   pivot, solve flag and next state.
    */
   export function prepareCompute(
     prepared: IPrepareInput,
@@ -111,8 +95,9 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
     outlines: readonly (readonly IAutoMovieVector3[])[];
 
     /**
-     * The plan's capture point and rate, world x and z. Absent, the authored
-     * centre of mass's capture point at rest stands in.
+     * The plan's capture point and rate, world x and z.
+     *
+     * Absent, the authored centre of mass's capture point at rest stands in.
      */
     desired?: IDesired;
 

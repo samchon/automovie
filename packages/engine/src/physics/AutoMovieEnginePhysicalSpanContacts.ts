@@ -16,17 +16,12 @@ import type {
 /** Records the contacts imposed by the body?s disturbance response. */
 export namespace AutoMovieEnginePhysicalSpanContacts {
   /**
-   * Prepare a world for the record of the floor's reaction on a body while its
-   * disturbance response plays
-   * (`AutoMovieEnginePhysicalSpanPose.preparePlay`), from the response's curves
-   * rather than the solver, the body being kinematic there: each planted foot's share
-   * of the pendulum's reaction
-   * (`AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample.reaction`,
-   * `loads`) as one floor contact sample over the substep, its normal impulse
-   * the share of the weight times the substep, at the foot's endpoint moved by
-   * the pivot's offset from the shares' weighted endpoint, so the shares'
-   * centre of pressure is the pivot; and the cache's support wrench at its
-   * instants, the reaction asked and borne whole, horizontal and vertical.
+   * Prepare the floor-reaction record of a body playing a disturbance response.
+   *
+   * The body is kinematic, so the response's curves stand in for the solver:
+   * each planted foot's share of the pendulum's reaction becomes one contact
+   * sample per substep, offset so the shares' centre of pressure is the
+   * pivot, and the cache's support wrench is the reaction borne whole.
    *
    * @param settings The simulation's rates and admitted bodies.
    * @param bound The binding: the native geometry and the current recorded span
@@ -185,9 +180,7 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
       AutoMovieEnginePhysicalSpanPose.IBody,
       Pick<IAutoMoviePhysicalSimulationInput.IBody, "mode"> {}
 
-  /*
-   * A body whose response may play, with its own colliders.
-   */
+  /** A body whose response may play, with its own colliders. */
   interface IPlayedBody {
     id: string;
     at: number;

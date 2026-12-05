@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
+import { humanSegmentScalingChain } from "../internal/kinematics/segment-scaling/humanSegmentScalingChain";
+import { humanSegmentScalingSpread } from "../internal/kinematics/segment-scaling/humanSegmentScalingSpread";
 
 /**
  * Segment lengths as edits of a chain: a segment's length moves the joint at its far end along the segment, so every joint centre and
@@ -19,12 +20,14 @@ export namespace AutoMovieHumanSegmentScaling {
   /** One joint's offset edit: a ratio, or an along/across map in the parent's frame. */
   export type IScale = IUniform | IOffset;
 
+  /** Multiply the parent-local joint offset by a positive ratio. */
   export interface IUniform {
     type: "uniform";
     ratio: number;
     transform?: never;
   }
 
+  /** Transform a joint offset expressed in the parent's local frame. */
   export interface IOffset {
     type: "offset";
     transform: (offset: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
@@ -43,20 +46,7 @@ export namespace AutoMovieHumanSegmentScaling {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains two axes and two ratios.
    */
   export function spread(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, along: number, across: number): (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
-    if (along <= 0 || across <= 0)
-      throw new Error("segment scaling ratios must be positive");
-    if (Math.abs(AutoMovieHumanSegmentFrame.dot(a, a) - 1) > 1e-9 || Math.abs(AutoMovieHumanSegmentFrame.dot(b, b) - 1) > 1e-9 || Math.abs(AutoMovieHumanSegmentFrame.dot(a, b)) > 1e-9)
-      throw new Error("segment scaling axes must be unit and square");
-    return (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-      if (along === 1 && across === 1) return p;
-      const [pa, pb]: number[] = [
-        AutoMovieHumanSegmentFrame.dot(p, a),
-        AutoMovieHumanSegmentFrame.dot(p, b),
-      ];
-      return [0, 1, 2].map(
-        (c: number): number => p[c]! + (along - 1) * pa! * a[c]! + (across - 1) * pb! * b[c]!,
-      ) as AutoMovieVector3Tuple;
-    };
+    return humanSegmentScalingSpread(a, b, along, across);
   }
 
   /**
@@ -75,23 +65,6 @@ export namespace AutoMovieHumanSegmentScaling {
     base: readonly IAutoMovieHumanSegmentJoint[],
     scales: ReadonlyMap<string, IScale>,
   ): readonly IAutoMovieHumanSegmentJoint[] {
-    for (const name of scales.keys())
-      if (!base.some((joint: IAutoMovieHumanSegmentJoint): boolean => joint.name === name))
-        throw new Error("segment scaling names a joint the chain lacks: " + name);
-    let changed: boolean = false;
-    const out: IAutoMovieHumanSegmentJoint[] = base.map((joint: IAutoMovieHumanSegmentJoint): IAutoMovieHumanSegmentJoint => {
-      const scale: IScale | undefined = scales.get(joint.name);
-      if (scale === undefined) return joint;
-      if (scale.type === "uniform" && scale.ratio <= 0)
-        throw new Error(`segment length ratio must be positive: ${joint.name}`);
-      if (scale.type === "uniform" && scale.ratio === 1) return joint;
-      const offset: AutoMovieVector3Tuple = scale.type === "uniform"
-        ? AutoMovieHumanSegmentFrame.scale(joint.offset, scale.ratio)
-        : scale.transform(joint.offset);
-      if (offset === joint.offset) return joint;
-      changed = true;
-      return { ...joint, offset };
-    });
-    return changed ? out : base;
+    return humanSegmentScalingChain(base, scales);
   }
 }

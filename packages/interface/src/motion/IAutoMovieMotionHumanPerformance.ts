@@ -603,7 +603,6 @@ export namespace IAutoMovieMotionHumanPerformance {
     /**
      * A target's world point and outward normal at a film second.
      *
-     * @param target The target.
      * @param own The aiming person's body, optional subject id and bone demands.
      * @returns The reader of the aim at a film second on the aiming person's
      *   posture then.

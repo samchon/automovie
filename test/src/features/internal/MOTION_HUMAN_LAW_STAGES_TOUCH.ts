@@ -1,10 +1,8 @@
+import { HUMAN_TOUCH_REACH_SHARE } from "../../../../packages/motions/src/internal/touch-contact/HUMAN_TOUCH_REACH_SHARE";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import {
-  HumanPerception,
-} from "../../../../packages/motions/src/law/internal/HumanPerception";
-import { touch } from "../../../../packages/motions/src/touch/internal/touch";
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
+import { REACTION as HUMAN_PERCEPTION_REACTION } from "../../../../packages/motions/src/internal/law/human-perception/REACTION";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 
@@ -91,11 +89,11 @@ export const MOTION_HUMAN_LAW_STAGES_TOUCH: Readonly<
     // her own arm from the hand, where her bow meets it; b faces a, so b's
     // left lies toward -x.
     const held: number =
-      touch.REACH *
+      HUMAN_TOUCH_REACH_SHARE *
       (b.measure.upperArm + b.measure.forearm);
     const gap: number =
       held +
-      touch.REACH *
+      HUMAN_TOUCH_REACH_SHARE *
         (a.measure.upperArm + a.measure.forearm);
     const across: number =
       (hand === "left" ? -1 : 1) * b.measure.shoulderHalfWidth;
@@ -120,7 +118,7 @@ export const MOTION_HUMAN_LAW_STAGES_TOUCH: Readonly<
       S.chain().act("kiss", kiss).sync({
         of: "presented",
         event: "ready",
-        offset: HumanPerception.REACTION,
+        offset: HUMAN_PERCEPTION_REACTION,
       }),
     ]);
   },

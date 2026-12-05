@@ -1,21 +1,8 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBaseClimbBranches,
-  IAutoMovieMotionHumanBaseClimbLadder,
-  IAutoMovieMotionHumanClimbLadder,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanPhases,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanClimbLadder, IAutoMovieMotionHumanBaseClimbLadder, IAutoMovieMotionHumanBaseClimbBranches } from "@automovie/interface";
+import { ladderTreeClimbDropFromBranch } from "../internal/ladder-tree-climb/ladderTreeClimbDropFromBranch";
+import { ladderTreeClimbClimbLadderAccess } from "../internal/ladder-tree-climb/ladderTreeClimbClimbLadderAccess";
+import { ladderTreeClimbClimbLadder } from "../internal/ladder-tree-climb/ladderTreeClimbClimbLadder";
+import { ladderTreeClimbClimbTree } from "../internal/ladder-tree-climb/ladderTreeClimbClimbTree";
 
 /** Action templates for ladder and tree climbing. */
 export namespace AutoMovieMotionHumanLadderTreeClimb {
@@ -53,38 +40,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
   export function dropFromBranch(
     context: IAutoMovieMotionHumanActionContext<IBranchDrop>,
   ): IAutoMovieMotionHumanPrepared {
-    AutoMovieMotionHumanEntry.base(context, ["hanging"]);
-    const { holdSeconds, dropSeconds, landingRootHeight }: IBranchDrop =
-      context.params;
-    AutoMovieMotionHumanRefusal.Bound.least("holdSeconds", holdSeconds, 0, "s");
-    AutoMovieMotionHumanRefusal.Bound.above("dropSeconds", dropSeconds, 0, "s");
-    const root: IAutoMovieVector3 =
-      context.entry.pose.root?.translation ?? context.entry.posture.root;
-    AutoMovieMotionHumanRefusal.Bound.above(
-      "entry.root.y",
-      root.y,
-      landingRootHeight,
-      "m",
-    );
-    const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "drop" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "hold", length: holdSeconds, fixed: true, event: false },
-          { name: "drop", length: dropSeconds, fixed: true, event: false },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.fly(context, {
-        phases,
-        route: [root, { ...root, y: landingRootHeight }],
-        start: "drop",
-        end: "end",
-        land: true,
-      }),
-      parts: [],
-      decisive: "release",
-    });
+    return ladderTreeClimbDropFromBranch(context);
   }
 
   /** A fixed ladder route between the floor and an upper landing. */
@@ -140,12 +96,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
   export function climbLadderAccess(
     context: IAutoMovieMotionHumanActionContext<ILadderAccess>,
   ): IAutoMovieMotionHumanPrepared {
-    const { ladder, rungs, landing, seconds }: ILadderAccess = context.params;
-    return climbCourse(
-      context,
-      { type: "ladder", ladder, rungs, landing },
-      seconds,
-    );
+    return ladderTreeClimbClimbLadderAccess(context);
   }
 
   /**
@@ -165,8 +116,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
   export function climbLadder(
     context: IAutoMovieMotionHumanActionContext<ILadderClimb>,
   ): IAutoMovieMotionHumanPrepared {
-    const { seconds, ...route }: ILadderClimb = context.params;
-    return climbCourse(context, { ...route, type: "ladder" }, seconds);
+    return ladderTreeClimbClimbLadder(context);
   }
 
   /**
@@ -186,29 +136,6 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
   export function climbTree(
     context: IAutoMovieMotionHumanActionContext<ITreeClimb>,
   ): IAutoMovieMotionHumanPrepared {
-    const { seconds, ...route }: ITreeClimb = context.params;
-    return climbCourse(context, { ...route, type: "branches" }, seconds);
+    return ladderTreeClimbClimbTree(context);
   }
-}
-
-/** Place the selected public course on the authored climb clock. */
-function climbCourse(
-  context: IAutoMovieMotionHumanActionContext,
-  route: IAutoMovieMotionHumanBase.IClimbRoute,
-  seconds: number,
-): IAutoMovieMotionHumanPrepared {
-  const phases: IAutoMovieMotionHumanPhases<"start" | "climb" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "climb", length: seconds, fixed: true, event: false }],
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.climb(context, {
-      phases,
-      route,
-      start: "start",
-      end: "end",
-    }),
-    parts: [],
-  });
 }

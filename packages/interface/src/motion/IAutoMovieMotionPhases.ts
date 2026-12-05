@@ -27,7 +27,6 @@ export interface IAutoMovieMotionPhases<Instant extends string = string> {
   /**
    * The second an instant falls at.
    *
-   * @param instant The instant.
    * @returns Seconds since the action's start.
    */
   time(instant: Instant): number;

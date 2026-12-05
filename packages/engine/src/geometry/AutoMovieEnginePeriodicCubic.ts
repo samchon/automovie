@@ -20,6 +20,7 @@ export namespace AutoMovieEnginePeriodicCubic {
   ): IAutoMoviePeriodicCubic.IPrepared {
     const m: number = values.length;
     const h: number = (2 * Math.PI) / m;
+    /** Read value `j`, wrapped periodically. */
     function y(j: number): number {
       return values[((j % m) + m) % m]!;
     }
@@ -34,9 +35,7 @@ export namespace AutoMovieEnginePeriodicCubic {
           (right[j]! - M[(j - 1 + m) % m]! - M[(j + 1) % m]!) / 4,
       );
 
-    /*
-     * The original value expression, including its rounded phase cell.
-     */
+    /** Read the value at a phase, through its rounded phase cell. */
     function at(psi: number): number {
       const x: number = ((psi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
       const j: number = Math.min(m - 1, Math.floor(x / h));
@@ -46,8 +45,10 @@ export namespace AutoMovieEnginePeriodicCubic {
       return y(j) + t * (slope + t * (a / 2 + (t * (b - a)) / (6 * h)));
     }
 
-    /*
-     * Range failure leaves the original value capability unchanged.
+    /**
+     * Enclose the cubic's range.
+     *
+     * A failure leaves the value reader unchanged.
      */
     function range(): readonly [number, number] {
       try {
@@ -82,29 +83,24 @@ export namespace AutoMovieEnginePeriodicCubic {
   }
 }
 
-/*
- * One finite closed enclosure in the scalar source's units.
- */
+/** One finite closed enclosure in the scalar source's units. */
 type Interval = readonly [number, number];
 
-/*
- * Refuse an unrepresentable enclosure instead of returning an infinity.
- */
+/** Refuse an unrepresentable enclosure instead of returning an infinity. */
 function finite(low: number, high: number): Interval {
   if (low > high) throw new Error("ordered enclosure is not representable");
   return [low, high];
 }
 
-/*
- * A literal floating value is exact input data for the enclosure proof.
- */
+/** Enclose a literal value, exact input data for the enclosure proof. */
 function point(value: number): Interval {
   return finite(value, value);
 }
 
-/*
- * One adjacent value encloses an exact finite sum, including subnormal
- * rounding.
+/**
+ * Enclose a sum one adjacent value outward.
+ *
+ * This covers the exact finite sum, subnormal rounding included.
  */
 function add(a: Interval, b: Interval): Interval {
   return finite(
@@ -113,9 +109,7 @@ function add(a: Interval, b: Interval): Interval {
   );
 }
 
-/*
- * Ordered endpoint subtraction preserves both signs.
- */
+/** Enclose a difference by ordered endpoints, preserving both signs. */
 function subtract(a: Interval, b: Interval): Interval {
   return finite(
     AutoMovieEngineMath.adjacentFloat64(a[0] - b[1], false),
@@ -123,9 +117,7 @@ function subtract(a: Interval, b: Interval): Interval {
   );
 }
 
-/*
- * Four endpoint products cover a bilinear scalar product on its rectangle.
- */
+/** Enclose a product by its four endpoint products. */
 function multiply(a: Interval, b: Interval): Interval {
   const products: number[] = [
     a[0] * b[0],
@@ -139,9 +131,7 @@ function multiply(a: Interval, b: Interval): Interval {
   );
 }
 
-/*
- * Positive denominator intervals admit endpoint division without a pole.
- */
+/** Enclose a quotient by a positive denominator interval, with no pole. */
 function divide(a: Interval, b: Interval): Interval {
   if (b[0] <= 0) throw new Error("enclosure denominator is not positive");
   const quotients: number[] = [
@@ -156,12 +146,12 @@ function divide(a: Interval, b: Interval): Interval {
   );
 }
 
-/*
- * Enclose every rounded t that the existing modulo/divide/floor cell can use.
- * With q=RN(x/h), |q-x/h| <= u|x/h|+eta and 0<=x<2pi. For j<m-1, j<=q<j+1; the
- * clamped last cell only needs q>=j. These inequalities are inverted outward
- * before subtracting the literal RN(j*h). This includes boundary rounding
- * without changing any query.
+/**
+ * Enclose every rounded t the modulo/divide/floor cell `j` can use.
+ *
+ * With q=RN(x/h), |q-x/h| <= u|x/h|+eta and 0<=x<2pi. For j<m-1, j<=q<j+1;
+ * the clamped last cell only needs q>=j. These are inverted outward before
+ * subtracting the literal RN(j*h), covering boundary rounding.
  */
 function cell(j: number, m: number, h: number): Interval {
   const u: Interval = point(Number.EPSILON / 2);
@@ -181,11 +171,12 @@ function cell(j: number, m: number, h: number): Interval {
   return subtract(x, point(j * h));
 }
 
-/*
- * Convert the same real cubic backbone on its complete rounded cell. In t=l+w_u
- * its power coefficients are p0, w_p'(l), w^2*(A+3_l_D/H), w^3_D/H. Their
- * Bernstein coefficients are p0, p0+p1/3, p0+2_p1/3+p2/3, and p0+p1+p2+p3. Each
- * conversion operation is outward, so the control hull encloses P.
+/**
+ * Enclose the real cubic backbone over its complete rounded cell.
+ *
+ * In t=l+w_u its power coefficients are p0, w_p'(l), w^2*(A+3_l_D/H),
+ * w^3_D/H. Their Bernstein coefficients are p0, p0+p1/3, p0+2_p1/3+p2/3, and
+ * p0+p1+p2+p3. Each conversion is outward, so the control hull encloses P.
  */
 function enclose(
   y: number,
@@ -251,13 +242,13 @@ function enclose(
   );
 }
 
-/*
- * Bound the seven remaining rounded operations of the literal value reader.
- * gamma7_Q bounds their relative errors, Q=|y|+T(|s|+T(|A|+T|D|/H)). Every
- * operation also contributes at most eta absolute underflow error. Its
- * downstream weights sum to T^2/H+2_T^2+2*T+2, enlarged by 1/(1-7u). All bound
- * arithmetic is itself outward. Coefficient preparation is not recomputed:
- * y,s,A,D,H are the actual binary64 data of this reader.
+/**
+ * Bound the value reader's seven remaining rounded operations.
+ *
+ * gamma7_Q bounds their relative errors, Q=|y|+T(|s|+T(|A|+T|D|/H)); each
+ * also adds at most eta underflow. Downstream weights sum to
+ * T^2/H+2_T^2+2*T+2, enlarged by 1/(1-7u). Bound arithmetic is outward;
+ * y,s,A,D,H are this reader's actual binary64 data.
  */
 function allowance(
   y: number,

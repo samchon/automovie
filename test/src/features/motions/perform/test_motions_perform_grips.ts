@@ -8,8 +8,8 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { collectHumanGrips } from "../../../../../packages/motions/src/perform/internal/collectHumanGrips";
-import { prepareReadHumanGrips } from "../../../../../packages/motions/src/perform/internal/prepareReadHumanGrips";
+import { collectHumanGrips } from "../../../../../packages/motions/src/internal/prop-custody/collectHumanGrips";
+import { prepareReadHumanGrips } from "../../../../../packages/motions/src/internal/human-contact-windows/prepareReadHumanGrips";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 

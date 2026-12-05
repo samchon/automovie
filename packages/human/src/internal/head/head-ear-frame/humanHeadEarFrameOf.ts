@@ -1,0 +1,90 @@
+import { AutoMovieEngineViewCurves, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
+import type { IAutoMovieHumanEar, IAutoMovieHumanHeadEarFrame, IAutoMovieHumanHeadLayout, IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+
+import { HUMAN_HEAD_EAR_FRAME_LEAN } from "./HUMAN_HEAD_EAR_FRAME_LEAN";
+import { HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH } from "./HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH";
+
+/**
+ * Orient once at tragion and place the chosen highest/lowest endpoints.
+ * The derivative belongs to the original side guide, not a finished scalp
+ * normal or a published individual auricular orientation.
+ *
+ * @evidence contracts/common.md#principled-implementation Uses the actual source station derivative and closes endpoint height span from the public tilted chord length.
+ * @evidence contracts/common.md#clear-and-simple-design Orientation and endpoint placement are explicit separate operations.
+ * @evidence contracts/common.md#prohibited-implementation-shortcuts Rejects unavailable derivatives instead of choosing an epsilon normal.
+ * @evidence contracts/common.md#meaningful-documentation Separates the orientation convention from measured dimensions and section planes.
+ * @evidence contracts/performance.md#efficient-algorithms Bounded vector arithmetic follows one prepared source read.
+ * @evidence contracts/performance.md#reuse-equivalent-work One frame serves the plate and all its reliefs.
+ * @evidence contracts/performance.md#bound-retention-and-release-resources Only returned vectors/scalars survive the call.
+ */
+export function humanHeadEarFrameOf(
+  plan: IAutoMovieHumanHeadLayout,
+  mass: IAutoMovieViewPart,
+  sign: 1 | -1,
+  ear: IAutoMovieHumanEar,
+  top?: number,
+): IAutoMovieHumanHeadEarFrame.IFrame {
+  const source: IAutoMovieViewCurves.IResult =
+    AutoMovieEngineViewCurves.create(mass);
+  const outline: IAutoMovieViewOutline.IOutline | null =
+    source.curves.find(
+      (curve: IAutoMovieViewCurves.ICurve): boolean =>
+        curve.name === "side.positive",
+    )?.outline ?? null;
+  if (outline === null)
+    throw new Error(
+      `Ear orientation needs the actual original head side guide: ${source.diagnostics.map((d: { detail: string }): string => d.detail).join("; ")}`,
+    );
+  const reading =
+    AutoMovieEngineViewOutlineRead.at(outline, plan.landmarks.tragion[1]);
+  if (!reading.success || reading.value.stationJet === null)
+    throw new Error(
+      "Ear orientation needs a side-guide derivative at tragion",
+    );
+  const n: [number, number, number] = unit([
+    0,
+    -reading.value.stationJet[0],
+    sign,
+  ]);
+  const a: [number, number, number] = unit(
+    reject([-Math.sin(HUMAN_HEAD_EAR_FRAME_LEAN), Math.cos(HUMAN_HEAD_EAR_FRAME_LEAN), 0], n),
+  );
+  const b: [number, number, number] = unit(
+    reject(reject([Math.cos(HUMAN_HEAD_EAR_FRAME_LEAN), Math.sin(HUMAN_HEAD_EAR_FRAME_LEAN), 0], n), a),
+  );
+  const length: number = ear.length * plan.scale;
+  const highest: number = top ?? plan.subnasale + length * a[1];
+  return {
+    n,
+    a,
+    b,
+    top: highest,
+    bottom: highest - length * a[1],
+    length,
+    breadth: ear.breadth * plan.scale,
+    protrusion: ear.protrusion * plan.scale,
+    scale: ear.breadth / HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH,
+    sign,
+  };
+}
+
+/**
+ * Normalize a nondegenerate geometric vector.
+ */
+function unit(v: [number, number, number]): [number, number, number] {
+  const length: number = Math.hypot(...v);
+  if (length <= 0 || Math.abs(length) === Infinity)
+    throw new Error("Ear frame has a degenerate orientation");
+  return [v[0] / length, v[1] / length, v[2] / length];
+}
+
+/**
+ * Remove the component along a unit vector.
+ */
+function reject(
+  v: [number, number, number],
+  u: [number, number, number],
+): [number, number, number] {
+  const dot: number = v[0] * u[0] + v[1] * u[1] + v[2] * u[2];
+  return [v[0] - dot * u[0], v[1] - dot * u[1], v[2] - dot * u[2]];
+}

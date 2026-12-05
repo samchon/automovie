@@ -39,13 +39,7 @@ import {
   type IAutoMovieHumanoidSurfaceReader,
   type IAutoMovieHumanoidSurfaceRegions,
   type IAutoMovieHumanoidSurfaces,
-  type IAutoMovieJoint,
   type IAutoMovieJointAxesIssue,
-  type IAutoMovieJointCoupling,
-  type IAutoMovieJointInterlock,
-  type IAutoMovieJointLimitClinical,
-  type IAutoMovieJointLimitRange,
-  type IAutoMovieJointLimitRotation,
   type IAutoMovieJointRotationDomain,
   type IAutoMovieJointRotationFrame,
   type IAutoMovieLookAt,
@@ -95,17 +89,19 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { actorContextWorldFrame } from "../perform/internal/actorContextWorldFrame";
+import { actorContextWorldFrame } from "../internal/actor-synthesis/actorContextWorldFrame";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../physics/AutoMovieEnginePhysicalInertiaTensor";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
-import { physicalShapeBoundsImplementation } from "../physics/internal/physicalShapeBoundsImplementation";
-import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
+import { preparePhysicalShapeBounds } from "../internal/physical-bounds/preparePhysicalShapeBounds";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
-import { SWING_TWIST_EDGE } from "../rom/internal/SWING_TWIST_EDGE";
-import { axisFrameConversion } from "../rom/internal/axisFrameConversion";
-import { prepareClampJointRomValues } from "../rom/internal/prepareClampJointRomValues";
+import { SWING_TWIST_EDGE } from "../internal/joint-rom/SWING_TWIST_EDGE";
+import { prepareToClinicalAngle as prepareClinicalAngleReader } from "../internal/joint-rom/prepareToClinicalAngle";
+import { prepareToRigAngle as prepareRigAngleReader } from "../internal/joint-rom/prepareToRigAngle";
+import { readJointRomConstraint } from "../internal/joint-rom/readJointRomConstraint";
+import { restRelativeConstraint as convertRestRelativeConstraint } from "../internal/joint-rom/restRelativeConstraint";
+import { prepareClampJointRomValues } from "../internal/joint-rom/prepareClampJointRomValues";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "./AutoMovieEngineBoneNames";
 import { AutoMovieEngineDefaultJointAxes } from "./AutoMovieEngineDefaultJointAxes";
@@ -123,24 +119,43 @@ import { AutoMovieEngineSkeletonPose } from "./AutoMovieEngineSkeletonPose";
 import { AutoMovieEngineSwingTwistRange } from "./AutoMovieEngineSwingTwistRange";
 import { AutoMovieEngineSwivelArcs } from "./AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineSwivelJointReadings } from "./AutoMovieEngineSwivelJointReadings";
-import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
-import type { IHingedArmBranch } from "./internal/IHingedArmBranch";
-import type { IHingedArmScored } from "./internal/IHingedArmScored";
-import type { IHingedArmSweep } from "./internal/IHingedArmSweep";
-import { descendDigitTasks } from "./internal/descendDigitTasks";
-import { hingedSwivelAhead } from "./internal/hingedSwivelAhead";
-import { hingedSwivelBounded } from "./internal/hingedSwivelBounded";
-import { hingedSwivelPole } from "./internal/hingedSwivelPole";
-import { hingedSwivelSwept } from "./internal/hingedSwivelSwept";
-import { indexResolvedBones } from "./internal/indexResolvedBones";
-import { jointAxes } from "./internal/jointAxes";
-import { prepareBoxRefusedArcs } from "./internal/prepareBoxRefusedArcs";
-import { prepareHingedSwivelNear } from "./internal/prepareHingedSwivelNear";
-import { prepareRefineHingedSwivel } from "./internal/prepareRefineHingedSwivel";
-import { prepareResolvePoseBone } from "./internal/prepareResolvePoseBone";
-import { prepareSphericalBoxMiss } from "./internal/prepareSphericalBoxMiss";
-import { prepareSwingTwistExcludedSwivels } from "./internal/prepareSwingTwistExcludedSwivels";
-import { prepareSwingTwistRefusedArcs } from "./internal/prepareSwingTwistRefusedArcs";
+import { measureHumanoidNeutralBounds } from "../internal/kinematics/rest-geometry/measureHumanoidNeutralBounds";
+import { prepareHumanoidNeutralBounds } from "../internal/kinematics/rest-geometry/prepareHumanoidNeutralBounds";
+import type { IHingedArmBranch } from "../internal/hinged-arm-fit/IHingedArmBranch";
+import type { IHingedArmScored } from "../internal/hinged-arm-fit/IHingedArmScored";
+import type { IHingedArmSweep } from "../internal/hinged-arm-fit/IHingedArmSweep";
+import { prepareDescendDigitTasks } from "../internal/kinematics/digit-fit/prepareDescendDigitTasks";
+import type { IDigitTaskDescentReading } from "../internal/kinematics/digit-fit/IDigitTaskDescentReading";
+import type { IDigitTaskDescentResult } from "../internal/kinematics/digit-fit/IDigitTaskDescentResult";
+import { prepareHingedSwivelAhead } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelAhead";
+import { readExactHingedSwivelDeviation } from "../internal/kinematics/hinged-swivel/readExactHingedSwivelDeviation";
+import type { IHingedSwivelDeferredScore } from "../internal/kinematics/hinged-swivel/IHingedSwivelDeferredScore";
+import { settleHingedSwivelScore } from "../internal/kinematics/hinged-swivel/settleHingedSwivelScore";
+import { readHingedSwivelSecondKey } from "../internal/kinematics/hinged-swivel/readHingedSwivelSecondKey";
+import type { IHingedSwivelBoundedSweepProps } from "../internal/kinematics/hinged-swivel/IHingedSwivelBoundedSweepProps";
+import type { IHingedSwivelBoundedSweepResult } from "../internal/kinematics/hinged-swivel/IHingedSwivelBoundedSweepResult";
+import { prepareBoundedHingedSwivelSweep } from "../internal/kinematics/hinged-swivel/prepareBoundedHingedSwivelSweep";
+import type { IHingedSwivelBoundedBranch } from "../internal/kinematics/hinged-swivel/IHingedSwivelBoundedBranch";
+import type { IHingedSwivelPoleSearchProps } from "../internal/kinematics/hinged-swivel/IHingedSwivelPoleSearchProps";
+import { prepareHingedSwivelPoleSearch } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelPoleSearch";
+import type { IHingedSwivelPoleBranch } from "../internal/kinematics/hinged-swivel/IHingedSwivelPoleBranch";
+import type { IHingedSwivelSweptBranch } from "../internal/kinematics/hinged-swivel/IHingedSwivelSweptBranch";
+import type { IHingedSwivelSweepResult } from "../internal/kinematics/hinged-swivel/IHingedSwivelSweepResult";
+import { prepareHingedSwivelSweep } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelSweep";
+import { firstHingedSwivelSweptCandidate } from "../internal/kinematics/hinged-swivel/firstHingedSwivelSweptCandidate";
+import { indexResolvedBones } from "../internal/kinematics/indexResolvedBones";
+import { normalizeClinicalJointAxes } from "../internal/kinematics/joint-axes/normalizeClinicalJointAxes";
+import { prepareArticulatedRigBinding } from "../internal/articulated-rig/prepareArticulatedRigBinding";
+import { prepareArticulatedRigReader } from "../internal/articulated-rig/prepareArticulatedRigReader";
+import { validateClinicalJointAxesBasis } from "../internal/kinematics/joint-axes/validateClinicalJointAxesBasis";
+import { prepareBoxRefusedArcs } from "../internal/joint-rom/prepareBoxRefusedArcs";
+import type { IHingedSwivelNearProps } from "../internal/kinematics/hinged-swivel/IHingedSwivelNearProps";
+import { prepareHingedSwivelNear } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelNear";
+import { prepareRefineHingedSwivel } from "../internal/hinged-arm-fit/prepareRefineHingedSwivel";
+import { prepareResolvePoseBone } from "../internal/kinematics/prepareResolvePoseBone";
+import { prepareSphericalBoxMiss } from "../internal/joint-rom/prepareSphericalBoxMiss";
+import { prepareSwingTwistExcludedSwivels } from "../internal/joint-rom/prepareSwingTwistExcludedSwivels";
+import { prepareSwingTwistRefusedArcs } from "../internal/joint-rom/prepareSwingTwistRefusedArcs";
 
 /** Pure forward-kinematics and authored-gaze operations for AutoMovie poses. */
 export namespace AutoMovieEngineKinematics {
@@ -935,8 +950,8 @@ export namespace AutoMovieEngineKinematics {
     props: Omit<IAutoMovieFitDigitDescent.IProps, "start">,
   ): (start: readonly number[]) => number[] {
     const { read, project, step, tolerance, jacobian } = props;
-    const descend: ReturnType<typeof descendDigitTasks.prepareDescendDigitTasks> =
-      descendDigitTasks.prepareDescendDigitTasks(n, project, step);
+    const descend: ReturnType<typeof prepareDescendDigitTasks> =
+      prepareDescendDigitTasks(n, project, step);
     return (start: readonly number[]): number[] =>
       descend({
         start,
@@ -1155,8 +1170,8 @@ export namespace AutoMovieEngineKinematics {
       (v: IDigitVariable): number =>
         v.range === null ? 0 : (v.range.min + v.range.max) / 2,
     );
-    const descendFrom: ReturnType<typeof descendDigitTasks.prepareDescendDigitTasks> =
-      descendDigitTasks.prepareDescendDigitTasks(
+    const descendFrom: ReturnType<typeof prepareDescendDigitTasks> =
+      prepareDescendDigitTasks(
         variables.length,
         project,
         AutoMovieEngineRomTolerance,
@@ -1259,7 +1274,7 @@ export namespace AutoMovieEngineKinematics {
       function tasks(
         frame: IDigitFrame,
         list: readonly IAutoMovieJointPose[],
-      ): descendDigitTasks.IReading {
+      ): IDigitTaskDescentReading {
         const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           frame.point,
           target,
@@ -1285,11 +1300,11 @@ export namespace AutoMovieEngineKinematics {
           secondary,
         };
       }
-      function read(x: readonly number[]): descendDigitTasks.IReading {
+      function read(x: readonly number[]): IDigitTaskDescentReading {
         const list: IAutoMovieJointPose[] = joints(x);
         const frames: IAutoMovieResolvedBones = resolve(list);
         const frame: IDigitFrame = place(frames);
-        const reading: descendDigitTasks.IReading = tasks(frame, list);
+        const reading: IDigitTaskDescentReading = tasks(frame, list);
         if (axesOf !== undefined && pointColumns !== undefined)
           reading.jacobian = (): number[][] =>
             jacobian(axesOf, list, frames, frame);
@@ -1338,7 +1353,7 @@ export namespace AutoMovieEngineKinematics {
       const seed: number[] = variables.map(
         (v: IDigitVariable): number => first[v.index]?.[v.axis] ?? 0,
       );
-      function descend(start: readonly number[]): descendDigitTasks.IResult {
+      function descend(start: readonly number[]): IDigitTaskDescentResult {
         return descendFrom({
           start,
           read,
@@ -1350,7 +1365,7 @@ export namespace AutoMovieEngineKinematics {
       // Continuation starts from the posed angles and preserves their basin
       // while it serves the goal. The middle of the ranges gives the solver
       // a second start when the first basin misses its primary task.
-      const continued: descendDigitTasks.IResult = descend(seed);
+      const continued: IDigitTaskDescentResult = descend(seed);
       const continuedReach: number = Math.hypot(...continued.primary);
       const primaryTolerance: number = tolerance(
         continued.values,
@@ -1359,7 +1374,7 @@ export namespace AutoMovieEngineKinematics {
       let x: number[] = continued.values;
       let reach: number = continuedReach;
       if (continuedReach > primaryTolerance) {
-        const restarted: descendDigitTasks.IResult = descend(middles);
+        const restarted: IDigitTaskDescentResult = descend(middles);
         const restartedReach: number = Math.hypot(...restarted.primary);
         if (restartedReach < reach) {
           x = restarted.values;
@@ -1381,7 +1396,7 @@ export namespace AutoMovieEngineKinematics {
         function consider(candidate: number[]): void {
           const list: IAutoMovieJointPose[] = joints(candidate);
           const frame: IDigitFrame = place(resolve(list));
-          const reading: descendDigitTasks.IReading = tasks(frame, list);
+          const reading: IDigitTaskDescentReading = tasks(frame, list);
           const primary: number = Math.hypot(...reading.primary);
           const other: number = Math.hypot(...reading.secondary);
           const improves: boolean =
@@ -1546,165 +1561,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareArticulatedRig<Bone extends string>(
     rig: IAutoMovieArticulatedRig<Bone>,
   ): IAutoMovieArticulatedRigReader<Bone> {
-    if (rig.bones.length === 0)
-      throw new RangeError("An articulated rig needs bones");
-    const nodes: IPreparedArticulation<Bone>[] = [];
-    for (const raw of rig.bones) {
-      const bone: Bone = raw.bone;
-      if (
-        nodes.some(
-          (node: IPreparedArticulation<Bone>): boolean => node.bone === bone,
-        )
-      )
-        throw new RangeError("Articulated bone names must be unique");
-      nodes.push({
-        bone,
-        parent: raw.parent,
-        rest: admitRigidTransform(raw.rest),
-        joint: prepareArticulatedJoint(raw.joint, `${rig.id}/${bone}`),
-      });
-    }
-    const roots: readonly IPreparedArticulation<Bone>[] = nodes.filter(
-      (node: IPreparedArticulation<Bone>): boolean => node.parent === null,
-    );
-    if (roots.length !== 1)
-      throw new RangeError("An articulated rig needs one root");
-    for (const node of nodes)
-      if (
-        node.parent !== null &&
-        !nodes.some(
-          (other: IPreparedArticulation<Bone>): boolean =>
-            other.bone === node.parent,
-        )
-      )
-        throw new RangeError(`Missing articulated parent ${node.parent}`);
-    const ordered: IPreparedArticulation<Bone>[] = [roots[0]!];
-    for (let i: number = 0; i < ordered.length; i++)
-      for (const node of nodes)
-        if (node.parent === ordered[i]!.bone) ordered.push(node);
-    if (ordered.length !== nodes.length)
-      throw new RangeError("An articulated rig must be connected and acyclic");
-    const names: readonly Bone[] = ordered.map(
-      (node: IPreparedArticulation<Bone>): Bone => node.bone,
-    );
-    const parents: readonly number[] = ordered.map(
-      (node: IPreparedArticulation<Bone>): number =>
-        node.parent === null ? -1 : names.indexOf(node.parent),
-    );
-    const scalar: readonly boolean[] = ordered.map(
-      (node: IPreparedArticulation<Bone>): boolean => isScalarJoint(node.joint),
-    );
-    const resolution: readonly number[] = couplingOrder(ordered, names);
-    // An interlock must name a one-axis joint of the rig to be held by.
-    for (const at of resolution) {
-      const joint: IArticulatedJoint = ordered[at]!.joint;
-      if (joint.type === "fixed" || joint.type === "spherical") continue;
-      if (joint.interlock === null) continue;
-      const by: number = names.indexOf(joint.interlock.by as Bone);
-      if (scalar[by] !== true)
-        throw new RangeError(
-          `Articulated ${names[at]} is interlocked by ${joint.interlock.by}, no one-axis joint`,
-        );
-    }
-    const resolveTravels: ITravels = prepareResolveTravels(
-      resolution,
-      ordered,
-      names,
-    );
-    const motions: readonly IArticulatedMove[] = ordered.map(
-      (node: IPreparedArticulation<Bone>): IArticulatedMove =>
-        prepareArticulatedMotion(node),
-    );
-
-    // A read of some links composes them and their ancestors alone, in the
-    // same parent-first order by the same expressions, so each frame is the
-    // full read's (ozz's LocalToModelJob converts only the joint range its
-    // `from` and `to` name; ozz-animation 744eb9d,
-    // include/ozz/animation/runtime/local_to_model_job.h:86-99).
-    function demand(
-      only?: readonly Bone[],
-    ): IAutoMovieArticulatedRigReader.IDemand {
-      const needed: boolean[] = ordered.map((): boolean => only === undefined);
-      for (const bone of only ?? []) {
-        const at: number = names.indexOf(bone);
-        if (at < 0) throw new RangeError(`No articulated bone ${bone}`);
-        for (let k: number = at; k >= 0 && !needed[k]!; k = parents[k]!)
-          needed[k] = true;
-      }
-      return {
-      read: (
-        joints: readonly (ArticulatedRotation | undefined)[] = [],
-        root?: IAutoMovieTransform,
-        ...given:
-          | []
-          | [
-              travels: readonly (number | undefined)[],
-              order: readonly number[],
-            ]
-      ): readonly (IAutoMovieTransform | undefined)[] => {
-        const [travels = [], order = []] = given;
-        for (let k: number = 0; k < joints.length; k++)
-          if (
-            joints[k] !== undefined &&
-            ordered[k]?.joint.type !== "spherical"
-          )
-            throw new RangeError(
-              `No spherical articulated bone ${names[k] ?? k}`,
-            );
-        for (const k of order)
-          if (scalar[k] !== true)
-            throw new RangeError(`No one-axis articulated bone ${names[k] ?? k}`);
-        const values: readonly (number | undefined)[] = resolveTravels(
-          travels,
-          order,
-        );
-        const world: (IAutoMovieTransform | undefined)[] = [];
-        const origin: IAutoMovieTransform =
-          root === undefined
-            ? {
-                translation: { x: 0, y: 0, z: 0 },
-                rotation: { x: 0, y: 0, z: 0, w: 1 },
-                scale: { x: 1, y: 1, z: 1 },
-              }
-            : admitRigidTransform(root);
-        for (let k: number = 0; k < ordered.length; k++) {
-          if (!needed[k]!) continue;
-          const node: IPreparedArticulation<Bone> = ordered[k]!;
-          const parent: IAutoMovieTransform =
-            node.parent === null ? origin : world[parents[k]!]!;
-          const motion: IArticulatedMotion = motions[k]!(joints[k], values[k]);
-          const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-            node.rest.translation,
-            AutoMovieEngineQuaternion.rotateVector(
-              node.rest.rotation,
-              motion.translation,
-            ),
-          );
-          const local: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.multiply(
-              node.rest.rotation,
-              motion.rotation,
-            );
-
-          // Finite operands can overflow during composition. Admit the actual
-          // world frame before a descendant or the caller can consume it.
-          world[k] = admitRigidTransform({
-            translation: AutoMovieEngineVector3.add(
-              parent.translation,
-              AutoMovieEngineQuaternion.rotateVector(parent.rotation, offset),
-            ),
-            rotation: AutoMovieEngineQuaternion.multiply(
-              parent.rotation,
-              local,
-            ),
-            scale: { x: 1, y: 1, z: 1 },
-          });
-        }
-        return world;
-      },
-      };
-    }
-    return { bones: names, demand };
+    return prepareArticulatedRigReader(prepareArticulatedRigBinding(rig));
   }
 
   /**
@@ -1726,7 +1583,7 @@ export namespace AutoMovieEngineKinematics {
     axes: IAutoMovieJointAxes,
     path: string,
   ): IAutoMovieJointAxes {
-    return jointAxes.normalizeJointAxes(axes, path);
+    return normalizeClinicalJointAxes(axes, path);
   }
 
   /**
@@ -3224,7 +3081,7 @@ export namespace AutoMovieEngineKinematics {
     axes: IAutoMovieJointAxes,
     path: string,
   ): IAutoMovieJointAxesIssue[] {
-    return jointAxes.validateJointAxesBasis(axes, path);
+    return validateClinicalJointAxesBasis(axes, path);
   }
 
   /**
@@ -4046,7 +3903,7 @@ export namespace AutoMovieEngineKinematics {
     fixed: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationFixed,
   ): IHingedArmSolve {
     const better: (a: IHingedArmScored, b: IHingedArmScored) => boolean =
-      hingedSwivelAhead.prepareHingedSwivelAhead(fixed.tie);
+      prepareHingedSwivelAhead(fixed.tie);
 
     // The sweep, with or without the steps `excluded` refuses
     // (`hingedSwivelSwept`). With a certified bound, branch and bound gives the
@@ -4061,7 +3918,7 @@ export namespace AutoMovieEngineKinematics {
         ? (candidate: IHingedArmScored): boolean =>
             candidate.overshoot === minimum.overshoot &&
             candidate.deviation === minimum.deviation &&
-            hingedSwivelAhead.exact(candidate) === minimum.deviation
+            readExactHingedSwivelDeviation(candidate) === minimum.deviation
         : undefined;
     const refine: (
       probe: (angle: number) => IHingedArmScored,
@@ -4071,40 +3928,40 @@ export namespace AutoMovieEngineKinematics {
       AutoMovieEngineHingedArmSwivel.REFINEMENTS,
     );
     const sweepSwept: (
-      branches: readonly hingedSwivelSwept.IBranch<IHingedArmScored>[],
-    ) => hingedSwivelSwept.ISweepResult<IHingedArmScored> =
-      hingedSwivelSwept.prepareSweep<IHingedArmScored>({
+      branches: readonly IHingedSwivelSweptBranch<IHingedArmScored>[],
+    ) => IHingedSwivelSweepResult<IHingedArmScored> =
+      prepareHingedSwivelSweep<IHingedArmScored>({
         better,
         refine,
         ...(certified === undefined ? {} : { certified }),
       });
     const sweepBounded: (
-      props: hingedSwivelBounded.ISweepProps<IHingedArmScored>,
-    ) => hingedSwivelBounded.ISweepResult<IHingedArmScored> =
-      hingedSwivelBounded.prepareSweep<IHingedArmScored>({
+      props: IHingedSwivelBoundedSweepProps<IHingedArmScored>,
+    ) => IHingedSwivelBoundedSweepResult<IHingedArmScored> =
+      prepareBoundedHingedSwivelSweep<IHingedArmScored>({
         better,
         refine,
         ...(fixed.tie === undefined ? {} : { tie: fixed.tie }),
       });
     const searchLeast: (
-      props: hingedSwivelPole.ISearchProps<IHingedArmScored>,
+      props: IHingedSwivelPoleSearchProps<IHingedArmScored>,
     ) => IHingedArmScored | null =
-      hingedSwivelPole.prepareSearch<IHingedArmScored>({
+      prepareHingedSwivelPoleSearch<IHingedArmScored>({
         better,
         refine,
         step: AutoMovieEngineHingedArmSwivel.STEP,
       });
     const searchPole: (
-      props: hingedSwivelPole.ISearchProps<IHingedArmScored>,
+      props: IHingedSwivelPoleSearchProps<IHingedArmScored>,
     ) => IHingedArmScored | null =
-      hingedSwivelPole.prepareSearch<IHingedArmScored>({
+      prepareHingedSwivelPoleSearch<IHingedArmScored>({
         better,
         refine,
         step: AutoMovieEngineHingedArmSwivel.STEP,
         ...(fixed.direct === true ? { direct: true } : {}),
       });
     const continueNear: (
-      props: prepareHingedSwivelNear.IHingedSwivelNearProps<IHingedArmScored>,
+      props: IHingedSwivelNearProps<IHingedArmScored>,
     ) => IHingedArmScored = prepareHingedSwivelNear<IHingedArmScored>(better);
     return <Branch = undefined>(
       props: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps<Branch>,
@@ -4157,8 +4014,8 @@ export namespace AutoMovieEngineKinematics {
           const { upper, lower } = posed(angle);
           const scored: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult =
           props.score(upper, lower, angle, certified, given);
-          const deferred: hingedSwivelAhead.IDeferred =
-          hingedSwivelAhead.settle(scored);
+          const deferred: IHingedSwivelDeferredScore =
+          settleHingedSwivelScore(scored);
 
         // A score that bounds its overshoot from below (`floor`) keeps the
         // overshoot itself unread until a comparison or a legality test asks
@@ -4212,7 +4069,7 @@ export namespace AutoMovieEngineKinematics {
         if (bounds === null) return sweepSwept(branches);
         if (certified !== undefined) {
           const opening: IHingedArmArticulationOpening =
-          hingedSwivelSwept.first<IHingedArmScored>(branches);
+          firstHingedSwivelSweptCandidate<IHingedArmScored>(branches);
           if (opening.candidate !== null && certified(opening.candidate))
           return { chosen: opening.candidate, skipped: opening.skipped };
         }
@@ -4227,7 +4084,7 @@ export namespace AutoMovieEngineKinematics {
           if (on !== undefined) {
             const candidate: IHingedArmScored = on.probe(seed.swivel);
             if (candidate.overshoot === 0)
-            incumbent = hingedSwivelAhead.exact(candidate);
+            incumbent = readExactHingedSwivelDeviation(candidate);
           }
         }
         return sweepBounded({
@@ -4236,7 +4093,7 @@ export namespace AutoMovieEngineKinematics {
           (
             branch: IHingedArmSweep,
             at: number,
-          ): hingedSwivelBounded.IBranch<IHingedArmScored> => ({
+          ): IHingedSwivelBoundedBranch<IHingedArmScored> => ({
             probe: branch.probe,
             steps: branch.steps,
             refined: branch.refined,
@@ -4263,10 +4120,10 @@ export namespace AutoMovieEngineKinematics {
         shortfall: at,
         swivel: chosen.swivel,
         branch: chosen.branch,
-        deviation: hingedSwivelAhead.exact(chosen),
+        deviation: readExactHingedSwivelDeviation(chosen),
         ...(fixed.tie === undefined
           ? {}
-          : { second: hingedSwivelAhead.second(chosen) }),
+          : { second: readHingedSwivelSecondKey(chosen) }),
       };
       }
 
@@ -4357,7 +4214,7 @@ export namespace AutoMovieEngineKinematics {
         branches: swept.map(
           (
             branch: IHingedArmSweep,
-          ): hingedSwivelPole.IBranch<IHingedArmScored> => ({
+          ): IHingedSwivelPoleBranch<IHingedArmScored> => ({
             probe: branch.probe,
             refused: null,
           }),
@@ -5228,7 +5085,7 @@ export namespace AutoMovieEngineKinematics {
     clamp: IClamp,
     constraint: IAutoMovieJointConstraint,
   ): boolean {
-    const owned: IClamp.IOwned | undefined = clamp.owned;
+    const owned: IOwnedJointClamp | undefined = clamp.owned;
     return owned?.producer === clamp && owned.constraint === constraint;
   }
 
@@ -5513,11 +5370,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareToClinicalAngle(
     frame: IAutoMovieAxisFrame | undefined,
   ): (rig: number | null) => number | null {
-    if (frame === undefined) return (rig: number | null): number | null => rig;
-    return (rig: number | null): number | null =>
-      rig === null
-        ? null
-        : axisFrameConversion.rigToClinical(rig, frame.sign, frame.neutral);
+    return prepareClinicalAngleReader(frame);
   }
 
   /**
@@ -5527,16 +5380,7 @@ export namespace AutoMovieEngineKinematics {
   export function prepareToRigAngle(
     frame: IAutoMovieAxisFrame | undefined,
   ): (clinical: number | null) => number | null {
-    if (frame === undefined)
-      return (clinical: number | null): number | null => clinical;
-    return (clinical: number | null): number | null =>
-      clinical === null
-        ? null
-        : axisFrameConversion.clinicalToRig(
-            clinical,
-            frame.neutral,
-            frame.sign,
-          );
+    return prepareRigAngleReader(frame);
   }
 
   /**
@@ -5548,7 +5392,7 @@ export namespace AutoMovieEngineKinematics {
     bone: AutoMovieHumanoidBone,
     override: IAutoMovieJointConstraint | null,
   ): IAutoMovieJointConstraint | null {
-    return override ?? AutoMovieEngineDefaultHumanoidRom[bone] ?? null;
+    return readJointRomConstraint(bone, override);
   }
 
   /**
@@ -5562,12 +5406,7 @@ export namespace AutoMovieEngineKinematics {
     clinical: IAutoMovieJointConstraint,
     frame: IAutoMovieRestFrame,
   ): IAutoMovieJointConstraint {
-    return {
-      flexion: shiftRange(clinical.flexion, frame.flexion),
-      abduction: shiftRange(clinical.abduction, frame.abduction),
-      twist: shiftRange(clinical.twist, frame.twist),
-      swingDeg: clinical.swingDeg,
-    };
+    return convertRestRelativeConstraint(clinical, frame);
   }
 
   /**
@@ -5931,7 +5770,7 @@ export namespace AutoMovieEngineKinematics {
     for (const [place, part] of profile.segments.entries()) {
       const extent: IAutoMoviePhysicalShapeBounds.IResult =
         neutral === undefined
-          ? AutoMovieHumanoidNeutralBounds.measure(part)
+          ? measureHumanoidNeutralBounds(part)
           : neutral[place]!;
       top = Math.max(top, extent.max.y);
       const index: number =
@@ -6100,7 +5939,7 @@ export namespace AutoMovieEngineKinematics {
         part.shapes.map((shape: IAutoMoviePhysicalShape) => ({
           part,
           bounds:
-            physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape),
+            preparePhysicalShapeBounds(shape),
         })),
       );
       let least: number = foot(side).max.x - foot(side).min.x;
@@ -6177,7 +6016,7 @@ export namespace AutoMovieEngineKinematics {
       let max: number = -Infinity;
       for (const shape of part.shapes) {
         const turned: IAutoMoviePhysicalShapeBounds.IResult =
-          physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape)({
+          preparePhysicalShapeBounds(shape)({
             position: AutoMovieEngineQuaternion.rotateVector(
               turn,
               part.neutral.position,
@@ -6269,7 +6108,7 @@ export namespace AutoMovieEngineKinematics {
     profile: IAutoMoviePhysicalProfile,
   ): AutoMovieEngineKinematics.IMeasuredBody {
     const neutral: readonly IHumanoidNeutralBounds[] =
-      AutoMovieHumanoidNeutralBounds.prepare(profile);
+      prepareHumanoidNeutralBounds(profile);
     const measure: IAutoMovieBodyMeasure =
       AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
         skeleton,
@@ -8122,741 +7961,6 @@ const DIGIT_AXES: readonly ["flexion", "abduction", "twist"] = [
 ];
 
 /*
- * The three local degree coordinates, independent of a humanoid bone name.
- */
-type ArticulatedRotation = Pick<
-  IAutoMovieJointPose,
-  "flexion" | "abduction" | "twist"
->;
-
-/*
- * One admitted owned link in parent-first order.
- */
-interface IPreparedArticulation<Bone extends string> {
-  bone: Bone;
-  parent: Bone | null;
-  rest: IAutoMovieTransform;
-  joint: IArticulatedJoint;
-}
-
-/*
- * An admitted joint: axes normalized, limits and couplings copied.
- */
-type IArticulatedJoint =
-  | { type: "fixed" }
-  | {
-      type: "revolute" | "continuous" | "prismatic";
-      axis: IAutoMovieVector3;
-      limit: IAutoMovieAngleRange | null;
-      coupling: IAutoMovieJointCoupling | null;
-      interlock: IAutoMovieJointInterlock | null;
-    }
-  | {
-      type: "spherical";
-      axes: IAutoMovieJointAxes;
-      limit: IAutoMovieJointLimitRotation;
-      locked: readonly ("flexion" | "abduction" | "twist")[];
-    };
-
-/*
- * The local motion a joint adds after its rest: a translation and a rotation,
- * both in the link's rest frame.
- */
-interface IArticulatedMotion {
-  translation: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-}
-
-const STILL_JOINT: IArticulatedMotion = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
-
-function isScalarJoint(joint: IArticulatedJoint | undefined): boolean {
-  return (
-    joint !== undefined &&
-    (joint.type === "revolute" ||
-      joint.type === "continuous" ||
-      joint.type === "prismatic")
-  );
-}
-
-/*
- * Copy and admit a declared joint: unit axes, ordered ranges, coupling tables
- * with strictly increasing leaders and, when reversible, an invertible map.
- */
-function prepareArticulatedJoint(
-  joint: IAutoMovieJoint,
-  label: string,
-): IArticulatedJoint {
-  if (joint.type === "fixed") return { type: "fixed" };
-  if (joint.type === "spherical")
-    return {
-      type: "spherical",
-      axes: jointAxes.normalizeJointAxes(
-        {
-          flexion: { ...joint.axes.flexion },
-          abduction: { ...joint.axes.abduction },
-          twist: { ...joint.axes.twist },
-          ...(joint.axes.twistPlacement === undefined
-            ? {}
-            : { twistPlacement: joint.axes.twistPlacement }),
-          ...(joint.axes.rotationOrder === undefined
-            ? {}
-            : { rotationOrder: joint.axes.rotationOrder }),
-        },
-        `${label}.axes`,
-        RangeError,
-      ),
-      limit: rotationLimit(joint.limit),
-      locked: [...(joint.locked ?? [])],
-    };
-  const length: number = AutoMovieEngineVector3.length(joint.axis);
-  if (length === 0)
-    throw new RangeError(`Articulated ${label} needs a nonzero axis`);
-  const coupling: IAutoMovieJointCoupling | null =
-    joint.coupling === undefined ? null : copyCoupling(joint.coupling, label);
-  return {
-    type: joint.type,
-    axis: AutoMovieEngineVector3.scale(joint.axis, 1 / length),
-    limit: joint.type === "continuous" ? null : articulatedRange(joint.limit),
-    coupling,
-    interlock:
-      joint.interlock === undefined
-        ? null
-        : {
-            by: joint.interlock.by,
-            free: { type: "range", ...articulatedRange(joint.interlock.free) },
-          },
-  };
-}
-
-function rotationLimit(
-  limit: IAutoMovieJointLimitRotation,
-): IAutoMovieJointLimitRotation {
-  if (limit.type === "free") return { type: "free" };
-  if (limit.type === "cone") {
-    if (limit.swing < 0 || limit.swing > 180)
-      throw new RangeError("A cone limit's swing lies in [0, 180] degrees");
-    const twist: IAutoMovieAngleRange = articulatedRange({
-      type: "range",
-      ...limit.twist,
-    })!;
-    return { type: "cone", swing: limit.swing, twist };
-  }
-  if (limit.type === "swing-twist")
-    return {
-      type: "swing-twist",
-      limit: {
-        twist: articulatedRange({ type: "range", ...limit.limit.twist })!,
-        ...(limit.limit.reach === undefined
-          ? {}
-          : { reach: limit.limit.reach }),
-      },
-    };
-  const c: IAutoMovieJointLimitClinical["constraint"] = limit.constraint;
-  return {
-    type: "clinical",
-    constraint: {
-      ...c,
-      flexion:
-        c.flexion === null
-          ? null
-          : articulatedRange({ type: "range", ...c.flexion }),
-      abduction:
-        c.abduction === null
-          ? null
-          : articulatedRange({ type: "range", ...c.abduction }),
-      twist:
-        c.twist === null
-          ? null
-          : articulatedRange({ type: "range", ...c.twist }),
-    },
-  };
-}
-
-function copyCoupling(
-  coupling: IAutoMovieJointCoupling,
-  label: string,
-): IAutoMovieJointCoupling {
-  if (coupling.type === "ratio") {
-    if (coupling.reversible === true && coupling.ratio === 0)
-      throw new RangeError(`Articulated ${label} reverses a zero ratio`);
-    return { ...coupling };
-  }
-  if (coupling.type === "crankSlider") {
-    if (coupling.crank <= 0)
-      throw new RangeError(`Articulated ${label} needs a positive crank`);
-    if (coupling.rod <= coupling.crank + Math.abs(coupling.offset ?? 0))
-      throw new RangeError(
-        `Articulated ${label} needs a rod longer than its crank and offset`,
-      );
-    return { ...coupling };
-  }
-  if (coupling.points.length < 2)
-    throw new RangeError(`Articulated ${label} needs two table points`);
-  for (let i: number = 1; i < coupling.points.length; i++) {
-    if (coupling.points[i]!.leader <= coupling.points[i - 1]!.leader)
-      throw new RangeError(`Articulated ${label} table leaders must increase`);
-    if (coupling.reversible === true) {
-      const rising: boolean =
-        coupling.points[1]!.follower > coupling.points[0]!.follower;
-      const step: number =
-        coupling.points[i]!.follower - coupling.points[i - 1]!.follower;
-      if (step === 0 || step > 0 !== rising)
-        throw new RangeError(
-          `Articulated ${label} reverses a table that is not strictly monotone`,
-        );
-    }
-  }
-  return {
-    ...coupling,
-    points: coupling.points.map(
-      (
-        point: IAutoMovieJointCoupling.IPoint,
-      ): IAutoMovieJointCoupling.IPoint => ({
-        ...point,
-      }),
-    ),
-  };
-}
-
-/*
- * The one-axis joints' places in an order where every leader precedes its
- * followers; ties keep parent-first order. A leader must be a one-axis joint of the rig,
- * and a cycle of couplings is refused.
- */
-function couplingOrder<Bone extends string>(
-  ordered: readonly IPreparedArticulation<Bone>[],
-  names: readonly Bone[],
-): number[] {
-  const result: number[] = [];
-  const state: ("visiting" | "done")[] = [];
-  function visit(at: number): void {
-    const node: IPreparedArticulation<Bone> = ordered[at]!;
-    const mark: "visiting" | "done" | undefined = state[at];
-    if (mark === "done") return;
-    if (mark === "visiting")
-      throw new RangeError(`Articulated coupling cycle at ${node.bone}`);
-    state[at] = "visiting";
-    if (node.joint.type !== "fixed" && node.joint.type !== "spherical") {
-      const coupling: IAutoMovieJointCoupling | null = node.joint.coupling;
-      if (coupling !== null) {
-        const leader: number = names.indexOf(coupling.leader as Bone);
-        if (!isScalarJoint(ordered[leader]?.joint))
-          throw new RangeError(
-            `Articulated ${node.bone} follows ${coupling.leader}, no one-axis joint`,
-          );
-        visit(leader);
-      }
-      result.push(at);
-    }
-    state[at] = "done";
-  }
-  for (let at: number = 0; at < ordered.length; at++) visit(at);
-  return result;
-}
-
-/*
- * One one-axis joint of a prepared rig, its leader's and its holder's places,
- * and its coupling's two readings.
- */
-interface ITravelJoint {
-  at: number;
-  limit: IAutoMovieAngleRange | null;
-
-  /*
-   * How it follows its leader; null for a joint that leads itself.
-   */
-  coupling: ITravelCoupling | null;
-
-  /*
-   * What holds it; null for a joint nothing interlocks.
-   */
-  interlock: ITravelInterlock | null;
-}
-
-/*
- * A coupling by its leader's place.
- */
-interface ITravelCoupling {
-  leader: number;
-  apply: (leader: number) => number;
-
-  /*
-   * The leader's value from the follower's; null for a one-way coupling.
-   */
-  invert: ((follower: number) => number) | null;
-}
-
-/*
- * An interlock by its holder's place.
- */
-interface ITravelInterlock {
-  at: number;
-  by: string;
-  free: IAutoMovieAngleRange;
-}
-
-/*
- * Every one-axis joint's value from the travels given, by place, and their
- * places in the order the caller gave them.
- */
-type ITravels = (
-  travels: readonly (number | undefined)[],
-  order: readonly number[],
-) => (number | undefined)[];
-
-/*
- * Prepare every one-axis joint's value: given travels first, reversible followers
- * turned into their leaders' values in the order the caller gave them, then
- * couplings in dependency order, and every value checked against its limit. A
- * follower named without a reversible coupling, or a leader given and derived
- * differently, is refused.
- */
-function prepareResolveTravels<Bone extends string>(
-  resolution: readonly number[],
-  ordered: readonly IPreparedArticulation<Bone>[],
-  names: readonly Bone[],
-): ITravels {
-  const joints: readonly ITravelJoint[] = resolution.flatMap(
-    (at: number): ITravelJoint[] => {
-      const joint: IArticulatedJoint = ordered[at]!.joint;
-      if (joint.type === "fixed" || joint.type === "spherical") return [];
-      return [
-        {
-          at,
-          limit: joint.limit,
-          coupling:
-            joint.coupling === null
-              ? null
-              : {
-                  leader: names.indexOf(joint.coupling.leader as Bone),
-                  apply: prepareApplyCoupling(joint.coupling),
-                  invert:
-                    joint.coupling.reversible === true
-                      ? prepareInvertCoupling(joint.coupling)
-                      : null,
-                },
-          interlock:
-            joint.interlock === null
-              ? null
-              : {
-                  at: names.indexOf(joint.interlock.by as Bone),
-                  by: joint.interlock.by,
-                  free: joint.interlock.free,
-                },
-        },
-      ];
-    },
-  );
-  const placed: (ITravelJoint | undefined)[] = [];
-  for (const joint of joints) placed[joint.at] = joint;
-  return (
-    travels: readonly (number | undefined)[],
-    order: readonly number[],
-  ): (number | undefined)[] => {
-    const given: (number | undefined)[] = [...travels];
-    for (const at of order) {
-      const coupling: ITravelCoupling | null = placed[at]!.coupling;
-      if (coupling === null) continue;
-      if (coupling.invert === null)
-        throw new RangeError(
-          `Articulated ${names[at]} is coupled and cannot be set directly`,
-        );
-      const derived: number = coupling.invert(travels[at]!);
-      const known: number | undefined = given[coupling.leader];
-      if (
-        known !== undefined &&
-        known !== derived &&
-        travels[coupling.leader] !== undefined
-      )
-        throw new RangeError(
-          `Articulated ${names[at]} and its leader ${names[coupling.leader]} conflict`,
-        );
-      given[coupling.leader] = derived;
-    }
-    const values: (number | undefined)[] = [];
-    for (const { at, limit, coupling } of joints) {
-      const value: number =
-        coupling === null
-          ? (given[at] ?? 0)
-          : coupling.apply(values[coupling.leader]!);
-      if (limit !== null && (value < limit.min || value > limit.max))
-        throw new RangeError(
-          `Articulated ${names[at]} value ${value} violates its declared range`,
-        );
-      values[at] = value;
-    }
-    // An interlocked joint moves only while its holder lies in its free range.
-    for (const { at, interlock } of joints) {
-      if (interlock === null || values[at] === 0) continue;
-      const held: number = values[interlock.at] ?? 0;
-      if (held < interlock.free.min || held > interlock.free.max)
-        throw new RangeError(
-          `Articulated ${names[at]} is locked: ${interlock.by} at ${held} lies outside its free range`,
-        );
-    }
-    return values;
-  };
-}
-
-/*
- * Prepare a follower's value from its leader's: the ratio with its offset, or the
- * table's linear interpolation, holding the end points beyond the table.
- */
-function prepareApplyCoupling(
-  coupling: IAutoMovieJointCoupling,
-): (leader: number) => number {
-  if (coupling.type === "ratio") {
-    const offset: number = coupling.offset ?? 0;
-    return (leader: number): number => coupling.ratio * leader + offset;
-  }
-  if (coupling.type === "crankSlider") {
-    const travel: (turn: number) => number = prepareCrankSliderTravel(
-      coupling.crank,
-      coupling.rod,
-      coupling.offset ?? 0,
-    );
-    const dead: number = coupling.dead ?? 0;
-    return (leader: number): number =>
-      travel((leader - dead) * AutoMovieEngineQuaternion.DEG2RAD);
-  }
-  return prepareInterpolateCoupling(
-    coupling.points.map(
-      (p: IAutoMovieJointCoupling.IPoint): number => p.leader,
-    ),
-    coupling.points.map(
-      (p: IAutoMovieJointCoupling.IPoint): number => p.follower,
-    ),
-  );
-}
-
-/*
- * A crank-slider's slider, metres from its farthest place, with the crank
- * turned `turn` radians past its dead centre; r is the crank's throw, l the
- * rod's length and e the slider line's offset from the crank's axis.
- *
- * The slider's pin lies where the rod reaches the slider's line from the
- * crank pin, so with the crank at φ from that line it sits at
- * `x(φ) = r cos φ + sqrt(l² − (r sin φ − e)²)` (MuJoCo da8449a,
- * `model/slider_crank/slider_crank.xml`, Apache-2.0, closes this loop by its
- * equality constraint). It is farthest, `sqrt((l + r)² − e²)`, where crank and
- * rod are collinear, at φ0 = asin(e / (l + r)), the dead centre.
- */
-function prepareCrankSliderTravel(
-  r: number,
-  l: number,
-  e: number,
-): (turn: number) => number {
-  const dead: number = Math.asin(e / (l + r));
-  const far: number = Math.sqrt((l + r) * (l + r) - e * e);
-  return (turn: number): number => {
-    const phi: number = turn + dead;
-    const lift: number = r * Math.sin(phi) - e;
-    return r * Math.cos(phi) + Math.sqrt(l * l - lift * lift) - far;
-  };
-}
-
-/*
- * A crank-slider's crank, radians past its dead centre, from its slider, on
- * the half turn from the farthest place to the nearest. The crank pin is where
- * the crank's circle about the axis meets the rod's circle about the slider's
- * pin S = (x, e): with d = |S| and α its angle,
- * cos(φ − α) = (r² + d² − l²) / (2 r d), and that half turn takes φ − α in
- * [0, π].
- */
-function prepareCrankSliderTurn(
-  r: number,
-  l: number,
-  e: number,
-): (slider: number) => number {
-  const far: number = Math.sqrt((l + r) * (l + r) - e * e);
-  const near: number = Math.sqrt((l - r) * (l - r) - e * e) - far;
-  const dead: number = Math.asin(e / (l + r));
-  return (slider: number): number => {
-    const x: number = slider + far;
-    const d: number = Math.hypot(x, e);
-    const cosine: number = (r * r + d * d - l * l) / (2 * r * d);
-    // The rod constraint selects one root, as in MuJoCo da8449a's
-    // engine_core_smooth.c slider-crank transmission. The positive root keeps
-    // the pin ahead of the axis. Its distance d also fits the reflected pin.
-    // Allow a few units of roundoff at the dead centres' cosine of ±1.
-    if (x <= 0 || Math.abs(cosine) - 1 > 8 * Number.EPSILON)
-      throw new RangeError(
-        `Crank-slider value ${slider} lies outside its stroke [${near}, 0]`,
-      );
-    return (
-      Math.atan2(e, x) + Math.acos(Math.min(1, Math.max(-1, cosine))) - dead
-    );
-  };
-}
-
-/*
- * Prepare the leader's value from a reversible follower's: the inverse ratio, or
- * the table read backward along its strictly monotone outputs.
- */
-function prepareInvertCoupling(
-  coupling: IAutoMovieJointCoupling,
-): (follower: number) => number {
-  if (coupling.type === "ratio") {
-    const offset: number = coupling.offset ?? 0;
-    return (follower: number): number => (follower - offset) / coupling.ratio;
-  }
-  if (coupling.type === "crankSlider") {
-    const turn: (slider: number) => number = prepareCrankSliderTurn(
-      coupling.crank,
-      coupling.rod,
-      coupling.offset ?? 0,
-    );
-    const dead: number = coupling.dead ?? 0;
-    return (follower: number): number =>
-      turn(follower) / AutoMovieEngineQuaternion.DEG2RAD + dead;
-  }
-  const leaders: number[] = coupling.points.map(
-    (p: IAutoMovieJointCoupling.IPoint): number => p.leader,
-  );
-  const followers: number[] = coupling.points.map(
-    (p: IAutoMovieJointCoupling.IPoint): number => p.follower,
-  );
-  // A decreasing table reads as an increasing one with both columns reversed.
-  return followers[0]! < followers[followers.length - 1]!
-    ? prepareInterpolateCoupling(followers, leaders)
-    : prepareInterpolateCoupling(
-        [...followers].reverse(),
-        [...leaders].reverse(),
-      );
-}
-
-/*
- * Prepare piecewise-linear interpolation over strictly increasing abscissae,
- * holding the first and last ordinates outside them.
- */
-function prepareInterpolateCoupling(
-  xs: readonly number[],
-  ys: readonly number[],
-): (x: number) => number {
-  const last: number = xs.length - 1;
-  return (x: number): number => {
-    if (x <= xs[0]!) return ys[0]!;
-    if (x >= xs[last]!) return ys[last]!;
-    let i: number = 1;
-    while (xs[i]! < x) i++;
-    const u: number = (x - xs[i - 1]!) / (xs[i]! - xs[i - 1]!);
-    return ys[i - 1]! + (ys[i]! - ys[i - 1]!) * u;
-  };
-}
-
-/*
- * A link's joint motion from its inputs.
- */
-type IArticulatedMove = (
-  rotation: ArticulatedRotation | undefined,
-  travel: number | undefined,
-) => IArticulatedMotion;
-
-/*
- * Prepare a link's joint motion from its inputs, after checking a spherical
- * joint's limit and locks.
- */
-function prepareArticulatedMotion<Bone extends string>(
-  node: IPreparedArticulation<Bone>,
-): IArticulatedMove {
-  const joint: IArticulatedJoint = node.joint;
-  if (joint.type === "fixed") return (): IArticulatedMotion => STILL_JOINT;
-  if (joint.type === "spherical") {
-    const compose: IJointComposer =
-      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-        joint.axes,
-      );
-    const admit: (
-      angles: ArticulatedRotation,
-      turn: IAutoMovieQuaternion,
-    ) => void = prepareAdmitArticulatedRotation(
-      node.bone,
-      joint.limit,
-      joint.axes,
-    );
-    return (rotation: ArticulatedRotation | undefined): IArticulatedMotion => {
-      const angles: ArticulatedRotation =
-      rotation === undefined
-        ? { flexion: null, abduction: null, twist: null }
-        : {
-            flexion: rotation.flexion,
-            abduction: rotation.abduction,
-            twist: rotation.twist,
-          };
-      for (const axis of joint.locked)
-      if ((angles[axis] ?? 0) !== 0)
-        throw new RangeError(`Articulated ${node.bone}.${axis} is locked`);
-      const turn: IAutoMovieQuaternion = compose(angles);
-      admit(angles, turn);
-      return { translation: STILL_JOINT.translation, rotation: turn };
-    };
-  }
-  if (joint.type === "prismatic")
-    return (
-      _rotation: ArticulatedRotation | undefined,
-      travel: number | undefined,
-    ): IArticulatedMotion => ({
-      translation: AutoMovieEngineVector3.scale(joint.axis, travel ?? 0),
-      rotation: STILL_JOINT.rotation,
-    });
-  const turned: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(joint.axis);
-  return (
-    _rotation: ArticulatedRotation | undefined,
-    travel: number | undefined,
-  ): IArticulatedMotion => ({
-    translation: STILL_JOINT.translation,
-    rotation: turned(travel ?? 0),
-  });
-}
-
-/*
- * A spherical joint's limit. Clinical: each box holds its axis (a null box
- * makes the axis immobile) and, when declared, the combined swing cap
- * 2·acos(cos(f/2)·cos(a/2)). Cone and swing-twist: the swing-twist
- * decomposition about the joint's twist axis (Dobrowolski 2015), the swing
- * angle within the cone or reach and the twist within its interval.
- */
-function prepareAdmitArticulatedRotation(
-  bone: string,
-  limit: IAutoMovieJointLimitRotation,
-  axes: IAutoMovieJointAxes,
-): (angles: ArticulatedRotation, turn: IAutoMovieQuaternion) => void {
-  if (limit.type === "free") return (): void => {};
-  if (limit.type === "clinical") {
-    const c: IAutoMovieJointLimitClinical["constraint"] = limit.constraint;
-    return (angles: ArticulatedRotation): void => {
-      for (const axis of ["flexion", "abduction", "twist"] as const) {
-        const value: number = angles[axis] ?? 0;
-        const allowed: IAutoMovieAngleRange | null = c[axis];
-        if (
-        allowed === null
-          ? value !== 0
-          : value < allowed.min || value > allowed.max
-      )
-        throw new RangeError(
-          `Articulated ${bone}.${axis} violates its declared range`,
-        );
-      }
-      if (c.swingDeg !== undefined && c.swingDeg !== null) {
-        const half: number = Math.PI / 360;
-        const swing: number =
-        (2 *
-          Math.acos(
-            Math.min(
-              1,
-              Math.cos((angles.flexion ?? 0) * half) *
-                Math.cos((angles.abduction ?? 0) * half),
-            ),
-          ) *
-          180) /
-        Math.PI;
-        if (swing > c.swingDeg)
-        throw new RangeError(`Articulated ${bone} swings past its cap`);
-      }
-    };
-  }
-  const read: (q: IAutoMovieQuaternion) => ISwingTwistAngles =
-    prepareAdmitSwingTwist(axes.twist);
-  const reach: number =
-    limit.type === "cone" ? limit.swing : (limit.limit.reach ?? 180);
-  const interval: IAutoMovieAngleRange =
-    limit.type === "cone" ? limit.twist : limit.limit.twist;
-  return (_angles: ArticulatedRotation, turn: IAutoMovieQuaternion): void => {
-    const { swing, twist }: ISwingTwistAngles = read(turn);
-    if (swing > reach)
-      throw new RangeError(`Articulated ${bone} swings past its limit`);
-    if (twist < interval.min || twist > interval.max)
-      throw new RangeError(`Articulated ${bone} twists past its limit`);
-  };
-}
-
-/*
- * A rotation's swing and twist, degrees.
- */
-interface ISwingTwistAngles {
-  swing: number;
-  twist: number;
-}
-
-/*
- * Prepare the swing and twist angles, degrees, of a rotation about a unit twist
- * axis: the twist is the rotation's projection onto the axis, the swing what
- * remains.
- */
-function prepareAdmitSwingTwist(
-  axis: IAutoMovieVector3,
-): (q: IAutoMovieQuaternion) => ISwingTwistAngles {
-  return (q: IAutoMovieQuaternion): ISwingTwistAngles => {
-    const along: number = q.x * axis.x + q.y * axis.y + q.z * axis.z;
-    const norm: number = Math.hypot(along, q.w);
-    if (norm === 0) return { swing: 180, twist: 0 };
-    const tw: number = q.w / norm;
-    const ta: number = along / norm;
-  // The swing's scalar part is the scalar part of q · twist⁻¹.
-    const swingW: number = q.w * tw + along * ta;
-    let twist: number = (2 * Math.atan2(ta, tw) * 180) / Math.PI;
-    if (twist > 180) twist -= 360;
-    if (twist <= -180) twist += 360;
-    return {
-      swing: (2 * Math.acos(Math.min(1, Math.abs(swingW))) * 180) / Math.PI,
-      twist,
-    };
-  };
-}
-
-/*
- * Admit source or composed rigid data before normalizing its nonzero
- * quaternion.
- */
-function admitRigidTransform(raw: IAutoMovieTransform): IAutoMovieTransform {
-  const point: IAutoMovieTransform["translation"] = raw.translation;
-  const turn: IAutoMovieQuaternion = raw.rotation;
-  const translation: IAutoMovieTransform["translation"] = {
-    x: point.x,
-    y: point.y,
-    z: point.z,
-  };
-  const rotation: IAutoMovieQuaternion = {
-    x: turn.x,
-    y: turn.y,
-    z: turn.z,
-    w: turn.w,
-  };
-  for (const axis of ["x", "y", "z"] as const)
-    if (raw.scale[axis] !== 1)
-      throw new RangeError("Articulated transforms need unit scale");
-  if (
-    Math.max(
-      Math.abs(rotation.x),
-      Math.abs(rotation.y),
-      Math.abs(rotation.z),
-      Math.abs(rotation.w),
-    ) === 0
-  )
-    throw new RangeError("Articulated rotations need a nonzero quaternion");
-  return {
-    translation,
-    rotation: AutoMovieEngineQuaternion.normalize(rotation),
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-/*
- * Copy an ordered interval; either end may be infinite.
- */
-function articulatedRange(
-  raw: IAutoMovieJointLimitRange,
-): IAutoMovieAngleRange {
-  if (raw.min > raw.max)
-    throw new RangeError("Articulated limits need ordered endpoints");
-  return { min: raw.min, max: raw.max };
-}
-
-/*
  * A joint whose three clinical angles are all known numbers.
  */
 interface IAutoMovieClinicalJoint extends IAutoMovieResolvedJointAngles {
@@ -9001,26 +8105,6 @@ function rowDot(
  */
 function resolvedRateOverflow(value: number): boolean {
   return Math.abs(value) === Infinity;
-}
-
-function shiftRange(
-  range: IAutoMovieAngleRange | null,
-  frame: IAutoMovieAxisFrame | undefined,
-): IAutoMovieAngleRange | null {
-  if (range === null) return null;
-  if (frame === undefined) return range;
-  // r = (clinical − neutral) / sign; a sign of −1 flips the interval, so sort.
-  const a: number = axisFrameConversion.clinicalToRig(
-    range.min,
-    frame.neutral,
-    frame.sign,
-  );
-  const b: number = axisFrameConversion.clinicalToRig(
-    range.max,
-    frame.neutral,
-    frame.sign,
-  );
-  return { min: Math.min(a, b), max: Math.max(a, b) };
 }
 
 /*
@@ -9642,23 +8726,21 @@ type IClamp = {
   /*
    * Set only by this owner's factories; carries the source constraint.
    */
-  readonly owned?: IClamp.IOwned;
+  readonly owned?: IOwnedJointClamp;
 };
 
-/* Named shapes of `IClamp`. */
-namespace IClamp {
-  export interface IOwned {
-    readonly producer: IClamp;
-    readonly constraint: IAutoMovieJointConstraint | null | undefined;
-  }
+/** The authored constraint attached to the clamp that uses it. */
+interface IOwnedJointClamp {
+  readonly producer: IClamp;
+  readonly constraint: IAutoMovieJointConstraint | null | undefined;
 }
 
 /* Attach a fixed declaration to the exact callable it describes. */
 function declareOwnedClamp<Clamp extends IClamp>(
   clamp: Clamp,
-  constraint: IClamp.IOwned["constraint"],
+  constraint: IOwnedJointClamp["constraint"],
 ): Clamp {
-  const owned: IClamp.IOwned = Object.freeze({ producer: clamp, constraint });
+  const owned: IOwnedJointClamp = Object.freeze({ producer: clamp, constraint });
   return Object.defineProperty(clamp, "owned", { value: owned });
 }
 

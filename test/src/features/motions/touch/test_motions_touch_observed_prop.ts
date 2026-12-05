@@ -20,7 +20,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { flinch } from "../../../../../packages/motions/src/reaction/internal/flinch";
+import {
+  flinch,
+} from "../../../../../packages/motions/src/internal/human-reaction/contact-response/flinch";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

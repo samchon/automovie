@@ -11,10 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanHandAttitude } from "../../../../packages/motions/src/posture/internal/HumanHandAttitude";
-import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../internal/fixtures/humanFixtureBody";
+import { prepareHeld as humanHandAttitudePrepareHeld } from "../../../../packages/motions/src/internal/body-kinematics/human-hand-attitude/prepareHeld";
 
 /**
  * A planned carry's hand adjustment preserves its admitted forearm twist.
@@ -59,12 +58,12 @@ export async function test_human_stock_polygon_drink_retreat(): Promise<void> {
     AutoMovieEngineQuaternion.prepareAxisAngle(along)(30),
     wrist.worldRotation,
   );
-  const planned: IAutoMovieMotionHumanPosture = HumanHandAttitude.prepareHeld(
+  const planned: IAutoMovieMotionHumanPosture = humanHandAttitudePrepareHeld(
     body,
     "right",
     true,
   )(rest, requested);
-  const unconstrained: IAutoMovieMotionHumanPosture = HumanHandAttitude.prepareHeld(
+  const unconstrained: IAutoMovieMotionHumanPosture = humanHandAttitudePrepareHeld(
     body,
     "right",
   )(rest, requested);

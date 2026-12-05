@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanSignature } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/internal/foot-support/prepareHumanFootSockets";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

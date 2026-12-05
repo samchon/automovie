@@ -1,8 +1,9 @@
-import type {
-  IAutoMovieHumanHandFingerPosture,
-  IAutoMovieHumanHandPosture,
-  IAutoMovieHumanHandThumbPosture,
-} from "@automovie/interface";
+import type { IAutoMovieHumanHandPosture } from "@automovie/interface";
+
+import { HUMAN_HAND_POSTURE_FINGERS } from "../internal/hand/hand-posture/HUMAN_HAND_POSTURE_FINGERS";
+import { HUMAN_HAND_POSTURE_RANGE } from "../internal/hand/hand-posture/HUMAN_HAND_POSTURE_RANGE";
+import { HUMAN_HAND_POSTURE_THUMB } from "../internal/hand/hand-posture/HUMAN_HAND_POSTURE_THUMB";
+import { humanHandPostureThumbRest } from "../internal/hand/hand-posture/humanHandPostureThumbRest";
 
 /**
  * The bind's relaxed hand: a pose convention of the captured standing
@@ -24,12 +25,7 @@ export namespace AutoMovieHumanHandPosture {
    * The DIPs rest slightly extended (negative), so the active-flexion coupling
    * of DIP to two thirds of PIP does not describe this posture.
    */
-  export const FINGERS: IAutoMovieHumanHandFingerPosture = {
-    proximal: [19.6, 12.8, 21.1, 35.4],
-    spread: [3, -0.8, -12.8, -12.9],
-    pip: [9.3, 23.9, 18.5, 6],
-    dip: [-3.3, -6.9, -7.6, -7.6],
-  };
+  export const FINGERS = HUMAN_HAND_POSTURE_FINGERS;
 
   /**
    * The thumb's phalanges as `[spread, flexion]` in degrees in the hand's
@@ -37,18 +33,10 @@ export namespace AutoMovieHumanHandPosture {
    * kept for the consumers that read the bind's thumb in the hand's frame;
    * the thumb's bones are posed by {@link thumbRest} on its own metacarpal.
    */
-  export const THUMB: IAutoMovieHumanHandThumbPosture = {
-    proximal: [2.8, 35.6],
-    distal: [1.8, 23.8],
-  };
+  export const THUMB = HUMAN_HAND_POSTURE_THUMB;
 
   /** Flexion ranges, degrees, AAOS (`docs/anatomy/joint-range.md`): finger MCP, finger PIP, thumb MCP, thumb IP. */
-  export const RANGE: IAutoMovieHumanHandPosture.IRange = {
-    fingerMcp: 80,
-    fingerPip: 90,
-    thumbMcp: 50,
-    thumbIp: 80,
-  };
+  export const RANGE = HUMAN_HAND_POSTURE_RANGE;
 
   /**
    * The thumb's resting flexion at its two joints, degrees, each about its
@@ -61,13 +49,6 @@ export namespace AutoMovieHumanHandPosture {
    * check and not an input.
    */
   export function thumbRest(): IAutoMovieHumanHandPosture.IThumbRestResult {
-    function mean(v: readonly number[]): number {
-      return v.reduce((s: number, x: number): number => s + x, 0) / v.length;
-    }
-
-    return {
-      mcp: (mean(FINGERS.proximal) / RANGE.fingerMcp) * RANGE.thumbMcp,
-      ip: (mean(FINGERS.pip) / RANGE.fingerPip) * RANGE.thumbIp,
-    };
+    return humanHandPostureThumbRest();
   }
 }

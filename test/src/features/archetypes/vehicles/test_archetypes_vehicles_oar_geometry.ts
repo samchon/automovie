@@ -1,8 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  BoatOars,
-} from "../../../../../packages/archetypes/src/vehicles/internal/BoatOars";
+import { geometryBoatOars } from "../../../../../packages/archetypes/src/internal/watercraft-geometry/geometryBoatOars";
 import { nclose } from "../../internal/nclose";
 
 /** Angle-to-height arithmetic at the fixture's metre scale. */
@@ -16,7 +14,7 @@ const OAR_ROUNDING: number = 128 * Number.EPSILON;
  * @evidence contracts/development/testing.md#independent-expectations The fixture gives 0.29 metre pivot height and the stated handle and tip lengths. Projecting the blade's upper root or lower far corner through each angle must reach the respective waterline or 0.1 metre clearance.
  */
 export function test_archetypes_vehicles_oar_geometry(): void {
-  const oar = BoatOars.geometry({
+  const oar = geometryBoatOars({
     beam: 1.4,
     depth: 0.42,
     draft: 0.18,

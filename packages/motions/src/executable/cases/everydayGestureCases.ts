@@ -13,12 +13,12 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { gestureStrokeTables } from "../../internal/human-gesture/gestureStrokeTables";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayGestureVerdicts } from "./everydayGestureVerdicts";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 
 /*
  * The gesture cases of `everydayCases` (`everyday-gesture-<kind>`): each
@@ -62,14 +62,14 @@ export function everydayGestureCases(
     "slump",
   ];
   // The body's surface readers, prepared once for every gesture.
-  const tipPoint: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, "right", "indexTip", "point");
-  const tipFlat: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, "right", "indexTip", "flat");
-  const palmLeft: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, "left", "palm");
-  const palmRight: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, "right", "palm");
+  const tipPoint: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, "right", "indexTip", "point");
+  const tipFlat: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, "right", "indexTip", "flat");
+  const palmLeft: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, "left", "palm");
+  const palmRight: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, "right", "palm");
   function prepareRegion(
     region: IAutoMovieHumanoidSurfaces.IFrame,
   ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {

@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { RUN_GAITS } from "../../internal/gait-admission/RUN_GAITS";
+import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";

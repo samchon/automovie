@@ -3,8 +3,12 @@ import type {
   IAutoMovieHumanArmSpanEnd,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmRows } from "./AutoMovieHumanArmRows";
-import { AutoMovieHumanDeltoidSpan } from "./AutoMovieHumanDeltoidSpan";
+import { HUMAN_UPPER_ARM_COMPARTMENTS_LOWER } from "../internal/arm/upper-arm-compartments/HUMAN_UPPER_ARM_COMPARTMENTS_LOWER";
+import { HUMAN_UPPER_ARM_COMPARTMENTS_LOWER_GIRTH } from "../internal/arm/upper-arm-compartments/HUMAN_UPPER_ARM_COMPARTMENTS_LOWER_GIRTH";
+import { HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR } from "../internal/arm/upper-arm-compartments/HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR";
+import { HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR_GIRTH } from "../internal/arm/upper-arm-compartments/HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR_GIRTH";
+import { humanUpperArmCompartmentsEnd } from "../internal/arm/upper-arm-compartments/humanUpperArmCompartmentsEnd";
+import { humanUpperArmCompartmentsPiece } from "../internal/arm/upper-arm-compartments/humanUpperArmCompartmentsPiece";
 
 /**
  * The upper arm's compartments: the span from the deltoid insertion to the
@@ -30,19 +34,19 @@ export namespace AutoMovieHumanUpperArmCompartments {
    * of the humerus: fitted, the median of the four references (16.6 mm, spread
    * 8.2 mm).
    */
-  export const SUPRACONDYLAR: number = 0.0625;
+  export const SUPRACONDYLAR = HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR;
 
   /** Girth at the supracondylar ridge over the elbow girth: fitted, median 1.011, spread 0.025. */
-  export const SUPRACONDYLAR_GIRTH: number = 1.011;
+  export const SUPRACONDYLAR_GIRTH = HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR_GIRTH;
 
   /** Station of the girth's middle knot, share of the humerus. */
-  export const LOWER: number = 0.7;
+  export const LOWER = HUMAN_UPPER_ARM_COMPARTMENTS_LOWER;
 
   /**
    * Girth at {@link LOWER} as a share of the way from the supracondylar girth up
    * to the biceps girth: fitted, median 0.58, spread 0.21.
    */
-  export const LOWER_GIRTH: number = 0.58;
+  export const LOWER_GIRTH = HUMAN_UPPER_ARM_COMPARTMENTS_LOWER_GIRTH;
 
   /**
    * The row and girth knot at the supracondylar ridge, which this span owns and
@@ -53,61 +57,15 @@ export namespace AutoMovieHumanUpperArmCompartments {
   export function end(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmSpanEnd {
-    const s: number = inputs.axis.upper(
-      (1 - SUPRACONDYLAR) * inputs.bones.humerus,
-    );
-
-    return {
-      row: AutoMovieHumanArmRows.row("ridge", s),
-      knot: [s, SUPRACONDYLAR_GIRTH * inputs.tapes.elbow],
-    };
+    return humanUpperArmCompartmentsEnd(inputs);
   }
 
   /**
    * Build the span from the fixed inputs alone.
-   *
-   * @param inputs The fixed inputs.
    */
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    const humerus: number = inputs.bones.humerus;
-    const near: IPieceNear =
-      AutoMovieHumanDeltoidSpan.end(inputs);
-    const far: IPieceFar =
-      end(inputs);
-    const ridge: number = far.knot[1];
-
-    return {
-      name: "upper-arm-compartments",
-      from: "deltoid insertion",
-      to: "supracondylar ridge",
-      walk: [near.row.s, far.row.s],
-      rows: [
-        near.row,
-        AutoMovieHumanArmRows.row("u0.6", inputs.axis.upper(0.6 * humerus)),
-        AutoMovieHumanArmRows.row("u0.75", inputs.axis.upper(0.75 * humerus)),
-        far.row,
-      ],
-      knots: [
-        near.knot,
-        // Between the biceps girth and the ridge's, one monotone fall.
-        [
-          inputs.axis.upper(LOWER * humerus),
-          ridge + LOWER_GIRTH * (inputs.tapes.bicep - ridge),
-        ],
-        far.knot,
-      ],
-    };
-  }
-
-  interface IPieceNear {
-    row: IAutoMovieHumanArmPiece.IRow;
-    knot: [number, number];
-  }
-
-  interface IPieceFar {
-    row: IAutoMovieHumanArmPiece.IRow;
-    knot: [number, number];
+    return humanUpperArmCompartmentsPiece(inputs);
   }
 }

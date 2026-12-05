@@ -1,7 +1,7 @@
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanIceGlide } from "../../../../../packages/motions/src/carrier/internal/HumanIceGlide";
+import { admitHumanIceGlide } from "../../../../../packages/motions/src/internal/surface-glide/admitHumanIceGlide";
 
 /** A leg of 0.45 m thigh and 0.42 m shank. */
 const LEG = { thigh: 0.45, shank: 0.42 };
@@ -29,10 +29,10 @@ export function test_motions_carrier_human_ice_glide(): void {
     clearance: 0.05,
   };
   function refused(
-    params: Parameters<typeof HumanIceGlide.admit>[0],
+    params: Parameters<typeof admitHumanIceGlide>[0],
   ): string | undefined {
     try {
-      HumanIceGlide.admit(params, LEG);
+      admitHumanIceGlide(params, LEG);
     } catch (error: unknown) {
       return error instanceof AutoMovieMotionHumanRefusal
         ? error.axis

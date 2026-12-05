@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   shotBeat,
-} from "../../../../../packages/render/src/shotBeat";
+} from "../../../../../packages/render/src/internal/production-scheduling/shotBeat";
 
 /**
  * `shotBeat` names the beat of a shot id.

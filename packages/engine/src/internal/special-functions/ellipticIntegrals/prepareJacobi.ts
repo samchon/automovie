@@ -1,0 +1,92 @@
+import { MACHEP } from "./MACHEP";
+import type { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
+
+/** The Jacobian elliptic values at one argument. */
+type IJacobi = AutoMovieEngineEllipticFunctions.IJacobi;
+
+/**
+ * Prepare the Jacobian elliptic functions sn, cn, dn and amplitude phi at
+ * parameter `m`.
+ *
+ * Port of Cephes `ellpj`. The arithmetic-geometric mean runs once here, and the
+ * returned reader runs only the backward recurrence. Throws for `m` outside [0,
+ * 1] or a mean that does not converge in nine terms.
+ */
+export function prepareJacobi(m: number): (u: number) => IJacobi {
+  if (m < 0 || m > 1) throw new Error(`ellpj: m ${m} lies outside 0 to 1`);
+  if (m < 1e-9)
+    return (u: number): IJacobi => {
+    const t: number = Math.sin(u);
+    const b: number = Math.cos(u);
+    const ai: number = 0.25 * m * (u - t * b);
+    return {
+      sn: t - ai * b,
+      cn: b + ai * t,
+      dn: 1 - 0.5 * m * t * t,
+      phi: u - ai,
+    };
+  };
+  if (m >= 0.9999999999) {
+    const quarter: number = 0.25 * (1 - m);
+    return (u: number): IJacobi => {
+      const b: number = Math.cosh(u);
+      const t: number = Math.tanh(u);
+      const phi: number = 1 / b;
+      const twon: number = b * Math.sinh(u);
+      const sn: number = t + (quarter * (twon - u)) / (b * b);
+      const ph: number =
+        2 * Math.atan(Math.exp(u)) -
+        Math.PI / 2 +
+        (quarter * (twon - u)) / b;
+      const ai: number = quarter * (t * phi);
+      return {
+        sn,
+        cn: phi - ai * (twon - u),
+        dn: phi + ai * (twon + u),
+        phi: ph,
+      };
+    };
+  }
+
+  // The arithmetic-geometric mean's scale (DLMF 22.20(ii)).
+  const a: number[] = [1];
+  const c: number[] = [Math.sqrt(m)];
+  let b: number = Math.sqrt(1 - m);
+  let twon: number = 1;
+  let i: number = 0;
+  while (Math.abs(c[i]! / a[i]!) > MACHEP) {
+    if (i > 7) throw new Error(`ellpj: no convergence at m ${m}`);
+    const ai: number = a[i]!;
+    ++i;
+    c[i] = (ai - b) / 2;
+    const t: number = Math.sqrt(ai * b);
+    a[i] = (ai + b) / 2;
+    b = t;
+    twon *= 2;
+  }
+
+  const terms: number = i;
+  const scale: number = twon * a[terms]!;
+
+  // The backward recurrence.
+  return (u: number): IJacobi => {
+    let term: number = terms;
+    let phi: number = scale * u;
+    let before: number = phi;
+    do {
+      const t: number = (c[term]! * Math.sin(phi)) / a[term]!;
+      before = phi;
+      phi = (Math.asin(t) + phi) / 2;
+    } while (--term);
+    const sn: number = Math.sin(phi);
+    const cn: number = Math.cos(phi);
+    const dnfac: number = Math.cos(phi - before);
+    return {
+      sn,
+      cn,
+      // See the discussion after DLMF 22.20.5.
+      dn: Math.abs(dnfac) < 0.1 ? Math.sqrt(1 - m * sn * sn) : cn / dnfac,
+      phi,
+    };
+  };
+}

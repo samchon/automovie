@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeWaterPoloBallData } from "./internal/AutoMovieArchetypeWaterPoloBallData";
+import { AutoMovieArchetypeWaterPoloBallData } from "../internal/ball-equipment/AutoMovieArchetypeWaterPoloBallData";
+
+import { createWaterPoloBallArchetype } from "../internal/ball-equipment/createWaterPoloBallArchetype";
 
 /** Constructs the water polo ball archetype from its recipe. */
 export namespace AutoMovieArchetypeWaterPoloBall {
@@ -21,51 +19,13 @@ export namespace AutoMovieArchetypeWaterPoloBall {
    * @returns A spherical ball with the shared throw and catch affordances.
    */
   export function create(
-    params: AutoMovieArchetypeWaterPoloBall.IParams = {},
+    params: AutoMovieArchetypeWaterPoloBall.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeWaterPoloBall.Affordance,
     AutoMovieArchetypeWaterPoloBall.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWaterPoloBall.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "waterPoloBall",
-        AutoMovieArchetypeWaterPoloBall.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeWaterPoloBall.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeWaterPoloBall.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeWaterPoloBall.Affordance,
-      AutoMovieArchetypeWaterPoloBall.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "water polo ball",
-      material: "rubber",
-      draw,
-    });
-    const radius: number = d.circumference / (2 * Math.PI);
-    const center = AutoMovieEngineVector3.create(0, 0, 0);
-    builder.ball("ball", radius, center, { color: "#edc93b" });
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(center),
-      extent: null,
-      grip: "power",
-      aperture: 2 * radius,
-    });
-    builder.affordance({
-      id: "top",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, radius, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createWaterPoloBallArchetype(params, seed);
   }
 
   /* Physical circumference and mass and the spherical grip sites. */

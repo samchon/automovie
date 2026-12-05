@@ -28,59 +28,26 @@ import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEngine
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
-import { pushViolation } from "../validation/internal/pushViolation";
-import { validateHonorableChannel } from "../validation/internal/validateHonorableChannel";
+import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
+import { pushViolation } from "../internal/validation-shared/pushViolation";
+import { validateHonorableChannel } from "../internal/motion-validation/validateHonorableChannel";
 import { AutoMovieEngineProp } from "./AutoMovieEngineProp";
 import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
-import { authoredRotationCriticalTimes } from "./internal/authoredRotationCriticalTimes";
-import { refuseUnbendableArm } from "./internal/refuseUnbendableArm";
+import { authoredRotationCriticalTimes } from "../internal/performance-gates/authoredRotationCriticalTimes";
+import { refuseUnbendableArm } from "../internal/performance-gates/refuseUnbendableArm";
 
 /** Gate authored object motions and stage actions before a shot compiles. */
 export namespace AutoMovieEngineGate {
   /**
-   * Gate the object clips a shot's source authored, so a moving thing that is
-   * not a performer can reach a compiled shot.
+   * Admit shot-authored transform clips for staged nodes and prop joints.
    *
-   * {@link builtOpeningPanelPlacements} promises that a door which swings on
-   * screen is an `objectMotions` clip over the panel node ids it answers with,
-   * and {@link IAutoMoviePropArticulation} promises that a prop's hinge is a
-   * lowered joint a clip drives. Both are one thing, a node in the staged graph
-   * turned over the shot's own clock: a building's panel is a staged set piece
-   * (`<environment>/<element>`) and a prop's leaf is a lowered articulation
-   * joint (`<placement>/<joint>`), so one channel serves both.
+   * Require unique node and clip IDs, one writer per channel, and keys in
+   * `[0, duration]` . Refuse performer targets and cubic splines.
    *
-   * Every clip first passes the transform-clip artifact rule with a channel
-   * gate that refuses, each with its own path and reason:
-   *
-   * - A node no shot staged, or a joint no staged prop declares, because a clip
-   *   addressing nothing would be stored and rendered as silence;
-   * - A node a performance already drives, because a transform clip written over
-   *   a rig would fight the pose every frame;
-   * - A channel a baked clip already drives, and an id a baked clip or an earlier
-   *   authored clip already carries, because each channel and each clip id has
-   *   one authority;
-   * - A key outside `[0, duration]`, which no frame reads;
-   * - `cubicspline` interpolation, because a spline's tangents can overshoot a
-   *   travel bound between two keys that both satisfy it, and nothing
-   *   downstream clamps an object clip.
-   *
-   * A scene whose lowered graph carries one id twice is refused at the gate's
-   * path, since no frame can be resolved for it. Only a prop `forgeProp`
-   * accepts contributes joints; its own refusals belong to `forgeProp` and the
-   * placement gate. When all of that passes and a staged prop binds an
-   * articulation profile, the clips resolve through {@link resolveFrame} at time
-   * `0`, at every authored key, at analytical quaternion-component extrema and
-   * just inside key boundaries. Periodic direct curves share their first-cycle
-   * bound. Profiles bind at their placement prefix, and a channel the clips
-   * drive past its declared travel is reported once, naming the profile. A
-   * channel a clip does not drive is never blamed, even if its rest pose
-   * breaches. An empty clip list answers no violations. The critical clock
-   * bounds directly interpolated components; it does not derive additional
-   * extrema for nonlinear channel-space driver combinations.
-   *
-   * @param gate The clips, the staged scene and what the shot already drives.
-   * @returns The violations, empty when every clip is admitted.
+   * For a bound prop profile, inspect driven travel at clock endpoints,
+   * authored keys, interpolation extrema and one-sided key boundaries. The
+   * bound covers directly interpolated channels. Nonlinear driver combinations
+   * may have additional extrema.
    */
   export function gateAuthoredObjectMotions(
     gate: IAutoMovieObjectMotionGate,
@@ -269,43 +236,18 @@ export namespace AutoMovieEngineGate {
   }
 
   /**
-   * Gate the verb-specific fields of one non-`frame` action, and record the
-   * `launch` and `attachTo` jobs that pass.
+   * Admit a non-frame stage action and record passing launch and attachment
+   * jobs.
    *
-   * Per verb, at `<base>[i]`:
+   * Locomotion needs an admitted gait and horizontal travel. Launch needs
+   * positive speed, a staged projectile and a distinct resolved aim. Hit
+   * recoil targets a staged node or bone. Reaction force, hit force and emote
+   * intensity stay in `[0, 1]` .
    *
-   * - `locomote`: a gait the actor's own context lists, when gaits were supplied,
-   *   and a non-relative destination that resolves at the action's start and
-   *   leaves each staged actor horizontal travel, since a vertical-only move is
-   *   not a walk.
-   * - `launch`: a positive speed, an `onHit` force in `[0, 1]`, a staged
-   *   projectile that is not one of the launching actors, an aim that resolves
-   *   and is not the projectile itself; `onHit` needs a node or bone aim naming
-   *   a staged scene node, because a point or group identifies no struck actor
-   *   and a camera cannot perform the injected recoil.
-   * - `enact`: a nonblank authored clip id for the host to resolve.
-   * - `react`: a force in `[0, 1]` and a blow source that resolves, because the
-   *   reference synthesizer otherwise snaps the body back as if struck from the
-   *   front.
-   * - `emote`: an intensity in `[0, 1]`.
-   * - `lookAt` and `reach`: a target that resolves; `reach` also needs a rig
-   *   whose elbow can bend the named arm.
-   * - `point` and `strike` gestures: a right arm that can bend, because the
-   *   reference synthesizer solves that arm, and an aim that resolves.
-   * - `attachTo`: a child distinct from its rigged parent, a bone on that rig
-   *   and, when supplied, an offset with a finite position and a unit
-   *   rotation.
-   * - `hold`: nothing beyond the shared checks.
-   *
-   * An unbendable arm is refused here because the synthesizer answers such a
-   * verb with `null` and the builder skips a `null` clip, so the shot would
-   * otherwise succeed having performed nothing.
-   *
-   * @param context The shot's staged tables and collector.
-   * @param plan The plan being built; passing launches and attachments join it.
-   * @param action The non-`frame` action.
-   * @param actors The actor ids the action names.
-   * @param index Position of the action in the performing action list.
+   * Enact needs a nonblank clip ID. Look, reach, point and strike need a
+   * resolved target. Reach, point and strike need a bendable named arm.
+   * Attachment needs a distinct rigged parent, a valid bone and an optional
+   * finite rigid offset.
    */
   export function gatePerformShotStageAction(
     context: IAutoMovieEnginePerformShotGateContext,

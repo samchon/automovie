@@ -1,14 +1,16 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import { composeHumanSegment } from "../../../../../packages/motions/src/internal/part-composition/composeHumanSegment";
 import {
   prepareReadHumanFrame,
-} from "../../../../../packages/motions/src/perform/internal/prepareReadHumanFrame";
+} from "../../../../../packages/motions/src/internal/frame-composition/prepareReadHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import type { ISegment as IComposeHumanSegmentSegment } from "../../../../../packages/motions/src/internal/part-composition/compose-human-segment/ISegment";
+import type { IPerson as IComposeHumanSegmentPerson } from "../../../../../packages/motions/src/internal/part-composition/compose-human-segment/IPerson";
 
 /**
  * A displayed frame reads the entered action on its local clock and holds
@@ -34,7 +36,7 @@ export async function test_motions_perform_placed_posture(): Promise<void> {
   const { state } = await standingPerformanceState();
   const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
   const template: IAutoMovieMotionHumanSegment = person.segments[0]!;
-  const segments: readonly composeHumanSegment.ISegment[] = [
+  const segments: readonly IComposeHumanSegmentSegment[] = [
     { offset: 1, entryTime: 1, duration: 1, base: 10 },
     { offset: 2.25, entryTime: 2, duration: 0.5, base: 20 },
   ].map(({ offset, entryTime, duration, base }, index) => ({
@@ -61,7 +63,7 @@ export async function test_motions_perform_placed_posture(): Promise<void> {
       end: duration,
     },
   }));
-  const placed: composeHumanSegment.IPerson = { ...person, segments };
+  const placed: IComposeHumanSegmentPerson = { ...person, segments };
   const read = prepareReadHumanFrame({
     ...person,
     entered: undefined,

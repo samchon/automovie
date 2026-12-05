@@ -1,0 +1,155 @@
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { prepareTimingQuadrupedGaitArchetype } from "./prepareTimingQuadrupedGaitArchetype";
+
+/**
+ * A canter table with two rows at reference height 1 m. Its speeds, periods,
+ * spreads and stances are dyadic, so every expected value below is exact.
+ */
+function source(
+  scaling?: "absolute",
+): AutoMovieArchetypeQuadrupedGait.ClockSource {
+  return {
+    archetype: "analytic gait",
+    table: {
+      limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
+      order: ["canter"],
+      reference: 1,
+      hysteresis: 0,
+      follow: { fore: 0, hind: 0 },
+      ...(scaling === undefined ? {} : { scaling }),
+      gaits: {
+        canter: {
+          rows: [
+            { speed: 2, stride: 1, deviation: 1 / 4, stance: 1 / 2 },
+            {
+              speed: 6,
+              stride: 3,
+              deviation: 3 / 4,
+              stance: 3 / 4,
+              hindStance: 5 / 4,
+            },
+          ],
+          phases: {
+            leftFore: 0,
+            rightFore: 1 / 4,
+            leftHind: 1 / 2,
+            rightHind: 3 / 4,
+          },
+          bob: 0,
+          nod: { range: 0, timing: "lead" },
+          fold: { fore: 0, hind: 0 },
+          lift: { fore: 0, hind: 0 },
+        },
+      },
+    },
+  };
+}
+
+function refusesOn(axis: string): (error: unknown) => boolean {
+  return (error: unknown): boolean =>
+    error instanceof AutoMovieArchetypeRefusal &&
+    error.archetype === "analytic gait" &&
+    error.axis === axis;
+}
+
+describe("prepareTimingQuadrupedGaitArchetype", (): void => {
+  test("scales speed and period by the square root of the height ratio, but not the duties", (): void => {
+    // Withers 4 m doubles both scales, so 8 m/s reads the 4 m/s midpoint of
+    // the rows: period 2 s, spread 1/2 s, fore stance 5/8 s, hind stance 7/8 s.
+    // Tempo 1/2 adds half the spread before scaling: (2 + 1/4) * 2 = 9/2.
+    assert.deepEqual(
+      prepareTimingQuadrupedGaitArchetype(source(), "canter", 1 / 2, 4)(8),
+      { stride: 9 / 2, deviation: 1, duty: 5 / 16, hindDuty: 7 / 16 },
+    );
+  });
+
+  test("keeps declared speed and time for an absolute table", (): void => {
+    assert.deepEqual(
+      prepareTimingQuadrupedGaitArchetype(source("absolute"), "canter", 1 / 2, 4)(4),
+      { stride: 9 / 4, deviation: 1 / 2, duty: 5 / 16, hindDuty: 7 / 16 },
+    );
+  });
+
+  test("changes the period by tempo while both duty fractions stay", (): void => {
+    const slow: AutoMovieArchetypeQuadrupedGait.ITiming =
+      prepareTimingQuadrupedGaitArchetype(source(), "canter", -1)(4);
+    const fast: AutoMovieArchetypeQuadrupedGait.ITiming =
+      prepareTimingQuadrupedGaitArchetype(source(), "canter", 1)(4);
+    assert.equal(slow.stride, 2 - 1 / 2);
+    assert.equal(fast.stride, 2 + 1 / 2);
+    assert.equal(slow.duty, fast.duty);
+    assert.equal(slow.hindDuty, fast.hindDuty);
+  });
+
+  test("omits the hind duty when no bracket row separates it", (): void => {
+    const table: AutoMovieArchetypeQuadrupedGait.ClockSource = source();
+    const canter: AutoMovieArchetypeQuadrupedGait.IGait =
+      table.table.gaits.canter!;
+    const shared: AutoMovieArchetypeQuadrupedGait.ClockSource = {
+      ...table,
+      table: {
+        ...table.table,
+        gaits: {
+          canter: {
+            ...canter,
+            rows: [canter.rows[0]!, { ...canter.rows[0]!, speed: 6 }],
+          },
+        },
+      },
+    };
+    assert.deepEqual(
+      prepareTimingQuadrupedGaitArchetype(shared, "canter")(4),
+      { stride: 1, deviation: 1 / 4, duty: 1 / 2 },
+    );
+  });
+
+  test("admits both ends of the scaled speed range and refuses beyond them", (): void => {
+    const timing: (speed: number) => AutoMovieArchetypeQuadrupedGait.ITiming =
+      prepareTimingQuadrupedGaitArchetype(source(), "canter", 0, 4);
+    assert.equal(timing(4).stride, 2);
+    assert.equal(timing(12).stride, 6);
+    for (const speed of [4 - 2 ** -48, 12 + 2 ** -48, 1])
+      assert.throws((): unknown => timing(speed), refusesOn("speed"));
+  });
+
+  test("refuses tempo, height and gait outside the table before any sampling", (): void => {
+    for (const tempo of [-1 - 2 ** -52, 2])
+      assert.throws(
+        (): unknown => prepareTimingQuadrupedGaitArchetype(source(), "canter", tempo),
+        refusesOn("tempo"),
+      );
+    assert.throws(
+      (): unknown => prepareTimingQuadrupedGaitArchetype(source(), "canter", 0, 0),
+      refusesOn("withers"),
+    );
+    assert.throws(
+      (): unknown => prepareTimingQuadrupedGaitArchetype(source(), "walk"),
+      refusesOn("gait"),
+    );
+  });
+
+  test("looks the gait up once in preparation and never while sampling", (): void => {
+    const table: AutoMovieArchetypeQuadrupedGait.ClockSource = source();
+    const gaits: AutoMovieArchetypeQuadrupedGait.ITable["gaits"] =
+      table.table.gaits;
+    let lookups: number = 0;
+    const counted: AutoMovieArchetypeQuadrupedGait.ClockSource = {
+      archetype: table.archetype,
+      table: {
+        ...table.table,
+        get gaits(): AutoMovieArchetypeQuadrupedGait.ITable["gaits"] {
+          lookups++;
+          return gaits;
+        },
+      },
+    };
+    const timing: (speed: number) => AutoMovieArchetypeQuadrupedGait.ITiming =
+      prepareTimingQuadrupedGaitArchetype(counted, "canter");
+    assert.equal(lookups, 1);
+    const speeds: number[] = [2, 6, 4, 3, 5, 2.5];
+    for (const speed of [...speeds, ...speeds.reverse()]) timing(speed);
+    assert.equal(lookups, 1);
+  });
+});

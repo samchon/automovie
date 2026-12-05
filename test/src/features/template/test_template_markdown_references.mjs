@@ -7,7 +7,7 @@ const references = await import(
   pathToFileURL(
     path.join(
       root,
-      "packages/template/src/scaffold/internal/removeMarkdownReferences.ts",
+      "packages/template/src/internal/scaffold/removeMarkdownReferences.ts",
     ),
   ).href
 );

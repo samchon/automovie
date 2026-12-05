@@ -1,0 +1,19 @@
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+
+/**
+ * A record's height, width, depth and mass, centimetres and grams.
+ */
+export function readArmourData(
+  height: number,
+  width: number,
+  depth: number,
+  grams: number,
+): Readonly<Partial<Record<AutoMovieArchetypeArmour.Dimension, number>>> {
+  return {
+    height: height * AutoMovieArchetypeUnits.CENTIMETRE,
+    width: width * AutoMovieArchetypeUnits.CENTIMETRE,
+    depth: depth * AutoMovieArchetypeUnits.CENTIMETRE,
+    mass: grams / 1000,
+  };
+}

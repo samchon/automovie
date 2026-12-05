@@ -1,0 +1,86 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeExerciseMat } from "../../gym/AutoMovieArchetypeExerciseMat";
+import { ExerciseMatRecipe } from "./ExerciseMatRecipe";
+
+/**
+ * An exercise mat laid on the floor: a thin yoga mat or a thicker gym mat.
+ *
+ * It lies flat, centred over the origin, its length along `Z`. `surface` is its
+ * top, where a body lies, kneels or stands for a floor exercise.
+ * Parameter params: The kind, a yoga mat's length and any dimension the author
+ * fixes.
+ * Parameter seed: The seed that draws a yoga mat's length when it is not given and
+ * every dimension left free inside its band; absent, the first length and the
+ * middle of each band.
+ * Returns: The mat.
+ * For a length Manduka does not list with a
+ * mass, or one named for a gym mat, a fixed dimension outside its band, or
+ * one only the other kind has.
+ */
+export function createExerciseMat(
+  params: AutoMovieArchetypeExerciseMat.IParams,
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeExerciseMat.Affordance,
+  AutoMovieArchetypeExerciseMat.Dimension
+> {
+  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseMat.Dimension> =
+    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseMat.Dimension>(
+      "exerciseMat",
+      ExerciseMatRecipe.UNITS,
+      seed,
+      params,
+    );
+  const kind: AutoMovieArchetypeExerciseMat.Kind = params.kind;
+  const size: ICreateExerciseMatSize =
+    draw.model<AutoMovieArchetypeExerciseMat.Size>(
+      "size",
+      params.size,
+      ExerciseMatRecipe.SIZES[kind],
+    );
+  const d: Partial<Record<AutoMovieArchetypeExerciseMat.Dimension, number>> = {
+    ...draw.dimensions(ExerciseMatRecipe.BANDS[kind], ExerciseMatRecipe.BANDS),
+    ...size.figures,
+  };
+  const length: number = d.length!;
+  const width: number = d.width!;
+  const thickness: number = d.thickness!;
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeExerciseMat.Affordance,
+    AutoMovieArchetypeExerciseMat.Dimension
+  > = new AutoMovieArchetypeBuilder({
+    material: "foam",
+    id: params.id,
+    name: size.name === undefined ? `${kind} mat` : `${kind} mat ${size.name}`,
+    draw,
+  });
+  builder.box(
+    "mat",
+    AutoMovieEngineVector3.create(width, thickness, length),
+    AutoMovieEngineVector3.create(0, thickness / 2, 0),
+    { color: kind === "yoga" ? "#6a5acd" : "#2c2f33" },
+  );
+  builder.affordance({
+    id: "surface",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, thickness, 0),
+    ),
+    extent: null,
+    width,
+    depth: length,
+  });
+  return builder.build(d.mass!);
+}
+
+interface ICreateExerciseMatSize {
+  name: AutoMovieArchetypeExerciseMat.Size | undefined;
+  figures: Readonly<
+    Partial<Record<AutoMovieArchetypeExerciseMat.Dimension, number>>
+  >;
+}

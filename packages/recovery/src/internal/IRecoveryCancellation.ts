@@ -1,10 +1,7 @@
 /**
- * The cancellation probe a recovery operation polls at its cooperative
- * checkpoints, with what its latest poll found.
+ * Records cooperative cancellation for one recovery call.
  *
- * The operation owns this record for one call. Its `catch` reads `requested`
- * to report a thrown abort as cancelled, and `callback` to tell an error the
- * caller's own probe threw from a refusal of the input.
+ * The operation distinguishes a requested stop from a thrown caller probe.
  */
 export interface IRecoveryCancellation {
   /** The caller's probe, or none when the caller cannot cancel. */

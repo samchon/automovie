@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { plantPerformShotStanceFeet } from "../../../../packages/engine/src/film/internal/plantPerformShotStanceFeet";
+import { plantPerformShotStanceFeet } from "../../../../packages/engine/src/internal/shot-compilation/plantPerformShotStanceFeet";
 import { levelSupportFloor } from "../internal/levelSupportFloor";
 import { nclose, vclose } from "../internal/predicates";
 

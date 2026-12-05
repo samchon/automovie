@@ -2,7 +2,7 @@ import { AutoMovieRenderFilmResponseStage } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createFilmResponseRendererDouble } from "../../internal/createFilmResponseRendererDouble";
+import { createFilmResponseRendererDouble } from "../../../support/render/createFilmResponseRendererDouble";
 
 /**
  * A subject without optics draws exactly as before the film response stage

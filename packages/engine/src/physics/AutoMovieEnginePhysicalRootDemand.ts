@@ -22,8 +22,9 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
-import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
+import { preparePhysicalSupportFootprint } from "../internal/physical-balance/preparePhysicalSupportFootprint";
+import { readNativePhysicalSupportPose } from "../internal/physical-balance/readNativePhysicalSupportPose";
 
 /** The demands {@link physicalRootDemand} computes. */
 export namespace AutoMovieEnginePhysicalRootDemand {
@@ -72,7 +73,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
     prepared: IPrepareInput,
   ): (input: IInput) => AutoMovieEnginePhysicalRootDemand.IResult {
     const { settings, body, segments, base, limbs } = prepared;
-    const nativeSupport = preparePhysicalSupportFootprint.native(
+    const nativeSupport = readNativePhysicalSupportPose(
       body.profile,
       segments,
     );

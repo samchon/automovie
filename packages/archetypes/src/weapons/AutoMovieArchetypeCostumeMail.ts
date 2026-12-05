@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { ArmourTorso } from "./internal/ArmourTorso";
-import { CostumeConstruction } from "./internal/CostumeConstruction";
+
+import { createCostumeMailArchetype } from "../internal/costume-fittings/createCostumeMailArchetype";
 
 /** Public operations for Auto Movie Archetype Costume Mail. */
 export namespace AutoMovieArchetypeCostumeMail {
@@ -13,20 +13,19 @@ export namespace AutoMovieArchetypeCostumeMail {
    *
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeCostumeMail.IParams = {},
+    params: AutoMovieArchetypeCostumeMail.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCostumeMail.Affordance,
     AutoMovieArchetypeCostumeMail.Dimension
   > {
-    return CostumeConstruction("mail", params, seed, ArmourTorso);
+    return createCostumeMailArchetype(params, seed);
   }
 
   /**

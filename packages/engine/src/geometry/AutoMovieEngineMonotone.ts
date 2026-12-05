@@ -88,7 +88,6 @@ export namespace AutoMovieEngineMonotone {
    * @param n Number of knots used.
    * @param period Repeat length, or 0 for an open curve.
    * @param input Abscissa.
-   * @returns The value.
    */
   export function evaluate(
     xs: ArrayLike<number>,
@@ -131,9 +130,7 @@ export namespace AutoMovieEngineMonotone {
     );
   }
 
-  /*
-   * Secant of segment `k`.
-   */
+  /** Secant of segment `k`. */
   function secant(
     xs: ArrayLike<number>,
     ys: ArrayLike<number>,

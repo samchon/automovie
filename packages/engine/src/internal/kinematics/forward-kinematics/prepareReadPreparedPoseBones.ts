@@ -1,0 +1,35 @@
+import type {
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
+import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
+import type { IPoseFrames } from "./IPoseFrames";
+import { prepareComposePreparedPose } from "./prepareComposePreparedPose";
+import { prepareReadPoseFrameBones } from "./prepareReadPoseFrameBones";
+import type { IPoseFrameReaders } from "./IPoseFrameReaders";
+import type { IPreparedPoseBoneReaders } from "./IPreparedPoseBoneReaders";
+
+/** Compose admitted articulations and return fresh bone records. */
+export function prepareReadPreparedPoseBones(
+  rig: IPreparedSkeletonRig,
+  demand: IPreparedPoseDemand,
+): IPreparedPoseBoneReaders {
+  const compose: (
+    articulations: Float64Array,
+    root: IAutoMoviePose["root"],
+  ) => IPoseFrames = prepareComposePreparedPose(rig, demand.closure);
+  const read: IPoseFrameReaders = prepareReadPoseFrameBones(rig, demand);
+  return {
+    list: (
+      articulations: Float64Array,
+      root: IAutoMoviePose["root"],
+    ): IAutoMovieResolvedBone[] => read.list(compose(articulations, root)),
+    map: (
+      articulations: Float64Array,
+      root: IAutoMoviePose["root"],
+    ): IAutoMovieResolvedBones => read.map(compose(articulations, root)),
+  };
+}

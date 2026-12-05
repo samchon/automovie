@@ -6,13 +6,13 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   ISupportContactPlaced,
-} from "../../../../../packages/motions/src/compose/locomotion/ISupportContactPlaced";
+} from "../../../../../packages/motions/src/internal/support-contacts/ISupportContactPlaced";
 import {
   prepareSupportWindowsBearing,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportWindowsBearing";
+} from "../../../../../packages/motions/src/internal/support-contacts/prepareSupportWindowsBearing";
 import {
   supportWindows,
-} from "../../../../../packages/motions/src/compose/locomotion/supportWindows";
+} from "../../../../../packages/motions/src/internal/support-contacts/supportWindows";
 import { nclose } from "../../internal/nclose";
 
 /** Two binary64 rounding units for dividing integral seconds into shares. */

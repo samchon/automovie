@@ -4,6 +4,7 @@
   "description": "automovie render: deterministic frame schedule + encode plan from a render spec",
   "main": "src/index.ts",
   "scripts": {
+    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
     "build": "rimraf lib && ttsc && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
@@ -17,6 +18,8 @@
   "files": [
     "lib",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "package.json",
     "LICENSE",
     "README.md"

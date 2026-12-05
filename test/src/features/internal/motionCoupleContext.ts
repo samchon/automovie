@@ -11,7 +11,7 @@ import type {
 
 import {
   prepareStandPosture,
-} from "../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+} from "../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
 import { motionActionContext } from "./motionActionContext";
 
 /**

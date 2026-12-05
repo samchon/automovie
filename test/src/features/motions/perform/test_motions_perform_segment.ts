@@ -1,15 +1,14 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
 import {
   humanMotionDrives,
-} from "../../../../../packages/motions/src/perform/internal/humanMotionDrives";
-import { prepareHumanCarry } from "../../../../../packages/motions/src/perform/internal/prepareHumanCarry";
-import { prepareReadHumanTime } from "../../../../../packages/motions/src/perform/internal/prepareReadHumanTime";
+} from "../../../../../packages/motions/src/internal/held-stroke/humanMotionDrives";
+import { prepareHumanCarry } from "../../../../../packages/motions/src/internal/human-contact-windows/prepareHumanCarry";
+import { prepareReadHumanTime } from "../../../../../packages/motions/src/internal/frame-composition/prepareReadHumanTime";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { throwsError } from "../../internal/throwsError";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../../../../packages/motions/src/internal/action-placement/human-segment-clock/FADE";
 
 /**
  * Segment preparation identifies the hands a motion drives, resolves local
@@ -95,11 +94,11 @@ export async function test_motions_perform_segment(): Promise<void> {
   const fading: IAutoMovieMotionHumanSegment.IHeld = {
     ...hold,
     riding: true,
-    end: 2 - HumanSegmentClock.FADE / 2,
+    end: 2 - HUMAN_SEGMENT_CLOCK_FADE / 2,
   };
   const expired: IAutoMovieMotionHumanSegment.IHeld = {
     ...fading,
-    end: 2 - 2 * HumanSegmentClock.FADE,
+    end: 2 - 2 * HUMAN_SEGMENT_CLOCK_FADE,
   };
   TestValidator.predicate(
     "only an earlier hold still alive on the hand is carried",

@@ -1,9 +1,13 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { ofQuadrupedGaitArchetype } from "../internal/quadruped-gait/ofQuadrupedGaitArchetype";
+import { scaleQuadrupedGaitArchetype } from "../internal/quadruped-gait/scaleQuadrupedGaitArchetype";
+import { rangeQuadrupedGaitArchetype } from "../internal/quadruped-gait/rangeQuadrupedGaitArchetype";
+import { timingQuadrupedGaitArchetype } from "../internal/quadruped-gait/timingQuadrupedGaitArchetype";
+import { phaseQuadrupedGaitArchetype } from "../internal/quadruped-gait/phaseQuadrupedGaitArchetype";
+
+import { prepareTimingQuadrupedGaitArchetype } from "../internal/quadruped-gait/prepareTimingQuadrupedGaitArchetype";
 
 /**
  * Reads stride periods, stance fractions and touchdown phases from species
@@ -131,18 +135,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    *   lists the automatic gait alternatives.
    */
   export function of(species: ClockSource, gait: Gait): IGait {
-    const found: IGait | undefined = species.table.gaits[gait];
-    if (found === undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: species.archetype,
-        axis: "gait",
-        value: gait,
-        feasible: { kind: "alternatives", values: [...species.table.order] },
-        reason: `a ${species.archetype} has no declared ${gait}`,
-        fix: "name one of its gaits",
-      });
-    return found;
+    return ofQuadrupedGaitArchetype(species, gait);
   }
 
   /**
@@ -155,8 +148,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    *   based on withers height.
    */
   export function scale(species: ClockSource, withers: number): number {
-    if (species.table.scaling === "absolute") return 1;
-    return Math.sqrt(withers / species.table.reference);
+    return scaleQuadrupedGaitArchetype(species, withers);
   }
 
   /**
@@ -172,14 +164,9 @@ export namespace AutoMovieArchetypeQuadrupedGait {
   export function range(
     species: ClockSource,
     gait: Gait,
-    withers: number = species.table.reference,
+    withers: number | undefined = undefined,
   ): IRangeResult {
-    const rows: readonly IAutoMovieGaitTable.IRow[] = of(species, gait).rows;
-    const by: number = scale(species, withers);
-    return {
-      minimum: rows[0]!.speed * by,
-      maximum: rows[rows.length - 1]!.speed * by,
-    };
+    return rangeQuadrupedGaitArchetype(species, gait, withers);
   }
 
   /**
@@ -205,117 +192,20 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     species: ClockSource,
     gait: Gait,
     speed: number,
-    tempo: number = 0,
-    withers: number = species.table.reference,
+    tempo: number | undefined = undefined,
+    withers: number | undefined = undefined,
   ): ITiming {
-    return prepareTiming(species, gait, tempo, withers)(speed);
+    return timingQuadrupedGaitArchetype(species, gait, speed, tempo, withers);
   }
 
   /** Bind an admitted gait table and height to read stride timing by speed. */
   export function prepareTiming(
     species: ClockSource,
     gait: Gait,
-    tempo: number = 0,
-    withers: number = species.table.reference,
+    tempo: number | undefined = undefined,
+    withers: number | undefined = undefined,
   ): (speed: number) => ITiming {
-    /*
-     * Report a malformed timing coordinate with its dimensional range.
-     */
-    function refuse(
-      axis: string,
-      value: number,
-      low: number,
-      high: number | null,
-      unit: string,
-      reason: string,
-    ): never {
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: species.archetype,
-        axis,
-        value,
-        feasible: { kind: "range", minimum: low, maximum: high, unit },
-        reason,
-        fix: `give a ${axis} inside its range`,
-      });
-    }
-    if (withers <= 0)
-      refuse("withers", withers, 0, null, "m", "a height is positive");
-    if (tempo < -1 || tempo > 1)
-      refuse(
-        "tempo",
-        tempo,
-        -1,
-        1,
-        "",
-        "tempo is a coordinate from -1 to 1 of the declared timing spread",
-      );
-    const rows: readonly IAutoMovieGaitTable.IRow[] = of(species, gait).rows;
-    const by: number = scale(species, withers);
-    const lowest: number = rows[0]!.speed;
-    const highest: number = rows[rows.length - 1]!.speed;
-    const minimum: number = lowest * by;
-    const maximum: number = highest * by;
-    const bracket = AutoMovieEngineKeyframeSearch.prepareSegment(
-      rows.length,
-      (index) => rows[index]!.speed,
-      "previous",
-    );
-    const single: boolean = rows.length === 1;
-    const contacts: IContactRow[] = rows.map(
-      (row: IAutoMovieGaitTable.IRow): IContactRow => ({
-        speed: row.speed,
-        stride: row.stride,
-        deviation: row.deviation,
-        fore: row.stances?.fore ?? row.stance,
-        hind: row.stances?.hind ?? row.hindStance ?? row.stance,
-        separateHind:
-          row.hindStance !== undefined ||
-          row.stances?.fore !== undefined ||
-          row.stances?.hind !== undefined,
-      }),
-    );
-    const segments = (single ? contacts : contacts.slice(0, -1)).map(
-      (low: IContactRow, index: number): ((similar: number) => ITiming) => {
-        const high: IContactRow = single ? low : contacts[index + 1]!;
-        const span: number = high.speed - low.speed;
-        const deviationOf = prepareBlend(low.deviation, high.deviation);
-        const strideOf = prepareBlend(low.stride, high.stride);
-        const stanceOf = prepareBlend(low.fore, high.fore);
-        const hindOf =
-          low.separateHind || high.separateHind
-            ? prepareBlend(low.hind, high.hind)
-            : undefined;
-        return (similar: number): ITiming => {
-          const share: number = single ? 0 : (similar - low.speed) / span;
-          const deviation: number = deviationOf(share);
-          const stride: number = strideOf(share);
-          return {
-            stride: (stride + tempo * deviation) * by,
-            deviation: deviation * by,
-            duty: stanceOf(share) / stride,
-            ...(hindOf === undefined ? {} : { hindDuty: hindOf(share) / stride }),
-          };
-        };
-      },
-    );
-    return (speed: number): ITiming => {
-      if (speed < minimum || speed > maximum)
-        throw new AutoMovieArchetypeRefusal({
-          kind: "parameter",
-          archetype: species.archetype,
-          axis: "speed",
-          value: speed,
-          feasible: { kind: "range", minimum, maximum, unit: "m/s" },
-          reason: `a ${species.archetype} of ${withers} m has no declared ${gait} at ${speed} m/s`,
-          fix: "choose a speed inside the gait's range, or another gait",
-        });
-
-      // Read the reference speed at the same Froude number, held inside the
-      // rows against rounding at the ends.
-      const similar: number = Math.max(lowest, Math.min(highest, speed / by));
-      return segments[bracket(similar)]!(similar);
-    };
+    return prepareTimingQuadrupedGaitArchetype(species, gait, tempo, withers);
   }
 
   /**
@@ -335,21 +225,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     stride: IStride,
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
   ): number {
-    const phases: Readonly<
-      Record<AutoMovieArchetypeQuadrupedBody.Limb, number>
-    > = of(species, stride.gait).phases;
-    if (stride.lead === "left" || !LEADED.includes(stride.gait))
-      return phases[limb];
-    const mirror: AutoMovieArchetypeQuadrupedBody.Limb =
-      limb === "leftFore"
-        ? "rightFore"
-        : limb === "rightFore"
-          ? "leftFore"
-          : limb === "leftHind"
-            ? "rightHind"
-            : "leftHind";
-    const shifted: number = phases[mirror] - phases.rightFore;
-    return shifted < 0 ? shifted + 1 : shifted;
+    return phaseQuadrupedGaitArchetype(species, stride, limb);
   }
 
   /** The result of `range`. */
@@ -359,19 +235,5 @@ export namespace AutoMovieArchetypeQuadrupedGait {
 
     /** The gait's greatest speed at the height, metres per second. */
     maximum: number;
-  }
-
-  interface IContactRow {
-    speed: number;
-    stride: number;
-    deviation: number;
-    fore: number;
-    hind: number;
-    separateHind: boolean;
-  }
-
-  function prepareBlend(from: number, to: number): (share: number) => number {
-    const span: number = to - from;
-    return (share) => from + span * share;
   }
 }

@@ -208,33 +208,25 @@ export namespace AutoMovieEngineKinematicsJointRotation {
   }
 }
 
-/*
- * Degrees per radian for the closed-form angle extraction.
- */
+/** Degrees per radian for the closed-form angle extraction. */
 const RAD2DEG: number = 180 / Math.PI;
 
-/*
- * Projected cosine at or below which the gimbal convention pins one outer
- * angle: the square root of the binary64 unit roundoff, about 1.5e-8.
+/**
+ * Projected cosine at or below which the gimbal rule pins an outer angle.
  *
- * With a projected cosine `c`, the two outer angles are read from matrix
- * entries of size `c` that carry a rounding error of about one unit roundoff
- * `e`, so each is uncertain by about `e / c` radians; pinning one of them to
- * zero instead rebuilds the rotation within `c` times the pinned angle. The two
- * errors meet at `c = sqrt(e)`, the usual balance of a rounding against a
- * truncation error, where both are near 1e-8 radian. A narrower band leaves
- * turns whose outer angles are rounding noise, tens of degrees at `c` near
- * 1e-15, which a caller that holds one of the two (a hinge's immobile abduction
- * clamped to zero) then shows as a rotation error of that size: an elbow held
- * at a right angle read a different forearm twist every call. Resolvable
- * near-gimbal turns, from about a millionth of a degree off the right angle,
- * stay active.
+ * About 1.5e-8, the square root of the unit roundoff `e`. Outer angles read
+ * from entries of size `c` are uncertain by `e / c`, while pinning one costs
+ * `c` times the pinned angle; the errors meet at `c = sqrt(e)`. A narrower
+ * band leaves outer angles of rounding noise, so an elbow held at a right
+ * angle read a different forearm twist every call. Turns from about a
+ * millionth of a degree off the right angle stay resolved.
  */
 const GIMBAL_COSINE_EPSILON: number = Math.sqrt(Number.EPSILON);
 
-/*
- * The axis rotated by `q`, `readRotatedVector`'s expressions, into three cells
- * from `offset`.
+/**
+ * Rotate an axis by `q` into three cells from `offset`.
+ *
+ * Uses `readRotatedVector`'s expressions.
  */
 function rotateInto(
   q: IAutoMovieQuaternion,
@@ -250,9 +242,7 @@ function rotateInto(
   columns[offset + 2] = v.z + q.w * tz + (q.x * ty - q.y * tx);
 }
 
-/*
- * Original dot read/multiply/add order against one completed private column.
- */
+/** Dot an axis with one completed column, in the original operation order. */
 function columnDot(
   axis: IAutoMovieVector3,
   columns: Float64Array,
@@ -265,10 +255,7 @@ function columnDot(
   );
 }
 
-/*
- * Prepare the lift of three numerical rig angles through the unchanged clinical
- * frame.
- */
+/** Prepare the lift of three numeric rig angles through the clinical frame. */
 function prepareClinicalAngles(
   frame: IAutoMovieRestFrame | undefined,
 ): (rig: IAutoMovieResolvedJointAngles) => IAutoMovieResolvedJointAngles {
@@ -286,10 +273,7 @@ function prepareClinicalAngles(
   });
 }
 
-/*
- * Prepare the reading of each candidate's full-turn alias against its
- * corresponding box interval.
- */
+/** Prepare each candidate angle's full-turn alias nearest its box interval. */
 function prepareAlignAngles(
   constraint: IAutoMovieJointConstraint,
 ): (candidate: IAutoMovieResolvedJointAngles) => IAutoMovieResolvedJointAngles {
@@ -308,9 +292,11 @@ function prepareAlignAngles(
   });
 }
 
-/*
- * Preserve principal/alternate chart construction, score order and
- * principal-on-tie selection.
+/**
+ * Prepare the lift of rig angles to the clinical reading with least overshoot.
+ *
+ * The alternate chart is read only when the principal overshoots, and ties
+ * keep the principal.
  */
 function prepareLiftAngles(
   basis: IAutoMovieJointAxes,
@@ -385,18 +371,12 @@ function prepareLiftAngles(
   };
 }
 
-/*
- * One rotation's rig angles lifted to the clinical reading its chart choice
- * selects, with that choice's score.
- */
+/** Lift one rotation's rig angles to its chosen clinical reading and score. */
 type ILift = (
   rig: IAutoMovieResolvedJointAngles,
 ) => AutoMovieEngineKinematicsJointRotation.IScore;
 
-/*
- * A basis's handedness and signed twist axis, one cross product and one dot
- * product read directly from the basis.
- */
+/** Read a basis's handedness and signed twist axis by one triple product. */
 function handednessOf(basis: IAutoMovieJointAxes): IHandedness {
   // Right-handedness of the basis: +1 when flex × abd = +twist. A left-handed
   // triple is made right-handed by extracting against −twist, then negating the
@@ -418,9 +398,10 @@ function handednessOf(basis: IAutoMovieJointAxes): IHandedness {
     : { handed: -1, twistAxis: AutoMovieEngineVector3.scale(t, -1) };
 }
 
-/*
- * A constraint as the readings are ranked by: itself, or for one gated by swing
- * and twist a copy with that gate set aside.
+/**
+ * Read the constraint the readings are ranked by.
+ *
+ * A constraint gated by swing and twist is copied with that gate set aside.
  */
 function boxOvershoot(
   constraint: IAutoMovieJointConstraint,
@@ -430,23 +411,19 @@ function boxOvershoot(
     : { ...constraint, swingTwist: null };
 }
 
-/*
- * A basis's handedness and the twist axis an extraction reads against.
- */
+/** A basis's handedness and the twist axis an extraction reads against. */
 interface IHandedness {
-  /*
-   * +1 when flexion × abduction = +twist, else -1.
-   */
+  /** +1 when flexion × abduction = +twist, else -1. */
   handed: 1 | -1;
 
-  /*
-   * The twist axis times the handedness.
-   */
+  /** The twist axis times the handedness. */
   twistAxis: IAutoMovieVector3;
 }
 
-/*
- * Preserve null rest, angle admission and the caller's clinical frame map.
+/**
+ * Prepare a joint's rig angle on one axis through the caller's frame.
+ *
+ * A null clinical angle reads as rest, 0.
  */
 function prepareReadRigAngle(
   axis: AutoMovieClinicalAxis,
@@ -458,16 +435,12 @@ function prepareReadRigAngle(
     rig(joint[axis]) ?? 0;
 }
 
-/*
- * A joint's rest-relative angle on one axis, degrees; 0 at rest.
- */
+/** A joint's rest-relative angle on one axis, in degrees; 0 at rest. */
 type IRigAngle = (
   joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
 ) => number;
 
-/*
- * Prepare the product of the three axis factors in the basis's declared order.
- */
+/** Prepare the product of the three axis factors in the basis's order. */
 function prepareComposeJoint(basis: IAutoMovieJointAxes): IComposeJoint {
   if (basis.rotationOrder === "flexion-abduction-twist")
     return (
@@ -500,9 +473,7 @@ function prepareComposeJoint(basis: IAutoMovieJointAxes): IComposeJoint {
         );
 }
 
-/*
- * The product of one joint's three axis factors.
- */
+/** The product of one joint's three axis factors. */
 type IComposeJoint = (
   flexion: IAutoMovieQuaternion,
   abduction: IAutoMovieQuaternion,

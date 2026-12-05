@@ -13,10 +13,11 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { clinch } from "../../grappling/internal/clinch";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { regions as clinchRegions } from "../../internal/phase-clock/clinch/regions";
+import { preparePlace as clinchPreparePlace } from "../../internal/phase-clock/clinch/preparePlace";
 
 /*
  * Capture cases of the grappling family: performer `a` takes a clinch grip on
@@ -69,7 +70,7 @@ export function grappleCases(
         );
       if (performance === null) continue;
       const segment = performance.segments("a")[0]!;
-      const table = clinch.regions(grip, "right");
+      const table = clinchRegions(grip, "right");
       const bonesA: ReturnType<typeof performance.bones> =
         performance.bones("a");
       const bonesB: ReturnType<typeof performance.bones> =
@@ -96,8 +97,8 @@ export function grappleCases(
             frame,
           );
         const bone: number = AutoMovieEngineBoneIndex[frame.bone];
-        const partner: ReturnType<typeof clinch.preparePlace> =
-          clinch.preparePlace(who.body, table[side].region, table[side].across);
+        const partner: ReturnType<typeof clinchPreparePlace> =
+          clinchPreparePlace(who.body, table[side].region, table[side].across);
         return {
           hand: (t: number): IAutoMovieVector3 =>
             place(bonesA(t)[bone]!).point,

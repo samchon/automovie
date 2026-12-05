@@ -1,11 +1,11 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanSeidelFeasible1 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible1";
-import type { IHumanSeidelFeasible2 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible2";
-import type { IHumanSeidelInfeasible } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelInfeasible";
-import { prepareEvaluateHumanSeidelRow } from "../../../../../packages/motions/src/posture/internal/prepareEvaluateHumanSeidelRow";
-import { solveHumanSeidel1 } from "../../../../../packages/motions/src/posture/internal/solveHumanSeidel1";
-import { solveHumanSeidel2 } from "../../../../../packages/motions/src/posture/internal/solveHumanSeidel2";
+import type { IHumanSeidelFeasible1 } from "../../../../../packages/motions/src/internal/sequential-convex/IHumanSeidelFeasible1";
+import type { IHumanSeidelFeasible2 } from "../../../../../packages/motions/src/internal/sequential-convex/IHumanSeidelFeasible2";
+import type { IHumanSeidelInfeasible } from "../../../../../packages/motions/src/internal/sequential-convex/IHumanSeidelInfeasible";
+import { prepareEvaluateHumanSeidelRow } from "../../../../../packages/motions/src/internal/sequential-convex/prepareEvaluateHumanSeidelRow";
+import { solveHumanSeidel1 } from "../../../../../packages/motions/src/internal/sequential-convex/solveHumanSeidel1";
+import { solveHumanSeidel2 } from "../../../../../packages/motions/src/internal/sequential-convex/solveHumanSeidel2";
 import { nclose } from "../../internal/nclose";
 
 /**

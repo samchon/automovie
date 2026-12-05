@@ -1,0 +1,66 @@
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+
+import type { LongImplementDrawAffordance } from "./LongImplementDrawAffordance";
+import type { LongImplementDrawKind } from "./LongImplementDrawKind";
+import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "./LONG_IMPLEMENT_DRAW_UNITS";
+import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
+import type { LongImplementDrawModel } from "./LongImplementDrawModel";
+import { LONG_IMPLEMENT_DRAW_MODELS } from "./LONG_IMPLEMENT_DRAW_MODELS";
+import type { LongImplementDrawFigures } from "./LongImplementDrawFigures";
+
+/**
+ * Prepare an empty builder and the previously recorded longTool dimensions.
+ * Parameter params: Fixed dimensions in metres or kilograms, an optional scene
+ * ID, and a model where the saved recipe has one.
+ * Parameter seed: The seed that draws the saved dimensions and model, or
+ * undefined for the original defaults.
+ * Parameter kind: The saved kind whose recipe is used.
+ * Returns: The builder and dimensions the named producer reads.
+ * When the model or a fixed parameter
+ * lies outside its admitted recipe.
+ */
+export function prepareLongImplementDraw<Id extends LongImplementDrawAffordance>(
+  kind: LongImplementDrawKind,
+  params: Omit<ILongImplementDrawParams, "kind">,
+  seed?: number,
+): ILongImplementDrawPrepareResult<Id> {
+  const draw: AutoMovieArchetypeDrawSession<LongImplementDrawDimension> =
+    new AutoMovieArchetypeDrawSession<LongImplementDrawDimension>(
+      "longTool",
+      LONG_IMPLEMENT_DRAW_UNITS,
+      seed,
+      params,
+    );
+  const drawn: Partial<Record<LongImplementDrawDimension, number>> = draw.dimensions(
+    LONG_IMPLEMENT_DRAW_BANDS[kind],
+    LONG_IMPLEMENT_DRAW_BANDS,
+  );
+  // A fishing rod is one of Daiwa's Ninja X spinning rods whole.
+  const model: IPrepareModel = draw.model<LongImplementDrawModel>(
+    "model",
+    params.model,
+    LONG_IMPLEMENT_DRAW_MODELS[kind],
+  );
+  const d: Partial<Record<LongImplementDrawDimension, number>> = {
+    ...drawn,
+    ...model.figures,
+  };
+  const builder: AutoMovieArchetypeBuilder<Id, LongImplementDrawDimension> =
+    new AutoMovieArchetypeBuilder({
+      material: "composite",
+      acoustic: "wood",
+      id: params.id,
+      name: kind,
+      draw,
+    });
+  return { builder, d };
+}
+
+interface IPrepareModel {
+  name: LongImplementDrawModel | undefined;
+  figures: LongImplementDrawFigures;
+}

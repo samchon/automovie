@@ -1,8 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  HumanSurfaceGlide,
-} from "../../../../../packages/motions/src/carrier/internal/HumanSurfaceGlide";
+import type { ISurfaceGlideTrajectory } from "../../../../../packages/motions/src/internal/surface-glide/ISurfaceGlideTrajectory";
+import { prepareSurfaceGlideClock } from "../../../../../packages/motions/src/internal/surface-glide/prepareSurfaceGlideClock";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -28,12 +27,12 @@ const ROUNDING: number = 64 * Number.EPSILON * 8;
  * @evidence contracts/development/testing.md#independent-expectations The fixture integrates the cubic speed change over each interval and accounts for acquisition and braking as deficits from full-speed travel.
  */
 export function test_motions_carrier_surface_glide_clock(): void {
-  const stopped: HumanSurfaceGlide.ITrajectory = HumanSurfaceGlide.clock({
+  const stopped: ISurfaceGlideTrajectory = prepareSurfaceGlideClock({
     duration: 4,
     speed: 2,
     stop: true,
   }).prepare(1);
-  const pass: HumanSurfaceGlide.ITrajectory = HumanSurfaceGlide.clock({
+  const pass: ISurfaceGlideTrajectory = prepareSurfaceGlideClock({
     duration: 4,
     speed: 2,
   }).prepare(1);
@@ -56,11 +55,11 @@ export function test_motions_carrier_surface_glide_clock(): void {
   TestValidator.predicate(
     "a zero duration or speed does not stage a glide",
     throwsError(
-      (): unknown => HumanSurfaceGlide.clock({ duration: 0, speed: 2 }),
+      (): unknown => prepareSurfaceGlideClock({ duration: 0, speed: 2 }),
       "duration",
     ) &&
       throwsError(
-        (): unknown => HumanSurfaceGlide.clock({ duration: 2, speed: 0 }),
+        (): unknown => prepareSurfaceGlideClock({ duration: 2, speed: 0 }),
         "speed",
       ),
   );

@@ -6,7 +6,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createScenePassRendererDouble } from "../../internal/createScenePassRendererDouble";
+import { createScenePassRendererDouble } from "../../../support/render/createScenePassRendererDouble";
 
 /**
  * Exercises public material update notifications when effective shadow policy

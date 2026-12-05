@@ -17,13 +17,13 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanGripChoice } from "../../../../../packages/motions/src/compose/internal/motionHumanGripChoice";
-import { prepareHumanGraspHand } from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspHand";
+import { motionHumanGripChoice } from "../../../../../packages/motions/src/internal/grasp/motionHumanGripChoice";
+import { prepareHumanGraspHand } from "../../../../../packages/motions/src/internal/grasp-target/prepareHumanGraspHand";
 import {
   prepareHumanGraspTarget,
-} from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspTarget";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+} from "../../../../../packages/motions/src/internal/grasp/prepareHumanGraspTarget";
+import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 

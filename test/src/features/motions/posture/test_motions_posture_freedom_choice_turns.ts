@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFreedomChoiceTurns } from "../../../../../packages/motions/src/posture/internal/humanFreedomChoiceTurns";
+import { humanFreedomChoiceTurns } from "../../../../../packages/motions/src/internal/contact-freedom/humanFreedomChoiceTurns";
 import { throwsError } from "../../internal/throwsError";
 
 /**

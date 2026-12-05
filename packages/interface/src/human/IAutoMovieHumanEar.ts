@@ -11,23 +11,26 @@ export interface IAutoMovieHumanEar {
   /**
    * Ear length: superaurale, the highest point of the helix, to subaurale, the
    * lowest point of the lobule, millimetres. This line is the auricle's long
-   * axis. Schema constraints: Minimum: 15; Maximum: 110; retained by Human's
-   * schema refinement.
+   * axis.
+   *
+   * Accepted range [15, 110].
    */
   length: number;
 
   /**
    * Ear breadth: otobasion superius, where the helix leaves the scalp, to the
    * most posterior point of the helix, perpendicular to the long axis,
-   * millimetres. Schema constraints: Minimum: 10; Maximum: 70; retained by
-   * Human's schema refinement.
+   * millimetres.
+   *
+   * Accepted range [10, 70].
    */
   breadth: number;
 
   /**
    * Protrusion: distance of the helix rim from the scalp behind it at the level
-   * of the tragus, millimetres. Schema constraints: Minimum: 0; Maximum: 50;
-   * retained by Human's schema refinement.
+   * of the tragus, millimetres.
+   *
+   * Accepted range [0, 50].
    */
   protrusion: number;
 }

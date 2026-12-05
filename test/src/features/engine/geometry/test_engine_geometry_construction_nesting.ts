@@ -1,10 +1,4 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
-import type { IAutoMovieConstructionRealization } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionChecks } from "../../internal/construction/ConstructionChecks";
-import { ConstructionRead } from "../../internal/construction/ConstructionRead";
-import { ConstructionShapes } from "../../internal/construction/ConstructionShapes";
+import { test_engine_geometry_construction_nesting as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_construction_nesting.test";
 
 /**
  * A construction nested to depth three realizes the same solid however its
@@ -25,53 +19,5 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  * @evidence contracts/development/testing.md#independent-expectations The two join trees describe the same beam, post, finger and nail at the same scale. Every sampled point must agree in the owner's chart. Scaling one tree by 1.001 breaks that correspondence.
  */
 export function test_engine_geometry_construction_nesting(): void {
-  function realize(
-    k: number,
-    nested: "left" | "right",
-  ): IAutoMovieConstructionRealization.IRealization {
-    return AutoMovieEngineConstruction.realize(
-      { name: `made.${nested}`, root: ConstructionShapes.assembly(k, nested) },
-      { chord: 1e-4 * k },
-    );
-  }
-  const left: IAutoMovieConstructionRealization.IRealization = realize(
-    1,
-    "left",
-  );
-  const right: IAutoMovieConstructionRealization.IRealization = realize(
-    1,
-    "right",
-  );
-  TestValidator.equals("left diagnostics", left.diagnostics.length, 0);
-  TestValidator.equals("right diagnostics", right.diagnostics.length, 0);
-  const tol: number = 1e-9 * 0.03;
-  TestValidator.equals(
-    "left on right",
-    ConstructionChecks.same(
-      left.mesh,
-      ConstructionRead.surfaces(right),
-      tol,
-      1e-3,
-    ).slice(0, 10),
-    [],
-  );
-  TestValidator.equals(
-    "right on left",
-    ConstructionChecks.same(
-      right.mesh,
-      ConstructionRead.surfaces(left),
-      tol,
-      1e-3,
-    ).slice(0, 10),
-    [],
-  );
-  TestValidator.predicate(
-    "larger differs",
-    ConstructionChecks.same(
-      realize(1.001, "right").mesh,
-      ConstructionRead.surfaces(left),
-      tol,
-      1e-3,
-    ).length !== 0,
-  );
+  verify();
 }

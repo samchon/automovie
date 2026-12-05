@@ -1,6 +1,6 @@
 import path from "node:path";
 
-/*
+/**
  * Expresses a directory as an Evidence reference root of one production.
  *
  * Native Evidence resolves a Markdown reference root against the directory of

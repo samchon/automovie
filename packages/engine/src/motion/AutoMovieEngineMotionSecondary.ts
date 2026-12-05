@@ -1,6 +1,5 @@
 import type { IAutoMovieSecondaryChain } from "@automovie/interface";
-
-import { prepareSecondaryChain } from "./internal/secondary/prepareSecondaryChain";
+import { secondaryPrepare } from "../internal/motion-secondary/secondaryPrepare";
 
 /** Passive chains that follow a moving anchor. */
 export namespace AutoMovieEngineMotionSecondary {
@@ -29,6 +28,6 @@ export namespace AutoMovieEngineMotionSecondary {
   export function prepare(
     props: IAutoMovieSecondaryChain.IProps,
   ): IAutoMovieSecondaryChain.ISuccess | IAutoMovieSecondaryChain.IFailure {
-    return prepareSecondaryChain(props, props.step ?? STEP);
+    return secondaryPrepare(props);
   }
 }

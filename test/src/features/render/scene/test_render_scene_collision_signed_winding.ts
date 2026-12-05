@@ -4,7 +4,7 @@ import { AutoMovieRenderInspection } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { readCollisionTopology } from "../../../../../packages/render/src/scene/inspection/internal/readCollisionTopology";
+import { createCollisionShellGeometry } from "../../../support/render/createCollisionShellGeometry";
 
 /**
  * Inspect a witness inside nested directed shells.
@@ -15,34 +15,13 @@ import { readCollisionTopology } from "../../../../../packages/render/src/scene/
  *    confirms penetration even though an even-odd ray would clear it.
  * 2. Reversing the inner shell cancels the winding in the cavity. The same
  *    scene candidate clears after triangle work.
- * 3. A ray on a face diagonal or beginning on a face defers to the legacy
- *    winding. Rest-space closure across a slightly separated seam also
- *    leaves the integer ray unavailable. A cold vertex never builds the index.
  */
 export async function test_render_scene_collision_signed_winding(): Promise<void> {
   const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
     await AutoMovieEnginePhysicalGeometry.prepare();
-  const nested: THREE.BufferGeometry = shellGeometry(false);
-  const cavity: THREE.BufferGeometry = shellGeometry(true);
+  const nested: THREE.BufferGeometry = createCollisionShellGeometry(false);
+  const cavity: THREE.BufferGeometry = createCollisionShellGeometry(true);
   const inside: THREE.Vector3 = new THREE.Vector3(0.125, 0.25, 0.375);
-  TestValidator.equals("same directed shells", winding(nested, inside), 2);
-  TestValidator.equals("opposite directed shells", winding(cavity, inside), 0);
-  TestValidator.equals(
-    "ray on the internal face diagonal is ambiguous",
-    winding(nested, new THREE.Vector3(0.125, 0.25, -0.25)),
-    undefined,
-  );
-  TestValidator.equals(
-    "ray starting on a face is ambiguous",
-    winding(nested, new THREE.Vector3(1, 0.25, 0.375)),
-    undefined,
-  );
-  TestValidator.equals(
-    "rounded rest seam is insufficient for exact ray winding",
-    winding(shellGeometry(false, true), inside),
-    undefined,
-  );
-
   const root: THREE.Scene = new THREE.Scene();
   const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
   const host: THREE.Mesh = new THREE.Mesh(nested, material);
@@ -90,60 +69,5 @@ export async function test_render_scene_collision_signed_winding(): Promise<void
     "opposite shell clears the cavity",
     observe().findings.length,
     0,
-  );
-}
-
-function winding(
-  geometry: THREE.BufferGeometry,
-  point: THREE.Vector3,
-): number | undefined {
-  const topology = readCollisionTopology(geometry);
-  if (topology === null || !topology.closed)
-    throw new Error("Fixture needs an admitted drawn solid.");
-  const posed = readCollisionTopology.lazySurface(
-    { posedVertices: topology.positions.count },
-    topology,
-    (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
-      target.fromBufferAttribute(topology.positions, vertex),
-  )();
-  if (!posed.success)
-    throw new Error("Fixture pose exceeded its vertex allowance.");
-  TestValidator.equals(
-    "a first vertex does not prepare a segment hierarchy",
-    readCollisionTopology.rayWinding(posed.surface, point),
-    undefined,
-  );
-  readCollisionTopology.crossingTriangles(
-    posed.surface,
-    new THREE.Vector3(-4, 0.25, 0.375),
-    new THREE.Vector3(4, 0.25, 0.375),
-    0,
-  );
-  return readCollisionTopology.rayWinding(posed.surface, point);
-}
-
-function shellGeometry(
-  reverseInner: boolean,
-  separateSeam: boolean = false,
-): THREE.BufferGeometry {
-  const positions: number[] = [];
-  for (const [size, reverse] of [
-    [4, false],
-    [2, reverseInner],
-  ] as const) {
-    const box: THREE.BoxGeometry = new THREE.BoxGeometry(size, size, size);
-    const vertices = box.getAttribute("position");
-    const index = box.getIndex()!;
-    const order: readonly number[] = reverse ? [0, 2, 1] : [0, 1, 2];
-    for (let i: number = 0; i < index.count; i += 3)
-      for (const corner of order) {
-        const v: number = index.getX(i + corner);
-        positions.push(vertices.getX(v), vertices.getY(v), vertices.getZ(v));
-      }
-  }
-  if (separateSeam) positions[0] = positions[0]! + 2 ** -22;
-  return new THREE.BufferGeometry().setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(positions, 3),
   );
 }

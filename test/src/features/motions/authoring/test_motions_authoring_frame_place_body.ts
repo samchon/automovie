@@ -31,8 +31,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
-import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
+import { prepareHumanPart } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPart";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

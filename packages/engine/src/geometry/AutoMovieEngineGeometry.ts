@@ -5,7 +5,6 @@ import {
   type IAutoMovieBicubicAtlasTessellation64,
   type IAutoMovieBinary64Dyadic,
   type IAutoMovieBuildWall,
-  type IAutoMovieClosestSegmentPoints,
   type IAutoMovieCreateEllipticLoftAtlas,
   type IAutoMovieCreateMeshDepthSampler,
   type IAutoMovieCreateSupportSectionQuery,
@@ -34,7 +33,6 @@ import {
   type IAutoMovieMeasureModelCrossings,
   type IAutoMovieMesh,
   type IAutoMovieMeshAssembly,
-  type IAutoMovieMeshAttachmentCap,
   type IAutoMovieMeshClearanceWitness,
   type IAutoMovieMeshCrossing,
   type IAutoMovieMeshDefect,
@@ -49,11 +47,7 @@ import {
   type IAutoMovieMeshRayCaster,
   type IAutoMovieMeshRayHit,
   type IAutoMovieMeshRayQueryOptions,
-  type IAutoMovieMeshSeparationAttachment,
-  type IAutoMovieMeshSeparationOptions,
   type IAutoMovieMeshSeparationQuery,
-  type IAutoMovieMeshSeparationResult,
-  type IAutoMovieMeshSeparationVerdict,
   type IAutoMovieMeshTarget,
   type IAutoMovieMeshTopology,
   type IAutoMovieMeshTransform,
@@ -104,14 +98,22 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMeshWeldGrid } from "../constants/AutoMovieEngineMeshWeldGrid";
+import { boundConvexSeparation as proveConvexSeparation } from "../internal/mesh-separation/boundConvexSeparation";
+import { boundProjectionSeparation as proveProjectionSeparation } from "../internal/mesh-separation/boundProjectionSeparation";
+import { boundTriangleAttachmentContact as proveTriangleAttachmentContact } from "../internal/mesh-separation/boundTriangleAttachmentContact";
+import { createMeshSeparationQuery as buildMeshSeparation } from "../internal/mesh-separation/createMeshSeparationQuery";
+import { measureProjectionIntervals as readProjectionIntervals } from "../internal/mesh-separation/measureProjectionIntervals";
+import { prepareMeshSeparationQuery as bindMeshSeparation } from "../internal/mesh-separation/prepareMeshSeparationQuery";
+import { triangleIndicesOf as readTriangleIndices } from "../internal/mesh-topology/triangleIndicesOf";
+import { partitionMeshOrdinals } from "../internal/spatial-search/partitionMeshOrdinals";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { solveClosestSegmentParameters } from "../math/internal/solveClosestSegmentParameters";
+import { prepareClosestSegment, type IPreparedClosestSegment, closestPreparedSegmentPoints } from "../internal/segment-geometry/solveClosestSegmentParameters";
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
 import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
 import { AutoMovieEngineSpace } from "../space";
-import { readSurfaceGround } from "../space/internal/readSurfaceGround";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
@@ -122,26 +124,15 @@ import { AutoMovieEnginePrimitiveRadialSegments } from "./AutoMovieEnginePrimiti
 import { AutoMovieEnginePrimitiveSphereRings } from "./AutoMovieEnginePrimitiveSphereRings";
 import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSweep } from "./AutoMovieEngineSweep";
-import { clipPlanarPolygonEdge } from "./internal/clipPlanarPolygonEdge";
-import { measureMeshGap } from "./internal/measureMeshGap";
-import { placeModelPartMesh } from "./internal/placeModelPartMesh";
-import { positive } from "./internal/positive";
-import { representableVector } from "./internal/representableVector";
-import { weldMeshCorners } from "./internal/weldMeshCorners";
-
-/*
- * The three coordinate names in XYZ order.
- */
-const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
-
-/*
- * The three unit coordinate directions box pruning projects along.
- */
-const UNIT_AXES: readonly IAutoMovieVector3[] = [
-  { x: 1, y: 0, z: 0 },
-  { x: 0, y: 1, z: 0 },
-  { x: 0, y: 0, z: 1 },
-];
+import { clipPlanarPolygonEdge } from "../internal/planar-region/clipPlanarPolygonEdge";
+import type { IMeshGapSurface } from "../internal/mesh-separation/IMeshGapSurface";
+import { measureMeshGap } from "../internal/mesh-separation/measureMeshGap";
+import { prepareMeshGapSurface } from "../internal/mesh-separation/prepareMeshGapSurface";
+import { placeModelPartMesh } from "../internal/model-rest-geometry/placeModelPartMesh";
+import { positive } from "../internal/geometry-admission/positive";
+import { representableVector } from "../internal/geometry-admission/representableVector";
+import type { IWeldMeshCornersResult } from "../internal/mesh-topology/IWeldMeshCornersResult";
+import { weldMeshCorners } from "../internal/mesh-topology/weldMeshCorners";
 
 /*
  * Feature edges bend the surface by more than this angle between face normals,
@@ -153,15 +144,6 @@ const FEATURE_COSINE: number = Math.cos(Math.PI / 6);
  * Most feature edges one triangle keeps.
  */
 const LIST_LIMIT: number = 16;
-
-/*
- * The three coordinate names, read in a fixed order.
- */
-const MEASURE_PROJECTION_INTERVALS_AXES: readonly ("x" | "y" | "z")[] = [
-  "x",
-  "y",
-  "z",
-];
 
 /*
  * Shape state of a triangle with three distinct cells whose aspect is within
@@ -729,83 +711,7 @@ export namespace AutoMovieEngineGeometry {
     sufficient: number = Infinity,
     spend?: () => void,
   ): number {
-    if (a.length < 1 || b.length < 1 || sufficient < 0)
-      throw new Error(
-        "Convex separation requires nonempty vertex runs and a nonnegative target.",
-      );
-    let best: number = 0;
-    function offer(raw: IAutoMovieVector3): boolean {
-      spend?.();
-      best = Math.max(best, boundProjectionSeparation(a, b, raw));
-      return best >= sufficient;
-    }
-    // Cross products only propose stored directions; their rounding is never a
-    // bound on geometry. Scaling their operands prevents gratuitous overflow.
-    // Resident queries pass their triangle as b; its one face normal is the
-    // inexpensive direction most likely to prove a nearby exterior patch.
-    for (const vertices of [b, a])
-      for (let i: number = 0; i < vertices.length - 2; i++)
-        for (let j: number = i + 1; j < vertices.length - 1; j++)
-          for (let k: number = j + 1; k < vertices.length; k++) {
-            spend?.();
-            const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-              vertices[j]!,
-              vertices[i]!,
-            );
-            const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-              vertices[k]!,
-              vertices[i]!,
-            );
-            const scale: number = Math.max(
-              Math.abs(u.x),
-              Math.abs(u.y),
-              Math.abs(u.z),
-              Math.abs(v.x),
-              Math.abs(v.y),
-              Math.abs(v.z),
-            );
-            // Face differences of finite vertices can overflow binary64.
-            if (AutoMovieEngineMath.overflowsBinary64(scale))
-              throw new Error("Convex separation face differences overflow.");
-            if (
-              scale > 0 &&
-              offer(
-                AutoMovieEngineVector3.cross(
-                  divideVector(u, scale),
-                  divideVector(v, scale),
-                ),
-              )
-            )
-              return best;
-          }
-    if (offer(AutoMovieEngineVector3.subtract(a[0]!, b[0]!))) return best;
-    const aPairs: [number, number][] = vertexPairs(a.length);
-    const bPairs: [number, number][] = vertexPairs(b.length);
-    // A supplied spend callback may change what is read next. In that case
-    // read both spans after charging each pair, as the unprepared query did.
-    const resident: solveClosestSegmentParameters.IPreparedClosestSegment[] | undefined =
-      spend === undefined && sufficient === Infinity && aPairs.length > 1
-        ? bPairs.map(([r, s]) =>
-            solveClosestSegmentParameters.prepareClosestSegment(b[r]!, b[s]!),
-          )
-        : undefined;
-    for (const [p, q] of aPairs) {
-      const first: solveClosestSegmentParameters.IPreparedClosestSegment | undefined =
-        spend === undefined && bPairs.length > 1
-          ? solveClosestSegmentParameters.prepareClosestSegment(a[p]!, a[q]!)
-          : undefined;
-      for (let j: number = 0; j < bPairs.length; ++j) {
-        const [r, s] = bPairs[j]!;
-        spend?.();
-        const hit: IAutoMovieClosestSegmentPoints = solveClosestSegmentParameters.closestPreparedSegmentPoints(
-          first ?? solveClosestSegmentParameters.prepareClosestSegment(a[p]!, a[q]!),
-          resident?.[j] ?? solveClosestSegmentParameters.prepareClosestSegment(b[r]!, b[s]!),
-        );
-        if (offer(AutoMovieEngineVector3.subtract(hit.pointA, hit.pointB)))
-          return best;
-      }
-    }
-    return best;
+    return proveConvexSeparation(a, b, sufficient, spend);
   }
 
   /**
@@ -849,41 +755,7 @@ export namespace AutoMovieEngineGeometry {
     b: readonly IAutoMovieVector3[],
     raw: IAutoMovieVector3,
   ): number {
-    if (a.length === 0 || b.length === 0)
-      throw new Error(
-        "Projection separation requires nonempty vertices and direction.",
-      );
-    const measured: IAutoMovieProjectionIntervals = measureProjectionIntervals(
-      a.concat(b),
-      raw,
-      a[0],
-    );
-    if (measured.normUpper === 0) return 0;
-    let leftLow: number = Infinity;
-    let leftHigh: number = -Infinity;
-    let rightLow: number = Infinity;
-    let rightHigh: number = -Infinity;
-    measured.intervals.forEach(
-      ([low, high]: [number, number], index: number): void => {
-        if (index < a.length) {
-          leftLow = Math.min(leftLow, low);
-          leftHigh = Math.max(leftHigh, high);
-        } else {
-          rightLow = Math.min(rightLow, low);
-          rightHigh = Math.max(rightHigh, high);
-        }
-      },
-    );
-    const gap: number = Math.max(
-      AutoMovieEngineMath.adjacentFloat64(leftLow - rightHigh, false),
-      AutoMovieEngineMath.adjacentFloat64(rightLow - leftHigh, false),
-    );
-    return gap > 0
-      ? Math.max(
-          0,
-          AutoMovieEngineMath.adjacentFloat64(gap / measured.normUpper, false),
-        )
-      : 0;
+    return proveProjectionSeparation(a, b, raw);
   }
 
   /**
@@ -900,92 +772,7 @@ export namespace AutoMovieEngineGeometry {
     fan: readonly IAutoMovieVector3[],
     support: readonly IAutoMovieVector3[],
   ): IAutoMovieTriangleAttachmentContactBound {
-    const vertices: IAutoMovieVector3[] = [...support, ...fan];
-    if (
-      fan.length !== 3 ||
-      support.length !== 3 ||
-      !vertices.every(
-        (p: IAutoMovieVector3 | undefined | null): boolean =>
-          p !== undefined && p !== null,
-      )
-    )
-      throw new Error(
-        "Attachment contact needs complete fan and support triangles.",
-      );
-    const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      support[1]!,
-      support[0]!,
-    );
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      support[2]!,
-      support[0]!,
-    );
-    const scale: number = Math.max(
-      Math.abs(u.x),
-      Math.abs(u.y),
-      Math.abs(u.z),
-      Math.abs(v.x),
-      Math.abs(v.y),
-      Math.abs(v.z),
-    );
-    // A support difference of finite corners can overflow binary64.
-    if (AutoMovieEngineMath.overflowsBinary64(scale))
-      throw new Error("Attachment support differences must remain finite.");
-    if (scale === 0)
-      return { proved: false, cap: 0, cornerGap: 0, rootDeficit: 0 };
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      { x: u.x / scale, y: u.y / scale, z: u.z / scale },
-      { x: v.x / scale, y: v.y / scale, z: v.z / scale },
-    );
-    const measured: IAutoMovieProjectionIntervals = measureProjectionIntervals(
-      vertices,
-      direction,
-      support[0],
-    );
-    if (measured.normUpper === 0)
-      return { proved: false, cap: 0, cornerGap: 0, rootDeficit: 0 };
-    // Intervals follow `vertices`: three support corners, the root, two corners.
-    const slab: [number, number][] = measured.intervals;
-    const top: number = Math.max(slab[0]![1], slab[1]![1], slab[2]![1]);
-    const deficit: number = Math.max(
-      0,
-      AutoMovieEngineMath.adjacentFloat64(top - slab[3]![0], true),
-    );
-    const gap: number = AutoMovieEngineMath.adjacentFloat64(
-      Math.min(slab[4]![0], slab[5]![0]) - top,
-      false,
-    );
-    if (gap <= 0)
-      return { proved: false, cap: 0, cornerGap: gap, rootDeficit: deficit };
-    const fraction: number = Math.min(
-      1,
-      AutoMovieEngineMath.adjacentFloat64(
-        deficit / AutoMovieEngineMath.adjacentFloat64(deficit + gap, false),
-        true,
-      ),
-    );
-    let length: number = 0;
-    for (const corner of [fan[1]!, fan[2]!]) {
-      let l1: number = 0;
-      for (const axis of ["x", "y", "z"] as const) {
-        const difference: number = corner[axis] - fan[0]![axis];
-        l1 = AutoMovieEngineMath.adjacentFloat64(
-          l1 +
-            Math.max(
-              Math.abs(AutoMovieEngineMath.adjacentFloat64(difference, false)),
-              Math.abs(AutoMovieEngineMath.adjacentFloat64(difference, true)),
-            ),
-          true,
-        );
-      }
-      length = Math.max(length, l1);
-    }
-    return {
-      proved: true,
-      cap: AutoMovieEngineMath.adjacentFloat64(length * fraction, true),
-      cornerGap: gap,
-      rootDeficit: deficit,
-    };
+    return proveTriangleAttachmentContact(fan, support);
   }
 
   /**
@@ -1930,212 +1717,25 @@ export namespace AutoMovieEngineGeometry {
     mesh: IAutoMovieMesh,
     representation: "source" | "float32" = "source",
   ): IAutoMovieMeshSeparationQuery {
-    const indices: number[] = triangleIndicesOf(mesh, "Mesh separation");
-    if (indices.length === 0)
-      throw new Error("Mesh separation requires a nonempty resident surface.");
-    function represent(p: IAutoMovieVector3): IAutoMovieVector3 {
-      return representation === "float32"
-        ? { x: Math.fround(p.x), y: Math.fround(p.y), z: Math.fround(p.z) }
-        : { ...p };
-    }
-    const triangles: IResidentTriangle[] = [];
-    for (let at: number = 0; at < indices.length; at += 3) {
-      // A loop, not a callback, so the query's closure never captures `mesh`.
-      const reference: IAutoMovieVector3[] = [];
-      for (const id of indices.slice(at, at + 3))
-        reference.push({
-          x: mesh.positions[3 * id]!,
-          y: mesh.positions[3 * id + 1]!,
-          z: mesh.positions[3 * id + 2]!,
-        });
-      const vertices: IAutoMovieVector3[] = reference.map(represent);
-      // Float32 rounding of a finite binary64 coordinate can overflow.
-      if (representation === "float32" && !vertices.every(finiteVertex))
-        throw new Error("Mesh separation needs represented resident vertices.");
-      const low: number[] = AXES.map((axis: "x" | "y" | "z"): number =>
-        Math.min(vertices[0]![axis], vertices[1]![axis], vertices[2]![axis]),
-      );
-      const high: number[] = AXES.map((axis: "x" | "y" | "z"): number =>
-        Math.max(vertices[0]![axis], vertices[1]![axis], vertices[2]![axis]),
-      );
-      triangles.push({
-        id: at / 3,
-        vertices,
-        reference,
-        low,
-        high,
-        centre: low.map(
-          (value: number, axis: number): number => value / 2 + high[axis]! / 2,
-        ),
-      });
-    }
-    const root: IPreparedSeparationNode = prepareSeparationNode(
-      buildMeshQueryHierarchy(triangles.slice()),
-    );
-    // One walk serves both operations; `refute` only ends it once the decision
-    // is settled, so the two never compute certification differently.
-    function walk(
-      vertices: readonly IAutoMovieVector3[],
-      options: IAutoMovieMeshSeparationOptions,
-      refute: boolean,
-    ): IAutoMovieMeshSeparationResult {
-      if (vertices.length === 0)
-        throw new Error("Mesh separation needs a nonempty query vertex run.");
-      const clearance: number = options.clearance;
-      if (clearance < 0)
-        throw new Error(
-          "Mesh separation needs a nonnegative requested clearance.",
-        );
-      if (options.budget.remaining < 0)
-        throw new Error("Mesh separation needs a nonnegative shared budget.");
-      // Any positive represented lower bound suffices for strict-zero admission.
-      // MIN_VALUE is the first such value, not a spatial tolerance or gap reduction.
-      const sufficient: number = clearance === 0 ? Number.MIN_VALUE : clearance;
-      let lowerBound: number = sufficient;
-      let triangle: number = -1;
-      let examined: number = 0;
-      function spend(): void {
-        if (options.budget.remaining === 0)
-          throw new Error(
-            "Mesh separation exhausted its shared geometry budget.",
-          );
-        options.budget.remaining--;
-        examined++;
-      }
-      const allowed: Set<number> = new Set();
-      const attachmentCaps: IAutoMovieMeshAttachmentCap[] = [];
-      if (options.attachment !== undefined) {
-        const metadata: IAutoMovieMeshSeparationAttachment = options.attachment;
-        if (
-          clearance !== 0 ||
-          vertices.length !== 3 ||
-          metadata.supports.length === 0 ||
-          !metadata.supports.includes(metadata.triangle)
-        )
-          throw new Error(
-            "Mesh attachment requires canonical source triangle, weights and complete support metadata at zero clearance.",
-          );
-        const primary: IResidentTriangle | undefined =
-          triangles[metadata.triangle];
-        if (primary === undefined)
-          throw new Error("Mesh attachment source triangle is not resident.");
-        spend();
-        const expected: IAutoMovieVector3 = represent(
-          AutoMovieEngineMath.interpolateTrianglePoint(
-            primary.reference,
-            metadata.weights,
-          ),
-        );
-        const root: IAutoMovieVector3 = vertices[0]!;
-        if (
-          root.x !== expected.x ||
-          root.y !== expected.y ||
-          root.z !== expected.z
-        )
-          throw new Error(
-            "Mesh attachment root differs from its canonical source seat representation.",
-          );
-        const support: IAutoMovieVector3[] = primary.reference.filter(
-          (_corner: IAutoMovieVector3, at: number): boolean =>
-            metadata.weights[at]! > 0,
-        );
-        for (const id of metadata.supports) {
-          const host: IResidentTriangle | undefined = triangles[id];
-          if (
-            host === undefined ||
-            !support.every((p: IAutoMovieVector3): boolean =>
-              host.reference.some(
-                (v: IAutoMovieVector3): boolean =>
-                  p.x === v.x && p.y === v.y && p.z === v.z,
-              ),
-            )
-          )
-            throw new Error(
-              "Mesh attachment support is not incident on its original sampler feature.",
-            );
-          spend();
-          const proof: IAutoMovieTriangleAttachmentContactBound =
-            boundTriangleAttachmentContact(vertices, host.vertices);
-          if (!proof.proved)
-            return {
-              certified: false,
-              lowerBound: 0,
-              triangle: id,
-              examined,
-              attachmentCaps,
-            };
-          allowed.add(id);
-          attachmentCaps.push({ triangle: id, cap: proof.cap });
-        }
-      }
-      function visit(node: IPreparedSeparationNode): void {
-        if (refute && lowerBound < sufficient) return;
-        spend();
-        for (const direction of UNIT_AXES) {
-          const gap: number = boundProjectionSeparation(
-            vertices,
-            node.corners,
-            direction,
-          );
-          // lowerBound starts at the target and only decreases. A box that
-          // already proves the captured target cannot lower that global minimum.
-          if (gap > 0 && gap >= clearance) return;
-        }
-        if (node.type === "leaf") {
-          for (const t of node.triangles) {
-            if (allowed.has(t.id)) continue;
-            spend();
-            const bound: number = boundConvexSeparation(
-              vertices,
-              t.vertices,
-              sufficient,
-              spend,
-            );
-            if (
-              bound < lowerBound ||
-              (bound === lowerBound && triangle !== -1 && t.id < triangle)
-            ) {
-              lowerBound = bound;
-              triangle = t.id;
-              if (refute && lowerBound < sufficient) return;
-            }
-          }
-        } else {
-          visit(node.left);
-          visit(node.right);
-        }
-      }
-      visit(root);
-      return {
-        certified: lowerBound > 0 && lowerBound >= clearance,
-        lowerBound: options.attachment === undefined ? lowerBound : 0,
-        triangle,
-        examined,
-        attachmentCaps,
-      };
-    }
-    return Object.assign(
-      (
-        vertices: readonly IAutoMovieVector3[],
-        options: IAutoMovieMeshSeparationOptions,
-      ): IAutoMovieMeshSeparationResult => walk(vertices, options, false),
-      {
-        separated: (
-          vertices: readonly IAutoMovieVector3[],
-          options: IAutoMovieMeshSeparationOptions,
-        ): IAutoMovieMeshSeparationVerdict => {
-          const result: IAutoMovieMeshSeparationResult = walk(
-            vertices,
-            options,
-            true,
-          );
-          return {
-            certified: result.certified,
-            witness: result.certified ? -1 : result.triangle,
-          };
-        },
-      },
-    );
+    return buildMeshSeparation(mesh, representation);
+  }
+
+  /**
+   * Bind fixed triangle connectivity for a sequence of mesh separation queries.
+   *
+   * The binding owns the admitted index run. Each call supplies exactly the
+   * bound number of XYZ positions in metres and rebuilds the separation
+   * hierarchy. Earlier queries keep their own represented vertices and source
+   * attachment seats.
+   *
+   * @see https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/geometry/bvh/BVH_model-inl.h#L594-L621
+   */
+  export function prepareMeshSeparationQuery(
+    vertexCount: number,
+    indices: readonly number[],
+    representation: "source" | "float32" = "source",
+  ): (positions: readonly number[]) => IAutoMovieMeshSeparationQuery {
+    return bindMeshSeparation(vertexCount, indices, representation);
   }
 
   /**
@@ -3511,7 +3111,7 @@ export namespace AutoMovieEngineGeometry {
 
     // 3. Each triangle's edges within reach.
     const segments = edges.map(({ a, b }) => ({
-      segment: solveClosestSegmentParameters.prepareClosestSegment(a, b),
+      segment: prepareClosestSegment(a, b),
       end: b,
     }));
     const triangles: number[][] = corners.map(
@@ -3636,64 +3236,7 @@ export namespace AutoMovieEngineGeometry {
     raw: IAutoMovieVector3,
     origin: IAutoMovieVector3 = points[0]!,
   ): IAutoMovieProjectionIntervals {
-    if (points.length === 0)
-      throw new Error("Projection intervals require nonempty points.");
-    const scale: number = Math.max(
-      Math.abs(raw.x),
-      Math.abs(raw.y),
-      Math.abs(raw.z),
-    );
-    if (scale === 0)
-      return {
-        intervals: points.map((): [number, number] => [0, 0]),
-        normUpper: 0,
-      };
-    const direction: IAutoMovieVector3 = {
-      x: raw.x / scale,
-      y: raw.y / scale,
-      z: raw.z / scale,
-    };
-    let norm2: number = 0;
-    for (const value of [direction.x, direction.y, direction.z])
-      norm2 = AutoMovieEngineMath.adjacentFloat64(
-        norm2 + AutoMovieEngineMath.adjacentFloat64(value * value, true),
-        true,
-      );
-    let normUpper: number = Math.sqrt(norm2);
-    while (
-      AutoMovieEngineMath.adjacentFloat64(normUpper * normUpper, false) < norm2
-    )
-      normUpper = AutoMovieEngineMath.adjacentFloat64(normUpper, true);
-    const intervals: [number, number][] = points.map(
-      (point: IAutoMovieVector3): [number, number] => {
-        let low: number = 0;
-        let high: number = 0;
-        for (const axis of MEASURE_PROJECTION_INTERVALS_AXES) {
-          const component: number = direction[axis];
-          if (component === 0) continue;
-          const difference: number = point[axis] - origin[axis];
-          const below: number =
-            AutoMovieEngineMath.adjacentFloat64(difference, false) * component;
-          const above: number =
-            AutoMovieEngineMath.adjacentFloat64(difference, true) * component;
-          low = AutoMovieEngineMath.adjacentFloat64(
-            low +
-              AutoMovieEngineMath.adjacentFloat64(
-                Math.min(below, above),
-                false,
-              ),
-            false,
-          );
-          high = AutoMovieEngineMath.adjacentFloat64(
-            high +
-              AutoMovieEngineMath.adjacentFloat64(Math.max(below, above), true),
-            true,
-          );
-        }
-        return [low, high];
-      },
-    );
-    return { intervals, normUpper };
+    return readProjectionIntervals(points, raw, origin);
   }
 
   /**
@@ -4708,22 +4251,7 @@ export namespace AutoMovieEngineGeometry {
     mesh: IAutoMovieMesh,
     label: string,
   ): number[] {
-    if (mesh.positions.length % 3 !== 0)
-      throw new Error(`${label} needs positions in whole xyz triples`);
-    const vertices: number = mesh.positions.length / 3;
-    const indices: number[] =
-      mesh.indices ??
-      Array.from(
-        { length: vertices },
-        (_: unknown, index: number): number => index,
-      );
-    if (indices.length % 3 !== 0)
-      throw new Error(`${label} needs triangle indices in threes`);
-    // A vertex index is a whole number inside the vertex range.
-    for (const index of indices)
-      if (Math.trunc(index) !== index || index < 0 || index >= vertices)
-        throw new Error(`${label} indexes a vertex the mesh does not carry`);
-    return indices;
+    return readTriangleIndices(mesh, label);
   }
 
   /**
@@ -5582,7 +5110,7 @@ export namespace AutoMovieEngineGeometry {
       corners,
       degenerate: degenerateTriangles,
       identities,
-    }: weldMeshCorners.IResult = weldMeshCorners(mesh, "mesh topology");
+    }: IWeldMeshCornersResult = weldMeshCorners(mesh, "mesh topology");
     if (
       overflowingVertices !== undefined &&
       indices.some((index: number): boolean => overflowingVertices!.has(index))
@@ -5684,7 +5212,7 @@ export namespace AutoMovieEngineGeometry {
     mesh: IAutoMovieMesh,
     includeBoundaryCycles: boolean = false,
   ): IAutoMovieMeshPiece[] {
-    const { indices, corners, identities }: weldMeshCorners.IResult =
+    const { indices, corners, identities }: IWeldMeshCornersResult =
       weldMeshCorners(mesh, "mesh topology");
     const triangles: number = indices.length / 3;
     function live(triangle: number): boolean {
@@ -8319,32 +7847,6 @@ function writeAreaVector(
 }
 
 /*
- * A vector divided componentwise by a positive scalar.
- */
-function divideVector(
-  vector: IAutoMovieVector3,
-  scale: number,
-): IAutoMovieVector3 {
-  return {
-    x: vector.x / scale,
-    y: vector.y / scale,
-    z: vector.z / scale,
-  };
-}
-
-/*
- * Every vertex pair `(i, j)` with `i < j` of a run of `count` vertices, in
- * nested-loop order; a one-vertex run is its own zero-length pair `(0, 0)`.
- */
-function vertexPairs(count: number): [number, number][] {
-  if (count === 1) return [[0, 0]];
-  const pairs: [number, number][] = [];
-  for (let i: number = 0; i < count - 1; i++)
-    for (let j: number = i + 1; j < count; j++) pairs.push([i, j]);
-  return pairs;
-}
-
-/*
  * One field's vectors as XYZ arrays, read by index in the vertex loop.
  */
 interface IPackedField {
@@ -8546,7 +8048,7 @@ function buildRayHierarchy(
       return a - b;
     };
     const middle: number = from + Math.floor((to - from) / 2);
-    partitionRayOrdinals(order, middle, from, to - 1, compare);
+    partitionMeshOrdinals(order, middle, from, to - 1, compare);
     left[node] = build(from, middle, axes, compare);
     right[node] = build(middle, to, axes, compare);
     size[node] = 0;
@@ -8571,80 +8073,6 @@ function buildRayHierarchy(
     order,
     edge,
   };
-}
-
-/*
- * Partition the inclusive ordinal range at its nth element in place.
- *
- * Floyd–Rivest selection adapted from mourner/quickselect, index.js,
- * c26429fd0a6f7b63b48a269e04748c34e8c0c5f4.
- *
- * ISC License
- * Copyright (c) 2024, Vladimir Agafonkin
- * Permission to use, copy, modify, and/or distribute this software for any purpose
- * with or without fee is hereby granted, provided that the above copyright notice
- * and this permission notice appear in all copies.
- *
- * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
- * REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
- * INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
- * OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
- * TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
- * THIS SOFTWARE.
- */
-function partitionRayOrdinals(
-  order: Int32Array,
-  nth: number,
-  left: number,
-  right: number,
-  compare: (a: number, b: number) => number,
-): void {
-  while (left < right) {
-    if (right - left > 600) {
-      const count: number = right - left + 1;
-      const rank: number = nth - left + 1;
-      const logCount: number = Math.log(count);
-      const sample: number = 0.5 * Math.exp((2 * logCount) / 3);
-      const deviation: number =
-        0.5 *
-        Math.sqrt((logCount * sample * (count - sample)) / count) *
-        (rank < count / 2 ? -1 : 1);
-      const low: number = Math.max(
-        left,
-        Math.floor(nth - (rank * sample) / count + deviation),
-      );
-      const high: number = Math.min(
-        right,
-        Math.floor(nth + ((count - rank) * sample) / count + deviation),
-      );
-      partitionRayOrdinals(order, nth, low, high, compare);
-    }
-
-    const pivot: number = order[nth]!;
-    let i: number = left;
-    let j: number = right;
-    swapRayOrdinals(order, left, nth);
-    if (compare(order[right]!, pivot) > 0) swapRayOrdinals(order, left, right);
-    while (i < j) {
-      swapRayOrdinals(order, i, j);
-      ++i;
-      --j;
-      while (compare(order[i]!, pivot) < 0) ++i;
-      while (compare(order[j]!, pivot) > 0) --j;
-    }
-    if (compare(order[left]!, pivot) === 0) swapRayOrdinals(order, left, j);
-    else swapRayOrdinals(order, ++j, right);
-    if (j <= nth) left = j + 1;
-    if (nth <= j) right = j - 1;
-  }
-}
-
-/* Swap two entries of the ordinal range during partitioning. */
-function swapRayOrdinals(order: Int32Array, i: number, j: number): void {
-  const ordinal: number = order[i]!;
-  order[i] = order[j]!;
-  order[j] = ordinal;
 }
 
 /*
@@ -8681,66 +8109,6 @@ function slabTravel(
   return inverse === Infinity || inverse === -Infinity
     ? delta / component
     : delta * inverse;
-}
-
-/*
- * One resident triangle in the snapshot.
- */
-interface IResidentTriangle extends IAutoMovieMeshQueryHierarchy.IEntry {
-  /*
-   * Original triangle ordinal.
-   */
-  id: number;
-
-  /*
-   * Corners in the measured representation.
-   */
-  vertices: IAutoMovieVector3[];
-
-  /*
-   * Corners as binary64 source coordinates, for attachment seats.
-   */
-  reference: IAutoMovieVector3[];
-}
-
-type IPreparedSeparationNode = {
-  corners: readonly IAutoMovieVector3[];
-} & (
-  | { type: "leaf"; triangles: readonly IResidentTriangle[] }
-  | {
-      type: "branch";
-      left: IPreparedSeparationNode;
-      right: IPreparedSeparationNode;
-    }
-);
-
-/* Opposite corners give the full box extrema along each coordinate axis. */
-function prepareSeparationNode(
-  node: IAutoMovieMeshQueryHierarchy<IResidentTriangle>,
-): IPreparedSeparationNode {
-  const corners: IAutoMovieVector3[] = [node.low, node.high].map(
-    (p): IAutoMovieVector3 => ({ x: p[0]!, y: p[1]!, z: p[2]! }),
-  );
-  return node.type === "leaf"
-    ? { type: "leaf", corners, triangles: node.triangles }
-    : {
-        type: "branch",
-        corners,
-        left: prepareSeparationNode(node.left),
-        right: prepareSeparationNode(node.right),
-      };
-}
-
-/*
- * Whether a Float32-represented vertex stays finite. Detects overflow of this
- * code's own rounding, not an invalid input.
- */
-function finiteVertex(p: IAutoMovieVector3): boolean {
-  return !(
-    AutoMovieEngineMath.overflowsBinary64(p.x) ||
-    AutoMovieEngineMath.overflowsBinary64(p.y) ||
-    AutoMovieEngineMath.overflowsBinary64(p.z)
-  );
 }
 
 /*
@@ -9241,12 +8609,12 @@ function integrate(
  */
 function prepareSegmentTriangleDistance(
   triangle: IAutoMovieVector3[],
-): (segment: solveClosestSegmentParameters.IPreparedClosestSegment, end: IAutoMovieVector3) => number {
+): (segment: IPreparedClosestSegment, end: IAutoMovieVector3) => number {
   const [p, q, r]: [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] =
     triangle as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-  const edgePQ = solveClosestSegmentParameters.prepareClosestSegment(p, q);
-  const edgeQR = solveClosestSegmentParameters.prepareClosestSegment(q, r);
-  const edgeRP = solveClosestSegmentParameters.prepareClosestSegment(r, p);
+  const edgePQ = prepareClosestSegment(p, q);
+  const edgeQR = prepareClosestSegment(q, r);
+  const edgeRP = prepareClosestSegment(r, p);
   const pq: IAutoMovieVector3 = edgePQ.span;
   const qr: IAutoMovieVector3 = edgeQR.span;
   const rp: IAutoMovieVector3 = edgeRP.span;
@@ -9290,7 +8658,7 @@ function prepareSegmentTriangleDistance(
     }
     return Math.min(distancePQ(x), distanceQR(x), distanceRP(x));
   }
-  return (segment: solveClosestSegmentParameters.IPreparedClosestSegment, b: IAutoMovieVector3): number => {
+  return (segment: IPreparedClosestSegment, b: IAutoMovieVector3): number => {
     const a: IAutoMovieVector3 = segment.start;
     const da: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(a, p),
@@ -9311,9 +8679,9 @@ function prepareSegmentTriangleDistance(
     return Math.min(
       pointDistance(a),
       pointDistance(b),
-      solveClosestSegmentParameters.closestPreparedSegmentPoints(segment, edgePQ).distance,
-      solveClosestSegmentParameters.closestPreparedSegmentPoints(segment, edgeQR).distance,
-      solveClosestSegmentParameters.closestPreparedSegmentPoints(segment, edgeRP).distance,
+      closestPreparedSegmentPoints(segment, edgePQ).distance,
+      closestPreparedSegmentPoints(segment, edgeQR).distance,
+      closestPreparedSegmentPoints(segment, edgeRP).distance,
     );
   };
 }
@@ -10932,7 +10300,7 @@ interface MeasureModelContactsIPlacedPart {
   /*
    * The surface prepared for `measureMeshGap`.
    */
-  surface: measureMeshGap.ISurface;
+  surface: IMeshGapSurface;
 
   /*
    * The part's winding query, built on its first call and then reused.
@@ -10999,7 +10367,7 @@ function surveyed(
     centroids,
     areas,
     area,
-    surface: measureMeshGap.surface(mesh, label),
+    surface: prepareMeshGapSurface(mesh, label),
     winding: query,
   };
 }
@@ -11429,7 +10797,7 @@ function tessellatePolygons(
 ): IAutoMovieTessellation {
   const positions: number[] = [];
   const indices: number[] = [];
-  const ground: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
+  const ground: (x: number, z: number) => number = prepareSurfaceGround(
     surface,
   );
   const vertexByPlan: Map<string, number> = new Map();

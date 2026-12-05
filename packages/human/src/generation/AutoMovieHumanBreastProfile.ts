@@ -1,3 +1,5 @@
+import { humanBreastProfileStart } from "../internal/chest/breast-profile/humanBreastProfileStart";
+
 /**
  * The breast's side profile alone: its height over the chest wall against the
  * normalised distance from the bust point, the curve that sweeps over the
@@ -23,7 +25,6 @@ export namespace AutoMovieHumanBreastProfile {
    * @returns The projection, mm; 0 when the chest is not larger than the underbust.
    */
   export function start(chest: number, underbust: number): number {
-    return Math.max(0, chest - underbust) / Math.PI;
+    return humanBreastProfileStart(chest, underbust);
   }
-
 }

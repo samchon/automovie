@@ -1,0 +1,73 @@
+import {
+  AutoMovieEngineMotionCycle,
+  AutoMovieEngineMotionFlight,
+  AutoMovieEngineMotionWing,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionPose,
+} from "@automovie/interface";
+import { prepareBirdWingJoints } from "../prepareBirdWingJoints";
+import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
+
+/**
+ * Bind the wings to a prepared course.
+ *
+ * Link binding and separate wing animation follow three.js
+ * `55ac1a2b1c21705e768cac2d0542f48d7e69bd32`,
+ * `src/animation/PropertyBinding.js:277` and
+ * `examples/webgl_gpgpu_birds_gltf.html:235`.
+ */
+export function bindWings<Link extends string>(
+  props: AutoMovieMotionBird.IBindWings<Link>,
+  course: AutoMovieEngineMotionFlight.IPlan,
+): AutoMovieMotionBird.IBindingResult<Link> {
+  const { entity, wings }: AutoMovieMotionBird.IBindWings<Link> = props;
+  const wing: ReturnType<typeof AutoMovieEngineMotionWing.prepare> =
+    AutoMovieEngineMotionWing.prepare(wings);
+  if (!wing.success) return wing;
+  const joints: ReturnType<typeof prepareBirdWingJoints<Link>> =
+    prepareBirdWingJoints(entity, wings);
+  if (!joints.success) return joints;
+  const { start, end }: AutoMovieEngineMotionFlight.IPlan = course;
+  const travels: (t: number) => IAutoMovieMotionPose<Link>["travels"] =
+    wing.value.frequency === 0
+      ? (): IAutoMovieMotionPose<Link>["travels"] => ({})
+      : (t: number): IAutoMovieMotionPose<Link>["travels"] =>
+          joints.value(
+            wing.value.at(Math.max(start, Math.min(t, end)) - start),
+          );
+  const cycles: IAutoMovieMotionCycle[] =
+    wings.mode === "flap"
+      ? [
+          AutoMovieEngineMotionCycle.prepareFromTime({
+            name: "wingbeat",
+            start,
+            end,
+            frequency: wing.value.frequency,
+          }),
+        ]
+      : [];
+  return {
+    success: true,
+    value: {
+      entity,
+      start,
+      end,
+      pose: (t: number): IAutoMovieMotionPose<Link> => ({
+        root: course.at(t).transform,
+        links: {},
+        travels: travels(t),
+      }),
+      rate: course.at,
+      cycles,
+      instants: course.instants.map(
+        ({ label, time }): IAutoMovieMotionEntityPlan.IInstant => ({
+          name: label,
+          time,
+        }),
+      ),
+    },
+  };
+}

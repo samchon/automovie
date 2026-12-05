@@ -1,5 +1,4 @@
 import {
-  AutoMovieHumanoidBone,
   IAutoMovieActionTarget,
   IAutoMovieCameraIntent,
   IAutoMovieCompiledFormation,
@@ -25,7 +24,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
+import { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
@@ -33,13 +32,14 @@ import { AutoMovieEngineDefaultSubjectHeight } from "./AutoMovieEngineDefaultSub
 import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
 import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
 import { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMeasuredSubjectHeight";
-import type { IGroupNodeFraming } from "./internal/IGroupNodeFraming";
-import type { IInterval } from "./internal/IInterval";
-import { actorMovementOf } from "./internal/actorMovementOf";
-import { modelRestExtent } from "./internal/modelRestExtent";
-import { prepareBakedTransform } from "./internal/prepareBakedTransform";
-import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
-import { skeletonRestFrames } from "./internal/skeletonRestFrames";
+import type { IGroupNodeFraming } from "../internal/shot-framing/IGroupNodeFraming";
+import type { IInterval } from "../internal/shot-framing/IInterval";
+import { actorMovementOf } from "../internal/shot-framing/actorMovementOf";
+import { modelRestExtent } from "../internal/model-rest-geometry/modelRestExtent";
+import { modelRestExtentY } from "../internal/model-rest-geometry/modelRestExtentY";
+import { skeletonRestHeight } from "../internal/model-rest-geometry/skeletonRestHeight";
+import { prepareBakedTransform } from "../internal/film-shared/prepareBakedTransform";
+import { resolvedPerformShotPoint } from "../internal/shot-framing/resolvedPerformShotPoint";
 
 /** Measure subject boxes and rest extents and frame camera subjects. */
 export namespace AutoMovieEngineFraming {
@@ -370,7 +370,7 @@ export namespace AutoMovieEngineFraming {
    *
    * Returns null when no part has a vertex, leaving the caller's own fallback
    * in charge rather than inventing an extent. Throws, through
-   * {@link skeletonRestFrames}, when the model's skeleton is malformed.
+   * before placing vertices when the model's skeleton is malformed.
    */
   export function computeModelRestExtent(
     model: IAutoMovieModel,
@@ -378,61 +378,16 @@ export namespace AutoMovieEngineFraming {
     return modelRestExtent(model);
   }
 
-  /**
-   * A model's rest-pose vertical extent in model space, in metres: the model-Y
-   * range of the supplied portable part geometry or registered collision
-   * proxy.
-   *
-   * This is the subject height the framing grammar needs, and the reason it is
-   * not {@link computeRestHeight}. A rig stops at the joints animation requires
-   * and the figure does not: the generated `stickman` has no foot bone and no
-   * head-top bone, so its joint span is 0.680 of the declared height, and a
-   * `full` shot solved from that number shows an actor from the shins up.
-   *
-   * Returns null when the model has no vertex to measure, leaving the caller's
-   * own fallback in charge rather than inventing a height, and throws when the
-   * model's skeleton is malformed, both as {@link computeModelRestExtent} does.
-   */
+  /** Read model-space rest height bounds from portable mesh vertices, in metres. */
   export function computeModelRestExtentY(
     model: IAutoMovieModel,
   ): IAutoMovieComputeModelRestExtentY.IResult {
-    const extent: IAutoMovieSubjectBox | null =
-      computeModelRestExtent(model);
-    return extent === null ? null : { min: extent.min.y, max: extent.max.y };
+    return modelRestExtentY(model);
   }
 
-  /**
-   * A skeleton's rest-pose joint span in metres: the model-Y distance between
-   * its lowest and highest joint once every bone's rest transform is composed
-   * down the parent chain.
-   *
-   * This is the span between the extreme joints, which is not the subject's
-   * height. A rig ends at the joints it needs for animation, and geometry
-   * continues past them at both ends: the generated `stickman` puts its highest
-   * joint at 0.92 of the declared height and its lowest at 0.24, so this
-   * returns 0.680 of the real figure, and framing solved from it crops an
-   * actor's head. {@link computeModelRestExtentY} measures supplied portable
-   * parts or their proxy; the framing passes read this only when a node's model
-   * measured nothing.
-   *
-   * Returns 0 for a skeleton with no bones, and throws, through
-   * {@link skeletonRestFrames}, when a bone is duplicated, a parent is missing,
-   * or the parent links cycle.
-   */
+  /** Measure the rest-pose model-Y joint span in metres. An empty skeleton spans zero. */
   export function computeRestHeight(skeleton: IAutoMovieSkeleton): number {
-    if (skeleton.bones.length === 0) return 0;
-    const frames: ReadonlyMap<
-      AutoMovieHumanoidBone,
-      Pick<IAutoMovieTransform, "translation" | "rotation">
-    > = skeletonRestFrames(skeleton);
-    let min: number = Infinity;
-    let max: number = -Infinity;
-    for (const frame of frames.values()) {
-      const y: number = frame.translation.y;
-      if (y < min) min = y;
-      if (y > max) max = y;
-    }
-    return max - min;
+    return skeletonRestHeight(skeleton);
   }
 
   /**

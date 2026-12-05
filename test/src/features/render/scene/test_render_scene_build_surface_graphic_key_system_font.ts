@@ -6,8 +6,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import type * as THREE from "three";
 
-import { buildSurfaceGraphicKey } from "../../../../../packages/render/src/scene/surfaceGraphic/internal/buildSurfaceGraphicKey";
-import { createSystemTextTexture } from "../../../../../packages/render/src/scene/surfaceGraphic/internal/createSystemTextTexture";
+import { buildSurfaceGraphicKey } from "../../../../../packages/render/src/internal/surface-graphics/buildSurfaceGraphicKey";
+import { createSystemTextTexture } from "../../../../../packages/render/src/internal/surface-graphics/createSystemTextTexture";
 
 /** The 2D context the system-font texture draws with, as the host offers it. */
 class FakeContext {

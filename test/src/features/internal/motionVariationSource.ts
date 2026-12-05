@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { motionHumanVariation } from "../../../../packages/motions/src/compose/internal/motionHumanVariation";
-import { HumanSkill } from "../../../../packages/motions/src/skill/internal/HumanSkill";
+import { motionHumanVariation } from "../../../../packages/motions/src/internal/seeded-variation/motionHumanVariation";
+import { resolve as humanSkillResolve } from "../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
+import { series as humanSkillSeries } from "../../../../packages/motions/src/internal/striking-timing/human-skill/series";
 
 /**
  * Build the variation source of one action instance from real seeded streams,
@@ -24,7 +25,7 @@ export function motionVariationSource(
     variation?: number;
   } = {},
 ): IAutoMovieMotionHumanVariation.ISource {
-  const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
+  const skill: IAutoMovieMotionHumanSkill = humanSkillResolve(
     { type: "continuous", p: props.skill ?? 0 },
     props.seed ?? "film",
   );
@@ -32,7 +33,7 @@ export function motionVariationSource(
     {
       skill,
       series: (channel: string) => ({
-        random: HumanSkill.series(
+        random: humanSkillSeries(
           skill,
           props.subject ?? "a",
           props.action ?? "wave",

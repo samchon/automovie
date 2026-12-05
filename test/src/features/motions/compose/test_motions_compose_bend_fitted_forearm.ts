@@ -14,9 +14,9 @@ import type {
 import { AutoMovieMotionHumanPose } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchCandidate";
-import { humanBendSearchStrained } from "../../../../../packages/motions/src/compose/internal/humanBendSearchStrained";
-import { prepareSearchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/prepareSearchHumanBendSearch";
+import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/internal/bend-search/IHumanBendSearchCandidate";
+import { humanBendSearchStrained } from "../../../../../packages/motions/src/internal/bend-search/humanBendSearchStrained";
+import { prepareSearchHumanBendSearch } from "../../../../../packages/motions/src/internal/bend-search/prepareSearchHumanBendSearch";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 

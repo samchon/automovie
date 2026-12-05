@@ -1,12 +1,21 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeCamera } from "./AutoMovieArchetypeCamera";
 import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
-import { DeviceRecipe } from "./internal/DeviceRecipe";
-import { HandheldDevice } from "./internal/HandheldDevice";
+import { DeviceRecipe } from "../internal/handheld-electronics/DeviceRecipe";
+import { HANDHELD_DEVICE_BANDS } from "../internal/handheld-electronics/HANDHELD_DEVICE_BANDS";
+import { HANDHELD_DEVICE_MODELS } from "../internal/handheld-electronics/HANDHELD_DEVICE_MODELS";
+import { HANDHELD_DEVICE_UNITS } from "../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import type { HandheldDeviceAffordance } from "../internal/handheld-electronics/HandheldDeviceAffordance";
+import type { HandheldDeviceDimension } from "../internal/handheld-electronics/HandheldDeviceDimension";
+import type { HandheldDeviceFigures } from "../internal/handheld-electronics/HandheldDeviceFigures";
+import type { HandheldDeviceKind } from "../internal/handheld-electronics/HandheldDeviceKind";
+import type { HandheldDeviceModel } from "../internal/handheld-electronics/HandheldDeviceModel";
+import type { IHandheldDeviceParams } from "../internal/handheld-electronics/IHandheldDeviceParams";
+
+import { createDeviceArchetype } from "../internal/seeded-parameters/createDeviceArchetype";
 
 /** Replays saved handheld device recipes through their named producers. */
 export namespace AutoMovieArchetypeDevice {
@@ -30,64 +39,7 @@ export namespace AutoMovieArchetypeDevice {
     AutoMovieArchetypeDevice.Affordance,
     AutoMovieArchetypeDevice.Dimension
   > {
-    const kind: AutoMovieArchetypeDevice.Kind = params.kind;
-
-    // Saved model inputs are a wider union. The selected draw checks them with the selected kind's table.
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeDevice.Kind,
-        (
-          params: AutoMovieArchetypeDevice.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeDevice.Affordance,
-          AutoMovieArchetypeDevice.Dimension
-        >
-      >
-    > = {
-      phone: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypePhone.create(rest, s),
-      camera: (p, s) =>
-        AutoMovieArchetypeCamera.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("device", "model", p.model, [
-              "grIII",
-              "x100vi",
-            ] as const),
-          },
-          s,
-        ),
-      remote: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypeRemote.create(rest, s),
-      tablet: (p, s) =>
-        AutoMovieArchetypeTablet.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("device", "model", p.model, [
-              "wifi",
-              "cellular",
-            ] as const),
-          },
-          s,
-        ),
-      walkieTalkie: (p, s) =>
-        AutoMovieArchetypeRadio.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("device", "model", p.model, [
-              "nimh1400",
-              "liIon1600",
-              "liIon2250",
-              "liIon2900",
-            ] as const),
-          },
-          s,
-        ),
-    };
-    return variants[kind](params, seed);
+    return createDeviceArchetype(params, seed);
   }
 
   /**
@@ -97,7 +49,7 @@ export namespace AutoMovieArchetypeDevice {
    * (`AutoMovieArchetypeRemote`), `tablet` (`AutoMovieArchetypeTablet`) and
    * `walkieTalkie`, a two-way radio (`AutoMovieArchetypeRadio`).
    */
-  export type Kind = HandheldDevice.Kind;
+  export type Kind = HandheldDeviceKind;
 
   /** Saved device selectors in their catalogue order. */
   export const KINDS: readonly Kind[] = DeviceRecipe.KINDS;
@@ -117,43 +69,43 @@ export namespace AutoMovieArchetypeDevice {
    * - `button`: a remote's front button or a camera's shutter button.
    * - `speaker`: a walkie-talkie's front speaker grille.
    */
-  export type Affordance = HandheldDevice.Affordance;
+  export type Affordance = HandheldDeviceAffordance;
 
   /**
    * Case width, height and thickness in metres and body mass in kilograms.
    * Camera thickness excludes its forward lens projection.
    */
-  export type Dimension = HandheldDevice.Dimension;
+  export type Dimension = HandheldDeviceDimension;
 
   /** Units shared by the device bands and catalogue figures. */
-  export const UNITS: typeof HandheldDevice.UNITS = HandheldDevice.UNITS;
+  export const UNITS: typeof HANDHELD_DEVICE_UNITS = HANDHELD_DEVICE_UNITS;
 
   /**
    * Saved kind, optional ID and applicable fixed dimensions or catalogue model.
    * Saved phone and remote recipes ignore a recorded model field.
    */
-  export type IParams = HandheldDevice.IParams;
+  export type IParams = IHandheldDeviceParams;
 
   /** Dimensions of one catalogue entry, in metres and kilograms. */
-  export type Figures = HandheldDevice.Figures;
+  export type Figures = HandheldDeviceFigures;
 
   /**
    * Model labels for the compact cameras, tablet configurations and radio
    * battery configurations.
    */
-  export type Model = HandheldDevice.Model;
+  export type Model = HandheldDeviceModel;
 
   /**
    * Catalogue dimensions and mass by device kind and model. Each row keeps its
    * correlated figures.
    */
-  export const MODELS: typeof HandheldDevice.MODELS = HandheldDevice.MODELS;
+  export const MODELS: typeof HANDHELD_DEVICE_MODELS = HANDHELD_DEVICE_MODELS;
 
   /**
    * Applicable free dimensions by kind. Phone and remote use bands for their
    * entire size and mass.
    */
-  export const BANDS: typeof HandheldDevice.BANDS = HandheldDevice.BANDS;
+  export const BANDS: typeof HANDHELD_DEVICE_BANDS = HANDHELD_DEVICE_BANDS;
 
   /** Named device factories by saved selector. */
   export interface IProducers {

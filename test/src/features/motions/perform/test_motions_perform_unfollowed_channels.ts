@@ -9,7 +9,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
-import { fitHumanSegment } from "../../../../../packages/motions/src/perform/internal/fitHumanSegment";
+import { fitHumanSegment } from "../../../../../packages/motions/src/internal/action-placement/fitHumanSegment";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -25,8 +25,9 @@ import { preparedMotion } from "../../internal/prepared/preparedMotion";
  * 3. At 1.5 s both the left arm and head are excluded.
  * 4. At 2 s the left arm returns, and at 3 s the whole posture is read.
  * 5. An action without follow windows reads only the whole posture.
- * 6. Leg and arm preparation each read the source once at zero. Shifting the
- *    action to 1 s keeps one read at 0.125 s and two at the rounded 0.11 s event.
+ * 6. Leg and arm preparation share the source at zero when the opening is
+ *    independent. Shifting the action to 1 s keeps one read at 0.125 s and two
+ *    at the rounded 0.11 s event.
  * 7. Prepared leg seeds replay in shuffled order without source reads.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names overlapping follow windows, exact and rounded placement, and shuffled replay.
@@ -110,6 +111,11 @@ export async function test_motions_perform_unfollowed_channels(): Promise<void> 
     { channel: "leftArm", start: 1, end: 2 },
     { channel: "head", start: 1.5, end: 3 },
   ]);
+  assert.equal(
+    reads.filter(([time]) => time === 0).length,
+    2,
+    "a follower's preparation retains its separate source reads",
+  );
   for (const [time, expected] of [
     [0.5, undefined],
     [1, withoutArm],
@@ -206,11 +212,11 @@ function verifyOpenedSample(
   }
 
   const unshifted = prepare(0);
-  assert.equal(count(0), 2, "one read per fit pass at action zero");
+  assert.equal(count(0), 1, "one shared read at action zero");
   assert.equal(count(exact), 1, "one read at the exact event");
   assert.equal(count(rounded), 1, "one read at the event without placement");
   const placed = prepare(1);
-  assert.equal(count(0), 2, "one read per fit pass at shifted action zero");
+  assert.equal(count(0), 1, "one shared read at shifted action zero");
   assert.equal(count(exact), 1, "one read at the shifted exact event");
   assert.notEqual(shifted, rounded, "fixture has a rounded placement");
   assert.equal(count(rounded), 1, "goal reader sees the authored event");

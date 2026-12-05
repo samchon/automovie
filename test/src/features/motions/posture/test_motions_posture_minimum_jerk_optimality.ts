@@ -1,12 +1,12 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/IHumanMinimumJerkSplineDerivatives";
-import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
-import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
-import { humanMinimumJerkSplineCyclic } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineCyclic";
-import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineDerivatives";
-import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPrepare";
-import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuinticSegmentState";
+import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/internal/posture-curves/IHumanMinimumJerkSplineDerivatives";
+import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/internal/posture-curves/quintic/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/internal/posture-curves/quintic/IHumanQuinticSegmentState";
+import { humanMinimumJerkSplineCyclic } from "../../../../../packages/motions/src/internal/posture-curves/humanMinimumJerkSplineCyclic";
+import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/internal/posture-curves/humanMinimumJerkSplineDerivatives";
+import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/internal/posture-curves/quintic/humanQuinticSegmentPrepare";
+import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/internal/posture-curves/quintic/prepareHumanQuinticSegmentState";
 
 /** Relative rounding of the block elimination and one quintic's derivatives. */
 const ROUNDING: number = 1e-9;

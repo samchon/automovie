@@ -11,21 +11,21 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IWalkLocomoteGroundContext,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkLocomoteGroundContext";
+} from "../../../../../packages/motions/src/internal/walking-terrain/IWalkLocomoteGroundContext";
 import type {
   IWalkLocomoteGroundGround,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkLocomoteGroundGround";
+} from "../../../../../packages/motions/src/internal/walking-terrain/IWalkLocomoteGroundGround";
 import type {
   IWalkLocomoteSwingsSwing,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkLocomoteSwingsSwing";
+} from "../../../../../packages/motions/src/internal/walking-terrain/IWalkLocomoteSwingsSwing";
 import type {
   IWalkStepFootScheduled,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkStepFootScheduled";
-import { WALK_TICK } from "../../../../../packages/motions/src/compose/locomotion/WALK_TICK";
+} from "../../../../../packages/motions/src/internal/walk-step-schedule/IWalkStepFootScheduled";
+import { WALK_TICK } from "../../../../../packages/motions/src/internal/locomotion/WALK_TICK";
 import {
   prepareWalkLocomoteGround,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLocomoteGround";
-import { runGait } from "../../../../../packages/motions/src/compose/locomotion/runGait";
+} from "../../../../../packages/motions/src/internal/walking-terrain/prepareWalkLocomoteGround";
+import { runGait } from "../../../../../packages/motions/src/internal/gait-admission/runGait";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";

@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRhythmicBallData } from "./internal/AutoMovieArchetypeRhythmicBallData";
+import { AutoMovieArchetypeRhythmicBallData } from "../internal/training-apparatus/AutoMovieArchetypeRhythmicBallData";
+
+import { createRhythmicBallArchetype } from "../internal/training-apparatus/createRhythmicBallArchetype";
 
 /** Constructs the rhythmic ball archetype from its recipe. */
 export namespace AutoMovieArchetypeRhythmicBall {
@@ -24,51 +22,13 @@ export namespace AutoMovieArchetypeRhythmicBall {
    *   band.
    */
   export function create(
-    params: AutoMovieArchetypeRhythmicBall.IParams = {},
+    params: AutoMovieArchetypeRhythmicBall.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRhythmicBall.Affordance,
     AutoMovieArchetypeRhythmicBall.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRhythmicBall.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "rhythmicBall",
-        AutoMovieArchetypeRhythmicBall.UNITS,
-        seed,
-        params,
-      );
-    const values: Record<AutoMovieArchetypeRhythmicBall.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeRhythmicBall.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeRhythmicBall.Affordance,
-      AutoMovieArchetypeRhythmicBall.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "rubber",
-      id: params.id,
-      name: "rhythmic gymnastics ball",
-      draw,
-    });
-    const radius: number = values.diameter / 2;
-    const centre = AutoMovieEngineVector3.create(0, radius, 0);
-    builder.ball("ball", radius, centre, { color: "#e84d71" });
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      extent: null,
-      frame: AutoMovieArchetypeFrame.upright(centre),
-      aperture: values.diameter,
-      symmetry: "round",
-    });
-    builder.affordance({
-      id: "palm",
-      kind: "surface",
-      extent: null,
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-      ),
-    });
-    return builder.build(values.mass);
+    return createRhythmicBallArchetype(params, seed);
   }
 
   /* The rhythmic ball dimensions and its handling contacts. */

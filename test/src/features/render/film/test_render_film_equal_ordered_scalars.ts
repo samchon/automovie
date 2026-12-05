@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { equalOrderedScalars } from "../../../../../packages/render/src/film/internal/equalOrderedScalars";
+import { equalOrderedScalars } from "../../../../../packages/render/src/internal/production-admission/equalOrderedScalars";
 
 /**
  * `equalOrderedScalars` compares ordered scalar lists position by position with

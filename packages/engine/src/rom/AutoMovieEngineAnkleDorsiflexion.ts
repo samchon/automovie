@@ -1,19 +1,12 @@
 /**
- * The ankle's dorsiflexion limits, degrees, each with the condition it holds
- * under.
+ * Ankle dorsiflexion limits by load condition, in degrees.
  *
- * - `loaded`: a foot bearing the body's weight, the tibia leaning over the flat
- *   foot: 39, the mean maximal weight-bearing lunge of healthy adults measured
- *   by inclinometer on the tibia (38.8 +- 5.2 degrees, Konor, Morton, Eckerson
- *   and Grindstaff 2012, Int J Sports Phys Ther 7(3):279), to the degree. The
- *   range table's foot rows (`AutoMovieEngineDefaultHumanoidRom`) hold it, the most the
- *   joint reaches under any condition.
- * - `unloaded`: a foot bearing no weight: 20, the passive non-weight-bearing norm
- *   (the AAOS norms as relayed, dorsiflexion 20 and plantarflexion 50, not
- *   checked against a primary source here).
- *
- * A planner or an audit that knows whether a foot bears weight reads the limit
- * of that condition.
+ * - `loaded`: a weight-bearing foot, the tibia leaning over it. The mean
+ *   maximal weight-bearing lunge of healthy adults (38.8 ± 5.2, Konor et al.
+ *   2012, Int J Sports Phys Ther 7(3):279). The foot rows of
+ *   `AutoMovieEngineDefaultHumanoidRom` hold it.
+ * - `unloaded`: a foot bearing no weight. The passive AAOS norm as relayed, not
+ *   checked against a primary source.
  */
 export const AutoMovieEngineAnkleDorsiflexion: Readonly<
   Record<"loaded" | "unloaded", number>

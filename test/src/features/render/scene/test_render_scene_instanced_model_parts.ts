@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { instancedModelParts } from "../../../../../packages/render/src/scene/internal/instancedModelParts";
+import { collectSceneMeshes as instancedModelParts } from "../../../../../packages/render/src/internal/scene-assembly/collectSceneMeshes";
 
 /**
  * `instancedModelParts` lists the meshes of a model in traversal order.

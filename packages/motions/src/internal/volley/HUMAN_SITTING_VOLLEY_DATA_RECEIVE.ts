@@ -1,0 +1,3 @@
+import { HUMAN_SITTING_VOLLEY_PHASES_RECEIVE } from "./humanSittingVolleyPhases";
+
+export const HUMAN_SITTING_VOLLEY_DATA_RECEIVE: number = HUMAN_SITTING_VOLLEY_PHASES_RECEIVE;

@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareWalkReachSwingSaturate,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkReachSwingSaturate";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareWalkReachSwingSaturate";
 import { nclose } from "../../internal/nclose";
 
 /**

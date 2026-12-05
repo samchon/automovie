@@ -9,23 +9,15 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 /** Scalar consumers of the same rotated principal tensor. */
 export namespace AutoMovieEnginePhysicalInertiaTensor {
   /**
-   * The inertia tensor of rigid parts about one point, in their common frame:
-   * each part's principal tensor turned into that frame, `R diag(I) R^T`, plus
-   * its mass moved to the point by the parallel-axis theorem, `m (|d|² E - d
-   * dᵀ)` with `d` the part's centre less the point.
+   * Prepare the inertia tensor of rigid parts about one point.
    *
-   * The one owner of that sum in the engine: `combinePhysicalMassProperties`
-   * reads it about the parts' combined centre, and the whole-body momentum of a
-   * posed body (`AutoMovieEngineKinematics.resolveAutoMovieMomentum`) about the
-   * body's centre of mass. A part may have zero principal moments, a point mass
-   * such as a held load; the caller admits its inputs, since what counts as
-   * admissible differs between them.
+   * Each part adds `R diag(I) Rᵀ + m (|d|² E - d dᵀ)`, with `d` its centre
+   * less the point. The engine's one owner of this sum; a point mass may have
+   * zero moments, and the caller admits the inputs.
    *
    * @param parts The parts' masses and principal moments.
-   * @returns From each part's centre and principal frame in the common frame,
-   *   in the parts' order, and the point the tensor is taken about, in the
-   *   common frame, the symmetric tensor, three rows of three, in the parts'
-   *   mass and length units (kg m² for SI parts).
+   * @returns From each part's placement, in order, and the point, the
+   *   symmetric 3 × 3 tensor in the parts' units (kg m² for SI).
    */
   export function prepareCompute(
     parts: readonly IMass[],
@@ -67,16 +59,12 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
   >;
 
   /**
-   * A rigid part's intrinsic angular momentum at its supplied principal
-   * rotation, in the angular velocity's frame, kg m²/s for SI inputs.
+   * Prepare a rigid part's intrinsic angular momentum reader, kg m²/s.
    *
-   * The caller supplies the unit principal-to-common rotation and angular
-   * velocity in radians per second. This reads the same nine entries as
-   * assembling that part about its own centre and applying the result,
-   * preserving the initial-zero accumulation and each row's left-to-right dot
-   * product. The centre subtraction remains present to preserve non-finite
-   * input propagation. Admission remains with the caller as in tensor assembly.
-   * The result retains neither the part nor the velocity.
+   * It reads the unit principal-to-common rotation and the angular velocity,
+   * rad/s, and matches the tensor about the part's own centre entry by entry,
+   * in the same summation order; the centre subtraction stays so non-finite
+   * inputs propagate. The caller admits the inputs.
    */
   export function prepareSpin(
     part: IAutoMovieCombinePhysicalMassProperties.IPart,
@@ -114,9 +102,7 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
   }
 }
 
-/*
- * The nine entries of a tensor, row by row.
- */
+/** The nine entries of a tensor, row by row. */
 type Entries = readonly [
   number,
   number,
@@ -129,24 +115,16 @@ type Entries = readonly [
   number,
 ];
 
-/*
- * Immutable canonical columns, read only by pure quaternion rotation.
- */
+/** First canonical column, read only by pure quaternion rotation. */
 const BASIS_X: Readonly<IAutoMovieVector3> = { x: 1, y: 0, z: 0 };
 
-/*
- * The second immutable canonical column.
- */
+/** Second canonical column. */
 const BASIS_Y: Readonly<IAutoMovieVector3> = { x: 0, y: 1, z: 0 };
 
-/*
- * The third immutable canonical column.
- */
+/** Third canonical column. */
 const BASIS_Z: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 1 };
 
-/*
- * One part's nine entries about its own centre at a principal rotation.
- */
+/** Prepare one part's entries about its own centre at a principal rotation. */
 function preparePrincipal(
   part: AutoMovieEnginePhysicalInertiaTensor.IMass,
 ): (rotation: IAutoMovieQuaternion) => Entries {
@@ -193,10 +171,7 @@ function preparePrincipal(
   };
 }
 
-/*
- * The nine entries a mass at a centre adds about a point, the parallel-axis
- * theorem.
- */
+/** Read the entries a mass at a centre adds about a point (parallel axis). */
 function parallel(
   mass: number,
   center: IAutoMovieVector3,

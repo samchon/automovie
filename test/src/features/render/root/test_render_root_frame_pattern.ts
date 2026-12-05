@@ -1,7 +1,7 @@
 import { AutoMovieRenderMedia } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { framePattern } from "../../../../../packages/render/src/framePattern";
+import { framePattern } from "../../../../../packages/render/src/internal/encoded-media/framePattern";
 
 /**
  * `framePattern` is the printf pattern of `AutoMovieRenderMedia.frameName`.

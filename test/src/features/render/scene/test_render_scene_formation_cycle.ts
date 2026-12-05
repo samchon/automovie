@@ -2,8 +2,8 @@ import { AutoMovieRenderFormationCycle } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { formationCycleCadence } from "../../../../../packages/render/src/scene/internal/formationCycleCadence";
-import { sampleFormationCycleMatrix } from "../../../../../packages/render/src/scene/internal/sampleFormationCycleMatrix";
+import { formationCycleCadence } from "../../../../../packages/render/src/internal/formation-instancing/formationCycleCadence";
+import { sampleFormationCycleMatrix } from "../../../../../packages/render/src/internal/formation-instancing/sampleFormationCycleMatrix";
 import { createFormationCycleFixture } from "../../internal/createFormationCycleFixture";
 
 /**

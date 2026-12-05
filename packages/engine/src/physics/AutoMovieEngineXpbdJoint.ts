@@ -6,27 +6,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalJointChart } from "./AutoMovieEnginePhysicalJointChart";
+import { prepareReadXpbdJointDirections } from "../internal/xpbd-joint/prepareReadXpbdJointDirections";
+import { prepareReadXpbdJointRelation } from "../internal/xpbd-joint/prepareReadXpbdJointRelation";
+import { prepareXpbdJointAxes } from "../internal/xpbd-joint/prepareXpbdJointAxes";
+import { prepareXpbdJointChart } from "../internal/xpbd-joint/prepareXpbdJointChart";
+import { prepareXpbdJointMotorCap } from "../internal/xpbd-joint/prepareXpbdJointMotorCap";
+import { prepareXpbdJointTwistLimit } from "../internal/xpbd-joint/prepareXpbdJointTwistLimit";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { prepareReachesXpbdJointBound } from "./internal/prepareReachesXpbdJointBound";
-import { prepareReadXpbdJointCoordinate } from "./internal/prepareReadXpbdJointCoordinate";
-import { prepareReadXpbdJointDirections } from "./internal/prepareReadXpbdJointDirections";
-import { prepareReadXpbdJointRelation } from "./internal/prepareReadXpbdJointRelation";
-import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
+import type { XpbdJointPlace } from "../internal/xpbd-joint/XpbdJointPlace";
+import { prepareXpbdJointPlace } from "../internal/xpbd-joint/prepareXpbdJointPlace";
 
 /**
- * One articulation of the engine's extended position-based dynamics world
- * (`AutoMovieEngineXpbdWorld`): the two bodies it joins, its anchor frames on
- * each, its rotational limits and one velocity motor per free axis.
+ * A joint between two XPBD world bodies, with limits and axis motors.
  *
- * The anchors coincide (a ball joint's attachment, Mueller et al. 2020, section
- * 3.3.1). The rotation of the child's anchor frame relative to the parent's is
- * held inside the profile's limits: its free axes' coordinates `2 atan(q.axis /
- * w)` inside their boxes and its locked axes' at zero
- * (`projectPhysicalJointRotation`), and inside its clinical swing-twist limit
- * when it declares one. A motor drives its axis's relative angular velocity
- * toward a speed through implicit damping up to a torque cap.
+ * The anchors coincide, a ball joint (Müller et al. 2020, 3.3.1). The
+ * relative anchor rotation stays inside the profile: free coordinates
+ * `2 atan(q.axis / w)` in their boxes, locked ones at zero, and the clinical
+ * swing-twist limit when declared. A motor damps its axis's relative angular
+ * velocity toward a speed up to a torque cap.
  */
 export class AutoMovieEngineXpbdJoint {
   /** Its handle, unique in its world. */
@@ -48,20 +46,14 @@ export class AutoMovieEngineXpbdJoint {
   public readonly limit: ((relative: IAutoMovieQuaternion) => IAutoMovieQuaternion) | undefined;
   /** Its free axes, in the profile's order. */
   public readonly axes: readonly AutoMovieEngineXpbdJoint.IAxis[];
-  /**
-   * Its motion subspace's directions, free then locked, at the child frame's
-   * rotation relative to the parent's.
-   */
+  /** Read its motion directions, free then locked, at a relative rotation. */
   public readonly directions: (
     relative: IAutoMovieQuaternion,
     angles?: readonly number[],
   ) => IAutoMovieVector3[];
-  /**
-   * Its placing of the child from the parent's present pose, at its new
-   * position variables.
-   */
-  public readonly place: respondXpbdArticulation.XpbdJointPlace;
-  /** The normalised relative rotation of the anchor frames at the live pose. */
+  /** Place the child from the parent's pose at new position variables. */
+  public readonly place: XpbdJointPlace;
+  /** Read the anchor frames' normalised relative rotation, live. */
   public readonly relation: () => IAutoMovieQuaternion;
   /** Velocity motors by free axis. */
   public readonly motors: (AutoMovieEngineXpbdJoint.IMotor | undefined)[] = [];
@@ -84,38 +76,17 @@ export class AutoMovieEngineXpbdJoint {
     this.parent = parent;
     this.child = child;
     this.joint = joint;
-    this.chart = joint.order === undefined ? undefined : {
-      nearest: AutoMovieEnginePhysicalJointChart.prepareNearest(joint),
-      compose: AutoMovieEnginePhysicalJointChart.prepareCompose(joint.order),
-      directions: AutoMovieEnginePhysicalJointChart.prepareDirections(joint.order),
-    };
+    this.chart = prepareXpbdJointChart(joint);
     this.project = AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint);
-    this.limit = joint.swingTwist === undefined
-      ? undefined
-      : AutoMovieEnginePhysics.prepareLimitPhysicalSwingTwist(joint.swingTwist);
-    this.place = respondXpbdArticulation.prepareXpbdJointPlace(this);
+    this.limit = prepareXpbdJointTwistLimit(joint.swingTwist);
+    this.place = prepareXpbdJointPlace(this);
     this.relation = prepareReadXpbdJointRelation(this);
     this.directions = prepareReadXpbdJointDirections(joint, this.chart);
-    this.axes = joint.axes.map(
-      (declared): AutoMovieEngineXpbdJoint.IAxis => {
-        const turn: number | undefined = joint.order?.indexOf(declared.axis);
-        return {
-          declared,
-          unit: {
-            x: declared.axis === "x" ? 1 : 0,
-            y: declared.axis === "y" ? 1 : 0,
-            z: declared.axis === "z" ? 1 : 0,
-          },
-          turn,
-          coordinate: prepareReadXpbdJointCoordinate(joint, declared, turn),
-          reaches: prepareReachesXpbdJointBound(declared),
-        };
-      },
-    );
+    this.axes = prepareXpbdJointAxes(joint);
   }
 
   /**
-   * The anchor frame on the parent, in the parent's body frame.
+   * Read the anchor frame on the parent, in the parent's body frame.
    *
    * @returns The profile joint's own record, not a copy; metres.
    */
@@ -124,7 +95,7 @@ export class AutoMovieEngineXpbdJoint {
   }
 
   /**
-   * The anchor frame on the child, in the child's body frame.
+   * Read the anchor frame on the child, in the child's body frame.
    *
    * @returns The profile joint's own record, not a copy; metres.
    */
@@ -137,8 +108,13 @@ export class AutoMovieEngineXpbdJoint {
 export namespace AutoMovieEngineXpbdJoint {
   /** The fixed operations of a sequential joint chart. */
   export interface IChart {
+    /** Read the chart coordinates nearest a relative rotation. */
     nearest: (relative: IAutoMovieQuaternion) => number[];
+
+    /** Compose the relative rotation of chart coordinates. */
     compose: (values: readonly number[]) => IAutoMovieQuaternion;
+
+    /** Read the motion directions at chart coordinates. */
     directions: (values: readonly number[]) => IAutoMovieVector3[];
   }
 
@@ -175,25 +151,22 @@ export namespace AutoMovieEngineXpbdJoint {
     maximumTorque: number;
 
     /**
-     * Torque cap toward the axis's negative direction, newton metres;
-     * `maximumTorque` both ways when absent. A joint whose two directions
-     * differ in strength bounds each one by its own (Herzog et al. 2016,
-     * Section 2.1).
+     * Torque cap toward the axis's negative direction, newton metres.
+     *
+     * Absent, `maximumTorque` holds both ways (Herzog et al. 2016, 2.1).
      */
     reverseTorque?: number;
 
     /**
-     * The relative speed the PD alone asks, without its feed-forward torque,
-     * radians per second: the posture a support cascade moves the joint toward
-     * (`solveXpbdSupportCascade`); `speed` when absent.
+     * The PD's relative speed without feed-forward, radians per second.
+     *
+     * A support cascade moves the joint toward it; `speed` when absent.
      */
     target?: number;
   }
 
   /**
-   * Prepare a motor's cap on an impulse's direction over a substep: the
-   * positive direction's for a positive impulse, the negative direction's
-   * otherwise.
+   * Prepare a motor's impulse cap over a substep, by impulse direction.
    *
    * @param h The substep, seconds.
    * @returns The cap of a motor and the impulse whose direction picks it,
@@ -202,9 +175,6 @@ export namespace AutoMovieEngineXpbdJoint {
   export function prepareCap(
     h: number,
   ): (motor: AutoMovieEngineXpbdJoint.IMotor, impulse: number) => number {
-    return (motor, impulse) =>
-      (impulse < 0
-        ? (motor.reverseTorque ?? motor.maximumTorque)
-        : motor.maximumTorque) * h;
+    return prepareXpbdJointMotorCap(h);
   }
 }

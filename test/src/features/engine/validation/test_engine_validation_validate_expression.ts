@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { validateExpression } from "../../../../../packages/engine/src/validation/internal/validateExpression";
+import { validateExpression } from "../../../../../packages/engine/src/internal/validation-shared/validateExpression";
 
 /**
  * `validateExpression` holds an expression's intensity and every blendshape

@@ -13,7 +13,7 @@ import { AutoMovieEngineConstructionViews } from "./AutoMovieEngineConstructionV
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidFoot } from "./AutoMovieEngineSolidFoot";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { readConstructionSeed } from "./internal/readConstructionSeed";
+import { readConstructionSeed } from "../internal/solid-construction/readConstructionSeed";
 
 /**
  * A join's seed record as the trace's seed
@@ -127,24 +127,22 @@ export namespace AutoMovieEngineConstructionSeeds {
     };
   }
 
-  /*
-   * Twenty trial steps, starting at full weight, bound local safeguarding work;
-   * exhaustion is not a global absence result.
+  /**
+   * Trial steps per update, from full weight.
+   *
+   * A local work bound; exhaustion does not prove a global absence.
    */
   const BACKTRACKINGS: number = 20;
 
-  /*
-   * Conventional Armijo sufficient-decrease factor, matching PETSc
-   * SNESLINESEARCHBT's documented default rather than an anatomical fit.
-   */
+  /** Armijo sufficient-decrease factor, PETSc SNESLINESEARCHBT's default. */
   const DECREASE: number = 1e-4;
 
-  /*
-   * One station line's search: the walk at `phase` from station `a` to station
-   * `b`, mm, one step per layer between them, each step's foot on the host and
-   * the meeting solved from it.
-   * Returns: The first admitted meeting, with `phase` as its phase, or the
-   * number of local starts tried when none was admitted.
+  /**
+   * Search one station line at `phase` from station `a` to `b`, in mm.
+   *
+   * One step per layer finds its foot on the host and solves the meeting from
+   * it. Returns the first admitted meeting, or the number of local starts
+   * tried when none was admitted.
    */
   function along(
     a: number,
@@ -243,18 +241,14 @@ export namespace AutoMovieEngineConstructionSeeds {
     return steps.length;
   }
 
-  /*
-   * Armijo-Newton on the original physical residual P(s,phase)-H(y,theta).
+  /**
+   * Solve the meeting by Armijo-Newton on the residual P(s,phase)-H(y,theta).
    *
-   * For the exact Newton direction, the directional derivative of |F|^2/2 is
-   * -|F|^2. The equivalent gap test avoids squaring mm residuals: gapTrial <=
-   * gap_sqrt(1-2_c*alpha). Halving alpha keeps the geometry unchanged and
-   * follows the sufficient-decrease policy documented at
+   * The exact Newton direction makes the directional derivative of |F|^2/2
+   * equal -|F|^2, so the test gapTrial <= gap_sqrt(1-2_c*alpha) avoids
+   * squaring mm residuals. Alpha halves per
    * https://petsc.org/release/manualpages/SNES/SNESLINESEARCHBT/. Forty updates
-   * and twenty trials per update are finite work limits, not a convergence
-   * certificate. Current and accepted trial jets are used before another query
-   * of their producer, and only constant-size local state survives between
-   * updates.
+   * of twenty trials are work limits, not a convergence certificate.
    */
   function meet(
     part: IAutoMovieSolidSurface,
@@ -383,10 +377,7 @@ export namespace AutoMovieEngineConstructionSeeds {
     return gap <= tolerance ? x : null;
   }
 
-  /*
-   * The chart point of a coarse grid over the surface's domain nearest a world
-   * point.
-   */
+  /** Find the coarse grid chart point nearest a world point. */
   function nearest(
     surface: IAutoMovieSolidSurface,
     p: Readonly<AutoMovieVector3Tuple>,

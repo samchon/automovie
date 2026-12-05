@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   walkCadencePeriod,
-} from "../../../../../packages/motions/src/compose/locomotion/walkCadencePeriod";
+} from "../../../../../packages/motions/src/internal/walk-cadence/walkCadencePeriod";
 import { nclose } from "../../internal/nclose";
 
 /**

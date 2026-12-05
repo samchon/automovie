@@ -2,10 +2,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   SUBSURFACE_TEXTURE_SIZE,
-} from "../../../../../packages/render/src/scene/subsurfaceShading/SUBSURFACE_TEXTURE_SIZE";
+} from "../../../../../packages/render/src/internal/subsurface-scattering/SUBSURFACE_TEXTURE_SIZE";
 import {
   subsurfaceTable,
-} from "../../../../../packages/render/src/scene/subsurfaceShading/internal/subsurfaceTable";
+} from "../../../../../packages/render/src/internal/subsurface-scattering/subsurfaceTable";
 
 /**
  * `subsurfaceTable` tabulates wrapped-Gaussian blurred cosine lighting.

@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { prepareHumanTrunkPoseTwist } from "../../../../../packages/motions/src/compose/internal/prepareHumanTrunkPoseTwist";
+import { motionClock } from "../../../../../packages/motions/src/internal/phase-clock/motionClock";
+import { prepareHumanTrunkPoseTwist } from "../../../../../packages/motions/src/internal/trunk-pose/prepareHumanTrunkPoseTwist";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

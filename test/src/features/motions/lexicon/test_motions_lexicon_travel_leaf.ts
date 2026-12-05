@@ -17,7 +17,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanTravelLeaf } from "../../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
+import { humanTravelLeafOpenDoor } from "../../../../../packages/motions/src/internal/door-traversal/humanTravelLeafOpenDoor";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -96,7 +96,7 @@ export async function test_motions_lexicon_travel_leaf(): Promise<void> {
       ],
       composition: AutoMovieMotionHumanChain.subject("opener").play({
         name: "openDoor",
-        template: HumanTravelLeaf.openDoor,
+        template: humanTravelLeafOpenDoor,
         params: { door: "door", handle: "pull", duration: to + 0.2 },
         anchor: "open",
       }).node,

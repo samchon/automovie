@@ -14,7 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/internal/collider-placement/bounds/prepareHumanCollidersLowest";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
-import { readMaterialShaderPatches } from "../../../../../packages/render/src/scene/internal/readMaterialShaderPatches";
+import { readMaterialShaderPatches } from "../../../../../packages/render/src/internal/material-textures/readMaterialShaderPatches";
 import { singleMaterial } from "../../internal/singleMaterial";
 
 /**

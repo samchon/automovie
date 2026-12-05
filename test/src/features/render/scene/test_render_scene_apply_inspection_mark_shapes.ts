@@ -10,7 +10,7 @@ import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 
 import { InspectionScene } from "../../internal/InspectionScene";
-import { compileMaterialShaderSource } from "../../internal/compileMaterialShaderSource";
+import { compileMaterialShaderSource } from "../../../support/render/compileMaterialShaderSource";
 import { singleMaterial } from "../../internal/singleMaterial";
 
 /**

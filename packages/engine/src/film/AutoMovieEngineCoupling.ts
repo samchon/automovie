@@ -22,49 +22,25 @@ import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSa
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
-import type { ICoupleContext } from "./internal/ICoupleContext";
-import { IDENTITY_OFFSET } from "./internal/IDENTITY_OFFSET";
-import type { ParentPath } from "./internal/ParentPath";
-import { bakeAttachFollows } from "./internal/bakeAttachFollows";
-import { bakeMountFollow } from "./internal/bakeMountFollow";
-import { childrenOf } from "./internal/childrenOf";
+import type { ICoupleContext } from "../internal/shot-coupling/ICoupleContext";
+import { IDENTITY_OFFSET } from "../internal/shot-coupling/IDENTITY_OFFSET";
+import type { ParentPath } from "../internal/shot-coupling/ParentPath";
+import { bakeAttachFollows } from "../internal/shot-coupling/bakeAttachFollows";
+import { bakeMountFollow } from "../internal/shot-coupling/bakeMountFollow";
+import { childrenOf } from "../internal/shot-coupling/childrenOf";
 
 /** Attach and couple objects to their parents over a shot. */
 export namespace AutoMovieEngineCoupling {
   /**
-   * Bake the `attachTo` verb into the child object's follow clip, the per-frame
-   * realisation of a rigid coupling to a parent's bone (a sword in a hand, a
-   * prop on a saddle). The child is not a rig, so, like a projectile, it moves
-   * by a node clip of translation and rotation tracks, not a pose motion.
+   * Bake a rigid child follow clip from a parent's posed bone.
    *
-   * Each sample resolves the parent's posed skeleton at that instant through
-   * {@link resolveAttachment}, which runs the parent's FK, to compose the
-   * child's bone-local offset into the parent's model space, then composes that
-   * onto the parent's world frame: its staged placement, or, when the parent
-   * itself rides a coupling this shot, its ridden frame from
-   * `parentTransformAt`:
+   * Sample parent FK in the rendered joint space and compose with the staged
+   * or coupled parent frame. Parent scale is ignored. A parent without motion
+   * uses the rest pose.
    *
-   * - `translation = parentPos + parentRot · childLocal.translation`
-   * - `rotation = parentRot ∘ childLocal.rotation`
-   *
-   * The parent's scale is not applied, which matches the renderer for the
-   * unit-scale actors staging places. Pass the same `jointAxes` the renderer
-   * poses the parent with (`AutoMovieEngineHumanoidJointAxes`), plus the same
-   * `restFrames` when parent clips are authored in clinical space, or the child
-   * follows a bone where the renderer does not draw it. A parent with no motion
-   * holds its rest pose.
-   *
-   * The clip is shot-local: N = max(1, round(duration × fps)) equal intervals
-   * give N + 1 keys including both ends of [start, start + duration], with
-   * duration set to `shotDuration`, the same convention as `cameraMotion`. Read
-   * alone through `sampleClip` it clamps to the child's first frame before
-   * `start`; playback reads it through `sampleClipSequence`, where it writes
-   * nothing before `start` and holds its last frame after the coupling ends.
-   * The clip id is `attach:<child>`; a caller baking several couplings of one
-   * child suffixes repeats. Throws a `RangeError` for nonpositive duration or
-   * fps, or an unsafe rounded interval count that cannot support an advancing
-   * indexed loop. This representability gate is not a workload cap; callers
-   * still own feasible memory use and representable distinct key times.
+   * Emit both endpoints of each shot-local coupling. The sequence reader
+   * activates at the first key and holds the final key. Duration and fps must
+   * be positive, with a safe advancing interval count.
    */
   export function compileAttach(
     props: AutoMovieEngineFilmTypes.ICompileAttachProps,
@@ -165,33 +141,14 @@ export namespace AutoMovieEngineCoupling {
   }
 
   /**
-   * Bake the object couplings a shot carries, the per-beat `attachTo` handoffs
-   * and the persistent staged `mounts`, into follow clips once the
-   * parents' poses have compiled.
+   * Bake staged mounts and explicit attachments in dependency order.
    *
-   * `attachTo`, already validated by `performShot`'s action scan, rides the
-   * child on the parent's bone in scene space and emits the grab, attach,
-   * detach and release {@link handoffEvents}. Each staged mount descends through
-   * the same baker, {@link compileAttach}, spanning the whole shot, so a rider
-   * rides every beat without re-issuing `attachTo`; an explicit `attachTo` for
-   * the same child this shot replaces its mount, and a mount emits no handoff
-   * events because it is standing scene state. A mount's parent rig and bone
-   * are validated here, since staging placed the parent without skeletons, and
-   * returned as violations.
+   * An explicit attachment replaces the same child's mount. Bake parents
+   * before riders, and report a cycle once without baking it. Validate mount
+   * rigs and bones here.
    *
-   * Couplings chain: a parent that is itself a coupled child this shot,
-   * such as a rider mounted on an animal and carrying a pole, is baked first,
-   * and its riders compose onto its baked frame per sample through any depth.
-   * That frame is read from all of the parent's baked clips through
-   * {@link prepareBakedTransformFromClipsAt}, the channel authority playback uses, so
-   * before the parent's first coupling starts its riders follow its staged
-   * placement and across a handoff they follow whichever coupling is in effect.
-   * A coupling cycle has no world composition, so its members are reported in
-   * one violation and never baked.
-   *
-   * Returns the baked clips in bake order, parents before riders, with a
-   * child's attach clips in start order and repeats suffixed
-   * `attach:<child>:2`, ...; the handoff events; and the violations.
+   * Only attachments emit handoff events. Order a child's clips by start and
+   * suffix repeated attachment IDs.
    */
   export function coupleObjects(
     props: AutoMovieEngineFilmTypes.ICoupleObjectsProps,

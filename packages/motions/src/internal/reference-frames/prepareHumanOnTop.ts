@@ -1,0 +1,69 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePlanarGeometry,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMoviePlanarPoint,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { humanMaterialContactPerimeter } from "../material-contact/geometry/humanMaterialContactPerimeter";
+import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
+import { readHumanFrameProp } from "./readHumanFrameProp";
+
+/** Test points in the displayed top's own plane and footprint. */
+export function prepareHumanOnTop(
+  context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "prop">,
+  props: IAutoMovieMotionHumanFrame.IOnTopProps,
+): (query: IAutoMovieMotionHumanFrame.IOnTopQuery) => boolean {
+  const id: string = props.site ?? "surface";
+  const bind = prepareFirstHumanBinding(() => {
+    const reader: IAutoMovieMotionHumanPropReader | undefined =
+      readHumanFrameProp(context, props.prop);
+    const surface: IAutoMovieAffordance | undefined =
+      reader?.prop.affordances?.find((site) => site.id === id && site.kind === "surface");
+    if (reader === undefined || surface === undefined) return undefined;
+    const local: IAutoMovieRigidTransform = {
+      position: surface.frame.translation,
+      rotation: surface.frame.rotation,
+    };
+    const frame = reader.prepareSite?.(id) ??
+      ((film: number): IAutoMovieRigidTransform =>
+        AutoMovieEngineRigidTransform.prepareCompose(reader.frame(film))(local));
+    const outline: readonly IAutoMoviePlanarPoint[] | undefined =
+      humanMaterialContactPerimeter(surface)?.map((point) => ({ x: point.x, y: point.z }));
+    // vault.ts at 2c653dcd24ccf875a80650c74d3017e8d8fe2265 treats each unstated
+    // footprint dimension as unbounded.
+    const halfWidth: number = surface.width === undefined
+      ? Infinity
+      : (surface.width * surface.frame.scale.x) / 2;
+    const halfDepth: number = surface.depth === undefined
+      ? Infinity
+      : (surface.depth * surface.frame.scale.z) / 2;
+    return (query: IAutoMovieMotionHumanFrame.IOnTopQuery): boolean => {
+      const top: IAutoMovieRigidTransform = frame(context.offset + query.time);
+      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(top.rotation, UP);
+      if (up.y < LEVEL) return false;
+      const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+        AutoMovieEngineRigidTransform.inverse(top),
+      )(query.point);
+      if (Math.abs(point.y) > AutoMovieEngineFilmTolerance.REFINEMENT) return false;
+      return outline === undefined
+        ? Math.abs(point.x) <= halfWidth && Math.abs(point.z) <= halfDepth
+        : AutoMovieEnginePlanarGeometry.pointInPolygon({ x: point.x, y: point.z }, outline);
+    };
+  });
+  return (query) => bind()?.(query) ?? false;
+}
+
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+const LEVEL: number = Math.cos(
+  (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
+);

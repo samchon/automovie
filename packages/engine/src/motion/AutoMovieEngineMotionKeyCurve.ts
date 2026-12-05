@@ -4,11 +4,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareMotionKeyClock } from "./internal/prepareMotionKeyClock";
-import { prepareMotionKeyRotation } from "./internal/prepareMotionKeyRotation";
-import { prepareMotionKeySegments } from "./internal/prepareMotionKeySegments";
+import {
+  prepare as prepareImplementation,
+  prepareVector as prepareVectorImplementation,
+  prepareRotation as prepareRotationImplementation,
+} from "../internal/keyframes/prepareMotionKeyCurve";
 
 /**
  * Prepare monotone scalar and vector key curves and spherical rotation curves.
@@ -251,27 +252,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
   ):
     | IAutoMovieMotionPreparationSuccess<IPrepared>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    const clock = prepareMotionKeyClock(
-      keys.map((key: IKey): number => key.time),
-      timePath,
-      "keys.length",
-      true,
-    );
-    if (!clock.success) return clock;
-    const compiled = prepareMotionKeySegments.prepareMotionKeyScalar(
-      clock.value,
-      {
-        type: "scalar",
-        values: keys.map((key: IKey): number => key.value),
-        interpolation: keys,
-        ...(options?.angle === undefined ? {} : { angle: options.angle }),
-      },
-      paths,
-      options?.peak ?? true,
-    );
-    return "success" in compiled
-      ? compiled
-      : { success: true, value: compiled.prepared };
+    return prepareImplementation(keys, options);
   }
 
   /** Prepare vector playback on one clock and certify Euclidean speed. */
@@ -281,26 +262,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
   ):
     | IAutoMovieMotionPreparationSuccess<IPreparedVector>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    const clock = prepareMotionKeyClock(
-      keys.map((key: IVectorKey): number => key.time),
-      timePath,
-      "keys.length",
-      true,
-    );
-    if (!clock.success) return clock;
-    const compiled = prepareMotionKeySegments.prepareMotionKeyVector(
-      clock.value,
-      {
-        type: "vector",
-        values: keys.map((key: IVectorKey): IAutoMovieVector3 => key.value),
-        interpolation: keys,
-      },
-      paths,
-      options?.peak ?? true,
-    );
-    return "success" in compiled
-      ? compiled
-      : { success: true, value: compiled.prepared };
+    return prepareVectorImplementation(keys, options);
   }
 
   /**
@@ -316,35 +278,6 @@ export namespace AutoMovieEngineMotionKeyCurve {
   ):
     | IAutoMovieMotionPreparationSuccess<IPreparedRotation>
     | IAutoMovieEngineRefusal<"times" | "domain"> {
-    const clock = prepareMotionKeyClock(
-      keys.map((key: IRotationKey): number => key.time),
-      timePath,
-      "keys.length",
-      true,
-    );
-    if (!clock.success) return clock;
-    const compiled = prepareMotionKeyRotation(
-      clock.value,
-      {
-        type: "rotation",
-        values: keys.map(
-          (key: IRotationKey): IAutoMovieQuaternion => key.value,
-        ),
-        interpolation: keys,
-      },
-      paths,
-    );
-    return "success" in compiled
-      ? compiled
-      : { success: true, value: compiled.prepared };
+    return prepareRotationImplementation(keys);
   }
-
-  function timePath(k: number): string {
-    return `keys[${k}].time`;
-  }
-
-  const paths: prepareMotionKeySegments.IMotionKeySourcePaths = {
-    value: (k: number): string => `keys[${k}].value`,
-    interpolation: (k: number): string => `keys[${k}]`,
-  };
 }

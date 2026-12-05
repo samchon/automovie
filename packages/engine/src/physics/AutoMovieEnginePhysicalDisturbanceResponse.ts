@@ -22,9 +22,10 @@ import {
 import { AutoMovieEnginePhysicalSupportSpanContacts } from "./AutoMovieEnginePhysicalSupportSpanContacts";
 
 /**
- * A disturbance response while it is laid (`preparePhysicalDisturbanceSpan`):
- * the state every branch point reads and moves, and the support, step and
- * placement rules the branch points share.
+ * A disturbance response while it is laid.
+ *
+ * The state every branch point reads and moves, and their shared support,
+ * step and placement rules.
  */
 export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   /** The step a single-support plan rides on. */
@@ -122,9 +123,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     contacts: IResponseContact[];
 
     /**
-     * The two sides a plan rides on after a step: the stance, its planted limbs
-     * merged into one support (`merge`), and the stepping limb, by their
-     * lateral order.
+     * The two sides a plan rides on after a step, in lateral order.
+     *
+     * The stance, its planted limbs merged (`merge`), and the stepping limb.
      */
     pair: IResponsePair | undefined;
 
@@ -168,8 +169,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     done: number;
 
     /**
-     * Whether the capture point's error was checked at the transfer's end,
-     * which extends the transfer once by the time the error takes to decay.
+     * Whether the capture-point error was checked at the transfer's end.
+     *
+     * The check extends the transfer once by the error's decay time.
      */
     checked: boolean;
   }
@@ -196,8 +198,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   }
 
   /**
-   * The response at the first push: the state just after it, every foot planted
-   * as authored, and the authored capture point at rest as the plan.
+   * Start the response at the first push.
+   *
+   * The state just after it, feet planted as authored, and the authored
+   * capture point at rest as the plan.
    *
    * @param input The state just after the first push and the pushes after it.
    * @returns The response before its first branch point's test.
@@ -342,11 +346,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   }
 
   /**
-   * The stance while a limb swings, any number of planted limbs merged into one
-   * support the planner reads as a foot: their outline's hull in a frame at its
-   * centroid, facing as the swinging limb faces, on the side opposite it
-   * (`AutoMovieEnginePhysicalSupportSpanContacts.remaining`); a single limb is
-   * itself.
+   * Merge the planted limbs into one foot while a limb swings.
+   *
+   * Their outline's hull in a frame at its centroid, facing as the swinging
+   * limb, on its opposite side; a single limb is itself.
    */
   export function merge(
     stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
@@ -386,13 +389,12 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   }
 
   /**
-   * The swinging limb: of the planted limbs, from the farthest from the capture
-   * point to the nearest, the last of equals first, as the push recovery keeps
-   * the closest limb and swings the other
-   * (`AutoMovieEnginePhysicalPushRecovery.prepareDoubleSupport` l.169-182,
-   * PushRecoveryControlModule l.169-182), the first whose sole can hold its own
-   * trial's capture point at touchdown (`attempt`); else the first that can
-   * capture; else the farthest.
+   * Choose the swinging limb among the planted ones.
+   *
+   * From farthest to nearest the capture point, the last of equals first, as
+   * push recovery swings the far limb (l.169-182): the first whose sole holds
+   * its trial's capture point at touchdown; else the first that captures;
+   * else the farthest.
    */
   export function choose(
     scope: IResponse,
@@ -433,12 +435,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   }
 
   /**
-   * One candidate's step laid once in closed form: its preferred swing time and
-   * region (`computePreferredSwingTimeForRecovering` l.197-220), its footstep
-   * projected into the region (`AutoMovieEnginePhysicalFootstepAdjustor`), the
-   * single-support response toward it, and whether its sole can hold the
-   * response's capture point at touchdown within the region, the footstep check
-   * the swing makes (`WalkingSingleSupportState` l.136-163).
+   * Lay one candidate's step once in closed form.
+   *
+   * Its preferred swing time and region (l.197-220), its footstep projected
+   * into the region, the single-support response, and whether its sole holds
+   * the touchdown capture point there, the swing's own check (l.136-163).
    */
   export function attempt(
     scope: IResponse,
@@ -604,28 +605,31 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
   /** The result of `attempt`. */
   export interface IAttemptResult {
-    /**
-     * Whether the swing sole can hold the capture point at touchdown within the
-     * reachable region.
-     */
+    /** Whether the swing sole holds the touchdown capture point in reach. */
     holds: boolean;
 
     /** Whether the candidate has a preferred swing time to step in. */
     capturable: boolean;
   }
 
+  /** A planted foot ranked by its distance from the capture point. */
   interface IChooseRankedItem {
+    /** The planted foot. */
     foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
+
+    /** The foot's place among the planted feet. */
     index: number;
+
+    /** The capture point's floor distance from the foot's centre, metres. */
     distance: number;
   }
 
+  /** The double-support fall test's outcome. */
   interface ITestFall {
+    /** The push recovery's state after the test. */
     state: AutoMovieEnginePhysicalPushRecovery.IState;
+
+    /** The foot to swing, when the test calls for a step. */
     swing?: number;
   }
 }
-
-/*
- * The closed forms the response is laid with.
- */

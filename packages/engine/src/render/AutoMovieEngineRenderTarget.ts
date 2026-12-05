@@ -24,6 +24,9 @@ import { AutoMovieEngineRenderMetrics } from "./AutoMovieEngineRenderMetrics";
 import { AutoMovieEngineRenderReportMaxContributors } from "./AutoMovieEngineRenderReportMaxContributors";
 import { AutoMovieEngineRenderShadow } from "./AutoMovieEngineRenderShadow";
 
+import { hashRenderId32 } from "../internal/render-id-encoding/hashRenderId32";
+import { encodeUtf8Bytes } from "../internal/render-id-encoding/encodeUtf8Bytes";
+
 /** Public operations for Auto Movie Engine Render Target. */
 export namespace AutoMovieEngineRenderTarget {
   /**
@@ -44,34 +47,13 @@ export namespace AutoMovieEngineRenderTarget {
    */
   export function autoMovieRenderDigest(text: string): string {
     return AutoMovieEnginePicture.digestAutoMovieBytes(
-      Uint8Array.from(AutoMovieEnginePicture.utf8Bytes(text)),
+      Uint8Array.from(encodeUtf8Bytes(text)),
     );
   }
 
-  /**
-   * A deterministic 32-bit FNV-1a hash of a string.
-   *
-   * Used to place a semantic id in the mask palette. FNV-1a rather than the
-   * digest above because a palette slot needs a fast, well-distributed integer
-   * and not a cryptographic guarantee; the mask's collision handling, not the
-   * hash, is what makes the palette exact.
-   */
+  /** Hash UTF-8 bytes into an unsigned 32-bit FNV-1a palette seed. */
   export function autoMovieRenderHash32(text: string): number {
-    let hash: number = 0x811c9dc5;
-    const bytes: number[] = AutoMovieEnginePicture.utf8Bytes(text);
-    for (const byte of bytes) {
-      hash = (hash ^ byte) >>> 0;
-      // hash * 16777619 without losing the high bits to float rounding.
-      hash =
-        (hash +
-          ((hash << 1) >>> 0) +
-          ((hash << 4) >>> 0) +
-          ((hash << 7) >>> 0) +
-          ((hash << 8) >>> 0) +
-          ((hash << 24) >>> 0)) >>>
-        0;
-    }
-    return hash >>> 0;
+    return hashRenderId32(text);
   }
 
   /** Assets shorthand: pair paths with digests already proved elsewhere. */

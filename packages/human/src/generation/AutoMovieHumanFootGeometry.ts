@@ -1,7 +1,16 @@
+import { AutoMovieEngineCurveMath64, AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootGeometry,
 } from "@automovie/interface";
+
+import { HUMAN_FOOT_GEOMETRY_TWO_PI } from "../internal/foot/foot-geometry/HUMAN_FOOT_GEOMETRY_TWO_PI";
+import { humanFootGeometryRoot } from "../internal/foot/foot-geometry/humanFootGeometryRoot";
+import { humanFootGeometrySegmentDistance } from "../internal/foot/foot-geometry/humanFootGeometrySegmentDistance";
+import { humanFootGeometrySided } from "../internal/foot/foot-geometry/humanFootGeometrySided";
+import { humanFootGeometrySoftMin } from "../internal/foot/foot-geometry/humanFootGeometrySoftMin";
+import { humanLimbFrameUnit } from "../internal/kinematics/limb-frame/humanLimbFrameUnit";
+import { humanFootGeometryWrap } from "../internal/foot/foot-geometry/humanFootGeometryWrap";
 
 /**
  * Vector and scalar helpers the foot's pieces share, so no piece carries its
@@ -9,11 +18,11 @@ import type {
  */
 export namespace AutoMovieHumanFootGeometry {
   /** A whole turn. */
-  export const TWO_PI: number = 2 * Math.PI;
+  export const TWO_PI = HUMAN_FOOT_GEOMETRY_TWO_PI;
 
   /** A phase in [0, 2pi). */
   export function wrap(t: number): number {
-    return ((t % TWO_PI) + TWO_PI) % TWO_PI;
+    return humanFootGeometryWrap(t);
   }
 
   /** A point on a side: z turned over on the right. */
@@ -21,13 +30,12 @@ export namespace AutoMovieHumanFootGeometry {
     p: Readonly<AutoMovieVector3Tuple>,
     sign: 1 | -1,
   ): AutoMovieVector3Tuple {
-    return [p[0], p[1], sign * p[2]];
+    return humanFootGeometrySided(p, sign);
   }
 
   /** Smooth minimum with softness k. */
   export function softMin(a: number, b: number, k: number): number {
-    const m: number = Math.min(a, b);
-    return m - k * Math.log(Math.exp((m - a) / k) + Math.exp((m - b) / k));
+    return humanFootGeometrySoftMin(a, b, k);
   }
 
   /** Distance from a point to a segment. */
@@ -36,12 +44,7 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    const ab: AutoMovieVector3Tuple = sub(b, a);
-    const f: number = Math.min(
-      1,
-      Math.max(0, dot(sub(p, a), ab) / dot(ab, ab)),
-    );
-    return Math.hypot(...sub(p, plus(a, scale(ab, f))));
+    return humanFootGeometrySegmentDistance(p, a, b);
   }
 
   /** `a + (b - a) f`. */
@@ -50,11 +53,7 @@ export namespace AutoMovieHumanFootGeometry {
     b: AutoMovieVector3Tuple,
     f: number,
   ): AutoMovieVector3Tuple {
-    return [
-      a[0] + (b[0] - a[0]) * f,
-      a[1] + (b[1] - a[1]) * f,
-      a[2] + (b[2] - a[2]) * f,
-    ];
+    return AutoMovieEngineCurveMath64.mix(a, b, f);
   }
 
   /** `a + b`. */
@@ -62,7 +61,7 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    return AutoMovieEngineSolidVector.add(a, b);
   }
 
   /** `a - b`. */
@@ -70,7 +69,7 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    return AutoMovieEngineSolidVector.sub(a, b);
   }
 
   /** `a s`. */
@@ -78,7 +77,7 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     s: number,
   ): AutoMovieVector3Tuple {
-    return [a[0] * s, a[1] * s, a[2] * s];
+    return AutoMovieEngineSolidVector.scale(a, s);
   }
 
   /** Dot product. */
@@ -86,7 +85,7 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return AutoMovieEngineSolidVector.dot(a, b);
   }
 
   /** Cross product. */
@@ -94,16 +93,12 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
+    return AutoMovieEngineSolidVector.cross(a, b);
   }
 
   /** Unit vector; zero stays zero. */
   export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return scale(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
+    return humanLimbFrameUnit(a);
   }
 
   /**
@@ -123,35 +118,6 @@ export namespace AutoMovieHumanFootGeometry {
     to: number,
     fallback: number,
   ): number {
-    if (holds(from)) return from;
-    let lo: number = from;
-    // Infinity marks a search that found no holding station.
-    let hi: number = Infinity;
-    for (let i: number = 1; i <= ROOT_SCAN; i++) {
-      const s: number = from + ((to - from) * i) / ROOT_SCAN;
-      if (holds(s)) {
-        hi = s;
-        break;
-      }
-      lo = s;
-    }
-    if (hi === Infinity) return fallback;
-    for (let i: number = 0; i < ROOT_BISECTIONS; i++) {
-      const m: number = 0.5 * (lo + hi);
-      if (holds(m)) hi = m;
-      else lo = m;
-    }
-
-    return hi;
+    return humanFootGeometryRoot(holds, from, to, fallback);
   }
 }
-
-/*
- * Intervals of a root's bracketing scan.
- */
-const ROOT_SCAN: number = 64;
-
-/*
- * Bisections that close a root's bracket.
- */
-const ROOT_BISECTIONS: number = 40;

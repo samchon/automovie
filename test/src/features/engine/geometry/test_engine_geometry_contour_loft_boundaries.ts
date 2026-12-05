@@ -1,6 +1,4 @@
-import { assertContourLoftBoundaryAdmission } from "../../internal/assertContourLoftBoundaryAdmission";
-import { assertContourLoftBoundaryCompletion } from "../../internal/assertContourLoftBoundaryCompletion";
-import { assertContourLoftBoundaryCore } from "../../internal/assertContourLoftBoundaryCore";
+import { test_engine_geometry_contour_loft_boundaries as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_contour_loft_boundaries.test";
 
 /**
  * The contour loft publishes shared cubic boundaries, declared local gaps and
@@ -26,8 +24,5 @@ import { assertContourLoftBoundaryCore } from "../../internal/assertContourLoftB
  * @evidence contracts/development/testing.md#independent-expectations A rectangular prism's split restrictions preserve its lateral area. Shared boundary points need the same index with opposite traversal. Cubic subdivision at one quarter independently gives 4.375.
  */
 export function test_engine_geometry_contour_loft_boundaries(): void {
-  const context: ReturnType<typeof assertContourLoftBoundaryCore> =
-    assertContourLoftBoundaryCore();
-  assertContourLoftBoundaryAdmission();
-  assertContourLoftBoundaryCompletion(context);
+  verify();
 }

@@ -1,9 +1,10 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanPropDynamics } from "../../../../../packages/motions/src/perform/internal/HumanPropDynamics";
 import { nclose } from "../../internal/nclose";
+import { slide as humanPropDynamicsSlide } from "../../../../../packages/motions/src/internal/prop-flight/human-prop-dynamics/slide";
+import { hinge as humanPropDynamicsHinge } from "../../../../../packages/motions/src/internal/prop-flight/human-prop-dynamics/hinge";
+import { lean as humanPropDynamicsLean } from "../../../../../packages/motions/src/internal/prop-flight/human-prop-dynamics/lean";
 
 /**
  * `HumanPropDynamics` moves a prop under a push: a slide under Newton's second
@@ -36,7 +37,7 @@ export function test_motions_perform_prop_dynamics(): void {
   function crate(
     force: (seconds: number) => number,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-    return HumanPropDynamics.slide({
+    return humanPropDynamicsSlide({
       start: 0,
       end: 4,
       mass: 10,
@@ -87,7 +88,7 @@ export function test_motions_perform_prop_dynamics(): void {
   // so the speed at 1 s is `a`, and the slide stops `a / (0.3 g)` later, `a / 2
   // + a² / (0.6 g)` along, exact to the integrator's rounding.
   const cut: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-    HumanPropDynamics.slide({
+    humanPropDynamicsSlide({
       start: 0,
       end: 4,
       mass: 10,
@@ -106,11 +107,11 @@ export function test_motions_perform_prop_dynamics(): void {
   );
 
   const door: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-    HumanPropDynamics.hinge(2, (): number => 1, 0, 2);
+    humanPropDynamicsHinge(2, (): number => 1, 0, 2);
   // A torque switched off at 1 s: `t² / 4` to 1 s, then turning on at half a
   // radian a second, `1 / 4 + (t − 1) / 2`.
   const swung: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-    HumanPropDynamics.hinge(
+    humanPropDynamicsHinge(
       2,
       (seconds: number): number => (seconds < 1 ? 1 : 0),
       0,
@@ -128,9 +129,9 @@ export function test_motions_perform_prop_dynamics(): void {
   TestValidator.predicate(
     "the lean",
     nclose(
-      HumanPropDynamics.lean(70, 1, 100, 1.2)!,
+      humanPropDynamicsLean(70, 1, 100, 1.2)!,
       (Math.asin(120 / (70 * g)) * 180) / Math.PI,
       1e-12,
-    ) && HumanPropDynamics.lean(70, 1, 1000, 1.2) === null,
+    ) && humanPropDynamicsLean(70, 1, 1000, 1.2) === null,
   );
 }

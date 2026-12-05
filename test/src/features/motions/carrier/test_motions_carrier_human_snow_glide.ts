@@ -12,8 +12,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareGlideSlope } from "../../../../../packages/motions/src/carrier/internal/prepareGlideSlope";
-import { HumanSurface } from "../../../../../packages/motions/src/lexicon/internal/HumanSurface";
+import { prepareGlideSlope } from "../../../../../packages/motions/src/internal/surface-glide/prepareGlideSlope";
+import type { IGlideSlope } from "../../../../../packages/motions/src/internal/surface-glide/IGlideSlope";
+import { humanSurfaceSnowGlide } from "../../../../../packages/motions/src/internal/ground-contact/surface-motion/HumanSurface";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -52,7 +53,7 @@ export async function test_motions_carrier_human_snow_glide(): Promise<void> {
       edgeTransfer: transfer,
     });
   const edgeChange: IAutoMovieMotionEvent | undefined =
-    HumanSurface.snowGlide(context).events.find(
+    humanSurfaceSnowGlide(context).events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "edgeChange",
     );
   TestValidator.predicate(
@@ -66,7 +67,7 @@ export async function test_motions_carrier_human_snow_glide(): Promise<void> {
     edgeTransfer: transfer,
   };
   const savedChange: IAutoMovieMotionEvent | undefined =
-    HumanSurface.snowGlide({ ...context, params: saved }).events.find(
+    humanSurfaceSnowGlide({ ...context, params: saved }).events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "edgeChange",
     );
   TestValidator.predicate(
@@ -78,7 +79,7 @@ export async function test_motions_carrier_human_snow_glide(): Promise<void> {
     edgeTransfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer,
   ): string | undefined {
     try {
-      HumanSurface.snowGlide({
+      humanSurfaceSnowGlide({
         ...context,
         params: {
           duration: context.params.duration,
@@ -157,7 +158,7 @@ function materialContact(): void {
       },
     };
   }
-  const deck: prepareGlideSlope.ISlope = prepareGlideSlope(
+  const deck: IGlideSlope = prepareGlideSlope(
     context(rotation),
     "deck",
     rotation,

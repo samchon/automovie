@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BalancePoleRecipe } from "./internal/BalancePoleRecipe";
-import { createBalancePole } from "./internal/createBalancePole";
+import { BalancePoleRecipe } from "../internal/balance-apparatus/BalancePoleRecipe";
+
+import { createBalancePoleArchetype } from "../internal/balance-apparatus/createBalancePoleArchetype";
 
 /** Public operations for Auto Movie Archetype Balance Pole. */
 export namespace AutoMovieArchetypeBalancePole {
@@ -13,20 +14,17 @@ export namespace AutoMovieArchetypeBalancePole {
    * lie `grip` apart about the middle, `+Y` up: the hands take them from above,
    * the left at `+X`.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The pole.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeBalancePole.IParams = {},
+    params: AutoMovieArchetypeBalancePole.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBalancePole.Affordance,
     AutoMovieArchetypeBalancePole.Dimension
   > {
-    return createBalancePole(params, seed);
+    return createBalancePoleArchetype(params, seed);
   }
 
   /** The affordance ids: `leftGrip` and `rightGrip`, `+Y` up, held from above. */

@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanTransition } from "../../../../../packages/motions/src/perform/internal/prepareHumanTransition";
+import { prepareHumanTransition } from "../../../../../packages/motions/src/internal/action-placement/prepareHumanTransition";
 import {
   preparePosedHumanFrame,
-} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
+} from "../../../../../packages/motions/src/internal/frame-composition/preparePosedHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 

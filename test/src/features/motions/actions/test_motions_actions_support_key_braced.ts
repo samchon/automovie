@@ -10,15 +10,15 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
-import { prepareSupportContactForm } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactForm";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
+import { prepareSupportContactForm } from "../../../../../packages/motions/src/internal/support-contacts/prepareSupportContactForm";
 import {
   prepareSupportContactPoints,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactPoints";
+} from "../../../../../packages/motions/src/internal/support-contacts/prepareSupportContactPoints";
 import {
   prepareSupportKeySolved,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeySolved";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+} from "../../../../../packages/motions/src/internal/support-contacts/prepareSupportKeySolved";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 

@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createHalter } from "./fittings/createHalter";
+
+import { createHalterArchetype } from "../internal/equine-equipment/createHalterArchetype";
 
 /** Public operations for Auto Movie Archetype Halter. */
 export namespace AutoMovieArchetypeHalter {
@@ -21,13 +22,12 @@ export namespace AutoMovieArchetypeHalter {
    * @param head The head it is fitted to: the head capsule's length from poll
    *   to nose and its radius, metres.
    * @param params The model's id.
-   * @returns The halter.
    */
   export function create(
     head: AutoMovieArchetypeHalter.IHead,
-    params: AutoMovieArchetypeHalter.IParams = {},
+    params: AutoMovieArchetypeHalter.IParams | undefined = undefined,
   ): AutoMovieArchetype<AutoMovieArchetypeHalter.Affordance, never> {
-    return createHalter(head, params);
+    return createHalterArchetype(head, params);
   }
 
   /**

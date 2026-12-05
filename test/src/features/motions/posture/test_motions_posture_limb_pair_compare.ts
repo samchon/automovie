@@ -11,10 +11,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   compareHumanLimbPair,
-} from "../../../../../packages/motions/src/posture/internal/compareHumanLimbPair";
+} from "../../../../../packages/motions/src/internal/limb-chain-placement/compareHumanLimbPair";
 import {
   createHumanPostureRotation,
-} from "../../../../../packages/motions/src/posture/internal/createHumanPostureRotation";
+} from "../../../../../packages/motions/src/internal/body-kinematics/createHumanPostureRotation";
 import { IDENTITY_TRANSFORM } from "../../internal/IDENTITY_TRANSFORM";
 import { joint } from "../../internal/joint";
 import { makePose } from "../../internal/makePose";

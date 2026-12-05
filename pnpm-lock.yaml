@@ -1034,9 +1034,6 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../config
-      '@napi-rs/canvas':
-        specifier: 1.0.1
-        version: 1.0.1
       '@ttsc/evidence':
         specifier: catalog:samchon
         version: 0.39.2(@ttsc/lint@0.39.2(ttsc@0.39.2(typescript@7.0.2)))

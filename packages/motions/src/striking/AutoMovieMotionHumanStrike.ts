@@ -1,66 +1,28 @@
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCloseStrike,
-  IAutoMovieMotionHumanEffector,
-  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKnee,
   IAutoMovieMotionHumanLexiconBladeParams,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanStep,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFlight";
-import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGuard } from "../authoring/AutoMovieMotionHumanGuard";
-import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanWeapon } from "../authoring/AutoMovieMotionHumanWeapon";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { STRIKING_RANGES } from "./internal/STRIKING_RANGES";
-import { STRIKING_STANCE } from "./internal/STRIKING_STANCE";
-
-const GUARD_FORM: number = 0.6;
-const KNEE_DELIVERY_SHARE: number = (0.074 + 0.14 * 1.02) / (0.074 + 0.25 * 1.02);
-const PUNCH_TURN: Readonly<Record<IAutoMovieMotionHumanPunch.Hand, number>> = {
-  rear: 2 * STRIKING_STANCE.turn,
-  lead: -STRIKING_STANCE.turn,
-};
-const CLOSE_TURN: Readonly<Record<
-  IAutoMovieMotionHumanCloseStrike.Technique,
-  Readonly<Record<"lead" | "rear", number>>
->> = {
-  horizontalElbow: { rear: 50, lead: -40 },
-  risingElbow: { rear: 30, lead: -24 },
-  descendingElbow: { rear: 20, lead: -16 },
-  spinningElbow: { rear: 0, lead: 0 },
-  spinningBackfist: { rear: 0, lead: 0 },
-  headbutt: { rear: 0, lead: 0 },
-};
-const FOOT_TURN: Readonly<Record<IAutoMovieMotionHumanFootStrike.Technique, number>> = {
-  side: 90,
-  back: 180,
-  hook: 0,
-  crescent: 0,
-  axe: 0,
-  stomp: 0,
-  sweep: 0,
-};
+import { prepareHumanStrikeStep } from "../internal/striking-actions/prepareHumanStrikeStep";
+import { prepareHumanStrikeGuard } from "../internal/striking-actions/prepareHumanStrikeGuard";
+import { prepareHumanStrikeKnee } from "../internal/striking-actions/prepareHumanStrikeKnee";
+import { prepareHumanStrikePunch } from "../internal/striking-actions/prepareHumanStrikePunch";
+import { prepareHumanCloseStrike } from "../internal/striking-actions/prepareHumanCloseStrike";
+import { prepareHumanFootStrike } from "../internal/striking-actions/prepareHumanFootStrike";
+import { strikeStageBladeFootwork } from "../internal/strike/strikeStageBladeFootwork";
+import { strikeEnGarde } from "../internal/strike/strikeEnGarde";
+import { strikeCut } from "../internal/strike/strikeCut";
+import { strikeLunge } from "../internal/strike/strikeLunge";
+import { strikeParry } from "../internal/strike/strikeParry";
+import { strikeBind } from "../internal/strike/strikeBind";
+import { strikeRiposte } from "../internal/strike/strikeRiposte";
+import { strikeTaken } from "../internal/strike/strikeTaken";
 
 /**
  * The striking templates: the fighting stance and the strikes thrown from it.
@@ -76,13 +38,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function stageBladeFootwork(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["stageBladeFootwork"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "stageBladeFootwork",
-        params: context.params,
-      }),
-    );
+    return strikeStageBladeFootwork(context);
   }
 
   /**
@@ -93,13 +49,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function enGarde(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["enGarde"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "enGarde",
-        params: context.params,
-      }),
-    );
+    return strikeEnGarde(context);
   }
 
   /**
@@ -110,13 +60,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function cut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["cut"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "cut",
-        params: context.params,
-      }),
-    );
+    return strikeCut(context);
   }
 
   /**
@@ -127,13 +71,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function lunge(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["lunge"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "lunge",
-        params: context.params,
-      }),
-    );
+    return strikeLunge(context);
   }
 
   /**
@@ -144,13 +82,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function parry(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["parry"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "parry",
-        params: context.params,
-      }),
-    );
+    return strikeParry(context);
   }
 
   /**
@@ -161,13 +93,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function bind(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["bind"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "bind",
-        params: context.params,
-      }),
-    );
+    return strikeBind(context);
   }
 
   /**
@@ -178,13 +104,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function riposte(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["riposte"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "riposte",
-        params: context.params,
-      }),
-    );
+    return strikeRiposte(context);
   }
 
   /**
@@ -195,13 +115,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function taken(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["taken"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "taken",
-        params: context.params,
-      }),
-    );
+    return strikeTaken(context);
   }
 
   /**
@@ -221,18 +135,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function step(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      ...AutoMovieMotionHumanGuard.prepareStep(context),
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "step", window: "anytime", blend: 0.1 },
-          { target: "guard", window: "anytime", blend: 0.15 },
-          { target: "punch", window: "anytime", blend: 0.1 },
-          { target: "kick", window: "anytime", blend: 0.1 },
-          { target: "defend", window: "anytime", blend: 0.1 },
-        ],
-      }),
-    });
+    return prepareHumanStrikeStep(context);
   }
 
   /**
@@ -258,78 +161,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function guard(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuard.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const p: IAutoMovieMotionHumanGuard.IParams = context.params;
-    const duration: number = AutoMovieMotionHumanRefusal.Bound.least(
-      "duration",
-      p.duration ?? 1,
-      GUARD_FORM,
-      "s",
-    );
-    const lead: AutoMovieHumanSide | undefined =
-      p.stance === undefined
-        ? undefined
-        : p.stance === "orthodox"
-          ? "left"
-          : "right";
-    const phases: IAutoMovieMotionHumanPhases<"form" | "set" | "start" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "form", length: GUARD_FORM, event: false },
-          {
-            name: "set",
-            length: AutoMovieMotionHumanPhases.fit(duration, GUARD_FORM).remaining,
-          },
-        ],
-      });
-    const stance: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanGuard.take(context, {
-        phases,
-        start: "start",
-        end: "set",
-        ...(lead === undefined ? {} : { lead }),
-        ...(p.facing === undefined
-          ? {}
-          : { facing: AutoMovieMotionHumanFrame.of(context, { target: p.facing }) }),
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "guard", window: "anytime", blend: 0.15 },
-          { target: "punch", window: "anytime", blend: 0.1 },
-          { target: "kick", window: "anytime", blend: 0.1 },
-          { target: "defend", window: "anytime", blend: 0.1 },
-          { target: "step", window: "anytime", blend: 0.1 },
-        ],
-      }),
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        stance,
-        AutoMovieMotionHumanGuard.hold(
-          AutoMovieMotionHumanAuthoring.over(context, [stance]),
-          {
-            phases,
-            start: "start",
-            ready: "set",
-            end: "end",
-            ...(lead === undefined ? {} : { lead }),
-            ...(p.style === undefined ? {} : { style: p.style }),
-          },
-        ),
-        AutoMovieMotionHumanHand.shape(context, {
-          phases,
-          side: "left",
-          shape: "fist",
-          start: "start",
-        }),
-        AutoMovieMotionHumanHand.shape(context, {
-          phases,
-          side: "right",
-          shape: "fist",
-          start: "start",
-        }),
-      ],
-    });
+    return prepareHumanStrikeGuard(context);
   }
 
   /**
@@ -358,132 +190,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function knee(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnee.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const p: IAutoMovieMotionHumanKnee.IParams = context.params;
-    if (p.at.kind === "none")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "at",
-        value: p.at.kind,
-        reason: "a knee strike lands on something within the thigh's reach",
-        fix: "aim the knee at a person, a prop or a point",
-      });
-    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
-      context,
-    );
-    const side: AutoMovieHumanSide = p.leg === "lead"
-      ? stance.lead
-      : stance.rear;
-    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
-      context,
-      {
-        target: p.at,
-        facing: "entry",
-      },
-    );
-    const kick: number = AutoMovieMotionHumanVariation.quantity(context, {
-      range: STRIKING_RANGES.kickDelivery,
-    }).value;
-    const [delivery] = AutoMovieMotionHumanPhases.partition(kick, [
-      KNEE_DELIVERY_SHARE,
-    ]);
-    const [lift, drive] = AutoMovieMotionHumanPhases.partition(
-      delivery,
-      [0.6, 0.4],
-    );
-    const phases: IAutoMovieMotionHumanPhases<
-      "lift" | "drive" | "impact" | "start" | "end" | "launch" | "recovered"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "lift", length: lift, event: false },
-        { name: "drive", length: drive, event: false },
-        {
-          name: "impact",
-          length: { type: "range", range: STRIKING_RANGES.kickRecoil },
-        },
-      ],
-      names: { start: "launch", end: "recovered" },
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: {},
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanWeapon.strike(context, {
-          phases,
-          limb: `${side}Leg`,
-          effector: { type: "knee", side },
-          target,
-          outcome: p.at.kind === "person" ? { type: "stop" } : { type: "land" },
-          peak: STRIKING_RANGES.kickPeak,
-          start: "start",
-          time: "impact",
-          end: "end",
-        }),
-        AutoMovieMotionHumanTrunk.lean(context, {
-          phases,
-          toward: { type: "target", target, away: true },
-          angle: 10,
-          start: "start",
-          end: "end",
-          rise: AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
-          fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
-        }),
-        ...(p.at.kind === "person"
-          ? [
-              AutoMovieMotionHumanReach.arm(context, {
-                phases,
-                side: "left",
-                stages: [
-                  {
-                    type: "goal",
-                    goal: {
-                      effector: { type: "hand", side: "left", surface: "palm" },
-                      target: AutoMovieMotionHumanFrame.of(context, {
-                        target: { kind: "person", subject: p.at.subject, region: "neckRight" },
-                      }),
-                      align: "contact",
-                      track: "live",
-                    },
-                    start: "drive",
-                    end: "impact",
-                  },
-                ],
-                start: "start",
-                back: "end",
-              }),
-              AutoMovieMotionHumanReach.arm(context, {
-                phases,
-                side: "right",
-                stages: [
-                  {
-                    type: "goal",
-                    goal: {
-                      effector: { type: "hand", side: "right", surface: "palm" },
-                      target: AutoMovieMotionHumanFrame.of(context, {
-                        target: { kind: "person", subject: p.at.subject, region: "neckLeft" },
-                      }),
-                      align: "contact",
-                      track: "live",
-                    },
-                    start: "drive",
-                    end: "impact",
-                  },
-                ],
-                start: "start",
-                back: "end",
-              }),
-            ]
-          : [
-              AutoMovieMotionHumanGuard.hold(context, {
-                phases,
-                start: "start",
-                end: "end",
-                lead: stance.lead,
-              }),
-            ]),
-      ],
-      decisive: "impact",
-    });
+    return prepareHumanStrikeKnee(context);
   }
 
   /**
@@ -521,203 +228,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function punch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const p: IAutoMovieMotionHumanPunch.IParams = context.params;
-    if (p.feint !== undefined && !(p.feint > 0 && p.feint < 1))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "feint",
-        value: p.feint,
-        feasible: { kind: "range", minimum: 0, maximum: 1, unit: "", open: "both" },
-        reason: `a feint shows ${p.feint} of the delivery`,
-        fix: "give a feint share between 0 and 1",
-      });
-    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
-      context,
-    );
-    const hand: IAutoMovieMotionHumanPunch.Hand =
-      p.hand ?? (p.technique === "uppercut" ? "rear" : "lead");
-    const side: AutoMovieHumanSide = stance[hand];
-    const effector: IAutoMovieMotionHumanEffector = {
-      type: "hand",
-      side,
-      surface:
-        p.technique === "palmHeel"
-          ? "palm"
-          : p.technique === "backfist"
-            ? "handBack"
-            : "fist",
-    };
-    const target: IAutoMovieMotionFrameTarget =
-      p.at.kind === "none"
-        ? AutoMovieMotionHumanGuard.opponent(context)
-        : AutoMovieMotionHumanFrame.of(context, {
-            target: p.at,
-            facing: "entry",
-          });
-    const before: Partial<IAutoMovieMotionHumanPunch.IParams> | undefined =
-      context.entry.from?.params;
-    const delivery: number = AutoMovieMotionHumanGuard.delivery(context, {
-      family: "punch",
-      contact: "impact",
-      side,
-      target,
-      same:
-        hand ===
-        (before?.hand ?? (before?.technique === "uppercut" ? "rear" : "lead")),
-      lone: STRIKING_RANGES.punchDelivery,
-      intervals: {
-        same: STRIKING_RANGES.punchSame,
-        alternating: STRIKING_RANGES.punchAlternating,
-      },
-      least: 0.12,
-    });
-    const recovery: number = AutoMovieMotionHumanVariation.quantity(context, {
-      range: STRIKING_RANGES.punchRecovery,
-    }).value;
-    const [drive] = AutoMovieMotionHumanPhases.partition(delivery, [0.5]);
-    const [back] = AutoMovieMotionHumanPhases.partition(recovery, [0.5]);
-    const phases: IAutoMovieMotionHumanPhases<
-      "deliver" | "drive" | "impact" | "return" | "start" | "end" | "launch" | "recovered"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "deliver", length: drive, event: false },
-        { name: "drive", length: drive, event: false },
-        { name: "impact", length: back },
-        { name: "return", length: back, event: false },
-      ],
-      names: { start: "launch", end: "recovered" },
-    });
-    const travel: IAutoMovieVector3 =
-      p.feint === undefined
-        ? AutoMovieMotionHumanGuard.advance(context, { side, effector, target })
-        : { x: 0, y: 0, z: 0 };
-    const steps: boolean = travel.x !== 0 || travel.z !== 0;
-    const airborne: boolean =
-      !context.entry.feet.left.planted || !context.entry.feet.right.planted;
-    const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-      context,
-      {
-        phases,
-      },
-    );
-    const body: readonly IAutoMovieMotionHumanPreparedPart[] = [
-      ...(steps
-        ? [
-            AutoMovieMotionHumanStep.shuffle(context, {
-              phases,
-              travel,
-              first: stance.lead,
-              start: "start",
-              end: "impact",
-              follow: { type: "drag", start: "drive", end: "return" },
-            }),
-          ]
-        : airborne
-          ? [
-              AutoMovieMotionHumanStep.shuffle(context, {
-                phases,
-                travel,
-                start: "start",
-                end: "drive",
-              }),
-            ]
-          : []),
-      ...(hand === "rear" || p.technique === "hook"
-        ? [
-            AutoMovieMotionHumanTrunk.turn(context, {
-              phases,
-              by: {
-                type: "yaw",
-                degrees: AutoMovieMotionHumanGuard.yaw(PUNCH_TURN[hand], stance.rear),
-              },
-              start: "start",
-              end: "end",
-              rise: AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
-              fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
-            }),
-          ]
-        : []),
-      ...(hand === "rear" && !steps && !airborne
-        ? [
-            AutoMovieMotionHumanFoot.pivot(context, {
-              phases,
-              side: stance.rear,
-              point: "ball",
-              yaw: -STRIKING_STANCE.rearToe,
-              start: "start",
-              end: "impact",
-            }),
-            AutoMovieMotionHumanFoot.pivot(context, {
-              phases,
-              side: stance.rear,
-              point: "ball",
-              yaw: STRIKING_STANCE.rearToe,
-              start: "impact",
-              end: "end",
-            }),
-          ]
-        : []),
-    ];
-    const over: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
-      context,
-      [base, ...body],
-    );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          {
-            target: "punch",
-            window: { start: "impact", end: 1 },
-            blend: 0.12,
-            keep: ["stanceFoot"],
-          },
-        ],
-      }),
-      phases,
-      base,
-      parts: [
-        ...body,
-        AutoMovieMotionHumanWeapon.strike(over, {
-          phases,
-          limb: `${side}Arm`,
-          effector,
-          target,
-          outcome:
-            p.feint !== undefined
-              ? { type: "feint", share: p.feint }
-              : p.accuracy === "graze"
-                ? { type: "graze" }
-                : p.accuracy === "miss"
-                  ? { type: "miss", clearance: 0.15 }
-                  : p.at.kind === "person"
-                    ? { type: "stop" }
-                    : { type: "land" },
-          peak: STRIKING_RANGES.punchPeak,
-          start: "start",
-          time: "impact",
-          end: "end",
-          bend:
-            p.technique === "hook"
-              ? { type: "forearmLevel" }
-              : p.technique === "uppercut"
-                ? { type: "preset", preset: "tucked" }
-                : p.technique === "hammerfist"
-                  ? { type: "preset", preset: "front" }
-                  : { type: "strain" },
-          ...(typeof p.accuracy === "object"
-            ? { aim: { x: p.accuracy.x, z: p.accuracy.z } }
-            : {}),
-        }),
-        AutoMovieMotionHumanGuard.hold(over, {
-          phases,
-          start: "start",
-          end: "end",
-          lead: stance.lead,
-          sides: [hand === "lead" ? stance.rear : stance.lead],
-        }),
-      ],
-      decisive: "impact",
-    });
+    return prepareHumanStrikePunch(context);
   }
 
   /**
@@ -757,205 +268,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function closeStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCloseStrike.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const p: IAutoMovieMotionHumanCloseStrike.IParams = context.params;
-    if (p.feint !== undefined && !(p.feint > 0 && p.feint < 1))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "feint",
-        value: p.feint,
-        feasible: { kind: "range", minimum: 0, maximum: 1, unit: "", open: "both" },
-        reason: `a feint shows ${p.feint} of the delivery`,
-        fix: "give a feint share between 0 and 1",
-      });
-    if (p.at.kind === "none")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "at",
-        value: p.at.kind,
-        reason: "a close strike lands on something within the forearm's length",
-        fix: "aim the strike at a person, a prop or a point",
-      });
-    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
-      context,
-    );
-    const side: AutoMovieHumanSide = p.arm === "lead"
-      ? stance.lead
-      : stance.rear;
-    const spinning: boolean =
-      p.technique === "spinningElbow" || p.technique === "spinningBackfist";
-    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
-      context,
-      {
-        target: p.at,
-        facing: "entry",
-      },
-    );
-    const delivery: number = AutoMovieMotionHumanVariation.quantity(context, {
-      range: STRIKING_RANGES.punchDelivery,
-    }).value;
-    const recovery: number = AutoMovieMotionHumanVariation.quantity(context, {
-      range: STRIKING_RANGES.punchRecovery,
-    }).value;
-    const [turning, take, drive] = AutoMovieMotionHumanPhases.partition(
-      delivery,
-      spinning ? [4 / 3, 0, 2 / 3] : [0, 0.5, 0.5],
-    );
-    const [impact, hold] = AutoMovieMotionHumanPhases.partition(
-      recovery,
-      [0.4, 0.6],
-    );
-    const phases: IAutoMovieMotionHumanPhases<
-      "turn" | "take" | "drive" | "impact" | "hold" | "start" | "end" | "launch" | "recovered"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "turn", length: turning, event: false },
-        { name: "take", length: take, event: false },
-        { name: "drive", length: drive, event: false },
-        { name: "impact", length: impact },
-        { name: "hold", length: hold, event: false },
-      ],
-      names: { start: "launch", end: "recovered" },
-    });
-    const turn: number = AutoMovieMotionHumanGuard.yaw(
-      CLOSE_TURN[p.technique][p.arm === "lead" ? "lead" : "rear"],
-      stance.rear,
-    );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "closeStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
-          { target: "punch", window: { start: "impact", end: 1 }, blend: 0.12 },
-        ],
-      }),
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        ...(p.technique === "headbutt"
-          ? [
-              AutoMovieMotionHumanWeapon.strike(context, {
-                phases,
-                effector: { type: "head", point: "forehead" },
-                target,
-                outcome:
-                  p.feint !== undefined ? { type: "feint", share: p.feint } : { type: "land" },
-                peak: STRIKING_RANGES.punchPeak,
-                start: "drive",
-                time: "impact",
-                end: "end",
-              }),
-              ...(p.at.kind === "person"
-                ? [
-                    AutoMovieMotionHumanReach.arm(context, {
-                      phases,
-                      side: "left",
-                      stages: [
-                        {
-                          type: "goal",
-                          goal: {
-                            effector: { type: "hand", side: "left", surface: "palm" },
-                            target: AutoMovieMotionHumanFrame.of(context, {
-                              target: { kind: "person", subject: p.at.subject, region: "neckRight" },
-                            }),
-                            align: "contact",
-                            track: "live",
-                          },
-                          start: "drive",
-                          end: "hold",
-                        },
-                      ],
-                      start: "start",
-                      back: "end",
-                    }),
-                    AutoMovieMotionHumanReach.arm(context, {
-                      phases,
-                      side: "right",
-                      stages: [
-                        {
-                          type: "goal",
-                          goal: {
-                            effector: { type: "hand", side: "right", surface: "palm" },
-                            target: AutoMovieMotionHumanFrame.of(context, {
-                              target: { kind: "person", subject: p.at.subject, region: "neckLeft" },
-                            }),
-                            align: "contact",
-                            track: "live",
-                          },
-                          start: "drive",
-                          end: "hold",
-                        },
-                      ],
-                      start: "start",
-                      back: "end",
-                    }),
-                  ]
-                : []),
-            ]
-          : [
-              AutoMovieMotionHumanGuard.hold(context, {
-                phases,
-                start: "start",
-                end: "end",
-                lead: stance.lead,
-                sides: [side === "left" ? "right" : "left"],
-              }),
-              AutoMovieMotionHumanWeapon.strike(context, {
-                phases,
-                limb: `${side}Arm`,
-                effector:
-                  p.technique === "spinningBackfist"
-                    ? { type: "hand", side, surface: "handBack" }
-                    : { type: "elbow", side },
-                target,
-                outcome:
-                  p.feint !== undefined
-                    ? { type: "feint", share: p.feint }
-                    : p.at.kind === "person"
-                      ? { type: "stop" }
-                      : { type: "land" },
-                peak: STRIKING_RANGES.punchPeak,
-                start: spinning ? "drive" : "start",
-                time: "impact",
-                end: "end",
-                bend:
-                  p.technique === "spinningBackfist"
-                    ? { type: "strain" }
-                    : { type: "preset", preset: "folded" },
-              }),
-            ]),
-        ...(spinning
-          ? [
-              AutoMovieMotionHumanGuard.hold(context, {
-                phases,
-                start: "start",
-                end: "drive",
-                lead: stance.lead,
-                sides: [side],
-              }),
-              AutoMovieMotionHumanStep.shuffle(context, {
-                phases,
-                travel: { x: 0, y: 0, z: 0 },
-                pivot: stance.lead,
-                turn: AutoMovieMotionHumanGuard.yaw(0, stance.lead, 1),
-                start: "start",
-                end: "impact",
-              }),
-            ]
-          : []),
-        ...(turn === 0
-          ? []
-          : [
-              AutoMovieMotionHumanTrunk.turn(context, {
-                phases,
-                by: { type: "yaw", degrees: turn },
-                start: "start",
-                end: "end",
-                rise: AutoMovieMotionHumanPhases.span(phases, "start", "impact"),
-                fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
-              }),
-            ]),
-      ],
-      decisive: "impact",
-    });
+    return prepareHumanCloseStrike(context);
   }
 
   /**
@@ -991,146 +304,6 @@ export namespace AutoMovieMotionHumanStrike {
   export function footStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFootStrike.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const p: IAutoMovieMotionHumanFootStrike.IParams = context.params;
-    if (p.at.kind === "none")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "at",
-        value: p.at.kind,
-        reason: "a foot strike lands on something",
-        fix: "aim the strike at a person, a prop or a point",
-      });
-    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
-      context,
-    );
-    const kicking: AutoMovieHumanSide = p.leg === "lead"
-      ? stance.lead
-      : stance.rear;
-    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
-      context,
-      {
-        target: p.at,
-        facing: "entry",
-      },
-    );
-    const kick: number = AutoMovieMotionHumanVariation.quantity(context, {
-      range: STRIKING_RANGES.kickDelivery,
-    }).value;
-    const delivery: number =
-      p.technique === "side"
-        ? AutoMovieMotionHumanVariation.quantity(context, { range: STRIKING_RANGES.footSide }).value
-        : kick;
-    const recoil: number = AutoMovieMotionHumanVariation.quantity(context, {
-      range: STRIKING_RANGES.kickRecoil,
-    }).value;
-    const flight: IAutoMovieMotionHumanFlight.ISolved | undefined =
-      p.jump === true
-        ? AutoMovieMotionHumanFlight.solve(context, {
-            start: { type: "root" },
-            end: { type: "root" },
-            apex: { type: "leg-length", share: 0.25 },
-          })
-        : undefined;
-    const [half] = AutoMovieMotionHumanPhases.partition(
-      flight?.duration ?? 0,
-      [0.5],
-    );
-    const phases: IAutoMovieMotionHumanPhases<
-      "spin" | "chamber" | "hop" | "impact" | "land" | "start" | "end" | "launch" | "recovered"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "spin", length: p.spin === true ? kick : 0, event: false },
-        {
-          name: "chamber",
-          length: AutoMovieMotionHumanPhases.fit(delivery, half).remaining,
-          event: false,
-        },
-        { name: "hop", length: half, event: false },
-        { name: "impact", length: half },
-        {
-          name: "land",
-          length: AutoMovieMotionHumanPhases.fit(recoil, half).remaining,
-          event: false,
-        },
-      ],
-      names: { start: "launch", end: "recovered" },
-    });
-    const turn: number = AutoMovieMotionHumanGuard.yaw(
-      FOOT_TURN[p.technique],
-      kicking,
-      p.spin === true ? 1 : 0,
-    );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 }],
-      }),
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanGuard.hold(context, {
-          phases,
-          start: "start",
-          end: "end",
-          lead: stance.lead,
-        }),
-        AutoMovieMotionHumanWeapon.strike(context, {
-          phases,
-          limb: `${kicking}Leg`,
-          effector: {
-            type: "foot",
-            side: kicking,
-            point:
-              p.technique === "crescent" || p.technique === "stomp" || p.technique === "sweep"
-                ? "sole"
-                : "heel",
-          },
-          target,
-          outcome:
-            p.at.kind === "person" && p.technique !== "sweep" ? { type: "stop" } : { type: "land" },
-          peak: STRIKING_RANGES.kickPeak,
-          start: p.spin === true ? "chamber" : "start",
-          time: "impact",
-          end: "end",
-          impact: 0.82,
-          windup: {
-            bend: {
-              type: "pole",
-              target: {
-                type: "offset",
-                of: { type: "root" },
-                transform: {
-                  position: { x: 0, y: 0, z: context.body.measure.thigh },
-                  rotation: { x: 0, y: 0, z: 0, w: 1 },
-                },
-              },
-            },
-          },
-        }),
-        ...(turn === 0
-          ? []
-          : [
-              AutoMovieMotionHumanStep.shuffle(context, {
-                phases,
-                travel: { x: 0, y: 0, z: 0 },
-                pivot: kicking === "left" ? "right" : "left",
-                free: true,
-                turn,
-                start: "start",
-                end: "impact",
-              }),
-            ]),
-        ...(flight === undefined
-          ? []
-          : [
-              AutoMovieMotionHumanFlight.arc(context, {
-                phases,
-                start: "hop",
-                end: "land",
-                velocity: flight.velocity,
-              }),
-            ]),
-      ],
-      decisive: "impact",
-    });
+    return prepareHumanFootStrike(context);
   }
 }

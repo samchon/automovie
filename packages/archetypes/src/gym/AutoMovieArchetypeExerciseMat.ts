@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ExerciseMatRecipe } from "./internal/ExerciseMatRecipe";
-import { createExerciseMat } from "./internal/createExerciseMat";
+import { ExerciseMatRecipe } from "../internal/training-apparatus/ExerciseMatRecipe";
+import { createExerciseMat } from "../internal/training-apparatus/createExerciseMat";
 
 /** Public operations for Auto Movie Archetype Exercise Mat. */
 export namespace AutoMovieArchetypeExerciseMat {
@@ -76,7 +76,6 @@ export namespace AutoMovieArchetypeExerciseMat {
    * @param seed The seed that draws a yoga mat's length when it is not given
    *   and every dimension left free inside its band; absent, the first length
    *   and the middle of each band.
-   * @returns The mat.
    * @throws {AutoMovieArchetypeRefusal} For a length Manduka does not list with
    *   a mass, or one named for a gym mat, a fixed dimension outside its band,
    *   or one only the other kind has.

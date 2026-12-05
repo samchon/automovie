@@ -1,19 +1,15 @@
-/** The bounds {@link physicalRootBounds} sets. */
+/** Stance contact force bounds through support changes. */
 export namespace AutoMovieEnginePhysicalRootBounds {
   /**
-   * The force bounds of the stance's contacts through support changes: each
-   * limb asked to step keeps its contacts held while its bearing share of the
-   * vertical force bounds their total, ramping to zero before it lifts (Herzog
-   * et al. 2016, Section 5.3), both feet of a diagonal pair alike; a foot
-   * entering the holds, landed or touching again after it left them, has its
-   * bound ramp in with the lesser of its bearing and entry shares, mirrored at
-   * lift-off. A foot fully in has none.
+   * Bound each limb's contact force through support changes.
    *
-   * @param input The vertical force the stance is asked for, newtons, positive;
-   *   the limbs asked to step that have not lifted, in request order; and the
-   *   stance limbs, in pattern order; each with its foot's seating shares.
-   * @returns The bounds by limb: the leaving limbs' first, then the entering
-   *   ones'.
+   * A limb asked to step is bounded by its bearing share of the force,
+   * ramping to zero before it lifts (Herzog et al. 2016, Section 5.3). A foot
+   * entering the holds ramps in by the lesser of its bearing and entry
+   * shares; a foot fully in has no bound.
+   *
+   * @param input The stance's vertical force and its limbs.
+   * @returns The leaving limbs' bounds, then the entering ones'.
    */
   export function set<Key extends string | number>(
     input: IInput<Key>,
@@ -83,14 +79,13 @@ export namespace AutoMovieEnginePhysicalRootBounds {
 
   /** The `seat` of `IInputLimb`. */
   export interface IInputSeatingEntry {
-    /**
-     * The bearing share in [0, 1], ramping toward whether the foot is grounded;
-     * omitted counts as one.
-     */
+    /** The bearing share in [0, 1], toward grounded; omitted counts as one. */
     bearing?: number;
     /**
-     * The entry share in [0, 1]: zero while the foot is out of contact and
-     * unloaded, ramping in once it touches again; omitted counts as one.
+     * The entry share in [0, 1]; omitted counts as one.
+     *
+     * Zero while the foot is unloaded and out of contact, ramping in once it
+     * touches again.
      */
     entry?: number;
   }

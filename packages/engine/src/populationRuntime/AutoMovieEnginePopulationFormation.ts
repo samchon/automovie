@@ -33,7 +33,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { prepareReadGroundHeight } from "../space/world/internal/prepareReadGroundHeight";
+import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 
 /** Public operations for Auto Movie Engine Population Formation. */

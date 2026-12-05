@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderDistance";
+import { prepareHumanColliderDistance } from "../../../../../packages/motions/src/internal/collider-distance/prepareHumanColliderDistance";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 

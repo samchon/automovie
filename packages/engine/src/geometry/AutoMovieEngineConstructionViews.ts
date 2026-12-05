@@ -200,15 +200,11 @@ export namespace AutoMovieEngineConstructionViews {
     return [p.x, p.y, p.z];
   }
 
-  /*
-   * An original length-valued outline in millimetres, with its source parameter
-   * preserved.
+  /**
+   * Convert a length-valued outline to millimetres.
    *
-   * Converts source station, scalar and parameter-endpoint lengths together by
-   * the metre-to-millimetre factor through the shared outline owner. Named
-   * knots and parameter identity survive without sampling. One linear knot copy
-   * and constant parameter conversion produce caller-owned data; the helper
-   * retains nothing and coordinates no effectful work.
+   * Stations, values and parameter endpoints scale together; named knots and
+   * parameter identity survive without sampling. The copy is caller-owned.
    */
   function length(
     outline: IAutoMovieConstructionOutline,
@@ -216,15 +212,11 @@ export namespace AutoMovieEngineConstructionViews {
     return AutoMovieEngineViewOutline.scale(outline, SCALE, SCALE);
   }
 
-  /*
-   * An original dimensionless outline, with only station and parameter-endpoint
-   * lengths converted to millimetres.
+  /**
+   * Convert a dimensionless outline's stations to millimetres.
    *
-   * Converts station and source-parameter endpoints once through the same owner
-   * as length outlines, preserving dimensionless values with a unit scalar
-   * factor. It neither scales a fullness share nor infers a parameter from
-   * sections. One linear knot copy and constant parameter conversion produce
-   * caller-owned data, with no retained state or effectful work to coordinate.
+   * Only stations and parameter endpoints scale; values stay shares, and no
+   * parameter is inferred from sections. The copy is caller-owned.
    */
   function share(
     outline: IAutoMovieConstructionOutline,
@@ -232,9 +224,7 @@ export namespace AutoMovieEngineConstructionViews {
     return AutoMovieEngineViewOutline.scale(outline, SCALE, 1);
   }
 
-  /*
-   * A scalar path of lengths in millimetres.
-   */
+  /** Convert an outline to a scalar path of lengths in millimetres. */
   function knots(
     outline: IAutoMovieConstructionOutline,
   ): IAutoMovieViewAxis.IAxisKnot1[] {
@@ -246,18 +236,14 @@ export namespace AutoMovieEngineConstructionViews {
     );
   }
 
-  /*
-   * A view's two edges in millimetres.
-   */
+  /** Convert a view's two edges to millimetres. */
   function pair(
     p: IAutoMovieConstructionOutlinePair,
   ): IAutoMovieViewPart.IPair {
     return { positive: length(p.positive), negative: length(p.negative) };
   }
 
-  /*
-   * The fullness owner in the operator's records.
-   */
+  /** Convert a fullness to the operator's records. */
   function fullness(
     f: IAutoMovieConstructionFullness,
   ): IAutoMovieViewPart.IFullness {

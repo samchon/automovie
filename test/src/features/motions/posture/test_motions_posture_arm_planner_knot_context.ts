@@ -1,12 +1,24 @@
 import { TestValidator } from "@nestia/e2e";
-
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryStretch } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryStretch";
+import type {
+  IReadHumanArmTrajectoryStretch,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/IReadHumanArmTrajectoryStretch";
+import type {
+  IHumanArmTrajectoryStretchGrid,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/IHumanArmTrajectoryStretchGrid";
+import {
+  prepareSnapHumanArmTrajectory,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareSnapHumanArmTrajectory";
+import {
+  placeHumanArmTrajectoryKnots,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/placeHumanArmTrajectoryKnots";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IEvaluation";
+import type { IWorst as IHumanArmTrajectoryModelWorst } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IWorst";
 
 /**
  * The knots' context read through the frame grid's context is the context a
@@ -32,7 +44,7 @@ export function test_motions_posture_arm_planner_knot_context(): void {
     point: { ...site.point, z: site.point.z + 0.04 },
   };
   const sites = [undefined, undefined, site, site, displaced, site];
-  const reading: HumanArmTrajectoryStretch.Reading = (times) => {
+  const reading: IReadHumanArmTrajectoryStretch = (times) => {
     const indices = times.map((time) => grid.indexOf(time));
     return {
       ...fixture.problem,
@@ -44,19 +56,19 @@ export function test_motions_posture_arm_planner_knot_context(): void {
   const contextOf = prepareHumanArmTrajectoryContext(fixture.problem.body, [
     "right",
   ]);
-  const whole: HumanArmTrajectoryStretch.IGrid = {
+  const whole: IHumanArmTrajectoryStretchGrid = {
     reading,
     contextOf,
     grid,
     fine: contextOf(reading(grid)),
   };
-  const knots = HumanArmTrajectoryStretch.prepareSnap(grid)([0.51, 0.98]);
+  const knots = prepareSnapHumanArmTrajectory(grid)([0.51, 0.98]);
   TestValidator.equals(
     "knots snap to the selected frame indices",
     knots,
     [0, 2, 4, 5],
   );
-  const on = HumanArmTrajectoryStretch.on(whole, knots);
+  const on = placeHumanArmTrajectoryKnots(whole, knots);
   TestValidator.predicate(
     "the knot context reuses the selected frames",
     knots.every((source, index) =>
@@ -70,8 +82,8 @@ export function test_motions_posture_arm_planner_knot_context(): void {
     "the displaced wrist site fails at its selected waypoint",
     reused.placement.term === "site" && reused.failing[2] === true,
   );
-  function read(c: HumanArmTrajectoryModel.IContext): IReading {
-    const evaluation: HumanArmTrajectoryModel.IEvaluation =
+  function read(c: IHumanArmTrajectoryModelContext): IReading {
+    const evaluation: IHumanArmTrajectoryModelEvaluation =
       prepareHumanArmTrajectoryEvaluate(c)(x);
     return {
       objective: evaluation.objective,
@@ -97,10 +109,10 @@ interface IReading {
   violation: number;
 
   /** The worst violation past its slack. */
-  worst: HumanArmTrajectoryModel.IWorst;
+  worst: IHumanArmTrajectoryModelWorst;
 
   /** The worst violation of every term but the speed. */
-  placement: HumanArmTrajectoryModel.IWorst;
+  placement: IHumanArmTrajectoryModelWorst;
 
   /** Each waypoint's part in a violation. */
   failing: boolean[];

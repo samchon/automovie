@@ -1,0 +1,87 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
+import { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
+
+/** A detachable box magazine: a pistol's or a rifle's. */
+export function createMagazineArchetype(
+  params: AutoMovieArchetypeMagazine.IParams,
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeMagazine.Affordance,
+  AutoMovieArchetypeMagazine.Dimension
+> {
+  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension> =
+    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension>(
+      "magazine",
+      AutoMovieArchetypeMagazine.UNITS,
+      seed,
+      params,
+    );
+  const kind: AutoMovieArchetypeMagazine.Kind = params.kind;
+  const d: Record<AutoMovieArchetypeMagazine.Dimension, number> =
+    draw.dimensions(AutoMovieArchetypeMagazine.BANDS[kind]);
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeMagazine.Affordance,
+    AutoMovieArchetypeMagazine.Dimension
+  > = new AutoMovieArchetypeBuilder({
+    material: "composite",
+    acoustic: "metal",
+    id: params.id,
+    name: `${kind} magazine`,
+    draw,
+  });
+  builder.box(
+    "body",
+    AutoMovieEngineVector3.create(d.width, d.length, d.depth),
+    AutoMovieEngineVector3.create(0, d.length / 2, 0),
+    {
+      color: "#2c2f33",
+    },
+  );
+  builder.affordance({
+    id: "feed",
+    kind: "socket",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, d.length, 0),
+    ),
+    extent: null,
+  });
+  builder.affordance({
+    id: "grip",
+    kind: "handle",
+    symmetry: "none",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, d.length / 2, 0),
+      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+    ),
+    extent: null,
+    grip: "power",
+    aperture: d.width,
+    length: d.length,
+  });
+  builder.affordance({
+    id: "base",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
+    extent: null,
+    width: d.width,
+    depth: d.depth,
+  });
+  return builder.build(
+    d.mass +
+      (params.loaded === true ? AutoMovieArchetypeMagazine.ROUNDS[kind] : 0),
+  );
+}

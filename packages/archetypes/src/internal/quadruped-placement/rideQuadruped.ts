@@ -1,0 +1,733 @@
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { AutoMovieArchetypeQuadrupedLameness } from "../../animals/AutoMovieArchetypeQuadrupedLameness";
+import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieArchetypeQuadrupedLocomotion";
+import { AutoMovieArchetypeQuadrupedMotion } from "../../animals/AutoMovieArchetypeQuadrupedMotion";
+import type { IEquineFlightClockClock } from "../equine-flight/IEquineFlightClockClock";
+import { ofEquineFlightClock } from "../equine-flight/ofEquineFlightClock";
+import type { IEquineFootworkInstant } from "../equine-footing/IEquineFootworkInstant";
+import type { IEquineFootworkPlan } from "../equine-footing/IEquineFootworkPlan";
+import { prepareSitEquineFootwork } from "../equine-footing/prepareSitEquineFootwork";
+import type { IEquineJumpFlight } from "../equine-flight/IEquineJumpFlight";
+import type { IEquineJumpRequest } from "../equine-flight/IEquineJumpRequest";
+import type { IEquineJumpTrial } from "../equine-flight/IEquineJumpTrial";
+import { holdsEquineJump } from "../equine-flight/holdsEquineJump";
+import { prepareHeadingEquineLateral } from "../equine-body-placement/prepareHeadingEquineLateral";
+import { crossingEquineLateral } from "../equine-body-placement/crossingEquineLateral";
+import type { IEquinePitchTilt } from "../equine-body-placement/IEquinePitchTilt";
+import { prepareAtEquinePitch } from "../equine-body-placement/prepareAtEquinePitch";
+import { prepareLeanEquinePitch } from "../equine-body-placement/prepareLeanEquinePitch";
+import { preparePlaceEquinePitch } from "../equine-body-placement/preparePlaceEquinePitch";
+import { shiftEquinePitch } from "../equine-body-placement/shiftEquinePitch";
+import type { IEquineRideTerrainTerrain } from "../equine-footing/IEquineRideTerrainTerrain";
+import { prepareEquineRideTerrain } from "../equine-footing/prepareEquineRideTerrain";
+import type { IEquineTuckFores } from "../equine-footing/IEquineTuckFores";
+import { foresEquineTuck } from "../equine-footing/foresEquineTuck";
+import { prepareWeightEquineTuck } from "../equine-footing/prepareWeightEquineTuck";
+import { planEquineFlight } from "../equine-flight/planEquineFlight";
+import { trialEquineFlight } from "../equine-flight/trialEquineFlight";
+import { calledQuadrupedChange } from "../quadruped-gait/calledQuadrupedChange";
+import { departureQuadrupedHoofTrack as quadrupedHoofTrackDeparture } from "../quadruped-gait/departureQuadrupedHoofTrack";
+import { stancesQuadrupedHoofTrack } from "../quadruped-gait/stancesQuadrupedHoofTrack";
+import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
+import { prepareCrossingsQuadrupedPoleSwing } from "../quadruped-gait/prepareCrossingsQuadrupedPoleSwing";
+import { QuadrupedRecord } from "./QuadrupedRecord";
+import { admitQuadrupedRideAdmission } from "./admitQuadrupedRideAdmission";
+import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
+import type { IQuadrupedRideClockClock } from "./IQuadrupedRideClockClock";
+import { createQuadrupedRideClock } from "./createQuadrupedRideClock";
+import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
+import type { IQuadrupedRidePosePrepared } from "./IQuadrupedRidePosePrepared";
+import { prepareQuadrupedRidePose } from "./prepareQuadrupedRidePose";
+import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
+import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
+import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuadrupedStridePlanPreparedStride";
+import type { IQuadrupedStridePlanStride } from "../quadruped-gait/IQuadrupedStridePlanStride";
+import { buildQuadrupedStridePlan } from "../quadruped-gait/buildQuadrupedStridePlan";
+import { eventsQuadrupedStridePlan } from "../quadruped-gait/eventsQuadrupedStridePlan";
+import type { QuadrupedSwingGoalRead } from "../quadruped-gait/QuadrupedSwingGoalRead";
+import { prepareQuadrupedSwingGoal as quadrupedSwingGoalPrepare } from "../quadruped-gait/prepareQuadrupedSwingGoal";
+import type { QuadrupedTailFollow } from "../quadruped-anatomy/QuadrupedTailFollow";
+import { followQuadrupedTail as quadrupedTailFollow } from "../quadruped-anatomy/followQuadrupedTail";
+import type { IQuadrupedTimedCuesCued } from "../quadruped-gait/IQuadrupedTimedCuesCued";
+import type { IQuadrupedTimedRouteRoute } from "../quadruped-gait/IQuadrupedTimedRouteRoute";
+import { ofQuadrupedTimedRoute as quadrupedTimedRouteOf } from "../quadruped-gait/ofQuadrupedTimedRoute";
+import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
+
+/**
+ * A quadruped going along a trajectory: its root on the path, its trunk rising and
+ * falling and its head nodding with the stride, its four limbs stepping in the
+ * gait's order, and its gait and lead changing with the speed or as the
+ * trajectory's legs name them. Every kind is ridden by this one function, from its
+ * species' data (`createQuadruped.species`).
+ *
+ * The stride's timing is the selected declared table's
+ * (`AutoMovieArchetypeQuadrupedGait.timing`) at the trajectory's speed and the
+ * animal's withers height, shifted by its normalized `tempo`. The source owner
+ * distinguishes observed, derived and authored clocks; absolute clocks stay
+ * unscaled, otherwise the table's dynamic-similarity assumption is provisional
+ * as `AutoMovieArchetypeQuadrupedGait.scale` states. Each foot lands at its
+ * phase of the stride, stays planted for the duty factor's share of it while
+ * the body passes over, then swings forward, lifted clear of the ground and of
+ * any authored pole its hoof crosses, with its carpus or hock folded; a gait
+ * that states its swing height by landmark
+ * (`IAutoMovieGaitTable.IGait.elevation`) lifts the toe to that point of
+ * the cannon. A planted foot stays at its recorded world footprint on level
+ * straight and curved legs, including signed backing and gait changes. A route
+ * pause holds the hoof clock and emits no new touchdown inside its stationary
+ * interval. The ride adds an instant for every landing, `leftForeOn`,
+ * `rightHindOn` and so on, which a rider's rising trot or a walker's step
+ * beside the animal locks to. The tack rides the trunk, so `frame("seat",
+ * seconds)` is the moving support a rider sits on and `frame("hitch", seconds)`
+ * the one a cart is drawn from; the species' nodding parts turn with the head.
+ * A trajectory's `tailFollow` swings the tail behind the hindquarters' displayed
+ * motion, the travel with the trunk's bob and the pelvis's turn
+ * (`QuadrupedTail.follow`).
+ *
+ * The gait of each stride is the one a trajectory leg names, else the one `gait`
+ * names, else the one the speed calls for at the species' change points
+ * (`QuadrupedChange`), going up above a change point by the species' hysteresis
+ * and coming down below it by as much, so a speed hovering at the boundary does
+ * not flip the gait every stride. A change is decided at the left fore's
+ * landing, the stride's start, and takes the next stride: each foot's landing
+ * moves from the old gait's phase to the new one's, so a planted foot stays
+ * planted, and the ride names `gait:<from>-<to>` there. A leg may name a `lead`
+ * for a leaded gait, whose right lead mirrors the left; a change of lead is a
+ * flying change, taken the same way and named `lead:<from>-<to>`.
+ *
+ * A leg's `equineFootwork` names a horse's technique
+ * (`EquineFootwork.Technique`). A lateral figure turns the body off the travel
+ * heading (`EquineLateral`), each planted hoof then centred between its neutral
+ * points at landing and release; a jump moves the takeoff stride's landings,
+ * holds the hoof clock through a ballistic flight and lifts the body over the
+ * authored obstacles (`EquineJump`), naming `jumpApproach`, `jumpTakeoff`
+ * (final hind liftoff), `jumpLanding` (first fore landing) and `jumpRecovery`;
+ * a baulk names `baulkStop` and `baulkSettle` at its halt.
+ *
+ * Requested gaits and speeds are admitted before timing is read
+ * (`QuadrupedRideAdmission`). Virtual landing clocks use the trajectory boundary's
+ * state while their spatial samples remain held by the original plan. An
+ * explicit standing departure starts with all four neutral hoof anchors, each
+ * releasing for the first gait swing without a virtual pre-roll touchdown. An
+ * optional authoring table is admitted and copied before planning; it supplies
+ * only this ride's clocks and pose ranges.
+ *
+ * Limb roots remain fixed in their parent's local frame. Four unchanged foot
+ * goals and cylinder/capsule soles constrain one body-root height; the gait's
+ * bob is its soft preference, while the horizontal trajectory is kept. The shared
+ * generic FK must reproduce every solved origin and endpoint.
+ * Parameter animal: The animal, as `createQuadruped` or its kind's producer builds
+ * it.
+ * Parameter route: The trajectory its root follows, or a planned trajectory such as a timed
+ * one (`AutoMovieArchetypeTrajectory.timed`), ridden as one leg whose strides
+ * take the gait its speed calls for, or a planned trajectory with named-gait cues
+ * (`AutoMovieArchetypeQuadruped.IRideCued`) whose cued intervals take the named gait; a leg may
+ * name the `gait`, the `lead` and an equine technique.
+ * Parameter gait: The gait of every stride whose leg names none; absent, the speed
+ * chooses it.
+ * Parameter table: Optional admitted authoring table, replacing only this ride's
+ * gait data.
+ * Returns: The ride.
+ * When the animal is no quadruped's, a
+ * supplied table fails AutoMovieArchetypeQuadrupedLocomotion.admit, a gait is
+ * not in the selected table, a requested speed is outside its domain, the
+ * trajectory is malformed, a technique is inadmissible, or its phase advance
+ * exceeds representability/capacity before stride enumeration.
+ * For unsupported geometry/carriage or foot goals whose
+ * four fixed chains and body-floor constraint have no common root height.
+ */
+export function rideQuadruped<Affordance extends string, D extends string>(
+  animal: AutoMovieArchetype<
+    Affordance,
+    D | AutoMovieArchetypeQuadrupedBody.Dimension
+  >,
+  route:
+    | AutoMovieArchetypeQuadruped.IRideTrajectory
+    | AutoMovieArchetypeTrajectory.IPlan
+    | IQuadrupedTimedCuesCued,
+  gait?: AutoMovieArchetypeQuadrupedGait.Gait,
+  table?: AutoMovieArchetypeQuadrupedGait.ITable,
+): AutoMovieArchetypeRide.IRide<
+  Affordance,
+  D | AutoMovieArchetypeQuadrupedBody.Dimension
+> {
+  /**
+   * Keep the source dimensions and the solver's quadruped size.
+   */
+  type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
+  /**
+   * The pose function the ride reads.
+   */
+  type Posed = (
+    state: AutoMovieArchetypeTrajectory.IState,
+    seconds: number,
+  ) => AutoMovieArchetypeRide.IPose<Affordance, Dimension>;
+  /**
+   * One assembled stride plan, its clock, instants and pose function.
+   */
+  interface IAssembly {
+    /**
+     * The clock, with any hold.
+     */
+    clock: IQuadrupedRideClockClock;
+    /**
+     * The stride plan.
+     */
+    strides: IQuadrupedStridePlanPlan;
+    /**
+     * The pose function.
+     */
+    posed: Posed;
+    /**
+     * The instants the ride adds.
+     */
+    instants: readonly IEquineFootworkInstant[];
+  }
+  /**
+   * What the body is asked for at one second, before any geometry is solved.
+   */
+  interface IDemand {
+    /**
+     * The displayed placement.
+     */
+    placement: IAutoMovieTransform;
+    /**
+     * The four footprint goals.
+     */
+    aims: Readonly<
+      Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRidePoseGoal>
+    >;
+    /**
+     * The neck's nod, degrees.
+     */
+    nod: number;
+    /**
+     * How far the trunk sinks below its neutral height, metres.
+     */
+    sink: number;
+  }
+  /**
+   * What carries the body at a second before any limb is read.
+   */
+  interface ICarriage {
+    /**
+     * The stride clock's phase.
+     */
+    phase: number;
+    /**
+     * The displayed placement.
+     */
+    placement: IAutoMovieTransform;
+    /**
+     * The trajectory state with the displayed placement.
+     */
+    current: AutoMovieArchetypeTrajectory.IState;
+    /**
+     * How far the trunk sinks below its neutral height, metres.
+     */
+    sink: number;
+    /**
+     * The neck's nod, degrees.
+     */
+    nod: number;
+  }
+  interface ITrunkGait {
+    minimum: number;
+    bob: number;
+    beats: number;
+    support: boolean;
+    left: (phase: number) => number;
+    right: (phase: number) => number;
+  }
+
+  const source: AutoMovieArchetypeQuadruped.ISpecies =
+    QuadrupedRecord(animal).species;
+  const species: AutoMovieArchetypeQuadruped.ISpecies =
+    table === undefined
+      ? source
+      : {
+          ...source,
+          table: AutoMovieArchetypeQuadrupedLocomotion.admit(table),
+        };
+  const dimensions: Readonly<
+    Partial<Record<AutoMovieArchetypeQuadrupedBody.Dimension, number>>
+  > = animal.dimensions;
+  const tempo: number = dimensions.tempo ?? 0;
+  const withers: number = dimensions.withersHeight!;
+  const rig: ReturnType<typeof readQuadrupedJoints> =
+    readQuadrupedJoints(animal);
+  const { plan, trajectory, holds }: IQuadrupedTimedRouteRoute =
+    quadrupedTimedRouteOf(species, route, withers, gait);
+  const departure: AutoMovieArchetypeTrajectory.IState | undefined =
+    quadrupedHoofTrackDeparture(
+      plan,
+      trajectory.startFromStanding,
+      species.archetype,
+    );
+  admitQuadrupedRideAdmission(
+    species,
+    trajectory,
+    plan,
+    gait,
+    tempo,
+    withers,
+    rig,
+    dimensions,
+  );
+  const terrain: IEquineRideTerrainTerrain<Affordance, Dimension> =
+    prepareEquineRideTerrain(
+      animal,
+      species,
+      trajectory,
+      plan,
+      gait,
+      rig,
+      route.kind !== "plan" && route.kind !== "cued",
+    );
+  const footwork: IEquineFootworkPlan = terrain.footwork;
+  const sit: (t: number) => number = prepareSitEquineFootwork(footwork);
+  const tuckWeight: ReturnType<typeof prepareWeightEquineTuck> =
+    prepareWeightEquineTuck();
+  const heading: (t: number) => number = prepareHeadingEquineLateral(
+    footwork.lateral,
+  );
+  const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
+    terrain.ground;
+
+  /**
+   * Choose the next stride from the current route state or explicit footwork.
+   */
+  function decide(
+    state: AutoMovieArchetypeTrajectory.IState,
+    from: IQuadrupedStridePlanStride,
+  ): IQuadrupedStridePlanStride {
+    const index: number = legIndexQuadrupedRideAdmission(plan, state.distance);
+    const leg: AutoMovieArchetypeQuadruped.IRideLeg = trajectory.legs[index]!;
+    if (footwork.backing.has(index))
+      return { gait: "walk", lead: "left", reinBack: true };
+    return {
+      gait:
+        leg.gait ??
+        gait ??
+        calledQuadrupedChange(
+          species,
+          state.speed,
+          from.gait,
+          dimensions,
+          rig.limbs.leftHind[0]!.y,
+        ),
+      lead: leg.lead ?? "left",
+    };
+  }
+
+  const slowest: AutoMovieArchetypeQuadrupedGait.Gait = species.table.order[0]!;
+  const fastest: AutoMovieArchetypeQuadrupedGait.Gait =
+    species.table.order[species.table.order.length - 1]!;
+  const initial: IQuadrupedStridePlanStride = {
+    gait: gait ?? slowest,
+    lead: "left",
+  };
+  const worldAnchors: boolean =
+    plan.bends.length > 0 ||
+    departure !== undefined ||
+    footwork.lateral.length > 0 ||
+    footwork.jump !== undefined ||
+    trajectory.lean !== undefined ||
+    trajectory.lameness !== undefined;
+  const limp: AutoMovieArchetypeQuadrupedLameness.Offset | undefined =
+    AutoMovieArchetypeQuadrupedLameness.prepare(
+      species.archetype,
+      trajectory.lameness,
+      trajectory.legs,
+      gait ?? fastest,
+      animal.parts,
+      rig.limbs,
+    );
+  const pose: IQuadrupedRidePosePrepared<Affordance, Dimension> =
+    prepareQuadrupedRidePose(animal, species, rig);
+  const tucks: IEquineTuckFores = foresEquineTuck(rig.limbs, withers);
+
+  /**
+   * Assemble the stride plan, instants and pose function, with a jump's flight
+   * when it is known. A jump's trial assembly, flown without its arc, skips the
+   * footing check its displayed ride must pass.
+   */
+  function assemble(
+    moved: readonly IQuadrupedStridePlanMoved[],
+    flight?: IEquineJumpFlight,
+    trial: boolean = false,
+  ): IAssembly {
+    const clock: IQuadrupedRideClockClock = createQuadrupedRideClock(
+      species,
+      trajectory,
+      plan,
+      tempo,
+      withers,
+      flight === undefined ? holds : [...holds, ...holdsEquineJump(flight)],
+    );
+    const strides: IQuadrupedStridePlanPlan = buildQuadrupedStridePlan(
+      species,
+      clock,
+      decide,
+      initial,
+      moved,
+    );
+    const trunkGaits: Map<AutoMovieArchetypeQuadrupedGait.Gait, ITrunkGait> = new Map();
+    const trunks: readonly ITrunkGait[] = Array.from(
+      { length: Math.floor(strides.total) + 1 },
+      (_unused: unknown, index: number): ITrunkGait => {
+        const gait: AutoMovieArchetypeQuadrupedGait.Gait = strides.strideOf(index).gait;
+        const known: ITrunkGait | undefined = trunkGaits.get(gait);
+        if (known !== undefined) return known;
+        const row: AutoMovieArchetypeQuadrupedGait.IGait = AutoMovieArchetypeQuadrupedGait.of(
+          species,
+          gait,
+        );
+        const left: ITrunkGait["left"] = AutoMovieArchetypeQuadrupedMotion.prepareNod(
+          species,
+          { gait, lead: "left" },
+          0,
+        );
+        const admitted: ITrunkGait = {
+          minimum: AutoMovieArchetypeQuadrupedGait.range(species, gait, withers).minimum,
+          bob: row.bob * withers / 2,
+          beats: 2 * Math.PI * AutoMovieArchetypeQuadrupedGait.BEATS[gait],
+          support: row.nod.timing === "support",
+          left,
+          right: row.nod.timing === "lead"
+            ? AutoMovieArchetypeQuadrupedMotion.prepareNod(
+                species,
+                { gait, lead: "right" },
+                0,
+              )
+            : left,
+        };
+        trunkGaits.set(gait, admitted);
+        return admitted;
+      },
+    );
+
+    // Hoof landings and the gait, lead and technique events.
+    const instants: IEquineFootworkInstant[] = [
+      ...footwork.instants,
+      ...eventsQuadrupedStridePlan(
+        strides,
+        departure !== undefined,
+        footwork.slide?.contact ?? Infinity,
+      ),
+    ];
+    const flown: IEquineFlightClockClock = ofEquineFlightClock(
+      flight,
+      strides,
+      animal.properties.centerOfMass,
+    );
+    const { takeoff, landing, pitch }: IEquineFlightClockClock = flown;
+    instants.push(...flown.instants);
+    const tiltAt: ((t: number) => IEquinePitchTilt) | undefined =
+      pitch === undefined ? undefined : prepareAtEquinePitch(pitch);
+    const placeBody: ReturnType<typeof preparePlaceEquinePitch> =
+      preparePlaceEquinePitch();
+    const leaned: ReturnType<typeof prepareLeanEquinePitch> =
+      prepareLeanEquinePitch();
+
+    /**
+     * The body's world placement: the trajectory's, turned by a lateral figure and
+     * pitched and lifted through a jump.
+     */
+    function body(
+      state: AutoMovieArchetypeTrajectory.IState,
+      seconds: number,
+    ): IAutoMovieTransform {
+      return placeBody(
+        state.placement,
+        heading(seconds),
+        tiltAt === undefined ? undefined : tiltAt(seconds),
+      );
+    }
+    /**
+     * Where a stance plants: the trajectory placement turned by a lateral figure
+     * and moved by the jump's fore-aft shift of the limb's shoulder or hip, so
+     * a hoof lands within that joint's reach.
+     */
+    function anchor(
+      state: AutoMovieArchetypeTrajectory.IState,
+      seconds: number,
+      fore: boolean,
+    ): IAutoMovieTransform {
+      return placeBody(
+        state.placement,
+        heading(seconds),
+        tiltAt === undefined
+          ? undefined
+          : {
+              y: 0,
+              z: shiftEquinePitch(
+                tiltAt(seconds),
+                rig.limbs[fore ? "leftFore" : "leftHind"][0]!,
+              ),
+              pitch: 0,
+            },
+      );
+    }
+    const stance: ReturnType<typeof stancesQuadrupedHoofTrack> =
+      stancesQuadrupedHoofTrack(
+        plan,
+        strides.secondsAt,
+        plan.bends.length > 0 ||
+          footwork.lateral.length > 0 ||
+          pitch !== undefined
+          ? anchor
+          : undefined,
+        crossingEquineLateral(footwork.lateral, rig.limbs, animal.parts),
+      );
+
+    /**
+     * The displayed placement: the body's, tilted by a lameness, pitched by a
+     * lean and banked into a bend when asked. As a horse on a circle leans by
+     * the gravitational and centripetal prediction (Pfau et al. 2012), the
+     * lean-in rolls the body about its long axis on the floor by the
+     * steady-turn balance of its speed and curvature; the hooves keep their
+     * world footprints (a bend anchors them).
+     */
+    function place(
+      state: AutoMovieArchetypeTrajectory.IState,
+      seconds: number,
+      tilt?: IEquinePitchTilt,
+    ): IAutoMovieTransform {
+      const pitched: IAutoMovieTransform = leaned(
+        placeBody(body(state, seconds), 0, tilt),
+        (trajectory.lean?.(seconds) ?? 0) + sit(seconds),
+      );
+      const inward: number =
+        trajectory.leanIn === true
+          ? AutoMovieArchetypeTrajectory.lean(state)
+          : 0;
+      return inward === 0
+        ? pitched
+        : AutoMovieArchetypeTrajectory.banked(
+            { ...state, placement: pitched },
+            inward,
+          );
+    }
+    /**
+     * The trajectory state at a second with the displayed placement.
+     */
+    function shown(seconds: number): AutoMovieArchetypeTrajectory.IState {
+      const state: AutoMovieArchetypeTrajectory.IState = plan.at(seconds);
+      return { ...state, placement: place(state, seconds) };
+    }
+
+    const crossings: ReturnType<typeof prepareCrossingsQuadrupedPoleSwing> =
+      trial
+        ? undefined
+        : prepareCrossingsQuadrupedPoleSwing(ground, animal.parts, shown);
+    function prepareGoal(limb: AutoMovieArchetypeQuadrupedBody.Limb): QuadrupedSwingGoalRead {
+      const rest: readonly IAutoMovieVector3[] = rig.limbs[limb];
+      return quadrupedSwingGoalPrepare(
+        {
+          species,
+          withers,
+          strides,
+          stance,
+          departure,
+          worldAnchors,
+          ground,
+          trial,
+          flight,
+          takeoff,
+          landing,
+          shown,
+          liveLean: trajectory.lean !== undefined,
+          tuckWeight,
+        },
+        {
+          limb,
+          rest,
+          clear: terrain.clear[limb],
+          crossings: crossings?.(limb, rest),
+          goal: terrain.goal[limb],
+          tuck: tucks[limb],
+        },
+      );
+    }
+    const leftFore: QuadrupedSwingGoalRead = prepareGoal("leftFore");
+    const rightFore: QuadrupedSwingGoalRead = prepareGoal("rightFore");
+    const leftHind: QuadrupedSwingGoalRead = prepareGoal("leftHind");
+    const rightHind: QuadrupedSwingGoalRead = prepareGoal("rightHind");
+
+    /**
+     * The hindquarters' displayed world frame at a second: the displayed
+     * placement moved by the hindquarters' motion from the neutral model, read
+     * without solving a limb (`QuadrupedRidePose.IPrepared.quarters`), so the
+     * trunk's bob and the pelvis's turn carry it as they carry the tail.
+     */
+    function quarters(seconds: number): IAutoMovieTransform {
+      const asked: IDemand = demand(plan.at(seconds), seconds);
+      let motion: AutoMovieArchetypeFrame.IMotion;
+      try {
+        motion = pose.quarters(asked.aims, asked.nod, -asked.sink);
+      } catch (error) {
+        throw refuseQuadrupedReach(species.archetype, seconds, error);
+      }
+      return AutoMovieArchetypeFrame.compose(asked.placement, {
+        translation: motion.translation,
+        rotation: motion.rotation,
+        scale: { ...AutoMovieArchetypeFrame.UNIT },
+      });
+    }
+    const tailFollow: boolean = trajectory.tailFollow === true && !trial;
+    let tail: { follow: QuadrupedTailFollow<Affordance, Dimension> | undefined } | undefined;
+
+    /**
+     * Read the trajectory and derive the four current footprint demands before any
+     * geometry sharing.
+     */
+    function demand(
+      state: AutoMovieArchetypeTrajectory.IState,
+      seconds: number,
+    ): IDemand {
+      const carried: ICarriage = carriage(state, seconds);
+      return {
+        placement: carried.placement,
+        aims: aims(carried, seconds),
+        nod: carried.nod,
+        sink: carried.sink,
+      };
+    }
+
+    /**
+     * What carries the body at a second before any limb is read, all closed
+     * forms of the trajectory and the stride clock: the stride's phase, the
+     * displayed placement, the trunk's sink and the neck's nod.
+     */
+    function carriage(
+      state: AutoMovieArchetypeTrajectory.IState,
+      seconds: number,
+    ): ICarriage {
+      const phase: number = strides.phaseAt(seconds);
+      const index: number = Math.floor(phase);
+      const stride: IQuadrupedStridePlanPreparedStride = strides.strideOf(
+        index,
+      );
+      const gait: ITrunkGait = trunks[index]!;
+      const timing: AutoMovieArchetypeQuadrupedGait.ITiming | undefined =
+        gait.support || limp !== undefined ? stride.timing(seconds) : undefined;
+      const lame: AutoMovieArchetypeQuadrupedLameness.IOffset | undefined =
+        limp?.(strides, phase, timing!);
+      const placement: IAutoMovieTransform = place(state, seconds, lame?.tilt);
+      const current: AutoMovieArchetypeTrajectory.IState = {
+        ...state,
+        placement,
+      };
+      const going: number = Math.min(1, state.speed / gait.minimum);
+
+      // The trunk sinks as many times a stride as the gait has beats.
+      const sink: number = going * gait.bob * (1 - Math.cos(gait.beats * phase));
+      // The neck and the head, with the tack the species names as riding them, pitch about the neck's root, timed to the footfalls as declared.
+      const nodPhase: number = gait.support ? phase - timing!.duty : phase;
+      const nod: number = going * gait[stride.lead](nodPhase) + (lame?.nod ?? 0);
+      return { phase, placement, current, sink, nod };
+    }
+
+    /** The four footprint demands at a second, from its carriage. */
+    function aims(
+      carrying: ICarriage,
+      seconds: number,
+    ): Readonly<
+      Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRidePoseGoal>
+    > {
+      const { phase, current }: ICarriage = carrying;
+      return {
+        leftFore: leftFore(current, phase, seconds),
+        rightFore: rightFore(current, phase, seconds),
+        leftHind: leftHind(current, phase, seconds),
+        rightHind: rightHind(current, phase, seconds),
+      };
+    }
+
+    /**
+     * The pose at a second, its limbs solved only when a contact or the model
+     * is read, and its model posed only when read.
+     */
+    const posed: Posed = (
+      state: AutoMovieArchetypeTrajectory.IState,
+      seconds: number,
+    ): AutoMovieArchetypeRide.IPose<Affordance, Dimension> => {
+      const carrying: ICarriage = carriage(state, seconds);
+      const { placement, nod, sink }: ICarriage = carrying;
+      let goals: ReturnType<typeof aims> | undefined;
+      function hoofGoals(): ReturnType<typeof aims> {
+        return (goals ??= aims(carrying, seconds));
+      }
+      return {
+        // The whole model is posed only when it is read: a contact's frame
+        // reads its carrier's chain alone (`QuadrupedRidePose.IPrepared.frame`).
+        get archetype(): AutoMovieArchetype<Affordance, Dimension> {
+          let archetype: AutoMovieArchetype<Affordance, Dimension>;
+          try {
+            archetype = pose.sample(hoofGoals(), nod, -sink);
+          } catch (error) {
+            throw refuseQuadrupedReach(species.archetype, seconds, error);
+          }
+          if (tailFollow) {
+            tail ??= { follow: quadrupedTailFollow(animal, species, quarters, plan.end) };
+            archetype = tail.follow?.(archetype, placement, seconds) ?? archetype;
+          }
+          archetype = terrain.tail(archetype, placement);
+          if (!trial) ground?.verify(archetype, placement);
+          return archetype;
+        },
+        placement: AutoMovieArchetypeFrame.copy(placement),
+        frame: (id: Affordance): IAutoMovieTransform | undefined => {
+          try {
+            return pose.frame(hoofGoals(), nod, -sink, id);
+          } catch (error) {
+            throw refuseQuadrupedReach(species.archetype, seconds, error);
+          }
+        },
+      };
+    };
+    return { clock, strides, posed, instants };
+  }
+
+  function prepareJump(jump: IEquineJumpRequest): IAssembly {
+    const flight: IEquineJumpFlight = planEquineFlight(
+      species.archetype,
+      jump,
+      plan,
+      (
+        moved: readonly IQuadrupedStridePlanMoved[],
+        trying: IEquineJumpFlight | undefined,
+      ): IEquineJumpTrial => {
+        const trial: IAssembly = assemble(moved, trying, true);
+        return trialEquineFlight(
+          trial.strides,
+          trial.clock,
+          trial.posed,
+          plan,
+          animal.properties.centerOfMass,
+        );
+      },
+    );
+    return assemble(flight.moved, flight);
+  }
+  const assembly: IAssembly =
+    footwork.jump === undefined ? assemble([]) : prepareJump(footwork.jump);
+  return AutoMovieArchetypeRide.along(
+    animal,
+    plan,
+    assembly.posed,
+    assembly.instants,
+  );
+}

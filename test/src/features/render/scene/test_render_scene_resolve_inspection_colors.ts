@@ -1,7 +1,7 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { resolveInspectionColors } from "../../../../../packages/render/src/scene/inspection/internal/resolveInspectionColors";
+import { resolveInspectionColors } from "../../../../../packages/render/src/internal/diagnostic-overlays/resolveInspectionColors";
 
 /**
  * `resolveInspectionColors` settles the legend entry of each mark kind.

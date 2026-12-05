@@ -1,0 +1,17 @@
+export { MOTION_KEY_ZERO } from "./MOTION_KEY_ZERO";
+export { MOTION_KEY_ONE } from "./MOTION_KEY_ONE";
+export { makeMotionKeyFraction } from "./makeMotionKeyFraction";
+export { toMotionKeyFraction } from "./toMotionKeyFraction";
+export { addMotionKeyFractions } from "./addMotionKeyFractions";
+export { subtractMotionKeyFractions } from "./subtractMotionKeyFractions";
+export { multiplyMotionKeyFractions } from "./multiplyMotionKeyFractions";
+export { divideMotionKeyFractions } from "./divideMotionKeyFractions";
+export { scaleMotionKeyFraction } from "./scaleMotionKeyFraction";
+export { compareMotionKeyFractions } from "./compareMotionKeyFractions";
+export { minMotionKeyFraction } from "./minMotionKeyFraction";
+export { maxMotionKeyFraction } from "./maxMotionKeyFraction";
+export { absMotionKeyFraction } from "./absMotionKeyFraction";
+export { roundMotionKeyFraction } from "./roundMotionKeyFraction";
+export { sqrtMotionKeyFraction } from "./sqrtMotionKeyFraction";
+export { integerMotionKeyCoefficients } from "./integerMotionKeyCoefficients";
+export type { IMotionKeyFraction } from "./IMotionKeyFraction";

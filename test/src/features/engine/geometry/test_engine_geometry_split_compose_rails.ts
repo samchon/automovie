@@ -1,6 +1,4 @@
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionSplitCompose as C } from "../../internal/construction/ConstructionSplitCompose";
+import { test_engine_geometry_split_compose_rails as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_compose_rails.test";
 
 /**
  * A composed split's rails are the children's skins cut by the moved planes.
@@ -26,48 +24,5 @@ import { ConstructionSplitCompose as C } from "../../internal/construction/Const
  * @evidence contracts/development/testing.md#independent-expectations The radius-9 cylinder and its declared planes determine the surface and cutting rules. Removing rounding switches the zero set from the smooth minimum to the plain minimum.
  */
 export function test_engine_geometry_split_compose_rails(): void {
-  const b: number = C.LEAN;
-  const real = C.realize(C.split({ lean: b }));
-  let middle: number = 0;
-  let outer: number = 0;
-  let radius: number = 0;
-  for (const c of C.clocks()) {
-    const p: readonly number[] = C.end(real, "band.f.1", c);
-    middle = Math.max(middle, Math.abs(C.residual(1, b, p)));
-    radius = Math.max(radius, Math.abs(Math.hypot(p[0]!, p[1]!) - 9));
-    outer = Math.max(
-      outer,
-      Math.abs(C.residual(0, b, C.end(real, "band.f.0", c))),
-    );
-  }
-  TestValidator.predicate("middle rail", middle <= 1e-7);
-  TestValidator.predicate("outer rail", outer <= 1e-7);
-  TestValidator.predicate("rail on the cylinder", radius <= 1e-7);
-  const plain = C.realize(C.split({ lean: b, compose: null, host: C.roomy() }));
-  TestValidator.predicate(
-    "station ring is off the cut",
-    Math.max(
-      ...C.clocks().map((c: number): number =>
-        Math.abs(C.residual(1, b, C.end(plain, "band.f.1", c))),
-      ),
-    ) > 1,
-  );
-  const hard = C.realize(
-    C.split({
-      lean: b,
-      compose: {
-        frame: "host",
-        plane: { point: [0, 0, 0], normal: [0, 0, 1] },
-      },
-    }),
-  );
-  TestValidator.equals("hard diagnostics", hard.diagnostics.length, 0);
-  TestValidator.predicate(
-    "hard rail",
-    Math.max(
-      ...C.clocks().map((c: number): number =>
-        Math.abs(C.residual(1, b, C.end(hard, "band.f.1", c), false)),
-      ),
-    ) <= 1e-7,
-  );
+  verify();
 }

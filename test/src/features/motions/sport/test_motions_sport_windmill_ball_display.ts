@@ -19,7 +19,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareWindmillSportBallThrow } from "../../../../../packages/motions/src/sport/internal/prepareWindmillSportBallThrow";
+import { prepareWindmillSportBallThrow } from "../../../../../packages/motions/src/internal/ball-delivery/prepareWindmillSportBallThrow";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

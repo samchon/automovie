@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRakeData } from "./internal/AutoMovieArchetypeRakeData";
+import { AutoMovieArchetypeRakeData } from "../internal/hand-tool-geometry/AutoMovieArchetypeRakeData";
+
+import { createRakeArchetype } from "../internal/hand-tool-geometry/createRakeArchetype";
 
 /** Constructs the rake archetype from its recipe. */
 export namespace AutoMovieArchetypeRake {
@@ -21,85 +19,13 @@ export namespace AutoMovieArchetypeRake {
    * @returns The tool with its contacts.
    */
   export function create(
-    params: AutoMovieArchetypeRake.IParams = {},
+    params: AutoMovieArchetypeRake.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRake.Affordance,
     AutoMovieArchetypeRake.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRake.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "rake",
-        AutoMovieArchetypeRake.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeRake.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeRake.BANDS,
-    );
-    const hoe: boolean = params.kind === "hoe";
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeRake.Affordance,
-      AutoMovieArchetypeRake.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: hoe ? "a hoe" : "a garden rake",
-      material: "steel",
-      draw,
-    });
-    const tines: number = 0.08;
-    builder.box(
-      "head",
-      AutoMovieEngineVector3.create(d.width, 0.03, 0.03),
-      AutoMovieEngineVector3.create(0, 0.015, 0),
-      {
-        color: "#5c6066",
-        share: 0.35,
-      },
-    );
-    builder.box(
-      "tines",
-      AutoMovieEngineVector3.create(d.width, hoe ? 0.1 : 0.01, tines),
-      AutoMovieEngineVector3.create(0, hoe ? -0.02 : 0.005, tines / 2 + 0.015),
-      { color: "#5c6066", share: 0.15 },
-    );
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      direction: "normal",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0.005, tines + 0.015),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      width: d.width,
-    });
-    builder.rod(
-      "handle",
-      0.014,
-      AutoMovieEngineVector3.create(0, 0.03, 0),
-      AutoMovieEngineVector3.create(0, d.length, 0),
-      {
-        color: "#b98d5b",
-        share: 0.5,
-      },
-    );
-    builder.affordance({
-      id: "shaft",
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, (0.03 + d.length) / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "two-hand",
-      aperture: 0.028,
-      length: d.length - 0.03,
-    });
-    return builder.build(d.mass);
+    return createRakeArchetype(params, seed);
   }
 
   /* The rake's kinds, dimensions and contacts. */

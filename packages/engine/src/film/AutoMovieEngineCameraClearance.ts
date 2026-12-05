@@ -26,44 +26,32 @@ import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSa
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
-import type { IMeasuredObstacle } from "./internal/IMeasuredObstacle";
-import type { IObstacleState } from "./internal/IObstacleState";
-import type { ITake } from "./internal/ITake";
-import { admitObstacles } from "./internal/admitObstacles";
-import { cameraClearanceSampleTimes } from "./internal/cameraClearanceSampleTimes";
-import { inflateBox } from "./internal/inflateBox";
-import { measureObstacles } from "./internal/measureObstacles";
-import { prepareMovingBounds } from "./internal/prepareMovingBounds";
-import { refuseEvaluation } from "./internal/refuseEvaluation";
-import { rotationArcMargin } from "./internal/rotationArcMargin";
-import { segmentIntersectsBox } from "./internal/segmentIntersectsBox";
-import { sphereCenter } from "./internal/sphereCenter";
-import { unionBoxes } from "./internal/unionBoxes";
+import type { IMeasuredObstacle } from "../internal/camera-clearance/IMeasuredObstacle";
+import type { IObstacleState } from "../internal/camera-clearance/IObstacleState";
+import type { ITake } from "../internal/camera-clearance/ITake";
+import { admitObstacles } from "../internal/camera-clearance/admitObstacles";
+import { cameraClearanceSampleTimes } from "../internal/camera-clearance/cameraClearanceSampleTimes";
+import { inflateBox } from "../internal/camera-clearance/inflateBox";
+import { measureObstacles } from "../internal/camera-clearance/measureObstacles";
+import { prepareMovingBounds } from "../internal/camera-clearance/prepareMovingBounds";
+import { refuseEvaluation } from "../internal/camera-clearance/refuseEvaluation";
+import { rotationArcMargin } from "../internal/camera-clearance/rotationArcMargin";
+import { segmentIntersectsBox } from "../internal/camera-clearance/segmentIntersectsBox";
+import { sphereCenter } from "../internal/camera-clearance/sphereCenter";
+import { unionBoxes } from "../internal/camera-clearance/unionBoxes";
 
 /** Evaluate camera clearance, section planes and depth precision. */
 export namespace AutoMovieEngineCameraClearance {
   /**
-   * Check that no camera body or parent rig in a performed shot touches a
-   * staged node, and return one clear report per envelope-bearing take.
+   * Compile clearance for each take with a declared camera envelope.
    *
-   * The hero take and every coverage take whose staged camera declares
-   * `clearance` are inspected; the others are skipped, and a shot with none
-   * returns `undefined` without reading `runtime`. Each such take is sampled at
-   * {@link cameraClearanceSampleTimes}, and every staged node is an obstacle: a
-   * node nothing animates is its rest box through its placement
-   * ({@link nodeSubjectBox}), and an animated one is a box around its current
-   * root holding {@link cameraClearanceDeformationRadius} scaled by its largest
-   * absolute scale component, which stays valid under any rotation or pose.
-   * {@link evaluateCameraClearance} then sweeps each interval.
+   * Return `undefined` without sampling when no take needs clearance. Static
+   * obstacles use rest boxes, and animated nodes use pose-independent radius
+   * bounds scaled by their largest axis.
    *
-   * Every refusal is pushed to `out` with an author-facing path, and the result
-   * is then `undefined`: a hero or coverage camera the scene does not stage, a
-   * missing `runtime`, a sample rate that is not positive, a stale geometry
-   * revision (one item per take, before any geometry is read), a morph-weight
-   * track, a node whose model is absent, fails `validateModel`, draws nothing
-   * or whose bound overflows, a motion the clock cannot bound, and every
-   * contact the evaluator finds. Items already in `out` belong to the caller
-   * and do not count as refusals here.
+   * Report stale geometry, unresolved cameras, clocks, models or bounds, morph
+   * tracks and contacts to `out` . Any failure in this pass returns
+   * `undefined` .
    */
   export function compileCameraClearanceReports(
     props: IAutoMovieCompileCameraClearanceReports.IProps,
@@ -294,36 +282,16 @@ export namespace AutoMovieEngineCameraClearance {
   }
 
   /**
-   * Sweep one camera take's body and optional parent-rig spheres over every
-   * adjacent pair of samples and report each contact with each obstacle.
+   * Sweep a take's camera and parent-rig spheres against sampled obstacles.
    *
-   * For each interval, each sphere's centre travels the segment between its two
-   * transformed positions, its radius grows by the camera's largest absolute
-   * scale component and by the sagitta of the arc the centre sweeps under the
-   * interval's shortest-path rotation, and that capsule is tested against each
-   * obstacle's union of its two endpoint boxes. Touching counts as contact. A
-   * single sample is tested as a stationary sphere. A revision mismatch returns
-   * a `stale` report with no samples before any geometry is read.
+   * Touching and single-sample contact count. A stale revision returns before
+   * sampling geometry. Order findings by interval, body before rig, then
+   * obstacle ID.
    *
-   * The capsule bound assumes linear camera translation, constant camera scale,
-   * constant-speed slerp rotation and obstacles contained by their endpoint-box
-   * union. The compiler refines keys and keeps staged camera scale, but the
-   * sampler uses normalized lerp below about 3.6 degrees; its deviation is not
-   * covered by the slerp sagitta. Direct callers must also supply the
-   * constant-scale and endpoint-containment premises. Floating geometry remains
-   * numerical, without pixel observation.
-   *
-   * Findings are ordered by interval, then body before parent rig, then
-   * obstacle id in UTF-16 code-unit order, so every host reports the same
-   * sequence.
-   *
-   * @param input - Complete current-revision camera and obstacle sample plan.
-   * @returns The take's report: `clear` with no findings, `blocked` with each
-   *   contact's part, obstacle and inclusive interval, or `stale`.
-   * @throws Error when the sample rate or duration is invalid, when the samples
-   *   omit a fixed-clock instant, leave `[0, duration]` or are not strictly
-   *   increasing, or when a box is inverted, an obstacle id repeats within a
-   *   sample, or the obstacle id set changes between samples.
+   * Use linear translation, constant scale, constant-speed rotation and
+   * obstacles enclosed by endpoint boxes. The slerp sagitta does not cover the
+   * sampler's small-angle normalized lerp. Invalid clocks, samples or obstacle
+   * sets throw.
    */
   export function evaluateCameraClearance(
     input: IAutoMovieCameraClearanceEvaluation,
@@ -455,28 +423,12 @@ export namespace AutoMovieEngineCameraClearance {
   }
 
   /**
-   * Measure the largest gap between adjacent representable depths that a
-   * camera's standard perspective depth buffer leaves inside one required
-   * camera-space range, and judge it against an authored maximum.
+   * Measure the widest perspective depth step in the required range.
    *
-   * With `levels = 2^bits - 1`, a depth `z` lies at `q(z) * levels` in code
-   * units, where `q(z) = (1/near - 1/z) / (1/near - 1/far)`, and the code `k`
-   * decodes to `1 / (1/near - (k/levels) * (1/near - 1/far))`. The gap between
-   * adjacent codes grows with depth, so the widest cell the closed range
-   * `[requiredNear, requiredFar]` touches is the one ending at, or containing,
-   * `requiredFar`: codes `ceil(q(requiredFar) * levels) - 1` and that ceiling.
-   * A range that ends exactly on `near` needs only code 0, which decodes
-   * exactly, so it reports codes 0 and 0 and a step of 0.
-   *
-   * The report echoes every input, and its `status` is `invalid` for an absent
-   * clip range, required range or constraint, a negative time, a clip range
-   * that is not `0 < near < far`, an inverted required range, a bit depth that
-   * is not a positive integer whose level count is a safe integer, a maximum
-   * step that is not positive, or arithmetic that overflows binary64 or yields
-   * a negative step; `outside-clipping-range` when the required range leaves
-   * `[near, far]`; and otherwise `satisfied` when the step is at most the
-   * maximum, equality included, else `insufficient-precision`. Only `satisfied`
-   * sets `passed`.
+   * Use the cell ending at or containing the far required depth. An exact
+   * range at the near plane has zero step. Invalid inputs and arithmetic,
+   * out-of-clip ranges and insufficient precision have distinct statuses.
+   * Equality passes.
    */
   export function evaluateAutoMovieCameraDepthPrecision(
     props: IAutoMovieEvaluateCameraDepthPrecision.IProps,

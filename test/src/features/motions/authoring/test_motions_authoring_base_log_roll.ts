@@ -17,7 +17,7 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/internal/collider-placement/bounds/prepareHumanCollidersLowest";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 

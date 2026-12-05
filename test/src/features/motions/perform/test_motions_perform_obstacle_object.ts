@@ -8,7 +8,12 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanObstacle } from "../../../../../packages/motions/src/perform/internal/HumanObstacle";
+import {
+  HUMAN_OBSTACLE_ROUND_TOLERANCE,
+} from "../../../../../packages/motions/src/internal/object-obstacles/HUMAN_OBSTACLE_ROUND_TOLERANCE";
+import {
+  prepareHumanObstacleObject,
+} from "../../../../../packages/motions/src/internal/object-obstacles/prepareHumanObstacleObject";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /**
@@ -96,7 +101,7 @@ export function test_motions_perform_obstacle_object(): void {
     halfExtents: P(0.5, 0.4, 0.25),
     transform: { position: P(0, 0.4, 0), rotation: IDENTITY },
   };
-  const placeCrate = HumanObstacle.prepareObject("crate", {
+  const placeCrate = prepareHumanObstacleObject("crate", {
     shapes: () => [box],
   });
   const crate: IAutoMovieMotionHumanObstacle = placeCrate({
@@ -117,7 +122,7 @@ export function test_motions_perform_obstacle_object(): void {
   );
 
   // 3. A ball.
-  const ball = HumanObstacle.prepareObject(
+  const ball = prepareHumanObstacleObject(
     "ball",
     {
       shapes: () => [
@@ -132,7 +137,7 @@ export function test_motions_perform_obstacle_object(): void {
     },
   )({ at: P(0, 0, 0), yaw: 0 });
   const sides: number = Math.ceil(
-    Math.PI / Math.acos(0.1 / (0.1 + HumanObstacle.ROUND)),
+    Math.PI / Math.acos(0.1 / (0.1 + HUMAN_OBSTACLE_ROUND_TOLERANCE)),
   );
   TestValidator.predicate(
     "a ball's tangent polygon",
@@ -140,13 +145,13 @@ export function test_motions_perform_obstacle_object(): void {
       ball.footprint.length === sides &&
       ball.footprint.every((corner: IAutoMovieVector3): boolean => {
         const r: number = Math.hypot(corner.x, corner.z);
-        return r >= 0.1 - PLACE && r <= 0.1 + HumanObstacle.ROUND + PLACE;
+        return r >= 0.1 - PLACE && r <= 0.1 + HUMAN_OBSTACLE_ROUND_TOLERANCE + PLACE;
       }) &&
       Math.abs(ball.top - 0.2) <= PLACE,
   );
 
   // 4. A capsule lying along `+X`.
-  const capsule = HumanObstacle.prepareObject(
+  const capsule = prepareHumanObstacleObject(
     "log",
     {
       shapes: () => [
@@ -168,18 +173,18 @@ export function test_motions_perform_obstacle_object(): void {
   TestValidator.predicate(
     "a capsule's hull",
     Math.max(...xs) >= 0.6 - PLACE &&
-      Math.max(...xs) <= 0.6 + HumanObstacle.ROUND + PLACE &&
+      Math.max(...xs) <= 0.6 + HUMAN_OBSTACLE_ROUND_TOLERANCE + PLACE &&
       Math.min(...xs) <= -0.6 + PLACE &&
       capsule.footprint.every(
         (p: IAutoMovieVector3): boolean =>
-          Math.abs(p.z) <= 0.1 + HumanObstacle.ROUND + PLACE,
+          Math.abs(p.z) <= 0.1 + HUMAN_OBSTACLE_ROUND_TOLERANCE + PLACE,
       ),
   );
 
   // 5. Openings carried.
   TestValidator.predicate(
     "an object with openings",
-    HumanObstacle.prepareObject(
+    prepareHumanObstacleObject(
       "frame",
       { ...wall, shapes: () => [box] },
     )({ at: P(1, 0, 0), yaw: 90 }).apertures?.[0]?.id === "door",
@@ -193,13 +198,13 @@ export function test_motions_perform_obstacle_object(): void {
   TestValidator.predicate(
     "objects that stand nowhere",
     throws(() =>
-      HumanObstacle.prepareObject("ghost", { shapes: () => [] })({
+      prepareHumanObstacleObject("ghost", { shapes: () => [] })({
         at: P(0, 0, 0),
         yaw: 0,
       }),
     ) &&
       throws(() =>
-        HumanObstacle.prepareObject("sheet", { shapes: () => [flat] })({
+        prepareHumanObstacleObject("sheet", { shapes: () => [flat] })({
           at: P(0, 0, 0),
           yaw: 0,
         }),

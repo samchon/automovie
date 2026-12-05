@@ -13,8 +13,8 @@ import { vclose } from "../../internal/vclose";
  *
  * 1. Read stance, flight, exact events and out-of-plan rest in mixed order.
  * 2. Check that both separate channels and a repeated read agree with the sample.
- * 3. Refuse non-finite and overflowing inputs before exposing a plan.
- * 4. Read the ground once at preparation and refuse a non-finite height.
+ * 3. Refuse nonpositive sizes and overflowing derived values before exposing a plan.
+ * 4. Read the ground once at preparation.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names stance, flight, boundary and support-admission behavior.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares the public hop with a counted ground reader and checks both sampling channels and typed refusals.
@@ -64,7 +64,6 @@ export function test_engine_motion_hop_sample(): void {
     [second.stance.start, 0, -speed, -gravity, 3],
     [-1, 0, 0, 0, 3],
     [second.stance.end, 0, speed, -gravity, 3],
-    [Number.NaN, 0, 0, 0, 3],
     [period + quarterSpring, -2, -speed, gravity, 1],
   ];
   for (const [time, height, velocity, acceleration, length] of samples) {
@@ -108,22 +107,12 @@ export function test_engine_motion_hop_sample(): void {
     type: AutoMovieEngineMotionHop.RefusalKind,
     axis: string,
   ][] = [
-    [{ mass: Number.NaN }, "mass", "mass"],
-    [{ stiffness: Number.POSITIVE_INFINITY }, "stiffness", "stiffness"],
-    [{ leg: Number.POSITIVE_INFINITY }, "leg", "leg"],
-    [{ apex: Number.NaN }, "apex", "apex"],
+    [{ mass: 0 }, "mass", "mass"],
+    [{ stiffness: 0 }, "stiffness", "stiffness"],
+    [{ leg: 0 }, "leg", "leg"],
+    [{ apex: 0 }, "apex", "apex"],
     [{ count: Number.MAX_SAFE_INTEGER + 1 }, "count", "count"],
-    [{ origin: { ...props.origin, x: Number.NaN } }, "origin", "origin.x"],
-    [
-      { origin: { ...props.origin, z: Number.POSITIVE_INFINITY } },
-      "origin",
-      "origin.z",
-    ],
-    [
-      { origin: { ...props.origin, y: Number.NaN }, ground: undefined },
-      "origin",
-      "origin.y",
-    ],
+    [{ stiffness: Number.POSITIVE_INFINITY }, "range", "stiffness / mass"],
     [{ mass: Number.MIN_VALUE }, "range", "stiffness / mass"],
     [{ leg: 1e200, apex: Number.MAX_VALUE }, "range", "apex"],
     [{ leg: 1e200, mass: 1e100, stiffness: 1e-100 }, "collapse", "compression"],
@@ -147,19 +136,4 @@ export function test_engine_motion_hop_sample(): void {
     );
   }
   TestValidator.equals("only preparation reads the terrain", 1, groundReads);
-  let invalidGroundReads: number = 0;
-  const badGround: ReturnType<typeof AutoMovieEngineMotionHop.prepare> =
-    AutoMovieEngineMotionHop.prepare({
-      ...props,
-      ground: (): number => {
-        ++invalidGroundReads;
-        return Number.NaN;
-      },
-    });
-  TestValidator.predicate(
-    "refuse the first non-finite terrain height",
-    !badGround.success &&
-      badGround.type === "ground" &&
-      invalidGroundReads === 1,
-  );
 }

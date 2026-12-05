@@ -41,17 +41,18 @@ import {
 import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
 import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
 import { AutoMovieEngineStaging } from "../film/AutoMovieEngineStaging";
-import { modelRestFaces } from "../film/internal/modelRestFaces";
-import { modelRestParts } from "../film/internal/modelRestParts";
-import { modelRestPartsExtent } from "../film/internal/modelRestPartsExtent";
-import { preparePropSupportProbes } from "../film/internal/preparePropSupportProbes";
+import { modelRestFaces } from "../internal/model-rest-geometry/modelRestFaces";
+import type { IModelRestPart } from "../internal/model-rest-geometry/IModelRestPart";
+import { modelRestParts } from "../internal/model-rest-geometry/modelRestParts";
+import { modelRestPartsExtent } from "../internal/model-rest-geometry/modelRestPartsExtent";
+import { preparePropSupportProbes } from "../internal/prop-staging/preparePropSupportProbes";
 import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../space";
-import { readSurfaceGround } from "../space/internal/readSurfaceGround";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
@@ -302,7 +303,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     const rests = new Map<string, IModelRest | null>();
     for (const model of props.models) {
       if (!needed.has(model.id) || rests.has(model.id)) continue;
-      const parts: modelRestParts.IPart[] = modelRestParts(model);
+      const parts: IModelRestPart[] = modelRestParts(model);
       const extent: IAutoMoviePropBox | null = modelRestPartsExtent(parts);
       const corners: IAutoMovieVector3[] = [];
       if (extent !== null)
@@ -1177,7 +1178,7 @@ interface IModelRest {
   /*
    * The realized parts in model space.
    */
-  parts: modelRestParts.IPart[];
+  parts: IModelRestPart[];
 
   /*
    * The corners of their model-space box.
@@ -1208,7 +1209,7 @@ interface IMeasured {
   /*
    * Its model's realized parts, shared with every occurrence of the model.
    */
-  parts: modelRestParts.IPart[];
+  parts: IModelRestPart[];
 
   /*
    * Its staged column-major world matrix.
@@ -1268,7 +1269,7 @@ function precedes(
  * the face.
  */
 function prepareUndersideGap(face: IAutoMoviePropSupportFace): ReadSupportGap {
-  const height: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
+  const height: (x: number, z: number) => number = prepareSurfaceGround(
     face.height,
   );
   const probes = preparePropSupportProbes(face);

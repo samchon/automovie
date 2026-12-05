@@ -1,20 +1,20 @@
-import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMotionFrame,
-  type IAutoMovieEngineRefusal,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionFrame, type IAutoMovieEngineRefusal } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionProfileJerkLimited,
   IAutoMovieMotionProfileMinimumJerk,
   IAutoMovieMotionProp,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
-import { AutoMovieMotionProp } from "./AutoMovieMotionProp";
+import { clock as clockImplementation } from "../internal/entity-interaction/machine-motion/clock";
+import { crane as craneImplementation } from "../internal/entity-interaction/machine-motion/crane";
+import { crankSlider as crankSliderImplementation } from "../internal/entity-interaction/machine-motion/crankSlider";
+import { drawbridge as drawbridgeImplementation } from "../internal/entity-interaction/machine-motion/drawbridge";
+import { ferrisWheel as ferrisWheelImplementation } from "../internal/entity-interaction/machine-motion/ferrisWheel";
+import { pickAndPlace as pickAndPlaceImplementation } from "../internal/entity-interaction/machine-motion/pickAndPlace";
+import { stroke as strokeImplementation } from "../internal/entity-interaction/machine-motion/stroke";
 
 /** Motor-driven actions on authored machine rigs. */
 export namespace AutoMovieMotionMachine {
@@ -41,16 +41,7 @@ export namespace AutoMovieMotionMachine {
   export function stroke<Link extends string>(
     props: IStroke<Link>,
   ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
-    return AutoMovieMotionProp.articulate({
-      entity: props.entity,
-      placement: props.placement,
-      tracks: [
-        {
-          link: props.motor,
-          profile: { ...props.stroke, type: "jerk-limited" },
-        },
-      ],
-    });
+    return strokeImplementation<Link>(props);
   }
 
   /**
@@ -67,7 +58,7 @@ export namespace AutoMovieMotionMachine {
   export function drawbridge<Link extends string>(
     props: IStroke<Link>,
   ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
-    return announceStroke(stroke(props));
+    return drawbridgeImplementation<Link>(props);
   }
 
   /**
@@ -85,7 +76,7 @@ export namespace AutoMovieMotionMachine {
   export function crankSlider<Link extends string>(
     props: IStroke<Link>,
   ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
-    return announceStroke(stroke(props));
+    return crankSliderImplementation<Link>(props);
   }
 
   /**
@@ -102,7 +93,7 @@ export namespace AutoMovieMotionMachine {
   export function ferrisWheel<Link extends string>(
     props: IStroke<Link>,
   ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
-    return announceStroke(stroke(props));
+    return ferrisWheelImplementation<Link>(props);
   }
 
   /** A ticking clock driven at its first gear. */
@@ -130,32 +121,7 @@ export namespace AutoMovieMotionMachine {
   export function clock<Link extends string>(
     props: IClock<Link>,
   ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
-    const { entity, placement, motor, ticks } = props;
-    const result:
-      | IAutoMovieMotionProp.ISuccess<Link>
-      | IAutoMovieMotionProp.IFailure = AutoMovieMotionProp.articulate({
-        entity,
-        placement,
-        tracks: ticks.map(
-          (tick: ITick): IAutoMovieMotionProp.ITrack<Link> => ({
-            link: motor,
-            profile: { ...tick, type: "minimum-jerk" },
-          }),
-        ),
-      });
-    if (!result.success) return result;
-    return {
-      success: true,
-      plan: {
-        ...result.plan,
-        instants: ticks.map(
-          (tick: ITick, index: number): IAutoMovieMotionEntityPlan.IInstant => ({
-            name: `tick${index + 1}`,
-            time: tick.end,
-          }),
-        ),
-      },
-    };
+    return clockImplementation<Link>(props);
   }
 
   /** A machine moving a separate payload between two resting contacts. */
@@ -231,7 +197,7 @@ export namespace AutoMovieMotionMachine {
   export function pickAndPlace<Machine extends string, Load extends string>(
     props: IHandling<Machine, Load>,
   ): IHandlingResult<Machine, Load> {
-    return moveLoad(props);
+    return pickAndPlaceImplementation<Machine, Load>(props);
   }
 
   /**
@@ -249,7 +215,7 @@ export namespace AutoMovieMotionMachine {
   export function crane<Machine extends string, Load extends string>(
     props: IHandling<Machine, Load>,
   ): IHandlingResult<Machine, Load> {
-    return moveLoad(props);
+    return craneImplementation<Machine, Load>(props);
   }
 
   /** The handling plans or the first refused articulation or attachment. */
@@ -257,105 +223,4 @@ export namespace AutoMovieMotionMachine {
     | IAutoMovieMotionPreparationSuccess<IHandled<Machine, Load>>
     | IAutoMovieMotionProp.IFailure
     | IAutoMovieEngineRefusal<AutoMovieEngineMotionFrame.AttachRefusal>;
-}
-
-/** Publish a bounded actuator's departure and arrival. */
-function announceStroke<Link extends string>(
-  result: IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure,
-): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
-  if (!result.success) return result;
-  const { plan } = result;
-  return {
-    success: true,
-    plan: {
-      ...plan,
-      instants: [
-        { name: "depart", time: plan.start },
-        { name: "arrive", time: plan.end },
-      ],
-    },
-  };
-}
-
-/** Place the authored drives and bind the load to the displayed holder. */
-function moveLoad<Machine extends string, Load extends string>(
-  props: AutoMovieMotionMachine.IHandling<Machine, Load>,
-): AutoMovieMotionMachine.IHandlingResult<Machine, Load> {
-  const { entity, placement, start, approach, carry, retreat } = props;
-  const phases: readonly AutoMovieMotionMachine.IHandlingPhase<Machine>[] = [
-    approach,
-    ...carry,
-    retreat,
-  ];
-  const result:
-    | IAutoMovieMotionProp.ISuccess<Machine>
-    | IAutoMovieMotionProp.IFailure = AutoMovieMotionProp.articulate({
-      entity,
-      placement,
-      tracks: phases.flatMap(
-        ({ end, moves }, index): IAutoMovieMotionProp.ITrack<Machine>[] =>
-          moves.map(
-            ({ link, from, to }): IAutoMovieMotionProp.ITrack<Machine> => ({
-              link,
-              profile: {
-                type: "minimum-jerk",
-                start: phases[index - 1]?.end ?? start,
-                end,
-                from,
-                to,
-              },
-            }),
-          ),
-      ),
-    });
-  if (!result.success) return result;
-  const grip: number = approach.end;
-  const release: number = carry.at(-1)!.end;
-  const instants: IAutoMovieMotionEntityPlan.IInstant[] = [
-    { name: "grip", time: grip },
-    { name: "release", time: release },
-  ];
-  const initial: IAutoMovieRigidTransform = {
-    position: { ...props.loadPlacement.position },
-    rotation: { ...props.loadPlacement.rotation },
-  };
-  const mounted: ReturnType<typeof AutoMovieEngineMotionFrame.attach> =
-    AutoMovieEngineMotionFrame.attach({
-      child: (): IAutoMovieRigidTransform => initial,
-      time: grip,
-      parents: [
-        {
-          frame: AutoMovieEngineEntity.prepareReader(result.plan).link(
-            props.holder,
-          ),
-          weight: (): number => 1,
-        },
-      ],
-    });
-  if (!mounted.success) return mounted;
-  const placed: IAutoMovieRigidTransform = mounted.value.transform(release);
-  return {
-    success: true,
-    value: {
-      machine: { ...result.plan, instants },
-      load: {
-        entity: props.load,
-        start: grip,
-        end: release,
-        cycles: [],
-        instants: [...instants],
-        rate: (): null => null,
-        pose: (t: number): IAutoMovieMotionPose<Load> => ({
-          root:
-            t <= grip
-              ? initial
-              : t >= release
-                ? placed
-                : mounted.value.transform(t),
-          links: {},
-          travels: {},
-        }),
-      },
-    },
-  };
 }

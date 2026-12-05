@@ -3,6 +3,9 @@ import type {
   IAutoMovieHumanDigitTipCap,
 } from "@automovie/interface";
 
+import { humanDigitTipCapApex } from "../internal/digit/digit-tip-cap/humanDigitTipCapApex";
+import { humanDigitTipCapStart } from "../internal/digit/digit-tip-cap/humanDigitTipCapStart";
+
 /**
  * A digit's tip cap: where the tube's sections end and the rounded tip begins.
  *
@@ -26,9 +29,7 @@ export namespace AutoMovieHumanDigitTipCap {
    * @param input The cap's inputs.
    */
   export function start(input: IAutoMovieHumanDigitTipCap.IInput): number {
-    for (let s: number = input.from + 1; s < input.length; s += STEP)
-      if (input.radius(s) >= input.length - s) return s;
-    return input.length - 1;
+    return humanDigitTipCapStart(input);
   }
 
   /**
@@ -45,16 +46,6 @@ export namespace AutoMovieHumanDigitTipCap {
     cap: number,
     length: number,
   ): AutoMovieVector3Tuple {
-    const d: number = length - cap;
-    return [
-      at[0] + d * tangent[0],
-      at[1] + d * tangent[1],
-      at[2] + d * tangent[2],
-    ];
+    return humanDigitTipCapApex(at, tangent, cap, length);
   }
-
-  /*
-   * Station step of the search, mm.
-   */
-  const STEP: number = 0.05;
 }

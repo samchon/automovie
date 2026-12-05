@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createBowlingPin } from "./internal/createBowlingPin";
+
+import { createBowlingPinArchetype } from "../internal/ball-equipment/createBowlingPinArchetype";
 
 /** Public ten-pin bowling-pin producer. */
 export namespace AutoMovieArchetypeBowlingPin {
@@ -12,10 +13,10 @@ export namespace AutoMovieArchetypeBowlingPin {
    * @returns The pin, including its base and the widest part to use as targets.
    */
   export function create(
-    params: ICreateParams = {},
+    params: ICreateParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<"base" | "belly", "mass"> {
-    return createBowlingPin(params, seed);
+    return createBowlingPinArchetype(params, seed);
   }
 
   /** The `params` argument of `create`. */

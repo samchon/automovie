@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { StiltRecipe } from "./internal/StiltRecipe";
-import { createStilt } from "./internal/createStilt";
+import { StiltRecipe } from "../internal/balance-apparatus/StiltRecipe";
+
+import { createStiltArchetype } from "../internal/balance-apparatus/createStiltArchetype";
 
 /** Public operations for Auto Movie Archetype Stilt. */
 export namespace AutoMovieArchetypeStilt {
@@ -14,20 +15,17 @@ export namespace AutoMovieArchetypeStilt {
    * platform's top at the pole's head, `+Y` up, `+Z` the toes' way: the sole
    * stands there. `tip` is the pole's foot on the floor.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The stilt.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeStilt.IParams = {},
+    params: AutoMovieArchetypeStilt.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStilt.Affordance,
     AutoMovieArchetypeStilt.Dimension
   > {
-    return createStilt(params, seed);
+    return createStiltArchetype(params, seed);
   }
 
   /** The pole's radius, metres. An estimate, not read at a source. */

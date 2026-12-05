@@ -1,6 +1,4 @@
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionSplitSeam as S } from "../../internal/construction/ConstructionSplitSeam";
+import { test_engine_geometry_split_seam_skin as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_seam_skin.test";
 
 /**
  * The curved-seam split's skin is watertight.
@@ -18,33 +16,5 @@ import { ConstructionSplitSeam as S } from "../../internal/construction/Construc
  * @evidence contracts/development/testing.md#independent-expectations Each interior edge of the watertight surface must have exactly two uses. The specified free-end planes explain the permitted boundary edges.
  */
 export function test_engine_geometry_split_seam_skin(): void {
-  const real = S.realize(S.split(S.profile()), true);
-  TestValidator.equals("diagnostics", real.diagnostics.length, 0);
-  const uses: Map<string, number> = new Map();
-  const ix: number[] = real.mesh.indices;
-  for (let t: number = 0; t + 2 < ix.length; t += 3)
-    for (let e: number = 0; e < 3; ++e) {
-      const a: number = ix[t + e]!;
-      const b: number = ix[t + ((e + 1) % 3)]!;
-      const key: string = a < b ? `${a},${b}` : `${b},${a}`;
-      uses.set(key, (uses.get(key) ?? 0) + 1);
-    }
-  function free(v: number): boolean {
-    return [0.06, -0.11].some(
-      (z: number): boolean =>
-        Math.abs(real.mesh.positions[3 * v + 2]! - z) < 1e-7,
-    );
-  }
-  let open: number = 0;
-  let over: number = 0;
-  for (const [key, count] of uses) {
-    if (count > 2) ++over;
-    if (
-      count === 1 &&
-      !key.split(",").every((v: string): boolean => free(Number(v)))
-    )
-      ++open;
-  }
-  TestValidator.equals("open edges", open, 0);
-  TestValidator.equals("over-used edges", over, 0);
+  verify();
 }

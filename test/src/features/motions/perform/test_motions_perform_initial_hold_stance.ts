@@ -29,8 +29,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderPlacement";
-import { panToss } from "../../../../../packages/motions/src/tasks/internal/panToss";
+import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/internal/collider-placement/prepareHumanColliderPlacement";
+import { panToss } from "../../../../../packages/motions/src/internal/tasks/panToss";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

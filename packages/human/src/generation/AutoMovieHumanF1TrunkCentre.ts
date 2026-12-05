@@ -1,4 +1,3 @@
-import { AutoMovieEngineViewChain } from "@automovie/engine";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicRecentre,
@@ -7,12 +6,10 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import {
-  AutoMovieHumanConicRecentre,
-} from "./AutoMovieHumanConicRecentre";
-import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Trunk } from "./f1/AutoMovieHumanF1Trunk";
+import { HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE } from "../internal/trunk/f1-trunk-centre/HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE";
+import { humanF1TrunkCentreCentroid } from "../internal/trunk/f1-trunk-centre/humanF1TrunkCentreCentroid";
+import { humanF1TrunkCentreLine } from "../internal/trunk/f1-trunk-centre/humanF1TrunkCentreLine";
+import { humanF1TrunkCentreRecentre } from "../internal/trunk/f1-trunk-centre/humanF1TrunkCentreRecentre";
 
 /**
  * f1's trunk about its own centre line (the Human skill's step 2, Re-base, and Centres Before Curves, steps 2 and 3): the line its
@@ -67,7 +64,7 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * Half: the least smoothing at which no worst reading of f1's sections is lost to the line passing a narrow stretch by (the namespace's
    * measurement). A share of the family's own size, so a larger person's line is smoothed over more of her path.
    */
-  export const SCALE_SHARE: number = 0.5;
+  export const SCALE_SHARE = HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE;
 
   /**
    * The centroid of a section's area in its chart, `[u, v]` mm about the point the section is charted about.
@@ -84,16 +81,7 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one pair.
    */
   export function centroid(section: IAutoMovieViewChain.ISection): [number, number] {
-    if (section.fault !== null) throw new Error("trunk centre: the section is not admitted: " + section.fault);
-    let [area, u, v]: [number, number, number] = [0, 0, 0];
-    for (let j: number = 0; j < ROUND; ++j) {
-      const t: number = (2 * Math.PI * j) / ROUND;
-      const r: number = AutoMovieEngineViewChain.radius(section, t);
-      area += r * r;
-      u += r * r * r * Math.cos(t);
-      v += r * r * r * Math.sin(t);
-    }
-    return [(2 * u) / (3 * area), (2 * v) / (3 * area)];
+    return humanF1TrunkCentreCentroid(section);
   }
 
   /**
@@ -108,48 +96,8 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * @evidence contracts/development/implementation.md#reuse-equivalent-work Each knot's section is resolved once for its centroid and its reach.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two fresh arrays.
    */
-  export function line(family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Trunk, share: number = SCALE_SHARE): IAutoMovieHumanConicRecentre.ILine {
-    if (share < 0) throw new Error("trunk centre: the smoothing share must be nonnegative");
-    const knots: readonly number[] = family.knots;
-    const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(
-      family,
-    );
-    const centres: [number, number][] = [];
-    let reach: number = 0;
-    for (const s of knots) {
-      const chain: IAutoMovieHumanConicSection.IChain = AutoMovieHumanConicSection.resolve(
-        read(s),
-        family.layout,
-      );
-      centres.push(centroid(AutoMovieEngineViewChain.of(chain.input)));
-      reach += chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) / chain.guides.length;
-    }
-    const width: number = (share * reach) / knots.length;
-    const median: boolean = family.layout.mirror || family.layout.anchors.some((anchor: IAutoMovieHumanConicSection.IAnchor): boolean => anchor.mid === true);
-
-    // Each knot stands for half the path to each neighbour, so unevenly spaced knots average as the path they sample.
-    const span: number[] = knots.map(
-      (s: number, k: number): number => ((knots[k + 1] ?? s) - (knots[k - 1] ?? s)) / 2,
-    );
-    function smoothed(component: 0 | 1): number[] {
-      return knots.map((s: number, k: number): number => {
-        let [sum, total]: [number, number] = [0, 0];
-        knots.forEach((other: number, j: number): void => {
-          const weight: number = width === 0
-            ? j === k
-              ? 1
-              : 0
-            : span[j]! * Math.exp(-(((other - s) / width) ** 2) / 2);
-          sum += weight * centres[j]![component];
-          total += weight;
-        });
-        return Math.round((100 * sum) / total) / 100;
-      });
-    }
-    return {
-      u: smoothed(0),
-      v: median ? knots.map((): number => 0) : smoothed(1),
-    };
+  export function line(family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined, share?: number): IAutoMovieHumanConicRecentre.ILine {
+    return humanF1TrunkCentreLine(family, share);
   }
 
   /**
@@ -166,24 +114,7 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The line is computed once when the caller gives none and serves both the values and the path.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh rows; the path retains the base path and two knot-sized splines.
    */
-  export function recentre(family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Trunk, origin: IAutoMovieHumanConicRecentre.ILine = line(
-    family,
-  )): IRecentred {
-    return {
-      line: origin,
-      knots: family.knots,
-      layout: family.layout,
-      values: AutoMovieHumanConicRecentre.shift(family, origin),
-      axis: AutoMovieHumanConicRecentre.axis(
-        AutoMovieHumanConicLoft.axis(family),
-        family.knots,
-        origin,
-      ),
-    };
+  export function recentre(family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined, origin?: IAutoMovieHumanConicRecentre.ILine): IRecentred {
+    return humanF1TrunkCentreRecentre(family, origin);
   }
-
-  /*
-   * Phases a section's area is integrated over.
-   */
-  const ROUND: number = 1440;
 }

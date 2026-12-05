@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { measureCameraFrameEdge } from "../../../../../packages/render/src/scene/inspection/internal/measureCameraFrameEdge";
+import { measureCameraFrameEdge } from "../../../../../packages/render/src/internal/camera-inspection/measureCameraFrameEdge";
 
 /**
  * `measureCameraFrameEdge` measures where the sides of the delivered frame cut

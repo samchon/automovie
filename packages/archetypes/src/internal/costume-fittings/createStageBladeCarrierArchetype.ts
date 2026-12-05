@@ -1,0 +1,71 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
+import { HolsterRecipe } from "./HolsterRecipe";
+
+import { StageCarrierConstruction } from "../stage-prop-geometry/StageCarrierConstruction";
+import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
+
+import { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
+
+/** Worn blade carrier silhouette. */
+export function createStageBladeCarrierArchetype(
+  params: AutoMovieArchetypeStageBladeCarrier.IParams,
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeStageBladeCarrier.Affordance,
+  AutoMovieArchetypeStageBladeCarrier.Dimension
+> {
+  const kind: AutoMovieArchetypeStageBladeCarrier.Kind = params.kind;
+  return StageCarrierConstruction(kind, params, seed, (builder, d) => {
+    const length: number = d.length!;
+    const thick: number = d.thickness! + HolsterRecipe.THROAT_LIP;
+    builder.box(
+      "body",
+      AutoMovieEngineVector3.create(
+        d.thickness!,
+        length - HolsterRecipe.THROAT,
+        d.width!,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        (length - HolsterRecipe.THROAT) / 2,
+        0,
+      ),
+      { color: "#4a3426" },
+    );
+    builder.box(
+      "throat",
+      AutoMovieEngineVector3.create(
+        thick,
+        HolsterRecipe.THROAT,
+        d.width! + HolsterRecipe.THROAT_LIP,
+      ),
+      AutoMovieEngineVector3.create(0, length - HolsterRecipe.THROAT / 2, 0),
+      { color: "#8a8d91" },
+    );
+    builder.affordance({
+      id: "mouth",
+      kind: "socket",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, length, 0),
+      ),
+      extent: null,
+    });
+    builder.affordance({
+      id: "belt",
+      kind: "hook",
+      frame: facingWearerStageCarrierConstruction(
+        AutoMovieEngineVector3.create(
+          -thick / 2,
+          length - HolsterRecipe.THROAT / 2,
+          0,
+        ),
+      ),
+      extent: null,
+    });
+  });
+}

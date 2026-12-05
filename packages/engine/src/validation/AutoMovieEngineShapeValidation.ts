@@ -17,17 +17,17 @@ import {
 
 import { AutoMovieEngineKinematics } from "../kinematics";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { closestSegmentDistanceSquared } from "../math/internal/closestSegmentDistanceSquared";
+import { closestSegmentDistanceSquared } from "../internal/segment-geometry/closestSegmentDistanceSquared";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
-import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
-import { appendMeshTopology } from "./internal/appendMeshTopology";
-import { prepareValidationPose } from "./internal/prepareValidationPose";
-import { validateBufferLength } from "./internal/validateBufferLength";
-import { validateMeshSkin } from "./internal/validateMeshSkin";
-import { validateMeshTargets } from "./internal/validateMeshTargets";
-import { validateTupleBuffer } from "./internal/validateTupleBuffer";
+import { DEFAULT_SAMPLE_RATE } from "../internal/validation-shared/DEFAULT_SAMPLE_RATE";
+import { admitMotionSampleRate } from "../internal/validation-shared/admitMotionSampleRate";
+import { appendMeshTopology } from "../internal/shape-validation/appendMeshTopology";
+import { prepareValidationPose } from "../internal/validation-shared/prepareValidationPose";
+import { validateBufferLength } from "../internal/shape-validation/validateBufferLength";
+import { validateMeshSkin } from "../internal/shape-validation/validateMeshSkin";
+import { validateMeshTargets } from "../internal/shape-validation/validateMeshTargets";
+import { validateTupleBuffer } from "../internal/shape-validation/validateTupleBuffer";
 
 /** Validate meshes, bodies, capsules and self-intersection. */
 export namespace AutoMovieEngineShapeValidation {

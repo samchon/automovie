@@ -8,34 +8,34 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IWalkStepFootStep,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkStepFootStep";
+} from "../../../../../packages/motions/src/internal/walk-step-schedule/IWalkStepFootStep";
 import {
   WALK_FOOT_STANCE_HEEL_SHARE,
-} from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_HEEL_SHARE";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/WALK_FOOT_STANCE_HEEL_SHARE";
 import {
   WALK_FOOT_STANCE_RISE,
-} from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_RISE";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/WALK_FOOT_STANCE_RISE";
 import {
   WALK_FOOT_STANCE_STRIKE,
-} from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_STRIKE";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import {
   prepareWalkFootStance,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkFootStance";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/prepareWalkFootStance";
 import {
   walkFootStanceInstants,
-} from "../../../../../packages/motions/src/compose/locomotion/walkFootStanceInstants";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/walkFootStanceInstants";
 import {
   walkFootStanceLanding,
-} from "../../../../../packages/motions/src/compose/locomotion/walkFootStanceLanding";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/walkFootStanceLanding";
 import {
   walkFootStanceSpan,
-} from "../../../../../packages/motions/src/compose/locomotion/walkFootStanceSpan";
+} from "../../../../../packages/motions/src/internal/walk-foot-contacts/walkFootStanceSpan";
 import {
   walkStepFootRockers,
-} from "../../../../../packages/motions/src/compose/locomotion/walkStepFootRockers";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
+} from "../../../../../packages/motions/src/internal/walk-step-schedule/walkStepFootRockers";
+import { HumanFootRotation } from "../../../../../packages/motions/src/internal/foot-support/HumanFootRotation";
+import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/internal/foot-support/IHumanFootOffsetBody";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/internal/foot-support/humanFootHeadingPitch";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 

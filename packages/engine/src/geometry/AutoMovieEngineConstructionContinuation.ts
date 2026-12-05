@@ -151,9 +151,7 @@ export namespace AutoMovieEngineConstructionContinuation {
     }
   }
 
-  /*
-   * The host's layer in the part's station direction.
-   */
+  /** Transform the host's layer into the part's station direction. */
   function transform(
     l: IAutoMovieLoftChain.ILayer,
     y: number,
@@ -173,10 +171,7 @@ export namespace AutoMovieEngineConstructionContinuation {
       return copy;
     }
     // Control point m of the part is control point -m of the host.
-    /*
-     * Reindex the periodic control row into the reversed chart without
-     * observing geometry.
-     */
+    /** Reindex a periodic control row into the reversed chart. */
     function points(c: readonly number[], kx: number, kz: number): number[] {
       const out: number[] = new Array<number>(2 * n);
       for (let m: number = 0; m < n; m++) {
@@ -186,20 +181,14 @@ export namespace AutoMovieEngineConstructionContinuation {
       }
       return out;
     }
-    /*
-     * Scalar lift controls follow the same phase reversal and explicit normal
-     * sign.
-     */
+    /** Reindex scalar lift controls with the phase reversal and normal sign. */
     function values(c: readonly number[], k: number): number[] {
       return Array.from(
         { length: n },
         (_: unknown, m: number): number => k * c[(n - m) % n]!,
       );
     }
-    /*
-     * Value and derivative frame records follow their separate station/chart
-     * signs.
-     */
+    /** Transform a frame record's value and derivative by their own signs. */
     function frame(
       f: IAutoMovieLoftSectionFrame,
       ko: number,

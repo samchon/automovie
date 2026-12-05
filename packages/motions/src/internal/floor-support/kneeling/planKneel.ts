@@ -1,0 +1,411 @@
+import { KNEEL_BALANCE } from "./KNEEL_BALANCE";
+import { KNEEL_PHASE_SECONDS } from "./KNEEL_PHASE_SECONDS";
+import { KNEEL_FOOT_CLEARANCE } from "./KNEEL_FOOT_CLEARANCE";
+import { KNEEL_LEG_REACH } from "./KNEEL_LEG_REACH";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanKneel,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  AutoMovieHumanSide,
+  IAutoMovieMotionManner,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionClockInstant,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { motionManner } from "../../phase-clock/motionManner";
+import { prepareStand } from "../../locomotion/prepareStand";
+import type { IKneelKeys } from "./IKneelKeys";
+import { solveKneelKeys } from "./solveKneelKeys";
+import type { IKneelKey } from "./IKneelKey";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IKneelPhase } from "./IKneelPhase";
+import { prepareKneelPhaseTable } from "./prepareKneelPhaseTable";
+import { motionMannerTime } from "../../phase-clock/motionMannerTime";
+import { motionClockSequence } from "../../phase-clock/motionClockSequence";
+import { motionClock } from "../../phase-clock/motionClock";
+import { prepareKneelClock } from "./prepareKneelClock";
+import { prepareKneelPhases } from "./prepareKneelPhases";
+import type { KneelFootTrajectory } from "./KneelFootTrajectory";
+import { prepareKneelWrite } from "./prepareKneelWrite";
+import type { KneelWriter } from "./KneelWriter";
+import { prepareKneelBalance } from "./prepareKneelBalance";
+import type { IKneelLanding } from "./IKneelLanding";
+import type { IKneelHands } from "./IKneelHands";
+import { kneelHands } from "./kneelHands";
+import { kneelContacts } from "./kneelContacts";
+import {
+  composeMotionHumanAction,
+} from "../../phase-clock/composeMotionHumanAction";
+import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
+import type { ILaw as IHumanPhysicsLaw } from "../../law/human-physics/ILaw";
+import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
+import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
+import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
+
+/** The balance recommendation for the kneeling plan. */
+const KNEEL_BALANCE_LAW: IHumanPhysicsLaw = { balance: KNEEL_BALANCE };
+
+/**
+ * Plan a kneel.
+ * Parameter context: The action's context.
+ * Parameter hands: Whether to fit the palms on the thighs.
+ * Returns: The plan.
+ * When the hold is negative.
+ */
+export function planKneel(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
+  hands: "thigh" | "free" = "thigh",
+): IAutoMovieMotionHumanActionPlan {
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
+  const kind: IAutoMovieMotionHumanKneel.Kind = context.params.kind ?? "one";
+  const k: AutoMovieHumanSide = context.params.knee ?? "right";
+  const hold: number = context.params.hold ?? 1.5;
+  const rise: boolean = context.params.rise ?? true;
+  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
+    context,
+    context.params.manner,
+  );
+  const standAtDuration: ReturnType<typeof prepareStand> = prepareStand(
+    { ...context, params: {} },
+    k,
+  );
+  const standing: IAutoMovieMotionHumanPosture =
+    standAtDuration(1).posture(0);
+  const yaw: number = standing.yaw;
+  const solved: IKneelKeys = solveKneelKeys(
+    body,
+    standing,
+    kind,
+    k,
+    context.params.at === undefined
+      ? undefined
+      : context.prepareAim(context.params.at)(0).point,
+  );
+  const keys: IKneelKey[] = solved.keys;
+  const length: number = m.thigh + m.shank;
+  const kneeling: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(keys[2]!.root, standing.root),
+    solved.forward,
+  );
+  const aside: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    { ...keys[2]!.root, y: standing.root.y },
+    AutoMovieEngineVector3.add(
+      standing.root,
+      AutoMovieEngineVector3.scale(solved.forward, kneeling),
+    ),
+  );
+
+  // Phases: down through the keys, a hold, and back up when rising.
+  const marks: string[] =
+    kind === "one"
+      ? ["kneeContact"]
+      : kind === "both"
+        ? ["secondKnee"]
+        : ["seatOnHeels"];
+  const phases: IKneelPhase[] = prepareKneelPhaseTable(
+    m,
+    keys.length,
+    kind,
+    marks,
+    KNEEL_PHASE_SECONDS,
+  )(hold, rise);
+  const display: IAutoMovieMotionClock = motionMannerTime(
+    motionClockSequence(
+      phases.map(
+        (p: IKneelPhase): IPlanDisplayResult => ({
+          name: p.name,
+          duration: p.duration,
+        }),
+      ),
+    ),
+    modifiers,
+    { holds: ["settled"] },
+  );
+  const window: IAutoMovieMotionHumanBalance.Window = humanPhysicsPrepare(
+    context.params,
+    KNEEL_BALANCE_LAW,
+    context.offset,
+    { end: display.end, events: display.events() },
+    context.time,
+  );
+  if (window !== null && window.by !== "hips")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "balance.by",
+      value: window.by,
+      reason: "kneeling moves the hips along the supporting legs",
+      fix: "give hips for balance.by",
+    });
+  const settled: number = display.time("settled");
+  const next: IKneelPhase | undefined =
+    phases[
+      phases.findIndex(
+        (phase: IKneelPhase): boolean => phase.name === "settled",
+      ) + 1
+    ];
+  const release: number =
+    next === undefined ? display.end : display.time(next.name);
+  const stationary: number = release - settled;
+  const duration: number = display.end - stationary;
+  function movingSecond(t: number): number {
+    return Math.min(settled, t) + Math.max(0, t - release);
+  }
+  // Lay the changing body and arms only on the travel clock. The settled
+  // interval has one geometry regardless of its duration after mannering.
+  const clock: IAutoMovieMotionClock =
+    stationary === 0
+      ? display
+      : motionClock(
+          duration,
+          phases.map(
+            (
+              phase: IKneelPhase,
+            ): IAutoMovieMotionClockInstant => ({
+              name: phase.name,
+              time: movingSecond(display.time(phase.name)),
+            }),
+          ),
+        );
+  const at: ReturnType<typeof prepareKneelClock<IKneelPhase>> =
+    prepareKneelClock(clock, phases);
+
+  // A foot between two keys: pivoting on its toes' joint when that stays,
+  // swinging on an arc when it moves.
+  const geometry: ReturnType<typeof prepareKneelPhases> = prepareKneelPhases(
+    body,
+    keys,
+    phases,
+    KNEEL_FOOT_CLEARANCE * m.shank,
+    solved.pivot,
+    kind === "sitBack",
+  );
+
+  // The body at a second. While it stands on its feet (the step and the
+  // lowering, and their way back) the hips run a trajectory along the heading
+  // and ride as high as the less extended leg reaches its foot, down to the
+  // kneeling height as the knee comes to the floor. `along` asks the hips'
+  // place for the trajectory's solve.
+  type Trajectory = KneelFootTrajectory;
+  const windowWeight: ReturnType<typeof prepareWeightAt> =
+    prepareWeightAt(window);
+  function weightAt(t: number): number {
+    return windowWeight(t > settled ? t + stationary : t);
+  }
+  // The body writer, made again as the landed heights and the hips'
+  // trajectories become known.
+  const writeFor: ReturnType<typeof prepareKneelWrite> = prepareKneelWrite({
+    body,
+    standing,
+    yaw,
+    keys,
+    phases,
+    solved,
+    kneeling,
+    aside,
+    length,
+    geometry,
+    at,
+    weightAt,
+    REACH: KNEEL_LEG_REACH,
+    EASE,
+  });
+  // The trajectories. Without the balance option the hips travel the step's own
+  // key line, from where they stand to where the step key puts them, on
+  // that share (`IAutoMovieMotionHumanBalance`: no centre of mass is read).
+  // With it, the extrapolated centre of mass goes from where it stands to
+  // the middle between the feet (`AutoMovieMotionHumanTrajectory`); the
+  // landing height is read from the step's own trajectory first.
+  const landing: number = clock.time(phases[1]!.name);
+  const off: IKneelPhase | undefined = phases.find(
+    (p: IKneelPhase): boolean => p.from === 2 && p.to === 1,
+  );
+  const stepped: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(keys[1]!.root, standing.root),
+    solved.forward,
+  );
+  // The step key's place from the moment the foot lands; the way down
+  // to the knee and back up to standing blend from it (`write`).
+  function keyed(t: number): number {
+    const { phase, u }: ReturnType<typeof at> = at(t);
+    return stepped * (phase.from === 0 && phase.to === 1 ? u : 1);
+  }
+  // The landing's height on the step's own trajectory is read from a body
+  // that knows neither heights nor trajectories.
+  const landedKey: number = writeFor(
+    { key: undefined, balanced: undefined },
+    [],
+  )(standing, landing, keyed(landing)).root.y;
+  // The hips ride the step's own key line down and, rising, up.
+  const stepTrajectories: (Trajectory | undefined)[] = [
+    keyed,
+    off === undefined ? undefined : keyed,
+  ];
+  const stepWrite: KneelWriter = writeFor(
+    { key: landedKey, balanced: undefined },
+    stepTrajectories,
+  );
+  const downEnd: number = display.time(phases[2]!.name);
+  const upStart: number = off === undefined
+    ? Infinity
+    : display.time(off.name);
+  // The balance option bends them toward the balance trajectory by its
+  // weight, and reads the landing's height on that trajectory too.
+  function balancing(
+    window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
+  ): KneelWriter {
+    // The fixed centre and the soles' middle, once for both writers.
+    const balance: ReturnType<typeof prepareKneelBalance> =
+      prepareKneelBalance({
+        body,
+        standing,
+        forward: solved.forward,
+        feet: keys[1]!.feet,
+        yaw,
+        at,
+      });
+    const landedBalance: number | undefined =
+      window.end > landing
+        ? stepWrite(standing, landing, balance.landing(stepWrite, landing))
+            .root.y
+        : undefined;
+    const landed: IKneelLanding = {
+      key: landedKey,
+      balanced: landedBalance,
+    };
+    const trajectory: ReturnType<
+      ReturnType<typeof prepareKneelBalance>["trajectory"]
+    > = balance.trajectory(writeFor(landed, stepTrajectories));
+    const blend =
+      (keyed: Trajectory, balanced: Trajectory): Trajectory =>
+      (t: number): number => {
+        const key: number = keyed(t);
+        const weight: number = weightAt(t);
+        return weight === 0 ? key : key + weight * (balanced(t) - key);
+      };
+    return writeFor(landed, [
+      window.start < downEnd
+        ? blend(
+            keyed,
+            trajectory(
+              0,
+              clock.time(phases[2]!.name),
+              0,
+              movingSecond(window.end),
+            ),
+          )
+        : keyed,
+      off !== undefined && window.end > upStart
+        ? blend(
+            keyed,
+            trajectory(
+              clock.time(off.name),
+              duration,
+              kneeling,
+              movingSecond(window.end),
+            ),
+          )
+        : off === undefined
+          ? undefined
+          : keyed,
+    ]);
+  }
+  const write: KneelWriter =
+    window !== null && (window.start < downEnd || window.end > upStart)
+      ? balancing(window)
+      : stepWrite;
+  const kneelBody: IAutoMovieMotionHumanPrimitive = {
+    channels: ["root", "trunk", "leftLeg", "rightLeg"],
+    reads: ["root", "trunk", "leftLeg", "rightLeg"],
+    start: 0,
+    end: duration,
+    write: (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+      _before?: IAutoMovieMotionHumanPrimitive.Reader,
+    ): IAutoMovieMotionHumanPosture => write(posture, t, undefined),
+  };
+
+  const handParts: IAutoMovieMotionHumanPrimitive[] = [];
+  if (hands === "thigh") {
+    const { hand, open }: IKneelHands = kneelHands({
+      context,
+      body,
+      clock,
+      phases,
+      next,
+      duration,
+    });
+    // Only the raised thigh is reachable in a half kneel.
+    const sides: readonly AutoMovieHumanSide[] =
+      kind === "one" ? [k === "left" ? "right" : "left"] : ["left", "right"];
+    handParts.push(...sides.map(hand), ...sides.map(open));
+  }
+  const contacts: IAutoMovieMotionHumanContactWindow[] = kneelContacts(
+    context,
+    keys,
+    phases,
+    display,
+    k,
+  );
+  const base: IAutoMovieMotionHumanActionPlan = standAtDuration(duration);
+  // A kneel that rises leaves the body standing; one that stays down
+  // leaves it kneeling (a base transition declares the base it
+  // ends in).
+  const trajectory: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction(
+    {
+      base: { ...base, contacts },
+      clock,
+      contact: marks[0]!,
+      primitives: [kneelBody, ...handParts],
+    },
+  );
+  const physics = humanPhysicsDeclared(context.params, window);
+  const events = display.events();
+  function withHold(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...plan } = source;
+    const held: IAutoMovieMotionHumanPosture = source.posture(settled);
+    function retime(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation) =>
+        settled <= t && t < release
+          ? held
+          : read(movingSecond(t), projection, evaluation);
+    }
+    return prepareDryKneeSupport(context, {
+      ...plan,
+      ...physics,
+      end: display.end,
+      events,
+      posture: retime(source.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : { preparePosture: (channels) => retime(preparePosture(channels)) }),
+      ...(prepare === undefined ? {} : { prepare: () => withHold(prepare()) }),
+      base: { kind: rise ? "standing" : "kneeling" },
+      yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
+    });
+  }
+  return withHold(
+    context.settled === true
+      ? (trajectory.prepare?.() ?? trajectory)
+      : trajectory,
+  );
+}
+
+/**
+ * Seconds over which a lifted foot's toe-down turn eases in from and out to
+ * its plants (provisional, as the medium walk's).
+ */
+const EASE: number = 0.1;
+
+/**
+ * The record of `IPlanDisplayResult`'s site.
+ */
+type IPlanDisplayResult = { name: string; duration: number };

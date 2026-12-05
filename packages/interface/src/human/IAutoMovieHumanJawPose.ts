@@ -8,22 +8,23 @@
 export interface IAutoMovieHumanJawPose {
   /**
    * Interincisal opening, from 0 (closed) to 52.9 mm maximal active opening.
-   * Schema constraints: Minimum: 0; Maximum: 52.9; retained by Human's schema
-   * refinement.
+   *
+   * Accepted range [0, 52.9].
    */
   opening?: number;
 
   /**
-   * Protrusion of the lower incisors forward from rest, 0 to 8.5 mm. Schema
-   * constraints: Minimum: 0; Maximum: 8.5; retained by Human's schema
-   * refinement.
+   * Protrusion of the lower incisors forward from rest, 0 to 8.5 mm.
+   *
+   * Accepted range [0, 8.5].
    */
   protrusion?: number;
 
   /**
    * Lateral excursion of the lower incisors: positive toward the person's left,
-   * 10.35 mm each way. Schema constraints: Minimum: -10.35; Maximum: 10.35;
-   * retained by Human's schema refinement.
+   * 10.35 mm each way.
+   *
+   * Accepted range [-10.35, 10.35].
    */
   lateralExcursion?: number;
 }

@@ -1,13 +1,4 @@
-import { AutoMovieEngineConstructionSplitSeam } from "@automovie/engine";
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitSeam,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionRead } from "../../internal/construction/ConstructionRead";
-import { ConstructionSplitSeam as S } from "../../internal/construction/ConstructionSplitSeam";
+import { test_engine_geometry_split_seam_runout as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_seam_runout.test";
 
 /**
  * A seam that runs out along the host before it turns across the end realizes
@@ -36,50 +27,5 @@ import { ConstructionSplitSeam as S } from "../../internal/construction/Construc
  * @evidence contracts/development/testing.md#independent-expectations The first knot is 4 mm along the host from A and zero along the chord. The initial path therefore advances outward much more than it advances across the chord.
  */
 export function test_engine_geometry_split_seam_runout(): void {
-  const knots: IAutoMovieConstructionSplit.IProfileKnot[] = [
-    { alongM: 0, depthM: 0.004 },
-    { alongM: 0.006, depthM: 0.007 },
-    S.KNOTS[1]!,
-    S.KNOTS[2]!,
-  ];
-  const out: IAutoMovieConstructionRealization.IRealization = S.realize(
-    S.split({ knots, corner: S.CORNER }, true),
-  );
-  TestValidator.equals("diagnostics", out.diagnostics.length, 0);
-  TestValidator.equals(
-    "bands",
-    out.body.faces.filter((f: { chain: string }): boolean =>
-      f.chain.startsWith("band."),
-    ).length,
-    2,
-  );
-  const made: ReturnType<typeof AutoMovieEngineConstructionSplitSeam.create> =
-    AutoMovieEngineConstructionSplitSeam.create({
-      host: ConstructionRead.surface(out, "trunk"),
-      station: 30,
-      into: 1,
-      seam: { startPhaseRad: 0, endPhaseRad: Math.PI },
-      normal: [0, 0, -1],
-      knots: knots.map(
-        ({
-          alongM,
-          depthM,
-        }): IAutoMovieConstructionSplitSeam.IProfileKnotMm => ({
-          alongMm: alongM * 1000,
-          depthMm: depthM * 1000,
-        }),
-      ),
-    });
-  if (!made.success) throw new Error(`run-out seam refused: ${made.reason}`);
-  const ran: IAutoMovieConstructionSplitSeam.ISeam = made.value;
-  let nearest: number = Infinity;
-  for (let i: number = 0; i <= 4000; ++i)
-    nearest = Math.min(
-      nearest,
-      S.len(S.sub(ran.at(i / 4000).point, [S.R, 0, -34])),
-    );
-  const early: readonly number[] = ran.at(3 / ran.length).point;
-  TestValidator.predicate("passes the first knot", nearest <= 0.01);
-  TestValidator.predicate("runs out along the host", S.R - early[0]! < 1);
-  TestValidator.predicate("stands out", -(early[2]! + 30) > 2.5);
+  verify();
 }

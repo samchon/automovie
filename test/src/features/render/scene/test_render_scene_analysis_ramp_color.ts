@@ -1,7 +1,7 @@
 import type { IAutoMovieColor } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { analysisRampColor } from "../../../../../packages/render/src/scene/internal/analysisRampColor";
+import { analysisRampColor } from "../../../../../packages/render/src/internal/render-modes/analysisRampColor";
 
 /**
  * `analysisRampColor` maps a unit position onto a blue, green, red ramp, linear

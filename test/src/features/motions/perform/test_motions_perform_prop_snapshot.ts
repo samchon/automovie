@@ -13,10 +13,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareHumanPerformancePropSnapshot,
-} from "../../../../../packages/motions/src/perform/internal/prepareHumanPerformancePropSnapshot";
+} from "../../../../../packages/motions/src/internal/performance-state/prepareHumanPerformancePropSnapshot";
 import {
   prepareHumanPropSites,
-} from "../../../../../packages/motions/src/perform/internal/prepareHumanPropSites";
+} from "../../../../../packages/motions/src/internal/prop-contact/prepareHumanPropSites";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /** The neutral rotation, exact in binary64. */

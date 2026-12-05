@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { humanInteractionMeshShape } from "../../../../../packages/motions/src/posture/internal/humanInteractionMeshShape";
+import { humanInteractionMeshShape } from "../../../../../packages/motions/src/internal/interaction-mesh/humanInteractionMeshShape";
 import { nclose } from "../../internal/nclose";
 
 /**

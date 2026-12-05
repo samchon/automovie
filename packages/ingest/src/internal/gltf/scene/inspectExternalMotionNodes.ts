@@ -1,0 +1,74 @@
+import type { IAutoMovieExternalMotionNodeInspection } from "@automovie/interface";
+
+import { numericTuple } from "../properties/numericTuple";
+import { object } from "../properties/object";
+
+/**
+ * Reads glTF motion nodes as local TRS records.
+ *
+ * Supply an acyclic parent table. Omitted TRS components use glTF defaults.
+ * Scales must be positive and quaternion magnitudes within 1e-4 of one before
+ * normalization. Matrix transforms throw.
+ */
+export function inspectExternalMotionNodes(
+  values: unknown[],
+  parentByIndex: readonly (number | undefined)[],
+): IAutoMovieExternalMotionNodeInspection[] {
+  return values.map(
+    (value: unknown, index: number): IAutoMovieExternalMotionNodeInspection => {
+      const node: Record<string, unknown> = object(value, `nodes[${index}]`);
+      if (node.matrix !== undefined)
+        throw new Error(
+          `nodes[${index}].matrix is unsupported by the glTF motion interpretation profile; declare translation, rotation, and scale explicitly.`,
+        );
+      if (node.name !== undefined && typeof node.name !== "string")
+        throw new Error(`nodes[${index}].name must be a string.`);
+      const translation: number[] = numericTuple(
+        node.translation,
+        `nodes[${index}].translation`,
+        [0, 0, 0],
+      );
+      const rotation: number[] = numericTuple(
+        node.rotation,
+        `nodes[${index}].rotation`,
+        [0, 0, 0, 1],
+      );
+      const scale: number[] = numericTuple(
+        node.scale,
+        `nodes[${index}].scale`,
+        [1, 1, 1],
+      );
+      if (scale.some((component: number): boolean => component <= 0))
+        throw new Error(
+          `nodes[${index}].scale must contain only positive values.`,
+        );
+      const magnitude: number = Math.hypot(...rotation);
+      if (Math.abs(magnitude - 1) > 1e-4)
+        throw new Error(`nodes[${index}].rotation must be a unit quaternion.`);
+      const parent: number | undefined = parentByIndex[index];
+      return {
+        id: `node_${index}`,
+        index,
+        name:
+          typeof node.name === "string" && node.name.length !== 0
+            ? node.name
+            : null,
+        parent: parent === undefined ? null : `node_${parent}`,
+        transform: {
+          translation: {
+            x: translation[0]!,
+            y: translation[1]!,
+            z: translation[2]!,
+          },
+          rotation: {
+            x: rotation[0]! / magnitude,
+            y: rotation[1]! / magnitude,
+            z: rotation[2]! / magnitude,
+            w: rotation[3]! / magnitude,
+          },
+          scale: { x: scale[0]!, y: scale[1]!, z: scale[2]! },
+        },
+      };
+    },
+  );
+}

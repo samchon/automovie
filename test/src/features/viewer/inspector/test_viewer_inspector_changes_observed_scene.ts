@@ -1,7 +1,4 @@
-import { AutoMovieRenderInspectionRequest } from "@automovie/render";
-import { TestValidator } from "@nestia/e2e";
-
-import { changesObservedScene } from "../../../../../packages/viewer/src/inspector/internal/changesObservedScene";
+import { test_viewer_inspector_changes_observed_scene as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_changes_observed_scene.test";
 
 /**
  * `changesObservedScene` is true when an inspection changes the scene an
@@ -19,40 +16,5 @@ import { changesObservedScene } from "../../../../../packages/viewer/src/inspect
  * @evidence contracts/development/testing.md#independent-expectations Style and reach affect an existing display instruction alone. The chosen subset, hiding, glyph, trail, material, section, pass and surface options can change the scene the observer reads.
  */
 export function test_viewer_inspector_changes_observed_scene(): void {
-  function inspection(
-    entries: [string, string][],
-  ): ReturnType<typeof AutoMovieRenderInspectionRequest.parseRequest> {
-    const values: Map<string, string> = new Map<string, string>(entries);
-    return AutoMovieRenderInspectionRequest.parseRequest(
-      (key: string): string | undefined => values.get(key),
-    );
-  }
-  for (const entries of [
-    [],
-    [["stroke", "5"]],
-    [["reach", "2"]],
-    [["pick", "0.5:0.5"]],
-    [["grid", "-1,-1,1,1"]],
-  ] satisfies [string, string][][])
-    TestValidator.equals(
-      JSON.stringify(entries),
-      changesObservedScene(inspection(entries)),
-      false,
-    );
-  for (const entries of [
-    [["parts", "hero"]],
-    [["hide", "hero"]],
-    [["marks", "defect"]],
-    [["trail", "hero"]],
-    [["color", "hero=ff0000"]],
-    [["section", "x:0.2"]],
-    [["underlay", "plan:0,0,1,1"]],
-    [["shade", "depth"]],
-    [["surface", "0"]],
-  ] satisfies [string, string][][])
-    TestValidator.equals(
-      JSON.stringify(entries),
-      changesObservedScene(inspection(entries)),
-      true,
-    );
+  verify();
 }

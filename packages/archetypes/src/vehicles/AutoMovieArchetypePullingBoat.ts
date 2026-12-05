@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
-import { BoatConstruction } from "./internal/BoatConstruction";
-import { BoatHull } from "./internal/BoatHull";
-import { BoatRecipe } from "./internal/BoatRecipe";
+
+import { createPullingBoatArchetype } from "../internal/watercraft-geometry/createPullingBoatArchetype";
 
 /** Public operations for Auto Movie Archetype Pulling Boat. */
 export namespace AutoMovieArchetypePullingBoat {
@@ -14,20 +13,19 @@ export namespace AutoMovieArchetypePullingBoat {
    *
    * @param params The scene identity and this hull's accepted dimensions and
    *   catalogue choices.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypePullingBoat.IParams = {},
+    params: AutoMovieArchetypePullingBoat.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePullingBoat.Affordance,
     AutoMovieArchetypePullingBoat.Dimension
   > {
-    return BoatConstruction("launch", params, seed, outfit);
+    return createPullingBoatArchetype(params, seed);
   }
 
   /**
@@ -48,31 +46,4 @@ export namespace AutoMovieArchetypePullingBoat {
     AutoMovieArchetypeBoat.IParams,
     "id" | "length" | "beam" | "depth" | "mass"
   >;
-}
-
-/*
- * Record this hull's fixed seats.
- */
-function outfit(
-  builder: Parameters<BoatConstruction.Outfit>[0],
-  { beam, gunwale }: BoatConstruction.IHull,
-): void {
-  const seat: number = gunwale - BoatRecipe.LAUNCH.below;
-  const thwarts: readonly AutoMovieArchetypeBoat.Affordance[] = [
-    "thwart0",
-    "thwart1",
-    "thwart2",
-    "thwart3",
-    "thwart4",
-  ];
-  for (let k: number = 0; k < BoatRecipe.LAUNCH.thwarts; k++)
-    BoatHull.thwart(
-      builder,
-      thwarts[k]!,
-      seat,
-      (k - (BoatRecipe.LAUNCH.thwarts - 1) / 2) * BoatRecipe.LAUNCH.room -
-        BoatRecipe.THWART / 2,
-      beam * BoatRecipe.ESTIMATES.seats.launch,
-      -1,
-    );
 }

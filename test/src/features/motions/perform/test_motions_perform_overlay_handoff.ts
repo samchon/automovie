@@ -6,15 +6,15 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
-import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import { composeHumanSegment } from "../../../../../packages/motions/src/internal/part-composition/composeHumanSegment";
 import {
   preparePosedHumanFrame,
-} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
+} from "../../../../../packages/motions/src/internal/frame-composition/preparePosedHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../../../../packages/motions/src/internal/action-placement/human-segment-clock/FADE";
+import type { IPerson as IComposeHumanSegmentPerson } from "../../../../../packages/motions/src/internal/part-composition/compose-human-segment/IPerson";
 
 /**
  * Keep the shared displayed joint at an overlay handoff and fade according to
@@ -50,7 +50,7 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
       rightLittleProximal: [0, 0, 0],
     },
   };
-  const fade: number = HumanSegmentClock.FADE;
+  const fade: number = HUMAN_SEGMENT_CLOCK_FADE;
   const cut: number = 1;
   const epsilon: number = 1e-5;
   const carrier: IAutoMovieMotionHumanSegment = {
@@ -58,7 +58,7 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
     end: 2,
     motion: motion(2, base.joints),
   };
-  const placed: composeHumanSegment.IPerson = {
+  const placed: IComposeHumanSegmentPerson = {
     ...person,
     segments: [carrier],
   };

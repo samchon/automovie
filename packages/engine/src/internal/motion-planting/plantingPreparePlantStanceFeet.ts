@@ -1,0 +1,116 @@
+import { type IAutoMovieMotion, type IAutoMoviePlantedFeet, type IAutoMovieFootLeg, type IAutoMovieSkeletonTopology, type IAutoMovieSkeletonPoseResolution, AutoMovieHumanoidBone, type IAutoMoviePose, type IAutoMovieResolvedBones, type IAutoMovieTimedGround, type IAutoMovieMotionSample, IAutoMovieVector3, type IAutoMoviePinStanceTargets, type IAutoMovieKeyframe } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
+import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
+import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
+import { sampleStanceTimes } from "../motion-stance/sampleStanceTimes";
+
+import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import { DEFAULT_GROUND_Y } from "./DEFAULT_GROUND_Y";
+import { DEFAULT_STANCE_TOLERANCE } from "./DEFAULT_STANCE_TOLERANCE";
+import { DEFAULT_LEGS } from "./DEFAULT_LEGS";
+import { preparePinLegs } from "./preparePinLegs";
+
+/**
+ * Prepare a rig's planting on its ground, which samples an admitted motion on a
+ * fixed clock plus any authored support boundaries. Detect finite model-frame stance contacts, pin each run and fit targeted leg
+ * chains under the same clinical mappings and rig ROM. Unreachable or
+ * constrained pins retain the best allowed pose and may leave residual contact
+ * error. Opening plants resume authoritative targets during opening stance.
+ */
+export function plantingPreparePlantStanceFeet(
+  props: Omit<AutoMovieEngineMotionPlanting.IPlantStanceFeetProps, "motion" | "openingPlants">,
+): (
+  motion: IAutoMovieMotion,
+  openingPlants?: AutoMovieEngineMotionPlanting.IPlantStanceFeetProps["openingPlants"],
+) => IAutoMoviePlantedFeet {
+  const groundAt: (x: number, z: number) => number =
+    AutoMovieEngineSpace.groundFunction(props.groundY ?? DEFAULT_GROUND_Y);
+  const tolerance: number = props.tolerance ?? DEFAULT_STANCE_TOLERANCE;
+  const legs: readonly IAutoMovieFootLeg[] = props.legs ?? DEFAULT_LEGS;
+  if (tolerance < 0)
+    throw new Error("contact tolerance must be non-negative");
+
+  if (props.sampleRate !== undefined && props.sampleRate <= 0)
+    throw new Error(`sampleRate must be > 0, but was ${props.sampleRate}`);
+
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
+  const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
+    props.poseResolution?.prepareBones(
+      legs.map((leg: IAutoMovieFootLeg): AutoMovieHumanoidBone => leg.foot),
+    );
+  const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
+    demand === undefined
+      ? prepareBoneMap(
+          props.skeleton,
+          topology,
+          props.jointAxes,
+          props.restFrames,
+        )
+      : (pose: IAutoMoviePose): IAutoMovieResolvedBones => demand.map(pose);
+  const rekey: ReturnType<typeof AutoMovieEngineMotionPlanting.prepareRekeyPlantedFeet> =
+    AutoMovieEngineMotionPlanting.prepareRekeyPlantedFeet({
+      skeleton: props.skeleton,
+      topology,
+      legs,
+      jointAxes: props.jointAxes,
+      restFrames: props.restFrames,
+      poseResolution: props.poseResolution,
+    });
+  const support: IAutoMovieTimedGround | undefined = props.support;
+  const pin: (times: readonly number[]) => AutoMovieEngineMotionPlanting.PinStance = preparePinLegs({
+    legs,
+    groundAt,
+    support,
+    tolerance,
+  });
+  const { sampleRate } = props;
+  return (
+    motion: IAutoMovieMotion,
+    openingPlants?: AutoMovieEngineMotionPlanting.IPlantStanceFeetProps["openingPlants"],
+  ): IAutoMoviePlantedFeet => {
+    const times: number[] = sampleStanceTimes(
+      motion.duration,
+      sampleRate,
+      support?.boundaries,
+    );
+    const pinOnClock: AutoMovieEngineMotionPlanting.PinStance = pin(times);
+    const sample: (t: number) => IAutoMovieMotionSample =
+      AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
+    const poses: IAutoMovieMotionSample[] = times.map(
+      (t: number): IAutoMovieMotionSample => sample(t),
+    );
+    if (support !== undefined)
+      poses.forEach((sampled: IAutoMovieMotionSample, i: number): void => {
+        support.at(
+          times[i]!,
+          sampled.pose.root?.translation ?? { x: 0, y: 0, z: 0 },
+          "root",
+        );
+      });
+    const resolved: IAutoMovieResolvedBones[] =
+      poses.map(
+        (
+          sampled: IAutoMovieMotionSample,
+        ): IAutoMovieResolvedBones => resolve(sampled.pose),
+      );
+
+    const openingTargets: (IAutoMovieVector3 | undefined)[] = [];
+    for (const plant of openingPlants ?? [])
+      openingTargets[AutoMovieEngineBoneIndex[plant.foot]] = plant.position;
+
+    // A stance run per leg pinned to its start contact; per-frame solve targets.
+    const { plants, targets }: IAutoMoviePinStanceTargets.IResult =
+      pinOnClock(resolved, openingTargets);
+
+    const keyframes: IAutoMovieKeyframe[] = rekey({ times, poses, targets });
+
+    return AutoMovieEngineMotionPlanting.assemblePlantedFeet(
+      motion,
+      keyframes,
+      plants,
+    );
+  };
+}

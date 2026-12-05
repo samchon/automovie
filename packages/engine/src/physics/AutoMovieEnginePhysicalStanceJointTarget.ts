@@ -9,33 +9,23 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 /** The input and result of {@link AutoMovieEnginePhysicalStanceJointTarget}. */
 export namespace AutoMovieEnginePhysicalStanceJointTarget {
   /**
-   * The relative rotation and relative angular velocity one joint's motor
-   * drives toward under internal actuation, by the joint's role in the stance.
+   * Prepare one joint motor's relative target by its role in the stance.
    *
-   * - A `planted` foot's carrier joint holds the foot at a world orientation
-   *   against the actual parent: a standing foot the one latched when its
-   *   stance began, so a leaning shank does not tip the sole onto an edge
-   *   (Coros, Beaudoin and van de Panne 2010, Section 3.3); a swinging foot its
-   *   authored one, level, apart from its path (Pratt et al., M2V2, Section
-   *   VII-D1).
-   * - A stance leg's `hip`, its first joint, holds the parent, the trunk, at its
-   *   intended world orientation over the actual thigh: the world-frame torso
-   *   PD that SIMBICON realizes at the stance hip, tau_A = -tau_torso - tau_B
-   *   (Yin, Loken and van de Panne 2007, Section 3.2). A ground moment cannot
-   *   turn the pelvis against the thighs; only the hips can.
-   * - Every other joint keeps the `posture` of the goal pose, the authored pose
-   *   refit to the present footholds, as a posture task keeps a fixed reference
-   *   (TSID, `tsid_biped.py`), never a pose latched at a landing, which would
-   *   let each landing ratchet the stance's shape.
+   * - `planted`: the foot holds a world orientation, latched at stance start
+   *   so a leaning shank cannot tip the sole (Coros et al. 2010, 3.3), or
+   *   the authored level one while swinging (Pratt et al., M2V2, VII-D1).
+   * - `hip`: a stance leg's first joint holds the trunk upright over the
+   *   actual thigh, SIMBICON's `τ_A = -τ_torso - τ_B` (Yin et al. 2007,
+   *   3.2); only the hips can turn the pelvis against the thighs.
+   * - `posture`: the goal pose refit to the present footholds (TSID), never
+   *   one latched at a landing, which would ratchet the stance's shape.
    *
-   * The target is `inv(P) C` for the desired parent and child anchor frames `P`
-   * and `C` in the world, and its velocity the desired child's angular velocity
-   * less the desired parent's, in `P`.
+   * The target is `inv(P) C` for the desired anchor frames `P` and `C`, and
+   * its velocity the child's spin less the parent's, in `P`.
    *
    * @param frames The joint's anchor frames.
-   * @returns The reader of the relative rotation and the relative angular
-   *   velocity, in the parent's anchor frame, from the role, the actual and goal
-   *   rotations and spins, and the role's own reference.
+   * @returns The reader of the relative rotation and angular velocity, in the
+   *   parent's anchor frame.
    */
   export function prepareCompute(
     frames: IFrames,
@@ -117,8 +107,9 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
     };
   }
   /**
-   * A rotation with its twist about a unit axis removed: q = s t with t the
-   * twist about the axis, the swing s = q t^-1 (swing-twist decomposition).
+   * Remove a rotation's twist about a unit axis.
+   *
+   * With `q = s t` and `t` the twist, the swing is `s = q t⁻¹`.
    *
    * @param q The rotation.
    * @param axis The axis, unit length.
@@ -175,10 +166,7 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
     /** The parent's intended world rotation and angular velocity. */
     intended: IHipIntended;
 
-    /**
-     * The world axis, unit length, the trunk is released about while the
-     * stance's hip strategy turns it; absent, none.
-     */
+    /** The unit world axis the hip strategy frees the trunk about, if any. */
     release?: IAutoMovieVector3;
   }
 
@@ -205,25 +193,16 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
     /** The child's anchor frame relative to the parent's. */
     target: IAutoMovieQuaternion;
 
-    /**
-     * The child's angular velocity relative to the parent's, in the parent's
-     * anchor frame, radians per second.
-     */
+    /** The child's spin relative to the parent's anchor frame, rad/s. */
     velocity: IAutoMovieVector3;
   }
 
   /** A joint's anchor frames. */
   export interface IFrames {
-    /**
-     * The joint's anchor frame rotation on the parent, in the parent's body
-     * frame.
-     */
+    /** The joint's anchor rotation on the parent, in its body frame. */
     parentFrame: IAutoMovieQuaternion;
 
-    /**
-     * The joint's anchor frame rotation on the child, in the child's body
-     * frame.
-     */
+    /** The joint's anchor rotation on the child, in its body frame. */
     childFrame: IAutoMovieQuaternion;
   }
 

@@ -8,15 +8,16 @@ import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
 import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 
-/*
+/**
  * The eight canonical coarse quadrupeds and the missing smaller-equid walks.
  * Returns: A named eight-kind panel and pony/donkey/mule walk consumers.
  */
 export function archetypeCaptureQuadrupeds(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   const animals: Record<string, AutoMovieArchetype> = {
     horse: AutoMovieArchetypeHorse.create({ tack: "both" }),
@@ -32,12 +33,12 @@ export function archetypeCaptureQuadrupeds(): Readonly<
     camel: AutoMovieArchetypeCamel.create(AutoMovieArchetypeCamel.REFERENCE),
     deer: AutoMovieArchetypeDeer.create(AutoMovieArchetypeDeer.REFERENCE),
   };
-  const entries: Record<string, archetypeCaptureCatalog.ISubject> = {
-    "canonical-quadrupeds": archetypeCaptureSubject.still(animals),
+  const entries: Record<string, IArchetypeCaptureSubject> = {
+    "canonical-quadrupeds": createStillArchetypeCaptureSubject(animals),
   };
   for (const name of ["pony", "donkey", "mule"] as const) {
     const animal: AutoMovieArchetype = animals[name]!;
-    entries[`ride-${name}-walk`] = archetypeCaptureSubject.moving(
+    entries[`ride-${name}-walk`] = createMovingArchetypeCaptureSubject(
       name,
       AutoMovieArchetypeQuadruped.ride(
         animal,

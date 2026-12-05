@@ -4,24 +4,38 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { XpbdBodyMobility } from "../internal/xpbd-body/XpbdBodyMobility";
+import { addXpbdBodyPointForce } from "../internal/xpbd-body/addXpbdBodyPointForce";
+import { applyXpbdBodyPointImpulse } from "../internal/xpbd-body/applyXpbdBodyPointImpulse";
+import { freezeXpbdBodyInverseInertia } from "../internal/xpbd-body/freezeXpbdBodyInverseInertia";
+import { placeXpbdBody } from "../internal/xpbd-body/placeXpbdBody";
+import { prepareXpbdBodyInverseInertia } from "../internal/xpbd-body/prepareXpbdBodyInverseInertia";
+import { prepareXpbdBodyWorldInertia } from "../internal/xpbd-body/prepareXpbdBodyWorldInertia";
+import { readXpbdBodyFrozenInverseInertia } from "../internal/xpbd-body/readXpbdBodyFrozenInverseInertia";
+import { readXpbdBodyInverseMass } from "../internal/xpbd-body/readXpbdBodyInverseMass";
+import { readXpbdBodyNextRotation } from "../internal/xpbd-body/readXpbdBodyNextRotation";
+import { readXpbdBodyNextTranslation } from "../internal/xpbd-body/readXpbdBodyNextTranslation";
+import { readXpbdBodyPointVelocity } from "../internal/xpbd-body/readXpbdBodyPointVelocity";
+import { readXpbdBodyTranslation } from "../internal/xpbd-body/readXpbdBodyTranslation";
+import { setXpbdBodyDynamic } from "../internal/xpbd-body/setXpbdBodyDynamic";
+import { setXpbdBodyMass } from "../internal/xpbd-body/setXpbdBodyMass";
+import { setXpbdBodyNextRotation } from "../internal/xpbd-body/setXpbdBodyNextRotation";
+import { setXpbdBodyNextTranslation } from "../internal/xpbd-body/setXpbdBodyNextTranslation";
+import { setXpbdBodyRotation } from "../internal/xpbd-body/setXpbdBodyRotation";
+import { setXpbdBodyTranslation } from "../internal/xpbd-body/setXpbdBodyTranslation";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineXpbdInertia } from "./AutoMovieEngineXpbdInertia";
 import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 
 /**
- * One rigid body of the engine's extended position-based dynamics world
- * (`AutoMovieEngineXpbdWorld`; Mueller, Macklin, Chentanez, Jeschke and Kim 2020,
- * "Detailed Rigid Body Simulation with Extended Position Based Dynamics").
+ * A rigid body of the XPBD world (Müller et al. 2020).
  *
- * The body frame's origin and rotation are the pose its readers see; the centre
- * of mass lies at `centerOfMass` in that frame, and the solver moves the centre
- * (`center`). Linear velocity is the centre's, angular velocity is in world
- * radians per second. A kinematic body has no inverse mass or inertia:
- * corrections never move it, and each step carries it to the pose set for the
- * step's end. Forces and torques accumulate until cleared and act through the
- * next integration. The world owns and mutates these records during a step.
+ * Readers see the body frame's pose; the solver moves the centre of mass,
+ * which sits at `centerOfMass` in that frame. A kinematic body has no inverse
+ * mass or inertia, and each step carries it to its set pose. Forces and
+ * torques accumulate until cleared. The world mutates these records during a
+ * step.
  */
 export class AutoMovieEngineXpbdBody {
   /** Its handle, unique in its world. */
@@ -29,23 +43,20 @@ export class AutoMovieEngineXpbdBody {
 
   /** Whether forces and corrections move it. */
   public get dynamic(): boolean {
-    return this.movable;
+    return this.mobility.dynamic;
   }
 
   public set dynamic(dynamic: boolean) {
-    if (this.movable === dynamic) return;
-    this.movable = dynamic;
-    this.dynamicChanged?.();
+    this.mobility.set(this, dynamic);
   }
 
-  private movable: boolean;
+  private readonly mobility: XpbdBodyMobility;
 
-  private dynamicChanged: (() => void) | undefined;
-
-  /** Invalidate the owning world's joint topology when this body changes kind. */
+  /** Register the world's callback for a change of kind. */
   public onDynamicChange(changed: () => void): void {
-    this.dynamicChanged = changed;
+    this.mobility.changed = changed;
   }
+
   /** World centre of mass, metres. */
   public center: IAutoMovieVector3;
 
@@ -76,23 +87,22 @@ export class AutoMovieEngineXpbdBody {
   /** Rotation from the principal inertia frame to the body frame. */
   public inertiaRotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-  /**
-   * The film second until which the segment's tracking stays softened after a
-   * contact or a blow; absent, none softened it.
-   */
+  /** Film second until which a contact or blow softens tracking, if any. */
   public softened: number | undefined;
 
   /**
-   * The ground-reaction wrench the root controller asks of the supports this
-   * step, on an articulation's root body: set by the controllers before the
-   * world's step, read by the motors' solve and cleared by the step.
+   * The ground-reaction wrench asked of the supports this step.
+   *
+   * On an articulation's root body; set by the controllers, read by the
+   * motors' solve and cleared by the step.
    */
   public rootTask: AutoMovieEngineXpbdWorld.IRootTask | undefined;
 
   /**
-   * The active sets of the last support cascade, on an articulation's root
-   * body: the warm start of the next substep's solve, kept across steps and in
-   * snapshots so a restored world continues bit for bit.
+   * The last support cascade's active sets, warm-starting the next solve.
+   *
+   * On an articulation's root body; snapshots keep them, so a restored world
+   * continues bit for bit.
    */
   public activeSet: AutoMovieEngineXpbdSupportRows.IWarm | undefined;
 
@@ -108,10 +118,7 @@ export class AutoMovieEngineXpbdBody {
   /** The world inverse inertia frozen for the current substep, row-major. */
   public frozen: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-  /**
-   * The body-frame pose a kinematic body reaches at the end of the next step;
-   * absent, it holds.
-   */
+  /** A kinematic body's pose at the next step's end; absent, it holds. */
   public next: IAutoMovieRigidTransform | undefined;
 
   /**
@@ -129,7 +136,7 @@ export class AutoMovieEngineXpbdBody {
     rotation: IAutoMovieQuaternion,
   ) {
     this.handle = handle;
-    this.movable = dynamic;
+    this.mobility = new XpbdBodyMobility(dynamic);
     this.orientation = AutoMovieEngineQuaternion.normalize(rotation);
     this.center = { ...position };
     this.previousCenter = { ...position };
@@ -137,23 +144,16 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * World position of the body frame's origin: the centre of mass less the
-   * rotated body-frame centre, `c - R com`.
+   * Read the body frame origin's world position, `c - R com`.
    *
    * @returns A fresh vector, world metres.
    */
   public translation(): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
-      this.center,
-      AutoMovieEngineQuaternion.rotateVector(
-        this.orientation,
-        this.centerOfMass,
-      ),
-    );
+    return readXpbdBodyTranslation(this);
   }
 
   /**
-   * World rotation of the body frame.
+   * Read the body frame's world rotation.
    *
    * @returns A fresh unit quaternion.
    */
@@ -162,7 +162,7 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * World centre of mass.
+   * Read the world centre of mass.
    *
    * @returns A fresh vector, world metres.
    */
@@ -171,8 +171,9 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * Place the body frame at a pose, keeping its velocities and its previous
-   * pose: the centre becomes `p + R com` under the normalised rotation.
+   * Place the body frame at a pose, keeping velocities and previous pose.
+   *
+   * The centre becomes `p + R com` under the normalised rotation.
    *
    * @param position World origin, metres.
    * @param rotation World rotation; normalised here.
@@ -181,17 +182,13 @@ export class AutoMovieEngineXpbdBody {
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): void {
-    this.orientation = AutoMovieEngineQuaternion.normalize(rotation);
-    this.center = AutoMovieEngineVector3.add(
-      position,
-      AutoMovieEngineQuaternion.rotateVector(this.orientation, this.centerOfMass),
-    );
+    placeXpbdBody(this, position, rotation);
   }
 
   /**
-   * Set the mass properties, keeping the body frame's pose: the centre moves to
-   * the new body-frame centre and the previous centre follows it, so the change
-   * adds no velocity at the next derivation.
+   * Set the mass properties, keeping the body frame's pose.
+   *
+   * The centre and previous centre move together, adding no velocity.
    *
    * @param mass Kilograms.
    * @param centerOfMass Body-frame centre, metres.
@@ -204,17 +201,11 @@ export class AutoMovieEngineXpbdBody {
     inertia: IAutoMovieVector3,
     inertiaRotation: IAutoMovieQuaternion,
   ): void {
-    const origin: IAutoMovieVector3 = this.translation();
-    this.bodyMass = mass;
-    this.centerOfMass = { ...centerOfMass };
-    this.inertia = { ...inertia };
-    this.inertiaRotation = AutoMovieEngineQuaternion.normalize(inertiaRotation);
-    this.place(origin, this.orientation);
-    this.previousCenter = { ...this.center };
+    setXpbdBodyMass(this, mass, centerOfMass, inertia, inertiaRotation);
   }
 
   /**
-   * Mass, kilograms; zero until `setMass`, whatever the body's kind.
+   * Read the mass in kilograms; zero until `setMass`, whatever the kind.
    *
    * @returns The mass.
    */
@@ -223,69 +214,54 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * Inverse mass the corrections use: zero for a kinematic body and for a body
-   * without positive mass.
+   * Read the corrections' inverse mass.
+   *
+   * Zero for a kinematic body or one without positive mass.
    *
    * @returns Per kilogram.
    */
   public inverseMass(): number {
-    return this.dynamic && this.bodyMass > 0 ? 1 / this.bodyMass : 0;
+    return readXpbdBodyInverseMass(this);
   }
 
   /**
-   * The world inverse inertia applied to a world vector, `R I^-1 R^T v`, with
-   * `R` the body rotation times its inertia rotation; zero for a kinematic
-   * body.
+   * Apply the world inverse inertia, `R I⁻¹ Rᵀ v`, to a world vector.
    *
-   * A zero principal moment contributes zero on its axis.
+   * `R` is the body rotation times the inertia rotation. Zero for a kinematic
+   * body; a zero principal moment gives zero on its axis.
    *
    * @param v A world vector.
    * @returns The product, world frame, per kilogram square metre.
    */
   public inverseInertia(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return this.prepareInverseInertia()(v);
+    return prepareXpbdBodyInverseInertia(this)(v);
   }
 
-  private prepareInverseInertia(): (v: IAutoMovieVector3) => IAutoMovieVector3 {
-    if (!this.dynamic) return () => ({ x: 0, y: 0, z: 0 });
-    const inertia: IAutoMovieVector3 = this.inertia;
-    return AutoMovieEngineXpbdInertia.prepareApply(
-      this.orientation,
-      this.inertiaRotation,
-      (local: IAutoMovieVector3): IAutoMovieVector3 => ({
-        x: inertia.x > 0 ? local.x / inertia.x : 0,
-        y: inertia.y > 0 ? local.y / inertia.y : 0,
-        z: inertia.z > 0 ? local.z / inertia.z : 0,
-      }),
-    );
-  }
 
   /**
-   * Freeze the world inverse inertia at the current orientation for the
-   * substep's corrections: the world calls it once a substep, after the
-   * predicted pose, as solvers hold the effective inertia fixed over a step's
-   * constraint iterations. The matrix is row-major, its columns the map's
-   * images of the world axes.
+   * Freeze the world inverse inertia for the substep's corrections.
+   *
+   * The world calls it once a substep, after prediction, so the effective
+   * inertia holds over the constraint iterations. The matrix is row-major.
    */
   public freezeInverseInertia(): void {
-    this.frozen = AutoMovieEngineXpbdInertia.freeze(this.prepareInverseInertia());
+    freezeXpbdBodyInverseInertia(this);
   }
 
   /**
-   * The frozen world inverse inertia applied to a world vector; zero for a
-   * kinematic body. It reads the matrix of the last `freezeInverseInertia`.
+   * Apply the last frozen world inverse inertia to a world vector.
+   *
+   * Zero for a kinematic body.
    *
    * @param v A world vector.
    * @returns The product, world frame, per kilogram square metre.
    */
   public frozenInverseInertia(v: IAutoMovieVector3): IAutoMovieVector3 {
-    if (!this.dynamic) return { x: 0, y: 0, z: 0 };
-    return AutoMovieEngineXpbdInertia.multiply(this.frozen, v);
+    return readXpbdBodyFrozenInverseInertia(this, v);
   }
 
   /**
-   * The world inertia applied to a world vector, `R I R^T v`, with `R` the body
-   * rotation times its inertia rotation.
+   * Apply the world inertia, `R I Rᵀ v`, to a world vector.
    *
    * @param v A world vector.
    * @returns The product, world frame, times kilogram square metres.
@@ -294,22 +270,13 @@ export class AutoMovieEngineXpbdBody {
     return this.prepareWorldInertia()(v);
   }
 
-  /** The world inertia map at the body's current orientation. */
+  /** Prepare the world inertia map at the current orientation. */
   public prepareWorldInertia(): (v: IAutoMovieVector3) => IAutoMovieVector3 {
-    const inertia: IAutoMovieVector3 = this.inertia;
-    return AutoMovieEngineXpbdInertia.prepareApply(
-      this.orientation,
-      this.inertiaRotation,
-      (local: IAutoMovieVector3): IAutoMovieVector3 => ({
-        x: local.x * inertia.x,
-        y: local.y * inertia.y,
-        z: local.z * inertia.z,
-      }),
-    );
+    return prepareXpbdBodyWorldInertia(this);
   }
 
   /**
-   * Linear velocity of the centre of mass.
+   * Read the centre of mass's linear velocity.
    *
    * @returns A fresh vector, world metres per second.
    */
@@ -318,7 +285,7 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * Angular velocity.
+   * Read the angular velocity.
    *
    * @returns A fresh vector, world radians per second.
    */
@@ -345,24 +312,19 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * The velocity of the material point at a world position: `v + w x (p - c)`.
+   * Read the material point's velocity at a world position, `v + w × (p - c)`.
    *
    * @param point World metres.
    * @returns World metres per second.
    */
   public velocityAtPoint(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      this.velocity,
-      AutoMovieEngineVector3.cross(
-        this.angularVelocity,
-        AutoMovieEngineVector3.subtract(point, this.center),
-      ),
-    );
+    return readXpbdBodyPointVelocity(this, point);
   }
 
   /**
-   * Apply an impulse at a world point: `v += p / m`, `w += I^-1 ((x - c) x p)`;
-   * a kinematic body ignores it.
+   * Apply an impulse at a world point.
+   *
+   * `v += p / m` and `w += I⁻¹ ((x - c) × p)`; a kinematic body ignores it.
    *
    * @param impulse World newton seconds.
    * @param point World metres.
@@ -371,22 +333,11 @@ export class AutoMovieEngineXpbdBody {
     impulse: IAutoMovieVector3,
     point: IAutoMovieVector3,
   ): void {
-    if (!this.dynamic) return;
-    this.velocity = AutoMovieEngineVector3.add(
-      this.velocity,
-      AutoMovieEngineVector3.scale(impulse, this.inverseMass()),
-    );
-    this.angularVelocity = AutoMovieEngineVector3.add(
-      this.angularVelocity,
-      this.inverseInertia(
-        AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(point, this.center), impulse),
-      ),
-    );
+    applyXpbdBodyPointImpulse(this, impulse, point);
   }
 
   /**
-   * Accumulate a force at the centre of mass; it acts through the next
-   * integration and stays until `resetForces`.
+   * Accumulate a force at the centre of mass until `resetForces`.
    *
    * @param force World newtons.
    */
@@ -395,8 +346,7 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * Accumulate a torque; it acts through the next integration and stays until
-   * `resetTorques`.
+   * Accumulate a torque until `resetTorques`.
    *
    * @param torque World newton metres.
    */
@@ -405,8 +355,7 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * Accumulate a force at a world point: the force at the centre plus its
-   * moment about it.
+   * Accumulate a force at a world point, with its moment about the centre.
    *
    * @param force World newtons.
    * @param point World metres.
@@ -415,13 +364,7 @@ export class AutoMovieEngineXpbdBody {
     force: IAutoMovieVector3,
     point: IAutoMovieVector3,
   ): void {
-    this.addForce(force);
-    this.addTorque(
-      AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(point, this.center),
-        force,
-      ),
-    );
+    addXpbdBodyPointForce(this, force, point);
   }
 
   /** Clear the accumulated force to zero. */
@@ -435,7 +378,7 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * The accumulated force.
+   * Read the accumulated force.
    *
    * @returns A fresh vector, world newtons.
    */
@@ -444,7 +387,7 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * The accumulated torque.
+   * Read the accumulated torque.
    *
    * @returns A fresh vector, world newton metres.
    */
@@ -453,7 +396,7 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * Whether forces and corrections move the body.
+   * Test whether forces and corrections move the body.
    *
    * @returns True for a dynamic body.
    */
@@ -462,7 +405,7 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * Whether the body follows set poses.
+   * Test whether the body follows set poses.
    *
    * @returns True for a kinematic body.
    */
@@ -471,84 +414,75 @@ export class AutoMovieEngineXpbdBody {
   }
 
   /**
-   * Make the body dynamic or kinematic, keeping its pose and velocities and
-   * dropping any set kinematic pose.
+   * Make the body dynamic or kinematic, dropping any set kinematic pose.
+   *
+   * Pose and velocities are kept.
    *
    * @param dynamic Whether it becomes dynamic.
    */
   public setDynamic(dynamic: boolean): void {
-    this.dynamic = dynamic;
-    this.next = undefined;
+    setXpbdBodyDynamic(this, dynamic);
   }
 
   /**
-   * Move the body frame's origin, keeping its rotation and velocities; the
-   * previous centre follows, so the move adds no velocity at the next
-   * derivation.
+   * Move the body frame's origin, keeping rotation and velocities.
+   *
+   * The previous centre follows, so the move adds no velocity.
    *
    * @param position World metres.
    */
   public setTranslation(position: IAutoMovieVector3): void {
-    this.place(position, this.orientation);
-    this.previousCenter = { ...this.center };
+    setXpbdBodyTranslation(this, position);
   }
 
   /**
-   * Turn the body frame about its origin, keeping its velocities; the previous
-   * pose follows, so the turn adds no velocity at the next derivation.
+   * Turn the body frame about its origin, keeping velocities.
+   *
+   * The previous pose follows, so the turn adds no velocity.
    *
    * @param rotation World rotation; normalised here.
    */
   public setRotation(rotation: IAutoMovieQuaternion): void {
-    this.place(this.translation(), rotation);
-    this.previousCenter = { ...this.center };
-    this.previousOrientation = { ...this.orientation };
+    setXpbdBodyRotation(this, rotation);
   }
 
   /**
-   * The body-frame position a kinematic body reaches at the end of the next
-   * step.
+   * Read a kinematic body's position at the next step's end.
    *
-   * @returns A fresh vector, world metres; the current position when none is
-   *   set.
+   * @returns A fresh vector, world metres; the current one when none is set.
    */
   public nextTranslation(): IAutoMovieVector3 {
-    return this.next ? { ...this.next.position } : this.translation();
+    return readXpbdBodyNextTranslation(this);
   }
 
   /**
-   * The rotation a kinematic body reaches at the end of the next step.
+   * Read a kinematic body's rotation at the next step's end.
    *
    * @returns A fresh unit quaternion; the current rotation when none is set.
    */
   public nextRotation(): IAutoMovieQuaternion {
-    return this.next ? { ...this.next.rotation } : this.rotation();
+    return readXpbdBodyNextRotation(this);
   }
 
   /**
-   * Set the body-frame position a kinematic body reaches at the end of the next
-   * step; the set rotation, or the current one, is kept. The step consumes the
-   * pose.
+   * Set a kinematic body's position at the next step's end.
+   *
+   * The set or current rotation is kept; the step consumes the pose.
    *
    * @param position World metres.
    */
   public setNextKinematicTranslation(position: IAutoMovieVector3): void {
-    this.next = {
-      position: { ...position },
-      rotation: this.next?.rotation ?? this.rotation(),
-    };
+    setXpbdBodyNextTranslation(this, position);
   }
 
   /**
-   * Set the rotation a kinematic body reaches at the end of the next step; the
-   * set position, or the current one, is kept. The step consumes the pose.
+   * Set a kinematic body's rotation at the next step's end.
+   *
+   * The set or current position is kept; the step consumes the pose.
    *
    * @param rotation World rotation.
    */
   public setNextKinematicRotation(rotation: IAutoMovieQuaternion): void {
-    this.next = {
-      position: this.next?.position ?? this.translation(),
-      rotation: { ...rotation },
-    };
+    setXpbdBodyNextRotation(this, rotation);
   }
 }

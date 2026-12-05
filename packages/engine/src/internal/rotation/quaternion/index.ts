@@ -1,0 +1,16 @@
+export { identity } from "./identity";
+export { DEG2RAD } from "./DEG2RAD";
+export { create } from "./create";
+export { copy } from "./copy";
+export { dot } from "./dot";
+export { multiply } from "./multiply";
+export { normalize } from "./normalize";
+export { inverse } from "./inverse";
+export { prepareAxisAngle } from "./prepareAxisAngle";
+export { prepareFromEuler } from "./prepareFromEuler";
+export { rotateVector } from "./rotateVector";
+export { rotateVectorInto } from "./rotateVectorInto";
+export { rotateVectorY } from "./rotateVectorY";
+export { prepareSlerp } from "./prepareSlerp";
+export { angle } from "./angle";
+export { angleAfterNormalize } from "./angleAfterNormalize";

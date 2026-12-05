@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { serializeWebVttSingleLineTextImplementation } from "../../../../../packages/render/src/caption/internal/serializeWebVttSingleLineTextImplementation";
+import { serializeWebVttSingleLineTextImplementation } from "../../../../../packages/render/src/internal/caption-text/serializeWebVttSingleLineTextImplementation";
 
 /**
  * `serializeWebVttSingleLineTextImplementation` turns every control, line

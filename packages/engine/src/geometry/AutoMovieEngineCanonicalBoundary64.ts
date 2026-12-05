@@ -271,26 +271,24 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     return { atoms, diagnostics };
   }
 
-  /*
+  /**
    * An integer times a power of two, normalized to an odd numerator or zero.
-   * This private pair represents binary64 inputs and their affine products
-   * exactly for addition, canonical keys and rational inversion.
+   *
+   * Represents binary64 inputs and their affine products exactly for addition,
+   * canonical keys and rational inversion.
    */
   type Dyadic = { n: bigint; e: number };
 
-  /*
-   * Admit exactly the normalized scalar domain with constant scalar
-   * comparisons. Invalid values throw; no clamp or epsilon broadens admission.
-   */
+  /** Admit a value in [0, 1] exactly; throws otherwise, with no epsilon. */
   function unit(value: number): void {
     if (value < 0 || value > 1)
       throw new Error("Boundary phases must lie in [0,1]");
   }
 
-  /*
-   * Distinct admitted endpoints define an invertible directed affine interval.
-   * Two scalar admissions and one equality refuse invalid or equal endpoints
-   * without perturbing either endpoint or acquiring retained state.
+  /**
+   * Admit distinct endpoints of an invertible directed affine interval.
+   *
+   * Throws for an invalid or equal endpoint, perturbing neither.
    */
   function admit(start: number, end: number): void {
     unit(start);
@@ -299,10 +297,10 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
       throw new Error("Boundary interval endpoints must differ");
   }
 
-  /*
-   * Remove factors of two without rounding to give signed dyadics one identity:
-   * zero has one representation and every nonzero numerator is odd. At most W
-   * trailing-zero shifts process O(W)-bit integers; only the new pair escapes.
+  /**
+   * Remove a dyadic's factors of two, giving it one identity.
+   *
+   * Zero has one representation and every nonzero numerator is odd.
    */
   function normalize(n: bigint, e: number): Dyadic {
     if (n === 0n) return { n: 0n, e: 0 };
@@ -313,11 +311,11 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     return { n, e };
   }
 
-  /*
-   * Decode an admitted value in [0, 1] exactly through the shared binary64
-   * decoder, identifying both signed zeros mathematically, then normalize it
-   * to this namespace's odd-numerator identity. No decimal conversion or
-   * rounded arithmetic derives the dyadic.
+  /**
+   * Decode an admitted value in [0, 1] exactly to a normalized dyadic.
+   *
+   * Both signed zeros decode alike, and no decimal or rounded arithmetic is
+   * used.
    */
   function decode(value: number): Dyadic {
     const exact: IAutoMovieBinary64Dyadic =
@@ -325,33 +323,30 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     return normalize(exact.significand, exact.exponent);
   }
 
-  /*
-   * Align to a common power of two and return the normalized signed difference.
-   * Two O(W)-bit shifts and integer subtraction avoid binary64 cancellation;
-   * the new pair serves affine arithmetic, range tests and inversion without
-   * mutating or retaining either input.
+  /**
+   * Subtract two dyadics exactly, normalized.
+   *
+   * Aligning to a common power of two avoids binary64 cancellation.
    */
   function subtract(a: Dyadic, b: Dyadic): Dyadic {
     const e: number = Math.min(a.e, b.e);
     return normalize((a.n << BigInt(a.e - e)) - (b.n << BigInt(b.e - e)), e);
   }
 
-  /*
-   * Encode the normalized nonnegative numerator in hexadecimal with its binary
-   * exponent. O(W)-bit formatting supplies both production identity and parsed
-   * canonical-spelling checks; numeric rounding never supplies the key.
+  /**
+   * Encode a nonnegative dyadic as a hex numerator and binary exponent.
+   *
+   * The key never comes from numeric rounding.
    */
   function encode(value: Dyadic): string {
     return `d:${value.n.toString(16)}p${value.e}`;
   }
 
-  /*
-   * Validate canonical spelling and exact unit range before numeric inversion.
-   * Affine products of normalized binary64 inputs have exponent at least -2148;
-   * this gives the 550-character/exponent bounds, without a geometry tolerance
-   * or producer-provenance certificate. Bounded parsing, normalization and
-   * range comparison visit O(W) key bits. Invalid keys throw, and only the
-   * validated pair escapes to serve all following local checks.
+  /**
+   * Parse a key, checking canonical spelling and exact unit range.
+   *
+   * Affine products of normalized binary64 inputs have exponent at least
+   * -2148, which bounds a key to 550 characters. Invalid keys throw.
    */
   function parse(key: string): Dyadic {
     if (key.length > 550) throw new Error("Invalid canonical dyadic phase key");
@@ -369,13 +364,12 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     return value;
   }
 
-  /*
-   * Round a private nonnegative rational times a power of two, exactly in
-   * [0,1]. Quotient/remainder quantization at the normal 53-bit or subnormal
-   * 2^-1074 grid implements nearest-even without intermediate Number division
-   * or double rounding. Bit lengths, fixed shifts/comparisons and one division
-   * operate on O(W)-bit call-local operands; one quotient/remainder resolves
-   * both direction and ties. Underflow returns zero for the caller to qualify.
+  /**
+   * Round `n / d * 2^e` in [0, 1] to the nearest-even binary64.
+   *
+   * One quotient and remainder on the 53-bit or subnormal grid round without
+   * Number division or double rounding. Underflow returns zero for the caller
+   * to qualify.
    */
   function rounded(n: bigint, d: bigint, e: number): number {
     if (n === 0n) return 0;

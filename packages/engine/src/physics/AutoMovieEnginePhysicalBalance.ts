@@ -45,19 +45,31 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import { physicalAuthoredCapture } from "./internal/physicalAuthoredCapture";
-import {
-  physicalBalanceAssessment,
-} from "./internal/physicalBalanceAssessment";
-import { physicalBalanceCandidate } from "./internal/physicalBalanceCandidate";
-import { physicalBalancePair } from "./internal/physicalBalancePair";
-import { physicalBalanceStance } from "./internal/physicalBalanceStance";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
-import { preparePhysicalBalancePlanImplementation } from "./internal/preparePhysicalBalancePlanImplementation";
-import { preparePhysicalBalanceSettleImplementation } from "./internal/preparePhysicalBalanceSettleImplementation";
-import { preparePhysicalBalanceSwingImplementation } from "./internal/preparePhysicalBalanceSwingImplementation";
-import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
-import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
+import type { IAuthoredCaptureDesired } from "../internal/physical-balance/IAuthoredCaptureDesired";
+import { preparePhysicalAuthoredCapture } from "../internal/physical-balance/preparePhysicalAuthoredCapture";
+import { preparePhysicalAuthoredCenter } from "../internal/physical-balance/preparePhysicalAuthoredCenter";
+import type { IPhysicalBalanceStepCandidate } from "../internal/physical-balance/IPhysicalBalanceStepCandidate";
+import type { IPhysicalBalanceStepPair } from "../internal/physical-balance/IPhysicalBalanceStepPair";
+import { PHYSICAL_BALANCE_CLEARANCE } from "../internal/physical-balance/PHYSICAL_BALANCE_CLEARANCE";
+import { PHYSICAL_BALANCE_MINIMUM_JERK } from "../internal/physical-balance/PHYSICAL_BALANCE_MINIMUM_JERK";
+import { PHYSICAL_BALANCE_MINIMUM_SWING } from "../internal/physical-balance/PHYSICAL_BALANCE_MINIMUM_SWING";
+import { preparePhysicalBalancePairResult } from "../internal/physical-balance/preparePhysicalBalancePairResult";
+import { preparePhysicalBalanceStanceImplementation } from "../internal/physical-balance/preparePhysicalBalanceStanceImplementation";
+import { preparePhysicalBalanceStepCandidate } from "../internal/physical-balance/preparePhysicalBalanceStepCandidate";
+import { preparePhysicalBalanceStepPair } from "../internal/physical-balance/preparePhysicalBalanceStepPair";
+
+
+
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
+import { preparePhysicalBalancePlanImplementation } from "../internal/physical-balance/preparePhysicalBalancePlanImplementation";
+import { preparePhysicalBalanceSettleImplementation } from "../internal/physical-balance/preparePhysicalBalanceSettleImplementation";
+import { preparePhysicalBalanceSwingImplementation } from "../internal/physical-balance/preparePhysicalBalanceSwingImplementation";
+import { collectPhysicalSupportColliders } from "../internal/physical-balance/collectPhysicalSupportColliders";
+import { preparePhysicalSupportFootprint } from "../internal/physical-balance/preparePhysicalSupportFootprint";
+import { preparePhysicalSupportGrounded } from "../internal/physical-balance/preparePhysicalSupportGrounded";
+import { readNativePhysicalSupportPose } from "../internal/physical-balance/readNativePhysicalSupportPose";
+import { readPhysicalColliderCorners } from "../internal/physical-balance/readPhysicalColliderCorners";
+import { preparePhysicalTargetSampler } from "../internal/physical-contact-targets/preparePhysicalTargetSampler";
 
 /**
  * Linear-inverted-pendulum capture-point balance over an arbitrary support
@@ -72,7 +84,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    * time: 10 sqrt(3) / 3 (Flash and Hogan 1985). A swing over d in T peaks at
    * MINIMUM_JERK d / T^2.
    */
-  export const MINIMUM_JERK: number = physicalBalanceAssessment.MINIMUM_JERK;
+  export const MINIMUM_JERK: number = PHYSICAL_BALANCE_MINIMUM_JERK;
 
   /**
    * The peak vertical acceleration of a swing's clearance h 16 (p (1 - p))^2 of
@@ -80,10 +92,10 @@ export namespace AutoMovieEnginePhysicalBalance {
    * (`samplePhysicalRecoveryGoal`): a clearance h in T peaks at CLEARANCE h /
    * T^2.
    */
-  export const CLEARANCE: number = physicalBalanceAssessment.CLEARANCE;
+  export const CLEARANCE: number = PHYSICAL_BALANCE_CLEARANCE;
 
   /** The shortest swing, seconds (Khadiv et al. 2017, Section V). */
-  export const MINIMUM_SWING: number = physicalBalanceAssessment.MINIMUM_SWING;
+  export const MINIMUM_SWING: number = PHYSICAL_BALANCE_MINIMUM_SWING;
 
   /**
    * The balance controller's plan phase
@@ -99,7 +111,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    *   `WalkingControllerParameters.getOmega0` l.45-51), the authored motion
    *   being this engine's nominal.
    * - The plan's capture point is the authored motion's
-   *   (`physicalAuthoredCapture`), the authored motion playing the planner's
+   *   (`preparePhysicalAuthoredCapture`), the authored motion playing the planner's
    *   role, which the root's capture-point controller tracks
    *   (`AutoMovieEnginePhysicalBipedPressure`).
    * - The assessment is the capture point against the planted contacts' hull
@@ -121,7 +133,7 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /**
    * The pendulum's rate, IHMC's omega0: sqrt(g / z0), z0 the authored centre of
-   * mass's height over the floor (`physicalAuthoredCapture.prepareCenter`).
+   * mass's height over the floor (`preparePhysicalAuthoredCenter`).
    *
    * @param profile The body's segments and mass.
    * @returns The reader of the rate, per second, from the body's readings and
@@ -135,12 +147,12 @@ export namespace AutoMovieEnginePhysicalBalance {
   ) => number {
     /*
      * The pendulum's rate, IHMC's omega0: sqrt(g / z0), z0 the authored centre of
-     * mass's height over the floor (`physicalAuthoredCapture.prepareCenter`).
+     * mass's height over the floor (`preparePhysicalAuthoredCenter`).
      * Parameter profile: The body's segments and mass.
      * Returns: The reader of the rate, per second.
      */
-    const centerOf: ReturnType<typeof physicalAuthoredCapture.prepareCenter> =
-      physicalAuthoredCapture.prepareCenter(profile);
+    const centerOf: ReturnType<typeof preparePhysicalAuthoredCenter> =
+      preparePhysicalAuthoredCenter(profile);
     return (
       sense: AutoMovieEnginePhysicalBalance.IPlanSense,
       state: Readonly<IAutoMoviePhysicalRecoveryState>,
@@ -204,7 +216,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       "profile" | "limbs" | "legMass" | "policy" | "gravity"
     >,
   ): (input: IStanceInput) => IStance {
-    return physicalBalanceStance.preparePhysicalBalanceStanceImplementation(
+    return preparePhysicalBalanceStanceImplementation(
       fixed,
     );
   }
@@ -312,7 +324,7 @@ export namespace AutoMovieEnginePhysicalBalance {
      * body's readings (`physicalBalanceSense`) to the next state and its commands,
      * none writing its input, run in this order: authored handoff
      * (`physicalBalanceHandoff`), the stance feet's seating
-     * (`physicalBalanceRamp`), the stance (`physicalBalanceStance`), the plan
+     * (`physicalBalanceRamp`), the stance (`preparePhysicalBalanceStanceImplementation`), the plan
      * (`physicalBalancePlan`), the swing (`physicalBalanceSwing`) and settling
      * (`physicalBalanceSettle`). The swing's drives are applied here, and the
      * caller keeps the last phase's state.
@@ -734,9 +746,9 @@ export namespace AutoMovieEnginePhysicalBalance {
     acceleration: number,
   ): number {
     return Math.max(
-      physicalBalanceAssessment.MINIMUM_SWING,
+      PHYSICAL_BALANCE_MINIMUM_SWING,
       Math.sqrt(
-        Math.max(physicalBalanceAssessment.MINIMUM_JERK * distance, physicalBalanceAssessment.CLEARANCE * height) / acceleration,
+        Math.max(PHYSICAL_BALANCE_MINIMUM_JERK * distance, PHYSICAL_BALANCE_CLEARANCE * height) / acceleration,
       ),
     );
   }
@@ -970,10 +982,10 @@ export namespace AutoMovieEnginePhysicalBalance {
         timing,
         spent: Math.max(0, timing?.time ?? 0),
       };
-      const pair: ReturnType<typeof physicalBalancePair.preparePair> =
-      physicalBalancePair.preparePair(scope);
-      const paired: ReturnType<typeof physicalBalancePair.preparePaired> =
-      physicalBalancePair.preparePaired(scope);
+      const pair: ReturnType<typeof preparePhysicalBalanceStepPair> =
+      preparePhysicalBalanceStepPair(scope);
+      const paired: ReturnType<typeof preparePhysicalBalancePairResult> =
+      preparePhysicalBalancePairResult(scope);
     // A pair under way is planned again as that pair.
       if (input.pair) {
         const lead: IAutoMoviePhysicalSupportPatch | undefined =
@@ -991,10 +1003,10 @@ export namespace AutoMovieEnginePhysicalBalance {
           : result;
       }
       const candidate: ReturnType<
-      typeof physicalBalanceCandidate.prepareCandidate
-    > = physicalBalanceCandidate.prepareCandidate(scope, limbOf);
-      const candidates: physicalBalanceCandidate.ICandidate[] = input.supports.flatMap(
-      (support: (typeof input.supports)[number]): physicalBalanceCandidate.ICandidate[] =>
+      typeof preparePhysicalBalanceStepCandidate
+    > = preparePhysicalBalanceStepCandidate(scope, limbOf);
+      const candidates: IPhysicalBalanceStepCandidate[] = input.supports.flatMap(
+      (support: (typeof input.supports)[number]): IPhysicalBalanceStepCandidate[] =>
         candidate(support),
     );
       candidates.sort(
@@ -1057,7 +1069,7 @@ export namespace AutoMovieEnginePhysicalBalance {
             b: IAutoMoviePhysicalSupportPatch,
           ): number => across(a) - across(b),
         )[0];
-        const planned: physicalBalancePair.IPair | undefined = partner
+        const planned: IPhysicalBalanceStepPair | undefined = partner
           ? pair(chosen.support, partner)
           : undefined;
         if (partner && planned?.viable)
@@ -1536,7 +1548,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     );
     const weight: number = profile.mass * fixed.gravity;
     const native: AutoMovieEnginePhysicalBalanceTypes.PoseLookup =
-      preparePhysicalSupportFootprint.native(profile, segments);
+      readNativePhysicalSupportPose(profile, segments);
     const carried: ISenseLimb[] = limbs.map(
       (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): ISenseLimb => {
         const { bone } = limb;
@@ -1552,18 +1564,18 @@ export namespace AutoMovieEnginePhysicalBalance {
             limb.localPoint,
           ),
           footprint: preparePhysicalSupportFootprint(profile, limb, floor),
-          grounded: preparePhysicalSupportFootprint.prepareGrounded(
+          grounded: preparePhysicalSupportGrounded(
             profile,
             limb,
             floor,
           ),
           vertices: (segment
-            ? preparePhysicalSupportFootprint.colliders(segment)
+            ? collectPhysicalSupportColliders(segment)
             : []
           )
             .flatMap(
               (shape: IAutoMoviePhysicalShape): readonly IAutoMovieVector3[] =>
-                preparePhysicalSupportFootprint.corners(shape) ?? [],
+                readPhysicalColliderCorners(shape) ?? [],
             )
             .map((vertex: IAutoMovieVector3) =>
               AutoMovieEnginePhysics.preparePhysicalSupportPoint(vertex),
@@ -2816,7 +2828,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     rigid: AutoMovieEngineXpbdBody | undefined;
     endpoint: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
     footprint: ReturnType<typeof preparePhysicalSupportFootprint>;
-    grounded: ReturnType<typeof preparePhysicalSupportFootprint.prepareGrounded>;
+    grounded: ReturnType<typeof preparePhysicalSupportGrounded>;
     vertices: ((pose: IAutoMovieRigidTransform) => IAutoMovieVector3)[];
     hang: ReturnType<
       typeof AutoMovieEnginePhysicalSwingReference.prepareHang
@@ -2853,8 +2865,8 @@ function prepareDisturbance(
   const planOmega: ReturnType<
     typeof AutoMovieEnginePhysicalBalance.preparePlanOmega
   > = AutoMovieEnginePhysicalBalance.preparePlanOmega(profile);
-  const capture: ReturnType<typeof physicalAuthoredCapture.preparePhysicalAuthoredCapture> =
-    physicalAuthoredCapture.preparePhysicalAuthoredCapture(profile);
+  const capture: ReturnType<typeof preparePhysicalAuthoredCapture> =
+    preparePhysicalAuthoredCapture(profile);
   const feet: IDisturbanceFoot[] = limbs.map(
     (limb, index): IDisturbanceFoot => ({
       foot: AutoMovieEnginePhysicalSupportSole.prepareFoot(
@@ -2871,7 +2883,7 @@ function prepareDisturbance(
     stated: AutoMovieEnginePhysicalBalance.IDisturbance,
   ): NonNullable<IAutoMoviePhysicalRecoveryState["span"]> => {
     const omega: number = state.omega ?? planOmega(sense, state);
-    const authored: physicalAuthoredCapture.IDesired = capture(
+    const authored: IAuthoredCaptureDesired = capture(
       sense,
       state,
       omega,

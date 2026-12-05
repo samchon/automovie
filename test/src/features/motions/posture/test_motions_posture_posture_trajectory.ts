@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
+import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanPostureTrajectory";
 import { nclose } from "../../internal/nclose";
 
 /**

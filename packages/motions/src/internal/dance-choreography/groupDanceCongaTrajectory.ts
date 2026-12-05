@@ -1,0 +1,268 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGroupDance,
+  IAutoMovieMotionHumanDanceBeats,
+  IAutoMovieMotionHumanDanceTrajectory,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieVector3,
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanDanceFootKey,
+  IAutoMovieResolvedBones,
+  IAutoMovieQuaternion,
+  IAutoMovieMotionHumanArmTarget,
+} from "@automovie/interface";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { GROUP_DANCE_CONGA_STEP } from "./GROUP_DANCE_CONGA_STEP";
+import { GROUP_DANCE_CONGA_KICK } from "./GROUP_DANCE_CONGA_KICK";
+import { GROUP_DANCE_CONGA_TRAVEL } from "./GROUP_DANCE_CONGA_TRAVEL";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { HUMAN_BONES_SHOULDERS } from "../body-kinematics/HUMAN_BONES_SHOULDERS";
+import { GROUP_DANCE_CONGA_ON } from "./GROUP_DANCE_CONGA_ON";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
+
+/**
+ * The conga's trajectory.
+ * Parameter context: The member's context.
+ * Parameter beats: The member's beat clock, its offset already in.
+ * Parameter bars: How many four-count bars.
+ * Returns: The trajectory.
+ * When the shoulders ahead lie beyond the arms at the
+ * start.
+ */
+export function groupDanceCongaTrajectory(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroupDance.IParams>,
+  beats: IAutoMovieMotionHumanDanceBeats,
+  bars: number,
+): IAutoMovieMotionHumanDanceTrajectory {
+  const p: IAutoMovieMotionHumanGroupDance.IParams = context.params;
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const frame: IAutoMovieMotionHumanFrame.IFloor =
+    AutoMovieMotionHumanFrame.floor(entry.root, entry.yaw);
+  const forward: IAutoMovieVector3 = frame.forward;
+  const left: IAutoMovieVector3 = frame.direction({ x: 1, y: 0, z: 0 });
+  const step: number = GROUP_DANCE_CONGA_STEP * body.measure.footLength;
+  const kick: number = GROUP_DANCE_CONGA_KICK * body.measure.stature;
+  const travel: number = GROUP_DANCE_CONGA_TRAVEL * beats.period;
+  const end: number = beats.at(beats.count) + beats.period;
+  const ground: Record<
+    AutoMovieHumanSide,
+    IAutoMovieMotionHumanFoot.IPlacement
+  > = {
+    left: { ...context.entry.feet.left },
+    right: { ...context.entry.feet.right },
+  };
+  // Each side's keys as asked: a key leaves its place `travel` before the
+  // next one lands, but no later than it asked.
+  const asked: Record<
+    AutoMovieHumanSide,
+    IAutoMovieMotionHumanDanceFootKey[]
+  > = {
+    left: [
+      {
+        time: 0,
+        leave: Infinity,
+        place: ground.left,
+        bears: true,
+        clearance: 0,
+      },
+    ],
+    right: [
+      {
+        time: 0,
+        leave: Infinity,
+        place: ground.right,
+        bears: true,
+        clearance: 0,
+      },
+    ],
+  };
+  let lead: AutoMovieHumanSide = "right";
+  for (let b: number = 0; b < bars; b++) {
+    const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+    for (const [i, side] of ([lead, other, lead] as const).entries()) {
+      ground[side] = {
+        ankle: AutoMovieEngineVector3.add(
+          ground[side].ankle,
+          AutoMovieEngineVector3.scale(forward, step),
+        ),
+        rotation: ground[side].rotation,
+      };
+      asked[side].push({
+        time: beats.at(4 * b + i + 1),
+        leave: Infinity,
+        place: ground[side],
+        bears: true,
+        clearance: 0.02 * body.measure.stature,
+      });
+    }
+    // The kick: the other foot out to its side and up, unborne.
+    const out: IAutoMovieMotionHumanFoot.IPlacement = {
+      ankle: AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          ground[other].ankle,
+          AutoMovieEngineVector3.scale(left, other === "left" ? kick : -kick),
+        ),
+        { x: 0, y: kick, z: 0 },
+      ),
+      rotation: HumanFootRotation(
+        humanFootHeading(ground[other].rotation),
+        -20,
+      ),
+    };
+    asked[other].push({
+      time: beats.at(4 * b + 4),
+      leave: beats.at(4 * b + 4),
+      place: out,
+      bears: false,
+      clearance: 0,
+    });
+    lead = other;
+  }
+  // The last kicked foot comes down beside the other.
+  asked[lead].push({
+    time: end - 0.2 * beats.period,
+    leave: end,
+    place: ground[lead],
+    bears: true,
+    clearance: 0.02 * body.measure.stature,
+  });
+  function sealed(
+    list: readonly IAutoMovieMotionHumanDanceFootKey[],
+  ): IAutoMovieMotionHumanDanceFootKey[] {
+    return list.map(
+      (
+        key: IAutoMovieMotionHumanDanceFootKey,
+        i: number,
+      ): IAutoMovieMotionHumanDanceFootKey => ({
+        ...key,
+        leave:
+          i + 1 < list.length
+            ? Math.max(key.time, Math.min(key.leave, list[i + 1]!.time - travel))
+            : end,
+      }),
+    );
+  }
+  const keys: Record<
+    AutoMovieHumanSide,
+    IAutoMovieMotionHumanDanceFootKey[]
+  > = { left: sealed(asked.left), right: sealed(asked.right) };
+
+  // The hands on the shoulders ahead.
+  const ahead: string | undefined = p.ahead;
+  const reach: number =
+    body.measure.upperArm + body.measure.forearm + body.measure.hand;
+  // The member ahead, read at the plan where the refusal below reads it.
+  const partner: ReturnType<typeof context.performer> | undefined =
+    ahead === undefined ? undefined : context.performer(ahead);
+  const partnerShoulders = partner?.prepareBones(HUMAN_BONES_SHOULDERS);
+  function shoulders(t: number): IAutoMovieResolvedBones {
+    return partnerShoulders!(context.offset + t);
+  }
+  function shoulder(
+    bones: IAutoMovieResolvedBones,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      bones[
+        AutoMovieEngineBoneIndex[
+          side === "left" ? "leftUpperArm" : "rightUpperArm"
+        ]
+      ]!.worldPosition,
+      { x: 0, y: GROUP_DANCE_CONGA_ON, z: 0 },
+    );
+  }
+  if (ahead !== undefined) {
+    const mine: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      context.entry.posture.root,
+      {
+        x: 0,
+        y:
+          body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!.y -
+          body.rest[AutoMovieEngineBoneIndex.hips]!.y,
+        z: 0,
+      },
+    );
+    const far: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(shoulder(shoulders(0), "left"), mine),
+    );
+    if (far > reach + body.measure.shoulderHalfWidth)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "ahead",
+        value: ahead,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: reach + body.measure.shoulderHalfWidth,
+          unit: "m",
+        },
+        reason: `the shoulders of ${ahead} are ${far.toFixed(2)} m away, beyond the arms`,
+        fix: "close up behind the member ahead",
+      });
+  }
+  const turned: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      entry.yaw,
+    );
+  function target(
+    bones: IAutoMovieResolvedBones,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanArmTarget.ITarget {
+    const point: IAutoMovieVector3 = shoulder(bones, side);
+    return {
+      surface: "palm",
+      shape: "relaxed",
+      point,
+      rotation: { ...turned },
+      bend: { ...point, y: point.y - 0.3 },
+    };
+  }
+  const arms: IAutoMovieMotionHumanPosture["joints"] = prepareExerciseKeyFrom(
+    body,
+  )({}, { shoulder: 30, raise: 20, elbow: 70 }).joints;
+  return {
+    end: end,
+    left: keys.left,
+    right: keys.right,
+    hips: (): IAutoMovieVector3 => entry.root,
+    yaw: (): number => entry.yaw,
+    joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
+    ...(ahead === undefined
+      ? {}
+      : {
+          hands: (
+            t: number,
+          ): IAutoMovieMotionHumanDanceTrajectory.IHands => {
+            const bones: IAutoMovieResolvedBones = shoulders(t);
+            return {
+              left: target(bones, "left"),
+              right: target(bones, "right"),
+            };
+          },
+          holds: (["left", "right"] as const).map(
+            (
+              side: AutoMovieHumanSide,
+            ): IAutoMovieMotionHumanDanceTrajectory.IHold => ({
+              side,
+              subject: ahead,
+              bone: side === "left" ? "leftUpperArm" : "rightUpperArm",
+              start: 0,
+              end: 1,
+            }),
+          ),
+        }),
+    instants: [],
+  };
+}

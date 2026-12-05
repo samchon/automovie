@@ -6,13 +6,21 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceLayers } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
-import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
-import { sourceHumanLayers } from "../../../../../packages/motions/src/perform/internal/sourceHumanLayers";
+import {
+  readHumanPerformanceInstant,
+} from "../../../../../packages/motions/src/internal/performance-layers/readHumanPerformanceInstant";
+import {
+  createHumanLayerInstants,
+} from "../../../../../packages/motions/src/internal/performance-layers/createHumanLayerInstants";
+import {
+  prepareHumanLayerWindow,
+} from "../../../../../packages/motions/src/internal/performance-layers/prepareHumanLayerWindow";
+import { sourceHumanLayers } from "../../../../../packages/motions/src/internal/performance-layers/sourceHumanLayers";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../../../../packages/motions/src/internal/action-placement/human-segment-clock/FADE";
 
 /**
- * `HumanPerformanceLayers.instant` resolves a scheduled instant: a second as
+ * `readHumanPerformanceInstant` resolves a scheduled instant: a second as
  * given, a cue track's or a placed layer's named instant, or an anchored
  * action's start, event or end; `window` places a scheduled layer between two
  * instants, refusing an empty window, a channel an action holds there, and an
@@ -88,13 +96,13 @@ export async function test_motions_perform_layers(): Promise<void> {
     clipped: [],
   };
   const layers = self.layered[0]!.layers;
-  layers[0]!.cues = HumanPerformanceLayers.instants(4, 6, 0.5);
+  layers[0]!.cues = createHumanLayerInstants(4, 6, 0.5);
   layers[1]!.cues = [];
   function at(
-    instant: Parameters<typeof HumanPerformanceLayers.instant>[1],
+    instant: Parameters<typeof readHumanPerformanceInstant>[1],
     within: IAutoMovieMotionHumanPerformanceState = self,
   ): number {
-    return HumanPerformanceLayers.instant(within, instant);
+    return readHumanPerformanceInstant(within, instant);
   }
 
   // 1. A number.
@@ -181,7 +189,7 @@ export async function test_motions_perform_layers(): Promise<void> {
   };
   const window = fresh.layered[0]!.layers[0]!;
   window.cues = [];
-  const placed = HumanPerformanceLayers.window(fresh, free, {
+  const placed = prepareHumanLayerWindow(fresh, free, {
     type: "value",
     layer: sway,
     start: 1,
@@ -189,7 +197,7 @@ export async function test_motions_perform_layers(): Promise<void> {
     fade: 0.5,
     anchor: "swayed",
   });
-  const whole = HumanPerformanceLayers.window(fresh, free, {
+  const whole = prepareHumanLayerWindow(fresh, free, {
     type: "factory",
     factory: (window: IAutoMovieMotionHumanLayer.IWindow) => ({
       ...sway,
@@ -197,10 +205,10 @@ export async function test_motions_perform_layers(): Promise<void> {
     }),
     fade: 100,
   });
-  const fallback = HumanPerformanceLayers.window(fresh, free, {
+  const fallback = prepareHumanLayerWindow(fresh, free, {
     layer: sway,
     start: 1,
-    end: 1 + 4 * HumanSegmentClock.FADE,
+    end: 1 + 4 * HUMAN_SEGMENT_CLOCK_FADE,
   });
   TestValidator.predicate(
     "placed windows",
@@ -212,7 +220,7 @@ export async function test_motions_perform_layers(): Promise<void> {
       whole.end === self.schedule.end &&
       near(whole.fade, self.schedule.end / 2) &&
       whole.layer.name === `sway 0-${self.schedule.end}` &&
-      near(fallback.fade, HumanSegmentClock.FADE),
+      near(fallback.fade, HUMAN_SEGMENT_CLOCK_FADE),
   );
 
   TestValidator.equals("published cue times", window.cues, [
@@ -269,7 +277,7 @@ export async function test_motions_perform_layers(): Promise<void> {
     "refused windows",
     refused(
       () =>
-        HumanPerformanceLayers.window(fresh, free, {
+        prepareHumanLayerWindow(fresh, free, {
           layer: sway,
           start: 2,
           end: 2,
@@ -279,7 +287,7 @@ export async function test_motions_perform_layers(): Promise<void> {
     ) &&
       refused(
         () =>
-          HumanPerformanceLayers.window(fresh, gripping, {
+          prepareHumanLayerWindow(fresh, gripping, {
             layer: arm,
             start: 0,
             end: 1.2,
@@ -289,7 +297,7 @@ export async function test_motions_perform_layers(): Promise<void> {
       ) &&
       refused(
         () =>
-          HumanPerformanceLayers.window(fresh, free, {
+          prepareHumanLayerWindow(fresh, free, {
             layer: sway,
             start: 0,
             end: 1,
@@ -298,12 +306,12 @@ export async function test_motions_perform_layers(): Promise<void> {
         (error: AutoMovieMotionHumanRefusal): boolean =>
           error.axis === "layers" && error.value === "wave",
       ) &&
-      HumanPerformanceLayers.window(fresh, gripping, {
+      prepareHumanLayerWindow(fresh, gripping, {
         layer: arm,
         start: 1.5,
         end: 3,
       }).start === 1.5 &&
-      HumanPerformanceLayers.window(fresh, gripping, {
+      prepareHumanLayerWindow(fresh, gripping, {
         layer: sway,
         start: 0,
         end: 3,

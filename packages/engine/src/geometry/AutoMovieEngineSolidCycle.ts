@@ -23,7 +23,6 @@ export namespace AutoMovieEngineSolidCycle {
    * every segment of a cycle as built, the segment's record on a cycle a clip
    * has edited.
    *
-   * @param cycle The cycle.
    * @param k The segment, vertex `k` to `k + 1`.
    * @param reversed Whether the caller walks the segment from `k + 1` to `k`,
    *   as a clip does that joins two trims.
@@ -88,7 +87,6 @@ export namespace AutoMovieEngineSolidCycle {
    * at its foot; the point is in it when the owner's curve and that chord
    * disagree about its side.
    *
-   * @param cycle The cycle.
    * @param u The point's `u`.
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
@@ -165,7 +163,6 @@ export namespace AutoMovieEngineSolidCycle {
   /**
    * Whether a chart point lies on a cycle's kept side or on the cycle.
    *
-   * @param cycle The cycle.
    * @param u The point's `u`.
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
@@ -252,7 +249,6 @@ export namespace AutoMovieEngineSolidCycle {
   /**
    * A point's nearest segment of a cycle in the chart.
    *
-   * @param cycle The cycle.
    * @param u The point's `u`.
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
@@ -328,12 +324,13 @@ export namespace AutoMovieEngineSolidCycle {
       : v + period * Math.round((reference - v) / period);
   }
 
-  /*
-   * The removed side of a cycle's directed chords as its owner built it
-   * (`IAutoMovieSolidCycle.IExactSegment.sense`): a hole removes its polygon's
-   * inside, the left of its chords when its signed chart area is positive, and
-   * an island the outside; a start cycle removes the stations below it, the
-   * left of chords of rising phase, and an end cycle those above.
+  /**
+   * Read the removed side of a cycle's directed chords as its owner built it.
+   *
+   * See `IAutoMovieSolidCycle.IExactSegment.sense`: a hole removes its inside
+   * (left of its chords when its signed area is positive), an island the
+   * outside; a start cycle removes the stations below it (left of chords of
+   * rising phase), an end cycle those above.
    */
   function removed(
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "kind" | "chart">,
@@ -353,31 +350,21 @@ export namespace AutoMovieEngineSolidCycle {
     return Math.sign(area) * (cycle.kind === "hole" ? 1 : -1);
   }
 
-  /*
-   * Cycle-invariant values; coordinates and kind are owned unchanged by the
-   * caller.
-   */
+  /** Cycle-invariant values; the caller keeps coordinates and kind. */
   interface IPrepared {
-    /*
-     * Lowest and highest unwrapped v of a hole or an island (`span`).
-     */
+    /** Lowest and highest unwrapped v of a hole or an island (`span`). */
     span?: [number, number];
-    /*
-     * Original winding endpoint and its integer turn relative to the segment
-     * start.
-     */
+    /** Winding endpoint and its integer turn from the segment start. */
     ends?: [number, number, number][];
-    /*
-     * Per winding segment, whether both its vertices lie on the cycle's exact
-     * curve (`IAutoMovieSolidCycle.ICycle.along`).
+    /**
+     * Per winding segment, whether both vertices lie on the exact curve.
+     *
+     * See `IAutoMovieSolidCycle.ICycle.along`.
      */
     on?: boolean[];
   }
 
-  /*
-   * Whether a segment's two stored vertices lie on the exact curve, as its
-   * builder evaluated them.
-   */
+  /** Whether a segment's stored vertices lie on the exact curve as built. */
   function on(
     curve: (v: number) => number,
     a: readonly [number, number],
@@ -386,10 +373,7 @@ export namespace AutoMovieEngineSolidCycle {
     return curve(a[1]) === a[0] && curve(b[1]) === b[0];
   }
 
-  /*
-   * Preserve the original raw endpoint's x/y-before-start-phase access and
-   * exception order.
-   */
+  /** Read a raw endpoint with its whole-period turn from start `a`. */
   function windingEnd(
     a: [number, number],
     raw: [number, number],
@@ -400,21 +384,14 @@ export namespace AutoMovieEngineSolidCycle {
     return [u, v, Math.round((a[1] - v) / period)];
   }
 
-  /*
-   * The lowest and highest phase of a hole or an island along its own unwrapped
-   * chart; `[Infinity, -Infinity]` on an empty chart.
+  /**
+   * Read a hole's or island's lowest and highest unwrapped phase.
    *
-   * A hole or an island does not wind round the period, so on the face it
-   * bounds one disc, and that disc's images in the unwrapped chart, one per
-   * whole period, do not overlap: a point of the face lies inside the cycle
-   * when one of its own images lies inside the cycle's polygon. Only an image
-   * within the span can. A cycle narrower than half a period on either side of
-   * its middle has one such image, the one nearest the middle; a band cut
-   * through from rim to rim leaves an island almost a whole period wide, and a
-   * cut whose two runs across the band stand apart in phase leaves one wider
-   * than a period, where a point near either end has two images within the span
-   * and only one of them lies inside (f1's ear: an island 6.6 rad wide about
-   * 5.6, a triangle at 8.9 read at its image 2.6 and found outside).
+   * An empty chart gives `[Infinity, -Infinity]`. Such a cycle bounds one
+   * disc, whose per-period images do not overlap, so a point is inside when
+   * one of its images within the span is. A cycle wider than a period has two
+   * images within the span near either end, only one inside (f1's ear: an
+   * island 6.6 rad wide about 5.6, a point at 8.9 read at its image 2.6).
    */
   function span(
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,
@@ -431,9 +408,10 @@ export namespace AutoMovieEngineSolidCycle {
     return [low, high];
   }
 
-  /*
-   * Crossing parity of the ray from `(u, w)` toward lower `u` against a hole's
-   * or an island's polygon, `w` already on the polygon's branch.
+  /**
+   * Read the crossing parity of the ray from `(u, w)` toward lower `u`.
+   *
+   * Tests a hole's or island's polygon, `w` already on the polygon's branch.
    */
   function crossed(
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,
@@ -454,9 +432,7 @@ export namespace AutoMovieEngineSolidCycle {
     return inside;
   }
 
-  /*
-   * The original parity and tie arithmetic, with optional invariant values.
-   */
+  /** Test a point against a cycle, with optional prepared invariants. */
   function read(
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "kind" | "chart" | "along">,
     u: number,
@@ -529,9 +505,7 @@ export namespace AutoMovieEngineSolidCycle {
   }
 }
 
-/*
- * A value reduced to `[0, period)`.
- */
+/** Reduce a value to `[0, period)`. */
 function reduce(x: number, period: number): number {
   const r: number = x % period;
   return r < 0 ? r + period : r;

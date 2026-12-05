@@ -134,12 +134,12 @@ export async function test_motions_perform_group_contacts(): Promise<void> {
     certified: boolean = true,
   ): AutoMovieMotionHumanPerformance => {
     const performers: IAutoMovieMotionHumanPerformer[] = order.map(
-      (subject) => ({
+      (subject, index) => ({
         subject,
         body: typeof stagedBody === "function"
           ? stagedBody(subject)
           : stagedBody,
-        at: { x: positions[members.indexOf(subject)]!, y: 0, z: 0 },
+        at: { x: positions[index]!, y: 0, z: 0 },
         yaw: 0,
         proficiency: { type: "level", level: "trained" },
       }),
@@ -147,13 +147,13 @@ export async function test_motions_perform_group_contacts(): Promise<void> {
     return new AutoMovieMotionHumanPerformance({
       seed: "group-contacts",
       performers,
-      composition: AutoMovieEngineComposition.parallel(...order.map((subject) =>
+      composition: AutoMovieEngineComposition.parallel(...order.map((subject, index) =>
         AutoMovieMotionHumanChain.subject(subject).play({
           name: "groupHeldPose",
           template: hold,
           params: {
             end: subject === "c" ? lastEnd : 2,
-            travel: travel?.[members.indexOf(subject)],
+            travel: travel?.[index],
           },
         }).node,
       )),
@@ -162,7 +162,7 @@ export async function test_motions_perform_group_contacts(): Promise<void> {
   };
 
   const film = make(members);
-  const reversed = make([...members].reverse(), undefined, {
+  const reversed = make([...members].reverse(), [6, 3, 0], {
     ...group,
     members: [...members].reverse(),
   });
@@ -1144,6 +1144,107 @@ export async function test_motions_perform_group_contacts(): Promise<void> {
     (error) => error instanceof AutoMovieMotionHumanRefusal &&
       error.reason.includes("placed span"),
   );
+
+  const roster: string[] = Array.from({ length: 24 }, (_, i) => `performer-${i}`);
+  const chain: IAutoMovieMotionHumanPerformance.IGroupContacts = {
+    anchor: roster[0]!,
+    members: roster,
+    contacts: roster.slice(1).map((subject, index) => ({
+      a: { ...group.contacts[0]!.a, subject: roster[index]! },
+      b: { ...group.contacts[0]!.b, subject },
+      start: 0.125,
+      end: 1.125,
+    })),
+  };
+  const chainFilm = make(roster, roster.map((_, index) => index * 3), chain, 2, body,
+    roster.map(() => ({ ...still, head: nod(0.1) })));
+  const playedChain = chainFilm.frame({ people: roster.map((subject) => ({ subject, contacts: true })) });
+  assert.ok(playedChain.success);
+  for (const time of [0.125001, 0.125, 0.124999, 1.125, 1.124999])
+    assert.deepEqual(
+      playedChain.value(time).people.map(({ contacts }) => contacts!.active.filter(
+        ({ window }) => window.contact.support.kind === "person",
+      ).length),
+      roster.map((_, index) => time < 0.125 || 1.125 <= time ? 0
+        : index === 0 || index === roster.length - 1 ? 1 : 2),
+    );
+
+  const first = group.contacts[0]!;
+  const overlapping: IAutoMovieMotionHumanPerformance.IGroupContacts = {
+    ...group,
+    contacts: [
+      { ...first, start: 0.625, end: 1.125 },
+      first,
+      { a: first.b, b: first.a, start: 0.5, end: 0.75 },
+      group.contacts[1]!,
+    ],
+  };
+  const hip = body.colliders.segments[0]!;
+  const withSpheres = (positions: readonly IAutoMovieVector3[]): IAutoMovieMotionHumanBody => ({
+    ...body,
+    colliders: {
+      ...body.colliders,
+      segments: [{
+        ...hip,
+        shapes: [
+          ...hip.shapes,
+          ...positions.map((position, i) => ({
+            kind: "sphere" as const,
+            id: `sphere-${i}`,
+            material: "skin" as const,
+            radius: 0.1,
+            transform: { position, rotation: identity },
+          })),
+        ],
+      }],
+    },
+  });
+  const dense = withSpheres(Array.from({ length: 8 }, () => origin));
+  const denseFilm = make(members, undefined, overlapping, 2, dense,
+    [still, { ...still, head: nod(0.1) }, still]);
+  const playedDense = denseFilm.frame({ people: [{ subject: "b", contacts: true }] });
+  assert.ok(playedDense.success);
+  const handoffTimes = [0.624999, 0.625, 0.625001];
+  const frames = handoffTimes.map((time) => playedDense.value(time));
+  assert.deepEqual(frames.map(({ people }) => people[0]!.contacts!.active.filter(
+    ({ window }) => window.contact.support.kind === "person",
+  ).length), [2, 3, 3]);
+  assert.deepEqual(
+    frames[1]!.people[0]!.contacts!.events.filter(
+      ({ event }) => event.contact.window.contact.support.kind === "person",
+    ).map(({ event }) => event.type),
+    ["end", "start", "start"],
+  );
+  for (let i = handoffTimes.length - 1; i >= 0; --i)
+    assert.deepEqual(playedDense.value(handoffTimes[i]!), frames[i]);
+
+  // The unlinked outer performers have two coincident radius-0.1 m spheres
+  // beyond the rest of the first performer's shapes. The first one must win.
+  const far = Array.from({ length: 12 }, (_, index) => vector(1 + index));
+  const leftCollision = withSpheres([...far, vector(0.4, 0.4), vector(0.4, 0.4)]);
+  const rightCollision = withSpheres([vector(0.4), ...far.map(({ z }) => vector(z + 20))]);
+  assert.throws(
+    () => make(members, undefined, group, 2, (subject) =>
+      subject === "a" ? leftCollision : subject === "c" ? rightCollision : body),
+    (error) => {
+      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.equal(error.axis, "groupContacts[0]");
+      const value = error.value as {
+        first: { subject: string; shape: string };
+        second: { subject: string; shape: string };
+        time: number;
+        distance: number;
+      };
+      assert.equal(value.first.subject, "a");
+      assert.equal(value.first.shape, "sphere-12");
+      assert.equal(value.second.subject, "c");
+      assert.equal(value.second.shape, "sphere-0");
+      assert.equal(value.time, 0.125);
+      assert.ok(nclose(value.distance, -0.2, 1e-9));
+      return true;
+    },
+  );
+
   await assert.rejects(
     film.simulate(
       { start: 0.25, end: 0.5, subjects: ["c"] },

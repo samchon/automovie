@@ -14,10 +14,10 @@ import assert from "node:assert/strict";
 
 import {
   prepareBearPreparedToes,
-} from "../../../../../packages/motions/src/perform/internal/prepareBearPreparedToes";
-import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+} from "../../../../../packages/motions/src/internal/stair-contact/prepareBearPreparedToes";
+import { prepareHumanFootOffset } from "../../../../../packages/motions/src/internal/jump/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/internal/foot-support/prepareHumanFootSockets";
+import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

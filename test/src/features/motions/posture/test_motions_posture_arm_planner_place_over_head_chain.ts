@@ -10,16 +10,19 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/posture/internal/prepareClampHumanArmJoint";
-import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareEncodeHumanArm";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
-import { prepareHumanArmTrajectoryPlayback } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryPlayback";
-import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanArmChain";
+import type {
+  IHumanArmTrajectoryKnotRates,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
+import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareClampHumanArmJoint";
+import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/prepareEncodeHumanArm";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryPlayback } from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
+import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/internal/arm-placement/prepareResolveHumanArmChain";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/ISite";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
 
 /**
  * Two unequal wrist poses carry a chain past a seated partner's head to
@@ -117,14 +120,14 @@ export function test_motions_posture_arm_planner_place_over_head_chain(): void {
     });
   });
   const sites = setups.map(
-    (_, arm): HumanArmTrajectoryModel.ISite => ({
+    (_, arm): IHumanArmTrajectoryModelSite => ({
       point: wrist(arm, hold),
       contact: fixture.point(0),
       disc: 0,
       touch: true,
     }),
   );
-  const context: HumanArmTrajectoryModel.IContext = {
+  const context: IHumanArmTrajectoryModelContext = {
     ...fixture.context(
       setups,
       frames.map((frame) => clock.map(frame)),
@@ -139,7 +142,7 @@ export function test_motions_posture_arm_planner_place_over_head_chain(): void {
     clock.map((t) => row(t === 1 || t === 2 ? 60 : wristAngles[0]!)),
     straight[1]!,
   ];
-  const rates: HumanArmTrajectoryKnots.IRates = {
+  const rates: IHumanArmTrajectoryKnotRates = {
     velocities: setups.map(() => clock.map(fixture.zero)),
     accelerations: setups.map(() => clock.map(fixture.zero)),
   };

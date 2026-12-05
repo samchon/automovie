@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditMotion } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+import { readHumanAuditSampleTimes } from "../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditSampleTimes";
 import { motionHumanFrame } from "./motionHumanFrame";
 
 /**
@@ -44,7 +44,7 @@ export function motionHumanRepeat(
     );
   const readFirst = first.bones(subject);
   const readSecond = second.bones(subject);
-  for (const seconds of AutoMovieMotionHumanAuditMotion.grid(
+  for (const seconds of readHumanAuditSampleTimes(
     0,
     Math.min(first.end, second.end),
     rate,

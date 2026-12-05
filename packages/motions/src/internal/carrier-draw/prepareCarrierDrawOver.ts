@@ -1,0 +1,180 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrehension,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { ICarrierDrawOver } from "./ICarrierDrawOver";
+import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
+import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+
+/**
+ * The draw over a carrier: a seated rider drawing from a carrier worn on its
+ * body. The carrier action keeps the body; the draw claims only its hands and
+ * arms, and their goals ride the bone the carrier is worn on, so the hands
+ * follow the line as the body moves under the rider. The path is the grounded
+ * draw's, carried into that bone's frame at the entry; the trunk's turn of a
+ * long draw is the carrier's, so it is left out.
+ */
+export function prepareCarrierDrawOver(
+  over: ICarrierDrawOver,
+): IAutoMovieMotionHumanActionPlan {
+  const {
+    context,
+    side,
+    prop,
+    from,
+    line,
+    duration,
+    transport,
+    bend,
+    use,
+    pulled,
+    retreat,
+  }: ICarrierDrawOver = over;
+  const worn: IAutoMovieMotionHumanProp["worn"] = context.prop(from.prop).prop
+    .worn;
+  const frame: AutoMovieHumanoidBone =
+    worn !== undefined && worn.subject === context.subject ? worn.bone : "hips";
+  const at: IAutoMovieResolvedBone = preparePoseBones(context.body, [frame])(
+    context.entry.pose,
+  )[AutoMovieEngineBoneIndex[frame]]!;
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    at.worldRotation,
+  );
+  function local(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(p, at.worldPosition),
+    );
+  }
+  function turn(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(inverse, q),
+    );
+  }
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+    context,
+    duration,
+  );
+  const part: IAutoMovieMotionHumanContactWindow["part"] = `${side}Hand`;
+  function prepareGoal(
+    wrist: IAutoMovieMotionHumanPrehension.ITransport,
+    elbow: IAutoMovieVector3,
+  ): (t: number) => IAutoMovieHumanLimbGoal {
+    const bend: IAutoMovieVector3 = local(elbow);
+    return (t: number): IAutoMovieHumanLimbGoal => ({
+      point: local(wrist.wrist(t)),
+      rotation: turn(wrist.turn(t)),
+      bend,
+      on: frame,
+    });
+  }
+  const drawing: (t: number) => IAutoMovieHumanLimbGoal = prepareGoal(
+    transport,
+    bend,
+  );
+  const pulling: ((t: number) => IAutoMovieHumanLimbGoal) | undefined =
+    pulled === null || retreat === null
+      ? undefined
+      : prepareGoal(retreat, pulled.bend);
+  const travelled: number = AutoMovieEngineVector3.length(line);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return {
+    end: duration,
+    events: [
+      { name: "unseated", time: 0 },
+      { name: "drawn", time: duration },
+    ],
+    contacts: [
+      ...base.contacts,
+      {
+        part,
+        kind: "grip",
+        start: 0,
+        end: 1,
+        support: { kind: "prop", subject: prop, carries: false },
+      },
+      {
+        part,
+        kind: "grip",
+        start: 1,
+        end: 1,
+        support: { kind: "prop", subject: prop },
+      },
+      ...(pulled === null
+        ? []
+        : [
+            {
+              part: pulled.part,
+              kind: "grip" as const,
+              start: 0,
+              end: 1,
+              support: { kind: "prop" as const, subject: from.prop },
+            },
+          ]),
+    ],
+    channels: [
+      `${side}Arm`,
+      `${side}Hand`,
+      ...(pulled === null
+        ? []
+        : ([`${pulled.side}Arm`, `${pulled.side}Hand`] as const)),
+    ],
+    mounts: [{ prop, onto: from.prop, point: from.slide, start: 0 }],
+    ...(pulled === null
+      ? {}
+      : { wears: [{ prop: from.prop, bone: pulled.bone, start: 1 }] }),
+    drives: [
+      {
+        prop: from.prop,
+        articulation: from.slider,
+        start: 0,
+        end: 1,
+        travel: (t: number): number =>
+          travelled * share(Math.min(1, Math.max(0, t / duration))),
+      },
+    ],
+    holds: [
+      {
+        side,
+        prop,
+        start: 1,
+        fingers: prepareHumanGripFingers(side)(context.entry.pose),
+        ...(use === undefined ? {} : { use }),
+      },
+    ],
+    posture: (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.min(duration, Math.max(0, t));
+      const posture: IAutoMovieMotionHumanPosture = base.posture(
+        clamped,
+        projection,
+        evaluation,
+      );
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+        ...posture.limbs,
+      };
+      if (side === "left") limbs.leftArm = drawing(clamped);
+      else limbs.rightArm = drawing(clamped);
+      if (pulled !== null && pulling !== undefined) {
+        if (pulled.side === "left") limbs.leftArm = pulling(clamped);
+        else limbs.rightArm = pulling(clamped);
+      }
+      return { ...posture, limbs };
+    },
+  };
+}

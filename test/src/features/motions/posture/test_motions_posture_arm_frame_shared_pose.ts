@@ -7,17 +7,17 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_ARM_DIMENSIONS } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_DIMENSIONS";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
-import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareDecodeHumanArm";
-import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
+import { HUMAN_ARM_DIMENSIONS } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/HUMAN_ARM_DIMENSIONS";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
+import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/prepareDecodeHumanArm";
+import { prepareHumanArmSetup } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSetup";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
 
 /**
  * A static pair reads one owned skeleton without replacing distinct arm views.
@@ -67,12 +67,12 @@ export async function test_motions_posture_arm_frame_shared_pose(): Promise<void
     still: true,
   };
   reads = 0;
-  const independent: HumanArmTrajectoryModel.IContext = prepare(problem);
+  const independent: IHumanArmTrajectoryModelContext = prepare(problem);
   TestValidator.equals("each independent arm reads each key", reads, 6);
 
   reads = 0;
   const placed = { base, bones: body.poseResolution.resolveMap(pose) };
-  const shared: HumanArmTrajectoryModel.IContext = prepare(
+  const shared: IHumanArmTrajectoryModelContext = prepare(
     problem,
     undefined,
     placed,
@@ -110,7 +110,7 @@ export async function test_motions_posture_arm_frame_shared_pose(): Promise<void
     tip: pose,
   };
   const sided = { ...base, arms: [base, right] };
-  const split: HumanArmTrajectoryModel.IContext = prepare(
+  const split: IHumanArmTrajectoryModelContext = prepare(
     { ...problem, bases: [sided, sided, sided] },
     undefined,
     placed,

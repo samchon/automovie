@@ -1,9 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingTimed";
-import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
-import { prepareReadHumanKnotTimingPosition } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanKnotTimingPosition";
-import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanKnotTimingState";
+import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/internal/posture-curves/IHumanKnotTimingTimed";
+import { parametrizeHumanKnots } from "../../../../../packages/motions/src/internal/posture-curves/parametrizeHumanKnots";
+import { prepareReadHumanKnotTimingPosition } from "../../../../../packages/motions/src/internal/posture-curves/prepareReadHumanKnotTimingPosition";
+import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/internal/posture-curves/prepareReadHumanKnotTimingState";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 

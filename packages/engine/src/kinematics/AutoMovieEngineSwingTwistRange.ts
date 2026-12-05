@@ -23,7 +23,7 @@ import { AutoMovieEngineHumanoidSwingTwist } from "./AutoMovieEngineHumanoidSwin
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "./AutoMovieEngineSwingTwistBasis";
 import { AutoMovieEngineSwingTwistRegion } from "./AutoMovieEngineSwingTwistRegion";
-import { placeSwingTwistChart } from "./internal/placeSwingTwistChart";
+import { prepareSwingTwistChartPlacement } from "../internal/kinematics/swing-twist/prepareSwingTwistChartPlacement";
 
 /**
  * The range of a ball joint read by swing and twist: where the limb's long axis
@@ -352,7 +352,7 @@ export namespace AutoMovieEngineSwingTwistRange {
   export function preparePlaced(
     joint: IAutoMoviePreparedJointRotationFrame,
   ): (place: IAutoMovieSwingTwistChartPosition) => IAutoMovieQuaternion {
-    return placeSwingTwistChart.prepare(joint, prepareRadius(joint));
+    return prepareSwingTwistChartPlacement(joint, prepareRadius(joint));
   }
 
   /**
@@ -429,8 +429,6 @@ export namespace AutoMovieEngineSwingTwistRange {
   }
 }
 
-/*
- * The twist `swingTwist` gives where the projection vanishes: the identity.
- */
+/** Twist `swingTwist` gives where the projection vanishes: the identity. */
 const IDENTITY_TWIST: IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.identity();

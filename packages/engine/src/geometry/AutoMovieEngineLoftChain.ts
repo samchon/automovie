@@ -3,10 +3,7 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import { AutoMovieEngineHarmonicCurve } from "./AutoMovieEngineHarmonicCurve";
-import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
-import { AutoMovieEngineLoftPoint } from "./AutoMovieEngineLoftPoint";
-import { loftChainSampling } from "./internal/loftChainSampling";
+import * as implementation from "../internal/loft/engineLoftChain";
 
 /**
  * Read a chain from its immutable principal values and explicit
@@ -26,29 +23,25 @@ export namespace AutoMovieEngineLoftChain {
   /**
    * Whether an end of a chain closes in a pole.
    *
-   * @param chain The chain.
-   * @param end The end.
    * @returns Whether its own or its opposite pole stands at that end.
    */
   export function closed(
     chain: IAutoMovieLoftChain,
     end: "bottom" | "top",
   ): boolean {
-    return chain.pole?.end === end || chain.opposite?.end === end;
+    return implementation.closed(chain, end);
   }
 
   /**
    * The station of a chain's end layer, mm.
    *
-   * @param chain The chain.
-   * @param end The end.
    * @returns The first layer's station at the bottom, the last's at the top.
    */
   export function station(
     chain: IAutoMovieLoftChain,
     end: "bottom" | "top",
   ): number {
-    return chain.layers[end === "bottom" ? 0 : chain.layers.length - 1]!.y;
+    return implementation.station(chain, end);
   }
 
   /**
@@ -61,7 +54,7 @@ export namespace AutoMovieEngineLoftChain {
     chain: IAutoMovieLoftChain,
     y: number,
   ): number[] {
-    return loftChainSampling.coefficients(chain, y);
+    return implementation.coefficients(chain, y);
   }
 
   /**
@@ -72,7 +65,7 @@ export namespace AutoMovieEngineLoftChain {
    * so trimming changes no shape.
    */
   export function derivative(chain: IAutoMovieLoftChain, s: number): number[] {
-    return loftChainSampling.derivative(chain, s);
+    return implementation.derivative(chain, s);
   }
 
   /**
@@ -85,7 +78,7 @@ export namespace AutoMovieEngineLoftChain {
     chain: IAutoMovieLoftChain,
     s: number,
   ): [number, number] {
-    return loftChainSampling.bracket(chain, s);
+    return implementation.bracket(chain, s);
   }
 
   /**
@@ -94,7 +87,7 @@ export namespace AutoMovieEngineLoftChain {
    * then lies in its section planes.
    */
   export function lift(chain: IAutoMovieLoftChain, s: number): number[] | null {
-    return loftChainSampling.lift(chain, s);
+    return implementation.lift(chain, s);
   }
 
   /**
@@ -106,7 +99,7 @@ export namespace AutoMovieEngineLoftChain {
     chain: IAutoMovieLoftChain,
     s: number,
   ): IAutoMovieLoftSectionFrame {
-    return loftChainSampling.frame(chain, s);
+    return implementation.frame(chain, s);
   }
 
   /** Central-axis point `[x, y, z]` in mm at station s: the section centroid. */
@@ -114,18 +107,7 @@ export namespace AutoMovieEngineLoftChain {
     chain: IAutoMovieLoftChain,
     s: number,
   ): [number, number, number] {
-    const [x, z]: [number, number] = center(chain, coefficients(chain, s));
-    const f: IAutoMovieLoftSectionFrame = frame(chain, s);
-    const p: [number, number, number] = AutoMovieEngineLoftFrame.place(f, x, z);
-
-    // The mean lift over uniform phase is the control-value mean, as for
-    // the in-plane centroid.
-    const l: number[] | null = lift(chain, s);
-    if (l === null) return p;
-    const h: number =
-      l.reduce((sum: number, v: number): number => sum + v, 0) / l.length;
-    const n: [number, number, number] = AutoMovieEngineLoftFrame.normal(f);
-    return [p[0] + h * n[0], p[1] + h * n[1], p[2] + h * n[2]];
+    return implementation.axis(chain, s);
   }
 
   /**
@@ -141,7 +123,7 @@ export namespace AutoMovieEngineLoftChain {
     coefficients: readonly number[],
     t: number,
   ): [number, number, number, number] {
-    return loftChainSampling.section(chain, coefficients, t);
+    return implementation.section(chain, coefficients, t);
   }
 
   /**
@@ -154,19 +136,7 @@ export namespace AutoMovieEngineLoftChain {
     chain: IAutoMovieLoftChain,
     coefficients: readonly number[],
   ): [number, number] {
-    if (chain.basis !== "spline")
-      return [
-        coefficients[0]!,
-        coefficients[AutoMovieEngineHarmonicCurve.width(chain.order)]!,
-      ];
-    const n: number = chain.order;
-    let x: number = 0;
-    let z: number = 0;
-    for (let i: number = 0; i < n; i++) {
-      x += coefficients[i]!;
-      z += coefficients[n + i]!;
-    }
-    return [x / n, z / n];
+    return implementation.center(chain, coefficients);
   }
 
   /**
@@ -179,11 +149,7 @@ export namespace AutoMovieEngineLoftChain {
     s: number,
     points: readonly (readonly [number, number, number])[],
   ): [number, number][] {
-    const f: IAutoMovieLoftSectionFrame = frame(chain, s);
-    return points.map(
-      (p: readonly [number, number, number]): [number, number] =>
-        AutoMovieEngineLoftFrame.local(f, p),
-    );
+    return implementation.local(chain, s, points);
   }
 
   /**
@@ -198,10 +164,6 @@ export namespace AutoMovieEngineLoftChain {
     s: number,
     phases: readonly number[],
   ): [number, number, number][] {
-    const point: (t: number) => [number, number, number] = AutoMovieEngineLoftPoint.sampler(
-      chain,
-      s,
-    );
-    return phases.map((t: number): [number, number, number] => point(t));
+    return implementation.ring(chain, s, phases);
   }
 }

@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { readVideoSceneCuts } from "../../../../../packages/render/src/capture/internal/readVideoSceneCuts";
+import { readVideoSceneCuts } from "../../../../../packages/render/src/internal/encoded-media/readVideoSceneCuts";
 
 /**
  * `readVideoSceneCuts` reads cut times and scores from an FFmpeg metadata

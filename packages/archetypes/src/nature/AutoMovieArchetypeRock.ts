@@ -1,17 +1,10 @@
-import {
-  AutoMovieEngineRandom,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRockData } from "./internal/AutoMovieArchetypeRockData";
-import { irregularRockForm } from "./internal/irregularRockForm";
+import { AutoMovieArchetypeRockData } from "../internal/rock-geometry/AutoMovieArchetypeRockData";
+
+import { createRockArchetype } from "../internal/rock-geometry/createRockArchetype";
 
 /** Constructs the rock archetype from its recipe. */
 export namespace AutoMovieArchetypeRock {
@@ -82,7 +75,6 @@ export namespace AutoMovieArchetypeRock {
    * @param seed The seed that draws every dimension left free inside its band
    *   and the irregular form; absent, each dimension takes the middle of its
    *   band and the form is seed 0's.
-   * @returns The stone.
    * @throws {AutoMovieArchetypeRefusal} For a kind or form it does not make, or
    *   a fixed dimension outside its band.
    */
@@ -93,99 +85,7 @@ export namespace AutoMovieArchetypeRock {
     AutoMovieArchetypeRock.Affordance,
     AutoMovieArchetypeRock.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRock.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRock.Dimension>(
-        "rock",
-        AutoMovieArchetypeRock.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeRock.Kind = params.kind;
-    const d: Record<AutoMovieArchetypeRock.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeRock.BANDS[kind],
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeRock.Affordance,
-      AutoMovieArchetypeRock.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "stone",
-      id: params.id,
-      name: kind,
-      draw,
-    });
-    const r: number = d.diameter / 2;
-    const look: ICreateLook = {
-      color: "#7d7a74",
-      surface: "stone",
-    };
-    let grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, r, 0);
-    let top: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      d.diameter,
-      0,
-    );
-    let side: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, r, r);
-    let volume: number = (Math.PI / 6) * d.diameter ** 3;
-    const shape: AutoMovieArchetypeRock.Form = params.form ?? "irregular";
-    if (shape === "irregular") {
-      const form: ReturnType<typeof irregularRockForm> = irregularRockForm(
-        AutoMovieEngineRandom.deriveSeed(
-          AutoMovieEngineRandom.deriveSeed(
-            String(seed ?? 0),
-            "archetype",
-            "rock",
-          ),
-          "form",
-        ),
-        d.diameter,
-      );
-      builder.convex(
-        "stone",
-        form.cell,
-        AutoMovieEngineVector3.create(0, 0, 0),
-        look,
-      );
-      grip = form.cell.centroid;
-      top = form.top;
-      side = form.side;
-      volume = form.cell.volume;
-    } else
-      builder.ball("stone", r, AutoMovieEngineVector3.create(0, r, 0), look);
-    if (kind === "cobble")
-      builder.affordance({
-        id: "grip",
-        kind: "handle",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          grip,
-          AutoMovieEngineVector3.create(-1, 0, 0),
-          AutoMovieEngineVector3.create(0, 1, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: d.diameter,
-      });
-    else {
-      builder.affordance({
-        id: "top",
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(top),
-        extent: null,
-      });
-      builder.affordance({
-        id: "side",
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.facing(
-          side,
-          AutoMovieEngineVector3.create(0, 0, 1),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-      });
-    }
-
-    // Its mass: its volume times its specific gravity times water's 1000 kg per cubic metre.
-    return builder.build(volume * d.gravity * 1000, { rests: "stone" });
+    return createRockArchetype(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */
@@ -223,9 +123,4 @@ export namespace AutoMovieArchetypeRock {
       gravity: AutoMovieArchetypeRockData.GRAVITY,
     },
   };
-
-  interface ICreateLook {
-    color: string;
-    surface: "stone";
-  }
 }

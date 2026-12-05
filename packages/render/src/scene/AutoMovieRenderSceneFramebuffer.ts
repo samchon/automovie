@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import { readFramebufferDestinationEncoding } from "../internal/raster-processing/readFramebufferDestinationEncoding";
 
 /** Public operations for Auto Movie Scene Framebuffer. */
 export namespace AutoMovieRenderSceneFramebuffer {
@@ -27,60 +28,6 @@ export namespace AutoMovieRenderSceneFramebuffer {
   export function readDestinationEncoding(
     renderer: Pick<THREE.WebGLRenderer, "getContext">,
   ): "linear" | "srgb" {
-    const gl: ReturnType<THREE.WebGLRenderer["getContext"]> =
-      renderer.getContext();
-    if (!("FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING" in gl))
-      throw new Error(
-        "Display destination encoding requires the public WebGL2 attachment-query profile.",
-      );
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
-      throw new Error(
-        "The selected display destination framebuffer is incomplete.",
-      );
-    const sizeParameters: number[] = [
-      gl.FRAMEBUFFER_ATTACHMENT_RED_SIZE,
-      gl.FRAMEBUFFER_ATTACHMENT_GREEN_SIZE,
-      gl.FRAMEBUFFER_ATTACHMENT_BLUE_SIZE,
-      gl.FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE,
-    ];
-    const component: number = gl.getFramebufferAttachmentParameter(
-      gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT0,
-      gl.FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE,
-    );
-    const sizes: number[] = sizeParameters.map((parameter: number): number =>
-      gl.getFramebufferAttachmentParameter(
-        gl.FRAMEBUFFER,
-        gl.COLOR_ATTACHMENT0,
-        parameter,
-      ),
-    );
-    if (component === gl.UNSIGNED_NORMALIZED) {
-      if (sizes.some((size: number): boolean => size < 8))
-        throw new Error(
-          "Display destination requires at least eight unsigned-normalized bits in every RGBA channel.",
-        );
-    } else if (component === gl.FLOAT) {
-      if (
-        !sizes.every((size: number): boolean => size === 16) &&
-        !sizes.every((size: number): boolean => size === 32)
-      )
-        throw new Error(
-          "Display destination supports homogeneous RGBA16F or RGBA32F floating storage.",
-        );
-    } else
-      throw new Error(
-        "Display destination components are incompatible with the float byte-product quad.",
-      );
-    const encoding: number = gl.getFramebufferAttachmentParameter(
-      gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT0,
-      gl.FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING,
-    );
-    if (encoding === gl.LINEAR) return "linear";
-    if (encoding === gl.SRGB) return "srgb";
-    throw new Error(
-      "The selected display destination has no supported linear or sRGB color attachment.",
-    );
+    return readFramebufferDestinationEncoding(renderer);
   }
 }

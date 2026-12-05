@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { motionClock } from "../../../../../packages/motions/src/internal/phase-clock/motionClock";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 

@@ -1,17 +1,28 @@
-import type {
-  IAutoMovieVehicle,
-  IAutoMovieVehicleHull,
-} from "@automovie/interface";
-
+import type { IAutoMovieVehicle, IAutoMovieVehicleHull } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
-import { BoatOars } from "./internal/BoatOars";
-import { BoatRecipe } from "./internal/BoatRecipe";
+import { BOAT_RECIPE_BANDS } from "../internal/watercraft-geometry/BOAT_RECIPE_BANDS";
+import { BOAT_RECIPE_CANOE } from "../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
+import { BOAT_RECIPE_DRAFT } from "../internal/watercraft-geometry/BOAT_RECIPE_DRAFT";
+import { BOAT_RECIPE_ESTIMATES } from "../internal/watercraft-geometry/BOAT_RECIPE_ESTIMATES";
+import { BOAT_RECIPE_LAUNCH } from "../internal/watercraft-geometry/BOAT_RECIPE_LAUNCH";
+import { BOAT_RECIPE_LOCK } from "../internal/watercraft-geometry/BOAT_RECIPE_LOCK";
+import { BOAT_RECIPE_RAIL } from "../internal/watercraft-geometry/BOAT_RECIPE_RAIL";
+import { BOAT_RECIPE_RATES } from "../internal/watercraft-geometry/BOAT_RECIPE_RATES";
+import { BOAT_RECIPE_ROWBOAT } from "../internal/watercraft-geometry/BOAT_RECIPE_ROWBOAT";
+import { BOAT_RECIPE_STROKE } from "../internal/watercraft-geometry/BOAT_RECIPE_STROKE";
+import { BOAT_RECIPE_THWART } from "../internal/watercraft-geometry/BOAT_RECIPE_THWART";
+import { BOAT_RECIPE_TRANSOM } from "../internal/watercraft-geometry/BOAT_RECIPE_TRANSOM";
+import { BOAT_RECIPE_UNITS } from "../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
+import { driveBoatRecipe } from "../internal/watercraft-geometry/driveBoatRecipe";
+import { rateBoatRecipe } from "../internal/watercraft-geometry/rateBoatRecipe";
+
+import { createBoatArchetype } from "../internal/seeded-parameters/createBoatArchetype";
+import { vehicleBoatArchetype } from "../internal/watercraft-geometry/vehicleBoatArchetype";
 
 /** The canonical producer and authoring contract for boats. */
 export namespace AutoMovieArchetypeBoat {
@@ -41,51 +52,7 @@ export namespace AutoMovieArchetypeBoat {
     AutoMovieArchetypeBoat.Affordance,
     AutoMovieArchetypeBoat.Dimension
   > {
-    const kind: AutoMovieArchetypeBoat.Kind = params.kind;
-    // The selected producer validates its options from the saved parameter union.
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeBoat.Kind,
-        (
-          params: AutoMovieArchetypeBoat.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeBoat.Affordance,
-          AutoMovieArchetypeBoat.Dimension
-        >
-      >
-    > = {
-      rowboat: (p, s) =>
-        AutoMovieArchetypeRowboat.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("boat", "model", p.model, [
-              "thamesSkiff",
-              "whitehallSkiff",
-              "whitehall17",
-            ] as const),
-          },
-          s,
-        ),
-      canoe: (p, s) =>
-        AutoMovieArchetypeCanoe.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("boat", "model", p.model, [
-              "prospector16",
-              "discovery169",
-              "spiritII",
-              "minnesotaII",
-            ] as const),
-          },
-          s,
-        ),
-      launch: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypePullingBoat.create(rest, s),
-    };
-    return variants[kind](params, seed);
+    return createBoatArchetype(params, seed);
   }
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */
@@ -119,7 +86,7 @@ export namespace AutoMovieArchetypeBoat {
    * construction estimate, read by the grasp as the bar's width. Searched for
    * #3497 without a read figure, with the thwart's width below.
    */
-  export const RAIL: number = BoatRecipe.RAIL;
+  export const RAIL: number = BOAT_RECIPE_RAIL;
 
   /**
    * A thwart's depth fore and aft, metres: a construction estimate. Searched
@@ -127,13 +94,13 @@ export namespace AutoMovieArchetypeBoat {
    * widths; the one plan found (a sea skiff's on Scribd) is garbled past
    * confirming, and forum posts are no measurement.
    */
-  export const THWART: number = BoatRecipe.THWART;
+  export const THWART: number = BOAT_RECIPE_THWART;
 
   /**
    * A transom's width as a share of the beam: a construction estimate no act
    * reads beyond the stern seat's width.
    */
-  export const TRANSOM: number = BoatRecipe.TRANSOM;
+  export const TRANSOM: number = BOAT_RECIPE_TRANSOM;
 
   /**
    * The hull's other construction estimates, which no plan read gives (searched
@@ -154,7 +121,7 @@ export namespace AutoMovieArchetypeBoat {
    *   rowboat's rowing and forward thwarts, a canoe's bow and stern seats, and
    *   a launch's thwarts.
    */
-  export const ESTIMATES: Readonly<IEstimates> = BoatRecipe.ESTIMATES;
+  export const ESTIMATES: Readonly<IEstimates> = BOAT_RECIPE_ESTIMATES;
 
   /**
    * The oar's pivot above the gunwale, metres, a provisional value: the
@@ -166,7 +133,7 @@ export namespace AutoMovieArchetypeBoat {
    * Perko) give the shank's length, the horns' opening and the socket's size,
    * not the throat's height above the socket.
    */
-  export const LOCK: number = BoatRecipe.LOCK;
+  export const LOCK: number = BOAT_RECIPE_LOCK;
 
   /**
    * A canoe's and a launch's draft, metres, a provisional value each: no source
@@ -179,7 +146,7 @@ export namespace AutoMovieArchetypeBoat {
    * boat of its size, since the Peake boat's is not given. A rowboat draws its
    * own band.
    */
-  export const DRAFT: Readonly<Record<Kind, number>> = BoatRecipe.DRAFT;
+  export const DRAFT: Readonly<Record<Kind, number>> = BOAT_RECIPE_DRAFT;
 
   /**
    * A rowboat's places no source read gives, each provisional: the forward
@@ -192,7 +159,7 @@ export namespace AutoMovieArchetypeBoat {
    * Llynholm and livery Whitehalls, Selway-Fisher) list the sheets and the
    * hull's dimensions only.
    */
-  export const ROWBOAT: Readonly<IRowboat> = BoatRecipe.ROWBOAT;
+  export const ROWBOAT: Readonly<IRowboat> = BOAT_RECIPE_ROWBOAT;
 
   /**
    * A canoe's seats' front edges from its middle, metres, each provisional: the
@@ -204,13 +171,13 @@ export namespace AutoMovieArchetypeBoat {
    * solo seats only, and the tandem rule they quote (the stern seat's front
    * edge as far aft as the bow seat's is forward) is no measurement.
    */
-  export const CANOE: Readonly<ICanoe> = BoatRecipe.CANOE;
+  export const CANOE: Readonly<ICanoe> = BOAT_RECIPE_CANOE;
 
   /**
    * The launch's thwarts: five, 28 in apart and 7 in below the gunwale, the
    * Peake boat's (USNI Proceedings, June 1890).
    */
-  export const LAUNCH: Readonly<ILaunch> = BoatRecipe.LAUNCH;
+  export const LAUNCH: Readonly<ILaunch> = BOAT_RECIPE_LAUNCH;
 
   /**
    * The affordance ids; a kind lacks the ids of the parts it does not have:
@@ -294,7 +261,7 @@ export namespace AutoMovieArchetypeBoat {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BoatRecipe.UNITS;
+  > = BOAT_RECIPE_UNITS;
 
   /**
    * The read hulls, each picked whole:
@@ -349,7 +316,7 @@ export namespace AutoMovieArchetypeBoat {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = BoatRecipe.BANDS;
+  > = BOAT_RECIPE_BANDS;
   /**
    * The boat's hull and oars as a vehicle law reads them
    * (`AutoMovieMotionVehicle.drive` over the boat's entity, floated on a
@@ -372,44 +339,7 @@ export namespace AutoMovieArchetypeBoat {
   export function vehicle(
     boat: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleHull<Affordance> {
-    const d: Readonly<Partial<Record<Dimension, number>>> = boat.dimensions;
-    const half: number = d.length! / 2;
-    const beam: number = d.beam! / 2;
-    const hull: IAutoMovieVehicleHull<Affordance> = {
-      type: "hull",
-      samples: [
-        { x: 0, y: 0, z: half },
-        { x: 0, y: 0, z: -half },
-        { x: beam, y: 0, z: 0 },
-        { x: -beam, y: 0, z: 0 },
-      ],
-    };
-    if (
-      boat.affordances.every(
-        (site: { id: string }): boolean => site.id !== "leftOarlock",
-      )
-    )
-      return hull;
-    const g: BoatOars.IGeometry = BoatOars.geometry(d);
-    return {
-      ...hull,
-      oars: {
-        sweep: ["leftOarlock", "rightOarlock"],
-        lift: ["leftOar", "rightOar"],
-        stroke: BoatRecipe.STROKE,
-        catch: BoatOars.ARC.catch,
-        finish: BoatOars.ARC.finish,
-        touch: g.touch,
-        clear: g.clear,
-        slip: { ...SLIP },
-        rhythm: {
-          slope: BoatRecipe.RHYTHM.slope,
-          intercept: BoatRecipe.RHYTHM.intercept,
-          minimum: BoatRecipe.RATES[0],
-          maximum: BoatRecipe.RATES[1],
-        },
-      },
-    };
+    return vehicleBoatArchetype(boat);
   }
 
   /**
@@ -437,13 +367,13 @@ export namespace AutoMovieArchetypeBoat {
    * only; USNI Proceedings June 1890, Navy Boats, which gives no speed under
    * oars.
    */
-  export const STROKE: number = BoatRecipe.STROKE;
+  export const STROKE: number = BOAT_RECIPE_STROKE;
 
   /**
    * The stroke rate's range inside which Kleshnev measured the drive's share,
    * strokes a minute (ISBS 1996, p. 321).
    */
-  export const RATES: readonly [number, number] = BoatRecipe.RATES;
+  export const RATES: readonly [number, number] = BOAT_RECIPE_RATES;
 
   /**
    * The stroke rate at a speed.
@@ -452,7 +382,7 @@ export namespace AutoMovieArchetypeBoat {
    * @returns Strokes a minute.
    */
   export function rate(speed: number): number {
-    return BoatRecipe.rate(speed);
+    return rateBoatRecipe(speed);
   }
 
   /**
@@ -463,7 +393,7 @@ export namespace AutoMovieArchetypeBoat {
    * @returns The share, 0 to 1.
    */
   export function drive(strokes: number): number {
-    return BoatRecipe.drive(strokes);
+    return driveBoatRecipe(strokes);
   }
 
   /** The bottom board's estimated size, `bottom` of `ESTIMATES`. */

@@ -1,6 +1,6 @@
-import { evaluatePchipPowers } from "./curve/internal/evaluatePchipPowers";
-import { readPchipWidths } from "./curve/internal/readPchipWidths";
-import { resolvePchipPowers } from "./curve/internal/resolvePchipPowers";
+import { evaluatePchipPowers } from "../internal/curve-interpolation/evaluatePchipPowers";
+import { readPchipWidths } from "../internal/curve-interpolation/readPchipWidths";
+import { resolvePchipPowers } from "../internal/curve-interpolation/resolvePchipPowers";
 
 /**
  * A scalar piecewise cubic with Fritsch–Butland slope seeds, in arbitrary
@@ -177,9 +177,7 @@ export class AutoMovieEnginePchip64 {
   }
 }
 
-/*
- * Convert finite ordered stations to the segment secants.
- */
+/** Convert finite ordered stations to the segment secants. */
 function stationSecants(
   widths: readonly number[],
   values: readonly number[],

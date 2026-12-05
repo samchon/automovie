@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanTouchPathReach } from "../../../../../packages/motions/src/compose/internal/prepareHumanTouchPathReach";
-import { prepareLayHumanTouchPath } from "../../../../../packages/motions/src/compose/internal/prepareLayHumanTouchPath";
+import { prepareHumanTouchPathReach } from "../../../../../packages/motions/src/internal/touch-placement/prepareHumanTouchPathReach";
+import { prepareLayHumanTouchPath } from "../../../../../packages/motions/src/internal/touch-placement/prepareLayHumanTouchPath";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 

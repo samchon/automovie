@@ -13,8 +13,8 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
-import { prepareHingedArmSpan } from "./internal/prepareHingedArmSpan";
-import { softenTwoBoneDistance } from "./internal/softenTwoBoneDistance";
+import { prepareHingedArmSpan } from "../internal/hinged-arm-fit/prepareHingedArmSpan";
+import { softenTwoBoneDistance } from "../internal/kinematics/softenTwoBoneDistance";
 
 /**
  * The geometry of a two-bone chain whose mid joint bends only about its own
@@ -209,7 +209,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
       const dy: number = target.y - root.y;
       const dz: number = target.z - root.z;
       const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (!(distance > da && distance > 0 && ds > 0)) return { ...target };
+      if (distance <= da || distance <= 0 || ds <= 0) return { ...target };
       const length: number = softenTwoBoneDistance(distance, da, ds);
       const scale: number = length / distance;
       return {

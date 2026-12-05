@@ -1,5 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { HandheldDevice } from "./internal/HandheldDevice";
+import type { IHandheldDeviceParams } from "../internal/handheld-electronics/IHandheldDeviceParams";
+
+import { createRadioArchetype } from "../internal/handheld-electronics/createRadioArchetype";
 
 /**
  * Constructs an upright two-way radio with a front speaker surface and
@@ -19,19 +21,13 @@ export namespace AutoMovieArchetypeRadio {
    * @throws {AutoMovieArchetypeRefusal} If the catalogue model is unavailable.
    */
   export function create(
-    params: AutoMovieArchetypeRadio.IParams = {},
+    params: AutoMovieArchetypeRadio.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRadio.Affordance,
     AutoMovieArchetypeRadio.Dimension
   > {
-    return HandheldDevice.fullFace(
-      "walkieTalkie",
-      "walkie-talkie",
-      params,
-      seed,
-      "speaker",
-    );
+    return createRadioArchetype(params, seed);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRadio}. */
@@ -56,7 +52,7 @@ export namespace AutoMovieArchetypeRadio {
   export type Affordance = "grip" | "speaker";
 
   /** Optional scene ID and one CP200d battery configuration. */
-  export interface IParams extends Pick<HandheldDevice.IParams, "id"> {
+  export interface IParams extends Pick<IHandheldDeviceParams, "id"> {
     /** Selects a complete body and mass. Defaults to `nimh1400` without a seed. */
     model?: Model;
   }

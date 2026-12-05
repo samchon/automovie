@@ -1,13 +1,14 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
 import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
 import { AutoMovieArchetypeFireTorch } from "./AutoMovieArchetypeFireTorch";
 import { AutoMovieArchetypeLantern } from "./AutoMovieArchetypeLantern";
 import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
 import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
-import { LightRecipe } from "./internal/LightRecipe";
+import { LightRecipe } from "../internal/practical-lighting/LightRecipe";
+
+import { createLightArchetype } from "../internal/seeded-parameters/createLightArchetype";
 
 /** Replays saved practical-light recipes as props with local emitter sockets. */
 export namespace AutoMovieArchetypeLight {
@@ -30,31 +31,7 @@ export namespace AutoMovieArchetypeLight {
     AutoMovieArchetypeLight.Affordance,
     AutoMovieArchetypeLight.Dimension
   > {
-    const kind: AutoMovieArchetypeLight.Kind = params.kind;
-
-    // Saved inputs are a wider record. The selected producer checks them with its own draw.
-    // Each variant admits the saved parameters with its own draw, so the table
-    // holds its producers as dispatch methods.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeLight.Kind,
-        IArchetypeDispatch<
-          Omit<AutoMovieArchetypeLight.IParams, "kind">,
-          AutoMovieArchetype<
-            AutoMovieArchetypeLight.Affordance,
-            AutoMovieArchetypeLight.Dimension
-          >
-        >
-      >
-    > = {
-      candle: { build: AutoMovieArchetypeCandle.create },
-      fireTorch: { build: AutoMovieArchetypeFireTorch.create },
-      pendant: { build: AutoMovieArchetypePendantLamp.create },
-      tableLamp: { build: AutoMovieArchetypeStandingLamp.create },
-      floorLamp: { build: AutoMovieArchetypeStandingLamp.create },
-      lantern: { build: AutoMovieArchetypeLantern.create },
-    };
-    return variants[kind].build(params, seed);
+    return createLightArchetype(params, seed);
   }
 
   /** Signatures of the named constructors selected by the six saved kinds. */

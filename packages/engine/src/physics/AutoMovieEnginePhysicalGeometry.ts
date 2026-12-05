@@ -1,22 +1,19 @@
 import type { IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
 
-import { preparePhysicalGeometryQueries } from "./internal/preparePhysicalGeometryQueries";
+import { createNativePhysicalGeometryQueries } from "../internal/physical-geometry/createNativePhysicalGeometryQueries";
 
 /** Prepares convex collision queries without a dynamics world. */
 export namespace AutoMovieEnginePhysicalGeometry {
   /**
-   * Prepare exact convex geometric queries in the engine's own geometry: no
-   * dynamics world, steps or impulses. A returned contact keeps a null impulse,
-   * so a geometric witness cannot pass for a solver result.
+   * Prepare exact convex queries with no dynamics world.
    *
-   * A contact is the least signed distance over both colliders' wire frames
-   * (`physicalShapePairContact`): exact while they are apart, and the depth of
-   * the deepest wire inside the other solid while they overlap. Two colliders
-   * whose bounds are farther apart than the prediction on some axis are not
-   * queried. The projection of a point is the collider's nearest surface point
-   * (`physicalShapeNearest`), from inside as from outside.
+   * A contact keeps a null impulse, so it cannot pass for a solver result. It
+   * is the least signed distance over both colliders' wire frames: exact
+   * apart, the deepest wire's depth overlapping. Colliders whose bounds are
+   * farther apart than the prediction on some axis are skipped. A point
+   * projects to the collider's nearest surface point, from either side.
    */
   export async function prepare(): Promise<IAutoMoviePreparePhysicalGeometry.IQueries> {
-    return preparePhysicalGeometryQueries.createNativePhysicalGeometryQueries();
+    return createNativePhysicalGeometryQueries();
   }
 }

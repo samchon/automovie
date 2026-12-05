@@ -11,21 +11,44 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmConnect } from "../../../../../packages/motions/src/posture/internal/HumanArmConnect";
-import { HumanArmMotionBound } from "../../../../../packages/motions/src/posture/internal/HumanArmMotionBound";
-import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/IHumanArmSeedSpace";
-import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/internal/arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import {
+  prepareHumanArmMotionDisplacement,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/prepareHumanArmMotionDisplacement";
+import type {
+  IHumanArmSegmentMotion,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/IHumanArmSegmentMotion";
+import {
+  measureHumanArmSegmentMotions,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/measureHumanArmSegmentMotions";
+import {
+  prepareHumanArmMotionBoundWaypoints,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/prepareHumanArmMotionBoundWaypoints";
+import {
+  prepareHumanArmMotionBoundStates,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/prepareHumanArmMotionBoundStates";
+import {
+  prepareHumanArmMotionCoverage,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/prepareHumanArmMotionCoverage";
+import type {
+  IHumanArmMotionBoundRead,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/IHumanArmMotionBoundRead";
+import { prepareHumanArmColliderReaders } from "../../../../../packages/motions/src/internal/arm-shape/HumanArmShapes";
+import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/internal/arm-trajectory/IHumanArmSeedSpace";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
-import { readHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/readHumanArmSeedSpace";
-import { splitHumanArmCoordinates } from "../../../../../packages/motions/src/posture/internal/splitHumanArmCoordinates";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
+import { readHumanArmSeedSpace } from "../../../../../packages/motions/src/internal/arm-trajectory/readHumanArmSeedSpace";
+import { splitHumanArmCoordinates } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/splitHumanArmCoordinates";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import { prepareGenerator } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/human-arm-connect/prepareGenerator";
+import type { IQuery as IHumanArmConnectQuery } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/human-arm-connect/IQuery";
+import type { Cover as HumanArmConnectCover } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/human-arm-connect/Cover";
+import { connect as humanArmConnectConnect } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/human-arm-connect/connect";
 
 /**
  * The arm's motion bound covers every point its validity reads, and a state a
@@ -64,7 +87,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
     pose,
     others: [],
   };
-  const c: HumanArmTrajectoryModel.IContext = prepareHumanArmTrajectoryContext(
+  const c: IHumanArmTrajectoryModelContext = prepareHumanArmTrajectoryContext(
     body,
     ["right", "left"],
   )({
@@ -76,7 +99,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
       { side: "left", rest, sites: [] },
     ],
   });
-  const random = HumanArmConnect.prepareGenerator(4329);
+  const random = prepareGenerator(4329);
   let drawIndex = 0;
   const draw = () => random(drawIndex++);
   const near = (arm: readonly number[], spread: number): number[] =>
@@ -88,7 +111,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
     preparePlaceHumanArm(setup)(c.frames[a]![0]!),
   );
   const displacements = c.frames.map((frames) =>
-    HumanArmMotionBound.prepareDisplacement(frames[0]!.reach),
+    prepareHumanArmMotionDisplacement(frames[0]!.reach),
   );
   let worst: number = -Infinity;
   let whole: number = -Infinity;
@@ -97,8 +120,8 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![0]!;
       const p: IAutoMovieMotionHumanArmGeometry.IPlaced = places[a]!(near(arm, 60));
       const q: IAutoMovieMotionHumanArmGeometry.IPlaced = places[a]!(near(arm, 60));
-      const motions: HumanArmMotionBound.IMotion[] =
-        HumanArmMotionBound.motions(p, q);
+      const motions: IHumanArmSegmentMotion[] =
+        measureHumanArmSegmentMotions(p, q);
       const bound: number = displacements[a]!(p, q);
       const from: IPoint[] = points(frame, p);
       points(frame, q).forEach((x: IPoint, j: number): void => {
@@ -106,7 +129,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
           x.point,
           from[j]!.point,
         );
-        const motion: HumanArmMotionBound.IMotion = motions[x.segment]!;
+        const motion: IHumanArmSegmentMotion = motions[x.segment]!;
         const joint: IAutoMovieVector3 = [p.shoulder, p.elbow, p.wrist][
           x.segment
         ]!;
@@ -137,16 +160,16 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
         ? low + draw() * (space.high[i]! - low)
         : from[i]! + (2 * draw() - 1) * (space.high[i]! > low ? spread : 0),
     );
-  const waypoints = HumanArmMotionBound.prepareWaypoints(c);
-  const states = HumanArmMotionBound.prepareStates(c, waypoints);
-  const covers = HumanArmMotionBound.prepareCovers(c);
+  const waypoints = prepareHumanArmMotionBoundWaypoints(c);
+  const states = prepareHumanArmMotionBoundStates(c, waypoints);
+  const covers = prepareHumanArmMotionCoverage(c);
   let read: number = 0;
   let covered: number = 0;
   let refused: number = 0;
   for (let i: number = 0; read < 200 && i < 20000; ++i) {
     const flat: number[] = within(0);
     const p: number[][] = splitHumanArmCoordinates(flat);
-    const reading: HumanArmMotionBound.IRead | null = states.read({
+    const reading: IHumanArmMotionBoundRead | null = states.read({
       k: 0,
       q: p,
       tasks: false,
@@ -169,7 +192,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
 
   // 3. Another waypoint or the hold's task points are read themselves.
   let same: number[][] = [];
-  let other: HumanArmMotionBound.IRead | null = null;
+  let other: IHumanArmMotionBoundRead | null = null;
   while (
     other === null ||
     !covers(other)(states.compared({ k: 0, q: same, tasks: false }))
@@ -199,7 +222,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
       ++reads;
       return q[1]! < 0.4 || q[1]! > 0.6 || q[0]! >= 0.3;
     };
-    const query: HumanArmConnect.IQuery<readonly number[]> = {
+    const query: IHumanArmConnectQuery<readonly number[]> = {
       start: [-1, 0],
       goal: [1, 1],
       low: [-2],
@@ -214,7 +237,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
               state: (q: readonly number[]) => q,
               cover: (
                 q: readonly number[],
-              ): HumanArmConnect.Cover<readonly number[]> | null =>
+              ): HumanArmConnectCover<readonly number[]> | null =>
                 valid(q)
                   ? (other: readonly number[]): boolean =>
                       Math.max(
@@ -226,7 +249,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
           }
         : {}),
     };
-    return { path: HumanArmConnect.connect(query), reads };
+    return { path: humanArmConnectConnect(query), reads };
   }
   const plain: { path: number[][] | null; reads: number } = connect(false);
   const advanced: { path: number[][] | null; reads: number } = connect(true);
@@ -273,7 +296,7 @@ function points(
     (collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider): number[] =>
       collider.shapes.map((): number => segment(collider.owner)),
   );
-  HumanArmShapes.prepareColliders(frame)(placed).forEach(
+  prepareHumanArmColliderReaders(frame)(placed).forEach(
     (shape: IAutoMovieMotionHumanArmGeometry.IShape, j: number): void => {
       out.push({ point: shape.centre, segment: owners[j]! });
       for (const axis of AXES)

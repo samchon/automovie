@@ -19,9 +19,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { HumanTravelCar } from "../../../../../packages/motions/src/lexicon/internal/HumanTravelCar";
+import { planHumanAction } from "../../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
+import { humanTravelCarGetIn } from "../../../../../packages/motions/src/internal/vehicle-transfers/HumanTravelCar";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -133,14 +133,14 @@ export async function test_motions_lexicon_travel_car_duck(): Promise<void> {
 function getIn(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCar.IParams>,
 ): IAutoMovieMotionHumanPrepared {
-  const plan: IAutoMovieMotionHumanActionPlan = HumanTravelCar.getIn.plan(
+  const plan: IAutoMovieMotionHumanActionPlan = humanTravelCarGetIn.plan(
     context,
   );
   return {
     ...prepareHumanPlan(planHumanAction(plan, context)),
     end: plan.end,
     interrupts: {},
-    yields: HumanTravelCar.getIn.yields ?? [],
+    yields: humanTravelCarGetIn.yields ?? [],
     ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
   };
 }

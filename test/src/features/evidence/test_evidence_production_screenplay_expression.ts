@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
-import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
-import { createPackageContract } from "../../../../packages/evidence/src/narrative/internal/createPackageContract";
-import { createPackagePopulationContract } from "../../../../packages/evidence/src/narrative/internal/createPackagePopulationContract";
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/internal/configuration/IProductionConfigProps";
+import { createGraphConfig } from "../../../../packages/evidence/src/internal/configuration/createGraphConfig";
+import { createPackageContract } from "../../../../packages/evidence/src/internal/claims/createPackageContract";
+import { createPackagePopulationContract } from "../../../../packages/evidence/src/internal/claims/createPackagePopulationContract";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**

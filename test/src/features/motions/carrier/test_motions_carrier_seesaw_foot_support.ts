@@ -5,8 +5,8 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanMaterialContactInterval } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactInterval";
-import { prepareHumanMaterialContactIntervals } from "../../../../../packages/motions/src/posture/internal/prepareHumanMaterialContactIntervals";
+import type { IHumanMaterialContactInterval } from "../../../../../packages/motions/src/internal/material-contact/timing/IHumanMaterialContactInterval";
+import { prepareHumanMaterialContactIntervals } from "../../../../../packages/motions/src/internal/material-contact/timing/prepareHumanMaterialContactIntervals";
 import { nclose } from "../../internal/nclose";
 
 /**

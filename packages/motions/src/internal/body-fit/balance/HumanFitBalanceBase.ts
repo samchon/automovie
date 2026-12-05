@@ -1,0 +1,173 @@
+import { AutoMovieEnginePlanarHull } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IHumanFitBalanceBaseCorner } from "./IHumanFitBalanceBaseCorner";
+import type { IHumanFitBalanceBasePlanes } from "./IHumanFitBalanceBasePlanes";
+import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
+
+/**
+ * The hull of floor points and its half-planes.
+ * Parameter points: The bearing points, world metres; their heights are not read.
+ * Returns: The hull's corners, each with the index of the point it is, in hull
+ * order, and the half-planes over them.
+ */
+export function HumanFitBalanceBase(
+  points: readonly IAutoMovieVector3[],
+): IHumanFitBalanceBasePlanes & IOfResult {
+  const corners: IHumanFitBalanceBaseCorner[] =
+    vertices(
+      points.map(
+        (p: IAutoMovieVector3, i: number): IHumanFitBalanceBaseCorner => ({
+          x: p.x,
+          z: p.z,
+          i,
+        }),
+      ),
+    );
+  return { ...halfPlanes(corners), corners };
+}
+
+/**
+ * The corners of floor points' hull.
+ */
+const vertices: ReturnType<
+  typeof AutoMovieEnginePlanarHull.prepareVertices<"x", "z">
+> = AutoMovieEnginePlanarHull.prepareVertices("x", "z");
+
+/**
+ * The unit inward normal of a convex polygon's edge from corner `k` to the
+ * next; the monotone chain leaves no edge of zero length.
+ */
+function inward(
+  outline: readonly IInwardOutlineItem[],
+  k: number,
+  middle: IInwardMiddle,
+): IInwardResult {
+  const a: IInwardA = outline[k]!;
+  const b: IInwardB = outline[(k + 1) % outline.length]!;
+  const dx: number = b.x - a.x;
+  const dz: number = b.z - a.z;
+  const length: number = Math.hypot(dx, dz);
+  const n: IInwardN = { x: -dz / length, z: dx / length };
+
+  // The normal that points toward the outline's centroid, which a convex
+  // outline holds inside, whichever way the corners run.
+  return n.x * (middle.x - a.x) + n.z * (middle.z - a.z) >= 0
+    ? n
+    : { x: -n.x, z: -n.z };
+}
+
+/**
+ * The same ordered arithmetic mean of corners previously read independently for
+ * every edge.
+ */
+function mean(outline: readonly IMeanOutlineItem[]): IMeanResult {
+  let x: number = 0;
+  let z: number = 0;
+  for (const p of outline) {
+    x += p.x / outline.length;
+    z += p.z / outline.length;
+  }
+  return { x, z };
+}
+
+/**
+ * The half-planes whose intersection is a convex hull of floor points: a
+ * polygon's edges, each with its inward normal; a segment's two sides, whose
+ * intersection is its line, and an inward cap at each end; a point's four axis
+ * half-planes, which meet only at it. No hull has none but an empty one, which
+ * bears nothing.
+ */
+function halfPlanes(
+  corners: readonly IHalfPlanesCornersItem[],
+): IHumanFitBalanceBasePlanes {
+  if (corners.length === 0) return { anchors: [], normals: [], through: [] };
+  const a: IHalfPlanesA = corners[0]!;
+  const b: IHalfPlanesB = corners[corners.length - 1]!;
+  const span: number = Math.hypot(b.x - a.x, b.z - a.z);
+  if (corners.length === 1 || (corners.length === 2 && span === 0))
+    return {
+      anchors: [a, a, a, a],
+      normals: [
+        { x: 1, z: 0 },
+        { x: -1, z: 0 },
+        { x: 0, z: 1 },
+        { x: 0, z: -1 },
+      ],
+      through: [0, 1, 2, 3].map(
+        (): IHumanFitBalanceBaseThrough => ({ kind: "point", p: 0, q: 0 }),
+      ),
+    };
+  if (corners.length === 2) {
+    const d: IHalfPlanesD = {
+      x: (b.x - a.x) / span,
+      z: (b.z - a.z) / span,
+    };
+    return {
+      anchors: [a, a, a, b],
+      normals: [
+        { x: -d.z, z: d.x },
+        { x: d.z, z: -d.x },
+        d,
+        { x: -d.x, z: -d.z },
+      ],
+      through: [
+        { kind: "side", p: 0, q: 1 },
+        { kind: "side", p: 0, q: 1 },
+        { kind: "cap", p: 0, q: 1 },
+        { kind: "cap", p: 1, q: 0 },
+      ],
+    };
+  }
+  const middle: IHalfPlanesMiddle = mean(corners);
+  return {
+    anchors: [...corners],
+    normals: corners.map((_: IHalfPlanes, k: number): IHalfPlanesResult =>
+      inward(corners, k, middle),
+    ),
+    through: corners.map(
+      (_: IHalfPlanes2, k: number): IHumanFitBalanceBaseThrough => ({
+        kind: "side",
+        p: k,
+        q: (k + 1) % corners.length,
+      }),
+    ),
+  };
+}
+
+type IHalfPlanes2 = { x: number; z: number };
+
+type IHalfPlanesResult = { x: number; z: number };
+
+type IHalfPlanes = { x: number; z: number };
+
+type IHalfPlanesMiddle = { x: number; z: number };
+
+type IHalfPlanesD = { x: number; z: number };
+
+type IHalfPlanesB = { x: number; z: number };
+
+type IHalfPlanesA = { x: number; z: number };
+
+type IHalfPlanesCornersItem = { x: number; z: number };
+
+interface IMeanResult {
+  x: number;
+  z: number;
+}
+
+type IMeanOutlineItem = { x: number; z: number };
+
+type IInwardN = { x: number; z: number };
+
+type IInwardB = { x: number; z: number };
+
+type IInwardA = { x: number; z: number };
+
+type IInwardResult = { x: number; z: number };
+
+type IInwardMiddle = { x: number; z: number };
+
+type IInwardOutlineItem = { x: number; z: number };
+
+type IOfResult = { corners: IHumanFitBalanceBaseCorner[] };

@@ -15,7 +15,7 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { HumanRope } from "../../../../../packages/motions/src/lexicon/internal/HumanRope";
+import { humanRopeRope } from "../../../../../packages/motions/src/internal/locomotion/traversal/humanRopeRope";
 import { ropeFixture } from "./ropeFixture";
 
 /**
@@ -46,7 +46,7 @@ export async function test_motions_authoring_base_climb_rope_template_entry(): P
     }],
     props: [rope],
     composition: AutoMovieMotionHumanChain.subject(subject).play({
-      name: "rope", params, template: HumanRope.rope,
+      name: "rope", params, template: humanRopeRope,
     }).play({
       name: "continue", params: {},
       template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {

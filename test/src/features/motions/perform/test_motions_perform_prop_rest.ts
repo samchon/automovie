@@ -9,11 +9,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { prepareHumanPerformanceRest } from "../../../../../packages/motions/src/perform/internal/prepareHumanPerformanceRest";
-import type { IHumanMaterialContactFace } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactSite";
-import { prepareHumanMaterialContactStill } from "../../../../../packages/motions/src/posture/internal/prepareHumanMaterialContactStill";
+import {
+  prepareHumanPerformanceProp,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceProp";
+import { prepareHumanPerformanceRest } from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceRest";
+import type { IHumanMaterialContactFace } from "../../../../../packages/motions/src/internal/material-contact/geometry/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../../../../packages/motions/src/internal/material-contact/geometry/IHumanMaterialContactSite";
+import { prepareHumanMaterialContactStill } from "../../../../../packages/motions/src/internal/material-contact/site/prepareHumanMaterialContactStill";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
@@ -158,7 +160,7 @@ export async function test_motions_perform_prop_rest(): Promise<void> {
     "an untouched box rests",
     prepareHumanPerformanceRest(still, box.subject)(1e6),
   );
-  const readFrame = HumanPerformanceRead.prepareProp(still, box.subject);
+  const readFrame = prepareHumanPerformanceProp(still, box.subject);
   for (const at of [0, 0.25, 1, 7.5])
     TestValidator.predicate(
       `the placed frame at ${at} s`,

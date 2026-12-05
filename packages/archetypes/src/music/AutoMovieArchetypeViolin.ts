@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { InstrumentBuild } from "./internal/InstrumentBuild";
-import { StringedConstruction } from "./internal/StringedConstruction";
+
+import { createViolinArchetype } from "../internal/instrument-construction/createViolinArchetype";
 
 /** Public operations for Auto Movie Archetype Violin. */
 export namespace AutoMovieArchetypeViolin {
@@ -21,19 +21,13 @@ export namespace AutoMovieArchetypeViolin {
    *   cannot be realized.
    */
   export function create(
-    params: AutoMovieArchetypeViolin.IParams = {},
+    params: AutoMovieArchetypeViolin.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeViolin.Affordance,
     AutoMovieArchetypeViolin.Dimension
   > {
-    return InstrumentBuild.create<AutoMovieArchetypeViolin.Affordance>(
-      "violin",
-      "violin",
-      params,
-      seed,
-      StringedConstruction.violin,
-    );
+    return createViolinArchetype(params, seed);
   }
 
   /**

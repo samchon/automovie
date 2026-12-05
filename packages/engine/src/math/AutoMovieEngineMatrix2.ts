@@ -1,3 +1,7 @@
+import {
+  inverse as inverseMatrix2,
+} from "../internal/matrix/matrix2";
+
 /**
  * Closed-form arithmetic over row-major two-by-two matrices.
  *
@@ -25,13 +29,6 @@ export namespace AutoMovieEngineMatrix2 {
    * @returns The inverse's rows.
    */
   export function inverse(matrix: Matrix): MutableMatrix {
-    // EJML UnrolledInverseFromMinor_DDRM.inv, l.113: unrolled minors with one
-    // shared determinant, matching the inversions this replaced.
-    const determinant: number =
-      matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0];
-    return [
-      [matrix[1][1] / determinant, -matrix[0][1] / determinant],
-      [-matrix[1][0] / determinant, matrix[0][0] / determinant],
-    ];
+    return inverseMatrix2(matrix);
   }
 }

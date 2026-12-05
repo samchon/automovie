@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { KerbRecipe } from "./internal/KerbRecipe";
-import { createKerb } from "./internal/createKerb";
+import { KerbRecipe } from "../internal/street-fixtures/KerbRecipe";
+import { createKerb } from "../internal/street-fixtures/createKerb";
 
 /** Public operations for Auto Movie Archetype Kerb. */
 export namespace AutoMovieArchetypeKerb {
@@ -56,8 +56,7 @@ export namespace AutoMovieArchetypeKerb {
    * going across.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The kerb or step.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */

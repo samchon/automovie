@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmConnect } from "../../../../../packages/motions/src/posture/internal/HumanArmConnect";
+import type { IQuery as IHumanArmConnectQuery } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/human-arm-connect/IQuery";
+import { connect as humanArmConnectConnect } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/human-arm-connect/connect";
 
 /**
  * Binary64 error for subtracting and multiplying numbers of magnitude at most
@@ -28,7 +28,7 @@ export function test_motions_posture_arm_connect(): void {
   function valid(q: readonly number[]): boolean {
     return q[1]! < 0.4 || q[1]! > 0.6 || q[0]! >= 0.3;
   }
-  const query: HumanArmConnect.IQuery = {
+  const query: IHumanArmConnectQuery = {
     start: [-1, 0],
     goal: [1, 1],
     low: [-2],
@@ -38,7 +38,7 @@ export function test_motions_posture_arm_connect(): void {
     scale: 1,
     velocities: [10],
   };
-  const found: number[][] | null = HumanArmConnect.connect(query);
+  const found: number[][] | null = humanArmConnectConnect(query);
   TestValidator.predicate(
     "a route with an interior detour",
     found !== null && found.length > 2,
@@ -71,7 +71,7 @@ export function test_motions_posture_arm_connect(): void {
   );
   TestValidator.equals(
     "the invalid endpoint is refused",
-    HumanArmConnect.connect({ ...query, goal: [0, 0.5] }),
+    humanArmConnectConnect({ ...query, goal: [0, 0.5] }),
     null,
   );
 }

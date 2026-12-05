@@ -8,7 +8,7 @@ PR #4103 began at `af1d232986`. Its exact historical bundle still exported the F
 
 The approved reference assembly replays through the current engine at `ff63ce93e4` from its local declaration and placed conic families. This replay produced an indexed body with no emitted diagnostics and confirmed that the old source structure still assembles. The close views show a continuous jaw and neck and a continuous pelvic silhouette that the independently authored Campaign 3 neutral no longer has. The two figures have different original poses. The saved neutral hand camera missed the archived hand and requires its own recorded framing.
 
-The rollback engine also replayed the approved archive with 1,545,080 triangles and no diagnostics. The retargeted hand capture preserves the saved view direction and scale. The older upstream demonstration remains a separate capture subject and reports a folded axilla blend. Its generated mesh does not replace the approved archive for comparisons. The fitted checkout-only modules are excluded from the published package. Use the archived assembly capture tool with the local declaration, placement and camera receipt to repeat these views. [Archive capture tool](../../../../test/src/reference-conics/FamilyConicArchivedAssembly.ts).
+The rollback engine also replayed the approved archive with 1,545,080 triangles and no diagnostics. The retargeted hand capture preserves the saved view direction and scale. The older upstream demonstration remains a separate capture subject and reports a folded axilla blend. Its generated mesh does not replace the approved archive for comparisons. The fitted checkout-only modules are excluded from the published package. The archived tool used the local declaration, placement and camera receipt to capture these views. [Archived capture tool](https://github.com/samchon/automovie/blob/7288a717cf92e4125bc1f78421e30a421c7cb13e/test/src/reference-conics/FamilyConicArchivedAssembly.ts).
 
 ## Keep, adapt, or pause
 
@@ -60,7 +60,7 @@ indexed shared outline as a comparison when deriving the live attachment.
 
 The original continuous shank-to-forefoot wall already supplies the anterior roll and medial arch. Its projected anterior guide peaked at 0.02570 per mm with the original relief and 0.02749 per mm after leaving that relief out for the measurement. The sampled medial arch reached 22.18 mm on this source. Both lateral and medial captures retained the gradual ankle-to-dorsum outline. Keep the restored wall and arch as authored.
 
-The saved front camera had a near plane at world X = 189.127 mm. The first and second toe skins extend to 199.877 mm and 193.068 mm. Matching the front projection while clearing that inherited depth plane revealed both rounded tips. Live indexed incidence found no distal boundary or nonmanifold edge in either 293,688-triangle lower-limb capture. The visible disks were cut faces of the projected image. Reproduce the source measurement and tip incidence with [FamilyConicFootWall](../../../../test/src/reference-conics/FamilyConicFootWall.ts).
+The saved front camera had a near plane at world X = 189.127 mm. The first and second toe skins extend to 199.877 mm and 193.068 mm. Matching the front projection while clearing that inherited depth plane revealed both rounded tips. Live indexed incidence found no distal boundary or nonmanifold edge in either 293,688-triangle lower-limb capture. The visible disks were cut faces of the projected image. [Archived source measurement and tip incidence tool](https://github.com/samchon/automovie/blob/7288a717cf92e4125bc1f78421e30a421c7cb13e/test/src/reference-conics/FamilyConicFootWall.ts).
 
 ### Pelvic split and receiving rails
 
@@ -115,9 +115,9 @@ Each cap prepares at most two interior sections for all of its outlines.
 The trunk, index finger, hallux, a two-cap index control and an uncapped leg
 retain identical serialized declarations, layer receipts and twenty clay
 images. In one profiled comparison the trunk declaration took 20.60 ms
-before and 14.72 ms after. Times varied across the five cases. Use
-[FamilyConicTip](../../../../test/src/reference-conics/FamilyConicTip.ts)
-to measure the declaration separately from the sampled skin.
+before and 14.72 ms after. Times varied across the five cases. The instrument
+measured the declaration separately from the sampled skin.
+[Archived tip measurement tool](https://github.com/samchon/automovie/blob/7288a717cf92e4125bc1f78421e30a421c7cb13e/test/src/reference-conics/FamilyConicTip.ts).
 
 Fixed layouts prepare their anchor offsets, feature frames, dependent
 anchor order and arc limits before reading station values. These layout

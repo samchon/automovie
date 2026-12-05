@@ -5,14 +5,19 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
+import {
+  collectHumanObjectWriters,
+} from "../../../../../packages/motions/src/internal/object-articulation/collectHumanObjectWriters";
+import {
+  readProvisionalHumanObjectTravel,
+} from "../../../../../packages/motions/src/internal/object-articulation/readProvisionalHumanObjectTravel";
 import {
   beginHumanTether,
-} from "../../../../../packages/motions/src/perform/internal/beginHumanTether";
-import { composeHumanPerson } from "../../../../../packages/motions/src/perform/internal/composeHumanPerson";
+} from "../../../../../packages/motions/src/internal/tethered-props/beginHumanTether";
+import { composeHumanPerson } from "../../../../../packages/motions/src/internal/frame-composition/composeHumanPerson";
 import {
   prepareFindSettledHumanSegment,
-} from "../../../../../packages/motions/src/perform/internal/prepareFindSettledHumanSegment";
+} from "../../../../../packages/motions/src/internal/action-placement/prepareFindSettledHumanSegment";
 import { standingPerformanceState } from "./standingPerformanceState";
 
 /**
@@ -64,9 +69,9 @@ export async function actingPerformanceState(
   for (const prop of state.props) {
     delete prop.grips;
     const writers: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
-      HumanPerformanceObject.collect(state, prop.prop);
+      collectHumanObjectWriters(state, prop.prop);
     prop.writers = () => writers;
-    prop.travel = (t) => HumanPerformanceObject.provisionalTravel(writers, t);
+    prop.travel = (t) => readProvisionalHumanObjectTravel(writers, t);
     for (const tied of prop.tethered)
       tied.start = beginHumanTether(state, tied.tether);
   }

@@ -1,12 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { EquineIcelandicProfile } from "./equine/EquineIcelandicProfile";
-import { HORSE_BANDS } from "./equine/HORSE_BANDS";
-import { HorseRecipe } from "./horse/HorseRecipe";
-import { type QuadrupedProportions } from "./quadruped/QuadrupedProportions";
+import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
+import { HorseRecipe } from "../internal/quadruped-anatomy/HorseRecipe";
+import type { IQuadrupedProportionsLengths } from "../internal/quadruped-anatomy/IQuadrupedProportionsLengths";
+import type { IQuadrupedProportionsMassShares } from "../internal/quadruped-anatomy/IQuadrupedProportionsMassShares";
+import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
+
+import { createHorseArchetype } from "../internal/equine-animation-data/createHorseArchetype";
 
 /** Public operations for Auto Movie Archetype Horse. */
 export namespace AutoMovieArchetypeHorse {
@@ -68,45 +69,16 @@ export namespace AutoMovieArchetypeHorse {
    * @param seed The seed that draws every free dimension inside its band and
    *   the seat and the reins among their read sizes; absent, each dimension
    *   takes the middle of its band and each size the first listed.
-   * @returns The horse.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeHorse.IParams = {},
+    params: AutoMovieArchetypeHorse.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        HorseRecipe.PROFILE.archetype,
-        AutoMovieArchetypeEquine.UNITS,
-        seed,
-        params,
-      );
-    const breed: AutoMovieArchetypeEquine.Breed | undefined =
-      params.breed === undefined
-        ? undefined
-        : draw.model("breed", params.breed, {
-            warmblood: {},
-            icelandic: {},
-            walking: {},
-            racking: {},
-            foxTrotter: {},
-            peruvian: {},
-            pasoFino: {},
-          }).name;
-    const profile: AutoMovieArchetypeEquine.IProfile =
-      breed === "icelandic"
-        ? EquineIcelandicProfile.shape(HorseRecipe.PROFILE)
-        : breed === undefined || breed === "warmblood"
-          ? HorseRecipe.PROFILE
-          : AutoMovieArchetypeEquineGaitedProfile.shape(
-              HorseRecipe.PROFILE,
-              breed,
-            );
-    return AutoMovieArchetypeEquine.equid(profile, params, draw);
+    return createHorseArchetype(params, seed);
   }
 
   /**
@@ -133,7 +105,7 @@ export namespace AutoMovieArchetypeHorse {
    * at 1.584 m;
    * https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4019204/fullTextXML).
    */
-  export const LENGTHS: Readonly<QuadrupedProportions.ILengths> =
+  export const LENGTHS: Readonly<IQuadrupedProportionsLengths> =
     HorseRecipe.LENGTHS;
 
   /**
@@ -145,7 +117,7 @@ export namespace AutoMovieArchetypeHorse {
    * These are a consistent standing pose built from the lengths, not measured
    * angles.
    */
-  export const STANCE: Readonly<QuadrupedProportions.IStance> =
+  export const STANCE: Readonly<IQuadrupedProportionsStance> =
     HorseRecipe.STANCE;
 
   /**
@@ -162,7 +134,7 @@ export namespace AutoMovieArchetypeHorse {
    * and the digit 0.3; down a hind limb the thigh 6.9, the crus 1.0, the
    * metatarsus 0.4 and the digit 0.3.
    */
-  export const MASS: Readonly<QuadrupedProportions.IMassShares> =
+  export const MASS: Readonly<IQuadrupedProportionsMassShares> =
     HorseRecipe.MASS;
 
   /**

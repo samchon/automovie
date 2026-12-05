@@ -10,7 +10,10 @@ import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource
 import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
 import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
-import { loftSeamSpline } from "./internal/loftSeamSpline";
+import {
+  readLoftSeamCurvatures,
+  readLoftSeamSlopes,
+} from "../internal/loft/loftSeamSpline";
 
 /**
  * The station rule along a chain and the copy of a shared layer (rule J3).
@@ -48,7 +51,7 @@ export namespace AutoMovieEngineSeamStation {
     t: readonly number[],
     values: readonly (readonly number[])[],
   ): number[][] {
-    return loftSeamSpline.curvatures(t, values);
+    return readLoftSeamCurvatures(t, values);
   }
 
   /**
@@ -65,7 +68,7 @@ export namespace AutoMovieEngineSeamStation {
     values: readonly (readonly number[])[],
     M: readonly (readonly number[])[] = curvatures(t, values),
   ): number[][] {
-    return loftSeamSpline.slopes(t, values, M);
+    return readLoftSeamSlopes(t, values, M);
   }
 
   /**

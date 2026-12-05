@@ -1,0 +1,248 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
+import type { IServiceCabinetCabinet } from "./IServiceCabinetCabinet";
+import { beginServiceCabinet } from "./beginServiceCabinet";
+import { facesServiceCabinet } from "./facesServiceCabinet";
+import { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
+
+/**
+ * A cash machine with a shelf, keypad button, card, cash and receipt sockets
+ * and an exposed touchscreen.
+ */
+export function createAtmArchetype(
+  params: AutoMovieArchetypeAtm.IParams = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeAtm.Affordance,
+  AutoMovieArchetypeAtm.Dimension
+> {
+  const cabinet: IServiceCabinetCabinet<AutoMovieArchetypeAtm.Affordance> =
+    beginServiceCabinet("atm", "cash machine", "#b3202a", params, seed);
+  fascia(cabinet.builder, cabinet.width, cabinet.depth);
+  facesServiceCabinet(cabinet);
+  return cabinet.builder.build(cabinet.mass);
+}
+
+/**
+ * The shape of SHELF.
+ */
+interface IShelf {
+  /**
+   * The `height` entry.
+   */
+  height: number;
+
+  /**
+   * The `out` entry.
+   */
+  out: number;
+}
+
+/**
+ * An ATM's shelf, metres: its top 763 mm up, protruding 174 mm from the fascia
+ * (NCR SS32 p. 9).
+ */
+const SHELF: Readonly<IShelf> = {
+  height: 763 * AutoMovieArchetypeUnits.MILLIMETRE,
+  out: 174 * AutoMovieArchetypeUnits.MILLIMETRE,
+};
+
+/**
+ * The fascia items NCR's guide places.
+ */
+type AtmItem = "key5" | "cardReader" | "cash" | "receipt";
+
+/**
+ * One fascia item's placement, in millimetres and clock hours.
+ */
+interface IAtmItem {
+  /**
+   * Height above the base.
+   */
+  height: number;
+
+  /**
+   * Depth from the shelf's front.
+   */
+  depth: number;
+
+  /**
+   * Distance from the No. 5 key on the front elevation.
+   */
+  distance: number;
+
+  /**
+   * Clock position from the No. 5 key.
+   */
+  clock: number;
+}
+
+/**
+ * An ATM's fascia items, from NCR's guide: each one's height from the base and
+ * depth from the shelf's front (pp. 14-15), and its distance on the front
+ * elevation and clock position from the No. 5 key (pp. 17-18), in millimetres
+ * and hours; the key itself is the origin, at no distance.
+ */
+const ITEMS: Readonly<Record<AtmItem, Readonly<IAtmItem>>> = {
+  key5: { height: 786, depth: 89, distance: 0, clock: 0 },
+  cardReader: { height: 1039, depth: 152, distance: 388, clock: 2 },
+  cash: { height: 822, depth: 152, distance: 152, clock: 9 },
+  receipt: { height: 1154, depth: 170, distance: 472, clock: 1 },
+};
+
+/**
+ * The shape of SCREEN.
+ */
+interface IScreen {
+  /**
+   * The `height` entry.
+   */
+  height: number;
+
+  /**
+   * The `depth` entry.
+   */
+  depth: number;
+
+  /**
+   * The `size` entry.
+   */
+  size: number;
+}
+
+/**
+ * An ATM's 15 in touchscreen, from NCR's guide: its height from the base and
+ * depth from the shelf's front, millimetres (pp. 14-15), on the keypad's centre
+ * line as drawn, and its 381 mm diagonal. The depth is the source value of the
+ * screen's recess; the model draws the screen on the cabinet's front face
+ * instead.
+ */
+const SCREEN: Readonly<IScreen> = {
+  height: 1126,
+  depth: 244,
+  size: 381,
+};
+
+/**
+ * The shape of ESTIMATES.
+ */
+interface IEstimates {
+  /**
+   * The `shelf` entry.
+   */
+  shelf: number;
+
+  /**
+   * The `aspect` entry.
+   */
+  aspect: number;
+}
+
+/**
+ * The construction values no source read gives, each an estimate no act reads
+ * and no band declares: `shelf`, an ATM shelf's thickness in metres; `aspect`,
+ * the screen's width over its height, 4:3, the shape of a 1024 × 768 panel,
+ * since NCR's guide gives the diagonal and no aspect.
+ */
+const ESTIMATES: Readonly<IEstimates> = { shelf: 0.03, aspect: 4 / 3 };
+
+/**
+ * Build an ATM's shelf and its fascia items' contacts: the shelf across the
+ * fascia's foot, and each item at its read height and depth, across the fascia
+ * from the No. 5 key by the remaining leg of its elevation distance after its
+ * height above the key, to the side its clock position names, the key on the
+ * centre line. `key5` is the No. 5 key, a button pressed along `-Z`;
+ * `cardReader`, `cash` and `receipt` are the slots, sockets whose `+Y` points
+ * out of the fascia; `screen` the touchscreen, a surface on the cabinet's front
+ * face sized from its diagonal and ESTIMATES' aspect.
+ * Parameter builder: The builder to fill.
+ * Parameter width: The fascia's width, metres.
+ * Parameter depth: The cabinet's depth, metres.
+ */
+function fascia(
+  builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeAtm.Affordance,
+    AutoMovieArchetypeMachine.Dimension
+  >,
+  width: number,
+  depth: number,
+): void {
+  const front: number = depth / 2 + SHELF.out;
+  builder.box(
+    "shelf",
+    AutoMovieEngineVector3.create(width, ESTIMATES.shelf, SHELF.out),
+    AutoMovieEngineVector3.create(
+      0,
+      SHELF.height - ESTIMATES.shelf / 2,
+      depth / 2 + SHELF.out / 2,
+    ),
+    { color: "#55595f" },
+  );
+  const itemIds: readonly AtmItem[] = ["key5", "cardReader", "cash", "receipt"];
+  for (const id of itemIds) {
+    const item: Readonly<IAtmItem> = ITEMS[id];
+    // The elevation's straight distance is the hypotenuse over the read height difference; the clock position names only the side, 1 to 5 o'clock right (+X) as the fascia is faced and 7 to 11 left.
+    const rise: number = item.height - ITEMS.key5.height;
+    const side: number =
+      item.clock >= 1 && item.clock <= 5
+        ? 1
+        : item.clock >= 7 && item.clock <= 11
+          ? -1
+          : 0;
+    const at: ReturnType<typeof AutoMovieEngineVector3.create> =
+      AutoMovieEngineVector3.create(
+        side *
+          Math.sqrt(Math.max(0, item.distance ** 2 - rise ** 2)) *
+          AutoMovieArchetypeUnits.MILLIMETRE,
+        item.height * AutoMovieArchetypeUnits.MILLIMETRE,
+        front - item.depth * AutoMovieArchetypeUnits.MILLIMETRE,
+      );
+    builder.affordance(
+      id === "key5"
+        ? {
+            id,
+            kind: "button",
+            frame: AutoMovieArchetypeFrame.facing(
+              at,
+              AutoMovieEngineVector3.create(0, 0, 1),
+              AutoMovieEngineVector3.create(1, 0, 0),
+            ),
+            extent: null,
+          }
+        : {
+            id,
+            kind: "socket",
+            frame: AutoMovieArchetypeFrame.facing(
+              at,
+              AutoMovieEngineVector3.create(0, 0, 1),
+              AutoMovieEngineVector3.create(1, 0, 0),
+            ),
+            extent: null,
+          },
+    );
+  }
+  // The diagonal splits by the aspect: width = d·a/√(1+a²), height = d/√(1+a²).
+  const diagonal: number = Math.hypot(ESTIMATES.aspect, 1);
+  builder.affordance({
+    id: "screen",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(
+        0,
+        SCREEN.height * AutoMovieArchetypeUnits.MILLIMETRE,
+        depth / 2,
+      ),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
+    extent: null,
+    width:
+      ((SCREEN.size * ESTIMATES.aspect) / diagonal) *
+      AutoMovieArchetypeUnits.MILLIMETRE,
+    depth: (SCREEN.size / diagonal) * AutoMovieArchetypeUnits.MILLIMETRE,
+  });
+}

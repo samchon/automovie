@@ -1,16 +1,12 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { admitHumanParts } from "../compose/prepared/admitHumanParts";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
-import { orderHumanTracks } from "../compose/prepared/orderHumanTracks";
-import { releaseHumanContacts } from "../compose/prepared/releaseHumanContacts";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { extendHumanAuthoringContext } from "../internal/part-composition/extendHumanAuthoringContext";
+import { prepareHumanAuthoring } from "../internal/part-composition/prepareHumanAuthoring";
 
 /**
  * The entry for writing an action template: one function that combines the
@@ -94,9 +90,8 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * Skill and seed change nothing here: the commands read them.
    *
-   * @param context The occurrence's context.
+   * @param context The template's context.
    * @param props The phases, the base and the parts.
-   * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: axis
    *   `parts[i].modifiers[j].name` for a modifier named as an earlier one (give
    *   each its own name), axis `parts[i].weapons[j].rides` for a weapon that
@@ -119,94 +114,7 @@ export namespace AutoMovieMotionHumanAuthoring {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanAuthoring.IPrepare,
   ): IAutoMovieMotionHumanPrepared {
-    admitHumanParts(context, props);
-    const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
-      props.base,
-      ...props.parts,
-    ]);
-    const added: IAutoMovieMotionHumanPreparedPart = joinHumanParts(
-      props.parts,
-    );
-    const phased: readonly IAutoMovieMotionEvent[] = props.phases.events();
-    const events: readonly IAutoMovieMotionEvent[] = [
-      ...phased,
-      ...props.base.events.filter(
-        (event: IAutoMovieMotionEvent): boolean =>
-          !phased.some(
-            (named: IAutoMovieMotionEvent): boolean =>
-              named.name === event.name,
-          ),
-      ),
-      ...added.events,
-    ];
-    if (
-      props.decisive !== undefined &&
-      !events.some(
-        (event: IAutoMovieMotionEvent): boolean =>
-          event.name === props.decisive,
-      )
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "decisive",
-        value: props.decisive,
-        feasible: {
-          kind: "alternatives",
-          values: events.map(
-            (event: IAutoMovieMotionEvent): string => event.name,
-          ),
-        },
-        reason: `the act names no event "${props.decisive}"`,
-        fix: "name the decisive instant by one of the act's events",
-      });
-    let {
-      balanceWindow,
-      physicalWindow,
-    }: IAutoMovieMotionHumanAuthoring.IPrepare = props;
-    for (const track of props.base.tracks) {
-      if (track.type !== "posture" || track.over) continue;
-      if (balanceWindow === undefined) balanceWindow = track.balanceWindow;
-      if (physicalWindow === undefined) physicalWindow = track.physicalWindow;
-      if (balanceWindow !== undefined && physicalWindow !== undefined) break;
-    }
-    return {
-      ...joined,
-      end: props.phases.end,
-      tracks: orderHumanTracks(joined.tracks, joined.inputs),
-      events,
-      contacts: [
-        ...releaseHumanContacts(
-          props.base.contacts,
-          added.tracks,
-          props.phases.end,
-        ),
-        ...added.contacts,
-      ],
-      variations: [
-        ...props.base.variations,
-        ...(props.phases.uses ?? []),
-        ...added.variations,
-      ],
-      cues: [...joined.cues].sort(
-        (
-          a: IAutoMovieMotionHumanAuthoring.ICue,
-          b: IAutoMovieMotionHumanAuthoring.ICue,
-        ): number =>
-          a.time - b.time ||
-          (a.entity < b.entity ? -1 : a.entity > b.entity ? 1 : 0) ||
-          (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
-      ),
-      interrupts: props.interrupts ?? {},
-      ...(props.accepts === undefined ? {} : { accepts: props.accepts }),
-      ...(props.family === undefined ? {} : { family: props.family }),
-      ...(props.overlay === undefined ? {} : { overlay: props.overlay }),
-      ...(props.physical === undefined ? {} : { physical: props.physical }),
-      ...(physicalWindow === undefined ? {} : { physicalWindow }),
-      ...(props.balance === undefined ? {} : { balance: props.balance }),
-      ...(balanceWindow === undefined ? {} : { balanceWindow }),
-      ...(props.decisive === undefined ? {} : { decisive: props.decisive }),
-      ...(props.yields === undefined ? {} : { yields: props.yields }),
-    };
+    return prepareHumanAuthoring(context, props);
   }
 
   /**
@@ -222,7 +130,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * Skill and seed change nothing here. No refusal.
    *
-   * @param context The occurrence's context.
+   * @param context The context the parts are bound over.
    * @param beneath The parts beneath, bottom first.
    * @returns The context to pass to the next command.
    */
@@ -230,6 +138,6 @@ export namespace AutoMovieMotionHumanAuthoring {
     context: IAutoMovieMotionHumanActionContext,
     beneath: readonly IAutoMovieMotionHumanPreparedPart[],
   ): IAutoMovieMotionHumanActionContext {
-    return { ...context, beneath: [...(context.beneath ?? []), ...beneath] };
+    return extendHumanAuthoringContext(context, beneath);
   }
 }

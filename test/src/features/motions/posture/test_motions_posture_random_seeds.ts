@@ -1,9 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "../../../../../packages/motions/src/posture/internal/HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
-import type { IHumanRandomSeedsState } from "../../../../../packages/motions/src/posture/internal/IHumanRandomSeedsState";
-import { createHumanRandomSeeds } from "../../../../../packages/motions/src/posture/internal/createHumanRandomSeeds";
-import { nextHumanRandomSeed } from "../../../../../packages/motions/src/posture/internal/nextHumanRandomSeed";
+import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "../../../../../packages/motions/src/internal/deterministic-sampling/HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
+import type { IHumanRandomSeedsState } from "../../../../../packages/motions/src/internal/deterministic-sampling/IHumanRandomSeedsState";
+import { createHumanRandomSeeds } from "../../../../../packages/motions/src/internal/deterministic-sampling/createHumanRandomSeeds";
+import { nextHumanRandomSeed } from "../../../../../packages/motions/src/internal/deterministic-sampling/nextHumanRandomSeed";
 
 /**
  * `HumanRandomSeeds` is OMPL's seed generator (`RNGSeedGenerator`): a

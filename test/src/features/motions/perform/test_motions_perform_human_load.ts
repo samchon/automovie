@@ -5,10 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanLoad } from "../../../../../packages/motions/src/perform/internal/HumanLoad";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { lean as humanLoadLean } from "../../../../../packages/motions/src/internal/assisted-transitions/human-load/lean";
+import { prepareInertial } from "../../../../../packages/motions/src/internal/assisted-transitions/human-load/prepareInertial";
+import { prepareSustained } from "../../../../../packages/motions/src/internal/assisted-transitions/human-load/prepareSustained";
+import { tips as humanLoadTips } from "../../../../../packages/motions/src/internal/assisted-transitions/human-load/tips";
+import { required as humanLoadRequired } from "../../../../../packages/motions/src/internal/assisted-transitions/human-load/required";
 
 /** A force site at the hips. */
 const HIPS: IAutoMovieMotionHumanSustainedForce["at"] = {
@@ -42,13 +45,13 @@ export function test_motions_perform_human_load(): void {
   TestValidator.predicate(
     "the lean",
     nclose(
-      HumanLoad.lean({ mass: 70, height: 1, load: 20, ahead: 0.5 })!,
+      humanLoadLean({ mass: 70, height: 1, load: 20, ahead: 0.5 })!,
       (-Math.asin(1 / 7) * 180) / Math.PI,
       1e-12,
     ) &&
-      HumanLoad.lean({ mass: 70, height: 1, load: 200, ahead: 0.5 }) === null,
+      humanLoadLean({ mass: 70, height: 1, load: 200, ahead: 0.5 }) === null,
   );
-  const pushed: IAutoMovieMotionHumanSustainedForce = HumanLoad.prepareInertial(
+  const pushed: IAutoMovieMotionHumanSustainedForce = prepareInertial(
     "a",
     70,
     (): IAutoMovieVector3 => ({ x: 1, y: 0, z: 2 }),
@@ -60,19 +63,19 @@ export function test_motions_perform_human_load(): void {
     pushed.start === 0 &&
       pushed.end === 2 &&
       vclose(
-        HumanLoad.prepareSustained([pushed], "a")(1),
+        prepareSustained([pushed], "a")(1),
         { x: -70, y: 0, z: -140 },
         1e-12,
       ),
   );
   TestValidator.predicate(
     "tipping",
-    HumanLoad.tips(6, 1, 0.5) && !HumanLoad.tips(4, 1, 0.5),
+    humanLoadTips(6, 1, 0.5) && !humanLoadTips(4, 1, 0.5),
   );
   TestValidator.predicate(
     "the friction needed",
-    nclose(HumanLoad.required({ x: 3, y: 0, z: 4 }), 5 / g, 1e-12) &&
-      HumanLoad.required({ x: 1, y: -g, z: 0 }) === Infinity,
+    nclose(humanLoadRequired({ x: 3, y: 0, z: 4 }), 5 / g, 1e-12) &&
+      humanLoadRequired({ x: 1, y: -g, z: 0 }) === Infinity,
   );
   const forces: IAutoMovieMotionHumanForce[] = [
     {
@@ -125,7 +128,7 @@ export function test_motions_perform_human_load(): void {
   TestValidator.predicate(
     "the sum",
     vclose(
-      HumanLoad.prepareSustained(forces, "a")(1),
+      prepareSustained(forces, "a")(1),
       { x: 1, y: 1, z: 0 },
       1e-12,
     ),

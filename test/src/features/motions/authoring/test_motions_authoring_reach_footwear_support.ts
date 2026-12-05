@@ -25,24 +25,28 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { motionHumanHeld } from "../../../../../packages/motions/src/compose/internal/motionHumanHeld";
-import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { prepareWardrobeFootBend } from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootBend";
+import { motionHumanHeld } from "../../../../../packages/motions/src/internal/compose/motionHumanHeld";
+import { planHumanAction } from "../../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
+import { prepareWardrobeFootBend } from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootBend";
+import { prepareWardrobeFootPlacedBend } from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootPlacedBend";
+import { prepareWardrobeFootSupport } from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootSupport";
 import {
   prepareWardrobeFootHandEnvelope,
-} from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootHandEnvelope";
+} from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootHandEnvelope";
 import {
   prepareWardrobeFootPullRoll,
-} from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootPullRoll";
-import { wardrobeFootPassage } from "../../../../../packages/motions/src/dressing/internal/wardrobeFootPassage";
-import { wardrobeHands } from "../../../../../packages/motions/src/dressing/internal/wardrobeHands";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+} from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootPullRoll";
+import type { IWardrobeFootPassage } from "../../../../../packages/motions/src/internal/footwear/IWardrobeFootPassage";
+import { wardrobeFootPassage } from "../../../../../packages/motions/src/internal/footwear/wardrobeFootPassage";
+import { wardrobeFootPresentations } from "../../../../../packages/motions/src/internal/footwear/wardrobeFootPresentations";
+import { readWardrobeAffordance } from "../../../../../packages/motions/src/internal/apparel/hands/readWardrobeAffordance";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 import { wardrobeTemplatePlanFixtures } from "../dressing/wardrobeTemplatePlanFixtures";
+import { preparePlace as humanHandPreparePlace } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/preparePlace";
 
 /**
  * Reproduce the placed footwear support read separately from its hand trajectory.
@@ -107,20 +111,20 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   };
   const grip = motionHumanHeld(context, "left", shoe.subject);
   const frame = AutoMovieEngineRigidTransform.prepareParent(grip.frame);
-  const wrist = HumanHand.preparePlace(body, "left", "grip");
+  const wrist = humanHandPreparePlace(body, "left", "grip");
   const wristOf = (shoe: IAutoMovieRigidTransform): IAutoMovieMotionHumanHand.IWrist => {
     const { position, rotation } = frame(shoe);
     return wrist(position, rotation);
   };
-  const pull = wardrobeHands.site(shoe, "hold", "handle");
+  const pull = readWardrobeAffordance(shoe, "hold", "handle");
   const envelope = prepareWardrobeFootHandEnvelope(
     body,
     "left",
     context.entry.pose,
   );
   const passage = wardrobeFootPassage(context, "right", "left", false, {
-    opening: wardrobeHands.site(shoe, "opening", "aperture"),
-    wear: wardrobeHands.site(shoe, "wear", "socket"),
+    opening: readWardrobeAffordance(shoe, "opening", "aperture"),
+    wear: readWardrobeAffordance(shoe, "wear", "socket"),
     pull,
     fingerHeight: (shoe, wrist) =>
       envelope.height(shoe, { position: wrist.point, rotation: wrist.rotation }),
@@ -128,11 +132,11 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
     clearWrist: prepareWardrobeFootPullRoll(body, "right", pull),
   });
   const at: number = 0.898;
-  let deepest: wardrobeFootPassage.IPassage | undefined;
+  let deepest: IWardrobeFootPassage | undefined;
   let pitch: number = -Infinity;
-  for (const option of wardrobeFootPassage.presentations("right", "left")) {
+  for (const option of wardrobeFootPresentations("right", "left")) {
     try {
-      const trial: wardrobeFootPassage.IPassage = passage(option);
+      const trial: IWardrobeFootPassage = passage(option);
       const next: number = trial.plan.posture(at).pitch;
       if (next <= pitch) continue;
       deepest = trial;
@@ -244,7 +248,7 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
       thigh.rotation,
     ),
   };
-  const obstacle = prepareWardrobeFootBend.prepareSupport(body)(
+  const obstacle = prepareWardrobeFootSupport(body)(
     hovered,
   ).profile.find(({ bone }) => bone === "rightUpperLeg")!;
   assert.ok(vclose(obstacle.pose.position, expectedThigh.position));
@@ -252,7 +256,7 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
 
   const pin: IAutoMovieMotionHumanHand.IWrist =
     challenged.rolledWrist ?? wristOf(challenged.placed);
-  const bind = prepareWardrobeFootBend.placed(body, "left");
+  const bind = prepareWardrobeFootPlacedBend(body, "left");
   const fit = bind(hovered);
   const transition: number =
     placedOpening + 1.4 * (challenged.transition - opening);

@@ -1,21 +1,13 @@
 import {
   AutoMovieEngineConvexFracture,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
   AutoMovieEngineMotionBallistic,
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionProfile,
   AutoMovieEnginePhysicalProjectile,
   AutoMovieEnginePhysicalProp,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineWind,
   type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type {
-  IAutoMovieArticulatedRigReader,
   IAutoMovieEntity,
-  IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionHumanBilliards,
   IAutoMovieMotionHumanBody,
@@ -24,36 +16,42 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
   IAutoMovieMotionHumanWaterPolo,
-  IAutoMovieMotionInterval,
-  IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
-  IAutoMovieMotionProfile,
   IAutoMovieMotionProp,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
-
-import { bakeDeck } from "./internal/bakeDeck";
-import { bindEntityRootMotion } from "./internal/bindEntityRootMotion";
-import { hangProp } from "./internal/hangProp";
-import { prepareMonotoneInverse } from "./internal/prepareMonotoneInverse";
-import { prepareVegetationPose } from "./internal/prepareVegetationPose";
-import { readGoals } from "./internal/readGoals";
-import { readPocketed } from "./internal/readPocketed";
-import { readToppled } from "./internal/readToppled";
-import { sheatheProp } from "./internal/sheatheProp";
+import {
+  fracture as fractureImplementation,
+  fractureFall as fractureFallImplementation,
+  fractureSeparate as fractureSeparateImplementation,
+  fractureSettle as fractureSettleImplementation,
+  roll as rollImplementation,
+  slide as slideImplementation,
+  spinDown as spinDownImplementation,
+  flutter as flutterImplementation,
+  flutterInWind as flutterInWindImplementation,
+  vegetation as vegetationImplementation,
+  vegetationPose as vegetationPoseImplementation,
+  vegetationSiblingPose as vegetationSiblingPoseImplementation,
+  articulate as articulateImplementation,
+  bake as bakeImplementation,
+  toppled as toppledImplementation,
+  pocketed as pocketedImplementation,
+  goals as goalsImplementation,
+  sheathe as sheatheImplementation,
+  hang as hangImplementation,
+} from "../internal/entity-interaction/prop";
 
 /**
- * Prop laws: an entity's own joint movements, such as a door shutting on its
- * closer, a lid lifted, a trebuchet's arm swinging when its pin is pulled or a
- * cannon's barrel recoiling, as the entity's pose over film seconds.
+ * Prop laws: an entity's own joint movements, such as a door on its closer or
+ * a cannon's recoiling barrel, as the entity's pose over film seconds.
  *
- * Every move is one of the engine's closed profiles
- * (`AutoMovieEngineMotionProfile`): minimum-jerk for a part moved by hand
- * (Flash and Hogan 1985), trapezoid or jerk-limited for a driven part, a
- * critically damped closer, or an exact pendulum at any amplitude by the Jacobi
- * elliptic functions.
+ * Each move is a closed profile of `AutoMovieEngineMotionProfile`:
+ * minimum-jerk for a hand-moved part (Flash and Hogan 1985), trapezoid or
+ * jerk-limited for a driven part, a critically damped closer, or an exact
+ * pendulum at any amplitude by the Jacobi elliptic functions.
  */
 export namespace AutoMovieMotionProp {
   /** A rigid entity and the physical inputs for moving its root. */
@@ -238,75 +236,7 @@ export namespace AutoMovieMotionProp {
   ):
     | IAutoMovieMotionPreparationSuccess<IFracturePlan>
     | IAutoMovieEngineRefusal<"time" | "entity" | "geometry"> {
-    const { source, time, geometry }: IFracture<Link> = props;
-    if (!Number.isFinite(time) || time < source.start || time > source.end)
-      return {
-        success: false,
-        type: "time",
-        axis: "time",
-        value: time,
-        feasible: {
-          type: "range",
-          minimum: source.start,
-          maximum: source.end === Infinity ? null : source.end,
-          unit: "s",
-        },
-        fix: "Give a finite film second within the source plan.",
-      };
-    const bones: IAutoMovieEntity<Link>["rig"]["bones"] =
-      source.entity.rig.bones;
-    if (
-      bones.length !== 1 ||
-      bones[0]!.parent !== null ||
-      bones[0]!.joint.type !== "fixed"
-    )
-      return {
-        success: false,
-        type: "entity",
-        axis: "source.entity.rig",
-        value: bones.length,
-        feasible: null,
-        fix: "Use an entity with one fixed root link.",
-      };
-    if (geometry.sites.length < 2)
-      return {
-        success: false,
-        type: "geometry",
-        axis: "geometry.sites",
-        value: geometry.sites.length,
-        feasible: { type: "range", minimum: 2, maximum: null, unit: "" },
-        fix: "Give at least two distinct sites on or inside the hull.",
-      };
-    let shards: readonly AutoMovieEngineConvexFracture.IShard[];
-    try {
-      shards = AutoMovieEngineConvexFracture.partition(
-        geometry.corners,
-        geometry.sites,
-      );
-    } catch (error) {
-      if (!(error instanceof Error)) throw error;
-      return {
-        success: false,
-        type: "geometry",
-        axis: "geometry",
-        value: geometry.corners.length,
-        feasible: null,
-        fix: error.message,
-      };
-    }
-    const { position, rotation }: IAutoMovieRigidTransform =
-      source.pose(time).root;
-    const placed: IFracturePlacement = {
-      frame: { position: { ...position }, rotation: { ...rotation } },
-      shards,
-    };
-    return {
-      success: true,
-      value: {
-        instant: { name: "fracture", time },
-        at: (t: number): IFracturePlacement | null => (t < time ? null : placed),
-      },
-    };
+    return fractureImplementation<Link>(props);
   }
 
   /**
@@ -336,39 +266,7 @@ export namespace AutoMovieMotionProp {
         | AutoMovieEngineMotionBallistic.FlightLegRefusal
         | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
       > {
-    const prepared: ReturnType<typeof prepareFractureSupport> =
-      prepareFractureSupport(props);
-    if (!prepared.success) return prepared;
-    const { instant, scope, shards, floor }: IFractureSupport = prepared.value;
-    const { start, end }: typeof scope = scope;
-    const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
-      prepared.value,
-      { x: 0, y: 0, z: 0 },
-    );
-    if (!flight.success) return flight;
-    const clear: ReturnType<typeof checkFractureFloor> = checkFractureFloor(
-      flight.value,
-      floor,
-    );
-    if (!clear.success) return clear;
-    return {
-      success: true,
-      value: {
-        instant,
-        end,
-        at: (t: number): IFractureFallPlacement | null => {
-          if (t < start) return null;
-          const {
-            position,
-            rotation,
-            velocity,
-          }: AutoMovieEngineMotionBallistic.IFlightLegState = flight.value.at(
-            t > end ? Infinity : t - start,
-          );
-          return { frame: { position, rotation: rotation! }, shards, velocity };
-        },
-      },
-    };
+    return fractureFallImplementation(props);
   }
 
   /**
@@ -396,70 +294,7 @@ export namespace AutoMovieMotionProp {
         | AutoMovieEngineMotionBallistic.FlightLegRefusal
         | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
       > {
-    const prepared: ReturnType<typeof prepareFractureSupport> =
-      prepareFractureSupport(props);
-    if (!prepared.success) return prepared;
-    const { instant, scope, shards, floor }: IFractureSupport = prepared.value;
-    const { start, end }: typeof scope = scope;
-    const { velocities }: IFractureSeparation = props;
-    if (velocities.length !== shards.length)
-      return {
-        success: false,
-        type: "velocity-count",
-        axis: "velocities.length",
-        value: velocities.length,
-        feasible: {
-          type: "range",
-          minimum: shards.length,
-          maximum: shards.length,
-          unit: "",
-        },
-        fix: "Give one horizontal world rate per fracture site, in site order.",
-      };
-
-    const flights: AutoMovieEngineMotionBallistic.IFlightLeg[] = [];
-    for (const { x, z } of velocities) {
-      const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
-        prepared.value,
-        { x, y: 0, z },
-      );
-      if (!flight.success) return flight;
-      flights.push(flight.value);
-    }
-    const clear: ReturnType<typeof checkFractureFloor> = checkFractureFloor(
-      flights[0]!,
-      floor,
-    );
-    if (!clear.success) return clear;
-    return {
-      success: true,
-      value: {
-        instant,
-        end,
-        at: (t: number): readonly IFracturePiecePlacement[] | null => {
-          if (t < start) return null;
-          const elapsed: number = t > end ? Infinity : t - start;
-          return flights.map(
-            (
-              flight: AutoMovieEngineMotionBallistic.IFlightLeg,
-              index: number,
-            ): IFracturePiecePlacement => {
-              const {
-                position,
-                rotation,
-                velocity,
-              }: AutoMovieEngineMotionBallistic.IFlightLegState =
-                flight.at(elapsed);
-              return {
-                frame: { position, rotation: rotation! },
-                shard: shards[index]!,
-                velocity,
-              };
-            },
-          );
-        },
-      },
-    };
+    return fractureSeparateImplementation(props);
   }
 
   /**
@@ -486,103 +321,7 @@ export namespace AutoMovieMotionProp {
         | AutoMovieEngineMotionBallistic.FlightLegRefusal
         | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
       > {
-    const prepared: ReturnType<typeof prepareFractureCapture> =
-      prepareFractureCapture(props);
-    if (!prepared.success) return prepared;
-    const { instant, scope, shards, frame }: IFractureCapture = prepared.value;
-    const { start, end }: IAutoMovieMotionInterval = scope;
-    const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
-      prepared.value,
-      { x: 0, y: 0, z: 0 },
-    );
-    if (!flight.success) return flight;
-    const leg: AutoMovieEngineMotionBallistic.IFlightLeg = flight.value;
-    const rotation: IAutoMovieRigidTransform["rotation"] = {
-      ...frame.rotation,
-    };
-    const landings: IFractureLanding[] = [];
-    const contacts: Readonly<IAutoMovieMotionEntityPlan.IInstant>[] = [];
-    let last: number = start;
-    for (const shard of shards) {
-      const height: number = props.floor - fractureBottom(shard, rotation);
-      const floor: ReturnType<typeof prepareFractureFloor> = prepareFractureFloor(
-        height,
-        props.floor,
-      );
-      if (!floor.success) return floor;
-      const contact: ReturnType<
-        typeof AutoMovieEnginePhysicalProjectile.firstPlaneContact
-      > = AutoMovieEnginePhysicalProjectile.firstPlaneContact(
-        leg,
-        [floor.value],
-        {
-          window: leg.interval,
-          includeEnd: true,
-        },
-      );
-      if (!contact.success) return contact;
-      if (contact.value === null)
-        return {
-          success: false,
-          type: "floor",
-          axis: "end",
-          value: end,
-          feasible: null,
-          fix: `End the drop at or after piece ${shard.site} reaches the floor.`,
-        };
-      if (contact.value.type === "overlap")
-        return {
-          success: false,
-          type: "floor",
-          axis: "floor",
-          value: start,
-          feasible: null,
-          fix: `Place piece ${shard.site} on or above the floor at the fracture cue.`,
-        };
-      const elapsed: number = contact.value.time;
-      const time: number = elapsed === leg.interval.end ? end : start + elapsed;
-      if ((elapsed > 0 && time <= start) || time > end)
-        return {
-          success: false,
-          type: "resolution",
-          axis: "source.instant",
-          value: time,
-          feasible: null,
-          fix: "Use a film clock that can represent the contact within the drop.",
-        };
-      landings.push({ shard, time, height });
-      contacts.push(Object.freeze({ name: "floor-contact", time }));
-      last = Math.max(last, time);
-    }
-    const { x, z }: Readonly<IAutoMovieVector3> = leg.origin;
-    return {
-      success: true,
-      value: {
-        instant,
-        end,
-        contacts: Object.freeze(contacts),
-        at: (t: number): readonly IFracturePiecePlacement[] | null => {
-          if (t < start) return null;
-          const falling: AutoMovieEngineMotionBallistic.IFlightLegState | null =
-            t < last ? leg.at(t - start) : null;
-          return landings.map(
-            ({ shard, time, height }): IFracturePiecePlacement => {
-              const moving: AutoMovieEngineMotionBallistic.IFlightLegState | null =
-                t < time ? falling : null;
-              // Rounding near the cue cannot move a sample past its support.
-              const y: number =
-                moving === null ? height : Math.max(height, moving.position.y);
-              return {
-                shard,
-                frame: { position: { x, y, z }, rotation: { ...rotation } },
-                velocity:
-                  moving === null ? { x: 0, y: 0, z: 0 } : { ...moving.velocity },
-              };
-            },
-          );
-        },
-      },
-    };
+    return fractureSettleImplementation(props);
   }
 
   /**
@@ -598,9 +337,7 @@ export namespace AutoMovieMotionProp {
   export function roll<Link extends string>(
     props: IRootMotion<Link, AutoMovieEnginePhysicalProp.IRoll>,
   ): IRootResult<Link> {
-    const roll: ReturnType<typeof AutoMovieEnginePhysicalProp.roll> =
-      AutoMovieEnginePhysicalProp.roll(props.motion);
-    return roll.success ? bindEntityRootMotion(props.entity, roll.value) : roll;
+    return rollImplementation<Link>(props);
   }
 
   /**
@@ -617,11 +354,7 @@ export namespace AutoMovieMotionProp {
   export function slide<Link extends string>(
     props: IRootMotion<Link, AutoMovieEnginePhysicalProp.ISlide>,
   ): IRootResult<Link> {
-    const slide: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
-      AutoMovieEnginePhysicalProp.slide(props.motion);
-    return slide.success
-      ? bindEntityRootMotion(props.entity, slide.value)
-      : slide;
+    return slideImplementation<Link>(props);
   }
 
   /**
@@ -637,9 +370,7 @@ export namespace AutoMovieMotionProp {
   export function spinDown<Link extends string>(
     props: IRootMotion<Link, AutoMovieEnginePhysicalProp.ISpinDown>,
   ): IRootResult<Link> {
-    const spin: ReturnType<typeof AutoMovieEnginePhysicalProp.spinDown> =
-      AutoMovieEnginePhysicalProp.spinDown(props.motion);
-    return spin.success ? bindEntityRootMotion(props.entity, spin.value) : spin;
+    return spinDownImplementation<Link>(props);
   }
 
   /**
@@ -655,9 +386,7 @@ export namespace AutoMovieMotionProp {
   export function flutter<Link extends string>(
     props: IRootMotion<Link, AutoMovieEnginePhysicalProp.IFlutter>,
   ): IRootResult<Link> {
-    const fall: ReturnType<typeof AutoMovieEnginePhysicalProp.flutter> =
-      AutoMovieEnginePhysicalProp.flutter(props.motion);
-    return fall.success ? bindEntityRootMotion(props.entity, fall.value) : fall;
+    return flutterImplementation<Link>(props);
   }
 
   /** A falling plate-shaped prop in the shot's authored wind. */
@@ -683,12 +412,7 @@ export namespace AutoMovieMotionProp {
   export function flutterInWind<Link extends string>(
     props: IWindFlutter<Link>,
   ): IRootResult<Link> | IAutoMovieEngineRefusal<AutoMovieEngineWind.RefusalKind> {
-    const { entity, motion, wind }: IWindFlutter<Link> = props;
-    const field: ReturnType<typeof AutoMovieEngineWind.prepare> =
-      AutoMovieEngineWind.prepare(wind);
-    return field.success
-      ? flutter({ entity, motion: { ...motion, wind: field.value.at } })
-      : field;
+    return flutterInWindImplementation<Link>(props);
   }
 
   /** One branch placed in the wind on the film clock. */
@@ -715,11 +439,7 @@ export namespace AutoMovieMotionProp {
   export function vegetation(
     props: IVegetation,
   ): ReturnType<typeof AutoMovieEngineWind.sway> {
-    const wind: ReturnType<typeof AutoMovieEngineWind.prepare> =
-      AutoMovieEngineWind.prepare(props.wind);
-    return wind.success
-      ? AutoMovieEngineWind.sway(props.branch, wind.value)
-      : wind;
+    return vegetationImplementation(props);
   }
 
   /**
@@ -788,7 +508,7 @@ export namespace AutoMovieMotionProp {
     | IAutoMovieEngineRefusal<
         AutoMovieEngineWind.RefusalKind | "hinge" | "clock"
       > {
-    return prepareVegetationPose<Link>(props, [props]);
+    return vegetationPoseImplementation<Link>(props);
   }
 
   /**
@@ -838,7 +558,7 @@ export namespace AutoMovieMotionProp {
         | "duplicate"
         | "non-sibling"
       > {
-    return prepareVegetationPose<Link>(props, props.branches);
+    return vegetationSiblingPoseImplementation<Link>(props);
   }
 
   /**
@@ -869,226 +589,7 @@ export namespace AutoMovieMotionProp {
   export function articulate<Link extends string>(
     props: IAutoMovieMotionProp.IArticulateProps<Link>,
   ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
-    if (props.tracks.length === 0)
-      return {
-        success: false,
-        axis: "tracks",
-        value: 0,
-        feasible: { type: "range", minimum: 1, maximum: null, unit: "" },
-        reason: "no joint is moved",
-        fix: "give at least one track",
-      };
-    // Each moved link's tracks, in the order the links first appear.
-    const moved: IMoved<Link>[] = [];
-    const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
-    const cycles: IAutoMovieMotionCycle[] = [];
-    for (const [i, track] of props.tracks.entries()) {
-      const type: string | undefined = props.entity.rig.bones.find(
-        (bone: (typeof props.entity.rig.bones)[number]): boolean =>
-          bone.bone === track.link,
-      )?.joint.type;
-      if (
-        type === undefined ||
-        (type !== "revolute" && type !== "continuous" && type !== "prismatic")
-      )
-        return {
-          success: false,
-          axis: `tracks[${i}].link`,
-          value: track.link,
-          feasible: null,
-          reason:
-            type === undefined
-              ? `the rig has no link ${track.link}`
-              : `the link ${track.link} is a ${type} joint, not one degree of freedom`,
-          fix: "name a revolute, continuous or prismatic link of the rig",
-        };
-      // A pendulum's one prepared plan carries its period.
-      const pendulum: AutoMovieEngineMotionProfile.IPendulumPlan | undefined =
-        track.profile.type === "pendulum"
-          ? AutoMovieEngineMotionProfile.prepare(track.profile)
-          : undefined;
-      const plan: IAutoMovieMotionProfile.IPlan =
-        pendulum ?? AutoMovieEngineMotionProfile.prepare(track.profile);
-      const known: IMoved<Link> | undefined = moved.find(
-        ({ link }: IMoved<Link>): boolean => link === track.link,
-      );
-      const tracks: IMoved<Link> = known ?? { link: track.link, list: [] };
-      const list: IPlanned[] = tracks.list;
-      const previous: IPlanned | undefined = list.at(-1);
-      if (previous !== undefined) {
-        const last: number = previous.plan.at(previous.plan.end).value;
-        if (plan.start < previous.plan.end)
-          return {
-            success: false,
-            axis: `tracks[${i}].profile.start`,
-            value: plan.start,
-            feasible: {
-              type: "range",
-              minimum: previous.plan.end,
-              maximum: null,
-              unit: "s",
-            },
-            reason: `the track begins before ${track.link}'s track before it ends`,
-            fix: "begin each track of a link after the one before it ends",
-          };
-        const first: number = plan.at(plan.start).value;
-        if (Math.abs(first - last) > JOIN * Math.max(1, Math.abs(last)))
-          return {
-            success: false,
-            axis: `tracks[${i}].profile`,
-            value: first,
-            feasible: { type: "range", minimum: last, maximum: last, unit: "" },
-            reason: `the track begins at ${first}, not where ${track.link}'s track before it ends, ${last}`,
-            fix: "begin each track at the value the one before it ends at",
-          };
-      }
-      list.push({
-        start: plan.start,
-        plan,
-        profile: track.profile,
-        period: pendulum?.period,
-      });
-      if (known === undefined) moved.push(tracks);
-      if (pendulum !== undefined)
-        cycles.push(
-          AutoMovieEngineMotionCycle.prepareFromTime({
-            name: `swing:${track.link}`,
-            start: plan.start,
-            frequency: 1 / pendulum.period,
-          }),
-        );
-      if (track.launch !== undefined) {
-        const t: number = launch(
-          track.profile,
-          plan,
-          pendulum?.period,
-          track.launch,
-        );
-        if (t !== Infinity)
-          instants.push({ name: `launch:${track.link}`, time: t });
-      }
-    }
-    const plans: IAutoMovieMotionProfile.IPlan[] = moved.flatMap(
-      ({ list }: IMoved<Link>): IAutoMovieMotionProfile.IPlan[] =>
-        list.map(
-          (entry: IPlanned): IAutoMovieMotionProfile.IPlan => entry.plan,
-        ),
-    );
-    // The track each moved link is on, found by the track starts once its list
-    // is whole.
-    const onTrack: ReturnType<
-      typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-    >[] = moved.map(({ list }: IMoved<Link>): ((t: number) => number) =>
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-        list.length,
-        (index: number): number => list[index]!.start,
-      ),
-    );
-    // Each moved link's value at a second, in the order of `moved`.
-    function valuesAt(t: number): number[] {
-      return moved.map(({ list }: IMoved<Link>, k: number): number => {
-        const chosen: IPlanned = (list[onTrack[k]!(t) - 1] ?? list[0])!;
-        return chosen.plan.at(t).value;
-      });
-    }
-    function travelsAt(t: number): Partial<Record<Link, number>> {
-      const values: number[] = valuesAt(t);
-      const travels: Partial<Record<Link, number>> = {};
-      for (let i: number = 0; i < moved.length; ++i)
-        travels[moved[i]!.link] = values[i]!;
-      return travels;
-    }
-
-    // The rig admits every planned pose: no joint past its limit, no
-    // interlocked joint off its rest while its holder is outside its free
-    // range, no coupled joint driven but through a reversible coupling. Each
-    // profile moves one way between its link's track ends, so the poses are
-    // read at every track's ends and on an even grid between consecutive ones.
-    const rig: IAutoMovieArticulatedRigReader<Link> =
-      AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig);
-    // Where each rig bone's value stands among the moved links, or none.
-    const slots: number[] = props.entity.rig.bones.map(
-      (bone: (typeof props.entity.rig.bones)[number]): number =>
-        moved.findIndex(({ link }: IMoved<Link>): boolean => link === bone.bone),
-    );
-    const whole: IAutoMovieArticulatedRigReader.IDemand = rig.demand();
-    // The places of the moved links' values, in the rig's order.
-    const order: number[] = slots.flatMap(
-      (slot: number, at: number): number[] => slot < 0 ? [] : [at],
-    );
-    // The track ends once each, in time order.
-    const ends: number[] = moved
-      .flatMap(({ list }: IMoved<Link>): number[] =>
-        list.flatMap((entry: IPlanned): number[] => [
-          entry.plan.start,
-          settled(entry),
-        ]),
-      )
-      .sort((a: number, b: number): number => a - b);
-    const breaks: number[] = ends.filter(
-      (value: number, at: number): boolean => at === 0 || value !== ends[at - 1],
-    );
-    for (let k: number = 0; k < breaks.length; ++k) {
-      const start: number = breaks[k]!;
-      const span: { start: number; end: number } = {
-        start,
-        end: breaks[k + 1] ?? start,
-      };
-      const pieces: number = span.end > span.start ? GRID : 1;
-      for (let step: number = 0; step < pieces; ++step) {
-        const t: number =
-          span.start + ((span.end - span.start) * step) / pieces;
-        const values: number[] = valuesAt(t);
-        try {
-          whole.read(
-            undefined,
-            undefined,
-            slots.map((slot: number): number | undefined =>
-              slot < 0 ? undefined : values[slot],
-            ),
-            order,
-          );
-        } catch (error) {
-          if (!(error instanceof RangeError)) throw error;
-          return {
-            success: false,
-            axis: "tracks",
-            value: t,
-            feasible: null,
-            reason: `the rig refuses the pose at ${t} s: ${error.message}`,
-            fix: "keep each joint within its limit, unlock an interlocked joint before moving it, and drive a coupled joint through its leader",
-          };
-        }
-      }
-    }
-    return {
-      success: true,
-      plan: {
-        entity: props.entity,
-        start: Math.min(
-          ...plans.map((p: IAutoMovieMotionProfile.IPlan): number => p.start),
-        ),
-        end: Math.max(
-          ...plans.map((p: IAutoMovieMotionProfile.IPlan): number => p.end),
-        ),
-        pose: (t: number): IAutoMovieMotionPose<Link> => ({
-          root: {
-            position: { ...props.placement.position },
-            rotation: { ...props.placement.rotation },
-          },
-          links: {},
-          travels: travelsAt(t),
-        }),
-        rate: (): null => null,
-        cycles,
-        instants: instants.sort(
-          (
-            a: IAutoMovieMotionEntityPlan.IInstant,
-            b: IAutoMovieMotionEntityPlan.IInstant,
-          ): number => a.time - b.time,
-        ),
-      },
-    };
+    return articulateImplementation<Link>(props);
   }
 
   /**
@@ -1115,7 +616,7 @@ export namespace AutoMovieMotionProp {
   export function bake(
     input: IAutoMovieMotionHumanPrecisionDeck,
   ): Promise<IAutoMovieMotionHumanPrecisionDeck.IResult> {
-    return bakeDeck(input);
+    return bakeImplementation(input);
   }
 
   /**
@@ -1135,7 +636,7 @@ export namespace AutoMovieMotionProp {
   export function toppled(
     props: IAutoMovieMotionHumanBowling.IReadPinfall,
   ): string[] {
-    return readToppled(props);
+    return toppledImplementation(props);
   }
 
   /**
@@ -1155,7 +656,7 @@ export namespace AutoMovieMotionProp {
   export function pocketed(
     props: IAutoMovieMotionHumanBilliards.IReadPocketed,
   ): IAutoMovieMotionHumanPrecisionDeck.IPocketed[] {
-    return readPocketed(props);
+    return pocketedImplementation(props);
   }
 
   /**
@@ -1176,7 +677,7 @@ export namespace AutoMovieMotionProp {
   export function goals(
     props: IAutoMovieMotionHumanWaterPolo.IGoal,
   ): readonly IAutoMovieMotionHumanWaterPolo.ICue[] {
-    return readGoals(props);
+    return goalsImplementation(props);
   }
 
   /**
@@ -1206,7 +707,7 @@ export namespace AutoMovieMotionProp {
     blade: IAutoMovieMotionHumanProp,
     params: IAutoMovieMotionHumanSheath.IParams,
   ): IAutoMovieMotionHumanSheath.IStaging {
-    return sheatheProp(carrier, blade, params);
+    return sheatheImplementation(carrier, blade, params);
   }
 
   /**
@@ -1226,237 +727,6 @@ export namespace AutoMovieMotionProp {
     body: Pick<IAutoMovieMotionHumanBody, "profile">,
     hang: IAutoMovieMotionHumanSheath.IHang,
   ): IAutoMovieRigidTransform {
-    return hangProp(body, hang);
+    return hangImplementation(body, hang);
   }
-}
-
-/** The captured shard frame and its scope on the film clock. */
-interface IFractureCapture extends AutoMovieMotionProp.IFracturePlacement {
-  readonly instant: Readonly<IAutoMovieMotionEntityPlan.IInstant>;
-  readonly scope: IAutoMovieMotionInterval;
-}
-
-/** The effective floor for pieces with a shared vertical path. */
-interface IFractureSupport extends IFractureCapture {
-  readonly floor: ReturnType<
-    typeof AutoMovieEnginePhysicalProjectile.planeCollider
-  >;
-}
-
-/** One piece's first contact second and held reference height. */
-interface IFractureLanding {
-  readonly shard: AutoMovieEngineConvexFracture.IShard;
-  readonly time: number;
-  readonly height: number;
-}
-
-/** Bind the captured geometry and the floor on the film clock. */
-function prepareFractureSupport(
-  props: AutoMovieMotionProp.IFractureFall,
-):
-  | IAutoMovieMotionPreparationSuccess<IFractureSupport>
-  | IAutoMovieEngineRefusal<"span" | "source" | "floor"> {
-  const capture: ReturnType<typeof prepareFractureCapture> =
-    prepareFractureCapture(props);
-  if (!capture.success) return capture;
-  const { frame, shards }: IFractureCapture = capture.value;
-  let bottom: number = Infinity;
-  for (const shard of shards)
-    bottom = Math.min(bottom, fractureBottom(shard, frame.rotation));
-  const floor: ReturnType<typeof prepareFractureFloor> = prepareFractureFloor(
-    props.floor - bottom,
-    props.floor,
-  );
-  if (!floor.success) return floor;
-  return { success: true, value: { ...capture.value, floor: floor.value } };
-}
-
-/** Read the staged pieces at their replacement and release cue. */
-function prepareFractureCapture(
-  { source, end }: Pick<AutoMovieMotionProp.IFractureFall, "source" | "end">,
-):
-  | IAutoMovieMotionPreparationSuccess<IFractureCapture>
-  | IAutoMovieEngineRefusal<"span" | "source"> {
-  const instant: Readonly<IAutoMovieMotionEntityPlan.IInstant> = source.instant;
-  const { time }: Readonly<IAutoMovieMotionEntityPlan.IInstant> = instant;
-  if (!(time < end))
-    return {
-      success: false,
-      type: "span",
-      axis: "end",
-      value: end,
-      feasible: null,
-      fix: "End the fall after the fracture cue.",
-    };
-  const placed: AutoMovieMotionProp.IFracturePlacement | null = source.at(time);
-  if (placed === null || placed.shards.length === 0)
-    return {
-      success: false,
-      type: "source",
-      axis: "source.instant",
-      value: time,
-      feasible: null,
-      fix: "Provide a fracture with pieces placed at its cue.",
-    };
-  return {
-    success: true,
-    value: { ...placed, instant: { ...instant }, scope: { start: time, end } },
-  };
-}
-
-/** Find the lowest vertex relative to the origin at the captured attitude. */
-function fractureBottom(
-  { mesh }: AutoMovieEngineConvexFracture.IShard,
-  rotation: IAutoMovieRigidTransform["rotation"],
-): number {
-  const { positions }: AutoMovieEngineConvexFracture.IShard["mesh"] = mesh;
-  let bottom: number = Infinity;
-  for (let i: number = 0; i < positions.length; i += 3)
-    bottom = Math.min(
-      bottom,
-      AutoMovieEngineQuaternion.rotateVectorY(rotation, {
-        x: positions[i]!,
-        y: positions[i + 1]!,
-        z: positions[i + 2]!,
-      }),
-    );
-  return bottom;
-}
-
-/** Lift the level plane to the height at which the reference point stops. */
-function prepareFractureFloor(
-  support: number,
-  floor: number,
-):
-  | IAutoMovieMotionPreparationSuccess<IFractureSupport["floor"]>
-  | IAutoMovieEngineRefusal<"floor"> {
-  if (!(Math.abs(support) < Infinity))
-    return {
-      success: false,
-      type: "floor",
-      axis: "floor",
-      value: floor,
-      feasible: null,
-      fix: "Use a representable floor height relative to the placed pieces.",
-    };
-  return {
-    success: true,
-    value: AutoMovieEnginePhysicalProjectile.planeCollider(
-      "floor",
-      { x: 0, y: support, z: 0 },
-      { x: 0, y: 1, z: 0 },
-    ),
-  };
-}
-
-/** Prepare the rigid reference point at its authored release rate. */
-function prepareFractureLeg(
-  { frame, scope }: IFractureCapture,
-  velocity: IAutoMovieVector3,
-): ReturnType<typeof AutoMovieEngineMotionBallistic.prepareFlight> {
-  return AutoMovieEngineMotionBallistic.prepareFlight({
-    projectile: {
-      origin: frame.position,
-      velocity,
-      gravity: AutoMovieEngineGravity.DOWN,
-      attitude: { kind: "fixed", rotation: frame.rotation },
-    },
-    radius: 0,
-    scope,
-  });
-}
-
-/** Refuse a first contact before the end of the common vertical path. */
-function checkFractureFloor(
-  flight: AutoMovieEngineMotionBallistic.IFlightLeg,
-  floor: IFractureSupport["floor"],
-):
-  | { success: true }
-  | IAutoMovieEngineRefusal<
-      "floor" | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal
-    > {
-  const contact: ReturnType<
-    typeof AutoMovieEnginePhysicalProjectile.firstPlaneContact
-  > = AutoMovieEnginePhysicalProjectile.firstPlaneContact(flight, [floor], {
-    window: flight.interval,
-  });
-  if (!contact.success) return contact;
-  if (contact.value !== null)
-    return {
-      success: false,
-      type: "floor",
-      axis: "floor",
-      value: flight.placement.offset + contact.value.time,
-      feasible: null,
-      fix: "Start clear of the floor and end the fall by its first contact.",
-    };
-  return { success: true };
-}
-
-/* One planned track and the profile it plans. */
-interface IPlanned {
-  start: number;
-  plan: IAutoMovieMotionProfile.IPlan;
-  profile: IAutoMovieMotionProfile;
-
-  /* A pendulum's period, seconds. */
-  period: number | undefined;
-}
-
-/* Poses read between consecutive track ends. */
-const GRID: number = 32;
-
-/*
- * The second a profile's value has settled for the rig's check: its end, or
- * for a closer that never settles the second `e^-64` of its way is left, and
- * for a pendulum one whole period, after which it repeats.
- */
-function settled(entry: IPlanned): number {
-  const { profile, plan }: IPlanned = entry;
-  if (profile.type === "pendulum") return plan.start + entry.period!;
-  if (profile.type === "damped")
-    return plan.start + 64 / (2 * Math.PI * profile.frequency);
-  return plan.end;
-}
-
-/*
- * The relative tolerance of a join between a link's tracks: the profiles land
- * on their end values to rounding, so a join is exact to a few ulps.
- */
-const JOIN: number = 1e-9;
-
-/*
- * The first second a profile reaches a value, inside the window where it moves
- * one way: its whole move, or a pendulum's first half swing.
- */
-function launch(
-  profile: IAutoMovieMotionProfile,
-  plan: IAutoMovieMotionProfile.IPlan,
-  period: number | undefined,
-  value: number,
-): number {
-  const end: number =
-    profile.type === "pendulum"
-      ? plan.start + period! / 2
-      : profile.type === "damped"
-        ? // e^-64 of the way left: the closer has reached the value or never will.
-          plan.start + 64 / (2 * Math.PI * profile.frequency)
-        : plan.end;
-  const first: number = plan.at(plan.start).value;
-  const last: number = plan.at(end).value;
-  // Measured along the direction the value moves, the profile never falls.
-  const sign: number = last >= first ? 1 : -1;
-  return prepareMonotoneInverse(
-    (t: number): number => sign * plan.at(t).value,
-    plan.start,
-    end,
-  )(sign * value);
-}
-
-/*
- * A moved link and its tracks in time order.
- */
-interface IMoved<Link extends string> {
-  link: Link;
-  list: IPlanned[];
 }

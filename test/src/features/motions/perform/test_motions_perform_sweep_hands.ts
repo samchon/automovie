@@ -13,11 +13,19 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { HumanPropCatchHands } from "../../../../../packages/motions/src/perform/internal/HumanPropCatchHands";
-import { HumanPropSweepHands } from "../../../../../packages/motions/src/perform/internal/HumanPropSweepHands";
+import {
+  prepareHumanPerformanceBones,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
+import { launched as humanPropSweepHandsLaunched } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-sweep-hands/launched";
+import { until as humanPropSweepHandsUntil } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-sweep-hands/until";
+import { handbackSides as humanPropSweepHandsHandbackSides } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-sweep-hands/handbackSides";
+import { still as humanPropSweepHandsStill } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-sweep-hands/still";
+import { carriers as humanPropSweepHandsCarriers } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-sweep-hands/carriers";
+import { forLaunch as humanPropCatchHandsForLaunch } from "../../../../../packages/motions/src/internal/prop-interception/human-prop-catch-hands/forLaunch";
+import { prepareOmit as humanPropCatchHandsPrepareOmit } from "../../../../../packages/motions/src/internal/prop-interception/human-prop-catch-hands/prepareOmit";
+import { prepareCloses as humanPropCatchHandsPrepareCloses } from "../../../../../packages/motions/src/internal/prop-interception/human-prop-catch-hands/prepareCloses";
 
 /**
  * `HumanPropSweepHands` reads the hands a flight sweep meets: whether an action
@@ -103,8 +111,8 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
   // 1. Launched.
   TestValidator.predicate(
     "launched props",
-    HumanPropSweepHands.launched(self, "ball") &&
-      !HumanPropSweepHands.launched(self, "cup"),
+    humanPropSweepHandsLaunched(self, "ball") &&
+      !humanPropSweepHandsLaunched(self, "cup"),
   );
 
   // 2. Until a handback.
@@ -113,7 +121,7 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
     id: "wall",
     nearest: () => ({ distance: 0.3, point: a, normal: { x: 1, y: 0, z: 0 } }),
   };
-  const gone = HumanPropSweepHands.until(wall, 1);
+  const gone = humanPropSweepHandsUntil(wall, 1);
   TestValidator.predicate(
     "a collider until a handback",
     gone.distance!(a, a, 0.5) === 0.3 &&
@@ -133,7 +141,7 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
     start: 0.5,
     hands: ["right"] as const,
   };
-  const sides = HumanPropSweepHands.handbackSides(
+  const sides = humanPropSweepHandsHandbackSides(
     {
       ...self,
       props: self.props.map((state) => ({
@@ -157,7 +165,7 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
   );
   TestValidator.equals(
     "ended, worn and mounted spans own no hand",
-    HumanPropSweepHands.handbackSides(
+    humanPropSweepHandsHandbackSides(
       {
         ...self,
         props: self.props.map((state) => ({
@@ -185,23 +193,23 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
     ({ prop }) => prop.subject === "bell",
   )!.prop;
   const held: IGrip = { subject: "actor", side: "right", start: 0.5, end: 3 };
-  const rest = HumanPropSweepHands.still(self, cup, [], 0, 1);
+  const rest = humanPropSweepHandsStill(self, cup, [], 0, 1);
   TestValidator.predicate(
     "standing still",
     rest !== undefined &&
       rest.position.x === 1 &&
-      HumanPropSweepHands.still(self, cup, [held], 0, 1) === undefined &&
-      HumanPropSweepHands.still(self, cup, [held], 3, 4) !== undefined &&
-      HumanPropSweepHands.still(
+      humanPropSweepHandsStill(self, cup, [held], 0, 1) === undefined &&
+      humanPropSweepHandsStill(self, cup, [held], 3, 4) !== undefined &&
+      humanPropSweepHandsStill(
         self,
         { ...cup, motion: (): IAutoMovieRigidTransform => cup.frame },
         [],
         0,
         1,
       ) === undefined &&
-      HumanPropSweepHands.still(self, bell, [], 0, 1) ===
+      humanPropSweepHandsStill(self, bell, [], 0, 1) ===
         undefined &&
-      HumanPropSweepHands.still(self, { ...cup, fixed: true }, [held], 0, 1) !==
+      humanPropSweepHandsStill(self, { ...cup, fixed: true }, [held], 0, 1) !==
         undefined,
   );
 
@@ -215,13 +223,13 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
   };
   TestValidator.predicate(
     "the carrying grips",
-    HumanPropSweepHands.carriers(self, cup, [held], 0, 1)[0] === held &&
-      HumanPropSweepHands.carriers(self, cup, [held], 3, 4).length === 0 &&
-      HumanPropSweepHands.carriers(self, cup, [held, mount], 0, 1).length ===
+    humanPropSweepHandsCarriers(self, cup, [held], 0, 1)[0] === held &&
+      humanPropSweepHandsCarriers(self, cup, [held], 3, 4).length === 0 &&
+      humanPropSweepHandsCarriers(self, cup, [held, mount], 0, 1).length ===
         0 &&
-      HumanPropSweepHands.carriers(self, bell, [held], 0, 1)
+      humanPropSweepHandsCarriers(self, bell, [held], 0, 1)
         .length === 0 &&
-      HumanPropSweepHands.carriers(
+      humanPropSweepHandsCarriers(
         self,
         { ...cup, motion: (): IAutoMovieRigidTransform => cup.frame },
         [held],
@@ -238,7 +246,7 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
     end: 3,
     caught: { launch, handContactStart: 1.2, matches: (): boolean => true },
   };
-  const approach = HumanPropCatchHands.forLaunch(launch, [held, capture], 1.4);
+  const approach = humanPropCatchHandsForLaunch(launch, [held, capture], 1.4);
   TestValidator.predicate(
     "the capture's approach",
     approach.length === 1 &&
@@ -246,9 +254,9 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
       approach[0]!.side === "left" &&
       approach[0]!.start === 1.2 &&
       approach[0]!.end === 1.4 &&
-      HumanPropCatchHands.forLaunch(launch, [capture], undefined).length ===
+      humanPropCatchHandsForLaunch(launch, [capture], undefined).length ===
         0 &&
-      HumanPropCatchHands.forLaunch(
+      humanPropCatchHandsForLaunch(
         {
           prop: launch.prop,
           time: launch.time,
@@ -258,13 +266,13 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
         [capture],
         1.4,
       ).length === 0 &&
-      HumanPropCatchHands.forLaunch(launch, [capture], 1.3).length === 0,
+      humanPropCatchHandsForLaunch(launch, [capture], 1.3).length === 0,
   );
 
   // 7. Omitted bones.
-  const readBones = HumanPerformanceRead.prepareBones(self, "actor");
+  const readBones = prepareHumanPerformanceBones(self, "actor");
   const shown: IAutoMovieResolvedBones = readBones(0.5);
-  const omit = HumanPropCatchHands.prepareOmit(approach);
+  const omit = humanPropCatchHandsPrepareOmit(approach);
   const inside: IAutoMovieResolvedBones = omit(1.3, shown);
   const outside: IAutoMovieResolvedBones = omit(1.5, shown);
   const all: number = shown.filter((bone) => bone !== undefined).length;
@@ -299,12 +307,12 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     };
   }
-  const closes = HumanPropCatchHands.prepareCloses(self, catching);
+  const closes = humanPropCatchHandsPrepareCloses(self, catching);
   TestValidator.predicate(
     "a hold closes where the fitted hand reaches the ball",
     closes(placed(0)) &&
       !closes(placed(10)) &&
-      HumanPropCatchHands.prepareCloses(self, held)(placed(10)),
+      humanPropCatchHandsPrepareCloses(self, held)(placed(10)),
   );
 }
 

@@ -49,9 +49,7 @@ export namespace AutoMovieEnginePlanarArea {
   }
 }
 
-/*
- * Sum consecutive cross products relative to the ring's first corner.
- */
+/** Sum consecutive cross products relative to the ring's first corner. */
 function sumDoubledArea<
   X extends string | number,
   Y extends string | number,
@@ -68,10 +66,10 @@ function sumDoubledArea<
   return sumCrossProducts(points, x, y, 0, 0);
 }
 
-/*
- * Sum a closed ring's cross products in the given translated XY frame, or
- * return Infinity once a translated coordinate, product or partial sum
- * overflows binary64.
+/**
+ * Sum a closed ring's cross products in a translated XY frame.
+ *
+ * Returns Infinity once a coordinate, product or partial sum overflows.
  */
 function sumCrossProducts<
   X extends string | number,

@@ -1,0 +1,145 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanHeld, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanProp, IAutoMovieTransform, IAutoMovieAffordance, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
+import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { admitCustodyRest } from "../prop-custody/admitCustodyRest";
+import { custodySiteExtent } from "../prop-custody/custodySiteExtent";
+
+import { defaulted } from "./defaulted";
+
+/**
+ * Set a held prop at a rest, wear or mount destination and release it.
+ */
+export function custodyPlace<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanCustody.IPlace<Instant>,
+): IAutoMovieMotionHumanPreparedPart {
+  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+    context,
+    props.side,
+    props.prop,
+  );
+  if (props.bond !== undefined && props.target.type !== "wear")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "bond",
+      value: props.target.type,
+      feasible: { kind: "alternatives", values: ["wear"] },
+      reason: "only a worn prop keeps a tie after it is placed",
+      fix: "wear the prop to tie it, or drop the bond",
+    });
+  const read: IAutoMovieMotionHumanDefault.INumbered | undefined =
+    props.setback === undefined
+      ? defaulted(context, "place.setback")
+      : undefined;
+  const laid: boolean =
+    props.target.type === "wear" && props.target.offset === undefined;
+  const wearable: IAutoMovieMotionHumanProp | undefined =
+    read !== undefined && laid && props.via === "wear" && props.approach === undefined
+      ? context.prop(props.prop).prop
+      : undefined;
+  const socket: IAutoMovieTransform | undefined = wearable?.affordances?.find(
+    (affordance: IAutoMovieAffordance): boolean => affordance.id === "wear",
+  )?.frame;
+  const clearance: number = wearable !== undefined && socket !== undefined
+    ? custodySiteExtent(wearable, socket, "above")
+    : 0;
+  const setback: number = props.setback ?? Math.max(read!.value, clearance);
+  const goal: IAutoMovieMotionHumanEffectorGoal = {
+    effector: {
+      type: "held",
+      prop: props.prop,
+      ...(props.via === undefined ? {} : { site: props.via }),
+    },
+    target: humanCustodyFrame(props.target),
+    align: laid ? "contact" : "frame",
+    ...(props.approach === undefined ? {} : { approach: props.approach }),
+    setback,
+    retreat: props.retreat ?? setback,
+    track: "frozen",
+    ...(props.freedom === "preferred"
+      ? {}
+      : props.freedom !== undefined
+        ? { freedom: props.freedom }
+        : laid
+          ? {
+              // The laid site's +Y goes into the surface it is laid on, in
+              // the hand's frame, the axis its turn on the surface frees.
+              freedom: {
+                type: "slab",
+                normal:
+                  props.via === undefined
+                    ? AutoMovieEngineQuaternion.rotateVector(
+                        held.frame.rotation,
+                        { x: 0, y: 1, z: 0 },
+                      )
+                    : prepareHumanHeldPoint(held)(props.via).direction,
+              },
+            }
+          : {}),
+  };
+  const release: Instant = props.holdEnd ?? props.time;
+  const end: number = props.phases.time(release);
+  const motionEnd: number = props.phases.end;
+  const rest: boolean = props.target.type === "rest";
+  if (rest && props.attitude !== undefined && props.attitude < 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "attitude",
+      value: props.attitude,
+      feasible: { kind: "range", minimum: 0, maximum: Infinity, unit: "deg" },
+      reason: "a placement attitude bound is a nonnegative angle",
+      fix: "give the allowable turn in nonnegative degrees",
+    });
+  const reach: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanReach.arm(context, {
+      phases: props.phases,
+      side: props.side,
+      stages: [
+        ...(props.stages ?? []),
+        { type: "goal", goal, start: props.time, end: release },
+      ],
+      start: props.start,
+      back: props.end,
+      ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
+      ...(props.keep === undefined ? {} : { keep: props.keep }),
+      upright: props.upright ?? props.end,
+    });
+  if (rest)
+    admitCustodyRest(
+      AutoMovieMotionHumanAuthoring.over(context, [reach]),
+      props,
+      goal.target,
+      props.phases.time(props.time),
+      end,
+    );
+  return joinHumanParts([
+    reach,
+    AutoMovieMotionHumanHand.shape(context, {
+      phases: props.phases,
+      side: props.side,
+      shape: "relaxed",
+      start: release,
+      end: props.end,
+    }),
+    prepareHumanPart({
+      contacts: [humanCustodyGrip(held.side, props.prop, 0, end / motionEnd)],
+      defaults: read === undefined ? [] : [read.use],
+      ...prepareHumanCustodyPlaced(
+        context,
+        props.prop,
+        props.target,
+        props.bond,
+      )(end / motionEnd),
+    }),
+  ]);
+}

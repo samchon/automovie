@@ -16,7 +16,7 @@ import type {
 
 import {
   buildOxBody,
-} from "../../../../packages/archetypes/src/animals/ox/buildOxBody";
+} from "../../../../packages/archetypes/src/internal/quadruped-anatomy/buildOxBody";
 import { nclose } from "./nclose";
 
 /**

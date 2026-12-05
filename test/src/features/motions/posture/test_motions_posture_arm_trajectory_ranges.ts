@@ -1,9 +1,14 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_ARM_CHART_SCALE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_CHART_SCALE";
-import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
-import { prepareHumanArmTrajectoryRangeExcess } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryRangeExcess";
-import { prepareHumanArmTrajectoryRateProjection } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryRateProjection";
+import { HUMAN_ARM_CHART_SCALE } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
+import type {
+  IHumanArmTrajectoryKnotRates,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
+import {
+  prepareHumanArmKnotPositions,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareHumanArmKnotPositions";
+import { prepareHumanArmTrajectoryRangeExcess } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryRangeExcess";
+import { prepareHumanArmTrajectoryRateProjection } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryRateProjection";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -72,12 +77,12 @@ export function test_motions_posture_arm_trajectory_ranges(): void {
     back: [[0]],
   };
   const x: number[][][] = [[[0], [1], [0]]];
-  const out: HumanArmTrajectoryKnots.IRates =
+  const out: IHumanArmTrajectoryKnotRates =
     prepareHumanArmTrajectoryRateProjection(knots)(x, {
       velocities: [[[5], [2], [5]]],
       accelerations: [[[5], [3], [5]]],
     });
-  const back: HumanArmTrajectoryKnots.IRates =
+  const back: IHumanArmTrajectoryKnotRates =
     prepareHumanArmTrajectoryRateProjection(knots)(x, {
       velocities: [[[5], [2], [5]]],
       accelerations: [[[5], [-3], [5]]],
@@ -99,19 +104,19 @@ export function test_motions_posture_arm_trajectory_ranges(): void {
     back: [zero],
   };
   const points: number[][][] = [[zero, [(3 * scale) / 5, 0, 9], zero]];
-  const raw: HumanArmTrajectoryKnots.IRates = {
+  const raw: IHumanArmTrajectoryKnotRates = {
     velocities: [[zero, [0, (5 * scale) / 2, 10], zero]],
     accelerations: [[zero, zero, zero]],
   };
-  const fit: HumanArmTrajectoryKnots.IRates =
+  const fit: IHumanArmTrajectoryKnotRates =
     prepareHumanArmTrajectoryRateProjection(interior)(points, raw);
   TestValidator.equals(
     "both control limits preserve the shared feasible rates",
     fit.velocities[0]![1],
     [0, 2 * scale, 2.5],
   );
-  function point(rates: HumanArmTrajectoryKnots.IRates): number {
-    return HumanArmTrajectoryKnots.preparePositions(interior.times)(
+  function point(rates: IHumanArmTrajectoryKnotRates): number {
+    return prepareHumanArmKnotPositions(interior.times)(
       points[0]!,
       rates.velocities[0]!,
       rates.accelerations[0]!,

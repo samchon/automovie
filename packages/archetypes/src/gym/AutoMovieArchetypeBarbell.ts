@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBarbellData } from "./internal/AutoMovieArchetypeBarbellData";
+import { AutoMovieArchetypeBarbellData } from "../internal/load-models/AutoMovieArchetypeBarbellData";
+
+import { createBarbellArchetype } from "../internal/load-models/createBarbellArchetype";
 
 /** Constructs the barbell archetype from its recipe. */
 export namespace AutoMovieArchetypeBarbell {
@@ -61,9 +59,7 @@ export namespace AutoMovieArchetypeBarbell {
    * `grip` apart.
    *
    * @param params The kind, any dimension the author fixes, and the load.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The barbell.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
@@ -73,102 +69,7 @@ export namespace AutoMovieArchetypeBarbell {
     AutoMovieArchetypeBarbell.Affordance,
     AutoMovieArchetypeBarbell.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarbell.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarbell.Dimension>(
-        "barbell",
-        AutoMovieArchetypeBarbell.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeBarbell.Kind = params.kind;
-    const d: Partial<Record<AutoMovieArchetypeBarbell.Dimension, number>> =
-      draw.dimensions(
-        AutoMovieArchetypeBarbell.BANDS[kind],
-        AutoMovieArchetypeBarbell.BANDS,
-      );
-    const half: number = d.length! / 2;
-    const collar: number = AutoMovieArchetypeBarbell.BETWEEN / 2;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeBarbell.Affordance,
-      AutoMovieArchetypeBarbell.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: kind === "mens" ? "men's barbell" : "women's barbell",
-      draw,
-    });
-    function along(
-      x: number,
-    ): ReturnType<typeof AutoMovieEngineVector3.create> {
-      return AutoMovieEngineVector3.create(x, 0, 0);
-    }
-
-    // The shaft is laid in pieces, one centred on each hand's place, so the
-    // collider nearest a grip is the shaft a hand closes on and never a disc.
-    const hand: number = d.grip! / 2;
-    const inner: number = Math.max(0, hand - AutoMovieArchetypeBarbell.HAND);
-    const outer: number = Math.min(
-      collar,
-      hand + AutoMovieArchetypeBarbell.HAND,
-    );
-    function shaft(id: string, from: number, to: number): void {
-      if (to - from > 1e-6)
-        builder.rod(id, d.diameter! / 2, along(from), along(to), {
-          color: "#b8bcc2",
-        });
-    }
-    shaft("shaft-middle", -inner, inner);
-    for (const side of [1, -1] as const) {
-      const name: string = side === 1 ? "left" : "right";
-      shaft(
-        `shaft-grip-${name}`,
-        Math.min(side * inner, side * outer),
-        Math.max(side * inner, side * outer),
-      );
-      shaft(
-        `shaft-end-${name}`,
-        Math.min(side * outer, side * collar),
-        Math.max(side * outer, side * collar),
-      );
-      builder.rod(
-        `sleeve-${name}`,
-        AutoMovieArchetypeBarbell.SLEEVE / 2,
-        along(side * collar),
-        along(side * half),
-        { color: "#b8bcc2" },
-      );
-      if (d.load! > 0)
-        builder.rod(
-          `discs-${name}`,
-          AutoMovieArchetypeBarbell.DISC / 2,
-          along(side * (collar + AutoMovieArchetypeBarbell.SHOULDER)),
-          along(
-            side *
-              Math.min(
-                half,
-                collar +
-                  AutoMovieArchetypeBarbell.SHOULDER +
-                  d.load! * AutoMovieArchetypeBarbell.THICK,
-              ),
-          ),
-          { color: "#2c2f33" },
-        );
-      builder.affordance({
-        id: side === 1 ? "gripLeft" : "gripRight",
-        kind: "handle",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          along((side * d.grip!) / 2),
-          AutoMovieEngineVector3.create(0, 0, -1),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: d.diameter!,
-        length: AutoMovieArchetypeBarbell.HAND,
-      });
-    }
-    return builder.build(d.mass! + 2 * d.load!);
+    return createBarbellArchetype(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */

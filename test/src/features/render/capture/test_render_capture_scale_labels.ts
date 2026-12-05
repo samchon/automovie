@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { scaleCaptureLabels } from "../../../../../packages/render/src/capture/internal/scaleCaptureLabels";
+import { scaleCaptureLabels } from "../../../../../packages/render/src/internal/capture-layout/scaleCaptureLabels";
 
 /**
  * `scaleCaptureLabels` scales labels by how many cells' short sides fit the

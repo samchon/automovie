@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanSex,
-  IAutoMovieHumanFacePlan,
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadArcs } from "./AutoMovieHumanHeadArcs";
+import { HUMAN_FACE_PLAN_NORMS } from "../internal/head/face-plan/HUMAN_FACE_PLAN_NORMS";
+import { humanFacePlanExponent } from "../internal/head/face-plan/humanFacePlanExponent";
 
 /**
  * The face's plan: the exponent of the super-ellipse `|x / a|^n + |z / b|^n
@@ -35,10 +35,7 @@ import { AutoMovieHumanHeadArcs } from "./AutoMovieHumanHeadArcs";
  */
 export namespace AutoMovieHumanFacePlan {
   /** 3D Facial Norms' means, women and men, mm: cranial base width, middle facial depth, maximum facial width. */
-  export const NORMS: IAutoMovieHumanFacePlan.Norms = [
-    { tt: 139.0, tsn: 123.5, zy: 129.8 },
-    { tt: 147.9, tsn: 132.8, zy: 137.6 },
-  ];
+  export const NORMS = HUMAN_FACE_PLAN_NORMS;
 
   /**
    * The face plan's exponent for a person.
@@ -51,49 +48,6 @@ export namespace AutoMovieHumanFacePlan {
     head: IAutoMovieHumanHeadIdentity,
     sex: AutoMovieHumanSex,
   ): number {
-    const norm: IExponentNorm = NORMS[sex === "female" ? 0 : 1];
-    const scale: number = head.faceWidth / norm.zy;
-    const a: number = (scale * norm.tt) / 2;
-    const b: number =
-      scale * Math.sqrt(norm.tsn * norm.tsn - (norm.tt / 2) ** 2);
-    const target: number = AutoMovieHumanHeadArcs.of(head, sex).subnasale / 2;
-
-    // The quarter's arc grows with the exponent; bisect on it.
-    let lo: number = 1.05;
-    let hi: number = 12;
-    if (target <= quarter(a, b, lo)) return lo;
-    if (target >= quarter(a, b, hi)) return hi;
-    for (let i: number = 0; i < 60; i++) {
-      const mid: number = (lo + hi) / 2;
-      if (quarter(a, b, mid) < target) lo = mid;
-      else hi = mid;
-    }
-    return (lo + hi) / 2;
-  }
-
-  /*
-   * A super-ellipse quarter's arc length, by its polyline at 512 parameter
-   * steps of `x = a cos(t)^(2/n), z = b sin(t)^(2/n)`.
-   */
-  function quarter(a: number, b: number, n: number): number {
-    const steps: number = 512;
-    let length: number = 0;
-    let px: number = a;
-    let pz: number = 0;
-    for (let i: number = 1; i <= steps; i++) {
-      const t: number = (i / steps) * (Math.PI / 2);
-      const x: number = a * Math.cos(t) ** (2 / n);
-      const z: number = b * Math.sin(t) ** (2 / n);
-      length += Math.hypot(x - px, z - pz);
-      px = x;
-      pz = z;
-    }
-    return length;
-  }
-
-  interface IExponentNorm {
-    readonly tt: number;
-    readonly tsn: number;
-    readonly zy: number;
+    return humanFacePlanExponent(head, sex);
   }
 }

@@ -8,9 +8,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanPropSweepColliders } from "../../../../../packages/motions/src/perform/internal/HumanPropSweepColliders";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { reach as humanPropSweepCollidersReach } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/reach";
+import { culled as humanPropSweepCollidersCulled } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/culled";
+import { preparePointVelocity } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/preparePointVelocity";
+import { size as humanPropSweepCollidersSize } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/size";
+import { width as humanPropSweepCollidersWidth } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/width";
+import { prepareThinnest } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/prepareThinnest";
+import type { ISurface as IHumanPropSweepCollidersSurface } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/ISurface";
+import { prepareSeparating } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/prepareSeparating";
 
 /**
  * How far a reach, size or width may stand from its closed form, metres: sums
@@ -109,12 +115,12 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
   // 1. Reach.
   TestValidator.predicate(
     "how far shapes reach",
-    near(HumanPropSweepColliders.reach([ball]), 0.6) &&
-      near(HumanPropSweepColliders.reach([capsule]), 0.25) &&
-      near(HumanPropSweepColliders.reach([box]), 1.3) &&
-      near(HumanPropSweepColliders.reach([spike]), 2) &&
-      near(HumanPropSweepColliders.reach([ball, capsule, box, spike]), 2) &&
-      HumanPropSweepColliders.reach([]) === 0,
+    near(humanPropSweepCollidersReach([ball]), 0.6) &&
+      near(humanPropSweepCollidersReach([capsule]), 0.25) &&
+      near(humanPropSweepCollidersReach([box]), 1.3) &&
+      near(humanPropSweepCollidersReach([spike]), 2) &&
+      near(humanPropSweepCollidersReach([ball, capsule, box, spike]), 2) &&
+      humanPropSweepCollidersReach([]) === 0,
   );
 
   // 2. Culling.
@@ -142,9 +148,9 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
     },
   };
   const a: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const far = HumanPropSweepColliders.culled(collider, () => 1, 0.2);
-  const close = HumanPropSweepColliders.culled(collider, () => 0.1, 0.2);
-  const exact = HumanPropSweepColliders.culled(measured, () => 0.2, 0.2);
+  const far = humanPropSweepCollidersCulled(collider, () => 1, 0.2);
+  const close = humanPropSweepCollidersCulled(collider, () => 0.1, 0.2);
+  const exact = humanPropSweepCollidersCulled(measured, () => 0.2, 0.2);
   TestValidator.predicate(
     "culled by the bound",
     far.distance!(a, a, 0) === 1 &&
@@ -171,11 +177,11 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
   TestValidator.predicate(
     "a carried point's velocity",
     nearV(
-      HumanPropSweepColliders.preparePointVelocity(spin)({ x: 1, y: 0, z: 0 }, 0),
+      preparePointVelocity(spin)({ x: 1, y: 0, z: 0 }, 0),
       { x: 0, y: 0, z: -2 },
     ) &&
       nearV(
-        HumanPropSweepColliders.preparePointVelocity(slide)({ x: 5, y: 1, z: 0 }, 2),
+        preparePointVelocity(slide)({ x: 5, y: 1, z: 0 }, 2),
         { x: 3, y: 0, z: 0 },
       ),
   );
@@ -183,12 +189,12 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
   // 4. Sizes.
   TestValidator.predicate(
     "least thicknesses",
-    near(HumanPropSweepColliders.size(ball), 0.2) &&
-      near(HumanPropSweepColliders.size(capsule), 0.1) &&
-      near(HumanPropSweepColliders.size(box), 0.2) &&
-      Math.abs(HumanPropSweepColliders.size(cube) - 1) <= 1e-9 &&
-      HumanPropSweepColliders.width({ ...cube, points: [] }) === Infinity &&
-      HumanPropSweepColliders.width(ball) === Infinity,
+    near(humanPropSweepCollidersSize(ball), 0.2) &&
+      near(humanPropSweepCollidersSize(capsule), 0.1) &&
+      near(humanPropSweepCollidersSize(box), 0.2) &&
+      Math.abs(humanPropSweepCollidersSize(cube) - 1) <= 1e-9 &&
+      humanPropSweepCollidersWidth({ ...cube, points: [] }) === Infinity &&
+      humanPropSweepCollidersWidth(ball) === Infinity,
   );
 
   // 5. The thinnest.
@@ -199,15 +205,15 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
   for (const segment of body.profile.segments)
     if (!/(Thumb|Index|Middle|Ring|Little)/.test(segment.bone))
       for (const shape of segment.shapes ?? [])
-        least = Math.min(least, HumanPropSweepColliders.size(shape));
+        least = Math.min(least, humanPropSweepCollidersSize(shape));
   const other: Pick<IAutoMovieMotionHumanPerformanceState, "people"> = {
     people: [
       actor,
       { ...actor, performer: { ...actor.performer, subject: "other" } },
     ],
   };
-  const amongOthers = HumanPropSweepColliders.prepareThinnest(other, "actor");
-  const launcherOnly = HumanPropSweepColliders.prepareThinnest(state, "actor");
+  const amongOthers = prepareThinnest(other, "actor");
+  const launcherOnly = prepareThinnest(state, "actor");
   TestValidator.predicate(
     "the thinnest collider",
     least < Infinity &&
@@ -245,15 +251,15 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
     radius: 0.125,
     thickness: 0.25,
   };
-  const out: HumanPropSweepColliders.ISurface = {
+  const out: IHumanPropSweepCollidersSurface = {
     normal: { x: 1, y: 0, z: 0 },
     velocity: zero,
   };
   function depart(
     contact: IAutoMovieResolveContactEvents.IInitialContact,
-    surface: HumanPropSweepColliders.ISurface,
+    surface: IHumanPropSweepCollidersSurface,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined {
-    return HumanPropSweepColliders.prepareSeparating(() => surface)(
+    return prepareSeparating(() => surface)(
       trajectory,
       options,
       contact,

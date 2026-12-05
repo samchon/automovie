@@ -11,8 +11,10 @@ import type {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeometry";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { preparePhysicalGeometryQueries } from "./internal/preparePhysicalGeometryQueries";
-import { tagPhysicalMotionAnchor } from "./internal/tagPhysicalMotionAnchor";
+import { preparePhysicalGeometryContact } from "../internal/physical-geometry/preparePhysicalGeometryContact";
+import { preparePhysicalGeometryShape } from "../internal/physical-geometry/preparePhysicalGeometryShape";
+import type { ITaggedPhysicalMotionAnchor } from "../internal/physical-motion-measurement/ITaggedPhysicalMotionAnchor";
+import { tagPhysicalMotionAnchor } from "../internal/physical-motion-measurement/tagPhysicalMotionAnchor";
 
 /**
  * Reusable finite-sample motion audit over the exact consumer state. Callers
@@ -96,7 +98,7 @@ export namespace AutoMovieEngineMotionAudit {
     const firstOwner: string | undefined = pieces[0]?.owner.id;
     const shapes = pieces.some(({ owner }) => owner.id !== firstOwner)
       ? pieces.map(({ owner, bone, shape }) =>
-          preparePhysicalGeometryQueries.preparePhysicalGeometryShape(
+          preparePhysicalGeometryShape(
             geometry,
             {
               body: owner.id,
@@ -116,7 +118,7 @@ export namespace AutoMovieEngineMotionAudit {
                 j,
                 a,
                 b,
-                contact: preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
+                contact: preparePhysicalGeometryContact(
                   geometry,
                   shapes[i]!,
                   shapes[j]!,
@@ -353,7 +355,7 @@ export namespace AutoMovieEngineMotionAudit {
               ? [constraint.from, constraint.to]
               : [constraint.from, constraint.pivot, constraint.to];
         for (const input of anchors) {
-          const anchor: tagPhysicalMotionAnchor.TaggedPhysicalMotionAnchor =
+          const anchor: ITaggedPhysicalMotionAnchor =
             tagPhysicalMotionAnchor(input);
           if (!bones.includes(anchor.bone))
             throw new Error("Invalid motion audit point witness");
@@ -479,7 +481,7 @@ export namespace AutoMovieEngineMotionAudit {
     j: number;
     a: IRunPiece;
     b: IRunPiece;
-    contact: ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryContact>;
+    contact: ReturnType<typeof preparePhysicalGeometryContact>;
     limit: number;
   }
 }

@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { captionLanguageComparisonKey } from "../../../../../packages/render/src/caption/internal/captionLanguageComparisonKey";
+import { captionLanguageComparisonKey } from "../../../../../packages/render/src/internal/caption-text/captionLanguageComparisonKey";
 
 /**
  * `captionLanguageComparisonKey` is the parsed tag's comparison key, or null

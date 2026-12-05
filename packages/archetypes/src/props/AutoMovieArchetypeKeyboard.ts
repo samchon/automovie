@@ -1,10 +1,23 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
-import { KeyboardHardware } from "./internal/KeyboardHardware";
-import { KeyboardRecipe } from "./internal/KeyboardRecipe";
-import { createLaptop } from "./internal/createLaptop";
+import type { IKeyboardHardwareParams } from "../internal/handheld-electronics/IKeyboardHardwareParams";
+import { KEYBOARD_HARDWARE_BANDS } from "../internal/handheld-electronics/KEYBOARD_HARDWARE_BANDS";
+import { KEYBOARD_HARDWARE_KINDS } from "../internal/handheld-electronics/KEYBOARD_HARDWARE_KINDS";
+import { KEYBOARD_HARDWARE_LID } from "../internal/handheld-electronics/KEYBOARD_HARDWARE_LID";
+import { KEYBOARD_HARDWARE_LID_THICKNESS } from "../internal/handheld-electronics/KEYBOARD_HARDWARE_LID_THICKNESS";
+import { KEYBOARD_HARDWARE_MARGIN } from "../internal/handheld-electronics/KEYBOARD_HARDWARE_MARGIN";
+import { KEYBOARD_HARDWARE_MODELS } from "../internal/handheld-electronics/KEYBOARD_HARDWARE_MODELS";
+import { KEYBOARD_HARDWARE_PITCH } from "../internal/handheld-electronics/KEYBOARD_HARDWARE_PITCH";
+import { KEYBOARD_HARDWARE_UNITS } from "../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
+import type { KeyboardHardwareAffordance } from "../internal/handheld-electronics/KeyboardHardwareAffordance";
+import type { KeyboardHardwareDimension } from "../internal/handheld-electronics/KeyboardHardwareDimension";
+import type { KeyboardHardwareFigures } from "../internal/handheld-electronics/KeyboardHardwareFigures";
+import type { KeyboardHardwareKind } from "../internal/handheld-electronics/KeyboardHardwareKind";
+import type { KeyboardHardwareModel } from "../internal/handheld-electronics/KeyboardHardwareModel";
+import { KeyboardRecipe } from "../internal/handheld-electronics/KeyboardRecipe";
+
+import { createKeyboardArchetype } from "../internal/seeded-parameters/createKeyboardArchetype";
 
 /** Public operations for Auto Movie Archetype Keyboard. */
 export namespace AutoMovieArchetypeKeyboard {
@@ -24,47 +37,7 @@ export namespace AutoMovieArchetypeKeyboard {
     AutoMovieArchetypeKeyboard.Affordance,
     AutoMovieArchetypeKeyboard.Dimension
   > {
-    const kind: AutoMovieArchetypeKeyboard.Kind = params.kind;
-
-    // The saved model union is wider than each producer's model table.
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeKeyboard.Kind,
-        (
-          params: AutoMovieArchetypeKeyboard.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeKeyboard.Affordance,
-          AutoMovieArchetypeKeyboard.Dimension
-        >
-      >
-    > = {
-      keyboard: (p, s) =>
-        AutoMovieArchetypeDesktopKeyboard.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("keyboard", "model", p.model, [
-              "numericKeypad",
-              "touchId",
-            ] as const),
-          },
-          s,
-        ),
-      laptop: (p, s) =>
-        createLaptop(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("keyboard", "model", p.model, [
-              "air13",
-              "air15",
-            ] as const),
-          },
-          s,
-        ),
-    };
-    return variants[kind](params, seed);
+    return createKeyboardArchetype(params, seed);
   }
 
   /**
@@ -72,7 +45,7 @@ export namespace AutoMovieArchetypeKeyboard {
    * (`AutoMovieArchetypeDesktopKeyboard`), and `laptop`
    * (`AutoMovieArchetypeLaptop`).
    */
-  export type Kind = KeyboardHardware.Kind;
+  export type Kind = KeyboardHardwareKind;
 
   /**
    * The affordance ids across both kinds:
@@ -83,44 +56,44 @@ export namespace AutoMovieArchetypeKeyboard {
    *   `AutoMovieArchetypeLaptop.Display`. The laptop producer also builds the
    *   display's `hinge`.
    */
-  export type Affordance = KeyboardHardware.Affordance;
+  export type Affordance = KeyboardHardwareAffordance;
 
   /** Outside dimensions in metres and mass in kilograms. */
-  export type Dimension = KeyboardHardware.Dimension;
+  export type Dimension = KeyboardHardwareDimension;
 
   /** The saved kind, manufacturer model, dimensions and optional identifier. */
-  export type IParams = KeyboardHardware.IParams;
+  export type IParams = IKeyboardHardwareParams;
 
   /** The individual figures for one manufacturer model. */
-  export type Figures = KeyboardHardware.Figures;
+  export type Figures = KeyboardHardwareFigures;
 
   /** The manufacturer models shared by the saved kinds. */
-  export type Model = KeyboardHardware.Model;
+  export type Model = KeyboardHardwareModel;
 
   /** The original saved kind order. */
-  export const KINDS: typeof KeyboardHardware.KINDS = KeyboardRecipe.KINDS;
+  export const KINDS: typeof KEYBOARD_HARDWARE_KINDS = KeyboardRecipe.KINDS;
 
   /** Distance between adjacent key centres, in metres. */
-  export const PITCH: typeof KeyboardHardware.PITCH = KeyboardHardware.PITCH;
+  export const PITCH: typeof KEYBOARD_HARDWARE_PITCH = KEYBOARD_HARDWARE_PITCH;
 
   /** Case edge to key-field margin, in metres. */
-  export const MARGIN: typeof KeyboardHardware.MARGIN = KeyboardHardware.MARGIN;
+  export const MARGIN: typeof KEYBOARD_HARDWARE_MARGIN = KEYBOARD_HARDWARE_MARGIN;
 
   /** Inclination of the open lid, in degrees. */
-  export const LID: typeof KeyboardHardware.LID = KeyboardHardware.LID;
+  export const LID: typeof KEYBOARD_HARDWARE_LID = KEYBOARD_HARDWARE_LID;
 
   /** Thickness of the open lid, in metres. */
-  export const LID_THICKNESS: typeof KeyboardHardware.LID_THICKNESS =
-    KeyboardHardware.LID_THICKNESS;
+  export const LID_THICKNESS: typeof KEYBOARD_HARDWARE_LID_THICKNESS =
+    KEYBOARD_HARDWARE_LID_THICKNESS;
 
   /** The units of recorded dimensions. */
-  export const UNITS: typeof KeyboardHardware.UNITS = KeyboardHardware.UNITS;
+  export const UNITS: typeof KEYBOARD_HARDWARE_UNITS = KEYBOARD_HARDWARE_UNITS;
 
   /** Manufacturer figures by kind and model. */
-  export const MODELS: typeof KeyboardHardware.MODELS = KeyboardHardware.MODELS;
+  export const MODELS: typeof KEYBOARD_HARDWARE_MODELS = KEYBOARD_HARDWARE_MODELS;
 
   /** The free dimension bands by kind. */
-  export const BANDS: typeof KeyboardHardware.BANDS = KeyboardHardware.BANDS;
+  export const BANDS: typeof KEYBOARD_HARDWARE_BANDS = KEYBOARD_HARDWARE_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {

@@ -1,3 +1,8 @@
+import { HUMAN_MOUND_LAW_BASE_EXPONENT } from "../internal/chest/mound-law/HUMAN_MOUND_LAW_BASE_EXPONENT";
+import { humanMoundLawMound } from "../internal/chest/mound-law/humanMoundLawMound";
+import { humanMoundLawProjection } from "../internal/chest/mound-law/humanMoundLawProjection";
+import { humanMoundLawVolume } from "../internal/chest/mound-law/humanMoundLawVolume";
+
 /**
  * The breast mound's form from its volume: how a change of volume is shared between the base's radii and the projection, under the
  * bounds the person's own measures set on the base.
@@ -48,7 +53,7 @@ export namespace AutoMovieHumanMoundLaw {
    * 1.004). Prone breasts, group means, read from a summary of the paper: a provisional prior, to be replaced by a regression on
    * individual women when one is read.
    */
-  export const BASE_EXPONENT: number = 0.17;
+  export const BASE_EXPONENT = HUMAN_MOUND_LAW_BASE_EXPONENT;
 
   /**
    * A mound's volume, mm^3, by Qiao's formula.
@@ -64,11 +69,7 @@ export namespace AutoMovieHumanMoundLaw {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function volume(mound: IMound): number {
-    const total: number = sum(mound.radii);
-    for (const x of [mound.radii.medial, mound.radii.lateral, mound.radii.inferior, mound.projection])
-      if (x <= 0) throw new Error("mound law: every radius and the projection must be positive");
-    if (mound.projection > (2 * total) / 3) throw new Error("mound law: a projection past two thirds of the radii's sum is outside the volume formula's range");
-    return (Math.PI / 3) * mound.projection ** 2 * (total - mound.projection);
+    return humanMoundLawVolume(mound);
   }
 
   /**
@@ -86,17 +87,7 @@ export namespace AutoMovieHumanMoundLaw {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function projection(target: number, radii: IRadii): number {
-    if (target <= 0) throw new Error("mound law: the volume must be positive");
-    const total: number = sum(radii);
-    const most: number = volume({ radii, projection: (2 * total) / 3 });
-    if (target > most) throw new Error("mound law: a volume of " + target + " mm^3 is more than this base holds, " + most + " mm^3");
-    let [low, high]: [number, number] = [0, (2 * total) / 3];
-    for (let k: number = 0; k < HALVINGS; ++k) {
-      const middle: number = (low + high) / 2;
-      if ((Math.PI / 3) * middle ** 2 * (total - middle) < target) low = middle;
-      else high = middle;
-    }
-    return (low + high) / 2;
+    return humanMoundLawProjection(target, radii);
   }
 
   /**
@@ -115,29 +106,7 @@ export namespace AutoMovieHumanMoundLaw {
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure law coordinates no shared work.
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
-  export function mound(target: number, prior: IMound, bounds: Partial<IRadii> = {}): IMound {
-    const ratio: number = (target / volume(prior)) ** BASE_EXPONENT;
-    function bounded(name: keyof IRadii): number {
-      const bound: number | undefined = bounds[name];
-      if (bound !== undefined && bound <= 0) throw new Error("mound law: the " + name + " bound must be positive");
-      return bound === undefined
-        ? prior.radii[name] * ratio
-        : Math.min(bound, prior.radii[name] * ratio);
-    }
-    const radii: IRadii = {
-      medial: bounded("medial"),
-      lateral: bounded("lateral"),
-      inferior: bounded("inferior"),
-    };
-    return { radii, projection: projection(target, radii) };
-  }
-
-  /*
-   * Halvings of the projection's bracket: sixty take a bracket of a few hundred millimetres under one unit of a double.
-   */
-  const HALVINGS: number = 60;
-
-  function sum(radii: IRadii): number {
-    return radii.medial + radii.lateral + radii.inferior;
+  export function mound(target: number, prior: IMound, bounds: Partial<IRadii> | undefined = undefined): IMound {
+    return humanMoundLawMound(target, prior, bounds);
   }
 }

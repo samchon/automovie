@@ -4,14 +4,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { readRotationVectorExponential } from "../math/internal/readRotationVectorExponential";
+import { readRotationVectorExponential } from "../internal/rotation/readRotationVectorExponential";
 
 /**
- * SO(3) exponential coordinates and their left-Jacobian inverse retain the
- * actual angular derivative at a pose handoff, including compound rotations.
+ * SO(3) exponential coordinates and their left Jacobian.
+ *
+ * They carry the angular derivative across a pose handoff, compound rotations
+ * included.
  */
 export namespace AutoMovieEnginePhysicalRotationVector {
-  /** Shortest rotation vector in radians, canonical across quaternion sign. */
+  /** Read the shortest rotation vector in radians, either quaternion sign. */
   export function log(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
     const norm: number = Math.hypot(rotation.x, rotation.y, rotation.z);
     const sign: number = rotation.w < 0 ? -1 : 1;
@@ -25,10 +27,7 @@ export namespace AutoMovieEnginePhysicalRotationVector {
       z: rotation.z * scale,
     };
   }
-  /**
-   * Exponentiate a finite rotation vector, without an Euler-angle
-   * decomposition.
-   */
+  /** Exponentiate a rotation vector into a quaternion. */
   export function exp(vector: IAutoMovieVector3): IAutoMovieQuaternion {
     return readRotationVectorExponential(
       vector,
@@ -36,8 +35,9 @@ export namespace AutoMovieEnginePhysicalRotationVector {
     );
   }
   /**
-   * Convert a spatial angular velocity into the derivative of a shortest
-   * rotation vector. The cot(theta/2) form stays finite at pi.
+   * Convert a spatial angular velocity into a rotation vector's derivative.
+   *
+   * The cot(θ/2) form stays finite at π.
    */
   export function derivative(
     vector: IAutoMovieVector3,
@@ -63,10 +63,7 @@ export namespace AutoMovieEnginePhysicalRotationVector {
       ),
     );
   }
-  /**
-   * Left-Jacobian action converts exponential-coordinate derivatives back to
-   * spatial angular velocity.
-   */
+  /** Convert a rotation vector's derivative into spatial angular velocity. */
   export function velocity(
     vector: IAutoMovieVector3,
     derivative: IAutoMovieVector3,

@@ -19,9 +19,9 @@ import {
   AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 
-import { planHumanAction } from "../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { HumanRide } from "../../../../packages/motions/src/lexicon/internal/HumanRide";
+import { planHumanAction } from "../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
+import { humanRideRide } from "../../../../packages/motions/src/internal/rider-placement/riding/HumanRide";
 import { locationTrackedRideFixture } from "./locationTrackedRideFixture";
 import { motionHumanBody } from "./motionHumanBody";
 
@@ -91,7 +91,7 @@ export function locationTrackedRidePassenger(
 function ride(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
 ): IAutoMovieMotionHumanPrepared {
-  const law = HumanRide.ride;
+  const law = humanRideRide;
   const motion = planHumanAction(law.plan(context), context);
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "ride", length: motion.end, fixed: true, event: false }],

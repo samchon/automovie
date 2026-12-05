@@ -142,6 +142,7 @@ export namespace AutoMovieEngineSolidMesh {
     // Stage every mapping and tuple before the first mutation of public buffers.
     const ids: Map<number, number> = new Map();
     const added: number[] = [];
+    /** Map a prepared vertex id to its final index, assigning new ones. */
     function resolve(id: number): number {
       if (id < prepared.base) return id;
       const previous: number | undefined = ids.get(id);
@@ -236,18 +237,13 @@ export namespace AutoMovieEngineSolidMesh {
   }
 }
 
-/*
- * The edge incidence of every triangle a mesh holds now.
+/**
+ * Read the edge incidence of every triangle a mesh holds now.
  *
- * Each face needs the pairs and directed edges of all earlier faces. Reading
- * them from the whole index buffer for every face cost the triangle count once
- * per face in string keys, most of a body's realization once it had dozens of
- * faces. The mesh's ledger, built with the mesh, keeps what it read: it finds
- * the first index at which the buffer differs from its copy, takes back the
- * triangles it read from there on, since a checkpoint restore truncates the
- * buffer and later faces refill it, and reads the triangles the buffer now
- * holds from there. The comparison is one pass of numbers; only changed
- * triangles cost keys.
+ * The mesh's ledger keeps what it read: it finds the first index where the
+ * buffer differs from its copy (a checkpoint restore truncates it), takes back
+ * the triangles read from there, and reads the buffer's triangles from there.
+ * Only changed triangles cost string keys.
  */
 function incidence(
   mesh: IAutoMovieSolidMesh.IMesh,
@@ -295,9 +291,10 @@ function incidence(
   return ledger;
 }
 
-/*
- * Explain a failed reading against the unchanged polyline source, without
- * another surface jet or altered admission.
+/**
+ * Explain a failed reading against the unchanged polyline source.
+ *
+ * Reads no further surface jet and does not alter admission.
  */
 function membership(
   input: IAutoMovieSolidMesh.IFace,
@@ -356,9 +353,10 @@ function membership(
   });
 }
 
-/*
- * Named planning refusal differs from arbitrary user/source callback
- * exceptions.
+/**
+ * Refuse a plan by name, through `onFailure` when given, else by throwing.
+ *
+ * A named refusal differs from arbitrary callback exceptions.
  */
 function refuse(
   input: IAutoMovieSolidMesh.IFace,
@@ -370,6 +368,7 @@ function refuse(
   return [];
 }
 
+/** One loop's membership reading for a failure explanation. */
 interface IMembershipLoop {
   index: number;
   kind: IAutoMovieSolidMesh.ILoop["kind"];

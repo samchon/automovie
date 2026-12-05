@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSnorkelData } from "./internal/AutoMovieArchetypeSnorkelData";
+import { AutoMovieArchetypeSnorkelData } from "../internal/wearable-geometry/AutoMovieArchetypeSnorkelData";
+
+import { createSnorkelArchetype } from "../internal/handheld-accessories/createSnorkelArchetype";
 
 /** Constructs the snorkel archetype from its recipe. */
 export namespace AutoMovieArchetypeSnorkel {
@@ -25,67 +23,13 @@ export namespace AutoMovieArchetypeSnorkel {
    * @throws {AutoMovieArchetypeRefusal} For a fixed value outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeSnorkel.IParams = {},
+    params: AutoMovieArchetypeSnorkel.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSnorkel.Affordance,
     AutoMovieArchetypeSnorkel.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSnorkel.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "snorkel",
-        AutoMovieArchetypeSnorkel.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeSnorkel.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeSnorkel.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSnorkel.Affordance,
-      AutoMovieArchetypeSnorkel.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "a snorkel",
-      material: "rubber",
-      draw,
-    });
-    builder.rod(
-      "barrel",
-      0.011,
-      AutoMovieEngineVector3.create(0.04, 0, -0.03),
-      AutoMovieEngineVector3.create(0.04, d.length, -0.03),
-      {
-        color: "#f2c230",
-      },
-    );
-    builder.rod(
-      "mouthpiece",
-      0.011,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0.04, 0, -0.03),
-      {
-        color: "#1f2a36",
-      },
-    );
-    builder.affordance({
-      id: "wear",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "top",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0.04, d.length, -0.03),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createSnorkelArchetype(params, seed);
   }
 
   /* The snorkel's dimensions and socket. */

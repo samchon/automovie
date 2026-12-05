@@ -19,9 +19,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { ballSport } from "../../../../../packages/motions/src/sport/internal/ballSport";
+import { planHumanAction } from "../../../../../packages/motions/src/internal/action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
+import { planBallSport } from "../../../../../packages/motions/src/internal/ball-sport/planBallSport";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
@@ -111,7 +111,7 @@ function ready(
     Pick<IAutoMovieMotionHumanBallSport.IParams, "hold">
   >,
 ): IAutoMovieMotionHumanPrepared {
-  const plan = ballSport.plan({
+  const plan = planBallSport({
     ...context,
     params: { ...context.params, kind: "ready" },
   });

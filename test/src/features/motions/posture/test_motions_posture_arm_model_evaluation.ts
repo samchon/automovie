@@ -8,16 +8,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import {
   prepareHumanArmTrajectoryInvalid,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryInvalid";
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryInvalid";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/ISite";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IEvaluation";
 
 /**
  * The bind rotations are identities and all geometry is collinear. Budget 64
@@ -83,14 +84,14 @@ export async function test_motions_posture_arm_model_evaluation(): Promise<void>
       bone: "fixture:external",
     },
   ];
-  const site: HumanArmTrajectoryModel.ISite = {
+  const site: IHumanArmTrajectoryModelSite = {
     point: fixture.point(1 / 32),
     contact: fixture.point(0),
     disc: 1 / 64,
     rotation: AutoMovieEngineQuaternion.identity(),
     limits: [{ contact: fixture.point(1 / 16), bound: 1 / 128 }],
   };
-  const context: HumanArmTrajectoryModel.IContext = {
+  const context: IHumanArmTrajectoryModelContext = {
     ...fixture.context(
       [setup],
       [[empty, hold, empty]],
@@ -275,7 +276,7 @@ function readMaterialAfterRemoteKnot(
   });
   const witnessSeconds: number[] = [];
   let witnessTipReads: number = 0;
-  const context: HumanArmTrajectoryModel.IContext = {
+  const context: IHumanArmTrajectoryModelContext = {
     ...fixture.context([setup], [times.map(frame)], times, false),
     material: {
       parts: [shape.part],
@@ -303,7 +304,7 @@ function readMaterialAfterRemoteKnot(
 
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
     prepareHumanArmTrajectoryEvaluate(context);
-  const before: HumanArmTrajectoryModel.IEvaluation = evaluate([stillWrist]);
+  const before: IHumanArmTrajectoryModelEvaluation = evaluate([stillWrist]);
   // Convert the distance rounding bound at the wrist's 1/128 m/s travel speed.
   const timeRounding: number = (128 * MERIT_ROUNDING_MM) / 1000;
   TestValidator.predicate(
@@ -323,8 +324,8 @@ function readMaterialAfterRemoteKnot(
     [2, 2],
   );
 
-  const fresh: HumanArmTrajectoryModel.IEvaluation = evaluate([turningWrist]);
-  const kept: HumanArmTrajectoryModel.IEvaluation = evaluate([turningWrist], {
+  const fresh: IHumanArmTrajectoryModelEvaluation = evaluate([turningWrist]);
+  const kept: IHumanArmTrajectoryModelEvaluation = evaluate([turningWrist], {
     reading: before,
     laid: [false, false, false, false, true],
   });

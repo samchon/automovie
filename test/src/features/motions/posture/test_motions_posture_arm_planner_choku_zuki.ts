@@ -7,13 +7,15 @@ import type {
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
+import {
+  prepareAdmittedHumanArmTrajectory,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
 import { armPlannerAuthored } from "../../internal/armPlanner/armPlannerAuthored";
 import { armPlannerPlayback } from "../../internal/armPlanner/armPlannerPlayback";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { motionHumanBody } from "../../internal/motionHumanBody";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IProblem";
+import { solve as humanArmTrajectorySolve } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/solve";
 
 /**
  * A straight punch diverts around an opposing forearm that crosses between frames.
@@ -64,7 +66,7 @@ export function test_motions_posture_arm_planner_choku_zuki(): void {
     shapes,
   });
   const site = armPlannerAuthored.wristSite(arm, base, punch(0.9));
-  const problem = (times: readonly number[]): HumanArmTrajectory.IProblem => ({
+  const problem = (times: readonly number[]): IHumanArmTrajectoryProblem => ({
     body,
     times,
     bases: times.map((t) => ({ ...base, others: [opposing(t)] })),
@@ -89,7 +91,7 @@ export function test_motions_posture_arm_planner_choku_zuki(): void {
     "the straight punch crosses the forearm between frame readings",
     armPlannerAuthored.forearmDistance(out, centre(crossing)) < radius,
   );
-  const laid = HumanArmTrajectoryLaid.admitted(
+  const laid = prepareAdmittedHumanArmTrajectory(
     problem(grid),
     [grid.map(punch)],
     1,
@@ -105,7 +107,7 @@ export function test_motions_posture_arm_planner_choku_zuki(): void {
   // there as well as the adjoining probe chords.
   const crossingTimes = [18.25 / 30, crossing, 18.75 / 30];
   const refined = [...grid.slice(0, 19), ...crossingTimes, ...grid.slice(19)];
-  const route = HumanArmTrajectoryLaid.admitted(
+  const route = prepareAdmittedHumanArmTrajectory(
     problem(refined),
     [refined.map(punch)],
     1,
@@ -115,7 +117,7 @@ export function test_motions_posture_arm_planner_choku_zuki(): void {
     "the sampled seed also requires repair",
     !route.admitted,
   );
-  const solved = HumanArmTrajectory.solve(problem, knots, route);
+  const solved = humanArmTrajectorySolve(problem, knots, route);
   const play = solved.trajectories[0]!;
   const failures = armPlannerPlayback(arm.setup, play, solved.state.times);
   for (const t of crossingTimes) {
@@ -135,7 +137,7 @@ export function test_motions_posture_arm_planner_choku_zuki(): void {
     failures,
     [],
   );
-  const repeated = HumanArmTrajectory.solve(problem, knots, route).state;
+  const repeated = humanArmTrajectorySolve(problem, knots, route).state;
   const state = solved.state;
   const original = state.x[0]!;
   const replayed = repeated.x[0]!;

@@ -60,32 +60,36 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRandom } from "../random";
+import type { IProductionContactVoice } from "../internal/contact-foley/IProductionContactVoice";
+import { productionContactVoice } from "../internal/contact-foley/productionContactVoice";
+import { sampleProductionContactTone } from "../internal/contact-foley/sampleProductionContactTone";
+import { completeTruePeakMeasurement } from "../internal/sound-limiting/completeTruePeakMeasurement";
+import { limitTruePeak } from "../internal/sound-limiting/limitTruePeak";
+import type { ISoundSubjectSample } from "../internal/spatial-sound/ISoundSubjectSample";
+import { prepareSampleSoundSubject } from "../internal/spatial-sound/prepareSampleSoundSubject";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineSpace } from "../space/AutoMovieEngineSpace";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
 import { AutoMovieEngineLipSync } from "./AutoMovieEngineLipSync";
 import { AutoMovieEngineProductionSoundEvidenceRasters } from "./AutoMovieEngineProductionSoundEvidenceRasters";
-import { AUTOMOVIE_COARTICULATION } from "./constants/AUTOMOVIE_COARTICULATION";
-import { AUTOMOVIE_DIALOGUE_ENVELOPE_JAW } from "./constants/AUTOMOVIE_DIALOGUE_ENVELOPE_JAW";
-import { AUTOMOVIE_IPA_VISEMES } from "./constants/AUTOMOVIE_IPA_VISEMES";
-import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "./constants/AUTOMOVIE_TRUE_PEAK_LIMITER";
-import { AUTOMOVIE_TRUE_PEAK_PHASES } from "./constants/AUTOMOVIE_TRUE_PEAK_PHASES";
-import { analyzeProductionSound } from "./internal/analyzeProductionSound";
-import { assertProductionScoreDucking } from "./internal/assertProductionScoreDucking";
-import { deriveProductionSoundContact } from "./internal/deriveProductionSoundContact";
-import { levelProductionDialogueLine } from "./internal/levelProductionDialogueLine";
-import { limitTruePeak } from "./internal/limitTruePeak";
-import { mixProductionRoomTone } from "./internal/mixProductionRoomTone";
-import { prepareDeriveProductionSoundFootfall } from "./internal/prepareDeriveProductionSoundFootfall";
-import { prepareSampleSoundSubject } from "./internal/prepareSampleSoundSubject";
-import { productionCaptionDialogueLine } from "./internal/productionCaptionDialogueLine";
-import { productionContactVoice } from "./internal/productionContactVoice";
-import { productionScoreDuckingEnvelope } from "./internal/productionScoreDuckingEnvelope";
-import { resolveProductionLoudness } from "./internal/resolveProductionLoudness";
-import { resolveProductionSoundEventCues } from "./internal/resolveProductionSoundEventCues";
-import { setPixel } from "./internal/setPixel";
-import { truePeakBetween } from "./internal/truePeakBetween";
+import { AUTOMOVIE_COARTICULATION } from "../internal/dialogue-visemes/AUTOMOVIE_COARTICULATION";
+import { AUTOMOVIE_DIALOGUE_ENVELOPE_JAW } from "../internal/sound-mixing/AUTOMOVIE_DIALOGUE_ENVELOPE_JAW";
+import { AUTOMOVIE_IPA_VISEMES } from "../internal/dialogue-visemes/AUTOMOVIE_IPA_VISEMES";
+import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "../internal/sound-limiting/AUTOMOVIE_TRUE_PEAK_LIMITER";
+import { AUTOMOVIE_TRUE_PEAK_PHASES } from "../internal/sound-limiting/AUTOMOVIE_TRUE_PEAK_PHASES";
+import { analyzeProductionSound } from "../internal/sound-limiting/analyzeProductionSound";
+import { assertProductionScoreDucking } from "../internal/sound-mixing/assertProductionScoreDucking";
+import { deriveProductionSoundContact } from "../internal/contact-foley/deriveProductionSoundContact";
+import { levelProductionDialogueLine } from "../internal/sound-mixing/levelProductionDialogueLine";
+import { mixProductionRoomTone } from "../internal/room-tone/mixProductionRoomTone";
+import { prepareDeriveProductionSoundFootfall } from "../internal/contact-foley/prepareDeriveProductionSoundFootfall";
+import { productionCaptionDialogueLine } from "../internal/sound-mixing/productionCaptionDialogueLine";
+import { productionScoreDuckingEnvelope } from "../internal/sound-mixing/productionScoreDuckingEnvelope";
+import { resolveProductionLoudness } from "../internal/sound-limiting/resolveProductionLoudness";
+import { resolveProductionSoundEventCues } from "../internal/sound-mixing/resolveProductionSoundEventCues";
+import { setPixel } from "../internal/sound-limiting/setPixel";
+import { truePeakBetween } from "../internal/sound-limiting/truePeakBetween";
 
 /** Deterministic sound planning, synthesis, dialogue and analysis operations. */
 export namespace AutoMovieEngineSound {
@@ -815,7 +819,7 @@ export namespace AutoMovieEngineSound {
           measured = {
             integratedLufs,
             truePeakDbtp: peakDecibels(
-              limitTruePeak.completeMeasurement(pcm, limited.peak),
+              completeTruePeakMeasurement(pcm, limited.peak),
             ),
           };
           break;
@@ -986,7 +990,7 @@ export namespace AutoMovieEngineSound {
   ): number {
     switch (kind) {
       case "contact":
-        return productionContactVoice.productionContactTone(
+        return sampleProductionContactTone(
           productionContactVoice(undefined, Infinity),
           t,
           noise,
@@ -1539,9 +1543,9 @@ export namespace AutoMovieEngineSound {
   function resolveSourceMass(
     compiled: IAutoMovieCompiledShotSource,
     subjects: readonly string[],
-    current: readonly (prepareSampleSoundSubject.ISample | undefined)[],
+    current: readonly (ISoundSubjectSample | undefined)[],
   ): IAutoMovieSoundMass {
-    const resolved: prepareSampleSoundSubject.ISample[] = current.filter(
+    const resolved: ISoundSubjectSample[] = current.filter(
       (source) => source !== undefined,
     );
     const count: number = resolved.reduce(
@@ -1810,7 +1814,7 @@ export namespace AutoMovieEngineSound {
       plan,
       propagation?.arrivalFrame ?? event.frame,
     );
-    let voice: productionContactVoice.IVoice | undefined;
+    let voice: IProductionContactVoice | undefined;
     let seconds: number;
     if (event.kind === "contact") {
       voice = productionContactVoice(event.contact, plan.sampleRate / 2);
@@ -1836,7 +1840,7 @@ export namespace AutoMovieEngineSound {
         base =
           soundEventTone(event.kind, t, normalized, noise) *
           Math.exp(-5 * normalized);
-      } else base = productionContactVoice.productionContactTone(voice, t, noise);
+      } else base = sampleProductionContactTone(voice, t, noise);
       const impulse: number = index === 0 ? 1 : 0;
       const dry: number = level * (base * 0.28 + impulse * 0.5);
       filtered += spectralGain * (dry - filtered);

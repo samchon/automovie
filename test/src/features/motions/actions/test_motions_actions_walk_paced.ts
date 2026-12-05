@@ -3,8 +3,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IWalkStationPlan,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkStationPlan";
-import { prepareWalkPaced } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkPaced";
+} from "../../../../../packages/motions/src/internal/walk-tempo/IWalkStationPlan";
+import { prepareWalkPaced } from "../../../../../packages/motions/src/internal/walk-tempo/prepareWalkPaced";
 import { nclose } from "../../internal/nclose";
 
 /**

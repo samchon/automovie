@@ -1,12 +1,4 @@
-import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import {
-  createExternalModelHierarchyChain,
-  inspectExternalModelHierarchyFixture,
-} from "../internal/externalModelHierarchyFixture";
-import { throwsError } from "../internal/predicates";
-import { test12ValuesClose } from "../internal/test12ValuesClose";
+import { test_ingest_external_model_hierarchy_deep_static as verify } from "../../../../packages/ingest/src/model/test_ingest_external_model_hierarchy_deep_static.test";
 
 /**
  * Source node depth is graph data, so static admission walks parents without consuming one JavaScript call frame per node.
@@ -21,24 +13,5 @@ import { test12ValuesClose } from "../internal/test12ValuesClose";
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 2 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A 16,384-node chain with its final node selected as root is admitted and preserves the node count; static inspection does not return...).
  */
 export function test_ingest_external_model_hierarchy_deep_static(): void {
-  const fixture: ReturnType<typeof createExternalModelHierarchyChain> =
-    createExternalModelHierarchyChain(16_384);
-  TestValidator.predicate(
-    "deep static hierarchy inventory",
-    test12ValuesClose(
-      inspectExternalModelHierarchyFixture(fixture, "gltf-static-v1").counts
-        .nodes,
-      16_384,
-    ),
-  );
-  fixture.document.nodes[0]!.children = [16_383];
-  fixture.document.scenes = undefined;
-  TestValidator.predicate(
-    "deep static cycle retains its cause",
-    throwsError(
-      (): IAutoMovieExternalModelInspection =>
-        inspectExternalModelHierarchyFixture(fixture, "gltf-static-v1"),
-      "nodes[0] belongs to a parent cycle.",
-    ),
-  );
+  verify();
 }

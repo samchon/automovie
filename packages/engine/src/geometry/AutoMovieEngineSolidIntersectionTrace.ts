@@ -69,9 +69,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
      */
     const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [];
 
-    /*
-     * Return the unchanged null-curve failure shape.
-     */
+    /** Report a failure as the null-curve result. */
     function report(
       contract: string,
       detail: string,
@@ -117,9 +115,10 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
       step: null,
     };
 
-    /*
-     * That refusal as text, where the solver recorded one: its guard, face,
-     * chart point, residual and crossings left.
+    /**
+     * Describe the last recorded refusal, if any.
+     *
+     * Names its guard, face, chart point, residual and crossings left.
      */
     function refusal(): string {
       const last: AutoMovieEngineSolidTraceSolve.IFailure | null =
@@ -345,9 +344,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
           detail: `tangent planes ${p.angle} rad apart at t ${p.t}, under ${grazing}`,
         });
 
-    /*
-     * Reader capturing the original points array, law and surfaces.
-     */
+    /** Read the curve at any parameter from stored points, law and faces. */
     const at: IAutoMovieSolidIntersection.ICurve["at"] = (t: number): IAutoMovieSolidIntersection.IPoint | null => {
       // The nearest traced point by parameter, the loop's own copy of the
       // start closing the turn.
@@ -417,7 +414,6 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
   /**
    * Where a surface's `u` lies past its declared domain, if it does.
    *
-   * @param surface The surface.
    * @param u Its first chart parameter.
    * @returns A description with the numbers, or null inside the domain or
    *   without one.
@@ -442,7 +438,6 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
    * A host as an atlas: itself, or a single surface as the atlas of one face
    * whose region is all of its chart.
    *
-   * @param host The host.
    * @returns The atlas.
    */
   export function atlas(

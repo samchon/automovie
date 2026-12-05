@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { countCameraOcclusionPixels } from "../../../../../packages/render/src/scene/inspection/internal/countCameraOcclusionPixels";
+import { countCameraOcclusionPixels } from "../../../../../packages/render/src/internal/camera-inspection/countCameraOcclusionPixels";
 
 /**
  * The native pixel counter packs only the isolated mask needed by a later pass.

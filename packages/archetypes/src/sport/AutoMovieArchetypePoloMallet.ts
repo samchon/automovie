@@ -1,11 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { PoloMalletRecipe } from "./internal/PoloMalletRecipe";
+import { PoloMalletRecipe } from "../internal/sport-implements/PoloMalletRecipe";
+
+import { createPoloMalletArchetype } from "../internal/sport-implements/createPoloMalletArchetype";
 
 /** Public operations for Auto Movie Archetype Polo Mallet. */
 export namespace AutoMovieArchetypePoloMallet {
@@ -55,153 +53,17 @@ export namespace AutoMovieArchetypePoloMallet {
    * `face` the head's side toward `+Z`, its `+Y` out of it, the striking side
    * of a forehand (a backhand strikes with the other side).
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The mallet.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypePoloMallet.IParams = {},
+    params: AutoMovieArchetypePoloMallet.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePoloMallet.Affordance,
     AutoMovieArchetypePoloMallet.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoloMallet.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypePoloMallet.Dimension>(
-      "poloMallet",
-      PoloMalletRecipe.UNITS,
-      seed,
-      params,
-    );
-    const d: Record<AutoMovieArchetypePoloMallet.Dimension, number> =
-    draw.dimensions(PoloMalletRecipe.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypePoloMallet.Affordance,
-    AutoMovieArchetypePoloMallet.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "wood",
-    id: params.id,
-    name: "poloMallet",
-    draw,
-  });
-    const r: number = d.headDiameter / 2;
-    builder.rod(
-      "head",
-      r,
-      AutoMovieEngineVector3.create(-d.headLength / 2 + r, r, 0),
-      AutoMovieEngineVector3.create(d.headLength / 2 - r, r, 0),
-      { color: "#d9c7a0", density: 1.2, round: true },
-    );
-    builder.rod(
-      "shaft",
-      PoloMalletRecipe.CANE / 2,
-      AutoMovieEngineVector3.create(0, 2 * r, 0),
-      AutoMovieEngineVector3.create(
-        0,
-        d.length - PoloMalletRecipe.GRIP_LENGTH,
-        0,
-      ),
-      {
-        color: "#c8a86b",
-      },
-    );
-    builder.rod(
-      "grip",
-      d.gripDiameter / 2,
-      AutoMovieEngineVector3.create(
-        0,
-        d.length - PoloMalletRecipe.GRIP_LENGTH,
-        0,
-      ),
-      AutoMovieEngineVector3.create(0, d.length, 0),
-      {
-        color: "#2b2622",
-      },
-    );
-    const top: number = d.length;
-    const corners: readonly ReturnType<typeof AutoMovieEngineVector3.create>[] = [
-      AutoMovieEngineVector3.create(0, top, 0),
-      AutoMovieEngineVector3.create(
-        PoloMalletRecipe.SLING / 2,
-        top - PoloMalletRecipe.SLING / 2,
-        0,
-      ),
-      AutoMovieEngineVector3.create(0, top - PoloMalletRecipe.SLING, 0),
-      AutoMovieEngineVector3.create(
-        -PoloMalletRecipe.SLING / 2,
-        top - PoloMalletRecipe.SLING / 2,
-        0,
-      ),
-    ];
-    corners.forEach((from, k: number): void => {
-      builder.rod(
-        `sling${k}`,
-        0.004,
-        from,
-        corners[(k + 1) % corners.length]!,
-        {
-          color: "#4a3b2a",
-        },
-      );
-    });
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          d.length - PoloMalletRecipe.GRIP_LENGTH / 2,
-          0,
-        ),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: d.gripDiameter,
-      length: PoloMalletRecipe.GRIP_LENGTH,
-    });
-    builder.affordance({
-      id: "sling",
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, top - PoloMalletRecipe.SLING / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: PoloMalletRecipe.SLING,
-      length: PoloMalletRecipe.SLING,
-    });
-    builder.affordance({
-      id: "head",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, r, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      direction: "normal",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, r, r),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: d.headLength,
-    });
-    return builder.build(d.mass);
+    return createPoloMalletArchetype(params, seed);
   }
 
   /** The cane shaft's diameter, metres: an estimate. */

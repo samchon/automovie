@@ -1,0 +1,26 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
+import type { QuadrupedAttachmentsParent } from "../quadruped-equipment/QuadrupedAttachmentsParent";
+import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+
+/** The barrel of a rest rig. */
+export function barrelQuadrupedBodyArchetype(
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "back" | "trunk" | "barrel" | "quarters">,
+): AutoMovieArchetypeQuadrupedBody.IBarrel {
+  const parents: Readonly<
+    Record<QuadrupedAttachmentsParent, IQuadrupedAttachmentsBarrel>
+  > = solidsQuadrupedAttachments(rig);
+  function part(solid: IQuadrupedAttachmentsBarrel): AutoMovieArchetypeQuadrupedBody.IBarrelPart {
+    return {
+      section: { ...rig.barrel },
+      length: AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(solid.to, solid.from),
+      ),
+    };
+  }
+  return {
+    trunk: part(parents.trunk),
+    hindquarters: part(parents.hindquarters),
+  };
+}

@@ -1,0 +1,38 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
+
+import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
+
+import { microwaveApplianceConstruction } from "./microwaveApplianceConstruction";
+
+import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
+import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
+
+import { AutoMovieArchetypeMicrowave } from "../../architecture/AutoMovieArchetypeMicrowave";
+
+/**
+ * A countertop microwave with a cavity floor, a top support and a left-hinged
+ * door.
+ */
+export function createMicrowaveArchetype(
+  params: AutoMovieArchetypeMicrowave.IParams = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeMicrowave.Affordance,
+  AutoMovieArchetypeMicrowave.Dimension
+> {
+  return installedFixtureDraw<
+    AutoMovieArchetypeMicrowave.Affordance,
+    AutoMovieArchetypeAppliance.Dimension
+  >(
+    "appliance",
+    "microwave",
+    fixtureDrawAppliance,
+    APPLIANCE_BANDS.microwave,
+    APPLIANCE_BANDS,
+    params,
+    seed,
+    microwaveApplianceConstruction,
+  );
+}

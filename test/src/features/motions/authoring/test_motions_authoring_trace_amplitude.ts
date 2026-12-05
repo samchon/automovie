@@ -13,10 +13,11 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrace } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrace";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
+import { stream as humanSkillStream } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/stream";
 
 /** The seeds the size and the refusal are read over. */
 const SEEDS: readonly string[] = Array.from(
@@ -58,12 +59,12 @@ export async function test_motions_authoring_trace_amplitude(): Promise<void> {
     instance: number = 1,
   ): IAutoMovieMotionHumanActionContext => {
     const base = motionActionContext(body, {}, { seed, subject: "a" });
-    const skill = HumanSkill.resolve({ type: "level", level }, seed);
+    const skill = humanSkillResolve({ type: "level", level }, seed);
     return {
       ...base,
       skill,
       random: (channel: string) =>
-        HumanSkill.stream(skill, "a", "trace", instance, channel),
+        humanSkillStream(skill, "a", "trace", instance, channel),
     };
   };
   const window = (seconds: number): IAutoMovieMotionHumanPhases<string> =>

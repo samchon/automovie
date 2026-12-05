@@ -1,12 +1,13 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
 import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBladeCarrier";
 import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
 import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
 import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
-import { HolsterRecipe } from "./internal/HolsterRecipe";
+import { HolsterRecipe } from "../internal/costume-fittings/HolsterRecipe";
+
+import { createHolsterArchetype } from "../internal/seeded-parameters/createHolsterArchetype";
 
 /** Constructs the holster archetype from its recipe. */
 export namespace AutoMovieArchetypeHolster {
@@ -56,40 +57,18 @@ export namespace AutoMovieArchetypeHolster {
    * @param seed The seed that picks the ride and the blade left free and draws
    *   every dimension left free inside its band; absent, the first ride, the
    *   first blade and the middle of each band.
-   * @returns The container.
    * @throws {AutoMovieArchetypeRefusal} For a ride or a blade not of the kind,
    *   a fixed dimension outside its band or one the ride gives, or a number of
    *   slots that is not a whole number from 1 to the kind's capacity.
    */
   export function create(
-    params: AutoMovieArchetypeHolster.IParams = {},
+    params: AutoMovieArchetypeHolster.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeHolster.Affordance,
     AutoMovieArchetypeHolster.Dimension
   > {
-    const kind: AutoMovieArchetypeHolster.Kind = params.kind ?? "holster";
-    // Each variant admits the saved parameters with its own draw, so the table
-    // holds its producers as dispatch methods.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeHolster.Kind,
-        IArchetypeDispatch<
-          Omit<AutoMovieArchetypeHolster.IParams, "kind">,
-          AutoMovieArchetype<
-            AutoMovieArchetypeHolster.Affordance,
-            AutoMovieArchetypeHolster.Dimension
-          >
-        >
-      >
-    > = {
-      holster: { build: AutoMovieArchetypeStageHolster.create },
-      scabbard: { build: AutoMovieArchetypeStageBladeCarrier.create },
-      sheath: { build: AutoMovieArchetypeStageBladeCarrier.create },
-      quiver: { build: AutoMovieArchetypeStageQuiver.create },
-      pouch: { build: AutoMovieArchetypeStagePouch.create },
-    };
-    return variants[kind].build(params, seed);
+    return createHolsterArchetype(params, seed);
   }
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */

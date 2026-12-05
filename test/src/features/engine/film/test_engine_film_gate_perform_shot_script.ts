@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   gatePerformShotScript,
-} from "../../../../../packages/engine/src/film/internal/gatePerformShotScript";
+} from "../../../../../packages/engine/src/internal/shot-compilation/gatePerformShotScript";
 
 /**
  * The performance script gate finds the first authored beat with the requested

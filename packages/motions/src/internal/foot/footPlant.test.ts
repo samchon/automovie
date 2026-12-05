@@ -1,0 +1,171 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { before, describe, test } from "node:test";
+
+import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { footPlant } from "./footPlant";
+
+interface IFootFrame {
+  point: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+}
+
+/**
+ * A trained m-average performer stands at the origin facing +Z; the act runs
+ * `lead` 0.3 s, `on` 1.2 s and `off` 0.3 s over its standing base, and each
+ * plant holds over `[on, off]`.
+ */
+let context: IAutoMovieMotionHumanActionContext;
+let phases: ReturnType<typeof AutoMovieMotionHumanPhases.sequence>;
+let base: (time: number) => IAutoMovieMotionHumanPosture;
+let leg: (posture: IAutoMovieMotionHumanPosture, side: AutoMovieHumanSide) => IFootFrame;
+let sole: (goal: IFootFrame, side: AutoMovieHumanSide) => IAutoMovieVector3;
+before(async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  context = motionActionContext(body, {});
+  phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "lead", length: 0.3, still: true, event: false },
+      { name: "on", length: 1.2, still: true },
+      { name: "off", length: 0.3, still: true },
+    ],
+  });
+  base = act([]);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
+  leg = (posture, side) => {
+    const foot = feet.map(display(posture))[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    return { point: foot.worldPosition, rotation: foot.worldRotation };
+  };
+  const offsets = {
+    left: prepareHumanFootOffset(body, "left", "sole")(),
+    right: prepareHumanFootOffset(body, "right", "sole")(),
+  };
+  sole = (goal, side) =>
+    AutoMovieEngineVector3.add(goal.point, AutoMovieEngineQuaternion.rotateVector(goal.rotation, offsets[side]));
+});
+
+/** Reads an act of `parts` over the entered base. */
+const act = (parts: IAutoMovieMotionHumanPreparedPart[]): ((time: number) => IAutoMovieMotionHumanPosture) => {
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(
+    context.body,
+    AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts,
+    }),
+  );
+  return (time) => read(time, [], undefined, context.entry.posture);
+};
+
+const yawTurn = (degrees: number): IAutoMovieQuaternion => ({
+  x: 0,
+  y: Math.sin((degrees * Math.PI) / 360),
+  z: 0,
+  w: Math.cos((degrees * Math.PI) / 360),
+});
+
+const world = (
+  position: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion,
+): Extract<IAutoMovieMotionFrameTarget, { type: "world" }> => ({
+  type: "world",
+  transform: { position, rotation },
+});
+
+/** The left sole's frame 12 cm ahead and 8 cm up, turned 10 degrees, mirrored for the right foot. */
+const plant = (side: AutoMovieHumanSide, ahead: number = 0.12) => {
+  const entry: IAutoMovieVector3 = sole(leg(base(0), "left"), "left");
+  const mirror: number = side === "left" ? 1 : -1;
+  return {
+    phases,
+    side,
+    target: world({ x: mirror * entry.x, y: entry.y + 0.08, z: entry.z + ahead }, yawTurn(mirror * 10)),
+    start: "on" as const,
+    end: "off" as const,
+  };
+};
+
+const samples = (): number[] => Array.from({ length: Math.floor(phases.end / 0.1) + 1 }, (_, i) => i * 0.1);
+
+void describe("footPlant", () => {
+  test("bears the sole on the frame's origin with its rotation over the window", () => {
+    const props = plant("left");
+    const part = footPlant(context, props);
+    const held: IFootFrame = leg(act([part])((phases.time("on") + phases.time("off")) / 2), "left");
+    // The leg goal is the placement itself: binary64 rounding only.
+    assert.ok(AutoMovieEngineVector3.distance(sole(held, "left"), props.target.transform.position) <= 1e-9);
+    assert.ok(Math.abs(Math.abs(AutoMovieEngineQuaternion.dot(held.rotation, yawTurn(10))) - 1) <= 1e-9);
+    assert.deepEqual(part.contacts, [
+      {
+        part: "leftFoot",
+        kind: "plant",
+        support: part.contacts![0]!.support,
+        start: phases.time("on") / phases.end,
+        end: phases.time("off") / phases.end,
+      },
+    ]);
+    assert.equal(part.contacts![0]!.support.kind, "ground");
+  });
+
+  test("leaves the leg before the window and the other leg throughout as the base's", () => {
+    const planted = act([footPlant(context, plant("left"))]);
+    for (const time of samples()) {
+      if (time < phases.time("on")) assert.deepEqual(leg(planted(time), "left"), leg(base(time), "left"), `${time} s`);
+      assert.deepEqual(leg(planted(time), "right"), leg(base(time), "right"), `${time} s`);
+    }
+  });
+
+  test("mirrors a left plant for the right foot", () => {
+    const middle: number = (phases.time("on") + phases.time("off")) / 2;
+    const left = leg(act([footPlant(context, plant("left"))])(middle), "left").point;
+    const right = leg(act([footPlant(context, plant("right"))])(middle), "right").point;
+    // The fixture body is bilaterally symmetric to its recorded precision.
+    assert.ok(AutoMovieEngineVector3.distance(right, { ...left, x: -left.x }) <= 1e-6);
+  });
+
+  test("refuses a target beyond the straight leg's reach from hip to ankle", () => {
+    const length: number = AutoMovieEngineVector3.distance(
+      context.body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+      context.body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+    );
+    assert.throws(
+      () => footPlant(context, plant("left", 2)),
+      (error: unknown) => {
+        assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+        assert.deepEqual([error.kind, error.axis], ["reach", "target"]);
+        assert.ok(error.feasible?.kind === "range");
+        assert.equal(error.feasible.maximum, length);
+        return true;
+      },
+    );
+  });
+
+  test("samples the same postures in any order", () => {
+    const first = act([footPlant(context, plant("left"))]);
+    const again = act([footPlant(context, plant("left"))]);
+    const times: number[] = samples();
+    const forward = times.map((time) => first(time));
+    const backward: IAutoMovieMotionHumanPosture[] = [];
+    for (let i: number = times.length - 1; i >= 0; --i) backward[i] = again(times[i]!);
+    assert.deepEqual(backward, forward);
+  });
+});

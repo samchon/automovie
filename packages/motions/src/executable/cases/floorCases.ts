@@ -11,12 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { crawl } from "../../floor/internal/crawl";
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDown } from "../../internal/floor/lieDown";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { floorCaseSpan } from "./internal/floorCaseSpan";
+import { prepare as crawlPrepare } from "../../internal/floor-support/crawl/crawl/prepare";
 
 /*
  * Capture cases of the lying and crawling family, each from quiet standing:
@@ -102,7 +102,7 @@ export function floorCases(
           [{ subject: "a", body: who.body }],
           AutoMovieMotionHumanChain.subject("a").play({
             name: "crawl",
-            template: crawl.prepare,
+            template: crawlPrepare,
             params,
           }).node,
         );

@@ -12,34 +12,29 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 
 /**
- * The input {@link AutoMovieEnginePhysicalSupportCollector.collect} reads: one
- * body's limbs against the world's last step and the run's compliant receipts
- * at one local time.
+ * A body's limbs' actual floor support at one local time.
+ *
+ * Read against the world's last step and the run's compliant receipts.
  */
 export namespace AutoMovieEnginePhysicalSupportCollector {
   /**
-   * Prepare a body's limbs, which read each one's actual floor support: the
-   * rigid floor contacts the world's last step solved on the limb's patch
-   * colliders, then recent positive compliant-surface impulses on the same
-   * patch. No projected sole or future
-   * contact is invented; a limb with no sample returns nothing.
+   * Prepare the reader of each limb's actual floor support.
    *
-   * A rigid floor manifold supports the limb when its normal, taken from the
-   * limb's collider toward the floor, points down by more than 60 degrees (`y <
-   * -0.5`, the cosine of that cone). Each of its points the step found pressing
-   * (separation not positive where the contact was found) is a sample carrying
-   * the pair's combined friction as the step used it (`manifold.friction`), and
-   * a point that received a positive normal impulse marks the limb loaded. A
-   * compliant receipt counts only while its latest sample at or before
-   * `t` is still within its duration plus one substep, pressed with a
-   * positive impulse that the limb's side actually received, with the floor on
-   * the other side of the same 60-degree cone; it carries the mean of its
-   * material's friction and the floor's 0.7, the coefficient the binding gives
-   * the floor collider, and marks the limb loaded. Samples at the same
-   * horizontal position on the same carrier are one application point.
+   * Rigid floor contacts the last step solved on the limb's patch, then
+   * recent positive compliant impulses there; nothing is projected, and a
+   * limb with no sample returns nothing.
+   *
+   * A rigid manifold counts when its normal toward the floor is within 60
+   * degrees of down (`y < -0.5`); each pressing point is a sample with the
+   * pair's friction, and a positive impulse marks the limb loaded. A
+   * compliant receipt counts while its latest sample by `t` is within its
+   * duration plus a substep, the limb's side received a positive impulse in
+   * the same cone; it carries the mean of its friction and the floor's 0.7
+   * and marks the limb loaded. Samples at one horizontal place on one carrier
+   * are one application point.
    *
    * @param input The world, owner, patch pattern, segment bodies, collider
    *   identities and substep.
@@ -266,9 +261,7 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
   }
 }
 
-/*
- * Whether an identified collider is one of a limb's patch colliders on a body.
- */
+/** Whether an identified collider is a limb's patch collider on a body. */
 function owns(
   body: string,
   patches: ReadonlySet<string>,
@@ -281,9 +274,10 @@ function owns(
   );
 }
 
-/*
- * Whether a witness is already sampled: equal horizontal witnesses on one
- * carrier describe the same floor application point.
+/**
+ * Whether a witness is already sampled.
+ *
+ * Equal horizontal witnesses on one carrier share a floor application point.
  */
 function known(
   samples: readonly IAutoMovieCollectPhysicalSupports.IPoint[],

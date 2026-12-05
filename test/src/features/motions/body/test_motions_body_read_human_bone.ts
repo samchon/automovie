@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { readHumanBone } from "../../../../../packages/motions/src/body/internal/readHumanBone";
+import { readHumanBone } from "../../../../../packages/motions/src/internal/body-kinematics/readHumanBone";
 import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 

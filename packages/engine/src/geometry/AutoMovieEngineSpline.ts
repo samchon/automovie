@@ -88,7 +88,6 @@ export namespace AutoMovieEngineSpline {
    * @param period Repeat length, or 0 for an open profile.
    * @param tension The tension `fit` returned.
    * @param input Abscissa.
-   * @returns The value.
    */
   export function evaluate(
     xs: ArrayLike<number>,
@@ -129,10 +128,7 @@ export namespace AutoMovieEngineSpline {
     );
   }
 
-  /*
-   * Whether the spline at a tension meets the overshoot bound, leaving its
-   * coefficients in `m`.
-   */
+  /** Whether the spline at a tension meets the bound; leaves `m` filled. */
   function admits(
     xs: ArrayLike<number>,
     ys: ArrayLike<number>,
@@ -146,9 +142,7 @@ export namespace AutoMovieEngineSpline {
     return within(xs, ys, m, n, period, tension, scratch);
   }
 
-  /*
-   * The spline on segment `k` at its own parameter `t`.
-   */
+  /** Read the spline on segment `k` at its own parameter `t`. */
   function segment(
     xs: ArrayLike<number>,
     ys: ArrayLike<number>,
@@ -183,10 +177,7 @@ export namespace AutoMovieEngineSpline {
     );
   }
 
-  /*
-   * The two coefficients of a segment of width `h` in the continuity system:
-   * its own and its neighbour's.
-   */
+  /** Read a width-`h` segment's own coefficient in the continuity system. */
   function own(h: number, tension: number): number {
     return tension < CUBIC
       ? h / 3
@@ -194,18 +185,20 @@ export namespace AutoMovieEngineSpline {
           (Math.cosh(tension) / (tension * Math.sinh(tension)) -
             1 / (tension * tension));
   }
+  /** Read a width-`h` segment's neighbour coefficient in the system. */
   function across(h: number, tension: number): number {
     return tension < CUBIC
       ? h / 6
       : h * (1 / (tension * tension) - 1 / (tension * Math.sinh(tension)));
   }
 
-  /*
-   * Solve the knots' second derivatives at one tension: natural ends, or cyclic
-   * for a period by the Sherman-Morrison correction (Press et al., Numerical
-   * Recipes, section 2.7). `scratch` holds the sub-diagonal, diagonal,
-   * super-diagonal and right side from 0, n, 2n and 3n, the elimination's work
-   * from 4n and 5n, and the correction column from 6n.
+  /**
+   * Solve the knots' second derivatives at one tension.
+   *
+   * Ends are natural, or cyclic for a period by the Sherman-Morrison
+   * correction (Press et al., Numerical Recipes, section 2.7). `scratch` holds
+   * the sub-, main and super-diagonal and right side from 0, n, 2n and 3n,
+   * elimination work from 4n and 5n, and the correction column from 6n.
    */
   function solve(
     xs: ArrayLike<number>,
@@ -277,10 +270,11 @@ export namespace AutoMovieEngineSpline {
     for (let r: number = 0; r < n; ++r) m[r] = m[r]! - factor * scratch[z + r]!;
   }
 
-  /*
-   * Solve the tridiagonal rows held in `scratch` (sub-diagonal from 0, diagonal
-   * from `n`, super-diagonal from `2n`, right side from `rhs`) into `out` from
-   * `offset`, by elimination using `scratch` from `4n`.
+  /**
+   * Solve the tridiagonal rows in `scratch` into `out` from `offset`.
+   *
+   * Sub-diagonal from 0, diagonal from `n`, super-diagonal from `2n`, right
+   * side from `rhs`; elimination works in `scratch` from `4n`.
    */
   function eliminate(
     count: number,
@@ -308,10 +302,7 @@ export namespace AutoMovieEngineSpline {
         scratch[dp + r]! - scratch[cp + r]! * out[offset + r + 1]!;
   }
 
-  /*
-   * Whether the sampled fractions of every segment stay within the knot range
-   * plus the allowed local variation.
-   */
+  /** Whether every segment's samples stay within its allowed knot range. */
   function within(
     xs: ArrayLike<number>,
     ys: ArrayLike<number>,
@@ -360,9 +351,7 @@ export namespace AutoMovieEngineSpline {
     return true;
   }
 
-  /*
-   * The value step of segment `k`, 0 beyond an open profile's ends.
-   */
+  /** Read segment `k`'s value step, 0 beyond an open profile's ends. */
   function rise(
     ys: ArrayLike<number>,
     n: number,
@@ -375,44 +364,44 @@ export namespace AutoMovieEngineSpline {
       : Math.abs(ys[(((k + 1) % n) + n) % n]! - ys[((k % n) + n) % n]!);
   }
 
+  /** Indexed scratch storage for `admits`. */
   interface IAdmitsScratch {
     [index: number]: number;
   }
 
+  /** Indexed scratch storage for `solve`. */
   interface ISolveScratch {
     [index: number]: number;
   }
 
+  /** Indexed scratch storage for `eliminate`. */
   interface IEliminateScratch {
     [index: number]: number;
   }
 
+  /** Indexed output storage for `eliminate`. */
   interface IEliminateOut {
     [index: number]: number;
   }
 
+  /** Indexed scratch storage for `within`. */
   interface IWithinScratch {
     [index: number]: number;
   }
 }
 
-/*
- * Tension below which a segment is evaluated as the plain cubic, where the
- * hyperbolic form loses precision.
+/**
+ * Tension below which a segment is evaluated as the plain cubic.
+ *
+ * The hyperbolic form loses precision there.
  */
 const CUBIC: number = 1e-4;
 
-/*
- * Largest tension tried by the fixed sampled-search policy.
- */
+/** Largest tension the sampled search tries. */
 const MOST: number = 64;
 
-/*
- * Bisection steps that refine an accepted/rejected sampled-tension bracket.
- */
+/** Bisection steps refining an accepted/rejected tension bracket. */
 const SETTLE: number = 10;
 
-/*
- * Samples per segment when measuring overshoot.
- */
+/** Samples per segment when measuring overshoot. */
 const SAMPLES: number = 16;

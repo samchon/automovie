@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { normalizeGuidePasses } from "../../../../../packages/render/src/internal/normalizeGuidePasses";
+import { normalizeGuidePasses } from "../../../../../packages/render/src/internal/capture-guides/normalizeGuidePasses";
 
 /**
  * `normalizeGuidePasses` keeps each known pass at its first position, folding

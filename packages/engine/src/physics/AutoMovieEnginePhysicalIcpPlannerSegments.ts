@@ -15,17 +15,13 @@ import type {
 } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
- * IHMC's 201903 single-support capture-point trajectory with two pivots
- * (`ICPPlannerSegmentedTrajectoryGenerator`): the capture point diverges from
- * the entry pivot, a velocity-constrained cubic carries it across the pivot
- * switch, and it diverges from the exit pivot after.
+ * IHMC 201903's two-pivot single-support capture-point trajectory.
  *
- * Each boundary point is held twice (l.54-80, l.214-228): attached to the
- * support sole's frame, in its coordinates, and in the world. Every update
- * carries the sole copies to where the sole now is and blends the two copies by
- * the progression through single support, the sole copy at its start and the
- * world copy at its end (l.338-395, l.404-446), so a support sole that slips
- * stretches the plan. Points are world floor points, metres; times seconds.
+ * The point diverges from the entry pivot, a cubic carries it across the
+ * switch, then it diverges from the exit pivot. Each boundary point is held in
+ * the sole's frame and the world, blended from sole to world through single
+ * support (l.54-80, l.338-446), so a slipping sole stretches the plan.
+ * Points are world floor points, metres; times seconds.
  *
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/ICPPlannerSegmentedTrajectoryGenerator.java
  */
@@ -69,25 +65,19 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
     world: ICopies<AutoMovieEnginePhysicalIcpPlannerTools.IFloor, AutoMovieEnginePhysicalIcpPlannerTools.IState>;
   }
 
-  /**
-   * The shortest cubic when a minimum time on the exit pivot is kept
-   * (constructor l.111), seconds.
-   */
+  /** The shortest cubic with an exit-pivot minimum time, seconds (l.111). */
   export const MINIMUM_SPLINE_DURATION: number = 0.1;
 
   /**
-   * The trajectory initialized (l.214-289): the cubic centred on the pivot
-   * switch at half the maximum spline duration each way, starting no earlier
-   * than single support; it ends no later than single support, or, with a
-   * minimum time on the exit pivot, that time before its end. The cubic's ends
-   * are the divergence from the initial capture point over the entry pivot at
-   * its start, and from the exit corner point over the exit pivot at its end.
-   * Each point is also held in the support sole's coordinates (l.216-221).
+   * Initialize the trajectory (l.214-289).
    *
-   * @param input The pendulum's rate; the times on the entry and exit pivots,
-   *   seconds; the maximum spline duration and the minimum time on the exit
-   *   pivot, seconds; the initial capture point, the exit corner point, and the
-   *   entry and exit pivots; and the support sole's frame as the plan is made.
+   * The cubic spans half the maximum spline duration each way of the switch,
+   * within single support, ending the exit minimum time early if set. Its
+   * ends diverge from the initial capture point and the exit corner point;
+   * each is also held in the sole's coordinates.
+   *
+   * @param input The rate, pivot times, spline limits, boundary points,
+   *   pivots, and the sole's frame as the plan is made.
    * @returns The trajectory.
    */
   export function initialize(input: IInitializeInput): ISegments {
@@ -150,19 +140,15 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
   }
 
   /**
-   * The capture point and its rate a time into single support, the time clamped
-   * to it (l.305-336): diverging from the entry pivot up to the cubic's start,
-   * the cubic until its end, then diverging from the cubic's end over the exit
-   * pivot (l.338-395). The sole copies are carried to the support sole's frame
-   * as it is now; outside the cubic both copies diverge and blend by the
-   * progression, and the cubic runs between its ends blended by their own
-   * progressions (l.404-418). The divergence commutes with the sole's rigid
-   * motion, so diverging the carried copies equals diverging in the sole's
-   * frame and carrying the result.
+   * Prepare the capture point's reader through single support (l.305-395).
+   *
+   * Time clamps to single support: entry divergence, the cubic, then exit
+   * divergence. Sole copies follow the present sole and blend by progression
+   * (l.404-418); divergence commutes with the sole's rigid motion.
    *
    * @param segments The trajectory.
-   * @returns The reader of the capture point and its rate at a time `t` into
-   *   single support, seconds, from the support sole's frame then.
+   * @returns The reader of the capture point and its rate `t` seconds into
+   *   single support, from the support sole's frame then.
    */
   export function prepareCompute(
     segments: ISegments,
@@ -272,9 +258,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
   }
 }
 
-/*
- * The sole copies carried to the floor where the sole now is.
- */
+/** Carry the sole copies to the floor where the sole now is. */
 function carry(
   copies: AutoMovieEnginePhysicalIcpPlannerSegments.ICopies<
     AutoMovieEnginePhysicalPlanarPolygon.IPoint,

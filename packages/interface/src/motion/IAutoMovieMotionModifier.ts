@@ -111,7 +111,6 @@ export namespace IAutoMovieMotionModifier {
     /**
      * A modifier's target pose at this second, given the pose so far.
      *
-     * @param modifier The modifier.
      * @param index Its place in the run order.
      * @param posture The pose so far at this second.
      * @returns The modifier's target pose.

@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   screenplaySceneSlug,
-} from "../../../../../packages/render/src/screenplay/internal/screenplaySceneSlug";
+} from "../../../../../packages/render/src/internal/screenplay-layout/screenplaySceneSlug";
 
 /**
  * `screenplaySceneSlug` writes `INT. LOCATION - TIME`.

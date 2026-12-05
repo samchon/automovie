@@ -1,0 +1,119 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBaseSwum,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { motionManner } from "../phase-clock/motionManner";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
+import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
+import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { BUTTERFLY_V50_SPEED } from "./butterfly/BUTTERFLY_V50_SPEED";
+import { butterflyPeriod } from "./butterfly/butterflyPeriod";
+
+/**
+ * Bind authored waypoints to the native straight crawl or butterfly stroke.
+ *
+ * Tempo scales the cycle clock and divides the speed by the same value.
+ * Butterfly is admitted only at the measured V50 pace.
+ */
+export function prepareBaseSwimPath(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IMeasureSwim,
+  path: readonly IAutoMovieVector3[],
+): IPreparedSwimPath {
+  const { body, entry } = context;
+  const { water: declaredWater, stroke } = props;
+  const water: number = requireSurfaceSwimWater(declaredWater);
+  const surface: boolean = stroke === "frontCrawl" || stroke === "butterfly";
+  if (!surface || entry.base.kind !== "immersed")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: surface ? "base" : "path",
+      value: surface ? entry.base.kind : stroke,
+      reason: "the straight path requires an immersed crawl or butterfly stroke",
+      fix: "start already immersed and use frontCrawl or butterfly",
+    });
+  const last: IAutoMovieVector3 | undefined = path.at(-1);
+  if (last === undefined) refuse(path, "the path has no destination");
+  const bones = preparePoseBones(body, ["hips"]);
+  const resolve = prepareResolveHumanPosture(body, ["hips"]);
+  const hips: IAutoMovieVector3 =
+    bones(entry.pose)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  const distance: number = Math.hypot(last.x - hips.x, last.z - hips.z);
+  const metresPerCycle: number = stroke === "butterfly"
+    ? BUTTERFLY_V50_SPEED * butterflyPeriod(1)
+    : SURFACE_SWIM_CYCLE_CYCLE;
+  const cycles: number = Math.round(distance / metresPerCycle);
+  if (
+    cycles < 1 ||
+    Math.abs(distance - cycles * metresPerCycle) > AutoMovieEngineFilmTolerance.SITE
+  )
+    refuse(distance, "the terminal point must finish a whole number of stroke cycles");
+
+  const { tempo } = motionManner(context, undefined);
+  const secondsPerMetre: number = stroke === "butterfly"
+    ? tempo / BUTTERFLY_V50_SPEED
+    : tempo;
+  const motion: IHumanPlan = prepareSurfaceStroke({
+    ...context,
+    // The path starts at the displayed hips. Without a previous stroke, the
+    // surface producer takes its horizontal origin from the entry posture.
+    entry: {
+      ...entry,
+      posture: {
+        ...entry.posture,
+        root: { ...entry.posture.root, x: hips.x, z: hips.z },
+      },
+    },
+    params: { kind: stroke, water, count: cycles },
+  });
+  if (AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(at(0), hips),
+  ) > AutoMovieEngineFilmTolerance.SITE)
+    refuse(hips, "the displayed hips must enter at the stroke's surface depth");
+  let preceding: number = 0;
+  for (const [index, point] of path.entries()) {
+    const time: number = Math.hypot(point.x - hips.x, point.z - hips.z) * secondsPerMetre;
+    if (
+      !(preceding < time) ||
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(at(Math.min(time, motion.end)), point),
+      ) > AutoMovieEngineFilmTolerance.SITE
+    )
+      refuse(point, `waypoint ${index + 1} falls off the straight surface stroke`);
+    preceding = time;
+  }
+  return { motion, measure: { success: true, cycles, duration: motion.end } };
+
+  function at(time: number): IAutoMovieVector3 {
+    return bones(
+      resolve(motion.posture(time)).pose,
+    )[AutoMovieEngineBoneIndex.hips]!
+      .worldPosition;
+  }
+  function refuse(value: unknown, reason: string): never {
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "path",
+      value,
+      reason,
+      fix: "give forward waypoints at the surface stroke depth and end on a whole cycle",
+    });
+  }
+}
+
+interface IPreparedSwimPath {
+  measure: IAutoMovieMotionHumanBaseSwum;
+  motion: IHumanPlan;
+}

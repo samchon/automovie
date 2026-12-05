@@ -25,7 +25,7 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { HumanRope } from "../../../../../packages/motions/src/lexicon/internal/HumanRope";
+import { humanRopeRope } from "../../../../../packages/motions/src/internal/locomotion/traversal/humanRopeRope";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { nclose } from "../../internal/nclose";
@@ -99,7 +99,7 @@ export async function test_motions_rope_fast_slide(): Promise<void> {
           parts: [],
         });
       },
-    }).play({ name: "slide", params, template: HumanRope.rope }).play({
+    }).play({ name: "slide", params, template: humanRopeRope }).play({
       name: "stop", params: {},
       template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
         const phases = AutoMovieMotionHumanPhases.sequence(context, {
@@ -183,11 +183,11 @@ export async function test_motions_rope_fast_slide(): Promise<void> {
     [{ speed: 0 }, "speed"],
   ] as const)
     assert.throws(
-      () => HumanRope.rope({ ...slide.context, params: { ...params, ...changes } }),
+      () => humanRopeRope({ ...slide.context, params: { ...params, ...changes } }),
       (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis,
     );
   assert.throws(
-    () => HumanRope.rope({ ...mount.context, params }),
+    () => humanRopeRope({ ...mount.context, params }),
     (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "base",
   );
 

@@ -1,9 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
-import { StageBladeConstruction } from "./internal/StageBladeConstruction";
-import { StageFencingPropRecipe } from "./internal/StageFencingPropRecipe";
+import type { StageBladeConstructionSpan } from "../internal/stage-prop-geometry/StageBladeConstructionSpan";
+import { StageFencingPropRecipe } from "../internal/stage-prop-geometry/StageFencingPropRecipe";
+
+import { createStageFencingPropArchetype } from "../internal/stage-prop-geometry/createStageFencingPropArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Fencing Prop. */
 export namespace AutoMovieArchetypeStageFencingProp {
@@ -17,8 +17,7 @@ export namespace AutoMovieArchetypeStageFencingProp {
    *
    * @param params The scene identity and optional display length in metres,
    *   with the chosen fencing silhouette.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
@@ -30,31 +29,7 @@ export namespace AutoMovieArchetypeStageFencingProp {
     AutoMovieArchetypeStageFencingProp.Affordance,
     AutoMovieArchetypeStageFencingProp.Dimension
   > {
-    const kind: AutoMovieArchetypeStageFencingProp.Kind = params.kind;
-    return StageBladeConstruction(
-      kind,
-      params,
-      seed,
-      false,
-      (builder, profile) => {
-        StageBladeConstruction.roundGuard(builder, profile);
-        if (kind === "sabre") {
-          const {
-            gripLength,
-            guardRadius,
-            guardDepth,
-          }: StageBladeConstruction.IProfile = profile;
-          builder.rod(
-            "guardBow",
-            guardDepth,
-            AutoMovieEngineVector3.create(guardRadius * 0.82, gripLength, 0),
-            AutoMovieEngineVector3.create(guardRadius * 0.45, guardDepth, 0),
-            { color: "#6f6687", round: true },
-          );
-        }
-      },
-      kind === "sabre" ? StageFencingPropRecipe.SABRE_EDGE : undefined,
-    );
+    return createStageFencingPropArchetype(params, seed);
   }
 
   /**
@@ -84,7 +59,7 @@ export namespace AutoMovieArchetypeStageFencingProp {
    * Technical Rules, the sabre's valid hit), taken from the guard's end at
    * 0.2.
    */
-  export const SABRE_EDGE: StageBladeConstruction.Span =
+  export const SABRE_EDGE: StageBladeConstructionSpan =
     StageFencingPropRecipe.SABRE_EDGE;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */

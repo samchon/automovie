@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanLegPlacement } from "../../../../../packages/motions/src/compose/internal/prepareHumanLegPlacement";
+import { prepareHumanLegPlacement } from "../../../../../packages/motions/src/internal/leg-placement/prepareHumanLegPlacement";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 

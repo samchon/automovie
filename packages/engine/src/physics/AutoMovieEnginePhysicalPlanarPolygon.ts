@@ -3,25 +3,20 @@
 // (computeConvexPolygon2DArea, lineOfSightStartIndex, lineOfSightEndIndex,
 // canObserverSeeEdge, isPoint2DInsideConvexPolygon2D, signed distance and
 // orthogonal projection), and ConvexPolygon2D.scale.
-import { prepareSortedPlanarHull } from "../math/internal/prepareSortedPlanarHull";
+import { prepareSortedPlanarHull } from "../internal/convex-hull/prepareSortedPlanarHull";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import {
   AutoMovieEnginePhysicalPlanarPolygonEdges,
 } from "./AutoMovieEnginePhysicalPlanarPolygonEdges";
 
 /**
- * Convex polygons in a horizontal frame of their own, with the semantics of
- * IHMC's Euclid `ConvexPolygon2D`, which the ported balance modules read
- * (`AutoMovieEnginePhysicalOneStepCaptureRegion`,
- * `AutoMovieEnginePhysicalFootstepAdjustor`): vertices clockwise, an empty
- * polygon's area zero and centroid not a number, a polygon of one or two
- * vertices of area zero with its vertices' mean as centroid, and a point on an
- * edge inside.
+ * Convex polygons in a floor frame, after IHMC Euclid's `ConvexPolygon2D`.
  *
- * Points are `{ x, y }` in a right-handed frame with z up, as IHMC's sole and
- * mid-feet frames: x forward, y to the left. A world point maps into it by
- * `prepareLocal` and back by `prepareWorld`, the frame given by an origin and a forward
- * direction on the floor of the engine's y-up world, left being up x forward.
+ * The ported balance modules read these semantics: vertices clockwise, an
+ * empty polygon of zero area and NaN centroid, one or two vertices of zero
+ * area centred on their mean, and a point on an edge inside. Points are
+ * `{ x, y }`, x forward and y to the left, as IHMC's sole frames; a frame is
+ * an origin and forward direction on the y-up world floor.
  *
  * @see https://github.com/ihmcrobotics/euclid/blob/0.11.0/src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
  */
@@ -35,7 +30,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     y: number;
   }
 
-  /** A frame on the floor: its origin and forward unit direction, world x and z. */
+  /** A floor frame by its origin and forward unit direction. */
   export interface IFrame {
     /** The origin's world x and z. */
     origin: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
@@ -45,8 +40,9 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * A world floor point in the frame: x along forward, y along left = up x
-   * forward = (forward.z, -forward.x) in world x and z.
+   * Prepare a reader of a world floor point in the frame.
+   *
+   * Left is up × forward, `(forward.z, -forward.x)` in world x and z.
    *
    * @param frame The frame.
    * @returns The reader of a world point, its y ignored, in the frame.
@@ -64,7 +60,9 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * A frame point on the world floor, the inverse of `prepareLocal`.
+   * Prepare a reader of a frame point on the world floor.
+   *
+   * The inverse of `prepareLocal`.
    *
    * @param frame The frame.
    * @returns The reader of a frame point's world x and z.
@@ -83,9 +81,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * The clockwise convex hull of points, duplicates within `EPSILON` and
-   * collinear vertices removed (Euclid's gift wrapping keeps the same vertices;
-   * Andrew's monotone chain finds them here).
+   * Compute the clockwise convex hull of points.
+   *
+   * Duplicates within `EPSILON` and collinear vertices are removed. Andrew's
+   * monotone chain finds the vertices Euclid's gift wrapping keeps.
    *
    * @param points The points.
    * @returns The hull's vertices, clockwise; one or two vertices for a point or
@@ -113,9 +112,9 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * The area, square metres: half the absolute shoelace sum (Euclid
-   * `computeConvexPolygon2DArea`), zero for fewer than three vertices, the
-   * empty sum included.
+   * Measure a polygon's area by the shoelace sum, in square metres.
+   *
+   * Zero below three vertices (Euclid `computeConvexPolygon2DArea`).
    *
    * @param polygon The clockwise polygon.
    * @returns The area.
@@ -132,8 +131,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * The area centroid: not a number for no vertex, the vertices' mean for one
-   * or two (Euclid `computeConvexPolygon2DArea`).
+   * Compute a polygon's area centroid.
+   *
+   * NaN for no vertex, the vertices' mean for one or two (Euclid
+   * `computeConvexPolygon2DArea`).
    *
    * @param polygon The clockwise polygon.
    * @returns The centroid.
@@ -164,10 +165,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * The vertices an observer outside sees, in the order IHMC's
-   * `computeVisibleVerticesFromOutsideLeftToRightCopy` lists them: from the
-   * line of sight's end vertex back through the previous vertices to its start
-   * (Euclid `lineOfSightStartIndex`, `lineOfSightEndIndex`).
+   * Prepare a reader of the vertices an outside observer sees.
+   *
+   * They run from the line of sight's end vertex back to its start, as IHMC's
+   * `computeVisibleVerticesFromOutsideLeftToRightCopy` lists them.
    *
    * @param polygon The clockwise polygon.
    * @returns The reader of the vertices an observer sees, or undefined when the
@@ -195,9 +196,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * Whether a point lies inside a polygon or on its boundary (Euclid
-   * `isPoint2DInsideConvexPolygon2D` with no epsilon): on the vertex for one
-   * vertex, on the segment for two, else on no edge's outer side.
+   * Prepare a test of a point inside a polygon or on its boundary.
+   *
+   * On the vertex for one vertex, on the segment for two, else on no edge's
+   * outer side (Euclid `isPoint2DInsideConvexPolygon2D`, no epsilon).
    *
    * @param polygon The clockwise polygon.
    * @returns The reader of whether a point is inside.
@@ -228,12 +230,12 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * The signed distance from a point to a polygon, metres: its distance to the
-   * boundary, negative inside (Euclid `signedDistance`).
+   * Prepare a reader of a point's signed distance to a polygon, in metres.
+   *
+   * Negative inside (Euclid `signedDistance`).
    *
    * @param polygon The clockwise polygon.
-   * @returns The reader of a point's signed distance; not a number for an empty
-   *   polygon.
+   * @returns The reader; NaN for an empty polygon.
    */
   export function prepareSignedDistance(
     polygon: readonly IPoint[],
@@ -255,9 +257,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * A point's orthogonal projection onto a polygon (Euclid
-   * `orthogonalProjection`): itself when inside, else the nearest point of the
-   * boundary.
+   * Prepare a reader of a point's orthogonal projection onto a polygon.
+   *
+   * The point itself inside, else the nearest boundary point (Euclid
+   * `orthogonalProjection`).
    *
    * @param polygon The clockwise polygon, not empty.
    * @returns The reader of a point's projection.
@@ -277,9 +280,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * The intersection of two convex polygons, by clipping the first with each of
-   * the second's edges (Sutherland and Hodgman 1974), the same point set IHMC's
-   * `ConvexPolygonTools.computeIntersectionOfPolygons` returns.
+   * Intersect two convex polygons.
+   *
+   * Clips the first by each of the second's edges (Sutherland and Hodgman
+   * 1974), the point set of IHMC's `computeIntersectionOfPolygons`.
    *
    * @param first A clockwise polygon.
    * @param second A clockwise polygon.
@@ -293,8 +297,9 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * Prepare a clockwise clipping polygon. Each read clips its own subject
-   * by these edges in order, keeping the same point and segment cases.
+   * Prepare a clipper of subjects by a clockwise polygon's edges.
+   *
+   * Point and segment cases match `intersect`.
    */
   export function prepareIntersect(
     second: readonly IPoint[],
@@ -326,8 +331,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * A polygon scaled about a point (Euclid `ConvexPolygon2D.scale`): each
-   * vertex moved to about + factor (vertex - about).
+   * Scale a polygon about a point.
+   *
+   * Each vertex moves to `about + factor (vertex - about)` (Euclid
+   * `ConvexPolygon2D.scale`).
    *
    * @param polygon The polygon.
    * @param about The fixed point.
@@ -348,13 +355,12 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * A polygon shrunk inward by a distance (IHMC `ConvexPolygonScaler`
-   * `.scaleConvexPolygon` l.75-190, ihmc-robotics-toolkit): every edge's line
-   * moved in by the distance and the region inside all of them kept, which is
-   * the polygon clipped by the moved lines; a polygon too small for it
-   * collapses to its area centroid. A segment shortens by the distance at each
-   * end, collapsing to its middle when shorter than twice it; a point stays. A
-   * distance within 1e-10 of zero leaves the polygon as it is.
+   * Shrink a polygon inward by a distance.
+   *
+   * Each edge line moves in and the polygon is clipped by them; too small a
+   * polygon collapses to its centroid. A segment shortens at each end, down to
+   * its middle; a point stays. A distance within 1e-10 of zero changes
+   * nothing (IHMC `ConvexPolygonScaler.scaleConvexPolygon` l.75-190).
    *
    * @param polygon The clockwise polygon.
    * @param distance The inward distance, metres, not negative.
@@ -397,11 +403,12 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /**
-   * The rows A p <= b that hold a point inside a polygon (IHMC
-   * `PolygonWiggler.convertToInequalityConstraints` l.287-420): one per edge,
-   * the edge's left unit normal, for three or more vertices; the line and its
-   * two end caps for a segment, or the point's box when the segment is no
-   * longer than twice `inside`; the point's four bounds for one vertex.
+   * Build the rows `A p <= b` that hold a point inside a polygon.
+   *
+   * One left-normal row per edge for three or more vertices; a segment's line
+   * and two end caps, or a point's box when it is no longer than twice
+   * `inside`; four bounds for one vertex (IHMC
+   * `PolygonWiggler.convertToInequalityConstraints` l.287-420).
    *
    * @param polygon The clockwise polygon, not empty.
    * @param inside The distance a segment's caps keep inside, metres; the
@@ -477,6 +484,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     b: number;
   }
 
+  /** Clip a polygon to the side where `side` is not negative. */
   function clip(
     polygon: readonly IPoint[],
     side: (point: IPoint) => number,
@@ -495,16 +503,24 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     return hull(kept);
   }
 
+  /** A line of sight's vertex indices. */
   interface IVisibleSight {
+    /** The start vertex's index. */
     start: number;
+
+    /** The end vertex's index. */
     end: number;
   }
 
+  /** One row of a point's box. */
   interface IRowsPointResultItem {
+    /** The row's coefficients on x and y. */
     a: [number, number];
+
+    /** The row's bound, metres. */
     b: number;
   }
 }
 
-/* Every polygon here has the same projected coordinate fields. */
+/** Walk a sorted floor-frame point set's hull. */
 const walkFloorHull = prepareSortedPlanarHull("x", "y");

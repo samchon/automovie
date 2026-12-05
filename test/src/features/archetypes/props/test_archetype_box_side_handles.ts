@@ -13,7 +13,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanChannel } from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../../../../../packages/motions/src/internal/action-channels/motionHumanChannel";
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 
 const BOX_DIMENSIONS = { width: 0.43, height: 0.33, depth: 0.36 };

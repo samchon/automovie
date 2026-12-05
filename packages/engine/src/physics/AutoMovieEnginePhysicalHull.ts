@@ -8,14 +8,15 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalHullFaces } from "./AutoMovieEnginePhysicalHullFaces";
-import { prepareReadPhysicalHullPoint } from "./internal/prepareReadPhysicalHullPoint";
+import { prepareReadPhysicalHullPoint } from "../internal/convex-hull/physical-hull/prepareReadPhysicalHullPoint";
 
 /** Queries a convex hull in its shape-local frame. */
 export namespace AutoMovieEnginePhysicalHull {
   /**
-   * Read only signed metres from the same hull query. Every plane/edge test,
-   * first-winner comparison and volume refusal still runs; only unobserved final
-   * contact records are omitted. The implementation below owns both modes.
+   * Prepare a reader of the signed distance alone, in metres.
+   *
+   * The same query runs, refusals included; only the contact record is
+   * omitted.
    */
   export function prepareNearest(
     points: readonly IAutoMovieVector3[],
@@ -23,36 +24,26 @@ export namespace AutoMovieEnginePhysicalHull {
   ): (p: IAutoMovieVector3) => number;
 
   /**
-   * Read the full contact. It remains the last overload for
-   * Parameters/ReturnType consumers.
+   * Prepare a reader of the full contact.
+   *
+   * Kept last so `Parameters` and `ReturnType` read this overload.
    */
   export function prepareNearest(
     points: readonly IAutoMovieVector3[],
   ): (p: IAutoMovieVector3) => IAutoMoviePhysicalHullNearest.IResult;
 
   /**
-   * The nearest surface point of a convex hull to a point in the hull's own
-   * frame, with the outward normal there and the signed distance, negative
-   * inside.
+   * Prepare a reader of a hull's nearest surface point to a local point.
    *
-   * Inside, the nearest surface point is the projection onto the face whose plane
-   * is closest, and the normal is that face's. Outside, it is the projection onto
-   * a facing face when that projection falls within the face's loop, and
-   * otherwise the nearest point on the edges of the facing faces; the normal then
-   * points from the surface point to the query point.
+   * The distance is signed, negative inside. Inside, the point projects onto
+   * the closest face plane and takes its normal. Outside, it projects onto a
+   * facing face when that lands in the face's loop, else onto the facing
+   * faces' edges, and the normal runs from the surface point to the query.
+   * Planes and edges are flattened once per hull.
    *
-   * The planes and the edges are read from flat arrays built once per hull: a
-   * projection falls within a face's loop when it lies on the inner side of each
-   * edge, which is the sign of one product with the edge's inward direction in
-   * the face (the face normal crossed with the edge), as the query point and its
-   * projection differ along the normal only.
-   *
-   * @param points The hull's shape-local points, metres, spanning a volume.
-   * @param details False for the distance alone; omitted for the original full
-   *   contact.
-   * @returns A reader of points in the hull's frame. It reports signed metres
-   *   alone in scalar mode and includes the surface point and outward unit
-   *   normal in full mode. The read throws when the points span no volume.
+   * @param points The hull's shape-local points, in metres.
+   * @param details False for the signed distance alone.
+   * @returns The reader; it throws when the points span no volume.
    */
   export function prepareNearest(
     points: readonly IAutoMovieVector3[],
@@ -63,12 +54,8 @@ export namespace AutoMovieEnginePhysicalHull {
     return prepareReadPhysicalHullPoint(points, details);
   }
 
-  /** Opens a group of hulls with a shared identity rotation. */
+  /** Open a group of hull constructors sharing one identity rotation. */
   export function createShapeFactory(): AutoMovieEnginePhysicalHull.IShapeFactory {
-    /*
-     * Open one hull constructor group with the same shared identity rotation.
-     * Returns: The group's rotation, offset and shape constructors.
-     */
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
     return {
       rotation,
@@ -96,18 +83,18 @@ export namespace AutoMovieEnginePhysicalHull {
     };
   }
 
-  /** One profile construction owns a shared rotation and its placed hulls. */
+  /** A group of hull constructors sharing one rotation. */
   export interface IShapeFactory {
     /** The identity rotation every hull of the group shares. */
     rotation: IAutoMovieQuaternion;
 
-    /** The offset from one point to another, the hull's placement. */
+    /** Read `a() - b()`, a hull's placement. */
     offset(
       a: () => IAutoMovieVector3,
       b: () => IAutoMovieVector3,
     ): IAutoMovieVector3;
 
-    /** A hull shape placed at a position with the shared rotation. */
+    /** Build a hull shape at a position with the shared rotation. */
     shape(
       id: string,
       material: string,

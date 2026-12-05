@@ -19,8 +19,9 @@ import {
   type AutoMovieMotionHumanChain,
 } from "@automovie/motions";
 
-import { AutoMovieMotionHumanAudit } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
-import { AutoMovieMotionHumanAuditMotion } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+import { describeHumanMotionAudit } from "../../../../packages/motions/src/internal/human-motion-verdict/describeHumanMotionAudit";
+import { runHumanMotionAudit } from "../../../../packages/motions/src/internal/human-motion-verdict/runHumanMotionAudit";
+import { readHumanAuditSampleTimes } from "../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditSampleTimes";
 import { motionHumanFrame } from "./motionHumanFrame";
 
 /**
@@ -213,7 +214,7 @@ export namespace motionHumanLaw {
     bone: AutoMovieHumanoidBone,
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditMeasure {
-    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+    const times: number[] = readHumanAuditSampleTimes(
       0,
       film.end,
       rate,
@@ -259,11 +260,11 @@ export namespace motionHumanLaw {
     options: IAutoMovieMotionHumanAudit.IOptions = {},
   ): string[] {
     const report: IAutoMovieMotionHumanAudit.IReport =
-      AutoMovieMotionHumanAudit.run(film, subject, body, options);
+      runHumanMotionAudit(film, subject, body, options);
     return report.findings.length === 0
       ? []
       : [
-          `${label}: ${AutoMovieMotionHumanAudit.describe(report)}${
+          `${label}: ${describeHumanMotionAudit(report)}${
             report.pairs.length === 0
               ? ""
               : ` [${report.pairs

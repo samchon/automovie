@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   appendSurfaceGraphicsArtifact,
-} from "../../../../../packages/engine/src/validation/internal/appendSurfaceGraphicsArtifact";
+} from "../../../../../packages/engine/src/internal/shot-artifacts/appendSurfaceGraphicsArtifact";
 
 /**
  * Graphics tracks resolve one fixed surface per prop and open on its clock.

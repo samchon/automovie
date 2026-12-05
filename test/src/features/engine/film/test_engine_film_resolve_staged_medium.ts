@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   resolveStagedMedium,
-} from "../../../../../packages/engine/src/film/staging/internal/resolveStagedMedium";
+} from "../../../../../packages/engine/src/internal/scene-staging/resolveStagedMedium";
 
 /**
  * The staged medium is the only physical extinction cue in its scene and keeps

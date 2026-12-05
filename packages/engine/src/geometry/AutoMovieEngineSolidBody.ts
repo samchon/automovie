@@ -58,7 +58,6 @@ export namespace AutoMovieEngineSolidBody {
    * The body as an atlas of its faces, leaving one out (the part of a merge
    * that is already a face).
    *
-   * @param body The body.
    * @param without A face index to leave out, or -1.
    * @returns The atlas and the body index of each atlas face.
    */
@@ -124,10 +123,7 @@ export namespace AutoMovieEngineSolidBody {
      */
     const points: IAutoMovieSolidBody.IPublished["points"] = [];
 
-    /*
-     * Read the original owner/chart coordinates when a boundary index first
-     * appears.
-     */
+    /** Publish a boundary vertex once, from its owner and chart coordinates. */
     function point(v: number): number {
       /*
        * Previously published identity for this same mesh vertex.
@@ -146,10 +142,7 @@ export namespace AutoMovieEngineSolidBody {
       index.set(v, points.length - 1);
       return points.length - 1;
     }
-    /*
-     * Copy one boundary record while retaining the one shared point identity
-     * across either role.
-     */
+    /** Copy one boundary record, sharing one point identity in either role. */
     function cycle(
       c: IAutoMovieSolidMesh.ILoop,
     ): IAutoMovieSolidBody.IPublished["faces"][number]["cycles"][number] {
@@ -198,7 +191,6 @@ export namespace AutoMovieEngineSolidBody {
   /**
    * Whether a face's end is already trimmed or shared.
    *
-   * @param body The body.
    * @param index The face's index.
    * @param kind The end.
    * @returns Whether one of the face's cycles bounds that end.

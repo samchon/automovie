@@ -11,9 +11,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSwivelArcs } from "./AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineSwivelJointReadings } from "./AutoMovieEngineSwivelJointReadings";
 
-/*
- * The sinusoid of a direction's samples at 0, 90 and 180 degrees.
- */
+/** The sinusoid of a direction's samples at 0, 90 and 180 degrees. */
 type IAlong = (
   zero: IAutoMovieVector3,
   quarter: IAutoMovieVector3,
@@ -202,9 +200,11 @@ export namespace AutoMovieEngineDistalEndSwivelReadings {
   }
 }
 
-/*
- * Prepare the sinusoid a direction's component along one axis, taken in the
- * rest's sense, follows from its samples at 0, 90 and 180 degrees.
+/**
+ * Prepare the sinusoid of a direction's component along one axis.
+ *
+ * The component is taken in the rest's sense and fitted to its samples at 0,
+ * 90 and 180 degrees.
  */
 function prepareAlong(sense: 1 | -1, axis: IAutoMovieVector3): IAlong {
   return (

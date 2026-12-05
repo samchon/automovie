@@ -12,45 +12,33 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "./AutoMovieEngineGravity";
-import { AIR_DENSITY } from "./internal/AIR_DENSITY";
-import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
-import { prepareBallisticProjectileKinematics } from "./internal/prepareBallisticProjectileKinematics";
+import { AIR_DENSITY } from "../internal/physical-air/AIR_DENSITY";
+import { prepareProjectileDragFlight } from "../internal/projectile-flight/prepareProjectileDragFlight";
+import { prepareBallisticProjectileKinematics } from "../internal/projectile-flight/prepareBallisticProjectileKinematics";
 
 /**
- * The air's one owner: the density every drag law reads when its caller states
- * none, so an arrow, a ball and round shot fly through the same air.
+ * Air properties and projectile flight through them.
  *
- * The value is the density of the ICAO Standard Atmosphere at mean sea level,
- * 1.225 kg/m³, defined there with the sea-level temperature 15 °C and pressure
- * 101 325 Pa (ICAO Doc 7488, Manual of the ICAO Standard Atmosphere; ISO
- * 2533:1975). A film's air at another height or temperature is the caller's to
+ * Every drag law reads this air when its caller states none: the ICAO
+ * Standard Atmosphere at mean sea level, 15 °C and 101 325 Pa (ICAO Doc 7488;
+ * ISO 2533:1975). Air at another height or temperature is the caller's to
  * state.
  */
 export namespace AutoMovieEngineAir {
-  /**
-   * The density of the ICAO Standard Atmosphere at mean sea level, kg/m³: 1.225
-   * (ICAO Doc 7488; ISO 2533:1975).
-   */
+  /** Sea-level standard air density, 1.225 kg/m³. */
   export const DENSITY: number = AIR_DENSITY;
 
-  /**
-   * The speed of sound in the ICAO Standard Atmosphere at mean sea level, m/s:
-   * 340.294 (ICAO Doc 7488), the same air as `DENSITY`.
-   */
+  /** Sea-level standard speed of sound, in m/s, in the air of `DENSITY`. */
   export const SOUND: number = 340.294;
 
   /**
-   * Prepare a {@link IAutoMovieProjectile} for reading at any time `t` seconds
-   * from its launch, with a drag flight solved once here unless the projectile
-   * carries its own. Without drag, the closed form with no integration error:
-   * `p = origin + v·t + ½·g·t²`, `v(t) = v
+   * Prepare a reader of a projectile's state `t` seconds after launch.
    *
-   * - G·t`. With drag, the integrated flight of {@link projectileDragFlight},
-   *   which holds the launch state before `t = 0`. With an attitude, the state
-   *   also carries the body's rotation: the model's `+Z`turned onto the
-   *   velocity, the launch rotation turned about the spin axis by the rate
-   *   times`t`, or the launch rotation kept. The projectile stays unchanged
-   *   while the reader is used.
+   * Without drag it is the closed form `p = origin + v·t + ½·g·t²`; with drag,
+   * the projectile's own flight or one solved here once, holding the launch
+   * state before `t = 0`. An attitude adds the rotation: `+Z` turned onto the
+   * velocity, the launch rotation spun by `rate·t` about the axis, or the
+   * launch rotation kept.
    */
   export function prepareProjectile(
     p: IAutoMovieProjectile,
@@ -59,7 +47,7 @@ export namespace AutoMovieEngineAir {
       p.drag === undefined
         ? undefined
         : (p.flight ??
-          ProjectileDragFlightImplementation.prepareProjectileDragFlight(p));
+          prepareProjectileDragFlight(p));
     const state: (t: number) => IAutoMovieProjectileState =
       flight === undefined
         ? prepareBallisticProjectileKinematics(p).state
@@ -127,7 +115,7 @@ export namespace AutoMovieEngineAir {
         ? p
         : {
             ...p,
-            flight: ProjectileDragFlightImplementation.prepareProjectileDragFlight(
+            flight: prepareProjectileDragFlight(
               p,
               duration,
             ),
@@ -175,21 +163,13 @@ export namespace AutoMovieEngineAir {
   }
 
   /**
-   * Solve the **launch velocity** that lands a projectile fired from `origin`
-   * at fixed `speed` onto `target` under a constant `gravity`: the inverse of
-   * the forward {@link prepareProjectile} simulation, and the missing half of the
-   * `launch` verb (the model says "loose the arrow at speed s"; the engine
-   * finds the aim that connects). Returns `null` when the target is out of
-   * range at that speed.
+   * Prepare a solver of the launch velocity that lands a fixed-speed shot.
    *
-   * Under downward gravity a target has two firing arcs (a flat **direct** shot
-   * and a lobbed **high** one) selected by `arc`; the direct arc is the
-   * default. With zero gravity it degenerates to a straight shot along the
-   * sightline. The horizontal solve uses the standard range equation `tanθ =
-   * (s² ± √(s⁴ − g(g·d²
-   *
-   * - 2h·s²))) / (g·d)`; a purely vertical target is handled on its own (no
-   *   horizontal direction to aim along).
+   * The inverse of {@link prepareProjectile}, without drag. `arc` picks the
+   * flat direct or the lobbed high solution of the range equation
+   * `tanθ = (s² ± √(s⁴ − g(g·d² + 2h·s²))) / (g·d)`; a vertical target is
+   * solved along gravity, and zero gravity shoots down the sightline. The
+   * solver returns `null` out of range, and always for a non-positive speed.
    */
   export function prepareSolveBallisticLaunch(
     origin: IAutoMovieVector3,
@@ -197,23 +177,6 @@ export namespace AutoMovieEngineAir {
     gravity: IAutoMovieVector3 = AutoMovieEngineGravity.DOWN,
     arc: "direct" | "high" = "direct",
   ): (target: IAutoMovieVector3) => IAutoMovieBallisticSolution | null {
-    /*
-     * Solve the **launch velocity** that lands a projectile fired from `origin` at
-     * fixed `speed` onto `target` under a constant `gravity`: the inverse of the
-     * forward prepareProjectile simulation, and the missing half of the `launch`
-     * verb (the model says "loose the arrow at speed s"; the engine finds the aim
-     * that connects). Returns `null` when the target is out of range at that
-     * speed.
-     *
-     * Under downward gravity a target has two firing arcs (a flat **direct** shot
-     * and a lobbed **high** one) selected by `arc`; the direct arc is the default.
-     * With zero gravity it degenerates to a straight shot along the sightline. The
-     * horizontal solve uses the standard range equation `tanθ = (s² ± √(s⁴ −
-     * g(g·d²
-     *
-     * - 2h·s²))) / (g·d)`; a purely vertical target is handled on its own (no
-     *   horizontal direction to aim along).
-     */
     if (speed <= 0) return (): null => null;
 
     const g: number = AutoMovieEngineVector3.length(gravity);
@@ -313,20 +276,13 @@ export namespace AutoMovieEngineAir {
   }
 
   /**
-   * Solve the launch that **leads a moving target**: the aim that lands the
-   * projectile where the target _will be_, not where it is. `targetAt(t)` gives
-   * the target's world position at flight-time `t` (e.g. its animated base plus
-   * root travel). This is the reactive event the `launch` verb promises against
-   * a mover ("shoot him off his galloping horse") without the model timing it.
+   * Solve the launch that leads a moving target to where it will be.
    *
-   * A fixed-point iteration on the time of flight: guess `t` from the target's
-   * current distance, {@link prepareSolveBallisticLaunch aim} at `targetAt(t)`, take
-   * that solve's `hitTime` as the next `t`, and repeat until it settles. It
-   * converges when the target is slower than the projectile (each aim
-   * overshoots the last miss by less); a target that outruns the shot never
-   * settles, so the loop is capped at `iterations` and returns the closest
-   * solve found. Returns `null` when the intercept is out of range at that
-   * speed (or the speed is non-positive).
+   * `targetAt(t)` is the target's world position at flight time `t`. The
+   * flight time is iterated to a fixed point through
+   * {@link prepareSolveBallisticLaunch}; it settles when the target is slower
+   * than the shot. Otherwise the closest of `iterations` solves is returned.
+   * `null` when an iterate is out of range or the speed is non-positive.
    */
   export function solveMovingLaunch(
     origin: IAutoMovieVector3,
@@ -336,22 +292,6 @@ export namespace AutoMovieEngineAir {
     arc: "direct" | "high" = "direct",
     iterations: number = 8,
   ): IAutoMovieBallisticSolution | null {
-    /*
-     * Solve the launch that **leads a moving target**: the aim that lands the
-     * projectile where the target _will be_, not where it is. `targetAt(t)` gives
-     * the target's world position at flight-time `t` (e.g. its animated base plus
-     * root travel). This is the reactive event the `launch` verb promises against a
-     * mover ("shoot him off his galloping horse") without the model timing it.
-     *
-     * A fixed-point iteration on the time of flight: guess `t` from the target's
-     * current distance, prepareSolveBallisticLaunch aim at `targetAt(t)`, take that
-     * solve's `hitTime` as the next `t`, and repeat until it settles. It converges
-     * when the target is slower than the projectile (each aim overshoots the last
-     * miss by less); a target that outruns the shot never settles, so the loop is
-     * capped at `iterations` and returns the closest solve found. Returns `null`
-     * when the intercept is out of range at that speed (or the speed is
-     * non-positive).
-     */
     if (speed <= 0) return null;
     if (iterations < 1) return null;
 
@@ -391,26 +331,23 @@ export namespace AutoMovieEngineAir {
   }
 }
 
-/*
- * A vertical launch at the stated speed, up or down.
- */
+/** A vertical launch at the stated speed, up or down. */
 interface IMuzzle {
+  /** Signed speed along up, in m/s. */
   v: number;
+
+  /** The squared speed. */
   v2: number;
+
+  /** The launch velocity. */
   velocity: IAutoMovieVector3;
 }
 
-/*
- * A projectile model faces +Z; a velocity attitude turns that onto the flight.
- */
+/** Model forward, +Z, which a velocity attitude turns onto the flight. */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-/*
- * The identity rotation, a launch rotation left unstated.
- */
+/** Identity rotation, for a launch rotation left unstated. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-/*
- * A projectile model faces +Z; its trajectory rotates that onto the flight.
- */
+/** Projectile forward, +Z, which its trajectory rotates onto the flight. */
 const PROJECTILE_FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

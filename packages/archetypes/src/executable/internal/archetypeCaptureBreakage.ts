@@ -6,9 +6,9 @@ import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembl
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 
-/*
+/**
  * An empty beer bottle's declared break, followed briefly in free flight. The
  * producer declares its whole body as one fragment; this subject invents no
  * shard pattern. Remainder dynamics and impacts are not part of that fracture
@@ -17,7 +17,7 @@ import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
  * flight window.
  */
 export function archetypeCaptureBreakage(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   const bottle: ReturnType<typeof AutoMovieArchetypeDrinkware.create> =
     AutoMovieArchetypeDrinkware.create({

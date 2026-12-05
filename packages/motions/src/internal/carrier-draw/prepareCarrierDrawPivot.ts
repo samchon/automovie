@@ -1,0 +1,209 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDrawFromCarrier,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { ICarrierDrawPivot } from "./ICarrierDrawPivot";
+import type { ICarrierDrawPull } from "./ICarrierDrawPull";
+import type { ICarrierDrawRoots } from "./ICarrierDrawRoots";
+import { HUMAN_OPERATE_REACH } from "../object-affordances/operation/HUMAN_OPERATE_REACH";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+
+/**
+ * The pulled carrier's pivot. A long blade leaves its scabbard low and in front
+ * as the other hand draws the scabbard back: first along its own line, the frog
+ * riding the belt, by the least slide that brings the drawn wrist within
+ * `HUMAN_OPERATE_REACH` of the drawing arm's length from its shoulder, as far as the
+ * pulling hand can carry the throat within its own reach (both closed form: a
+ * point `e` from a shoulder slid back by `r` along the line's unit direction
+ * `d` lies `|e - r d|` from it, so the reach holds between the roots of `r^2 -
+ * 2 r (d.e) + |e|^2 - R^2`); then, for what the slide leaves, by the least turn
+ * about the slid hanger (the carrier's `belt` affordance, or its origin where
+ * it declares none) toward the drawing shoulder: with `v` the drawn wrist and
+ * `w` the shoulder from the hanger, the wrist turned by `t` lies `sqrt(|v|^2 +
+ *
+ * |w|^2 - 2|v||w|cos(phi - t))`from the shoulder,`phi` the angle between
+ *
+ * Them, so `t = phi - acos(c)`, `c` the law of cosines' cosine at the reach. A
+ * wrist already within reach needs neither; one neither brings within it turns
+ * straight at the shoulder and is refused by the reach check that follows.
+ */
+export function prepareCarrierDrawPivot(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDrawFromCarrier>,
+  from: IAutoMovieMotionHumanDrawFromCarrier.IFrom,
+  side: AutoMovieHumanSide,
+  pulled: ICarrierDrawPull,
+  posture: IAutoMovieMotionHumanPosture,
+  wristOf: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform,
+  travel: number,
+): ICarrierDrawPivot {
+  const reader: ReturnType<typeof context.prop> = context.prop(from.prop);
+  const carrier: IAutoMovieRigidTransform = reader.frame(context.offset);
+  const hangerLocal: IAutoMovieAffordance | undefined = (
+    reader.prop.affordances ?? []
+  ).find((a: IAutoMovieAffordance): boolean => a.id === "belt");
+  const hanger: IAutoMovieVector3 =
+    hangerLocal === undefined
+      ? carrier.position
+      : AutoMovieEngineVector3.add(
+          carrier.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            carrier.rotation,
+            hangerLocal.frame.translation,
+          ),
+        );
+  // The object's frame on the slide at a travel, the carrier unturned.
+  function slid(distance: number): IAutoMovieRigidTransform {
+    const posed: IAutoMovieMotionHumanProp.IPosed | undefined =
+      reader.prop.articulate?.({ [from.slider]: distance });
+    const slide: IAutoMovieAffordance | undefined = posed?.affordances.find(
+      (a: IAutoMovieAffordance): boolean => a.id === from.slide,
+    );
+    if (slide === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "from.slide",
+        value: from.slide,
+        reason: `${from.prop} poses no ${from.slide} on its ${from.slider}`,
+        fix: "draw from a carrier that declares the slide its slider moves",
+      });
+    return {
+      position: AutoMovieEngineVector3.add(
+        carrier.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          carrier.rotation,
+          slide.frame.translation,
+        ),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          carrier.rotation,
+          slide.frame.rotation,
+        ),
+      ),
+    };
+  }
+
+  // The shoulders the two hands work from, and the reach of each arm.
+  const shoulders: IAutoMovieResolvedBones = prepareResolveHumanTrunk(
+    context.body,
+    [`${side}UpperArm`, `${pulled.side}UpperArm`],
+  )(posture);
+  const shoulder: IAutoMovieVector3 =
+    shoulders[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+  const holding: IAutoMovieVector3 =
+    shoulders[AutoMovieEngineBoneIndex[`${pulled.side}UpperArm`]]!
+      .worldPosition;
+  const reach: number =
+    HUMAN_OPERATE_REACH *
+    (context.body.measure.upperArm + context.body.measure.forearm);
+  const drawn: IAutoMovieVector3 = wristOf(slid(travel)).position;
+
+  // First the slide back along the carrier's own line (the frog riding the
+  // belt): the least that brings the drawn wrist within reach, as far as the
+  // pulling hand can carry the throat. With `d` the line's unit direction, a
+  // point `e` from a shoulder slid back by `r` lies `|e - r d|` from it, so
+  // the reach is met between the roots of `r^2 - 2 r (d.e) + |e|^2 - R^2`.
+  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(slid(travel).position, slid(0).position),
+  );
+  function roots(e: IAutoMovieVector3): ICarrierDrawRoots | null {
+    const de: number = AutoMovieEngineVector3.dot(along, e);
+    const disc: number =
+      de * de - AutoMovieEngineVector3.dot(e, e) + reach * reach;
+    if (disc < 0) return null;
+    const root: number = Math.sqrt(disc);
+    return { low: de - root, high: de + root };
+  }
+  const most: number = Math.max(
+    0,
+    roots(AutoMovieEngineVector3.subtract(pulled.wrist.position, holding))
+      ?.high ?? 0,
+  );
+  const least: ICarrierDrawRoots | null = roots(
+    AutoMovieEngineVector3.subtract(drawn, shoulder),
+  );
+  const back: number = Math.min(
+    most,
+    least === null ? most : Math.max(0, least.low),
+  );
+  function slide(ratio: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.scale(along, -back * ratio);
+  }
+
+  // Then the least turn about the slid hanger toward the drawing shoulder
+  // that brings the drawn wrist the rest of the way within reach.
+  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(hanger, slide(1));
+  const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieEngineVector3.add(drawn, slide(1)),
+    pivot,
+  );
+  const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(shoulder, pivot);
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(v, w);
+  const lv: number = AutoMovieEngineVector3.length(v);
+  const lw: number = AutoMovieEngineVector3.length(w);
+  const angle: number = ((): number => {
+    if (
+      AutoMovieEngineVector3.distance(v, w) <= reach ||
+      AutoMovieEngineVector3.length(across) <= Number.EPSILON * lv * lw
+    )
+      return 0;
+    const phi: number = Math.acos(
+      Math.min(1, Math.max(-1, AutoMovieEngineVector3.dot(v, w) / (lv * lw))),
+    );
+    const c: number = (lv * lv + lw * lw - reach * reach) / (2 * lv * lw);
+    return c > 1 ? phi : phi - Math.acos(Math.max(-1, c));
+  })();
+  const axis: IAutoMovieVector3 =
+    angle === 0
+      ? { x: 1, y: 0, z: 0 }
+      : AutoMovieEngineVector3.normalize(across);
+  const rotated: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  function turn(ratio: number): IAutoMovieQuaternion {
+    return rotated((angle * ratio * 180) / Math.PI);
+  }
+  // A frame carried with the carrier: slid back, then turned about the
+  // slid hanger.
+  function carry(
+    frame: IAutoMovieRigidTransform,
+    ratio: number,
+  ): IAutoMovieRigidTransform {
+    const q: IAutoMovieQuaternion = turn(ratio);
+    const moved: IAutoMovieVector3 = slide(ratio);
+    const about: IAutoMovieVector3 = AutoMovieEngineVector3.add(hanger, moved);
+    return {
+      position: AutoMovieEngineVector3.add(
+        about,
+        AutoMovieEngineQuaternion.rotateVector(
+          q,
+          AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.add(frame.position, moved),
+            about,
+          ),
+        ),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(q, frame.rotation),
+      ),
+    };
+  }
+  return {
+    carry,
+    blade: (ratio: number, distance: number): IAutoMovieRigidTransform =>
+      carry(slid(distance), ratio),
+  };
+}

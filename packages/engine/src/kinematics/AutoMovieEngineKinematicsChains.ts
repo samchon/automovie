@@ -19,12 +19,13 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
-import { segmentBoxBound } from "../physics/internal/segmentBoxBound";
+import { segmentBoxBound } from "../internal/physical-geometry/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
-import { indexResolvedBones } from "./internal/indexResolvedBones";
-import { prepareCurlColliderGap } from "./internal/prepareCurlColliderGap";
+import { indexResolvedBones } from "../internal/kinematics/indexResolvedBones";
+import type { DigitColliderGap } from "../internal/kinematics/digit-fit/DigitColliderGap";
+import { prepareCurlColliderGap } from "../internal/kinematics/digit-fit/prepareCurlColliderGap";
 
 /** Contact-driven chain closure and two-bone articulation. */
 export namespace AutoMovieEngineKinematicsChains {
@@ -99,10 +100,10 @@ export namespace AutoMovieEngineKinematicsChains {
       const distances: ((
       bone: AutoMovieHumanoidBone,
       radius: number,
-    ) => prepareCurlColliderGap.Gap)[] = colliders.map(
+    ) => DigitColliderGap)[] = colliders.map(
       (
         collider: IAutoMovieCurlChainUntilContact.ICollider,
-      ): ((bone: AutoMovieHumanoidBone, radius: number) => prepareCurlColliderGap.Gap) =>
+      ): ((bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap) =>
         prepareCurlColliderGap(
           collider.shape,
           collider.restOverlap,
@@ -180,12 +181,12 @@ export namespace AutoMovieEngineKinematicsChains {
 
       // Each collider's gap to each phalanx of the chain, by the phalanx's
       // bone and radius.
-        const gaps: readonly (readonly prepareCurlColliderGap.Gap[])[] = distances.map(
+        const gaps: readonly (readonly DigitColliderGap[])[] = distances.map(
         (
-          prepared: (bone: AutoMovieHumanoidBone, radius: number) => prepareCurlColliderGap.Gap,
-        ): readonly prepareCurlColliderGap.Gap[] =>
+          prepared: (bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap,
+        ): readonly DigitColliderGap[] =>
           chain.bones.map(
-            (bone: AutoMovieHumanoidBone, i: number): prepareCurlColliderGap.Gap =>
+            (bone: AutoMovieHumanoidBone, i: number): DigitColliderGap =>
               prepared(bone, chain.radii[i]!),
           ),
       );
@@ -432,9 +433,7 @@ export namespace AutoMovieEngineKinematicsChains {
   }
 }
 
-/*
- * Refuse a shape whose dimensions cannot give a distance.
- */
+/** Refuse a shape whose dimensions cannot give a distance. */
 function validateCurlChain(shape: IAutoMoviePhysicalShape): void {
   let ok: boolean;
   if (shape.kind === "sphere") ok = shape.radius > 0;
@@ -455,36 +454,34 @@ function validateCurlChain(shape: IAutoMoviePhysicalShape): void {
     throw new Error(`A collider ${shape.id} has non-positive dimensions`);
 }
 
-/*
- * The bisections whose final bracket width a joint's contact search closes to
- * at the finest; the search stops sooner, at the joint's own resolution
- * (`AutoMovieEngineRomTolerance`, a hundredth of a degree), which moves a
- * digit's pad far less than its give. The positive side kept is clear of the
- * contact by at most that resolution.
+/**
+ * Most bisections a joint's contact search may take.
+ *
+ * The search stops sooner at the joint's resolution
+ * (`AutoMovieEngineRomTolerance`, a hundredth of a degree), and the kept
+ * positive side is clear of the contact by at most that.
  */
 const CURL_HALVINGS: number = 30;
 
-/*
- * The least gap, metres, a step skipped unread must keep by the bound: a
- * thousand times the distance readers' own location error (a nanometre of a
- * segment for a box, a billionth of a hull's extent for GJK) and rounding, so
+/**
+ * Least bound gap, in metres, for a step to be skipped unread.
+ *
+ * A thousand times the distance readers' own location error and rounding, so
  * a step the bound clears reads a positive gap.
  */
 const CURL_CLEARED: number = 1e-6;
 
-/*
- * World-down, the direction the default bend displaces the mid joint toward.
- */
+/** World down, toward which the default bend displaces the mid joint. */
 const POLE: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
-/*
- * Bend-plane axis used when the reach axis is parallel to `POLE`.
- */
+/** Bend-plane axis used when the reach axis is parallel to `POLE`. */
 const POLE_FALLBACK: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-/*
- * Keep length degeneracy before rest directions or any target read, as in the
- * direct solve.
+/**
+ * Read a two-bone source's fixed lengths, inverses and aims.
+ *
+ * Null for a degenerate segment, checked before rest directions or any target
+ * is read, as in the direct solve.
  */
 function readTwoBoneSource(
   props: Pick<ITwoBoneProps, "upper" | "lower" | "end">,
@@ -520,9 +517,11 @@ function readTwoBoneSource(
   };
 }
 
-/*
- * Keep root-distance degeneracy before the scalar solver's length/distance
- * validation.
+/**
+ * Prepare a target's triangle data against one source.
+ *
+ * Null for a target at the root, checked before the scalar solver's length
+ * and distance checks.
  */
 function prepareTwoBoneTarget(
   source: ITwoBoneSource,
@@ -542,10 +541,7 @@ function prepareTwoBoneTarget(
   };
 }
 
-/*
- * Prepare the candidates of one source, each computed with the same original
- * expression grouping and admission order.
- */
+/** Prepare one source's two-bone candidates in the original admission order. */
 function prepareArticulateTwoBones(
   source: ITwoBoneSource,
 ): (
@@ -602,99 +598,65 @@ function prepareArticulateTwoBones(
   };
 }
 
-/*
- * Direct source/target inputs in resolved world coordinates (the interface
- * contract).
- */
+/** Source and target inputs in resolved world coordinates. */
 type ITwoBoneProps = IAutoMovieTwoBoneChainArticulation.IProps;
 
-/*
- * One fixed source, with inverses first completed at their original evaluation
- * sites.
- */
+/** One fixed two-bone source with its rotation inverses. */
 interface ITwoBoneSource {
-  /*
-   * Original frame owner, retaining each late world-rotation read at its
-   * original site.
-   */
+  /** Frame owner, whose world rotations are read late. */
   frames: Pick<ITwoBoneProps, "upper" | "lower" | "end">;
 
-  /*
-   * Source root point in world metres.
-   */
+  /** Root point, in world metres. */
   root: IAutoMovieVector3;
 
-  /*
-   * Actual root-to-mid segment length.
-   */
+  /** Root-to-mid segment length, in metres. */
   l1: number;
 
-  /*
-   * Actual mid-to-end segment length.
-   */
+  /** Mid-to-end segment length, in metres. */
   l2: number;
 
-  /*
-   * Exact inverse of the source upper world rotation.
-   */
+  /** Inverse of the upper bone's world rotation. */
   upperInverse: IAutoMovieQuaternion;
 
-  /*
-   * Exact inverse of the source lower world rotation.
-   */
+  /** Inverse of the lower bone's world rotation. */
   lowerInverse: IAutoMovieQuaternion;
 
-  /*
-   * Actual aim from the unchanged source upper direction.
-   */
+  /** Aim from the source upper direction. */
   aimUpper: (to: IAutoMovieVector3) => IAutoMovieQuaternion;
 
-  /*
-   * Actual aim from the unchanged lowered fore direction.
-   */
+  /** Aim from the lower bone's fore direction. */
   aimLower: (to: IAutoMovieVector3) => IAutoMovieQuaternion;
 }
 
-/*
- * One fixed target's triangle data, before selecting any bend normal.
- */
+/** One fixed target's triangle data, before any bend normal is chosen. */
 interface ITwoBoneTarget {
-  /*
-   * The target point, world metres.
-   */
+  /** The target point, in world metres. */
   point: IAutoMovieVector3;
 
-  /*
-   * Original normalized source-root-to-target direction.
-   */
+  /** Unit direction from the source root to the target. */
   axis: IAutoMovieVector3;
 
-  /*
-   * Original two-bone lift, degrees.
-   */
+  /** Two-bone lift, in degrees. */
   lift: number;
 }
 
-/*
- * What a chain's closure is fixed to: all but the pose and the colliders.
- */
+/** A curl's fixed input: all but the pose and the colliders. */
 type ICurlInput = Omit<
   IAutoMovieCurlChainUntilContact.IInput,
   "pose" | "colliders"
 >;
 
-/*
- * One curled bone with its index and its clamp under the skeleton.
- */
+/** One curled bone with its index and its clamp under the skeleton. */
 interface ICurlLink {
   bone: AutoMovieHumanoidBone;
   index: number;
   clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
 }
 
-/*
- * One curled chain, whether each of its bones has a positive radius, and its
- * bones' records.
+/**
+ * One curled chain with its bones' records.
+ *
+ * `member` marks each bone with a positive radius.
  */
 type ICurlChain = IAutoMovieCurlChainUntilContact.IInput["chains"][number] & {
   member: readonly boolean[];
@@ -702,17 +664,11 @@ type ICurlChain = IAutoMovieCurlChainUntilContact.IInput["chains"][number] & {
   links: readonly ICurlLink[];
 };
 
-/*
- * One trial reading of a curled chain from one of its joints onward, metres.
- */
+/** One trial reading of a chain from one of its joints onward, in metres. */
 interface ICurlReading {
-  /*
-   * The least gap between those phalanges and the colliders.
-   */
+  /** The least gap between those phalanges and the colliders. */
   gap: number;
 
-  /*
-   * The farthest of their points from the joint.
-   */
+  /** The farthest of their points from the joint. */
   reach: number;
 }

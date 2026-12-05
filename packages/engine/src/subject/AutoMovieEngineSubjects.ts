@@ -41,23 +41,18 @@ import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarg
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
 import { AutoMovieEngineSubjectDescriber } from "./AutoMovieEngineSubjectDescriber";
-import { subjectMaterials } from "./internal/subjectMaterials";
-import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";
+import { subjectMaterials } from "../internal/subject-geometry/subjectMaterials";
+import { subjectPlacedBounds } from "../internal/subject-geometry/subjectPlacedBounds";
 
 /** Address, describe, compare and compose subjects in compiled shots. */
 export namespace AutoMovieEngineSubjects {
   /**
-   * Return the stable address for a subject kind and its ids, as subject
-   * description and diff spell it: `prototype:<model>`,
-   * `prototype-part:<model>/<part>`, `element:<node>`,
-   * `element-part:<node>/<part>`, `instance-set:<set>`,
-   * `space:<environment>/<space>` and `building:<environment>/<building>`.
-   * Ids are inserted verbatim and not escaped, so an id containing `/` can
-   * make two subjects of one kind spell the same address.
+   * Return the stable address of a subject kind and its ids.
    *
-   * @param subject The subject kind followed by the ids that name it, in the
-   *   order the address spells them.
-   * @returns The subject's address.
+   * Forms: `prototype:<model>`, `prototype-part:<model>/<part>`,
+   * `element:<node>`, `element-part:<node>/<part>`, `instance-set:<set>`,
+   * `space:<environment>/<space>` and `building:<environment>/<building>`. Ids
+   * are not escaped, so an id containing `/` can collide with another address.
    */
   export function address(...subject: AddressParts): string {
     return `${subject[0]}:${subject.slice(1).join("/")}`;

@@ -16,11 +16,11 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
-import { prepareHumanJacobian } from "../../../../../packages/motions/src/posture/internal/prepareHumanJacobian";
-import { prepareHumanJacobianTwist } from "../../../../../packages/motions/src/posture/internal/prepareHumanJacobianTwist";
-import { prepareHumanJacobianVelocity } from "../../../../../packages/motions/src/posture/internal/prepareHumanJacobianVelocity";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
+import { prepareHumanJacobian } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanJacobian";
+import { prepareHumanJacobianTwist } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanJacobianTwist";
+import { prepareHumanJacobianVelocity } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanJacobianVelocity";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 

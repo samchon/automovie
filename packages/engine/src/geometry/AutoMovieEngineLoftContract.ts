@@ -1,5 +1,7 @@
 import type { IAutoMovieLoftContract } from "@automovie/interface";
 
+import * as implementation from "../internal/loft/engineLoftContract";
+
 /**
  * Checked values chains and seams exchange; failed checks throw a message
  * naming the producer and the violated local premise.
@@ -38,22 +40,7 @@ export namespace AutoMovieEngineLoftContract {
     values: readonly number[],
     least: number,
   ): IAutoMovieLoftContract.IStations {
-    if (least <= 0)
-      throw new Error(
-        `${producer}: a station list needs a positive least step, not ${least}`,
-      );
-    if (values.length < 2)
-      throw new Error(
-        `${producer}: a station list needs two stations, not ${values.length}`,
-      );
-    for (let k: number = 0; k < values.length; k++) {
-      const v: number = values[k]!;
-      if (k > 0 && v - values[k - 1]! < least)
-        throw new Error(
-          `${producer}: layer ${k} stands ${v - values[k - 1]!} mm over layer ${k - 1}; stations must rise by at least ${least} mm`,
-        );
-    }
-    return values as IAutoMovieLoftContract.IStations;
+    return implementation.stations(producer, values, least);
   }
 
   /**
@@ -71,12 +58,7 @@ export namespace AutoMovieEngineLoftContract {
     values: readonly number[],
     bound: number,
   ): IAutoMovieLoftContract.IJet {
-    for (let i: number = 0; i < values.length; i++)
-      if (Math.abs(values[i]!) > bound)
-        throw new Error(
-          `${producer}: entry ${i} is ${values[i]}, outside the bound ${bound}`,
-        );
-    return values as IAutoMovieLoftContract.IJet;
+    return implementation.jet(producer, values, bound);
   }
 
   /**
@@ -94,18 +76,7 @@ export namespace AutoMovieEngineLoftContract {
     layer: number,
     points: readonly (readonly [number, number, number])[],
   ): IAutoMovieLoftContract.IRing {
-    let area: number = 0;
-    for (let i: number = 0; i < points.length; i++) {
-      const [x, , z]: readonly [number, number, number] = points[i]!;
-      const q: readonly [number, number, number] =
-        points[(i + 1) % points.length]!;
-      area += x * q[2] - q[0] * z;
-    }
-    if (Math.abs(area) <= 0)
-      throw new Error(
-        `${producer}: layer ${layer}'s ring of ${points.length} points encloses no area`,
-      );
-    return points as IAutoMovieLoftContract.IRing;
+    return implementation.ring(producer, layer, points);
   }
 
   /**
@@ -113,7 +84,7 @@ export namespace AutoMovieEngineLoftContract {
    * `AutoMovieHumanHorizontalChain` has always kept, now a contract its
    * producers meet instead of a clamp it applies.
    */
-  export const LEAST_LAYER_GAP: number = 0.05;
+  export const LEAST_LAYER_GAP = implementation.LEAST_LAYER_GAP;
 
   /**
    * Least rise between two stations of a chain made C2 by its natural spline,
@@ -123,7 +94,7 @@ export namespace AutoMovieEngineLoftContract {
    * millimetre-long one), not a proof against overflow or underflow at every
    * finite double scale.
    */
-  export const SPLINE_GAP_SHARE: number = 1e-6;
+  export const SPLINE_GAP_SHARE = implementation.SPLINE_GAP_SHARE;
 
   /**
    * The least rise between two stations of a spline chain over these stations.
@@ -132,7 +103,7 @@ export namespace AutoMovieEngineLoftContract {
    * @returns {@link SPLINE_GAP_SHARE} Of their span, mm.
    */
   export function splineGap(values: readonly number[]): number {
-    return SPLINE_GAP_SHARE * Math.abs(values[values.length - 1]! - values[0]!);
+    return implementation.splineGap(values);
   }
 
   /**
@@ -140,5 +111,5 @@ export namespace AutoMovieEngineLoftContract {
    * finite double. A jet checked against it is finite; a producer with a
    * tighter physical bound passes its own.
    */
-  export const FINITE: number = Number.MAX_VALUE;
+  export const FINITE = implementation.FINITE;
 }

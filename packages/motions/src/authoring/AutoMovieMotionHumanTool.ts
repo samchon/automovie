@@ -4,11 +4,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanUseTool,
 } from "@automovie/interface";
-
-import { planHumanAction } from "../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import { motionHumanLongTool } from "../compose/tool/motionHumanLongTool";
-import { motionHumanToolCycles } from "../compose/tool/motionHumanToolCycles";
+import { toolCycles } from "../internal/tool/toolCycles";
+import { toolTwoHanded } from "../internal/tool/toolTwoHanded";
 
 /** Plans repeated work with a tool the performer already holds. */
 export namespace AutoMovieMotionHumanTool {
@@ -45,12 +42,7 @@ export namespace AutoMovieMotionHumanTool {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanUseTool.IParams,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(
-      planHumanAction(
-        motionHumanToolCycles({ ...context, params: props }),
-        context,
-      ),
-    );
+    return toolCycles(context, props);
   }
 
   /**
@@ -80,11 +72,6 @@ export namespace AutoMovieMotionHumanTool {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLongTool.IParams,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(
-      planHumanAction(
-        motionHumanLongTool({ ...context, params: props }),
-        context,
-      ),
-    );
+    return toolTwoHanded(context, props);
   }
 }

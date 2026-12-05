@@ -1,14 +1,4 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
-import type {
-  IAutoMovieConstructionNode,
-  IAutoMovieConstructionRealization,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionChecks } from "../../internal/construction/ConstructionChecks";
-import { ConstructionRead } from "../../internal/construction/ConstructionRead";
-import { ConstructionShapes } from "../../internal/construction/ConstructionShapes";
+import { test_engine_geometry_construction_continue as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_construction_continue.test";
 
 /**
  * A `continue` node realizes its part's end on its host's end: the two faces
@@ -33,44 +23,5 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  * @evidence contracts/development/testing.md#independent-expectations C2 continuation requires equal value, first and second station derivatives at the same ring. Reading the host's middle supplies a separate geometric section that must differ.
  */
 export function test_engine_geometry_construction_continue(): void {
-  const host: IAutoMovieConstructionNode = ConstructionShapes.cylinder(
-    "trunk",
-    ConstructionShapes.DOWN,
-    0.02,
-    0.1,
-  );
-  const part: IAutoMovieConstructionNode = ConstructionShapes.cylinder(
-    "neck",
-    { ...ConstructionShapes.DOWN, origin: { x: 0, y: 0, z: -0.1 } },
-    0.015,
-    0.06,
-  );
-  const tree: IAutoMovieConstructionNode = {
-    type: "continue",
-    name: "join.neck",
-    host,
-    hostFace: "trunk",
-    hostEnd: "top",
-    part,
-    partFace: "neck",
-    partEnd: "bottom",
-  };
-  const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieEngineConstruction.realize(
-      { name: "made", root: tree },
-      { chord: 1e-4 },
-    );
-  TestValidator.equals("diagnostics", real.diagnostics.length, 0);
-  const trunk: IAutoMovieSolidSurface = ConstructionRead.surface(real, "trunk");
-  const neck: IAutoMovieSolidSurface = ConstructionRead.surface(real, "neck");
-  TestValidator.equals(
-    "shared end",
-    ConstructionChecks.shared(trunk, 100, neck, 0, 1, 64, 1e-9 * 20),
-    [],
-  );
-  TestValidator.predicate(
-    "middle differs",
-    ConstructionChecks.shared(trunk, 50, neck, 0, 1, 64, 1e-9 * 20).length !==
-      0,
-  );
+  verify();
 }

@@ -16,7 +16,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { compileMaterialShaderSource } from "../../internal/compileMaterialShaderSource";
+import { compileMaterialShaderSource } from "../../../support/render/compileMaterialShaderSource";
 import { nclose } from "../../internal/nclose";
 import { surfaceTriangleOf } from "../../internal/surfaceTriangleOf";
 

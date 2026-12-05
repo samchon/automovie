@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { markMotionCaptureCase } from "../../../../../packages/motions/src/capture/internal/markMotionCaptureCase";
-import { planMotionCaptureInstants } from "../../../../../packages/motions/src/capture/internal/planMotionCaptureInstants";
+import { markMotionCaptureCase } from "../../../../../packages/motions/src/internal/capture/markMotionCaptureCase";
+import { planMotionCaptureInstants } from "../../../../../packages/motions/src/internal/capture/planMotionCaptureInstants";
 import type { IMotionCaptureCase } from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
 import type { IMotionCaptureProps } from "../../../../../packages/motions/src/executable/internal/IMotionCaptureProps";
 import { planMotionCaptureProps } from "../../../../../packages/motions/src/executable/internal/planMotionCaptureProps";

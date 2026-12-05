@@ -9,9 +9,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { HumanPropCatchHands } from "../../../../../packages/motions/src/perform/internal/HumanPropCatchHands";
+import {
+  prepareHumanPerformanceBones,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import type { IApproach as IHumanPropCatchHandsApproach } from "../../../../../packages/motions/src/internal/prop-interception/human-prop-catch-hands/IApproach";
+import { forLaunch as humanPropCatchHandsForLaunch } from "../../../../../packages/motions/src/internal/prop-interception/human-prop-catch-hands/forLaunch";
+import { prepareOmit as humanPropCatchHandsPrepareOmit } from "../../../../../packages/motions/src/internal/prop-interception/human-prop-catch-hands/prepareOmit";
+import { prepareCloses as humanPropCatchHandsPrepareCloses } from "../../../../../packages/motions/src/internal/prop-interception/human-prop-catch-hands/prepareCloses";
 
 /** A point at the origin in the sphere and fixture frames. */
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -56,8 +61,8 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
       matches: (): boolean => true,
     },
   };
-  const approach: readonly HumanPropCatchHands.IApproach[] =
-    HumanPropCatchHands.forLaunch(
+  const approach: readonly IHumanPropCatchHandsApproach[] =
+    humanPropCatchHandsForLaunch(
       ball,
       [
         { ...grip, start: 0.875 },
@@ -78,12 +83,12 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
   };
   TestValidator.predicate(
     "only a spherical prop with a capture can reserve a hand",
-    HumanPropCatchHands.forLaunch(
+    humanPropCatchHandsForLaunch(
       plain,
       [{ ...grip, caught: { ...grip.caught!, launch: plain } }],
       1,
     ).length === 0 &&
-      HumanPropCatchHands.forLaunch(ball, [grip], undefined).length === 0,
+      humanPropCatchHandsForLaunch(ball, [grip], undefined).length === 0,
   );
 
   const names: readonly AutoMovieHumanoidBone[] = [
@@ -92,7 +97,7 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
     "leftRingProximal",
     "rightHand",
   ];
-  const omit = HumanPropCatchHands.prepareOmit(approach);
+  const omit = humanPropCatchHandsPrepareOmit(approach);
   const bones: (IAutoMovieResolvedBone | undefined)[] = [];
   for (const bone of names)
     bones[AutoMovieEngineBoneIndex[bone]] = {
@@ -118,15 +123,15 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
   );
 
   const { state } = await standingPerformanceState();
-  const point: IAutoMovieVector3 = HumanPerformanceRead.prepareBones(
+  const point: IAutoMovieVector3 = prepareHumanPerformanceBones(
     state,
     "actor",
     ["leftHand"],
   )(grip.start)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
   const near = { position: point, rotation: IDENTITY };
   const far = { ...near, position: { ...point, z: point.z + 2 } };
-  const closes = HumanPropCatchHands.prepareCloses(state, grip);
-  const ordinary = HumanPropCatchHands.prepareCloses(state, {
+  const closes = humanPropCatchHandsPrepareCloses(state, grip);
+  const ordinary = humanPropCatchHandsPrepareCloses(state, {
     subject: "actor",
     side: "left",
     start: 1,
