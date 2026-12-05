@@ -1,11 +1,12 @@
 import {
   AutoMovieEngineConstruction,
+  AutoMovieEngineConstructionPortCurve,
   AutoMovieEngineGeometry,
 } from "@automovie/engine";
 import { AutoMovieHumanF1 } from "@automovie/human";
 import type {
-  IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
+  IAutoMovieConstructionPort,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanF1,
 } from "@automovie/interface";
@@ -25,10 +26,12 @@ export function test_human_f1_eye_construction(): void {
   const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
   const declared: IAutoMovieHumanF1.IConstruction =
     AutoMovieHumanF1.constructionFrom(placed);
-  const cuts: IAutoMovieConstructionJoin[] = [];
+  const cuts: IAutoMovieConstructionPort[] = [];
   for (
     let node: IAutoMovieConstructionNode = declared.root;
-    node.type === "join" && node.name.startsWith("cut.eye.");
+    node.type === "port" &&
+      node.recess === true &&
+      node.name.startsWith("cut.eye.");
     node = node.host
   )
     cuts.push(node);
@@ -48,13 +51,33 @@ export function test_human_f1_eye_construction(): void {
   TestValidator.equals("orbital trim diagnostics", orbit.diagnostics, []);
   TestValidator.equals(
     "fissures and pockets",
-    orbit.joins.map(({ name }) => name),
-    ["cut.eye.pocket", "cut.eye.pocket.mirror"],
+    orbit.chains
+      .map(({ name }) => name)
+      .filter((name) => name.startsWith("eyelid.")),
+    ["eyelid.eye.pocket", "eyelid.eye.pocket.mirror"],
   );
+  const wall = orbit.surfaces.find(({ name }) => name === trunk)!;
+  for (const cut of cuts) {
+    const band = orbit.surfaces.find(({ name }) => name === cut.band)!;
+    const made = AutoMovieEngineConstructionPortCurve.curve(
+      cut.loop,
+      cut.count,
+      wall.period,
+    );
+    if (!made.success) throw new Error(made.reason);
+    let gap = 0;
+    for (let i = 0; i < cut.count; ++i) {
+      const clock = (2 * Math.PI * (i + 0.5)) / cut.count;
+      const a = wall.jet(...made.value.at(clock).point).p;
+      const b = band.jet(0, clock).p;
+      gap = Math.max(gap, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+    }
+    TestValidator.predicate(cut.band + " shares the skin between columns", gap < 1e-8);
+  }
 
   const eyes: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.eyePieces(
     placed,
-    orbit.joins,
+    orbit.chains,
   );
   TestValidator.equals(
     "two eye pieces",
@@ -78,7 +101,7 @@ export function test_human_f1_eye_construction(): void {
   }
   const single: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.eyePieces(
     placed,
-    orbit.joins.filter(({ name }) => name !== "cut.eye.pocket"),
+    orbit.chains.filter(({ name }) => name !== "eyelid.eye.pocket"),
   );
   TestValidator.equals(
     "globe on the admitted side",

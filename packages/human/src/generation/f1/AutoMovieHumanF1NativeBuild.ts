@@ -19,6 +19,7 @@ import { AutoMovieHumanF1BreastProjection } from "../AutoMovieHumanF1BreastProje
 import { AutoMovieHumanF1NativeCalibration } from "../AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativePath } from "../AutoMovieHumanF1NativePath";
 import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
+import { AutoMovieHumanF1Placing } from "../AutoMovieHumanF1Placing";
 import { AutoMovieHumanF1SegmentLengths } from "../AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1TrunkLength } from "../AutoMovieHumanF1TrunkLength";
 import { AutoMovieHumanNativeFamily } from "../AutoMovieHumanNativeFamily";
@@ -27,6 +28,7 @@ import { AutoMovieHumanNativeScaleProfile } from "../AutoMovieHumanNativeScalePr
 import { AutoMovieHumanNativeSourceLaw } from "../AutoMovieHumanNativeSourceLaw";
 import { AutoMovieHumanPathRuns } from "../AutoMovieHumanPathRuns";
 import { AutoMovieHumanSegmentFrame } from "../AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanF1EyeConstruction } from "./AutoMovieHumanF1EyeConstruction";
 import { AutoMovieHumanF1NativeRoots } from "./AutoMovieHumanF1NativeRoots";
 
 /*
@@ -355,8 +357,12 @@ export namespace AutoMovieHumanF1NativeBuild {
       "trunk.head.back",
       "trunk.crown",
       "trunk.face",
+      "trunk.nasal-sidewalls",
       "trunk.mouth",
+      "trunk.mouth.contact",
       "trunk.eyes",
+      "trunk.upper-lids",
+      "trunk.superior-orbit",
       "trunk.chin",
     ];
     /*
@@ -750,10 +756,33 @@ export namespace AutoMovieHumanF1NativeBuild {
               }),
             ),
           };
+    // Carry the rigid orbit by the more posterior of the two tissue
+    // displacements. This leaves room for the lid when head depth changes.
+    const [apex, lens] =
+      AutoMovieHumanF1EyeConstruction.chamberLandmarks(bone);
+    const apexShift = AutoMovieHumanSegmentFrame.sub(
+      personSkinPoint(apex),
+      apex,
+    );
+    const lensShift = AutoMovieHumanSegmentFrame.sub(
+      personSkinPoint(lens),
+      lens,
+    );
+    const forward = AutoMovieHumanF1Placement.frame("head", bone.frames).axes[0];
+    const eyeShift =
+      AutoMovieHumanSegmentFrame.dot(apexShift, forward) <=
+      AutoMovieHumanSegmentFrame.dot(lensShift, forward)
+        ? apexShift
+        : lensShift;
+    const eye = AutoMovieHumanF1Placement.frame("eye", bone.frames);
+    const frames = new Map(bone.frames).set("eye", {
+      ...eye,
+      origin: AutoMovieHumanSegmentFrame.add(eye.origin, eyeShift),
+    });
     return {
       scope: "all",
       assembly: {
-        frames: bone.frames,
+        frames,
         reference: bone.reference,
         direction: bone.direction,
         body,
@@ -784,6 +813,8 @@ export namespace AutoMovieHumanF1NativeBuild {
         },
         point: (name: string): AutoMovieVector3Tuple => {
           const point: AutoMovieVector3Tuple = bone.point(name);
+          if (AutoMovieHumanF1Placing.POINTS[name]?.frame === "eye")
+            return AutoMovieHumanSegmentFrame.add(point, eyeShift);
           return name === "armpit" || name === "breastFan"
             ? personSkinPoint(point)
             : point;

@@ -1315,7 +1315,7 @@ namespace FamilyConicNeutral {
       },
     );
 
-    const eyes: N.Mesh[] = AutoMovieHumanF1.eyePieces(neutral, real.joins).map(
+    const eyes: N.Mesh[] = AutoMovieHumanF1.eyePieces(neutral, real.chains).map(
       ({ name, positions, indices, diagnostics: faults }): N.Mesh => {
         diagnostics.push(...faults);
         return { id: name, positions, indices, colour: [0.72, 0.71, 0.69] };

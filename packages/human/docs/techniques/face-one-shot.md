@@ -18,6 +18,14 @@ Round `08-45-34` is `packages/human/.shots/family-conic-figure/2026-11-17T08-45-
 
 **One side.** Every paired part is measured, designed and fitted once, on +Z, and its twin is the declared reflection in the head's median plane. The reference's own sides differ (its eyeballs' centres stand at `[90.8, 1594.0, 31.5]` and `[92.25, 1594.9, -31.5]`, tool `components.txt`); a difference on -Z that comes from that is no defect.
 
+## Production starting point
+
+The whole-figure checkpoint in [#4637](https://github.com/samchon/automovie/pull/4637) delivers the body joins, nails and nasal clearance checks. Its production eyes use one cut for the lid opening and the orbital pocket. The matched side view shows an upper lid gap. Moving the skin toward the globe shortens the gap and adds an upper groove visible from the front. The globe stays clear of the skin in both builds.
+
+Carry the lid sheet on the canthal frame. Use a closed contour through the two measured margins and round each canthus at its local rim. Let that contour drive the cut separately from the posterior wall around the globe. Carry the sheet through its complement on the head wall and use the same landmarks for the medial junction with the nose. The nose and lips retain their own courses, and the head and neck meet on the declared cervical ring. Realize the updated face together as in [the design](#the-design-decided).
+
+Before fitting, reopen the current face in front, side and oblique views with the same camera and light for both passes. Inspect the lids and canthi, nose and medial hollow, lips and corners, and the jaw and neck junction. The final round adds overlays of the declared curves and checks each realized join, both globe clearances, both nostrils, and the topology of the whole figure. Read the donor comparisons in their own frames and calibrate across people in [#3205](https://github.com/samchon/automovie/issues/3205).
+
 ## The head today
 
 Read in `AutoMovieHumanF1Trunk.ts`, `AutoMovieHumanF1Placing.ts` and `AutoMovieHumanF1Frames.ts` (code).

@@ -154,7 +154,7 @@ export namespace FamilyConicCaptureContext {
     if (real.mesh === null)
       throw new Error("Native figure has no mesh: " + diagnostics.join("; "));
     const mesh: IMesh = real.mesh;
-    const eyes: IAutoMovieHumanF1.IPiece[] = F1.eyePieces(assembly, real.joins);
+    const eyes: IAutoMovieHumanF1.IPiece[] = F1.eyePieces(assembly, real.chains);
     const generationMs: number =
       source.assemblyMs + performance.now() - started;
     const afterMesh: NodeJS.MemoryUsage = process.memoryUsage();

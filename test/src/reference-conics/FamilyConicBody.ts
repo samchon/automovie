@@ -4,6 +4,7 @@ import {
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewChain as Q,
+  AutoMovieEngineViewLoft,
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
@@ -949,6 +950,13 @@ export namespace FamilyConicBody {
    * lip at 1,543 mm; at 20 mm nothing of the nose is cut at the floor.
    */
   const NOSE_FLOOR_MM: [number, number] = [20, 8];
+
+  /**
+   * The nose's fairing cutoff, mm (`FamilyConicRelief.IWindow.fairMm`): `FamilyConicConvert.cutoff` on the nose's level sections
+   * (`FamilyConicConvertNose`), twice the 5.24 mm half-depth width of its narrowest kept hollow, the alar crease at 310 deg over 1,542.5 to
+   * 1,551.5 mm. Its nets keep that hollow at half its amplitude and take the reference's facets out.
+   */
+  const NOSE_FAIR_MM: number = 10.5;
 
   /**
    * Where the head's nets are held on the wall under the ear, mm, positive inside: the ear's cut (`ear`) less the concha's bowl. Held over
@@ -1947,6 +1955,17 @@ export namespace FamilyConicBody {
       const L = AutoMovieHumanF1Landmarks;
       const head = AutoMovieHumanF1Placement.frame("head");
       const ear = AutoMovieHumanF1Placement.frame("ear");
+      const auricle = AutoMovieHumanF1.BODY.ear;
+      const { chain } = AutoMovieEngineViewLoft.create(
+        AutoMovieHumanConicLoft.source(auricle),
+      );
+      if (chain === null) throw new Error("The auricle's root ring did not loft.");
+      const rootStation = auricle.knots[0]!;
+      const columns = 128;
+      // The production auricle leaves the head at its first ring.
+      const outline: R.V[] = Array.from({ length: columns }, (_, i): R.V =>
+        AutoMovieEngineLoftPoint.point(chain, rootStation, (2 * Math.PI * i) / columns),
+      );
       const built: FamilyConicHeadParts.IPart[] = FamilyConicHeadParts.build(
         {
           nasion: L.nasion,
@@ -1968,9 +1987,7 @@ export namespace FamilyConicBody {
             origin: ear.origin as R.V,
             axes: ear.axes as [R.V, R.V, R.V],
           },
-          outline: [...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k: number): string => "helix." + k), ...[0, 1, 2, 3, 4].map((k: number): string => "plate." + k)].map(
-            (name: string): R.V => AutoMovieHumanF1Placement.point(name) as R.V,
-          ),
+          outline,
         },
       );
       return built.map(
@@ -2101,13 +2118,13 @@ export namespace FamilyConicBody {
           // net bridges it with the fairest surface and the cutter meets a smooth floor; a coarse net, since a fine one followed the pits'
           // rims into spikes. Skin below 1,542.5 mm is the lip's turn into the subnasale, which the band spans: observed, it drew the
           // floor's middle down into a beak where the band lands.
-          { name: "floor", stations: [8.5, 25], phases: [Math.PI - 1.1, Math.PI + 1.1], axis: [0, 1, 0], skin: (p: R.V): number => Math.max(-nose(p), nostrilPit(p), p[1] < 1542.5 ? 10 : -10), rows: FLOOR_NET[0], columns: FLOOR_NET[1], reach: 3, facing: 0.3, mirror: true, fade: [1.5, 2], fadePhase: [0.35, 0.35] },
+          { name: "floor", stations: [8.5, 25], phases: [Math.PI - 1.1, Math.PI + 1.1], axis: [0, 1, 0], skin: (p: R.V): number => Math.max(-nose(p), nostrilPit(p), p[1] < 1542.5 ? 10 : -10), rows: FLOOR_NET[0], columns: FLOOR_NET[1], reach: 3, facing: 0.3, mirror: true, fairMm: NOSE_FAIR_MM, fade: [1.5, 2], fadePhase: [0.35, 0.35] },
           // The lobule's underside. Its net asked for the whole height up to its edges stood 2.4 to 4.4 mm deep one column from its zero
           // edge columns, and the cliff showed as upright slivers on either side of the tip in profile; it hands its edges over (`fade`).
           // 16 by 21: the survey of issue #3197 (stage B2) projected the stored 31 by 39 net onto this grid within 0.027 mm of its own
           // surface, under the 0.1 mm bound of a net that carries the nose (`FamilyConicCoarse.ts --plan`).
-          { name: "under", stations: [22.5, 27], phases: [Math.PI - 1.1, Math.PI + 1.1], axis: [0, 1, 0], rows: 16, columns: 21, reach: 2.5, mirror: true, fade: [1, 1.5], fadePhase: [0.35, 0.35] },
-          ...[{ name: "side", stations: [SIDE_NET[2]!, SIDE_NET[3]!] as [number, number], phases: [-SIDE_NET[4]!, SIDE_NET[4]!] as [number, number], axis: [0, -1, 0] as R.V, turn: [0, 0, 1] as R.V, skin: (p: R.V): number => Math.max(-nose(p), p[1] - SIDE_NET[8]!), rows: SIDE_NET[0]!, columns: SIDE_NET[1]!, reach: SIDE_NET[5]!, mirror: true, fade: [SIDE_NET[9] ?? 0, SIDE_NET[6]!] as [number, number], fadePhase: [SIDE_NET[7]!, SIDE_NET[7]!] as [number, number], observe: Math.max(5.5, SIDE_NET[2]!), ...(SIDE_NET[10] === undefined ? {} : { held: (s: number, phi: number): boolean => s < 5.5 + NOSE_RAIL(phi) + SIDE_NET[10]! }) }],
+          { name: "under", stations: [22.5, 27], phases: [Math.PI - 1.1, Math.PI + 1.1], axis: [0, 1, 0], rows: 16, columns: 21, reach: 2.5, mirror: true, fairMm: NOSE_FAIR_MM, fade: [1, 1.5], fadePhase: [0.35, 0.35] },
+          ...[{ name: "side", stations: [SIDE_NET[2]!, SIDE_NET[3]!] as [number, number], phases: [-SIDE_NET[4]!, SIDE_NET[4]!] as [number, number], axis: [0, -1, 0] as R.V, turn: [0, 0, 1] as R.V, skin: (p: R.V): number => Math.max(-nose(p), p[1] - SIDE_NET[8]!), rows: SIDE_NET[0]!, columns: SIDE_NET[1]!, reach: SIDE_NET[5]!, mirror: true, fairMm: NOSE_FAIR_MM, fade: [SIDE_NET[9] ?? 0, SIDE_NET[6]!] as [number, number], fadePhase: [SIDE_NET[7]!, SIDE_NET[7]!] as [number, number], observe: Math.max(5.5, SIDE_NET[2]!), ...(SIDE_NET[10] === undefined ? {} : { held: (s: number, phi: number): boolean => s < 5.5 + NOSE_RAIL(phi) + SIDE_NET[10]! }) }],
         ] },
         // The breast as a loft of its own through its dome's top (`BREAST_ROOT`), attached at a port on the chest that the trunk's sections
         // leave out (`breasts`), so the fold under it is the band's short side. Its sections read the skin inside a cylinder about the path
@@ -5531,6 +5548,7 @@ export namespace FamilyConicBody {
           ...(face.turn === undefined ? {} : { turn: face.turn }),
           ...(face.fade === undefined ? {} : { fade: face.fade }),
           ...(face.fadePhase === undefined ? {} : { fadePhase: face.fadePhase }),
+          ...(face.fairMm === undefined ? {} : { fairMm: face.fairMm }),
         };
         const middle: number = (window.phases[0] + window.phases[1]) / 2;
         function toward(phi: number): R.V {
@@ -5554,6 +5572,16 @@ export namespace FamilyConicBody {
               heldout: i % 2 === 1,
             });
           }
+
+        // The wall's girth across the window, mean over its stations, for the fairing's column spacing (`H.IWindow.girthMm`).
+        if (face.fairMm !== undefined) {
+          const rings: Map<number, R.V[]> = new Map();
+          for (const base of bases) rings.set(base.s, [...(rings.get(base.s) ?? []), base.p]);
+          const lengths: number[] = [...rings.values()].map((ring: R.V[]): number =>
+            ring.slice(1).reduce((sum: number, p: R.V, k: number): number => sum + Math.hypot(p[0] - ring[k]![0], p[1] - ring[k]![1], p[2] - ring[k]![2]), 0),
+          );
+          window.girthMm = lengths.reduce((a: number, b: number): number => a + b, 0) / Math.max(1, lengths.length);
+        }
 
         // The reference triangles a ray can meet: the part's own skin within the reach of the points' box.
         const box: [R.V, R.V] = [
@@ -5855,6 +5883,9 @@ export namespace FamilyConicBody {
 
   /** A relief for skin that faces along the path, where a section's plane only grazes it. */
   interface ICast {
+    /** The region's fairing cutoff, mm (`FamilyConicRelief.IWindow.fairMm`). */
+    fairMm?: number;
+
     /** The relief's name after the part's. */
     name: string;
 

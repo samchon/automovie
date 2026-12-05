@@ -63,18 +63,20 @@ The native thigh separation reads the source surface up to its knee site. It tra
 | Rule | Owner | Basis |
 | --- | --- | --- |
 | The nose as a loft on the face's port, each nostril a `diff` | `AutoMovieHumanF1Nose`, `AutoMovieHumanF1Nostril` | Construction: a loft, a port and a cut. Every section, rail and profile number is own |
-| Eye surface relief and mouth | `trunk.eyes`, `trunk.mouth` | F1 height nets |
-| Eye openings and pockets | `AutoMovieHumanF1EyeConstruction` | F1 canthi and lower lid, HM08 upper lid and declared estimates |
-| F1 globe dimensions | `AutoMovieHumanEyeGlobe`, `AutoMovieHumanF1EyeConstruction` | Biometric shape scaled to the local Aera globe measurement |
+| Outer lids | `trunk.eyes`, `trunk.upper-lids` | F1 height nets |
+| Eyelid bands | `AutoMovieHumanF1EyelidPort` | F1 rim and orbital depths |
+| Orbital pockets | `AutoMovieHumanF1EyeConstruction` | F1 eye dimensions |
+| Globe profile | `AutoMovieHumanEyeGlobe` | Biometric cornea and sclera |
+| Resting lip contact | `trunk.mouth.contact` | F1 sagittal profiles |
 | Every other net of the trunk, limbs, nose and ear | the families' `reliefs` | None yet: heights cast from f1, scaled with the site they lie on |
 
 With the original cutter course and 20 percent growth in both nasal calipers, the nostril cutters intersect the alar bands behind the intended openings. The native cutter advances along the head frame by 3 mm times the positive increase in the larger caliper ratio. It adds the same gain for depth growth that exceeds breadth growth. These F1 ESTIMATES give 0.6 mm at coupled 20 percent growth and 1.2 mm at depth-only 20 percent growth. At the latter input the original outward sill relief also folds across the retained nasal wall. Its amplitude fades linearly to zero as the depth ratio exceeds the breadth ratio by 0.2. The alar-groove profiles keep their original amplitudes. Independent nose and opening measurements are needed to qualify these controls across people. [Nasal projection, alar breadth and opening measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC5354252/).
 
 When depth grows 20 percent and breadth shrinks 10 percent, the port also folds against the retained nose wall before the nostrils are cut. Moving the receiving rail 0.5 mm toward the face clears the folds and preserves both cuts. This provisional retreat rises smoothly as the difference between the depth and breadth scale ratios grows from 0.2 to 0.3. The retreat is capped at the tested 0.5 mm and applies when the entire rail remains inside the nose source.
 
-One conic cutter per eye joins the fissure and the orbital chamber. The two lateral reaches are the distances from F1's eye-frame origin to the canthi projected onto the frame's lateral axis. The 4.3 mm upper and 9.2 mm lower reaches apply in that same orbital frame and are provisional construction estimates. The upper estimate comes from the F1 and HM08 readings of roughly 4.1 and 4.5 mm. The lower estimate borrows the 9.2 mm reading relative to the line between the canthi. Direct readings in a level plane through F1's pupil give 3.76 mm up and 8.23 mm down. Conversion into the cutter frame requires both the origin and axes of the measurement. The combined loft reads the chamber and aperture at each axial section and uses their larger support along each conic quarter's diagonal. The bore's axial stations, 1.6 mm rounded transition and shoulder allowance are F1 construction estimates for the transition between the chamber and fissure. [MPFB2 HM08 mesh](https://github.com/makehumancommunity/mpfb2/blob/650c5c53bd6989a8ac264f31fa1d11d4a0c7bd8a/src/mpfb/data/3dobjs/base.obj) · [Face measures](face-one-shot.md#the-three-laws-written-together-beside-f1).
+Each eyelid band shares its outer rim with the head wall and its inner rail with a recessed conic pocket. The measured rim fixes the band chart and supplies the inner rail depths. A provisional 1.06 mm rise tapers to zero at each end of the projected lower arc and increases the lid's coverage. The pocket uses the canthal frame and provisional upper and lower reaches of 3.8 and 8.0 mm. [Face measures](face-one-shot.md#the-three-laws-written-together-beside-f1).
 
-The two local Aera LOD0 globes give transverse extents of 26.716 and 27.406 mm. F1 uses their mean, 27.061 mm, to scale the existing biometric globe shape. The 1 mm orbital chamber allowance and 2.1 mm anterior seat are F1 estimates. Both the cut and globe use that seat. The cut follows the orbital frame. Neutral gaze follows the head's forward axis, consistent with the archived F1 apex about 15.2 mm in front of the globe centre and within 0.6 mm in each orthogonal direction. Verify the owned seams, the closed skins and both globe clearances in the reference and neutral poses. [Biometric globe dimensions](../sources/bekerman-2014-eyeball.md).
+The positive-side F1 globe's 29.955 mm transverse extent sets the scale of the biometric profile. The independent globe follows neutral gaze along the head's forward axis. F1's axial offsets place its poles and equator. The provisional anterior relief follows the visible cap, and the pocket starts from a 1 mm radial allowance around the globe. Check both globe clearances in the reference and neutral poses. [Biometric globe dimensions](../sources/bekerman-2014-eyeball.md).
 
 The cornea and sclera use their original shapes outside a provisional 1.5 mm limbal span in the biometric model. Inside that span a quintic matches their depth, slope and curvature at the two ends. This models the observed transitional band and preserves the apex, equator and posterior pole. [External limbus measured with optical coherence tomography](https://pmc.ncbi.nlm.nih.gov/articles/PMC10842492/).
 
@@ -82,7 +84,7 @@ The archived lid readings give the perpendicular distance from the canthal axis,
 
 A net is f1's own surface stored as numbers. It scales with its site, so a changed person keeps f1's form there, and no input describes the form itself. A rule that replaces one takes measurable inputs and builds the form by lofts, merges and cuts.
 
-`AutoMovieHumanF1EyeLaw`, `AutoMovieHumanF1LipsLaw`, `AutoMovieHumanF1NoseLaw` and `AutoMovieHumanF1FacePriors` are read by nothing in the figure. [The face's note](face-one-shot.md) records their sources.
+`AutoMovieHumanF1FacePriors` supplies the upper margin thickness used by the pocket. The face note records the standalone eye, lip and nose laws. [Face plan](face-one-shot.md).
 
 ## Hands and feet
 
