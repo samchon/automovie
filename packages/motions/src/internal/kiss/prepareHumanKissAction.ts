@@ -7,7 +7,9 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
@@ -30,8 +32,10 @@ import { HUMAN_KISS_TURN } from "./HUMAN_KISS_TURN";
  * otherwise (Guntürkün 2003 observed a two-to-one rightward bias, which
  * Sedgewick et al. 2019 did not find, so the side is a parameter). The mouth
  * goes over the free-space transport of its travel, stays `HOLD` and comes
- * back over the same transport. A region the lean, the spine and the neck
- * cannot bring the mouth to is refused by the head command.
+ * back over the same transport. When the lean, the spine and the neck leave
+ * the mouth short, the knees sink for a region below it or the heels rise for
+ * one above it, by the least amount that closes the miss; a region none of
+ * these brings the mouth to is refused by the head command.
  *
  * A shared hand kiss (`handRole`) is a meeting (`AutoMovieMotionHumanMeeting`,
  * kind `kissHand`): the presenter's hand comes to the meeting's frame, back up,
@@ -68,10 +72,18 @@ function act(
     entity: p.partner,
     site: p.region,
   };
-  const travel: number = AutoMovieMotionHumanFrame.prepareDistance(context, {
-    from: MOUTH,
-    to: target,
-  })(0);
+  const mouth: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: MOUTH,
+  })(0).position;
+  const region: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target,
+  })(0).position;
+  const travel: number = AutoMovieEngineVector3.distance(mouth, region);
+  // What the lean, the spine and the neck leave short, the legs close: the
+  // knees sink toward a region below the standing mouth and the heels rise
+  // toward one above it.
+  const recourse: readonly ("rise" | "lower")[] =
+    region.y < mouth.y ? ["lower"] : ["rise"];
   const phases: IAutoMovieMotionHumanPhases<KissInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -104,6 +116,7 @@ function act(
         holdEnd: "part",
         end: "end",
         lean: true,
+        recourse,
         ...(turn === 0 ? {} : { turn }),
       }),
     ],
