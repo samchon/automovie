@@ -1,8 +1,7 @@
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHumanoidRestFrame";
-
+import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { restRelativeConstraint } from "./restRelativeConstraint";
 
 void test("projects abduction to each shoulder frame and keeps unframed constraints", () => {
@@ -11,8 +10,8 @@ void test("projects abduction to each shoulder frame and keeps unframed constrai
     abduction: { min: -30, max: 180 },
     twist: null,
   };
-  const left = AutoMovieEngineHumanoidRestFrame.leftUpperArm!;
-  const right = AutoMovieEngineHumanoidRestFrame.rightUpperArm!;
+  const left = HUMANOID_REST_FRAMES.leftUpperArm!;
+  const right = HUMANOID_REST_FRAMES.rightUpperArm!;
   assert.deepEqual(left.abduction, { sign: 1, neutral: 90 });
   assert.deepEqual(right.abduction, { sign: -1, neutral: 90 });
 
