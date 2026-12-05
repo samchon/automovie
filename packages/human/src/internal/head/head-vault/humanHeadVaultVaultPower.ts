@@ -1,3 +1,5 @@
+import type { IAutoMovieHumanHeadMath } from "@automovie/interface";
+
 /**
  * Bounded exponent of the horizontal super-ellipse proxy for a tape.
  * Bisection stays in [1.6,6]; an unattainable target approaches an end.
@@ -12,12 +14,12 @@ export function humanHeadVaultVaultPower(
   const b: number = breadth / 2;
   function around(p: number): number {
     let sum: number = 0;
-    let last: P2 = [a, 0];
+    let last: IAutoMovieHumanHeadMath.P2 = [a, 0];
     for (let i: number = 1; i <= 360; i++) {
       const t: number = (Math.PI * 2 * i) / 360;
       const c: number = Math.cos(t);
       const s: number = Math.sin(t);
-      const q: P2 = [
+      const q: IAutoMovieHumanHeadMath.P2 = [
         a * Math.sign(c) * Math.abs(c) ** (2 / p),
         b * Math.sign(s) * Math.abs(s) ** (2 / p),
       ];
@@ -35,8 +37,3 @@ export function humanHeadVaultVaultPower(
   }
   return (lo + hi) / 2;
 }
-
-/**
- * A point of a section.
- */
-type P2 = [number, number];
