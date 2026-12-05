@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../test/fixtures/construction/ConstructionRead";
-import { ConstructionSplitCompose as C } from "../../test/fixtures/construction/ConstructionSplitCompose";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionSplitCompose as C } from "../../../../test/src/support/engine/construction/ConstructionSplitCompose";
 
 /**
  * A composed split refuses a premise it cannot meet with one named diagnostic

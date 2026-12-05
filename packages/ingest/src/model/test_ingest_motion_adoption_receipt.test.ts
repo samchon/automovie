@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { test12MotionFixture } from "../../test/fixtures/test12Motion/test12MotionFixture";
-import { test12MotionInspect } from "../../test/fixtures/test12Motion/test12MotionInspect";
-import { test12MotionSkeleton } from "../../test/fixtures/test12Motion/test12MotionSkeleton";
+import { test12MotionFixture } from "../../../../test/src/support/ingest/test12Motion/test12MotionFixture";
+import { test12MotionInspect } from "../../../../test/src/support/ingest/test12Motion/test12MotionInspect";
+import { test12MotionSkeleton } from "../../../../test/src/support/ingest/test12Motion/test12MotionSkeleton";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**

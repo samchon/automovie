@@ -17,10 +17,8 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import {
-  verifyDrawControlPassOrder,
-  verifyDrawControlPassRefusals,
-} from "../../../../packages/render/test/fixtures/verifyDrawControlPassAdmission";
+import { verifyDrawControlPassOrder } from "../../support/render/verifyDrawControlPassOrder";
+import { verifyDrawControlPassRefusals } from "../../support/render/verifyDrawControlPassRefusals";
 import { writeDeliveryMp4Header } from "../internal/writeDeliveryMp4Header";
 
 /**

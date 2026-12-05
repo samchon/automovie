@@ -2,7 +2,7 @@ import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieBicubicAtlasGeometry as Atlas } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { createBicubicPlaneRecipe } from "../../test/fixtures/createBicubicPlaneRecipe";
+import { createBicubicPlaneRecipe } from "../../../../test/src/support/engine/createBicubicPlaneRecipe";
 
 /**
  * `realizeBicubicAtlas64(atlas, { retainTriangleParameters })` keeps

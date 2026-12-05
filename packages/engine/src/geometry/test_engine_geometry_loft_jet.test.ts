@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionNativeContinuation as Made } from "../../test/fixtures/construction/ConstructionNativeContinuation";
+import { ConstructionNativeContinuation as Made } from "../../../../test/src/support/engine/construction/ConstructionNativeContinuation";
 import { nclose } from "../../../../test/src/features/internal/predicates";
 
 /**

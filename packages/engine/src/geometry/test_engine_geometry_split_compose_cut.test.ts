@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionSplit } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionSplitCompose as C } from "../../test/fixtures/construction/ConstructionSplitCompose";
+import { ConstructionSplitCompose as C } from "../../../../test/src/support/engine/construction/ConstructionSplitCompose";
 
 /**
  * A child's declared `cut` lands its band on the skin's curve in that surface

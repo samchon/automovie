@@ -1,8 +1,6 @@
 import { test } from "../../../../../test/src/support/unit";
-import {
-  verifyDrawControlPassOrder,
-  verifyDrawControlPassRefusals,
-} from "../../../test/fixtures/verifyDrawControlPassAdmission";
+import { verifyDrawControlPassOrder } from "../../../../../test/src/support/render/verifyDrawControlPassOrder";
+import { verifyDrawControlPassRefusals } from "../../../../../test/src/support/render/verifyDrawControlPassRefusals";
 
 void test(
   "keeps the requested guide order in a new list",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import { readCaptureHostOptions } from "../../src/internal/capture/readCaptureHostOptions";
-import { readRenderOptions } from "../../src/internal/render/readRenderOptions";
+import { readCaptureHostOptions } from "../../../../packages/cli/src/internal/capture/readCaptureHostOptions";
+import { readRenderOptions } from "../../../../packages/cli/src/internal/render/readRenderOptions";
 
 /** Verify that capture and video keep the draw budget out of the image request. */
 export function verifyCapturePageBudget(): void {

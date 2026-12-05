@@ -6,7 +6,7 @@ import {
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
 
 /**
  * `AutoMovieEngineLoftStations.bisect` keeps every flat band within its

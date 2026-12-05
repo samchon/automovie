@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionSplit } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionSplitFan as F } from "../../test/fixtures/construction/ConstructionSplitFan";
+import { ConstructionSplitFan as F } from "../../../../test/src/support/engine/construction/ConstructionSplitFan";
 
 /**
  * A split with further seams refuses what it cannot realize at admission.

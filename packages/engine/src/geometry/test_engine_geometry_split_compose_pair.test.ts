@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionSplit } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionSplitCompose as C } from "../../test/fixtures/construction/ConstructionSplitCompose";
+import { ConstructionSplitCompose as C } from "../../../../test/src/support/engine/construction/ConstructionSplitCompose";
 
 /**
  * A composed split in two.

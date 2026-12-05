@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../test/fixtures/construction/ConstructionRead";
-import { ConstructionSplitSeam as S } from "../../test/fixtures/construction/ConstructionSplitSeam";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionSplitSeam as S } from "../../../../test/src/support/engine/construction/ConstructionSplitSeam";
 
 /**
  * A split with a curved seam realizes its two bands along the seam and the

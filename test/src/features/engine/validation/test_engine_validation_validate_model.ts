@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createBicubicPlaneRecipe } from "../../../../../packages/engine/test/fixtures/createBicubicPlaneRecipe";
+import { createBicubicPlaneRecipe } from "../../../support/engine/createBicubicPlaneRecipe";
 import { IDENTITY_TRANSFORM, createModel } from "../../internal/fixtures";
 import { hasViolation } from "../../internal/predicates";
 

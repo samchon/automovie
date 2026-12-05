@@ -19,7 +19,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { nclose } from "../../numeric/nclose";
 
 /** Independently authored polynomial circles in a signed physical station chart. */
 export namespace ConstructionNativeContinuation {
