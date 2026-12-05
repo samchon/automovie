@@ -13,6 +13,7 @@
     "../tooling/benchmarks/motion/*.cts",
     "../tooling/benchmarks/motion/StagedCrowdBrowser.ts",
     "../tooling/benchmarks/motion/StagedCrowdScenario.ts",
+    "../tooling/benchmarks/motion/workloads/*.ts",
     "../packages/template/build/*.ts",
     "../tooling/**/*.test.ts",
     "../tooling/**/*.test.tsx",
