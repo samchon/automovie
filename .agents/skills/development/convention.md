@@ -1,6 +1,6 @@
 # Conventions
 
-These conventions apply to `packages/`, and every public SDK follows them without exception.
+These conventions apply to `packages/`, and every public SDK follows them without exception. Moved, split and renamed code meets them too: remove each construct they forbid in the same change.
 
 ## Names
 
