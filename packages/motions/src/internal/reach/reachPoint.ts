@@ -1,5 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineMath, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanSide, IAutoMoviePose, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieMotionHumanDefault, IAutoMovieResolvedBone, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanAimTrack } from "../prepared-tracks/prepareHumanAimTrack";
