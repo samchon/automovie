@@ -7,8 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
+import { chainPrepareReach } from "./chainPrepareReach";
 
+// The solver's residual bound and its iteration budget, metres and passes.
+const TOLERANCE: number = 1e-4;
+const ITERATIONS: number = 256;
 const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const parent: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -46,14 +49,10 @@ function reach(
       limit,
     }),
   );
-  return AutoMovieEngineMotionChain.prepareReach({
+  return chainPrepareReach({
     chain,
     point: { x: 0, y: -0.1, z: 0 },
-    solver: {
-      type: "fabrik",
-      iterations: 8 * AutoMovieEngineMotionChain.AIM_ITERATIONS,
-      tolerance: AutoMovieEngineMotionChain.REACH_TOLERANCE,
-    },
+    solver: { type: "fabrik", iterations: ITERATIONS, tolerance: TOLERANCE },
   })({
     parent,
     target,
@@ -62,14 +61,11 @@ function reach(
   }).residual;
 }
 
-describe("FABRIK on a chain lying straight along the line to a nearer target", () => {
+describe("chainPrepareReach", () => {
   for (const [name, limit] of limits) {
-    test(`bends toward its pole and reaches the target under ${name}`, () => {
+    test(`bends a straight chain toward its pole onto a nearer target under ${name}`, () => {
       const residual: number = reach(limit, knee);
-      assert.ok(
-        residual <= AutoMovieEngineMotionChain.REACH_TOLERANCE,
-        `${residual}`,
-      );
+      assert.ok(residual <= TOLERANCE, `${residual}`);
     });
 
     test(`names no bend plane without a pole and stays at rest under ${name}`, () => {

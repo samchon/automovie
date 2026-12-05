@@ -6,7 +6,8 @@ import type {
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
+import { multiply } from "../rotation/quaternion/multiply";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ILink } from "./ILink";
 import { prepareFabrik } from "./prepareFabrik";
 import { prepareLink } from "./prepareLink";
@@ -45,9 +46,9 @@ describe("prepareFabrik", () => {
     assert.ok(nclose(first.residual, previousResidual, 1e-12));
     const [a, b, c] = first.rotations;
     assert.ok(a && b && c);
-    const bent = Quaternion.multiply(a, b);
-    const upper = Quaternion.rotateVector(bent, offset);
-    const lower = Quaternion.rotateVector(Quaternion.multiply(bent, c), offset);
+    const bent = multiply(a, b);
+    const upper = rotateVector(bent, offset);
+    const lower = rotateVector(multiply(bent, c), offset);
     assert.ok(
       nclose(
         first.residual,
