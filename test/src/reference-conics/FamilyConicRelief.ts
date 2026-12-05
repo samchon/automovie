@@ -55,6 +55,18 @@ export namespace FamilyConicRelief {
     reach?: number;
 
     /**
+     * The region's fairing cutoff, mm: the wavelength the net keeps at half its amplitude along each direction (lofting.md, Fitting and
+     * verification: "Fair measured sections at the intended feature scale"; `FamilyConicConvert.cutoff` reads it from the region's narrowest
+     * kept hollow). The second-difference penalty takes the weight of the periodic smoothing spline's law, harmonic n shrunk by
+     * 1 / (1 + (n / cut)^4) (`FamilyConicFair`), at each direction's control spacing. Absent, the net is only held fair where the
+     * observations leave it open (`FAIR`), and it follows the reference's facets.
+     */
+    fairMm?: number;
+
+    /** The window's mean girth across its phases on the wall, mm, for a net fitted from observed points alone (`fairMm`). */
+    girthMm?: number;
+
+    /**
      * How far from its first and from its last station the window takes less than the whole height, mm: the share rises smoothly from none
      * at the edge to all of it that far in. A window's outer rows are zero, so a net asked for the whole height right up to its edge falls
      * off within two rows, and the window fitted after it over the same skin cannot follow so short a fall: the edge showed as a level line
@@ -463,9 +475,37 @@ export namespace FamilyConicRelief {
           A[i]![j]! += sample.weight * wi * wj;
       }
     }
-    const fair: number =
-      FAIR * Math.max(1, samples.length / Math.max(1, unknowns));
-    function penalise(cells: number[]): void {
+    const density: number = Math.max(1, samples.length / Math.max(1, unknowns));
+    // At the cutoff the penalty and the data weigh a harmonic equally: per control, density (2 pi h / L)^4 against the data's density.
+    function weight(spacingMm: number): number {
+      return window.fairMm === undefined
+        ? FAIR * density
+        : density * (window.fairMm / (2 * Math.PI * spacingMm)) ** 4;
+    }
+    const along: number = weight(
+      (window.stations[1] - window.stations[0]) / (R - 3),
+    );
+    const across: number = weight(girth() / (Cn - 3));
+    // The window's mean girth across its phases on the wall, mm, over the sections inside it.
+    function girth(): number {
+      if (window.girthMm !== undefined) return window.girthMm;
+      let sum: number = 0;
+      let count: number = 0;
+      for (const row of rows) {
+        if (row.s <= window.stations[0] || row.s >= window.stations[1]) continue;
+        let length: number = 0;
+        let last: C.P = row.wall(window.phases[0]);
+        for (let k: number = 1; k <= 64; ++k) {
+          const next: C.P = row.wall(window.phases[0] + (span * k) / 64);
+          length += Math.hypot(next[0] - last[0], next[1] - last[1]);
+          last = next;
+        }
+        sum += length;
+        ++count;
+      }
+      return count === 0 ? 0 : sum / count;
+    }
+    function penalise(cells: number[], fair: number): void {
       const terms: [number, number][] = [];
       [1, -2, 1].forEach((w: number, k: number): void => {
         if (slot[cells[k]!]! >= 0) terms.push([slot[cells[k]!]!, w]);
@@ -476,8 +516,9 @@ export namespace FamilyConicRelief {
     for (let r: number = 0; r < R; ++r)
       for (let c: number = 0; c < Cn; ++c) {
         if (r + 2 < R)
-          penalise([r * Cn + c, (r + 1) * Cn + c, (r + 2) * Cn + c]);
-        if (c + 2 < Cn) penalise([r * Cn + c, r * Cn + c + 1, r * Cn + c + 2]);
+          penalise([r * Cn + c, (r + 1) * Cn + c, (r + 2) * Cn + c], along);
+        if (c + 2 < Cn)
+          penalise([r * Cn + c, r * Cn + c + 1, r * Cn + c + 2], across);
       }
     for (let i: number = 0; i < unknowns; ++i) A[i]![i]! += 1e-9;
     const solved: number[] | null = F.solve(A, b);
