@@ -12,10 +12,6 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanAuditTangle,
-} from "../../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import {
   prepareStandStance,
 } from "../../foot-support/prepareStandStance";
@@ -40,6 +36,7 @@ import { prepareHumanArmRoom } from "../solver/prepareHumanArmRoom";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 
 /*
  * The exact pose search, or a final-arm certificate in a stride-maximum
@@ -320,7 +317,7 @@ function stance(
         placed,
       ),
     )(bones[lower]!.worldPosition, bones[hand]!.worldPosition),
-    segments: AutoMovieMotionHumanAuditTangle.prepareArm(body, side)(
+    segments: autoMovieMotionHumanAuditTanglePrepareArm(body, side)(
       bones,
       placed,
     ),

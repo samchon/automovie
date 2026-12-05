@@ -16,8 +16,6 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { prepareHumanGripChain } from "../../grasp/prepareHumanGripChain";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
@@ -31,6 +29,7 @@ import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanShapeFramingSphere } from "../../pose-clearance/prepareHumanShapeFramingSphere";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 
 /*
  * The frame of a base: what an arm is read against at one instant
@@ -117,7 +116,7 @@ export function prepareHumanArmFrame(
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
   const parts: readonly IOwnPart[] = model.parts.map(
     (part: Part, index: number): IOwnPart => {
-      const group: string = AutoMovieMotionHumanAuditTangleModel.group(
+      const group: string = autoMovieMotionHumanAuditTangleModelGroup(
         part.bone,
       );
       const owner: IOwnPart["owner"] =
