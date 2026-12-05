@@ -47,13 +47,19 @@ interface IMeshWriter {
 export namespace AutoMovieEngineSolidSplit {
   /** An oriented plane in the input mesh's local metre coordinates. */
   export interface IPlane {
+    /** A point on the plane. */
     origin: IAutoMovieVector3;
+
+    /** The direction of the positive side. */
     normal: IAutoMovieVector3;
   }
 
   /** The two owned meshes, with an empty half represented by null. */
   export interface ISplit {
+    /** The half on the side `normal` points away from. */
     negative: IAutoMovieMesh | null;
+
+    /** The half on the side `normal` points toward. */
     positive: IAutoMovieMesh | null;
   }
 

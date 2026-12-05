@@ -21,6 +21,7 @@ import { prepareRoundImpact } from "../internal/motion-bounds/prepareRoundImpact
 export namespace AutoMovieEngineMotionBound {
   /** A material speed certificate prepared over adjacent spans. */
   export interface IPrepared {
+    /** The seconds the certificate covers. */
     readonly interval: IAutoMovieMotionInterval;
 
     /** Binds one requested window against this certificate's coverage. */
@@ -33,6 +34,7 @@ export namespace AutoMovieEngineMotionBound {
 
   /** Travel operations on a closed covered window. */
   export interface IWindow {
+    /** The seconds the window covers. */
     readonly interval: IAutoMovieMotionInterval;
     /** Maximum material speed on this window, metres per second. */
     readonly speed: number;
@@ -57,6 +59,10 @@ export namespace AutoMovieEngineMotionBound {
 
   /** Fixed geometry ready to bind each collider's world motion law. */
   export interface IImpactBinding {
+    /**
+     * Bind the two colliders' world paths, `a` for the first shape and `b` for
+     * the second, over their shared coverage.
+     */
     preparePaths(
       a: IAutoMovieResolveContactEvents.IContinuousPath,
       b: IAutoMovieResolveContactEvents.IContinuousPath,
