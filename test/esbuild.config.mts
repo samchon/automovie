@@ -40,8 +40,8 @@ import { workspaceSourcePlugins } from "./src/workspaceSourcePlugins.mts";
  * because a compiled file beside a source is what Node would load instead of
  * it.
  *
- * The build type-checks and lints nothing; the type-check watch and CI's `pnpm
- * test` own that.
+ * The build type-checks and lints nothing; the type-check watch and the build
+ * workflow own that.
  *
  * `AUTOMOVIE_TEST_ARTIFACT_DIR` opts into copying the unchanged output tree to
  * a new directory's `compiled/` before execution. Its parent must already
