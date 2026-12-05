@@ -8,27 +8,22 @@ import {
 } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
- * The adjustor's result and constants.
+ * IHMC's footstep adjustment into a capture region.
  *
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/captureRegion/FootstepAdjustor.java
  */
 export namespace AutoMovieEnginePhysicalFootstepAdjustor {
   /**
-   * A planned footstep moved into a capture region when its touchdown outline
-   * misses it (IHMC 201903 `FootstepAdjustor`): the outline is shrunk to half
-   * about the footstep's position, and only when it does not meet the region is
-   * the footstep moved, to the region's boundary point nearest a point ten
-   * metres beyond the region's centroid away from the support foot's centroid,
-   * so the step lands as far out in the region as it can.
+   * Prepare a planned footstep's move into a capture region.
    *
-   * Every point is in one horizontal frame
-   * (`AutoMovieEnginePhysicalPlanarPolygon`).
+   * The touchdown outline, shrunk to half about the footstep, must meet the
+   * region; otherwise the footstep moves to the region boundary point nearest
+   * a point ten metres beyond its centroid, away from the support foot, so it
+   * lands as far out as it can. All points share one floor frame.
    *
-   * @param prepared The support foot's centroid and the capture region,
-   *   clockwise.
-   * @returns From the footstep's position and the swing foot's contact outline
-   *   placed at it, the footstep's position, moved or not, and whether it
-   *   moved; an empty region moves nothing.
+   * @param prepared The support foot's centroid and the clockwise region.
+   * @returns The reader of the footstep and its placed outline, giving the
+   *   footstep and whether it moved; an empty region moves nothing.
    */
   export function prepareAdjust(
     prepared: IPrepareInput,
@@ -107,9 +102,6 @@ export namespace AutoMovieEnginePhysicalFootstepAdjustor {
   /** The touchdown outline's scale about the footstep (l.33). */
   export const SHRINK_TOUCHDOWN_POLYGON_FACTOR: number = 0.5;
 
-  /**
-   * How far beyond the region's centroid the projected point lies, metres
-   * (l.137).
-   */
+  /** How far beyond the region's centroid the projected point lies (l.137). */
   export const PROJECTION_DISTANCE: number = 10.0;
 }

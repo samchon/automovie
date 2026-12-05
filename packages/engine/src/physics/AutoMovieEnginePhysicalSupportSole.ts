@@ -15,10 +15,10 @@ import {
 import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 
 /**
- * A planted limb as the capture-point planner reads it, for a body of any
- * number of limbs: its sole frame, its contact outline in that frame and its
- * side among the others. A body's balance senses that body alone, so the profile
- * and the limbs a sole is prepared with are those of every sense it reads.
+ * A planted limb as the capture-point planner reads it.
+ *
+ * Its sole frame, outline in that frame and side, for any number of limbs.
+ * A balance senses its own body, so every sense it reads shares the profile.
  */
 export namespace AutoMovieEnginePhysicalSupportSole {
   /** A planted limb: its endpoint bone, side, sole frame and outline. */
@@ -37,10 +37,11 @@ export namespace AutoMovieEnginePhysicalSupportSole {
   }
 
   /**
-   * Prepare a limb's sole frame: origin at its support endpoint (or a given
-   * place) and forward along its heading, the limb's as latched when its stance
-   * began, else its present one, each relative to its authored rotation, which
-   * faces +z.
+   * Prepare a limb's sole frame at its endpoint, facing its heading.
+   *
+   * The origin is the endpoint or a given place. The heading is the one
+   * latched at stance start, else the present one, relative to the authored
+   * rotation, which faces +Z.
    *
    * @param profile The body's profile.
    * @param bone The limb's endpoint bone.
@@ -86,8 +87,7 @@ export namespace AutoMovieEnginePhysicalSupportSole {
   }
 
   /**
-   * Prepare a planted limb: its endpoint bone, its side, its sole frame
-   * (`prepareFrame`) and its contact outline in that frame.
+   * Prepare a planted limb: bone, side, sole frame and outline in that frame.
    *
    * @param profile The body's profile.
    * @param bone The limb's endpoint bone.
@@ -144,9 +144,10 @@ export namespace AutoMovieEnginePhysicalSupportSole {
   }
 
   /**
-   * Prepare which side a limb is on: left when its endpoint lies left of the
-   * other limbs' mean, left being up x the root's heading, which faces +z as
-   * authored.
+   * Prepare which side a limb is on.
+   *
+   * Left when its endpoint lies left of the other limbs' mean, along up × the
+   * root's heading, which faces +Z as authored.
    *
    * @param limbs The body's limbs.
    * @param limb The limb's place in the support pattern.

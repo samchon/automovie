@@ -95,16 +95,13 @@ export namespace AutoMovieEngineWind {
   /**
    * Prepare steady wind, optionally with the stated power-law shear.
    *
-   * A positive shear exponent gives zero speed at and below world height zero.
-   * A zero exponent gives uniform flow. Invalid field inputs refuse during
-   * preparation. The uniform wind follows MuJoCo da8449a12f4c,
-   * `model/flex/flag.xml`, `option.wind`.
+   * A positive shear exponent gives zero speed at and below world height zero;
+   * zero gives uniform flow, as MuJoCo's `option.wind`. Invalid inputs refuse
+   * here. Longitudinal gusts follow the Kaimal spectrum (TurbSim v2, eq. 23)
+   * in sixteen logarithmic bands from L/64 to 64L, normalized to the declared
+   * intensity and carried downstream by the mean flow.
    *
    * @see NREL/TP-5000-60429, Wind Resource Assessment, eq. 4-2.
-   * Longitudinal gusts follow the Kaimal spectrum (TurbSim v2, eq. 23).
-   * Sixteen logarithmic bands span wavelengths from L/64 to 64L. Their
-   * variance is normalized to the declared intensity. The mean flow carries
-   * the pattern downstream, and shear scales the velocity at the reader.
    */
   export function prepare(
     wind: IAutoMovieWind,
@@ -118,15 +115,15 @@ export namespace AutoMovieEngineWind {
    * Read the aerodynamic force on a surface element in world newtons.
    *
    * Lift is zero within ten degrees of the facing normal. Drag and lift both
-   * use dynamic pressure. Adapted from Bullet d3afe76132fc,
-   * `src/BulletSoftBody/btSoftBody.cpp`, `btSoftBody::addAeroForceToFace` (zlib).
+   * use dynamic pressure, after Bullet's `btSoftBody::addAeroForceToFace`
+   * (d3afe76132fc, zlib).
    */
   export function force(element: IElement): IAutoMovieVector3 {
     return readWindElementForce(element);
   }
 
   /**
-   * Prepares how a branch, a stalk or a blade of grass sways in a wind.
+   * Prepare how a branch, a stalk or a blade of grass sways in a wind.
    *
    * Pose a drawn branch by `angle` along its length. For a tail or hair use
    * `AutoMovieEngineMotionSecondary`. The wind's seed is the only seed.

@@ -11,21 +11,19 @@ import { readXpbdConstraintWeight } from "../internal/xpbd-dynamics/readXpbdCons
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /**
- * The rigid-body corrections of extended position-based dynamics (Mueller,
- * Macklin, Chentanez, Jeschke and Kim 2020, "Detailed Rigid Body Simulation
- * with Extended Position Based Dynamics", SCA, section 3.3; compliance from
- * Macklin, Mueller and Chentanez 2016, "XPBD: Position-Based Simulation of
- * Compliant Constrained Dynamics", MIG).
+ * The rigid-body corrections of XPBD.
  *
- * Each correction moves the bodies' centres and rotations; a kinematic body has
- * zero inverse mass and inertia and is never moved. `second` may be null for
- * the fixed world.
+ * After Müller et al. 2020, "Detailed Rigid Body Simulation with Extended
+ * Position Based Dynamics", section 3.3, with compliance from Macklin et al.
+ * 2016, "XPBD". A kinematic body has zero inverse mass and inertia and never
+ * moves; a null `second` is the fixed world.
  */
 export namespace AutoMovieEngineXpbdMath {
   /**
-   * A body's generalized inverse mass (Mueller et al. 2020, eq. 2 and 3): for a
-   * positional correction along unit `n` at arm `r` from its centre, `w = 1/m +
-   * (r x n)^T I^-1 (r x n)`; for an angular one, `w = n^T I^-1 n`.
+   * Read a body's generalized inverse mass (Müller et al. 2020, eq. 2, 3).
+   *
+   * Positional along unit `n` at arm `r`: `w = 1/m + (r × n)ᵀ I⁻¹ (r × n)`;
+   * angular: `w = nᵀ I⁻¹ n`.
    *
    * @param body The body, or null for the fixed world.
    * @param n Unit world direction.
@@ -42,13 +40,11 @@ export namespace AutoMovieEngineXpbdMath {
   }
 
   /**
-   * A positional correction (Mueller et al. 2020, section 3.3.1): close the gap
-   * `c` between the point at `armA` of `first` and the point at `armB` of
-   * `second` along unit `n`, which points from the first point toward the
-   * second, with compliance `alpha` over substep `h`: `dlambda = (c -
-   * alphaTilde lambda) / (wA + wB + alphaTilde)`, `alphaTilde = alpha / h^2`,
-   * and the impulse `p = dlambda n` moves the first body by `+p` and the second
-   * by `-p`.
+   * Prepare a compliant positional correction (Müller et al. 2020, 3.3.1).
+   *
+   * It closes gap `c` along unit `n`, from the first point toward the second:
+   * `Δλ = (c - α̃ λ) / (wA + wB + α̃)` with `α̃ = α / h²`; the impulse
+   * `p = Δλ n` moves the first body by `+p` and the second by `-p`.
    *
    * @param alpha Compliance, metres per newton.
    * @param h The substep, seconds.
@@ -71,8 +67,10 @@ export namespace AutoMovieEngineXpbdMath {
   }
 
   /**
-   * Apply a positional impulse `p` at two arms: the first body moves by `+p`
-   * through `1/m` and `I^-1 (r x p)`, the second by `-p`.
+   * Apply a positional impulse at two arms.
+   *
+   * The first body moves by `+p` through `1/m` and `I⁻¹ (r × p)`, the second
+   * by `-p`.
    *
    * @param first The first body.
    * @param second The second body, or null for the world.
@@ -91,8 +89,9 @@ export namespace AutoMovieEngineXpbdMath {
   }
 
   /**
-   * A velocity impulse at two arms (Mueller et al. 2020, section 3.6): the
-   * first body gains `+p`, the second `-p`.
+   * Apply a velocity impulse at two arms (Müller et al. 2020, 3.6).
+   *
+   * The first body gains `+p`, the second `-p`.
    *
    * @param first The first body.
    * @param second The second body, or null for the world.
@@ -111,8 +110,9 @@ export namespace AutoMovieEngineXpbdMath {
   }
 
   /**
-   * An angular velocity impulse: the first body gains `I^-1 p`, the second
-   * loses `I^-1 p`.
+   * Apply an angular velocity impulse.
+   *
+   * The first body gains `I⁻¹ p`, the second loses its own `I⁻¹ p`.
    *
    * @param first The first body.
    * @param second The second body, or null for the world.
@@ -127,12 +127,12 @@ export namespace AutoMovieEngineXpbdMath {
   }
 
   /**
-   * A point attachment solved as one block (the ball joint of Mueller et al.
-   * 2020, sec. 3.3.1, with its three rows solved together): the impulse `p =
-   * K^-1 d` closes the gap `d` from the first point to the second, with `K =
-   * sum (1/m) E - [r]x I^-1 [r]x` over both bodies, so one correction closes
-   * the whole linearized gap whatever the inertia's anisotropy; the first body
-   * moves by `+p`, the second by `-p`.
+   * Close a point attachment's gap as one 3×3 block.
+   *
+   * The ball joint of Müller et al. 2020, 3.3.1, its rows solved together:
+   * `p = K⁻¹ d` with `K = Σ (1/m) E - [r]× I⁻¹ [r]×`, so one correction
+   * closes the whole linearized gap. The first body moves by `+p`, the second
+   * by `-p`.
    *
    * @param first The first body.
    * @param second The second body, or null for the world.
@@ -151,9 +151,10 @@ export namespace AutoMovieEngineXpbdMath {
   }
 
   /**
-   * A rotation removed as one block: the angular impulse `p = K^-1 theta` with
-   * `K = I_A^-1 + I_B^-1` removes the whole rotation vector `theta`, turning
-   * the first body by `I_A^-1 p` and the second by `-I_B^-1 p`.
+   * Remove a relative rotation vector as one block.
+   *
+   * `p = K⁻¹ θ` with `K = I_A⁻¹ + I_B⁻¹` turns the first body by `I_A⁻¹ p`
+   * and the second by `-I_B⁻¹ p`.
    *
    * @param first The first body.
    * @param second The second body, or null for the world.
@@ -168,9 +169,10 @@ export namespace AutoMovieEngineXpbdMath {
   }
 
   /**
-   * Move a dynamic body by a small displacement: its centre by `linear` and its
-   * rotation by the rotation vector `angular`, `q <- normalize(q + 1/2 [w, 0]
-   * q)`, the update every position correction applies.
+   * Move a dynamic body by a small displacement.
+   *
+   * The centre moves by `linear` and the rotation by
+   * `q ← normalize(q + ½ [w, 0] q)` with `w` = `angular`.
    *
    * @param body The body; a kinematic one is left as it is.
    * @param linear World translation of its centre, metres.

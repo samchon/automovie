@@ -5,17 +5,19 @@ import { preparePredictXpbdBody } from "../internal/xpbd-dynamics/preparePredict
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /**
- * The integration of one extended position-based dynamics substep (Mueller,
- * Macklin, Chentanez, Jeschke and Kim 2020, Algorithm 2): the prediction before
- * the position passes and the velocity derivation after them.
+ * One XPBD substep's integration around its position passes.
+ *
+ * Prediction before them and velocity derivation after (Müller et al. 2020,
+ * Algorithm 2).
  */
 export namespace AutoMovieEngineXpbdIntegration {
   /**
-   * Integrate one body's velocities and predict its pose; carry a kinematic
-   * body to its set pose. The previous pose is kept for the derivation:
-   * velocities gain gravity and the accumulated wrench over the substep, the
-   * angular one with the gyroscopic term `w x I w`, then the pose advances by
-   * them, the orientation by `q + 1/2 h [w, 0] q` normalized.
+   * Prepare a body's velocity integration and pose prediction.
+   *
+   * The previous pose is kept. Velocities gain gravity and the accumulated
+   * wrench, the angular one with the gyroscopic `w × I w`; the orientation
+   * advances by `q + ½ h [w, 0] q` normalized. A kinematic body moves to its
+   * set pose.
    *
    * @param gravity World gravitational acceleration, metres per second squared.
    * @param h The substep, seconds.
@@ -31,8 +33,9 @@ export namespace AutoMovieEngineXpbdIntegration {
   }
 
   /**
-   * Re-derive a body's velocities from its pose change over the substep: `v =
-   * dx / h`, `w = 2 vec(dq q^-1) / h` on the shorter arc.
+   * Prepare a body's velocity derivation from its pose change.
+   *
+   * `v = dx / h` and `w = 2 vec(dq q⁻¹) / h` on the shorter arc.
    *
    * @param h The substep, seconds.
    * @returns The derivation of one body.

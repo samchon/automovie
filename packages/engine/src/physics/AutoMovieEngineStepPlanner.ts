@@ -7,44 +7,33 @@ import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSe
 import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
 
 /**
- * Deterministic drift-triggered support placement, precomputed at a fixed rate.
- * Reservations have priority. Direction chooses the leading support, cyclic
- * phase orders ties, and minimumSupports prevents unrequested suspension.
- * Sampling is O(log steps per limb); construction is O(ticks × limbs).
+ * Drift-triggered support placement, precomputed at a fixed rate.
+ *
+ * Reservations take priority. Direction picks the leading support, cyclic
+ * phase breaks ties, and `minimumSupports` prevents unrequested suspension.
+ * Construction is O(ticks × limbs); sampling is O(log steps) per limb.
  */
 export class AutoMovieEngineStepPlanner implements IAutoMovieStepPlanner {
   /** Every scheduled swing and reservation, ordered by lift time. */
   public get steps(): readonly IAutoMovieStepPlanner.IStep[] {
     return this.schedule;
   }
-  /*
-   * Owned schedule, populated and ordered during construction.
-   */
+  /** The schedule, filled and ordered during construction. */
   private readonly schedule: IAutoMovieStepPlanner.IStep[] = [];
-  /*
-   * Owned swing clearance, independent of later caller input edits.
-   */
+  /** The swing clearance, copied from the input. */
   private readonly height: number;
-  /*
-   * Caller-declared peak swing pitch, radians.
-   */
+  /** The peak swing pitch, radians. */
   private readonly peakPitch: number;
-  /*
-   * The pattern's limbs, by bone.
-   */
+  /** The pattern's limbs, by bone. */
   private readonly bones: readonly string[];
-  /*
-   * Each limb's steps, in the limbs' order.
-   */
+  /** Each limb's steps, in the limbs' order. */
   private readonly segments: readonly IAutoMovieStepPlanner.IStep[][];
-  /*
-   * Owned initial support placements.
-   */
+  /** The initial support placements, copied from the input. */
   private readonly initial: readonly IAutoMovieStepPlanner.IPlacement[];
 
   /**
-   * Compute a complete schedule from pure desired-placement inputs, sampled
-   * every `1 / rate` seconds from start to end: (end - start) rate samples.
+   * Compute the whole schedule, sampling every `1 / rate` seconds.
+   *
    * Throws when that period no longer advances the clock at some sample.
    */
   public constructor(input: IAutoMovieStepPlanner.IInput) {
@@ -294,8 +283,9 @@ export class AutoMovieEngineStepPlanner implements IAutoMovieStepPlanner {
   }
 
   /**
-   * Prepare the reader of one support's placement at a second. Each read
-   * returns a new placement; callers cannot mutate the schedule.
+   * Prepare a reader of one support's placement at a time.
+   *
+   * Each read returns a fresh placement, so the schedule stays unchanged.
    */
   public prepareAt(bone: string): (t: number) => IAutoMovieStepPlanner.IState {
     const limb: number = this.bones.indexOf(bone);
@@ -345,9 +335,7 @@ export class AutoMovieEngineStepPlanner implements IAutoMovieStepPlanner {
     };
   }
 
-  /*
-   * One schedule owns both the global and indexed view of each segment.
-   */
+  /** Append a step to the schedule and to its limb's steps. */
   private add(limb: number, step: IAutoMovieStepPlanner.IStep): void {
     this.schedule.push(step);
     this.segments[limb]!.push(step);
@@ -356,13 +344,15 @@ export class AutoMovieEngineStepPlanner implements IAutoMovieStepPlanner {
 
 /** World support placements and explicit scheduling policy. */
 export namespace AutoMovieEngineStepPlanner {
-  /** Signed shortest angle, radians, preserving both pi endpoints. */
+  /** Wrap an angle to the signed shortest one, radians, keeping ±π. */
   export function angle(value: number): number {
     return AutoMovieEngineEnvelope.prepareAngle(0, value)(1);
   }
   /**
-   * Quintic endpoint interpolation and a lifted sine arc, as in supported
-   * stepping.
+   * Prepare a swing between two placements by swing ratio.
+   *
+   * The placement eases by a quintic smoother; clearance and the peak pitch
+   * follow a sine arc. Throws on a negative height.
    */
   export function prepareSwing(
     from: IAutoMovieStepPlanner.IPlacement,
@@ -394,9 +384,10 @@ export namespace AutoMovieEngineStepPlanner {
   }
 }
 
-/*
- * Prepare a limb's stride table while retaining the first upper bound and the
- * existing interpolation order.
+/**
+ * Prepare a limb's stride table.
+ *
+ * Keeps the first upper bound and the existing interpolation order.
  */
 function prepareStride(
   samples: readonly IAutoMovieEngineStepPlannerSample[],

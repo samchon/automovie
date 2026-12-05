@@ -8,15 +8,17 @@ import { multiplyXpbdInertiaMatrix } from "../internal/xpbd-dynamics/multiplyXpb
 import { prepareXpbdInertiaApply } from "../internal/xpbd-dynamics/prepareXpbdInertiaApply";
 
 /**
- * A solver body's inertia maps (`AutoMovieEngineXpbdBody`): a world vector taken
- * through its principal inertia frame, and the world inverse inertia frozen as
- * a row-major matrix for a substep.
+ * A solver body's inertia maps.
+ *
+ * World vectors pass through the principal frame, and a substep freezes the
+ * world inverse inertia as a row-major matrix.
  */
 export namespace AutoMovieEngineXpbdInertia {
   /**
-   * A world vector taken through a body's principal inertia frame: `R D R^T v`,
-   * with `R` the body rotation times its inertia rotation and `D` the diagonal
-   * map `principal` applies in that frame.
+   * Prepare a world map through a body's principal inertia frame.
+   *
+   * It is `R D Rᵀ v`, `R` the body rotation times the inertia rotation and
+   * `D` the diagonal map `principal`.
    *
    * @param orientation The body frame's world rotation.
    * @param inertiaRotation The principal frame's rotation in the body frame.
@@ -32,8 +34,9 @@ export namespace AutoMovieEngineXpbdInertia {
   }
 
   /**
-   * A linear map's row-major matrix, its columns the map's images of the world
-   * axes.
+   * Freeze a linear map into its row-major matrix.
+   *
+   * Its columns are the map's images of the world axes.
    *
    * @param map The map.
    * @returns Its nine entries, row by row.
@@ -45,7 +48,7 @@ export namespace AutoMovieEngineXpbdInertia {
   }
 
   /**
-   * A row-major matrix applied to a world vector.
+   * Apply a row-major matrix to a world vector.
    *
    * @param m The matrix's nine entries, row by row.
    * @param v A world vector.

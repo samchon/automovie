@@ -5,10 +5,10 @@
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
- * The edge geometry convex planar polygons are read with
- * (`AutoMovieEnginePhysicalPlanarPolygon`): cross products, the outer side of
- * an edge, the edges a point can see, and points' distances to segments and
- * boundaries.
+ * Edge geometry of convex floor polygons, after IHMC Euclid.
+ *
+ * Cross products, outer sides, visible edges and point distances to segments
+ * and boundaries.
  *
  * @see https://github.com/ihmcrobotics/euclid/blob/0.11.0/src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
  */
@@ -26,8 +26,9 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
   }
 
   /**
-   * Whether a point is strictly on the outer side of a clockwise polygon's edge
-   * a -> b, its left (Euclid `canObserverSeeEdge`, `isPoint2DOnSideOfLine2D`).
+   * Test whether a point is strictly outside a clockwise edge `a → b`.
+   *
+   * Outside is its left (Euclid `canObserverSeeEdge`).
    */
   export function prepareOuter(
     a: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
@@ -41,11 +42,11 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
   }
 
   /**
-   * The indices of a clockwise polygon's line-of-sight start and end vertices
-   * from an observer (Euclid `lineOfSightStartIndex`, `lineOfSightEndIndex`):
-   * the start begins the first visible edge after an invisible one, the end
-   * begins the first invisible edge after a visible one; undefined when the
-   * observer sees no edge.
+   * Prepare a reader of an observer's line-of-sight vertex indices.
+   *
+   * The start begins the first visible edge after an invisible one, the end
+   * the first invisible edge after a visible one; undefined when no edge is
+   * visible (Euclid `lineOfSightStartIndex`, `lineOfSightEndIndex`).
    */
   export function prepareLineOfSight(
     polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],

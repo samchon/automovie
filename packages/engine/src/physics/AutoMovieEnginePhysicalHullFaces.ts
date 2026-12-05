@@ -5,28 +5,20 @@ import { mirrorPhysicalHullFaces } from "../internal/convex-hull/physical-hull/m
 import { mirrorPhysicalHullPoints } from "../internal/convex-hull/physical-hull/mirrorPhysicalHullPoints";
 import { shiftPhysicalHullPoints } from "../internal/convex-hull/physical-hull/shiftPhysicalHullPoints";
 
-/** The hull record and its face. */
+/** Convex hull records of collider point sets. */
 export namespace AutoMovieEnginePhysicalHullFaces {
   /**
-   * The faces of the convex hull of a point set: each face's outward unit
-   * normal, its plane offset along that normal and its vertex loop, counter
-   * clockwise seen from outside.
+   * Build the hull record of a point set.
    *
-   * A plane through three points is a face when no point lies in front of it;
-   * every point on that plane then belongs to the face, and their planar convex
-   * hull (Andrew's monotone chain) orders the loop. Points within `tolerance`
-   * of a plane count as on it, so a flat ring of many points yields one face
-   * rather than a fan of slivers. A point set that spans no volume has no
-   * face.
-   *
-   * Every call searches afresh; a shape that is queried repeatedly carries its
-   * hull on its record (`createPhysicalHullShape`) instead of calling this
-   * again.
+   * A face is a plane through three points with none in front; all points
+   * within `tolerance` of it join, so a flat ring is one face, and their
+   * planar hull orders its counter-clockwise loop. A set spanning no volume
+   * has no face. Each call searches afresh, so a repeatedly queried shape
+   * carries its hull on its record.
    *
    * @param points Shape-local points, metres.
-   * @returns The hull's faces, its vertices, the mean of its vertices, the
-   *   radii about that mean of a sphere containing the hull and of one inside
-   *   it, and how deep any input point lies below the surface.
+   * @returns The faces, vertices, vertex mean, outer and inner radii about
+   *   that mean, and the deepest input point's depth below the surface.
    */
   export function build(
     points: readonly IAutoMovieVector3[],
@@ -35,7 +27,7 @@ export namespace AutoMovieEnginePhysicalHullFaces {
   }
 
   /**
-   * Produce fresh points reflected in X, the isometry M=diag(-1,1,1).
+   * Reflect points in X, by `diag(-1, 1, 1)`.
    *
    * @param points Shape-local points, metres.
    * @returns The reflected points, owned by the caller.
@@ -47,11 +39,11 @@ export namespace AutoMovieEnginePhysicalHullFaces {
   }
 
   /**
-   * Produce fresh points translated by `-by`.
+   * Translate points by `-by` into fresh records.
    *
    * @param points Shape-local points, metres.
    * @param by The offset subtracted from every point, metres.
-   * @returns The translated points, each `point - by` by component.
+   * @returns The translated points.
    */
   export function shift(
     points: readonly IAutoMovieVector3[],
@@ -61,9 +53,10 @@ export namespace AutoMovieEnginePhysicalHullFaces {
   }
 
   /**
-   * The hull of reflected points from the hull of their source: face order and
-   * tolerance stay the source's, each normal is reflected with the points, and
-   * each loop is ordered again on the reflected coordinates.
+   * Derive the hull of reflected points from their source's hull.
+   *
+   * Face order and tolerance stay the source's; normals reflect and loops are
+   * reordered on the reflected coordinates.
    *
    * @param points The source's points reflected by `mirrorX`.
    * @param source The hull of the source points.

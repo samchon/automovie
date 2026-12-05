@@ -14,19 +14,17 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 /** Recovery support-goal operations. */
 export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
   /**
-   * Prepare a body's balance and the limbs recovered, which read the original
-   * declared world endpoints at a single clock. Accepted
-   * recovery offsets translate the declaration; a fitted, unmet output never
-   * becomes a new promise. A lifted swing follows its drive's path when given
-   * (`IAutoMovieAdvancePhysicalBalance.IResult.swing`): the clearance its
-   * stance can carry and its lowest point's hang, so the joints' reference and
-   * the drive share one path; else the policy's clearance.
+   * Prepare a reader of each recovered limb's world goal point by bone.
+   *
+   * Goals are the declared endpoints moved by accepted recovery offsets; an
+   * unmet fit never becomes a new goal. A lifted swing follows its drive's
+   * path, its clearance and hang, when given, so the joints' reference and
+   * the drive share one path; otherwise the policy's clearance.
    *
    * @param body The body's balance pattern and clearance, if it balances.
    * @param pattern The footfall pattern whose limbs are recovered.
-   * @returns From the target's segment poses, world, the recovery state, absent
-   *   before any recovery, the clock and the drive's swing path, absent for the
-   *   policy's clearance, each limb's goal point by bone, world metres.
+   * @returns The reader of a target's world segment poses, the recovery
+   *   state, the time and the drive's swing path.
    */
   export function prepareCompute(
     body: AutoMovieEnginePhysicalRecoverySupportGoals.IBody,
@@ -132,9 +130,16 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
 
   /** A recovered limb and the balance's limb at its endpoint, if any. */
   interface IRecovered {
+    /** The limb's endpoint bone. */
     bone: string;
+
+    /** Read the limb's support point from its segment pose. */
     point: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+
+    /** Read the balance limb's support point, absent without one. */
     ownerPoint: ((pose: IAutoMovieRigidTransform) => IAutoMovieVector3) | undefined;
+
+    /** Read the limb's lifted recovery swing, if any. */
     swingOf: (state: IAutoMoviePhysicalRecoveryState | undefined) => IAutoMovieStepPlanner.IStep | undefined;
   }
 }

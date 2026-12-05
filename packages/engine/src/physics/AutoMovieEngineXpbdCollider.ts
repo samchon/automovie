@@ -14,15 +14,11 @@ import { readXpbdColliderTranslation } from "../internal/xpbd-collider/readXpbdC
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /**
- * One convex collider of the engine's extended position-based dynamics world
- * (`AutoMovieEngineXpbdWorld`), riding a body: its shape in the body frame and its
- * contact material.
+ * A convex collider riding an XPBD world body, with its contact material.
  *
- * A sensor collider takes part in no contact response and is reported only as
- * an overlap, the way the compliant layers of the physical simulation apply
- * their own law. Friction and restitution combine with the other collider's by
- * their mean, the combine rule the physical simulation's profiles were authored
- * against.
+ * A sensor only reports overlaps, so compliant layers can apply their own
+ * law. Friction and restitution combine with the other collider's by their
+ * mean, the rule the simulation's profiles were authored against.
  */
 export class AutoMovieEngineXpbdCollider {
   /** Its handle, unique in its world. */
@@ -73,7 +69,7 @@ export class AutoMovieEngineXpbdCollider {
   }
 
   /**
-   * Its support point at its body's present pose.
+   * Prepare its support function at its body's present pose.
    *
    * @returns The world point farthest along a world direction, metres.
    */
@@ -82,7 +78,7 @@ export class AutoMovieEngineXpbdCollider {
   }
 
   /**
-   * The body it rides.
+   * Read the body it rides.
    *
    * @returns The world's own body record, not a copy.
    */
@@ -91,8 +87,7 @@ export class AutoMovieEngineXpbdCollider {
   }
 
   /**
-   * The body frame's world pose, which the shape's own transform is relative
-   * to.
+   * Read the body frame's world pose, the shape transform's parent.
    *
    * @returns A fresh pose, world metres.
    */
@@ -101,11 +96,10 @@ export class AutoMovieEngineXpbdCollider {
   }
 
   /**
-   * World axis-aligned bounds of the shape's own box: the box of the shape in
-   * its frame (a hull's vertex extremes, a box's half-extents, a capsule's and
-   * a sphere's radius-widened axis), turned into the world with `half_world =
-   * |R| half_local`. It encloses the shape, so a pair whose bounds are apart
-   * cannot touch.
+   * Read the world axis-aligned bounds of the shape's local box.
+   *
+   * The local box turns into the world by `half_world = |R| half_local`; it
+   * encloses the shape, so a pair whose bounds are apart cannot touch.
    *
    * @returns World minimum and maximum, metres.
    */
@@ -118,8 +112,7 @@ export class AutoMovieEngineXpbdCollider {
   }
 
   /**
-   * The shape frame's world position: the body frame's origin plus the shape's
-   * offset rotated by the body.
+   * Read the shape frame's world position.
    *
    * @returns A fresh vector, world metres.
    */
@@ -128,8 +121,7 @@ export class AutoMovieEngineXpbdCollider {
   }
 
   /**
-   * The shape frame's world rotation: the body's rotation times the shape's
-   * body-frame rotation.
+   * Read the shape frame's world rotation.
    *
    * @returns A fresh unit quaternion.
    */
