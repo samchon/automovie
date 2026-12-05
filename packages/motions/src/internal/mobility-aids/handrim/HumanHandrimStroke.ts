@@ -48,7 +48,6 @@ import { HumanHandrimStrokeRefuseRim } from "./HumanHandrimStrokeRefuseRim";
 import { prepareHumanMountRiderClosed, prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/HumanMountRider";
 import { humanRideRide } from "../../rider-placement/riding/HumanRide";
 import type {
-  WorkingSeatRidePlan,
   IWorkingSeatRidePlanPlan,
   IWorkingSeatRidePlanWritten,
 } from "../../rider-placement/equestrian/WorkingSeatRidePlan";

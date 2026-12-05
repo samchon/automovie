@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
-import type { HumanMountedFrame, IHumanMountedFrameReader } from "../rider-placement/equestrian/HumanMountedFrame";
+import type { IHumanMountedFrameReader } from "../rider-placement/equestrian/HumanMountedFrame";
 import { prepareHangMountedLeg } from "../rider-placement/equestrian/prepareHangMountedLeg";
 import type { IHumanBoardKeyKey } from "./IHumanBoardKeyKey";
 import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";

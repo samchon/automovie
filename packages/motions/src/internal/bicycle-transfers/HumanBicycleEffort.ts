@@ -40,7 +40,6 @@ import {
 import { prepareHumanMountRiderAnkled } from "../rider-placement/mount-transfers/HumanMountRider";
 import { humanRideRide, HUMAN_RIDE_TAKE } from "../rider-placement/riding/HumanRide";
 import type {
-  WorkingSeatRidePlan,
   IWorkingSeatRidePlanPlan,
   IWorkingSeatRidePlanWritten,
 } from "../rider-placement/equestrian/WorkingSeatRidePlan";

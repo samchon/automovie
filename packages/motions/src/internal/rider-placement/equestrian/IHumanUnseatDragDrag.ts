@@ -9,7 +9,7 @@ import type {
 import type {
   IKnockdownFloorFold,
 } from "../../human-reaction/fall/knockdown-floor/IKnockdownFloorFold";
-import { HumanMountedFrame, type IHumanMountedFrameReader } from "./HumanMountedFrame";
+import type { IHumanMountedFrameReader } from "./HumanMountedFrame";
 
 /*
  * A rider dragged behind a stirrup (`HumanUnseat`'s `drag`): the body on its

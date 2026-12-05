@@ -19,7 +19,7 @@ import {
   humanMountedBankBank,
   humanMountedBankKey,
 } from "./HumanMountedBank";
-import { HumanMountedFrame, prepareHumanMountedFrameContact } from "./HumanMountedFrame";
+import { prepareHumanMountedFrameContact } from "./HumanMountedFrame";
 import {
   humanMountedPathsUnarmed,
   humanMountedPathsEntered,

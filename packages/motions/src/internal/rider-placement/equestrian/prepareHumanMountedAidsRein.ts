@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { HumanRideHands, IHumanRideHandsMaterialGrip } from "../riding/HumanRideHands";
+import type { IHumanRideHandsMaterialGrip } from "../riding/HumanRideHands";
 import type { IHumanMountedAidsGiven } from "./IHumanMountedAidsGiven";
 import { HUMAN_MOUNTED_AIDS_TAKE_UP } from "./HUMAN_MOUNTED_AIDS_TAKE_UP";
 import { HUMAN_MOUNTED_AIDS_SHAKE } from "./HUMAN_MOUNTED_AIDS_SHAKE";

@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { HumanMountedFrame, IHumanMountedFrameReader } from "../rider-placement/equestrian/HumanMountedFrame";
+import type { IHumanMountedFrameReader } from "../rider-placement/equestrian/HumanMountedFrame";
 import { humanBoardAdmitWay } from "./humanBoardAdmitWay";
 
 /*

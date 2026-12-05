@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareMixHumanPosture } from "./prepareMixHumanPosture";
-import { HumanMountedFrame, prepareHumanMountedFrameContact } from "./HumanMountedFrame";
+import { prepareHumanMountedFrameContact } from "./HumanMountedFrame";
 import {
   HumanUnseatFlight,
   type IHumanUnseatFlightFlight,

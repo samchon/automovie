@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanMountedFrame, prepareHumanMountedFramePartnerHold } from "../rider-placement/equestrian/HumanMountedFrame";
+import { prepareHumanMountedFramePartnerHold } from "../rider-placement/equestrian/HumanMountedFrame";
 import type { IHumanBoardHandoverStands } from "./IHumanBoardHandoverStands";
 import type { IHumanBoardHandoverHandover } from "./IHumanBoardHandoverHandover";
 import type { IHumanBoardHandoverHold } from "./IHumanBoardHandoverHold";
