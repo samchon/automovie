@@ -7,7 +7,7 @@ import type { IPressedShape } from "./IPressedShape";
 import { PRESS_SHAPES } from "./PRESS_SHAPES";
 import type { IPressFinger } from "./IPressFinger";
 import { PRESS_FINGERS } from "./PRESS_FINGERS";
-import { digitAngles } from "./digitAnglesImplementation";
+import { digitJoints } from "./digitJoints";
 import { prepareHeld } from "./prepareHeld";
 import { surfaceOf } from "./surfaceOf";
 import type { IClearance } from "./IClearance";
@@ -41,10 +41,10 @@ export function handPreparePressShape(
       return {
         digit,
         goal,
-        flat: digitAngles(goal, flat),
+        flat: digitJoints(goal, flat),
         shapes: prepareHeld(() =>
           shapes.map(({ shape, joints }) => ({
-            joints: digitAngles(goal, joints),
+            joints: digitJoints(goal, joints),
             tip: humanHandPrepareOffset(body, props.side, tip, shape)().point,
           })),
         ),

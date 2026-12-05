@@ -1,7 +1,13 @@
 import type { AutoMovieHumanDigit, IAutoMovieMotionHumanPosture, AutoMovieHumanoidBone } from "@automovie/interface";
 
-/* One digit's angles in a hand shape. */
-export function digitAngles(
+/**
+ * One digit's joints in a hand shape.
+ *
+ * @param goal The digit.
+ * @param shown The hand shape's joints.
+ * @returns The joints of the shape's bones that belong to the digit.
+ */
+export function digitJoints(
   goal: AutoMovieHumanDigit,
   shown: IAutoMovieMotionHumanPosture["joints"],
 ): IAutoMovieMotionHumanPosture["joints"] {
