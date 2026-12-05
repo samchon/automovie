@@ -20,9 +20,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import type { ICrutchSitKitKit } from "./crutchSitKit";
 import { readCrutchContacts } from "./crutchSitPath";
+import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 
 /*
  * Read the kit.
@@ -73,8 +73,8 @@ export function prepareCrutchSitKit(
         hand,
         0.2,
       )(entry);
-      const place: ReturnType<typeof HumanHand.preparePlace> =
-        HumanHand.preparePlace(body, hand, "grip");
+      const place: ReturnType<typeof humanHandPreparePlace> =
+        humanHandPreparePlace(body, hand, "grip");
       return (
         held: IAutoMovieMotionHumanHeld.IHeld,
       ): ((frame: IAutoMovieRigidTransform) => IAutoMovieHumanLimbGoal) => {

@@ -17,7 +17,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { seated } from "../../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
@@ -34,6 +33,7 @@ import type { IBound } from "./IBound";
 import { stirrup } from "./stirrup";
 import type { SeatBox } from "./SeatBox";
 import { top } from "./top";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 
 /*
  * Bind the posed material once for either preparation entry.
@@ -199,7 +199,7 @@ export function bind(
     goal: AutoMovieEngineVector3.add(
       target,
       AutoMovieEngineVector3.subtract(
-        seated.prepareSocket(context.body)(posture),
+        seatedPrepareSocket(context.body)(posture),
         point,
       ),
     ),

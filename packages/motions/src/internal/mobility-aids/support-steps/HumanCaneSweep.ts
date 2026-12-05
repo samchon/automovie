@@ -29,11 +29,10 @@ import type { TrajectoryArmGoalLimb } from "../../arm-targeting/TrajectoryArmGoa
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../../compose/motionHumanHeld";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { prepareWornItemHolding } from "../../worn-prop/prepareWornItemHolding";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { HUMAN_CANE_SWEEP_DATA_BEYOND, HUMAN_CANE_SWEEP_DATA_AHEAD } from "./HumanCaneSweepData";
@@ -45,6 +44,7 @@ import {
   prepareHumanCaneSweepTouchesTip,
   type IHumanCaneSweepTouchesTip,
 } from "./humanCaneSweepTouches";
+import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 
 /*
  * Sweep a long cane while walking, performed over the walk. The cane hand is
@@ -311,8 +311,8 @@ function planHumanCaneSweep(
     prepareWornItemHolding(body, side, held);
   const elbow: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side, 0.2);
-  const place: ReturnType<typeof HumanHand.preparePlace> =
-    HumanHand.preparePlace(body, side, "grip");
+  const place: ReturnType<typeof humanHandPreparePlace> =
+    humanHandPreparePlace(body, side, "grip");
   // The held hand is driven only under a grip on its prop, which keeps
   // the cane in it through the sweep and leaves it held after.
   const posture: IAutoMovieMotionHumanActionPlan.Read = (

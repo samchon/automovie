@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import {
   prepareAlignHumanHandSurface,
@@ -27,6 +26,7 @@ import {
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { ANGLE, COSINE, LENGTH, SINE } from "./SpacecraftGlideData";
 import { type IGlideClock, type IGlideTrajectory, spacecraftGlideClock } from "./spacecraftGlideClock";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * An opt-in law for one coast inside a stationary spacecraft. NASA-STD-3001
@@ -144,7 +144,7 @@ function plan(
       fix: "place the performer upright beside the departure rail before the start of this clip",
     });
   const trajectory: IGlideTrajectory = clock.prepare(distance);
-  const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+  const surface: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     context.body,
     p.hand,
     "grip",

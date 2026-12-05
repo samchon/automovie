@@ -8,8 +8,9 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import type { IHumanPoloHandHand } from "./IHumanPoloHandHand";
+import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Read a held tool in the hand's rest frame.
@@ -26,7 +27,7 @@ export function HumanPoloHand(
   const asked: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const fingers: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(
-      HumanHand.prepareRotation(side)({
+      prepareRotation(side)({
         fingers: asked,
         palm: { x: 0, y: -1, z: 0 },
       }),
@@ -43,7 +44,7 @@ export function HumanPoloHand(
     ),
   );
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.prepareOffset(body, side, "grip")().point,
+    humanHandPrepareOffset(body, side, "grip")().point,
     tool.tip,
   );
   return {

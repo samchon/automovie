@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
-import { seated } from "../../../everyday/internal/seated";
 import { HUMAN_MOUNT_LEAN, HUMAN_MOUNT_OPEN } from "./HumanMount";
 import {
   type IHumanMountOnFrameClimb,
   type IHumanMountOnFrameFrame,
   humanMountOnFrameCrossing,
 } from "./HumanMountOnFrame";
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 
 /*
  * The trajectory's reader.
@@ -37,7 +37,7 @@ export function prepareHumanMountOnFrame(
   };
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const rootOf: ReturnType<typeof seated.prepareRoot> = seated.prepareRoot(
+  const rootOf: ReturnType<typeof seatedPrepareRoot> = seatedPrepareRoot(
     body,
   );
   const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =

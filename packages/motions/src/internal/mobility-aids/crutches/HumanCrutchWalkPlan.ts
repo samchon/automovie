@@ -23,7 +23,6 @@ import {
   prepareSupportContactPoints,
 } from "../../support-contacts/prepareSupportContactPoints";
 import { standQuietKey } from "../../locomotion/standQuietKey";
-import { HumanContactWindow } from "../../../law/internal/HumanContactWindow";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
@@ -45,6 +44,11 @@ import {
 } from "./crutchWalkTrajectory";
 import { prepareCrutchHeldLeg } from "./prepareCrutchHeldLeg";
 import { prepareReadCrutchToePositions } from "./prepareReadCrutchToePositions";
+import type { IContacts as IHumanContactWindowContacts } from "./human-contact-window/IContacts";
+import { fromPath as humanContactWindowFromPath } from "./human-contact-window/fromPath";
+import type { Foot as HumanContactWindowFoot } from "./human-contact-window/Foot";
+import type { Toes as HumanContactWindowToes } from "./human-contact-window/Toes";
+import { prepareLocked as humanContactWindowPrepareLocked } from "./human-contact-window/prepareLocked";
 
 /*
  * Plan a walk on two crutches: the crutch gait on the support law, the crutches
@@ -342,16 +346,16 @@ export function HumanCrutchWalkPlan(
   // joint's height above its sole.
   const toesOf: ReturnType<typeof prepareReadCrutchToePositions> =
     prepareReadCrutchToePositions(body);
-  const bearing: HumanContactWindow.IContacts = HumanContactWindow.fromPath({
+  const bearing: IHumanContactWindowContacts = humanContactWindowFromPath({
     windows: plan.contacts,
     end: plan.end,
-    floor: (foot: HumanContactWindow.Foot): number =>
+    floor: (foot: HumanContactWindowFoot): number =>
       foot === "leftFoot" ? toesAtEntry[0]!.y : toesAtEntry[1]!.y,
-    toes: (t: number): HumanContactWindow.Toes => toesOf(posture(t)),
+    toes: (t: number): HumanContactWindowToes => toesOf(posture(t)),
   });
   // Each foot held where its contact locks it (`HumanContactWindow.prepareLocked`).
-  const lock: ReturnType<typeof HumanContactWindow.prepareLocked> =
-    HumanContactWindow.prepareLocked(bearing, plan.end);
+  const lock: ReturnType<typeof humanContactWindowPrepareLocked> =
+    humanContactWindowPrepareLocked(bearing, plan.end);
   const locked = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
     (t, projection, evaluation) => lock(read(t, projection, evaluation), t);
   return {

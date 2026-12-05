@@ -17,11 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
-import { seated } from "../../everyday/internal/seated";
-import { sitPlace } from "../../everyday/internal/sitPlace";
 import type { HumanMountedFrame, IHumanMountedFrameReader } from "../rider-placement/equestrian/HumanMountedFrame";
 import { prepareHangMountedLeg } from "../rider-placement/equestrian/prepareHangMountedLeg";
 import type { IHumanBoardKeyKey } from "./IHumanBoardKeyKey";
+import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
+import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
+import { point as seatedPoint } from "../seated-placement/seated/point";
 
 /*
  * A boarding's seated key in the seat's frame: upright and astride with the
@@ -54,14 +55,14 @@ export function HumanBoardKey(
     astride: true,
     ...(declared?.depth === undefined ? {} : { depth: declared.depth }),
   };
-  const upright: (typeof sitPlace.BACKS)["upright"] = sitPlace.BACKS.upright;
-  const rootOf: ReturnType<typeof seated.prepareRoot> = seated.prepareRoot(
+  const upright: (typeof SIT_PLACE_BACKS)["upright"] = SIT_PLACE_BACKS.upright;
+  const rootOf: ReturnType<typeof seatedPrepareRoot> = seatedPrepareRoot(
     context.body,
   );
   function sat(at: IAutoMovieVector3): IAutoMovieMotionHumanPosture {
     return {
       ...from,
-      root: rootOf(seated.point(context.body, { ...seat, at }), {
+      root: rootOf(seatedPoint(context.body, { ...seat, at }), {
         yaw: 0,
         pitch: upright.pitch,
         roll: 0,

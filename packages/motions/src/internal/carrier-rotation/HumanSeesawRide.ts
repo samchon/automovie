@@ -20,13 +20,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRideRide } from "../../internal/rider-placement/riding/HumanRide";
+import { humanRideRide } from "../rider-placement/riding/HumanRide";
 import type { IHumanMaterialContactInterval } from "../material-contact/timing/IHumanMaterialContactInterval";
 import { prepareHumanFootAt } from "../floor-support/crawl/prepareHumanFootAt";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareHumanMaterialContactIntervals } from "../material-contact/timing/prepareHumanMaterialContactIntervals";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /*
  * Ride a seesaw seat: the seated ride with the hands on the handles

@@ -5,10 +5,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-
-import type { HumanContactWindow } from "../../../law/internal/HumanContactWindow";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import type { Toes as HumanContactWindowToes } from "./human-contact-window/Toes";
 
 /*
  * The solved toe joints' world positions for a crutch posture. Stairs and the
@@ -17,10 +16,10 @@ import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolve
  */
 export function prepareReadCrutchToePositions(
   body: IAutoMovieMotionHumanBody,
-): (posture: IAutoMovieMotionHumanPosture) => HumanContactWindow.Toes {
+): (posture: IAutoMovieMotionHumanPosture) => HumanContactWindowToes {
   const place = preparePoseBones(body, TOE_BONES);
   const resolve = prepareResolveHumanPosture(body);
-  return (posture: IAutoMovieMotionHumanPosture): HumanContactWindow.Toes => {
+  return (posture: IAutoMovieMotionHumanPosture): HumanContactWindowToes => {
     const placed: IAutoMovieResolvedBones = place(resolve(posture).pose);
     return {
       leftFoot: placed[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,

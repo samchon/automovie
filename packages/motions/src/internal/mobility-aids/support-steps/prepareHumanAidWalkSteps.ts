@@ -1,9 +1,11 @@
-import { HumanSkill } from "../../../skill/internal/HumanSkill";
+
 import {
   type IHumanAidWalkStepsContext,
   type IHumanAidWalkStepsSteps,
   HUMAN_AID_WALK_STEPS_SETTLE,
 } from "./humanAidWalkSteps";
+import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
+import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
 
 /*
  * How an aided walk spends one station's authored duration on its feet, by the
@@ -43,14 +45,14 @@ export function prepareHumanAidWalkSteps(
       lead: duration / 3,
       trail: duration / 3,
     });
-  const share: number = HumanSkill.quantity(
+  const share: number = humanSkillQuantity(
     context.skill,
     "sequencing",
     HUMAN_AID_WALK_STEPS_SETTLE[0],
     HUMAN_AID_WALK_STEPS_SETTLE[1],
   );
-  const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
-    HumanSkill.prepareJitter(context.skill);
+  const jitter: ReturnType<typeof humanSkillPrepareJitter> =
+    humanSkillPrepareJitter(context.skill);
   return (index: number, duration: number): IHumanAidWalkStepsSteps => {
     const settle: number = duration * share;
     const half: number = (duration - settle) / 2;

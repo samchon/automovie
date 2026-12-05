@@ -25,7 +25,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
-import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
@@ -46,6 +45,7 @@ import type {
   IWorkingSeatRidePlanWritten,
 } from "../rider-placement/equestrian/WorkingSeatRidePlan";
 import { humanBicycleEffortTimeline } from "./humanBicycleEffortTimeline";
+import { point as seatedPoint } from "../seated-placement/seated/point";
 
 /*
  * Rise from the saddle while both feet follow their pedals and both hands
@@ -164,7 +164,7 @@ function planHumanBicycleEffort(
       });
     const depth: number | undefined =
       seatGeometry === undefined ? entry.base.seat?.depth : seatGeometry.depth;
-    const saddleOffset: IAutoMovieVector3 = seated.point(body, {
+    const saddleOffset: IAutoMovieVector3 = seatedPoint(body, {
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
       ...(depth === undefined ? {} : { depth }),

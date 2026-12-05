@@ -4,8 +4,9 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
+import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 
 /*
  * A hand's grip socket on a pose, world metres.
@@ -19,10 +20,10 @@ export function prepareCrutchGripSocket(
 ): (pose: IAutoMoviePose) => IAutoMovieVector3 {
   const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
-    HumanHand.frameBones(body, side, "grip"),
+    humanHandFrameBones(body, side, "grip"),
   );
-  const grip: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, side, "grip");
+  const grip: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, side, "grip");
   return (pose: IAutoMoviePose): IAutoMovieVector3 =>
     grip(read(pose)).point;
 }

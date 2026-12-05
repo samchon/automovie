@@ -16,8 +16,6 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "../../collider-audit/prepareMotionHumanAuditDepths";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { WALK_FOOT_CLEARANCE } from "../../walk-foot-contacts/WALK_FOOT_CLEARANCE";
@@ -42,6 +40,7 @@ import {
   type ICrutchHeldLegStairs,
 } from "./crutchHeldLeg";
 import { prepareCrutchHeldLegSweptDepth } from "./prepareCrutchHeldLegSweptDepth";
+import { prepareExcess as autoMovieMotionHumanAuditTangleModelPrepareExcess } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareExcess";
 
 /*
  * The injured leg a crutch gait holds off the floor once the hands bear
@@ -152,7 +151,7 @@ export function prepareCrutchHeldLeg(
     return {
       source,
       target,
-      excess: AutoMovieMotionHumanAuditTangleModel.prepareExcess(
+      excess: autoMovieMotionHumanAuditTangleModelPrepareExcess(
         model,
         source,
         target,

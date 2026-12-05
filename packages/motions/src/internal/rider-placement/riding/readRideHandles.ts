@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
 import { preparePlaceRideReinPalm } from "../equestrian/preparePlaceRideReinPalm";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Read the support's points a ride's hands are told to hold (`HumanRideHands`):
@@ -60,7 +60,7 @@ export function readRideHandles(
       ...(affordance?.kind === "rein"
         ? {
             reinPalm: preparePlaceRideReinPalm(
-              HumanHand.prepareOffset(body, side, "palm")(),
+              humanHandPrepareOffset(body, side, "palm")(),
             ),
           }
         : {}),
