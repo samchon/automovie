@@ -19,8 +19,9 @@ import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 /** Public pose-driven mesh deformation operations. */
 export namespace AutoMovieEngineSkinning {
   /**
-   * Prepare pose-driven morph target weights, each at its target's place;
-   * absent where the target has no driver.
+   * Prepare pose-driven morph target weights, one per target.
+   *
+   * A target without a driver yields `undefined`.
    */
   export function prepareMorphTargetWeights(
     targets: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[],
@@ -56,8 +57,7 @@ export namespace AutoMovieEngineSkinning {
   }
 
   /**
-   * Prepare admitted mesh vertices and their rest bones for the skin of posed
-   * bones.
+   * Prepare admitted mesh vertices and rest bones for skinning by posed bones.
    */
   export function prepareSkinMesh(
     mesh: IAutoMovieMesh,

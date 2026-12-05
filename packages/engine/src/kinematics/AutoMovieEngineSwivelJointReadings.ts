@@ -450,9 +450,11 @@ export namespace AutoMovieEngineSwivelJointReadings {
   }
 }
 
-/*
- * Tag an untagged reading at the public read boundary. The fitted producer
- * itself emits the tagged form; an untagged one is read by its sine field.
+/**
+ * Tag an untagged reading at the public read boundary.
+ *
+ * The fitted producer emits the tagged form; an untagged one is read by its
+ * sine field.
  */
 function readAngle(
   input: AutoMovieEngineSwivelJointReadings.ReadInput,
@@ -463,16 +465,16 @@ function readAngle(
     : { type: "outer", x: input.x, y: input.y, turn: input.turn };
 }
 
-/*
- * The sinusoids positive past the ends of an outer angle's interval.
- */
+/** The sinusoids positive past the ends of an outer angle's interval. */
 type IOuterBounds = (
   read: AutoMovieEngineSwivelJointReadings.IOuterRead,
 ) => IAutoMovieSwivelArcs.ISinusoid[];
 
-/*
- * Prepare the sinusoids positive past the ends of a middle angle's rest-relative
- * interval, by the angle's sine.
+/**
+ * Prepare the sinusoids positive past a middle angle's interval ends.
+ *
+ * The interval is rest-relative, and the sinusoids are read by the angle's
+ * sine.
  */
 function prepareMiddleBounds(
   lo: number,
@@ -503,10 +505,11 @@ function prepareMiddleBounds(
   ];
 }
 
-/*
- * Prepare the sinusoids positive past the ends of an outer angle's rest-relative
- * interval. The angle δ = atan2(y, x) reads `turn · δ`, or a half turn more in
- * the alternate chart, where the vector is negated.
+/**
+ * Prepare the sinusoids positive past an outer angle's interval ends.
+ *
+ * The interval is rest-relative. The angle δ = atan2(y, x) reads `turn · δ`,
+ * or a half turn more in the alternate chart, where the vector is negated.
  */
 function prepareOuterBounds(
   lo: number,
@@ -538,36 +541,30 @@ function prepareOuterBounds(
   ];
 }
 
-/*
- * The ranges a swing cone's two cosines read over an interval of swivels: the
- * middle cosine `ρ = sqrt(1 - s²)` from the range of its sine `s`, and the
- * outer vector `x`, each sinusoid's range read in closed form.
+/**
+ * A swing cone's two cosine ranges over an interval of swivels.
+ *
+ * The middle cosine `ρ = sqrt(1 - s²)` comes from its sine's range and the
+ * outer vector `x` from its sinusoid's, both in closed form.
  */
 interface IConeRange {
-  /*
-   * The least middle cosine.
-   */
+  /** The least middle cosine. */
   rhoLow: number;
 
-  /*
-   * The greatest middle cosine.
-   */
+  /** The greatest middle cosine. */
   rhoHigh: number;
 
-  /*
-   * The least outer vector.
-   */
+  /** The least outer vector. */
   xLow: number;
 
-  /*
-   * The greatest outer vector.
-   */
+  /** The greatest outer vector. */
   xHigh: number;
 }
 
-/*
- * Prepare a swing cone's cosine ranges over the swivels from `low` to `high`
- * degrees; none where the middle cosine may vanish, which leaves the outer cosine
+/**
+ * Prepare a swing cone's cosine ranges over swivels `low` to `high` degrees.
+ *
+ * Null where the middle cosine may vanish, which leaves the outer cosine
  * unbounded.
  */
 function prepareConeRange(

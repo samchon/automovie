@@ -62,9 +62,7 @@ export const AutoMovieEngineHumanoidSwingTwist: readonly (
   },
 );
 
-/*
- * A canonical frame exposes its constraint independently of the lazy region.
- */
+/** A canonical frame whose constraint is read without the lazy region. */
 interface IDefaultSwingTwistFrame extends IAutoMoviePreparedJointRotationFrame {
   readonly constraint: IAutoMovieJointConstraint;
 }

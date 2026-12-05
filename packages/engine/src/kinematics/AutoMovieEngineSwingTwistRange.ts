@@ -429,8 +429,6 @@ export namespace AutoMovieEngineSwingTwistRange {
   }
 }
 
-/*
- * The twist `swingTwist` gives where the projection vanishes: the identity.
- */
+/** Twist `swingTwist` gives where the projection vanishes: the identity. */
 const IDENTITY_TWIST: IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.identity();

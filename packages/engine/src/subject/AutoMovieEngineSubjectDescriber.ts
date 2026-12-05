@@ -21,23 +21,15 @@ import { subjectMaterials } from "../internal/subject-geometry/subjectMaterials"
 import { subjectPlacedBounds } from "../internal/subject-geometry/subjectPlacedBounds";
 
 /**
- * Describes the subjects of one compiled shot artifact, sharing every index and
- * measurement across one description pass.
+ * Describes the subjects of one compiled shot artifact in one pass.
  *
- * {@link AutoMovieEngineSubjects.describe} and
- * {@link AutoMovieEngineSubjects.describeAll} both describe through one of
- * these, so a subject reads the same whether it is addressed alone or listed in
- * the inventory. The describer indexes the artifact when constructed and
- * memoizes model-frame part points per model and staged part boxes per built
- * environment, so a pass over many elements of one model tessellates it once
- * and stages each environment once for its building units. It treats the
- * artifact as an immutable snapshot; a caller that edits the artifact builds a
- * new describer.
+ * `describe` and `describeAll` both use it, so a subject reads the same alone
+ * or in the inventory. It indexes the artifact once, and memoizes part points
+ * per model and staged part boxes per environment. It treats the artifact as
+ * immutable; build a new describer after an edit.
  *
- * Every member summary is the page of
- * {@link AutoMovieEngineSubjects.memberSummary} starting at the constructor's
- * `memberOffset`. Prototype and prototype-part bounds are in model coordinates
- * and every other kind's in world metres.
+ * Member summaries page from `memberOffset`. Prototype and prototype-part
+ * bounds are in model coordinates; other kinds are in world metres.
  */
 export class AutoMovieEngineSubjectDescriber {
   private readonly models: Map<string, IAutoMovieModel> = new Map();
@@ -52,13 +44,10 @@ export class AutoMovieEngineSubjectDescriber {
   > = new Map();
 
   /**
-   * Index one artifact for description. Environment-owned models are merged
-   * over the compiled ones, because a built environment carries the geometry
-   * its staged nodes cite.
+   * Index one artifact for description.
    *
-   * @param artifact Compiled shot artifact and its revision.
-   * @param memberOffset Rank of the first member each summary names; a whole
-   *   number from 0, which the entry points check.
+   * Environment-owned models are merged over the compiled ones. `memberOffset`
+   * is a whole number the entry points check.
    */
   public constructor(
     private readonly artifact: IAutoMovieSubjectArtifact,
@@ -86,15 +75,11 @@ export class AutoMovieEngineSubjectDescriber {
   }
 
   /**
-   * Describe the subject at one address, regenerating an element part or a
-   * single compact instance only because it was addressed.
+   * Describe the subject at one address.
    *
-   * Addresses are those of {@link subjectAddress} and {@link instanceAddress}.
-   * Throws an `Error` for an address no subject answers, and whatever
-   * `instanceSlot` throws for a member it cannot regenerate.
-   *
-   * @param subjectId Stable subject address.
-   * @returns The subject's description.
+   * An element part or a single compact instance is regenerated only here.
+   * Throws for an address no subject answers, and passes on what `instanceSlot`
+   * throws.
    */
   public describe(subjectId: string): IAutoMovieSubjectDescription {
     for (const model of this.models.values()) {
@@ -168,13 +153,8 @@ export class AutoMovieEngineSubjectDescriber {
   /**
    * Every directly stored subject, sorted by address in render-id order.
    *
-   * Holds each model as a prototype with its prototype parts, each staged scene
-   * node as an element, each instance set, and, per built environment, its
-   * transform-only groups, logical spaces and building units. Element parts and
-   * single instances are left out because they are regenerated only when
-   * addressed.
-   *
-   * @returns One description per stored subject.
+   * Element parts and single instances are left out, since they are regenerated
+   * only when addressed.
    */
   public inventory(): IAutoMovieSubjectDescription[] {
     const descriptions: IAutoMovieSubjectDescription[] = [];
