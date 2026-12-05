@@ -23,12 +23,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
-import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanLegTrack } from "../../internal/prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { polynomialThroughReads } from "./polynomialThroughReads";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { prepareHumanLegTrack } from "./prepareHumanLegTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootHeading } from "../foot-support/humanFootHeading";

@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineRigidCarrierSample,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -42,6 +39,7 @@ import {
 import {
   readHumanObjectOverSurface,
 } from "../internal/object-affordances/readHumanObjectOverSurface";
+import { objectPrepareClosure } from "../internal/object/objectPrepareClosure";
 
 /**
  * Attach actions to an object: an object says where a person meets it through
@@ -205,7 +203,7 @@ export namespace AutoMovieMotionHumanObject {
   export function prepareClosure(
     hand: IAutoMovieRigidTransform,
   ): (prop: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
-    return AutoMovieEngineRigidTransform.prepareRelative(hand);
+    return objectPrepareClosure(hand);
   }
   /**
    * Bind the fixed offsets for a two-handed prop fit.

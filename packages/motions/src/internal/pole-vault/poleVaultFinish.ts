@@ -25,19 +25,25 @@ import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
 import { readWorkoutSupportPoint } from "../workout-planning/prop-support/readWorkoutSupportPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../material-contact/geometry/IHumanMaterialContactSite";
 import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";
+import { prepareHumanMaterialContactArrival } from "../material-contact/timing/prepareHumanMaterialContactArrival";
 import { prepareHumanMaterialContactPosture } from "../material-contact/posture/prepareHumanMaterialContactPosture";
 import { prepareHumanMaterialContactStill } from "../material-contact/site/prepareHumanMaterialContactStill";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { GymnasticsMat } from "../../sport/internal/GymnasticsMat";
-import { GymnasticsTakeoff } from "../../sport/internal/GymnasticsTakeoff";
-import { prepareGymnasticsPlacement } from "../../sport/internal/prepareGymnasticsPlacement";
+import { prepareGymnasticsPlacement } from "../gymnastics-support/prepareGymnasticsPlacement";
 import type { IPoleVaultFinishProps } from "./IPoleVaultFinishProps";
+import { prepareCentre as gymnasticsFlightPrepareCentre } from "../airborne-motion/gymnastics-flight/prepareCentre";
+import { prepareAt as gymnasticsFlightPrepareAt } from "../airborne-motion/gymnastics-flight/prepareAt";
+import { fall as gymnasticsFlightFall } from "../airborne-motion/gymnastics-flight/fall";
+import { HOLD as GYMNASTICS_MAT_HOLD } from "../gymnastics-support/gymnastics-mat/HOLD";
+import { prepareLowest as gymnasticsFlightPrepareLowest } from "../airborne-motion/gymnastics-flight/prepareLowest";
+import { touchdown as gymnasticsFlightTouchdown } from "../airborne-motion/gymnastics-flight/touchdown";
+import { lie as gymnasticsMatLie } from "../gymnastics-support/gymnastics-mat/lie";
+import { SETTLE as GYMNASTICS_MAT_SETTLE } from "../gymnastics-support/gymnastics-mat/SETTLE";
+import { contacts as gymnasticsTakeoffContacts } from "../gymnastics-support/gymnastics-takeoff/contacts";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /** Prepare the vault's release, transfer over the bar and landing. */
 export function poleVaultFinish(
@@ -73,7 +79,7 @@ export function poleVaultFinish(
       last.position.forward * last.velocity.up) /
     (last.position.forward ** 2 + last.position.up ** 2);
   const released: IAutoMovieMotionHumanPosture = swinging(swing.end);
-  const cr: IAutoMovieVector3 = GymnasticsFlight.prepareCentre(
+  const cr: IAutoMovieVector3 = gymnasticsFlightPrepareCentre(
     body,
     model,
   )(released);
@@ -116,8 +122,8 @@ export function poleVaultFinish(
     ];
   const placeFlight: ReturnType<typeof prepareGymnasticsPlacement> =
     prepareGymnasticsPlacement(body, model, articulation);
-  const centreAt: ReturnType<typeof GymnasticsFlight.prepareAt> =
-    GymnasticsFlight.prepareAt(cr, velocity);
+  const centreAt: ReturnType<typeof gymnasticsFlightPrepareAt> =
+    gymnasticsFlightPrepareAt(cr, velocity);
   function flying(t: number): IAutoMovieMotionHumanPosture {
     return placeFlight(
       {
@@ -145,7 +151,7 @@ export function poleVaultFinish(
     (p.on === undefined
       ? 0
       : readWorkoutSupportPoint(context, { prop: p.on, affordance: "surface" }).y);
-  const fallen: number = GymnasticsFlight.fall(cr.y, velocity.y, surface) ?? 0;
+  const fallen: number = gymnasticsFlightFall(cr.y, velocity.y, surface) ?? 0;
   const exterior:
     | ReturnType<typeof prepareHumanMaterialContactPosture>
     | undefined =
@@ -158,14 +164,14 @@ export function poleVaultFinish(
       ? undefined
       : prepareHumanMaterialContactStill(reader!, pad)(
           context.offset + release,
-          context.offset + release + fallen + GymnasticsMat.HOLD,
+          context.offset + release + fallen + GYMNASTICS_MAT_HOLD,
         );
   const material: ReturnType<
     ReturnType<typeof prepareHumanMaterialContactArrival>
   > =
     descent === undefined || exterior === undefined
       ? undefined
-      : prepareHumanMaterialContactArrival(fallen + GymnasticsMat.HOLD)(
+      : prepareHumanMaterialContactArrival(fallen + GYMNASTICS_MAT_HOLD)(
           (
             t: number,
           ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined =>
@@ -184,8 +190,8 @@ export function poleVaultFinish(
     ((): number => {
       const floorProjection: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
-      const readLowest: ReturnType<typeof GymnasticsFlight.prepareLowest> =
-        GymnasticsFlight.prepareLowest(body);
+      const readLowest: ReturnType<typeof gymnasticsFlightPrepareLowest> =
+        gymnasticsFlightPrepareLowest(body);
       function lowest(t: number): number {
         return readLowest(flying(t), floorProjection);
       }
@@ -198,9 +204,9 @@ export function poleVaultFinish(
           reason: `at the release the body's lowest point is at ${releaseLowest.toFixed(2)} m, no higher than the landing surface at ${surface.toFixed(2)} m`,
           fix: "land on a lower surface, or run faster",
         });
-      return GymnasticsFlight.touchdown(0, fallen, lowest, surface);
+      return gymnasticsFlightTouchdown(0, fallen, lowest, surface);
     })();
-  const landing: ReturnType<typeof GymnasticsMat.lie> = GymnasticsMat.lie({
+  const landing: ReturnType<typeof gymnasticsMatLie> = gymnasticsMatLie({
     body,
     model,
     from: flying(down),
@@ -248,10 +254,10 @@ export function poleVaultFinish(
   });
 
   const touchdown: number = release + down;
-  const settled: number = touchdown + GymnasticsMat.SETTLE;
-  const end: number = settled + GymnasticsMat.HOLD;
+  const settled: number = touchdown + GYMNASTICS_MAT_SETTLE;
+  const end: number = settled + GYMNASTICS_MAT_HOLD;
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
-    ...GymnasticsTakeoff.contacts(takeoff, end),
+    ...gymnasticsTakeoffContacts(takeoff, end),
     // Every holding hand grips the pole to the release, the top hand
     // first so it carries and the lower steadies (`HumanPerformanceHold`).
     ...pole.hands.map(
@@ -304,7 +310,7 @@ export function poleVaultFinish(
     ]!;
   const poleFrame: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose({
-      position: HumanHand.prepareFrame(body, side, "grip")(releasedGrip).point,
+      position: humanHandPrepareFrame(body, side, "grip")(releasedGrip).point,
       rotation: hand.worldRotation,
     })(
       AutoMovieEngineRigidTransform.prepareCompose(

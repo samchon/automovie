@@ -24,7 +24,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { dive } from "../../../floor/internal/dive";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanColliderPlacementPlace,
@@ -37,6 +36,7 @@ import type { IVehicleFront } from "./vehicle-front/IVehicleFront";
 import { readVehicleFront } from "./vehicle-front/readVehicleFront";
 import { readVehicleFrontContact } from "./vehicle-front/readVehicleFrontContact";
 import { refuseVehicleFrontContact } from "./vehicle-front/refuseVehicleFrontContact";
+import { plan as divePlan } from "../../body-kinematics/dive/plan";
 
 /**
  * Plan a near-miss dive clear of a moving car: the pedestrian stands while the
@@ -96,7 +96,7 @@ export function planVehicleDive(
     p.side ??
     (AutoMovieEngineVector3.dot(left, outward) >= 0 ? "left" : "right");
   const params: IAutoMovieMotionHumanDive.IParams = { kind: "dive", side };
-  const leap: IAutoMovieMotionHumanActionPlan = dive.plan({
+  const leap: IAutoMovieMotionHumanActionPlan = divePlan({
     ...context,
     params,
   });

@@ -10,7 +10,7 @@ import type {
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { humanStrokeFramed } from "./humanStrokeFramed";
 import { humanStrokeSide } from "./humanStrokeSide";
 import { humanStrokeTraceCycle } from "./humanStrokeTraceCycle";

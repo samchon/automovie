@@ -1,0 +1,59 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieInteractionEvent, IAutoMovieVector3 } from "@automovie/interface";
+import { readHumanPerformanceInstant } from "../../performance-layers/readHumanPerformanceInstant";
+import { readHumanBlastImpulse } from "../readHumanBlastImpulse";
+
+import type { ITargetReaders as IHumanPerformanceHitsTargetReaders } from "./ITargetReaders";
+import type { IPersonResult } from "./IPersonResult";
+
+/**
+ * The blasts' hits.
+ */
+export function blasts(
+  self: IAutoMovieMotionHumanPerformanceState,
+  targets: IHumanPerformanceHitsTargetReaders,
+): IAutoMovieInteractionEvent[] {
+  const out: IAutoMovieInteractionEvent[] = [];
+  for (const blast of self.blasts) {
+    const t: number = readHumanPerformanceInstant(self, blast.time);
+    for (const { performer } of self.people) {
+      const { subject } = performer;
+      const struck: IPersonResult = targets.nearest(
+        subject,
+        t,
+        blast.point,
+        blast.point,
+      );
+      if (struck.distance > blast.radius) continue;
+      const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        struck.point,
+        blast.point,
+      );
+      const reach: number = AutoMovieEngineVector3.length(away);
+      const along: IAutoMovieVector3 =
+        reach > 0
+          ? AutoMovieEngineVector3.scale(away, 1 / reach)
+          : struck.normal;
+      out.push({
+        id: `blast:${blast.id}:${subject}`,
+        kind: "hit",
+        source: "impactOutput",
+        time: t,
+        actor: null,
+        target: subject,
+        object: blast.id,
+        point: struck.point,
+        actionIndex: null,
+        reaction: null,
+        bone: struck.bone,
+        region: struck.region,
+        normal: struck.normal,
+        impulse: AutoMovieEngineVector3.scale(
+          along,
+          readHumanBlastImpulse(blast, reach),
+        ),
+      });
+    }
+  }
+  return out;
+}

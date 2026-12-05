@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IHumanTrunkWithinWristGoal } from "./IHumanTrunkWithinWristGoal";
 import { readHumanTrunkWithinArmSide } from "./readHumanTrunkWithinArmSide";

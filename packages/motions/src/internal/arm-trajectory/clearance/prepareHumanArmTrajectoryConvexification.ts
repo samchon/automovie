@@ -17,8 +17,6 @@ import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../kinematics/HUMAN_ARM_TRAJECTOR
 import { HUMAN_ARM_TRAJECTORY_SITE } from "../kinematics/HUMAN_ARM_TRAJECTORY_SITE";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
 import { prepareHumanArmShapeNormals } from "../../arm-shape/HumanArmShapes";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import {
   prepareReadHumanArmTrajectorySiteError,
 } from "../solver/prepareReadHumanArmTrajectorySiteError";
@@ -29,7 +27,6 @@ import type {
   IHumanArmTrajectorySiteErrorReading,
 } from "../solver/IHumanArmTrajectorySiteErrorReading";
 import { prepareHumanArmTrajectorySiteRegion } from "../solver/prepareHumanArmTrajectorySiteRegion";
-import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
 import type {
   IHumanArmSurfaceLiftReading,
 } from "../../arm-contact/surface/IHumanArmSurfaceLiftReading";
@@ -43,7 +40,7 @@ import type { IHumanArmTrajectorySmooth } from "../solver/IHumanArmTrajectorySmo
 import { humanContactFreedomResidual } from "../../contact-freedom/humanContactFreedomResidual";
 import { prepareHumanArmCarriedJacobian } from "../solver/prepareHumanArmCarriedJacobian";
 import { prepareHumanArmSmoothGradient } from "../solver/prepareHumanArmSmoothGradient";
-import { prepareHumanArmSweepEnds } from "../../../posture/internal/prepareHumanArmSweepEnds";
+import { prepareHumanArmSweepEnds } from "../kinematics/prepareHumanArmSweepEnds";
 import { prepareHumanArmTrajectoryJacobians } from "../solver/prepareHumanArmTrajectoryJacobians";
 import { prepareHumanArmTrajectoryLimitRows } from "../solver/prepareHumanArmTrajectoryLimitRows";
 import { prepareHumanArmTrajectoryRanges } from "../solver/prepareHumanArmTrajectoryRanges";
@@ -52,6 +49,19 @@ import {
 } from "../prepareReadHumanArmTravelStep";
 import { readHumanArmTravelBack } from "../timing/readHumanArmTravelBack";
 import type { IHumanArmTrajectoryConvexProblem } from "./IHumanArmTrajectoryConvexProblem";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
+import { prepareStepLimit } from "../human-arm-trajectory-model/prepareStepLimit";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { pairShapes as humanArmTrajectoryModelPairShapes } from "../human-arm-trajectory-model/pairShapes";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
+import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
+import { AXES as HUMAN_ARM_TRAJECTORY_PAIRS_AXES } from "../human-arm-trajectory-pairs/AXES";
+import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
+import { rotationVector as humanArmTrajectoryPairsRotationVector } from "../human-arm-trajectory-pairs/rotationVector";
 
 /*
  * The convex subproblem of an arms' trajectory about an iterate
@@ -84,12 +94,12 @@ import type { IHumanArmTrajectoryConvexProblem } from "./IHumanArmTrajectoryConv
  * waypoint and the iterate's evaluation.
  */
 export function prepareHumanArmTrajectoryConvexification(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   smooth: IHumanArmTrajectorySmooth,
   fixSite: boolean | "region" = false,
 ): (
   x: readonly (readonly number[])[][],
-  at0: HumanArmTrajectoryModel.IEvaluation,
+  at0: IHumanArmTrajectoryModelEvaluation,
 ) => IHumanArmTrajectoryConvexProblem {
   const n: number = c.n;
   const width: number = c.width;
@@ -97,11 +107,11 @@ export function prepareHumanArmTrajectoryConvexification(
   function index(a: number, k: number, f: number): number {
     return (k - 1) * width + c.offset[a]! + f;
   }
-  const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
-    HumanArmTrajectoryModel.prepareInner(c);
+  const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
+    humanArmTrajectoryModelPrepareInner(c);
   const stepLimit: ReturnType<
-    typeof HumanArmTrajectoryModel.prepareStepLimit
-  > = HumanArmTrajectoryModel.prepareStepLimit(c);
+    typeof prepareStepLimit
+  > = prepareStepLimit(c);
   const jacobians: ReturnType<typeof prepareHumanArmTrajectoryJacobians> =
     prepareHumanArmTrajectoryJacobians(c);
   const gradient: ReturnType<typeof prepareHumanArmSmoothGradient> =
@@ -129,9 +139,9 @@ export function prepareHumanArmTrajectoryConvexification(
           frame: IAutoMovieMotionHumanArmGeometry.IFrame,
           k: number,
         ): IWaypoint => {
-          const site: HumanArmTrajectoryModel.ISite | undefined =
+          const site: IHumanArmTrajectoryModelSite | undefined =
             c.sites[a]![k];
-          const among: readonly number[] = HumanArmTrajectoryModel.pairShapes(
+          const among: readonly number[] = humanArmTrajectoryModelPairShapes(
             c,
             a,
             k,
@@ -158,11 +168,11 @@ export function prepareHumanArmTrajectoryConvexification(
                 ? undefined
                 : {
                     site,
-                    locate: HumanArmTrajectoryPairs.prepareLocated(c, a)(
+                    locate: humanArmTrajectoryPairsPrepareLocated(c, a)(
                       k,
                       site,
                     ),
-                    pad: HumanArmTrajectoryPairs.preparePad(site.contact),
+                    pad: humanArmTrajectoryPairsPreparePad(site.contact),
                     read: prepareReadHumanArmTrajectorySiteError(
                       c,
                       a,
@@ -175,7 +185,7 @@ export function prepareHumanArmTrajectoryConvexification(
                     held:
                       site.rotation === undefined
                         ? undefined
-                        : HumanArmTrajectoryPairs.prepareHeld(site),
+                        : humanArmTrajectoryPairsPrepareHeld(site),
                     limits: prepareHumanArmTrajectoryLimitRows(
                       c,
                       a,
@@ -187,7 +197,7 @@ export function prepareHumanArmTrajectoryConvexification(
                       site.rotation === undefined
                         ? []
                         : (humanContactFreedomResidual(site.freedom) ??
-                          HumanArmTrajectoryPairs.AXES),
+                          HUMAN_ARM_TRAJECTORY_PAIRS_AXES),
                   },
           };
         },
@@ -196,9 +206,9 @@ export function prepareHumanArmTrajectoryConvexification(
   const probes: readonly IProbe[] = c.still ? [] : PROBES;
   return (
     x: readonly (readonly number[])[][],
-    at0: HumanArmTrajectoryModel.IEvaluation,
+    at0: IHumanArmTrajectoryModelEvaluation,
   ): IHumanArmTrajectoryConvexProblem => {
-    const at: HumanArmTrajectoryModel.IEvaluation = at0;
+    const at: IHumanArmTrajectoryModelEvaluation = at0;
     let variables: number = vars;
     const regions: number[][] = [];
 
@@ -258,7 +268,7 @@ export function prepareHumanArmTrajectoryConvexification(
             );
           }
           if (path)
-            for (const e of HumanArmTrajectoryPairs.AXES) {
+            for (const e of HUMAN_ARM_TRAJECTORY_PAIRS_AXES) {
               const s: ILinear = step(e);
               if (s.idx.length > 0)
                 squares.push({
@@ -288,7 +298,7 @@ export function prepareHumanArmTrajectoryConvexification(
         // frame step's, both its ends already in the shape's frame at this
         // waypoint, each end's gradient carried back by its own turn.
         for (const sweep of at.swept[a]![k] ?? []) {
-          const { probe, shape }: HumanArmTrajectorySweep.ISwept = sweep;
+          const { probe, shape }: IHumanArmTrajectorySweepSwept = sweep;
           const start: number = sweep.from;
           const other: number = sweep.other;
           const d0: number = 1000 * sweep.clear;
@@ -335,7 +345,7 @@ export function prepareHumanArmTrajectoryConvexification(
         if (task !== undefined) {
           const { site, limits, residual, locate, pad, read, equalities, held }: ITask =
             task;
-          const located: HumanArmTrajectoryPairs.ILocated = locate(
+          const located: IHumanArmTrajectoryPairsLocated = locate(
             (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
               at0.placed[b]![k]!,
           );
@@ -439,7 +449,7 @@ export function prepareHumanArmTrajectoryConvexification(
             // residual is in the hand's frame, where the axis is the site's
             // own, so a turn about it is no residual to linearise.
             const r: IAutoMovieVector3 =
-              HumanArmTrajectoryPairs.rotationVector(
+              humanArmTrajectoryPairsRotationVector(
                 held!(located, placedK.hand)!,
                 placedK.hand,
               );
@@ -726,7 +736,7 @@ interface ITask {
   /*
    * The site.
    */
-  site: HumanArmTrajectoryModel.ISite;
+  site: IHumanArmTrajectoryModelSite;
 
   /*
    * Its task points' rows.
@@ -741,12 +751,12 @@ interface ITask {
   /*
    * The site as the arms placed put it.
    */
-  locate: ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated>>;
+  locate: ReturnType<ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>>;
 
   /*
    * The contact's point on an arm placed.
    */
-  pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad>;
+  pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad>;
 
   /*
    * The site's error as the evaluation reads it, at the arms placed and the
@@ -764,7 +774,7 @@ interface ITask {
   /*
    * The rotation the hand is held at, none for a site that asks none.
    */
-  held: ReturnType<typeof HumanArmTrajectoryPairs.prepareHeld> | undefined;
+  held: ReturnType<typeof humanArmTrajectoryPairsPrepareHeld> | undefined;
 }
 
 /**

@@ -1,7 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
 import { prepareHumanArmTrajectoryStep } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryStep";
+import type { IHolds as IHumanArmSeedHolds } from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/human-arm-seed/IHolds";
 
 /**
  * The SQP's position step keeps the entry and exit, keeps each committed hold,
@@ -23,7 +22,7 @@ import { prepareHumanArmTrajectoryStep } from "../../../../../packages/motions/s
 export function test_motions_posture_arm_trajectory_step(): void {
   const zero: number[] = [0, 0, 0, 0];
   const hold: number[] = [0, 0, 0, 8];
-  const pin: HumanArmSeed.IHolds = [undefined, [hold, zero]];
+  const pin: IHumanArmSeedHolds = [undefined, [hold, zero]];
   const c: Parameters<typeof prepareHumanArmTrajectoryStep>[0] = {
     n: 4,
     open: false,

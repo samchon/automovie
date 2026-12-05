@@ -13,14 +13,16 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJE
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanArmSweepHalfStepCarry } from "./prepareHumanArmSweepHalfStepCarry";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
-import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import { placeHumanArmSurfaceProbe } from "../../arm-contact/surface/placeHumanArmSurfaceProbe";
 import type { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import type { IMaterial as IHumanArmTrajectoryModelMaterial } from "../human-arm-trajectory-model/IMaterial";
+import type { IPair as IHumanArmTrajectoryPairsPair } from "../human-arm-trajectory-pairs/IPair";
 
 /*
  * Find an interior hand-material violation on a free transport beside the
@@ -38,18 +40,18 @@ import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveH
  * candidate's whole-arm quintic.
  */
 export function prepareHumanArmTrajectoryMaterialSweep(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   k: number,
   n: number,
 ): (
   from: IAutoMovieMotionHumanArmGeometry.IPlaced,
   to: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  contacts: HumanArmTrajectoryModel.IEvaluation["pairs"][number],
+  contacts: IHumanArmTrajectoryModelEvaluation["pairs"][number],
   readCurve: () => ReturnType<typeof prepareHumanArmHermite>,
-) => HumanArmTrajectorySweep.ISwept[] {
+) => IHumanArmTrajectorySweepSwept[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const material: HumanArmTrajectoryModel.IMaterial | undefined = c.material;
+  const material: IHumanArmTrajectoryModelMaterial | undefined = c.material;
   const support: number = material?.parts[a] ?? -1;
   if (
     material === undefined ||
@@ -57,7 +59,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
     c.sites[a]![k] !== undefined ||
     c.sites[a]![n] !== undefined
   )
-    return (): HumanArmTrajectorySweep.ISwept[] => [];
+    return (): IHumanArmTrajectorySweepSwept[] => [];
   const start: number = c.times[k]!;
   const end: number = c.times[n]!;
   const resolve: ReturnType<typeof prepareResolveHumanArmChain> =
@@ -97,7 +99,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
     },
   );
   // A pair's place among the pairs of a part and a shape.
-  function placeOf(pair: HumanArmTrajectoryPairs.IPair): number {
+  function placeOf(pair: IHumanArmTrajectoryPairsPair): number {
     return (
       frame.surface[pair.probe - HUMAN_ARM_SURFACE_PROBE]!.segment *
         frame.shapes.length +
@@ -107,24 +109,24 @@ export function prepareHumanArmTrajectoryMaterialSweep(
   return (
     from: IAutoMovieMotionHumanArmGeometry.IPlaced,
     to: IAutoMovieMotionHumanArmGeometry.IPlaced,
-    contacts: HumanArmTrajectoryModel.IEvaluation["pairs"][number],
+    contacts: IHumanArmTrajectoryModelEvaluation["pairs"][number],
     readCurve: () => ReturnType<typeof prepareHumanArmHermite>,
-  ): HumanArmTrajectorySweep.ISwept[] => {
+  ): IHumanArmTrajectorySweepSwept[] => {
     // Each waypoint's first pair of a part and a shape, at their place.
-    const starts: (HumanArmTrajectoryPairs.IPair | undefined)[] = [];
+    const starts: (IHumanArmTrajectoryPairsPair | undefined)[] = [];
     for (const pair of contacts[k]?.deepest ?? [])
       starts[placeOf(pair)] = starts[placeOf(pair)] ?? pair;
-    const ends: (HumanArmTrajectoryPairs.IPair | undefined)[] = [];
+    const ends: (IHumanArmTrajectoryPairsPair | undefined)[] = [];
     for (const pair of contacts[n]?.deepest ?? [])
       ends[placeOf(pair)] = ends[placeOf(pair)] ?? pair;
-    function read(pair: HumanArmTrajectoryPairs.IPair): boolean {
+    function read(pair: IHumanArmTrajectoryPairsPair): boolean {
       return (
         obstacles[pair.shape] !== undefined &&
         !(pair.short < -HUMAN_ARM_TRAJECTORY_CHECK) &&
         frame.surface[pair.probe - HUMAN_ARM_SURFACE_PROBE]?.owner === "hand"
       );
     }
-    const active: HumanArmTrajectoryPairs.IPair[] = [];
+    const active: IHumanArmTrajectoryPairsPair[] = [];
     // Where the first active pair of a part and a shape lies among them.
     const places: (number | undefined)[] = [];
     for (const pair of contacts[k]?.deepest ?? []) {
@@ -154,7 +156,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
       )
         continue;
       let worst: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
-      let witness: Omit<HumanArmTrajectorySweep.ISwept, "near"> | undefined;
+      let witness: Omit<IHumanArmTrajectorySweepSwept, "near"> | undefined;
       const corner: number = pair.probe - HUMAN_ARM_SURFACE_PROBE;
       const part: number = frame.surface[corner]!.segment;
       for (
@@ -239,7 +241,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
         time,
         radius,
         shape,
-      }: IEncounter): HumanArmTrajectorySweep.ISwept[] => {
+      }: IEncounter): IHumanArmTrajectorySweepSwept[] => {
         const actual: IAutoMovieMotionHumanArmGeometry.IFrame = material.frame(
           a,
           time,
@@ -300,7 +302,7 @@ interface IEncounter {
   /*
    * The chord's clearance witness and nearest point.
    */
-  sweep: HumanArmTrajectorySweep.ISwept;
+  sweep: IHumanArmTrajectorySweepSwept;
   /*
    * The instant selected by the chord, seconds.
    */

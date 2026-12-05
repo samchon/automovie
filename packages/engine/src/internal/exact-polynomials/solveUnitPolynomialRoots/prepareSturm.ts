@@ -5,6 +5,12 @@ import type { ISturmPoint } from "./ISturmPoint";
 import { signAt } from "./signAt";
 import { type IMotionKeyFraction } from "../motionKeyFraction";
 
+/**
+ * Prepare the Sturm sequence of a polynomial's square-free part.
+ *
+ * `reduceContent` makes each term primitive, as FLINT's primitive remainder
+ * sequence does.
+ */
 export function prepareSturm(
   polynomial: bigint[],
   reduceContent: boolean = false,

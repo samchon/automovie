@@ -7,9 +7,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /*
  * Measure the farthest entry-to-stroke hand transport while sharing the fixed
@@ -49,7 +48,7 @@ export function prepareGestureTransport(
     );
     let farthest: number = 0;
     for (const { side, hand } of goals) {
-      const from: IAutoMovieVector3 = HumanHand.prepareFrame(
+      const from: IAutoMovieVector3 = humanHandPrepareFrame(
         body,
         side,
         hand.surface,

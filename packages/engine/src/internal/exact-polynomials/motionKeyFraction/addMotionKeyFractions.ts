@@ -3,6 +3,7 @@ import { makeMotionKeyFraction } from "./makeMotionKeyFraction";
 import { gcd } from "./gcd";
 import { MOTION_KEY_ZERO } from "./MOTION_KEY_ZERO";
 
+/** Add two fractions into a reduced fraction. */
 export function addMotionKeyFractions(
   a: IMotionKeyFraction,
   b: IMotionKeyFraction,

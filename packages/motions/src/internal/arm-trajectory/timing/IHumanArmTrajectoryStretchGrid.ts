@@ -1,6 +1,7 @@
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+
 import type { IReadHumanArmTrajectoryStretch } from "./IReadHumanArmTrajectoryStretch";
 import type { IHumanArmTrajectoryStretchContext } from "./IHumanArmTrajectoryStretchContext";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * What a solve reads its knots on.
@@ -25,5 +26,5 @@ export interface IHumanArmTrajectoryStretchGrid {
   /*
    * The frame grid's context, the admission's reading.
    */
-  fine: HumanArmTrajectoryModel.IContext;
+  fine: IHumanArmTrajectoryModelContext;
 }

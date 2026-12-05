@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanElbowPath } from "../../posture-curves/prepareHumanElbowPath";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareWardrobeGripGoal } from "./prepareWardrobeGripGoal";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Prepare elbow hints over a bound path, keeping the exact grip geometry.
@@ -25,7 +25,7 @@ export function prepareWardrobeArm(
   posture: IAutoMovieMotionHumanPosture,
   t: number,
 ) => IAutoMovieMotionHumanPosture {
-  const site: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const site: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
     "grip",

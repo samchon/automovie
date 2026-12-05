@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
+import type { prepareHumanArmTargetTarget } from "../arm-targeting/prepareHumanArmTargetTarget";
 
 /*
  * Assemble a full hand target with its original default or authored elbow.

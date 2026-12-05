@@ -26,13 +26,11 @@ import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHuma
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_RIGHT_SHOULDER } from "../../body-kinematics/HUMAN_BONES_RIGHT_SHOULDER";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareHumanLimbReference } from "../../mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { HumanResponse } from "../../../skill/internal/HumanResponse";
 import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
 import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
 import { prepareTurnedStrikingBlade } from "../../striking-blade/prepareTurnedStrikingBlade";
@@ -60,6 +58,8 @@ import {
 import { HUMAN_SWORD_GUARD_GUARDS } from "../../staged-motion/partner-sequences/HumanSwordGuard";
 import { prepareHumanUnseatPoseReach } from "./HumanUnseatPose";
 import { humanSabreCharge, humanSabreChargeEvents } from "./humanSabreCharge";
+import { latency as humanResponseLatency } from "../../seeded-variation/human-response/latency";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * A sabre's slope and engage from the saddle (`IAutoMovieMotionHumanSabre`):
@@ -219,7 +219,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       });
     from =
       charge +
-      HumanResponse.latency(
+      humanResponseLatency(
         context.skill,
         context.random("sabre"),
         "reaction",
@@ -341,7 +341,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       carried.rotation,
     ),
   );
-  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     "right",
     "grip",

@@ -1,5 +1,5 @@
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { PERIOD } from "../../../sport/internal/PERIOD";
+import { PERIOD } from "./PERIOD";
 
 /** Admit the measured cadence before preparing a body. */
 export function butterflyPeriod(tempo: number): number {

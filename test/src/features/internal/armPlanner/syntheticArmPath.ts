@@ -4,26 +4,25 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePose,
 } from "@automovie/interface";
-
-import type { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmFrame } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmFrame";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSetup";
 import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/internal/arm-placement/prepareResolveHumanArmChain";
 import { motionHumanBody } from "../motionHumanBody";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IProblem";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/ISite";
 
 /** A stationary shoulder with authored one-arm poses and wrist sites. */
 export function syntheticArmPath(
   times: readonly number[],
   side: AutoMovieHumanSide = "right",
 ): {
-  problem: HumanArmTrajectory.IProblem;
+  problem: IHumanArmTrajectoryProblem;
   coordinates: ReturnType<typeof prepareEncodeHumanArm>;
   frame: ReturnType<ReturnType<typeof prepareResolveHumanArmChain>>;
   site: (
     arm: IAutoMovieMotionHumanArmClearance.IArm,
-  ) => HumanArmTrajectoryModel.ISite;
+  ) => IHumanArmTrajectoryModelSite;
 } {
   const body = motionHumanBody("m-average");
   const pose: IAutoMoviePose = {
@@ -58,7 +57,7 @@ export function syntheticArmPath(
     frame,
     site(
       arm: IAutoMovieMotionHumanArmClearance.IArm,
-    ): HumanArmTrajectoryModel.ISite {
+    ): IHumanArmTrajectoryModelSite {
       const placed = frame(coordinates(arm));
       return {
         point: placed.wrist,

@@ -23,9 +23,9 @@ import type {
 
 import { humanClearanceSubjectsPerformerOf } from "../pose-clearance/humanClearanceSubjectsPerformerOf";
 import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
-import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import * as humanFrameScope from "../reference-frames/humanFrameScope";
 
 /** Bind the displayed head used for both the site and signed clearance. */
 export function prepareTrunkHeadClearance(

@@ -24,19 +24,19 @@ import type { IJuggleTimingTiming } from "./IJuggleTimingTiming";
 import { juggleTiming } from "./juggleTiming";
 import { JUGGLE_DWELL } from "./JUGGLE_DWELL";
 import { JUGGLE_VACANCY } from "./JUGGLE_VACANCY";
-import { prepareHumanBall } from "../../ballStrike/internal/prepareHumanBall";
+import { prepareHumanBall } from "../ballStrike/prepareHumanBall";
 import { jugglePoint } from "./jugglePoint";
 import { JUGGLE_INSIDE } from "./JUGGLE_INSIDE";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareHumanElbowPlace } from "../body-kinematics/prepareHumanElbowPlace";
 import { JUGGLE_SCOOP } from "./JUGGLE_SCOOP";
 import { humanBasePlants } from "../stance-preparation/humanBasePlants";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
 /**
  * Plan a juggle.
@@ -226,7 +226,7 @@ export function planJuggle(
     const spots = points[side];
     const channel = side === "left" ? "leftArm" : "rightArm";
     // The palm cups up under the ball, with the fingers ahead.
-    const rotation = HumanHand.prepareRotation(side)({
+    const rotation = prepareRotation(side)({
       fingers: humanFrameForward(yaw),
       palm: { x: 0, y: 1, z: 0 },
     });

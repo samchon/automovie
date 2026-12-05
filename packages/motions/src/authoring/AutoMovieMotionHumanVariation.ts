@@ -5,8 +5,6 @@ import type {
   IAutoMovieMotionHumanVariationProfile,
   IAutoMovieMotionHumanVariationProfiled,
 } from "@automovie/interface";
-
-import { prepareHumanVariationProfile } from "../internal/seeded-variation/prepareHumanVariationProfile";
 import { HUMAN_VARIATION_MECHANISMS } from "../internal/seeded-variation/HUMAN_VARIATION_MECHANISMS";
 import { HUMAN_VARIATION_POINT } from "../internal/seeded-variation/HUMAN_VARIATION_POINT";
 import { HUMAN_VARIATION_FREE } from "../internal/seeded-variation/HUMAN_VARIATION_FREE";
@@ -22,6 +20,7 @@ import { varyHumanAccuracy } from "../internal/seeded-variation/varyHumanAccurac
 import { varyHumanTransport } from "../internal/seeded-variation/varyHumanTransport";
 import { varyHumanAnticipation } from "../internal/seeded-variation/varyHumanAnticipation";
 import { varyHumanReaction } from "../internal/seeded-variation/varyHumanReaction";
+import { variationProfile } from "../internal/variation/variationProfile";
 
 /**
  * How skill, style and chance shape a performer's movements: every measured
@@ -431,6 +430,6 @@ export namespace AutoMovieMotionHumanVariation {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariationProfile,
   ): IAutoMovieMotionHumanVariationProfiled {
-    return prepareHumanVariationProfile(context.body, props);
+    return variationProfile(context, props);
   }
 }

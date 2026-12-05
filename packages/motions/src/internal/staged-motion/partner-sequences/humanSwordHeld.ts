@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 
 /*
  * The blade hand's grip frame as the entry pose holds it, world: where a
@@ -20,7 +20,7 @@ export function humanSwordHeld(
     context.entry.pose,
   );
   return {
-    point: HumanHand.prepareFrame(context.body, side, "grip")(bones).point,
+    point: humanHandPrepareFrame(context.body, side, "grip")(bones).point,
     rotation:
       bones[
         side === "left"

@@ -5,7 +5,7 @@ import type {
 
 import type { IAutoMovieEngineMotionChainCrack } from "../../motion/IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /** Bind a finite section of the Goriely and McMillen travelling loop. */
 export function prepareChainCrack(

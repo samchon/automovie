@@ -28,7 +28,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitWallTop } from "./admitWallTop";
 

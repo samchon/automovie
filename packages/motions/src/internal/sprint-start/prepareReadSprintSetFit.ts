@@ -7,12 +7,11 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { ISprintSetPalm } from "./ISprintSetPalm";
 import type { ISprintSetFit } from "./ISprintSetFit";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /** Read the fitted pose's hands, hips and feet from displayed bones. */
 export function prepareReadSprintSetFit(
@@ -26,10 +25,10 @@ export function prepareReadSprintSetFit(
   );
   const palms: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHand.prepareFrame>
+    ReturnType<typeof humanHandPrepareFrame>
   > = {
-    left: HumanHand.prepareFrame(body, "left", "palm", "bridge"),
-    right: HumanHand.prepareFrame(body, "right", "palm", "bridge"),
+    left: humanHandPrepareFrame(body, "left", "palm", "bridge"),
+    right: humanHandPrepareFrame(body, "right", "palm", "bridge"),
   };
   return (posture: IAutoMovieMotionHumanPosture): ISprintSetFit => {
     const bones: IAutoMovieResolvedBones = bonesOf(resolve(posture).pose);

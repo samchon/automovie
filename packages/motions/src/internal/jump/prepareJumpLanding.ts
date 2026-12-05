@@ -2,7 +2,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { prepareStandRoot } from "../locomotion/prepareStandRoot";
 import type { IJumpLandingLanding } from "./IJumpLandingLanding";

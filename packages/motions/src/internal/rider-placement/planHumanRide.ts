@@ -23,11 +23,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanFrameScope } from "../../internal/reference-frames/prepareHumanFrameScope";
+import { prepareHumanFrameScope } from "../reference-frames/prepareHumanFrameScope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 
 /*
  * A carried base's plan: the entry's root in the carrying site's frame, leaning

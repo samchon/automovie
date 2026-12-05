@@ -1,6 +1,6 @@
 import { IAutoMovieCameraAction } from "@automovie/interface";
 
-import { CameraMovesData } from "./internal/CameraMovesData";
+import { CAMERA_MOVES } from "../internal/camera-moves/CameraMovesData";
 
 /**
  * Every member of the closed camera move union, for gating values that arrive
@@ -10,4 +10,4 @@ import { CameraMovesData } from "./internal/CameraMovesData";
  * fails compilation here instead of being silently refused by every gate.
  */
 export const AutoMovieEngineCameraMoves: readonly IAutoMovieCameraAction["move"][] =
-  Object.keys(CameraMovesData.MOVES) as IAutoMovieCameraAction["move"][];
+  Object.keys(CAMERA_MOVES) as IAutoMovieCameraAction["move"][];

@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
+import { HumanBallPlay } from "../../../../../packages/motions/src/internal/ball-play/HumanBallPlay";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { stockCourtBall } from "../../internal/fixtures/stockCourtBall";
 import { nclose } from "../../internal/nclose";

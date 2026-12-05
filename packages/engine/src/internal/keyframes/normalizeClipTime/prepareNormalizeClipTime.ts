@@ -1,6 +1,6 @@
 import type { AutoMovieMotionLoop } from "@automovie/interface";
 
-import { prepareNativePlaybackTime } from "../motion-sampling/preparePlaybackTime";
+import { prepareNativePlaybackTime } from "../motion-sampling/prepareNativePlaybackTime";
 
 /* Bind source state for a native clip's unbounded playback. */
 export function prepareNormalizeClipTime(

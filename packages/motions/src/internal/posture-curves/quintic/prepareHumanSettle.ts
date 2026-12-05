@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFrame } from "../../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import type { IHumanMinimumJerkSplineDerivatives } from "../IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "../humanMinimumJerkSplineDerivatives";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";

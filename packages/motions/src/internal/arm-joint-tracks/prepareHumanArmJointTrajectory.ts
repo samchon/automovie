@@ -11,9 +11,9 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../../internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
-import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../posture-curves/IPrepareHumanAdaptiveKnotsKnots";
+import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";

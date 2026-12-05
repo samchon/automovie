@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { readStrikingHeldFrame } from "./readStrikingHeldFrame";
 import { createBareStrikingTool } from "./createBareStrikingTool";
 

@@ -3,7 +3,7 @@ import type {
   IAutoMovieProductionSoundEvent,
 } from "@automovie/interface";
 
-import { AUTOMOVIE_CONTACT_MODES } from "../../sound/constants/AUTOMOVIE_CONTACT_MODES";
+import { AUTOMOVIE_CONTACT_MODES } from "./AUTOMOVIE_CONTACT_MODES";
 import type { IProductionContactMode } from "./IProductionContactMode";
 import type { IProductionContactVoice } from "./IProductionContactVoice";
 

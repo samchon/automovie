@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanSkydive,
 } from "@automovie/interface";
-import { planSkydive } from "../../airborne/internal/planSkydive";
+import { planSkydive } from "../human-reaction/fall/stunt-fall-pose/planSkydive";
 
 /*
  * A parachute jump: the exit, the arched freefall, the canopy steered by its

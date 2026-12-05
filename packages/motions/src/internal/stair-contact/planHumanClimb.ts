@@ -18,9 +18,7 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { prepareSwungArms } from "../../carrier/internal/prepareSwungArms";
+import { prepareSwungArms } from "../carrier-support/prepareSwungArms";
 import type {
   IHumanFramePrepared,
 } from "./IHumanFramePrepared";
@@ -31,7 +29,7 @@ import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints
 import {
   prepareHumanFootOffset,
 } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import {
   prepareLowerHumanPosture,
 } from "../body-kinematics/prepareLowerHumanPosture";
@@ -76,6 +74,7 @@ import { prepareClimbStairsSwing } from "./prepareClimbStairsSwing";
 import { prepareClimbStairsToes } from "./prepareClimbStairsToes";
 import { prepareClimbStairsWeight } from "./prepareClimbStairsWeight";
 import { preparePlaceClimbStairsToes } from "./preparePlaceClimbStairsToes";
+import { on as humanSupportCarryOn } from "../carrier-support/human-support-carry/on";
 
 /*
  * The climb's motion: its root, trunk, legs and arms over the whole act, the
@@ -421,7 +420,7 @@ function climb<Instant extends string>(
     p.on === undefined || prop?.prop.motion === undefined
       ? railed
       : climbStairsCarryBoarded(context)
-        ? HumanSupportCarry.on(context, railed, p.on)
+        ? humanSupportCarryOn(context, railed, p.on)
         : prepareClimbStairsCarry(context.offset, railed, p.on, prop);
   // The arms the climb leaves hanging are let out of the thighs the steps
   // raise and spread under them (`prepareSwungArms`); a hand on the rail is

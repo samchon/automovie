@@ -16,35 +16,33 @@ import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import { observeCameraSubject } from "./observeCameraSubject";
 import { observeInspectionCamera } from "./observeInspectionCamera";
 import { measureInspectionNearSurface } from "./measureInspectionNearSurface";
+import { withCameraOcclusionScratch } from "./withCameraOcclusionScratch";
 
 /**
- * Observe active, source-owned requirements on the host's original delivery
- * camera.
+ * Observe source camera requirements on the original placed camera.
  *
- * The interactive Viewer checks each painted frame under fixed triangle
- * budgets and reports a check they stop as `deferred`. Capture and delivery
- * run every camera check without a budget, and they audit authored pixel
- * coverage with the host renderer, so they leave nothing deferred. A check
- * that cannot run on the subject at all is `unsupported` in every host.
- *
- * A subject whose bounds cross a side of the frame gets an optional
- * `camera-frame-edge` check: a cut by the frame edge is often the intended
- * composition, so it is a `frame-edge-cut` warning that never blocks
- * delivery.
- *
- * A sample with requirements also gets one `camera-near-surface` check keyed
- * `frame`, measured by {@link measureNearSurface} with every required
- * subject's root excluded. Without an authored `nearSurface` it runs at 1 m
- * and half the frame as an optional row whose breach is the
- * `camera-near-surface-dominates` warning; an authored limit makes the row
- * required and a breach an error. Skipped meshes inside the distance leave
- * the row unsupported and a breach a candidate.
- *
- * @param props The placed sample and the requirements active at its time.
- * @returns Findings and one coverage row per check and requirement.
+ * Viewer budgets can defer checks. Unsupported geometry remains unsupported
+ * in every host. A side cut is a warning. Authored near-surface limits make
+ * coverage required.
  */
 export function observePlacedInspectionCamera(
   props: AutoMovieRenderInspectionCamera.IObservePlacedProps,
+): AutoMovieRenderInspectionCamera.IObservePlacedResult {
+  const { sample, targets } = props;
+  const raster: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"] =
+    sample.mode === "viewer" ? undefined : sample.auditRaster;
+  if (raster === undefined || targets.length < 2)
+    return observeRequirements(props);
+  return withCameraOcclusionScratch(
+    raster.renderer,
+    (scratch): AutoMovieRenderInspectionCamera.IObservePlacedResult =>
+      observeRequirements(props, scratch),
+  );
+}
+
+function observeRequirements(
+  props: AutoMovieRenderInspectionCamera.IObservePlacedProps,
+  scratch?: Parameters<typeof measureCameraOcclusionPixels>[1],
 ): AutoMovieRenderInspectionCamera.IObservePlacedResult {
   /*
    * Observe active, source-owned requirements on the host's original delivery
@@ -302,14 +300,17 @@ export function observePlacedInspectionCamera(
       maxOcclusionRatio !== undefined
     ) {
       const attempt: ICameraOcclusionPixelMeasurement =
-        measureCameraOcclusionPixels({
-          ...raster,
-          scene: sample.scene,
-          camera: sample.camera,
-          target,
-          width: sample.width,
-          height: sample.height,
-        });
+        measureCameraOcclusionPixels(
+          {
+            ...raster,
+            scene: sample.scene,
+            camera: sample.camera,
+            target,
+            width: sample.width,
+            height: sample.height,
+          },
+          scratch,
+        );
       if (attempt.success) {
         coverage.push({ ...occlusion, success: true });
         reportPixels(findings, path, attempt, maxOcclusionRatio, grade);

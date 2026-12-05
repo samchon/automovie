@@ -10,6 +10,7 @@ Run only the affected cases, from PowerShell. Run the full suite only in CI.
 | --- | --- |
 | Unit suites | `pnpm test:unit <paths>` or `--test-name-pattern <name>` |
 | One package's unit suites | `pnpm test` from the package |
+| Integration checks | `pnpm test:unit test/src/integration/<workflow>` |
 | Scenarios | `pnpm test:esbuild --include <terms>` |
 | Scenarios reading their source path | `pnpm test --include <terms>` from the root |
 

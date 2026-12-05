@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanStrikingSkill,
   IAutoMovieRandom,
 } from "@automovie/interface";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { quantity as humanSkillQuantity } from "./human-skill/quantity";
 
 /** Prepare the seeded guard variations using the same authored stream indices. */
 export function prepareStrikingGuardVariation(
@@ -12,11 +12,11 @@ export function prepareStrikingGuardVariation(
   random: IAutoMovieRandom,
   index: number,
 ) => IAutoMovieMotionHumanStrikingSkill.IGuardDrop {
-  const probability: number = HumanSkill.quantity(skill, "guard", 0.6, 0.1);
-  const low: number = HumanSkill.quantity(skill, "guard", 0.08, 0.01);
-  const high: number = HumanSkill.quantity(skill, "guard", 0.15, 0.03);
-  const shortest: number = HumanSkill.quantity(skill, "guard", 0.3, 0.08);
-  const longest: number = HumanSkill.quantity(skill, "guard", 0.6, 0.15);
+  const probability: number = humanSkillQuantity(skill, "guard", 0.6, 0.1);
+  const low: number = humanSkillQuantity(skill, "guard", 0.08, 0.01);
+  const high: number = humanSkillQuantity(skill, "guard", 0.15, 0.03);
+  const shortest: number = humanSkillQuantity(skill, "guard", 0.3, 0.08);
+  const longest: number = humanSkillQuantity(skill, "guard", 0.6, 0.15);
   return (
     random: IAutoMovieRandom,
     index: number,

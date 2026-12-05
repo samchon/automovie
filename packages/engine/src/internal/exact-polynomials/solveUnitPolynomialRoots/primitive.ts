@@ -1,4 +1,9 @@
-/** FLINT's primitive remainder sequence divides out positive content. */
+/**
+ * Divide a polynomial by its positive content.
+ *
+ * Returns the input itself when the content is one, as in FLINT's primitive
+ * remainder sequence.
+ */
 export function primitive(polynomial: bigint[]): bigint[] {
   let content: bigint = 0n;
   for (const coefficient of polynomial) {

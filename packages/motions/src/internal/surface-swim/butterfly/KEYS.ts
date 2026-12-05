@@ -1,5 +1,5 @@
 import type { IButterflyKey } from "./IButterflyKey";
-import { PERIOD } from "../../../sport/internal/PERIOD";
+import { PERIOD } from "./PERIOD";
 
 /*
  * One bilateral cycle under World Aquatics, Part Two, 8.2 and 8.3 (June 2025).

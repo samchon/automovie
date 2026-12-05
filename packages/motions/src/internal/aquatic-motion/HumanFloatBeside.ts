@@ -29,15 +29,12 @@ import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanWater } from "../../perform/internal/HumanWater";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { AquaticPosture } from "../../sport/internal/AquaticPosture";
 import {
   HUMAN_FLOAT_BESIDE_FORM_PITCH,
   HUMAN_FLOAT_BESIDE_FORM_NECK,
@@ -55,6 +52,11 @@ import { prepareHumanMountRiderHold, HUMAN_MOUNT_RIDER_CENTRE } from "../rider-p
 import { HumanRideHands, type IHumanRideHandsMaterialGrip } from "../rider-placement/riding/HumanRideHands";
 import type { IHumanRideHandsHands } from "../rider-placement/riding/IHumanRideHandsHands";
 import { humanFloatBesideAdmit } from "./humanFloatBesideAdmit";
+import { prepareKey as aquaticPosturePrepareKey } from "../aquatic-support/aquatic-posture/prepareKey";
+import { markers as aquaticPostureMarkers } from "../aquatic-support/aquatic-posture/markers";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareFloat as humanWaterPrepareFloat } from "./human-water/prepareFloat";
+import { translate as aquaticPostureTranslate } from "../aquatic-support/aquatic-posture/translate";
 
 /*
  * Slide off a swimming horse to its upstream side and float beside it, one hand
@@ -136,8 +138,8 @@ function planHumanFloatBeside(
   );
 
   // The float shape at a fixed root, its legs at a share of their flutter.
-  const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
-    AquaticPosture.prepareKey(entry);
+  const keyed: ReturnType<typeof aquaticPosturePrepareKey> =
+    aquaticPosturePrepareKey(entry);
   const keyOf: ReturnType<typeof prepareExerciseKeyFrom> =
     prepareExerciseKeyFrom(body);
   function shape(swing: number): IAutoMovieMotionHumanPosture {
@@ -170,7 +172,7 @@ function planHumanFloatBeside(
     };
   }
   const still: IAutoMovieMotionHumanPosture = shape(0);
-  const arm: IAutoMovieResolvedBones = AquaticPosture.markers(
+  const arm: IAutoMovieResolvedBones = aquaticPostureMarkers(
     body,
     near === "left"
       ? ["leftUpperArm", "leftLowerArm", "leftHand"]
@@ -190,8 +192,8 @@ function planHumanFloatBeside(
       : AutoMovieEngineBoneIndex.rightHand;
   const shoulder: IAutoMovieVector3 = arm[upper]!.worldPosition;
   // The palm socket's own offset from the wrist (`HumanHand.prepareOffset`).
-  const socketed: ReturnType<ReturnType<typeof HumanHand.prepareOffset>> =
-    HumanHand.prepareOffset(body, near, "palm")();
+  const socketed: ReturnType<ReturnType<typeof humanHandPrepareOffset>> =
+    humanHandPrepareOffset(body, near, "palm")();
   const length: number =
     AutoMovieEngineVector3.distance(shoulder, arm[lower]!.worldPosition) +
     AutoMovieEngineVector3.distance(
@@ -199,7 +201,7 @@ function planHumanFloatBeside(
       arm[wrist]!.worldPosition,
     ) +
     AutoMovieEngineVector3.length(socketed.point);
-  const trim: number | null = HumanWater.prepareFloat(body, {
+  const trim: number | null = humanWaterPrepareFloat(body, {
     surface: water,
   })(preparePoseBones(body)(prepareResolveHumanPosture(body)(still).pose));
   const height: number = Math.max(
@@ -333,7 +335,7 @@ function planHumanFloatBeside(
         // The seated entry is carried with the horse while it blends into the float, lifted over the saddle's side.
         const u: number = share(clamped / transition);
         const to: IAutoMovieMotionHumanPosture = float(frame, grip.point, 0);
-        const from: IAutoMovieMotionHumanPosture = AquaticPosture.translate(
+        const from: IAutoMovieMotionHumanPosture = aquaticPostureTranslate(
           entry,
           AutoMovieEngineVector3.add(
             entry.root,

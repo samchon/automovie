@@ -11,7 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanRegripStill } from "./IHumanRegripStill";
 
 /*

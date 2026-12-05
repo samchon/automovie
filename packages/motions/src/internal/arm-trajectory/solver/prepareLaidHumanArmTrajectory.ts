@@ -8,7 +8,6 @@ import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
 import { prepareHumanArmTrajectoryDetour } from "../clearance/prepareHumanArmTrajectoryDetour";
 import { HUMAN_ARM_DETOUR_REGION } from "../clearance/HUMAN_ARM_DETOUR_REGION";
 import type { IHumanArmTrajectoryDetour } from "../clearance/IHumanArmTrajectoryDetour";
@@ -16,7 +15,6 @@ import { HUMAN_ARM_DETOUR_MAX_REGION } from "../clearance/HUMAN_ARM_DETOUR_MAX_R
 import { HUMAN_ARM_DETOUR_REGION_GROWTH } from "../clearance/HUMAN_ARM_DETOUR_REGION_GROWTH";
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type {
   IHumanArmTrajectoryLayTransport,
 } from "../kinematics/IHumanArmTrajectoryLayTransport";
@@ -31,6 +29,11 @@ import {
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 import type { IHumanArmTrajectoryHeldWaypoints } from "./IHumanArmTrajectoryHeldWaypoints";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
+import { ENVELOPE as HUMAN_ARM_TRAJECTORY_MODEL_ENVELOPE } from "../human-arm-trajectory-model/ENVELOPE";
 
 /*
  * An arms' trajectory laid without optimisation and read by the trajectory model
@@ -50,7 +53,7 @@ export function prepareLaidHumanArmTrajectory(
   prepared: IPrepared,
   held: IHumanArmTrajectoryHeldWaypoints,
   tempo: number,
-  inheritedPace: HumanArmTrajectoryModel.IContext["speed"] | undefined,
+  inheritedPace: IHumanArmTrajectoryModelContext["speed"] | undefined,
   earlier?: IHumanArmLaidTrajectoryRead,
 ): IAdmittedHumanArmTrajectory {
   const { problem: read, of, context: canonical } = prepared;
@@ -76,8 +79,8 @@ export function prepareLaidHumanArmTrajectory(
       trajectory: readonly (IAutoMovieMotionHumanArmClearance.IArm | undefined)[],
       a: number,
     ): number[][] => {
-      const ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged> =
-        HumanArmTrajectoryModel.prepareRanged(canonical, a);
+      const ranged: ReturnType<typeof humanArmTrajectoryModelPrepareRanged> =
+        humanArmTrajectoryModelPrepareRanged(canonical, a);
       const encode: ReturnType<typeof prepareEncodeHumanArm> =
         prepareEncodeHumanArm(canonical.setups[a]!);
       return trajectory.map(
@@ -140,16 +143,15 @@ export function prepareLaidHumanArmTrajectory(
   // takes the fastest of the others; an arm the law moves nowhere has no
   // pace to keep and none bounds it.
   // In readmission the canonical context already carries the original pace.
-  let context: HumanArmTrajectoryModel.IContext = canonical;
+  let heldPlacements: IHoldPace["placed"];
+  let context: IHumanArmTrajectoryModelContext = canonical;
   if (earlier === undefined) {
-    let speed: HumanArmTrajectoryModel.IContext["speed"] | undefined =
+    let speed: IHumanArmTrajectoryModelContext["speed"] | undefined =
       inheritedPace;
     if (speed === undefined) {
-      const widest: number = Math.max(
-        reach.laid.pace,
-        back.laid.pace,
-        holdPace(canonical, x, first, last),
-      );
+      const pacing: IHoldPace = holdPace(canonical, x, first, last);
+      heldPlacements = pacing.placed;
+      const widest: number = Math.max(reach.laid.pace, back.laid.pace, pacing.pace);
       // Stretching decides how a refusal for speed is handled. The daily
       // reach envelope applies on every span.
       const paced: ReturnType<typeof preparePaced> = preparePaced(
@@ -191,7 +193,7 @@ export function prepareLaidHumanArmTrajectory(
     if (laid.some((changed: boolean): boolean => !changed))
       kept = { reading: earlier.evaluation, laid };
   }
-  let reading: HumanArmTrajectoryModel.IEvaluation = evaluate(x, kept);
+  let reading: IHumanArmTrajectoryModelEvaluation = evaluate(x, kept, heldPlacements);
   const relaid: boolean[] = new Array<boolean>(n).fill(false);
   for (let i: number = 0; i < transports.length; ++i) {
     const t: ITransport = transports[i]!;
@@ -266,7 +268,7 @@ export function prepareLaidHumanArmTrajectory(
     if (!moved) break;
     reading = evaluate(x, { reading, laid });
   }
-  const worst: HumanArmTrajectoryModel.IEvaluation["worst"] = reading.worst;
+  const worst: IHumanArmTrajectoryModelEvaluation["worst"] = reading.worst;
   const played: number[][][] = x;
   let rates: IHumanArmTrajectoryKnotRates | undefined;
   let trajectories: IAdmittedHumanArmTrajectory["trajectories"] | undefined;
@@ -277,7 +279,7 @@ export function prepareLaidHumanArmTrajectory(
     get trajectories(): IAdmittedHumanArmTrajectory["trajectories"] {
       return (trajectories ??= read.arms.map(
         (
-          _: HumanArmTrajectory.IArm,
+          _: IHumanArmTrajectoryArm,
           a: number,
         ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
           prepareHumanArmTrajectoryPlayback(
@@ -382,34 +384,29 @@ function laidInto(
  * arm on its sites, waypoint by waypoint.
  */
 function holdPace(
-  context: HumanArmTrajectoryModel.IContext,
+  context: IHumanArmTrajectoryModelContext,
   x: readonly (readonly (readonly number[])[])[],
   first: number,
   last: number,
-): number {
+): IHoldPace {
   let most: number = 0;
-  if (first >= last) return most;
+  if (first >= last) return { pace: most };
+  const held: (IAutoMovieMotionHumanArmGeometry.IPlaced | undefined)[][] = [];
   for (let a: number = 0; a < x.length; ++a) {
     const place: ReturnType<typeof preparePlaceHumanArm> =
-      preparePlaceHumanArm(context.setups[a]!, false);
-    const placed: (IAutoMovieMotionHumanArmGeometry.IPlaced | undefined)[] = x[
-      a
-    ]!
-      .slice(first, last + 1)
-      .map(
-        (
-          v: readonly number[],
-          i: number,
-        ): IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =>
-          v.length === 0
-            ? undefined
-            : place(context.frames[a]![first + i]!)(v),
-      );
+      preparePlaceHumanArm(context.setups[a]!);
+    const placed: (IAutoMovieMotionHumanArmGeometry.IPlaced | undefined)[] = [];
+    held.push(placed);
+    for (let k: number = first; k <= last; ++k) {
+      const v: readonly number[] | undefined = x[a]![k];
+      if (v !== undefined && v.length !== 0)
+        placed[k] = place(context.frames[a]![k]!)(v);
+    }
     for (let k: number = first + 1; k <= last; ++k) {
       const before: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
-        placed[k - 1 - first];
+        placed[k - 1];
       const after: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
-        placed[k - first];
+        placed[k];
       if (before === undefined || after === undefined) continue;
       const travel: ReturnType<typeof prepareReadHumanArmTravelStep> =
         prepareReadHumanArmTravelStep(
@@ -426,7 +423,13 @@ function holdPace(
         );
     }
   }
-  return most;
+  return { pace: most, placed: held };
+}
+
+/** The hold's pace in metres a second and placements for its first check. */
+interface IHoldPace {
+  pace: number;
+  placed?: Parameters<ReturnType<typeof prepareHumanArmTrajectoryEvaluate>>[2];
 }
 
 /**
@@ -443,7 +446,7 @@ function preparePaced(
   return (pace: number): number =>
     Math.max(
       (pace > 0 ? pace : otherwise) * tempo,
-      HumanArmTrajectoryModel.ENVELOPE,
+      HUMAN_ARM_TRAJECTORY_MODEL_ENVELOPE,
     );
 }
 

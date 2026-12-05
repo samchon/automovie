@@ -6,9 +6,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceJoint } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceJoint";
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 import { nclose } from "../../internal/nclose";
+import { reader as humanPerformanceJointReader } from "../../../../../packages/motions/src/internal/authored-motion-timing/human-performance-joint/reader";
 
 /**
  * A mutual act's phase timing agreed by the role planned first, when its
@@ -47,7 +47,7 @@ export async function test_motions_perform_joint_timing_cycle(): Promise<void> {
   };
 
   // 1. Agreed by the role planned first.
-  const agreed: IAutoMovieMotionJointTiming = HumanPerformanceJoint.reader(
+  const agreed: IAutoMovieMotionJointTiming = humanPerformanceJointReader(
     self,
     "a",
     1.0,
@@ -73,7 +73,7 @@ export async function test_motions_perform_joint_timing_cycle(): Promise<void> {
   );
 
   // 2. The partner reads it back.
-  const partner = HumanPerformanceJoint.reader(self, "b", 1.2);
+  const partner = humanPerformanceJointReader(self, "b", 1.2);
   TestValidator.predicate(
     "the partner reads the same record",
     partner("assistedTransfer", "helper", { role: "helped", subject: "a" }, [

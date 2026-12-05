@@ -7,7 +7,7 @@ import type {
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { BUTTERFLY_V50_SPEED } from "./BUTTERFLY_V50_SPEED";
 import { KEYS } from "./KEYS";
-import { PERIOD } from "../../../sport/internal/PERIOD";
+import { PERIOD } from "./PERIOD";
 
 /** Retarget the fixed bilateral keys to the supplied body. */
 export function butterflyStroke(

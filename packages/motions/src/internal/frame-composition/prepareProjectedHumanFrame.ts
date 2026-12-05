@@ -99,16 +99,18 @@ function project(
 ): IAutoMovieJointPose {
   const angles: IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone] =
     posture.joints[bone];
-  const joint: IAutoMovieJointPose = {
-    bone,
-    flexion: angles?.[0] ?? 0,
-    abduction: angles?.[1] ?? 0,
-    twist: angles?.[2] ?? 0,
-  };
+  const flexion: number = angles?.[0] ?? 0;
+  const abduction: number = angles?.[1] ?? 0;
+  const twist: number = angles?.[2] ?? 0;
   // With no posture goals, layers or carry, the ordinary final plant is its
   // plain per-joint clamp followed by the clinical zero defaults of the pose.
-  if (settled) return joint;
-  const clamped: IAutoMovieJointPose = body.projection.joints(joint);
+  if (settled) return { bone, flexion, abduction, twist };
+  const clamped: IAutoMovieJointPose = body.projection.joints.values(
+    bone,
+    flexion,
+    abduction,
+    twist,
+  );
   return {
     bone,
     flexion: clamped.flexion ?? 0,

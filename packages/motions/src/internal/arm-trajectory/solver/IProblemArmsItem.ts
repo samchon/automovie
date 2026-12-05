@@ -2,8 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmClearance,
 } from "@automovie/interface";
-
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import type { IRest as IHumanArmTrajectoryModelRest } from "../human-arm-trajectory-model/IRest";
+import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
 
 /*
  * The record of `IProblemArmsItem`'s site.
@@ -36,18 +37,18 @@ export type IProblemArmsItem = {
   /*
    * Its site at each waypoint, on the hold.
    */
-  sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[];
+  sites: readonly (IHumanArmTrajectoryModelSite | undefined)[];
 
   /*
    * Its segments' declared rests over the hold.
    */
-  rests?: readonly HumanArmTrajectoryModel.IRest[];
+  rests?: readonly IHumanArmTrajectoryModelRest[];
 
   /*
    * Its segments that grasp one object with the other arm over the action
    * (`HumanArmTrajectoryModel.IContext.grasped`); none when absent.
    */
-  grasp?: readonly HumanArmTrajectoryModel.Segment[];
+  grasp?: readonly HumanArmTrajectoryModelSegment[];
 
   /*
    * The arm the goal's own solution gives at the hold's start, whose grasping

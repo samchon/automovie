@@ -28,15 +28,15 @@ import {
   AutoMovieEngineTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
 
 /*
  * Plan keyed presses by the free thumb of the hand that holds a prop.
@@ -146,15 +146,15 @@ export function manipulateHeld(
   };
   const topology: IAutoMovieSkeletonTopology =
     AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
-  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const grip: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     side,
     "grip",
   )().point;
   const pointOf: ReturnType<typeof prepareHumanHeldPoint> =
     prepareHumanHeldPoint(held);
-  const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
-    HumanSkill.prepareJitter(context.skill);
+  const jitter: ReturnType<typeof humanSkillPrepareJitter> =
+    humanSkillPrepareJitter(context.skill);
   const fitThumb: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget> =
     AutoMovieEngineKinematics.prepareFitDigitToTarget({
       skeleton,
@@ -175,13 +175,13 @@ export function manipulateHeld(
     root: null,
     joints: entry,
   };
-  let next: number = HumanSegmentClock.FADE + TAP_INTERVAL;
+  let next: number = HUMAN_SEGMENT_CLOCK_FADE + TAP_INTERVAL;
 
   for (const [index, contact] of contacts.entries()) {
     const time: number = contact.time ?? next;
     const previous: number | undefined = pressTimes.at(-1);
     if (
-      time < HumanSegmentClock.FADE ||
+      time < HUMAN_SEGMENT_CLOCK_FADE ||
       (previous !== undefined && time <= previous)
     )
       throw new AutoMovieMotionHumanRefusal({
@@ -262,7 +262,7 @@ export function manipulateHeld(
       next = time + jitter(context.random(`press${index}`), TAP_INTERVAL);
   }
   const duration: number =
-    pressTimes.at(-1)! + TAP_INTERVAL + HumanSegmentClock.FADE;
+    pressTimes.at(-1)! + TAP_INTERVAL + HUMAN_SEGMENT_CLOCK_FADE;
   knots.push({ time: duration, angles: rest });
   const body: IAutoMovieMotionHumanBody = { ...context.body, skeleton };
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;

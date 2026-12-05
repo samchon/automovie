@@ -12,13 +12,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanRegripInHand } from "./IHumanRegripInHand";
 import { humanRegripRolled } from "./humanRegripRolled";
 import { humanRegripShifted } from "./humanRegripShifted";
 import { humanRegripStill } from "./humanRegripStill";
 import { prepareHumanRegripShape } from "./prepareHumanRegripShape";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * A shift's or a roll's in-hand displacement at a progress: the rigid
@@ -45,7 +44,7 @@ export function prepareHumanRegripInHand(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.rotation,
   );
-  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     side,
     "grip",

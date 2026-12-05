@@ -5,13 +5,13 @@ import type {
   IAutoMovieMotionHumanEffectorFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
 import {
   readHumanReachEntryEffector as effectorAtEntry,
 } from "./readHumanReachEntryEffector";
 import { readHumanReachEntryHand as handAtEntry } from "./readHumanReachEntryHand";
 import { readHumanReachSocketName as socketName } from "./readHumanReachSocketName";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * The effector's distance from the limb's end joint: a hand surface's from
@@ -34,7 +34,7 @@ export function measureHumanReachEffectorExtent(
     );
   if (arm)
     return AutoMovieEngineVector3.length(
-      HumanHand.prepareOffset(
+      humanHandPrepareOffset(
         context.body,
         props.side,
         effector?.type === "hand" ? (effector.surface ?? "palm") : "palm",

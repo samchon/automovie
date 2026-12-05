@@ -93,7 +93,79 @@ describe("AutoMovieEngineSequence", () => {
     ]);
     assert.deepEqual(Sequence.prepareSampleClip(input).sample(3)[0]!.value, [7, 0, 0]);
   });
+
+  test("snapshots flat STEP values without slicing a separate source array for every key", () => {
+    const count = 240;
+    const times = Array.from({ length: count }, (_, key): number => key);
+    const values = new CountedStepValues();
+    for (let key = 0; key < count; ++key) values.push(key, -2 * key, key + 10);
+    const track: IAutoMovieTrack = {
+      channel: { kind: "node", node: "step", path: "translation" },
+      interpolation: "step",
+      times,
+      values,
+    };
+    const read = Sequence.prepareSampleClip(clip("step", count, "repeat", [track]));
+    const afterPreparation = values.slices;
+    times[159] = 500;
+    values[3 * 159] = 1e4;
+    const first = read.sample(159)[0]!;
+    first.value[0] = 1e5;
+    for (const [time, key] of [
+      [159.5, 159],
+      [158.75, 158],
+      [159, 159],
+      [239.75, 239],
+      [-80.25, 159],
+      [240, 0],
+      [159, 159],
+    ] as const)
+      assert.deepEqual(read.sample(time)[0]!.value, [key, -2 * key, key + 10]);
+    assert.equal(values.slices, afterPreparation, "playback never slices the source again");
+    assert.ok(
+      afterPreparation <= 1,
+      `one source snapshot suffices; saw ${afterPreparation} slices for ${count} keys`,
+    );
+  });
+
+  test("keeps the preceding sampler's STEP decision when a segment fraction rounds to one", () => {
+    const start = Number.EPSILON;
+    const end = 3 + 2 * Number.EPSILON;
+    const times: number[] = [start, end];
+    const slice: typeof times.slice = times.slice.bind(times);
+    let endReads: number = 0;
+    times.slice = (first, last): number[] =>
+      new Proxy(slice(first, last), {
+        get(target, key, receiver) {
+          if (key === "1") ++endReads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+    const read = Sequence.prepareSampleClip(
+      clip("rounded-step", 4, "none", [slide("slider", times, [10, 20])]),
+    );
+    const preparedReads: number = endReads;
+    times[1] = 4;
+    // The two representable requests straddle the fraction's rounding point.
+    assert.deepEqual(read.sample(3 - 2 * Number.EPSILON)[0]!.value, [10, 0, 0]);
+    assert.deepEqual(read.sample(3)[0]!.value, [20, 0, 0]);
+    assert.deepEqual(read.sample(end)[0]!.value, [20, 0, 0]);
+    assert.equal(endReads, preparedReads, "two-key playback reuses the prepared end and span");
+  });
 });
+
+class CountedStepValues extends Array<number> {
+  public slices: number = 0;
+
+  public static get [Symbol.species](): ArrayConstructor {
+    return Array;
+  }
+
+  public override slice(start?: number, end?: number): number[] {
+    ++this.slices;
+    return super.slice(start, end);
+  }
+}
 
 function slide(
   node: string,

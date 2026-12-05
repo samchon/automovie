@@ -4,12 +4,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-
-import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import type { IKneelKey } from "./IKneelKey";
 import { isKneelFootStill } from "./isKneelFootStill";
 import { kneelFootArrival } from "./kneelFootArrival";
 import { kneelFootDeparture } from "./kneelFootDeparture";
+import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 
 /*
  * A kneel's contact windows: each foot plants while it keeps its floor point
@@ -76,7 +75,7 @@ export function kneelContacts(
   return (["left", "right"] as const).flatMap(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => {
     const floor: IAutoMovieMotionHumanContactWindow.ISupport =
-      HumanSupportFrame.contact(context, `${side}Foot`);
+      humanSupportFrameContact(context, `${side}Foot`);
     const feet: IAutoMovieMotionHumanContactWindow[] = span(
       `${side}Foot`,
       "plant",

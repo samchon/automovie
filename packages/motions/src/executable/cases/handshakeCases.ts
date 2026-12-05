@@ -18,13 +18,13 @@ import { HANDSHAKE_FREQUENCY } from "../../internal/partner-exchange/HANDSHAKE_F
 import { handshakeStance } from "../../internal/partner-exchange/handshakeStance";
 import { readHandshakeGap } from "../../internal/partner-exchange/readHandshakeGap";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { HandOverlap } from "./HandOverlap";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 
 /*
  * Capture cases of the handshake on the polygon man, for what the numeric tests
@@ -304,7 +304,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
 interface IHold {
   bones: ReturnType<IAutoMovieMotionHumanPerformance.IView["bones"]>;
   pose: ReturnType<IAutoMovieMotionHumanPerformance.IView["pose"]>;
-  palm: ReturnType<typeof HumanHand.prepareFrame>;
+  palm: ReturnType<typeof humanHandPrepareFrame>;
   sternum: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3;
 }
 
@@ -331,7 +331,7 @@ function prepareHold(
   return {
     bones: performance.bones(subject),
     pose: performance.pose(subject),
-    palm: HumanHand.prepareFrame(body, "right", "palm", "flat"),
+    palm: humanHandPrepareFrame(body, "right", "palm", "flat"),
     sternum: (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
       place(bones[index]!).point,
   };

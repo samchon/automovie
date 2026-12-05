@@ -31,8 +31,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanBearingTranslation,
@@ -43,9 +43,9 @@ import {
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
 /** Admit material bearing with the actors' relative pose held throughout. */

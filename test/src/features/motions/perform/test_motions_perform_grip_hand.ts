@@ -18,7 +18,7 @@ import {
 import {
   prepareHumanPerformanceHand,
 } from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceHand";
-import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import { composeHumanSegment } from "../../../../../packages/motions/src/internal/part-composition/composeHumanSegment";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { qclose } from "../../internal/qclose";

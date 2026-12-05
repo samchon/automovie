@@ -29,6 +29,7 @@ import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMe
  */
 export function measureCameraOcclusionPixels(
   props: IProps,
+  scratch?: Parameters<typeof renderCameraOcclusionMasks>[1],
 ): ICameraOcclusionPixelMeasurement {
   const { renderer, scene, camera, target, width, height, factor } = props;
   const sampleWidth: number = width * factor;
@@ -216,18 +217,21 @@ export function measureCameraOcclusionPixels(
       return unsupported("ambiguous target and blocker depth order");
     passes = 2;
   }
-  return renderCameraOcclusionMasks({
-    renderer,
-    scene,
-    camera,
-    sampleWidth,
-    sampleHeight,
-    region,
-    factor,
-    depthBits,
-    drawables,
-    passes,
-  });
+  return renderCameraOcclusionMasks(
+    {
+      renderer,
+      scene,
+      camera,
+      sampleWidth,
+      sampleHeight,
+      region,
+      factor,
+      depthBits,
+      drawables,
+      passes,
+    },
+    scratch,
+  );
 }
 
 /*

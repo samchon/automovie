@@ -20,25 +20,26 @@ import type {
 } from "@automovie/interface";
 
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanBasePlants } from "../stance-preparation/humanBasePlants";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { humanHandShape } from "../hand-kinematics/humanHandShape";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
 import { exerciseDrop } from "../workout-planning/exerciseDrop";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareBaseballClock } from "./prepareBaseballClock";
 import { baseballGroundBall } from "./baseballGroundBall";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-hand/preparePlace";
 
 /**
  * Baseball and softball positions without the bat's swing or the pitch : the
@@ -175,7 +176,7 @@ export function planBaseball(
         y: 0,
         z: -m.thighRadius - m.forearmRadius,
       };
-      const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+      const grip: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
         body,
         "right",
         "grip",
@@ -187,7 +188,7 @@ export function planBaseball(
           forward: { x: 0, y: 1, z: 0 },
         },
       );
-      const wrist: IAutoMovieMotionHumanHand.IWrist = HumanHand.preparePlace(
+      const wrist: IAutoMovieMotionHumanHand.IWrist = humanHandPreparePlace(
         body,
         "right",
         "grip",

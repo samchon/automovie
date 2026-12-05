@@ -1,0 +1,17 @@
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import { planHumanHang } from "../suspension-exercise/planHumanHang";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+
+/**
+ * Hang the body on its hand and foot holds and carry it from stance to
+ * stance: climbing a ladder, a rope, a tree or a wall, crossing monkey bars
+ * or a level rope, or moving a seated body to another seat through its feet
+ * (a stand-pivot transfer, the pelvis bearing on each seat in turn). Each new
+ * hold takes weight before the old one lets go.
+ */
+export function baseHang(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IHang<string>,
+): IAutoMovieMotionHumanPreparedPart {
+  return prepareHumanPlan(planHumanHang(context, props));
+}

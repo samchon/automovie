@@ -20,21 +20,23 @@ import type {
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanArmPhraseStroke } from "../arm-motion-phrases/humanArmPhraseStroke";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import {
   prepareHumanHandPlacedTarget,
-} from "../../posture/internal/prepareHumanHandPlacedTarget";
+} from "../hand-kinematics/prepareHumanHandPlacedTarget";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { ISwipeTouchscreenScreen } from "./ISwipeTouchscreenScreen";
 import type { ISwipeTouchscreenStroke } from "./ISwipeTouchscreenStroke";
 import { prepareSwipeTouchscreenStroke } from "./prepareSwipeTouchscreenStroke";
 import { readSwipeContactDuration } from "./readSwipeContactDuration";
 import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-hand/preparePlace";
 
 /*
  * One fingertip reaches a named touchscreen, swipes in its local X direction
@@ -99,7 +101,7 @@ function planSwipeTouchscreen(
     start,
   );
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
-  const tip: IAutoMovieVector3 = HumanHand.prepareFrame(
+  const tip: IAutoMovieVector3 = humanHandPrepareFrame(
     body,
     side,
     "indexTip",
@@ -137,7 +139,7 @@ function planSwipeTouchscreen(
       handOrigin.point,
       AutoMovieEngineQuaternion.rotateVector(
         handOrigin.rotation,
-        HumanHand.prepareOffset(body, side, "indexTip", "point")().point,
+        humanHandPrepareOffset(body, side, "indexTip", "point")().point,
       ),
     ),
   };
@@ -168,7 +170,7 @@ function planSwipeTouchscreen(
     });
 
   // With a fixed hand rotation, the wrist runs the same line as the tip.
-  const wrist: IAutoMovieVector3 = HumanHand.preparePlace(
+  const wrist: IAutoMovieVector3 = humanHandPreparePlace(
     body,
     side,
     target.surface,

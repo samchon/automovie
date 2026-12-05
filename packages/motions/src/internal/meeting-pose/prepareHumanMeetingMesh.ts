@@ -6,11 +6,14 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHumanMeetingMeshKey } from "./requireHumanMeetingMeshKey";
 import { requireHumanMeetingMeshSubject } from "./requireHumanMeetingMeshSubject";
-import { HumanHoldMesh } from "../../posture/internal/HumanHoldMesh";
 import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
 import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";
 import { prepareHumanMeetingMeshAnchors } from "./prepareHumanMeetingMeshAnchors";
 import { preparePlaceHumanMeetingMeshRole } from "./preparePlaceHumanMeetingMeshRole";
+import type { IContact as IHumanHoldMeshContact } from "../interaction-mesh/human-hold-mesh/IContact";
+import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
+import type { IAnchor as IHumanHoldMeshAnchor } from "../interaction-mesh/human-hold-mesh/IAnchor";
+import { prepareAdapt as humanHoldMeshPrepareAdapt } from "../interaction-mesh/human-hold-mesh/prepareAdapt";
 
 /** Adapt the bodies to the meeting's contacts and place every role. */
 export function prepareHumanMeetingMesh(
@@ -54,21 +57,21 @@ export function prepareHumanMeetingMesh(
         : context.performer(subject).body;
     },
   );
-  const contacts: readonly HumanHoldMesh.IContact[] =
+  const contacts: readonly IHumanHoldMeshContact[] =
     "type" in props
       ? props.contacts.map(
           (
             edge: IAutoMovieMotionHumanMeeting.IGroupMeshContact,
             i: number,
-          ): HumanHoldMesh.IContact => {
+          ): IHumanHoldMeshContact => {
             const path: string = `contacts[${i}]`;
-            const a: HumanHoldMesh.IJoint = requireHumanMeetingMeshJoint(
+            const a: IHumanHoldMeshJoint = requireHumanMeetingMeshJoint(
               edge.a,
               `${path}.a`,
               index,
               keys,
             );
-            const b: HumanHoldMesh.IJoint = requireHumanMeetingMeshJoint(
+            const b: IHumanHoldMeshJoint = requireHumanMeetingMeshJoint(
               edge.b,
               `${path}.b`,
               index,
@@ -93,7 +96,7 @@ export function prepareHumanMeetingMesh(
           (
             edge: IAutoMovieMotionHumanMeeting.IMeshContact,
             i: number,
-          ): HumanHoldMesh.IContact => {
+          ): IHumanHoldMeshContact => {
             requireHumanMeetingMeshBone(keys[0]!, edge.a, `contacts[${i}].a`, props.roles[0]);
             requireHumanMeetingMeshBone(keys[1]!, edge.b, `contacts[${i}].b`, props.roles[1]);
             return {
@@ -102,12 +105,12 @@ export function prepareHumanMeetingMesh(
             };
           },
         );
-  const anchors: readonly HumanHoldMesh.IAnchor[] | undefined =
+  const anchors: readonly IHumanHoldMeshAnchor[] | undefined =
     "type" in props && props.anchors !== undefined
       ? prepareHumanMeetingMeshAnchors(props.anchors, index, keys)
       : undefined;
   const adapted: readonly IAutoMovieMotionHumanMeeting.IMeshRole[] =
-    HumanHoldMesh.prepareAdapt(bodies, contacts, anchors)(keys);
+    humanHoldMeshPrepareAdapt(bodies, contacts, anchors)(keys);
   const placed: (
     local: IAutoMovieMotionHumanMeeting.IMeshRole,
   ) => IAutoMovieMotionHumanMeeting.IMeshRole = preparePlaceHumanMeetingMeshRole(

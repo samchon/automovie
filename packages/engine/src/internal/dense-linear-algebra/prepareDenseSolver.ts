@@ -2,21 +2,15 @@ import { eliminateDenseRows } from "./eliminateDenseRows";
 import { largestDenseEntry } from "./largestDenseEntry";
 import { prepareBackSubstituteDense } from "./prepareBackSubstituteDense";
 
-/*
- * Factor an unchanged square matrix for repeated right-hand sides using
- * partial-pivot Gaussian elimination. Inputs must be finite, square and
- * consistently scaled with representable intermediate arithmetic. A pivot no
- * greater than 1e-14 times the largest original entry returns null, the
- * existing dense solver's rejection rule rather than a rank certificate.
+/**
+ * Factor a square matrix once for repeated right sides by partial-pivot
+ * Gaussian elimination.
  *
- * The returned solver replays the same row swaps and elimination factors on
- * each copied right-hand side, then performs back substitution in descending
- * row order. Its arithmetic for every right-hand side is the augmented Gaussian
- * solve's original arithmetic, including strict pivot ties and subtraction
- * order. The source matrix may change after preparation because the factor owns
- * its copied coefficients; prepare again to adopt changes.
- * Parameter rows: Matrix entries by rows, not modified.
- * Returns: A solver returning fresh solution arrays, or null at the pivot gate.
+ * The solver replays the row swaps and multipliers on a copy of each right
+ * side, with arithmetic identical to an augmented solve. It owns a copy of the
+ * coefficients, so a later edit of `rows` needs a new preparation. Returns null
+ * when a pivot is no greater than 1e-14 times the largest entry; that gate is
+ * no rank certificate.
  */
 export function prepareDenseSolver(
   rows: readonly (readonly number[])[],

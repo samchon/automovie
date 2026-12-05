@@ -8,7 +8,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { prepareCloseHumanGrip } from "../../../compose/internal/prepareCloseHumanGrip";
+import { prepareCloseHumanGrip } from "../../grasp-target/prepareCloseHumanGrip";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import type { IHumanRideHandsMaterialGrip } from "../riding/HumanRideHands";
 import { prepareHumanMountRiderHold } from "./prepareHumanMountRiderHold";

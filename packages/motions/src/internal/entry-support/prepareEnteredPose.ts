@@ -8,20 +8,18 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPreparedContact,
 } from "@automovie/interface";
-import {
-  prepareBaseAstrideRide,
-} from "../../authoring/internal/prepareBaseAstrideRide";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import type { ICarriedEntry as IPrepareBaseAstrideRideCarriedEntry } from "../rider-placement/prepare-base-astride-ride/ICarriedEntry";
 
 /** Read the displayed pose in the material frame when the entry is carried. */
 export function prepareEnteredPose(
   context: IAutoMovieMotionHumanActionContext,
   end: number,
-  carried?: prepareBaseAstrideRide.ICarriedEntry,
+  carried?: IPrepareBaseAstrideRideCarriedEntry,
 ): IAutoMovieMotionHumanPreparedPart {
   const pose: IAutoMoviePose = context.entry.pose;
   // A displayed pose with no root stands at the entry posture's root and

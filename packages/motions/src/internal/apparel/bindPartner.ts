@@ -11,8 +11,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { admitHumanBinding } from "../../law/internal/admitHumanBinding";
 import { planDressPartner } from "./planDressPartner";
+import { partner as admitHumanBindingPartner } from "../law/admit-human-binding/partner";
 
 /*
  * Bind another performer with a held restraint: handcuffs closed on a wrist and
@@ -33,7 +33,7 @@ import { planDressPartner } from "./planDressPartner";
 export function bindPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
 ): IAutoMovieMotionHumanPrepared {
-  const link: IAutoMovieMotionHumanBindPartnerLink = admitHumanBinding.partner(
+  const link: IAutoMovieMotionHumanBindPartnerLink = admitHumanBindingPartner(
     context.params.link,
   );
   if (link.slack < 0)

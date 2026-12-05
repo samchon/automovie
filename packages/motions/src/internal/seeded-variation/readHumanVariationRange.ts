@@ -3,8 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieProficiency,
 } from "@automovie/interface";
-
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 
 /**
  * A range read at a skill on its axis.
@@ -14,5 +13,5 @@ export function readHumanVariationRange(
   range: IAutoMovieMotionHumanVariation.IRange,
 ): number {
   const axis: IAutoMovieProficiency.Axis = range.axis ?? "path";
-  return HumanSkill.quantity(skill, axis, range.novice, range.elite);
+  return humanSkillQuantity(skill, axis, range.novice, range.elite);
 }

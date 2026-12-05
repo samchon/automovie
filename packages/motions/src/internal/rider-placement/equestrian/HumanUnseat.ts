@@ -23,7 +23,6 @@ import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArm
 import { prepareHumanArmReachAttitude } from "../../arm-joint-range/prepareHumanArmReachAttitude";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type {
@@ -60,6 +59,8 @@ import {
   prepareHumanUnseatPoseBeside,
   humanUnseatPoseReachable,
 } from "./HumanUnseatPose";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 
 /*
  * A rider leaving a moving saddle (`IAutoMovieMotionHumanUnseat`): carried on
@@ -327,13 +328,13 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
   // The palm bears on the floor at the hand's place, palm down. The goal's
   // point is the wrist's, so it stands the palm's offset off that place,
   // turned with the hand: the palm, not the wrist, is on the floor.
-  const palm: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const palm: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     side,
     "palm",
   )().point;
-  const palmTurn: ReturnType<typeof HumanHand.prepareRotation> =
-    HumanHand.prepareRotation(side);
+  const palmTurn: ReturnType<typeof prepareRotation> =
+    prepareRotation(side);
   const armOf = (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieHumanLimbGoal =>

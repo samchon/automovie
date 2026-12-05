@@ -1,12 +1,10 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { isHumanArmMirrorLeftFirst } from "../solver/isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
-import { mirrorHumanArmTrajectory } from "../../../posture/internal/mirrorHumanArmTrajectory";
+import { mirrorHumanArmTrajectory } from "../mirrorHumanArmTrajectory";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../posture/internal/prepareHumanArmTrajectoryContext";
+} from "../prepareHumanArmTrajectoryContext";
 import { readHumanArmFrameGrid } from "../readHumanArmFrameGrid";
 import type { IReadHumanArmTrajectoryStretch } from "./IReadHumanArmTrajectoryStretch";
 import type { IHumanArmTrajectoryStretchContext } from "./IHumanArmTrajectoryStretchContext";
@@ -20,6 +18,10 @@ import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStret
 import { readHumanArmTrajectoryStretchPlayback } from "./readHumanArmTrajectoryStretchPlayback";
 import type { IHumanArmTrajectoryStretchRefusal } from "./IHumanArmTrajectoryStretchRefusal";
 import { readHumanArmTrajectoryStretchRefusal } from "./readHumanArmTrajectoryStretchRefusal";
+import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * One stretch of an arm trajectory solved by trajectory optimisation alone:
@@ -55,24 +57,24 @@ import { readHumanArmTrajectoryStretchRefusal } from "./readHumanArmTrajectorySt
 export function planHumanArmTrajectoryStretch(
   read: IReadHumanArmTrajectoryStretch,
   times: readonly number[],
-): HumanArmTrajectory.ISolved {
+): IHumanArmTrajectorySolved {
   const frames: number[] = readHumanArmFrameGrid(
     times[0]!,
     times[times.length - 1]!,
   );
-  const author: HumanArmTrajectory.IProblem = read(frames);
+  const author: IHumanArmTrajectoryProblem = read(frames);
   const flip: boolean = isHumanArmMirrorLeftFirst(author);
   const reading: IReadHumanArmTrajectoryStretch = flip
-    ? (at: readonly number[]): HumanArmTrajectory.IProblem =>
+    ? (at: readonly number[]): IHumanArmTrajectoryProblem =>
         mirrorHumanArmTrajectory(read(at))
     : read;
-  const problem: HumanArmTrajectory.IProblem = flip
+  const problem: IHumanArmTrajectoryProblem = flip
     ? mirrorHumanArmTrajectory(author)
     : author;
   const contextOf: IHumanArmTrajectoryStretchContext = prepareHumanArmTrajectoryContext(
     problem.body,
     problem.arms.map(
-      (arm: HumanArmTrajectory.IArm): AutoMovieHumanSide => arm.side,
+      (arm: IHumanArmTrajectoryArm): AutoMovieHumanSide => arm.side,
     ),
   );
   const grid: IHumanArmTrajectoryStretchGrid = {
@@ -82,7 +84,7 @@ export function planHumanArmTrajectoryStretch(
     fine: contextOf(problem),
   };
   const from: IHumanArmTrajectoryStretchKnots = placeHumanArmTrajectoryKnots(grid, prepareSnapHumanArmTrajectory(frames)(times));
-  const c: HumanArmTrajectoryModel.IContext = from.context;
+  const c: IHumanArmTrajectoryModelContext = from.context;
   const span: number = c.times[c.n - 1]! - c.times[0]!;
   const seed: number[][][] = c.rest.map(
     (rest: number[], a: number): number[][] =>

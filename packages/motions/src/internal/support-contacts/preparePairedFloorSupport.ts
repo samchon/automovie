@@ -14,11 +14,11 @@ import type {
 
 import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
-import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { prepareHumanFitVariablesVector } from "../body-fit/variables/prepareHumanFitVariablesVector";
+import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
 
 /*
  * Solve one side of a bilaterally specified hands-on-surface, feet-on-floor
@@ -91,7 +91,7 @@ export function preparePairedFloorSupport(
     }
     for (const l of left) {
       const r: IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined = mirrors[
-        AutoMovieEngineBoneIndex[HumanArmMirror.opposite(l.bone)]
+        AutoMovieEngineBoneIndex[humanArmMirrorOpposite(l.bone)]
       ]?.find((t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
         sameAxes(t.axes, l.axes),
       );
@@ -149,7 +149,7 @@ export function preparePairedFloorSupport(
       const angles: Angles = half.joints[bone]!;
       if (bone.startsWith("left")) {
         joints[bone] = angles;
-        joints[HumanArmMirror.opposite(bone)] = angles;
+        joints[humanArmMirrorOpposite(bone)] = angles;
       } else if (!bone.startsWith("right")) joints[bone] = [angles[0], 0, 0];
     }
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(

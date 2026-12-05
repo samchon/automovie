@@ -42,9 +42,9 @@ import {
 import {
   HUMAN_BEHIND_HEAD_OUTSIDE,
 } from "../head-placement/HUMAN_BEHIND_HEAD_OUTSIDE";
-import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
-import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
-import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import type { HumanFrameBefore } from "./HumanFrameBefore";
+import type { HumanFrameDelay } from "./HumanFrameDelay";
+import type { HumanPostureAt } from "./HumanPostureAt";
 import type {
   IHumanBehindHeadRay,
 } from "../head-placement/IHumanBehindHeadRay";
@@ -54,7 +54,7 @@ import { frameHumanSurface } from "./frameHumanSurface";
 import * as humanFrameScope from "./humanFrameScope";
 import {
   prepareFingersHumanBehindHead,
-} from "../../authoring/internal/prepareFingersHumanBehindHead";
+} from "../head-placement/prepareFingersHumanBehindHead";
 import {
   prepareFirstHumanBinding,
 } from "./prepareFirstHumanBinding";
@@ -64,17 +64,17 @@ import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import {
   prepareHumanPresentedFrame,
 } from "./prepareHumanPresentedFrame";
-import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
+import { preparePointHumanLink } from "./preparePointHumanLink";
 import {
   prepareRayHumanBehindHead,
-} from "../../authoring/internal/prepareRayHumanBehindHead";
+} from "../head-placement/prepareRayHumanBehindHead";
 import {
   solveHumanCarryAbduction,
 } from "../body-kinematics/solveHumanCarryAbduction";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
 import {
   squareHumanFrameVector,
-} from "../../authoring/internal/squareHumanFrameVector";
+} from "./squareHumanFrameVector";
 import type { IEntityStage } from "./IEntityStage";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";

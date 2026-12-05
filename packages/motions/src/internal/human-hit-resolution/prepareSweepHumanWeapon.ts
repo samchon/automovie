@@ -14,10 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import {
   prepareHumanPerformanceProp,
-} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
+} from "../human-performance-reading/prepareHumanPerformanceProp";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 

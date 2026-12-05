@@ -5,13 +5,11 @@ import { scale } from "./scale";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Return a unit vector in the same direction, or a fresh zero vector for a
- * zero input.
+ * Scale a vector to unit length, or return a fresh zero vector for a zero
+ * input.
  *
- * For an extreme finite magnitude, divide coordinates by the largest absolute
- * component before measuring the norm. This retains direction when the
- * original norm is subnormal or too large to represent. Callers admit
- * coordinates where their model requires them.
+ * Divides extreme components by the largest one first, so subnormal and huge
+ * vectors keep their direction.
  */
 export function normalize(a: IAutoMovieVector3): IAutoMovieVector3 {
   const divisor: number = normalizationScale(a);

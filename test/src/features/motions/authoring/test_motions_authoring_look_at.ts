@@ -25,11 +25,11 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanLook } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /**
  * A look turns the eyes, the head and the trunk onto a target as its recruit
@@ -302,7 +302,7 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   const quiet = (level: "novice" | "elite") => {
     const skilled: IAutoMovieMotionHumanActionContext = {
       ...context,
-      skill: HumanSkill.resolve({ type: "level", level }, "unit"),
+      skill: humanSkillResolve({ type: "level", level }, "unit"),
     };
     const part: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanLook.at(skilled, {

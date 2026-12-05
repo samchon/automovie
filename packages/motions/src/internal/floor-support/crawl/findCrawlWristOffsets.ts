@@ -7,8 +7,8 @@ import type {
 import {
   prepareHumanFrameLocal,
 } from "../../reference-frames/prepareHumanFrameLocal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { prepareReach as humanHandPrepareReach } from "../../hand-placement/human-hand/prepareReach";
 
 /*
  * Each wrist over its flat palm on the floor, in the floor frame of the
@@ -29,7 +29,7 @@ export function findCrawlWristOffsets(
   });
   function wrist(side: AutoMovieHumanSide): IAutoMovieVector3 {
     return local(
-      HumanHand.prepareReach(body, side, "palm", "flat")({
+      humanHandPrepareReach(body, side, "palm", "flat")({
         point: { x: 0, y: 0, z: 0 },
         normal: AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.normalize({ x: 0, y: 1, z: 0 }),

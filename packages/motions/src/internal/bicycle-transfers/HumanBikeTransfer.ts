@@ -11,9 +11,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { seated } from "../../everyday/internal/seated";
-import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
@@ -26,6 +23,9 @@ import {
 import { humanMountOffPlan } from "../rider-placement/mount-transfers/HumanMountOff";
 import { prepareStoppedBicycle } from "./humanBikeTransferLine";
 import { prepareHumanBikeTransferLine } from "./prepareHumanBikeTransferLine";
+import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
+import { plan as sitPlan } from "../seated-placement/sit/plan";
+import { popliteal as seatedPopliteal } from "../seated-placement/seated/popliteal";
 
 /*
  * Enter or leave the same stopped bicycle at a race boundary, using the
@@ -128,16 +128,16 @@ function planHumanBikeTransfer(
       reason: "the bicycle lacks both live pedal contacts",
       fix: "bind the saddle and both posed pedals of the same bicycle",
     });
-  const socket: IAutoMovieVector3 = seated.prepareSocket(body)(entry.posture);
+  const socket: IAutoMovieVector3 = seatedPrepareSocket(body)(entry.posture);
   const plan: IAutoMovieMotionHumanActionPlan = mount
-    ? sit.plan({
+    ? sitPlan({
         ...context,
         params: { seat: { ...seat, footrests: pedals } },
       })
     : humanMountOffPlan(
         { ...context, params: {} },
         socket,
-        socket.y / seated.popliteal(body),
+        socket.y / seatedPopliteal(body),
       );
 
   const still: ReturnType<typeof prepareStoppedBicycle> =

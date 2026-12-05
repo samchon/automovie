@@ -18,8 +18,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /*
  * The holding hand's digits kept on the moving contacts of a held prop's driven
@@ -57,7 +58,7 @@ export function prepareHeldDigits(
   );
   const hand: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex[`${held.side}Hand`]]!;
-  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const grip: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     held.side,
     "grip",
@@ -94,7 +95,7 @@ export function prepareHeldDigits(
       });
     const digit: AutoMovieHumanDigit = DIGITS[held.side][d.by.digit];
     // The pad's place in the hand's frame as the work begins.
-    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareFrame(
+    const surface: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareFrame(
       context.body,
       held.side,
       PADS[d.by.digit],

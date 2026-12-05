@@ -22,7 +22,7 @@ import {
 import type { IGraspUseRequest } from "./IGraspUseRequest";
 import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanHeldGrasped } from "../../compose/internal/prepareHumanHeldGrasped";
+import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
 import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
 import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";

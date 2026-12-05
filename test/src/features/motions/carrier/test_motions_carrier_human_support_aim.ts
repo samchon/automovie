@@ -8,11 +8,13 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSupportAim } from "../../../../../packages/motions/src/carrier/internal/HumanSupportAim";
-import { HumanSupportCarry } from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { prepareOf as humanSupportCarryPrepareOf } from "../../../../../packages/motions/src/internal/carrier-support/human-support-carry/prepareOf";
+import { prepareCorrection } from "../../../../../packages/motions/src/internal/carrier-support/human-support-aim/prepareCorrection";
+import type { IPrepared as IHumanSupportAimPrepared } from "../../../../../packages/motions/src/internal/carrier-support/human-support-aim/IPrepared";
+import { prepare as humanSupportAimPrepare } from "../../../../../packages/motions/src/internal/carrier-support/human-support-aim/prepare";
+import type { ICorrection as IHumanSupportAimCorrection } from "../../../../../packages/motions/src/internal/carrier-support/human-support-aim/ICorrection";
 
 /**
  * Check world-fixed aim from a translating or rotating support.
@@ -49,7 +51,7 @@ export function test_motions_carrier_human_support_aim(): void {
   function carried(
     to: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
-    return HumanSupportCarry.prepareOf(
+    return humanSupportCarryPrepareOf(
       still,
       (seconds: number): IAutoMovieRigidTransform =>
         seconds === 0 ? still : to,
@@ -64,9 +66,9 @@ export function test_motions_carrier_human_support_aim(): void {
     rotation: yawRotation(90),
   });
   const yaw: number = (Math.atan2(-1, 10) * 180) / Math.PI;
-  const correction = HumanSupportAim.prepareCorrection(aim);
-  const prepared: HumanSupportAim.IPrepared = HumanSupportAim.prepare(aim);
-  const slide: HumanSupportAim.ICorrection = correction(slid);
+  const correction = prepareCorrection(aim);
+  const prepared: IHumanSupportAimPrepared = humanSupportAimPrepare(aim);
+  const slide: IHumanSupportAimCorrection = correction(slid);
   TestValidator.predicate(
     "the corrections",
     nclose(slide.yaw, yaw, ROUNDING) &&
@@ -109,7 +111,7 @@ export function test_motions_carrier_human_support_aim(): void {
   try {
     prepared.check(
       (): IAutoMovieMotionHumanPosture => posture,
-      HumanSupportCarry.prepareOf(
+      humanSupportCarryPrepareOf(
         still,
         (t: number): IAutoMovieRigidTransform => ({
           position: still.position,

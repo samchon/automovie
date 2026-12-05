@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
 
-/** Bind a body's declared solver contact and its inclusive release window. */
+/** Bind a body's solver-contact policy and inclusive release window. */
 export function preparePhysicalContactRelease(
   body: IAutoMoviePhysicalSimulationInput.IBody,
 ): IPhysicalContactRelease | undefined {
@@ -39,20 +39,6 @@ export function preparePhysicalContactRelease(
       );
     },
   };
-}
-
-export namespace preparePhysicalContactRelease {
-  /** Withdraw authored tracking while retaining the protective joint strengths. */
-  export function physicalReleasedTarget(
-    target: IAutoMoviePhysicalSimulationInput.ITarget,
-  ): IAutoMoviePhysicalSimulationInput.ITarget {
-    return {
-      ...target,
-      dynamicSegments: undefined,
-      strength: 0,
-      jointStrength: target.releasedJointStrength ?? target.jointStrength,
-    };
-  }
 }
 
 interface IPhysicalContactRelease {

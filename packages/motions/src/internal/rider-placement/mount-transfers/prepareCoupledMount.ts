@@ -23,7 +23,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { sitPlace } from "../../../everyday/internal/sitPlace";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
@@ -42,6 +41,7 @@ import type { IPrepareCoupledMountResult } from "./IPrepareCoupledMountResult";
 import type { ITread } from "./ITread";
 import { tread } from "./tread";
 import { PREPARE_COUPLED_MOUNT_PRECISION } from "./PREPARE_COUPLED_MOUNT_PRECISION";
+import { band as sitPlaceBand } from "../../vehicle-transfers/sit-place/band";
 
 /*
  * Solve the terminal mounted key in the actual seat and tread frames. The
@@ -169,9 +169,7 @@ export function prepareCoupledMount(
     }));
   // Keep each whole tread as an obstacle. Only its top layer can hold a foot.
   const treadSurfaces = treads.map(({ frame, plate }) => {
-    const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(plate.shape)(
-      plate.pose,
-    );
+    const { min, max } = plate.bounds;
     const depth = Math.min(max.y - min.y, PREPARE_COUPLED_MOUNT_PRECISION);
     return {
       subject: support.subject,
@@ -427,7 +425,7 @@ function supportedReach(
       ? body.chains.leftLeg
       : body.chains.rightLeg)
       ?.rig?.span?.geometry;
-    const [minimum, maximum] = sitPlace.band(body, side);
+    const [minimum, maximum] = sitPlaceBand(body, side);
     const lower =
       geometry === undefined || geometry === null
         ? minimum ** 2
@@ -603,9 +601,7 @@ function admitted(
     AutoMovieEngineQuaternion.inverse(frame.rotation),
     AutoMovieEngineVector3.subtract(witness.pointB, frame.position),
   );
-  const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(plate.shape)(
-    plate.pose,
-  );
+  const { min, max } = plate.bounds;
   const top = {
     x: Math.max(min.x, Math.min(max.x, local.x)),
     y: max.y,

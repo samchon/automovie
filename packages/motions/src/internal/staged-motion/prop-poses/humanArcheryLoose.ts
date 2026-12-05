@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { release } from "../../../throwing/internal/release";
+import { release } from "../../throwing/release";
 import { prepareHumanArcheryCue } from "./prepareHumanArcheryCue";
 
 /*

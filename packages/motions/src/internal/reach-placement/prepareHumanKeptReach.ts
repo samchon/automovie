@@ -14,14 +14,14 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import type { HumanReachTrajectoryRead } from "../../internal/reach-placement/HumanReachTrajectoryRead";
-import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
-import { prepareHumanClearanceSubjectsKeeper } from "../../internal/pose-clearance/prepareHumanClearanceSubjectsKeeper";
+import { prepareHumanClearanceSubjectsKeeper } from "../pose-clearance/prepareHumanClearanceSubjectsKeeper";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanKeptReachAdmission } from "../../authoring/internal/prepareHumanKeptReachAdmission";
+import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";
 import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
 
 /* Plan clearance over the swept arm, then play the joints that were checked. */

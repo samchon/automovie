@@ -12,7 +12,7 @@ import { HUMAN_MEETING_KINDS } from "./HUMAN_MEETING_KINDS";
 import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
 import {
   prepareHumanMeetingTabletop,
-} from "../../authoring/internal/prepareHumanMeetingTabletop";
+} from "../material-contact/geometry/prepareHumanMeetingTabletop";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanMeetingUpRotation } from "./prepareHumanMeetingUpRotation";

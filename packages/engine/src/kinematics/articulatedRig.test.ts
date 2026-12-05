@@ -115,29 +115,76 @@ describe("prepareArticulatedRig", () => {
     position(full.read()[2], 2, 0, 0);
   });
 
+  test("keeps sibling sheet order and resolves leaders with prototype names", () => {
+    const root: Link = link("constructor", null);
+    const drive: Link = link("toString", root.bone, slide(X, -1, 1));
+    const rack: Link = link("__proto__", root.bone, {
+      ...slide(Z, -1, 1),
+      coupling: { type: "ratio", leader: drive.bone, ratio: 2 },
+    });
+    const tip: Link = link("valueOf", rack.bone, undefined, frame(1));
+    const first = prepare(tip, rack, root, drive);
+    const second = prepare(drive, root, tip, rack);
+    assert.deepEqual(first.bones, [root.bone, rack.bone, drive.bone, tip.bone]);
+    assert.deepEqual(second.bones, [root.bone, drive.bone, rack.bone, tip.bone]);
+    const placed = first.demand().read(
+      undefined,
+      undefined,
+      [undefined, undefined, 0.25],
+      [2],
+    );
+    const reordered = second.demand().read(
+      undefined,
+      undefined,
+      [undefined, 0.25],
+      [1],
+    );
+    assert.deepEqual(placed, [
+      reordered[0],
+      reordered[2],
+      reordered[1],
+      reordered[3],
+    ]);
+    position(placed[2], 0.25, 0, 0);
+    position(placed[3], 1, 0, 0.5);
+    const demanded = first.demand([tip.bone]).read(
+      undefined,
+      undefined,
+      [undefined, undefined, 0.25],
+      [2],
+    );
+    assert.deepEqual(demanded[3], placed[3]);
+    assert.equal(demanded[2], undefined);
+  });
+
   test("reports malformed topology, rest transforms, and spherical conventions", () => {
     const limits = {
       type: "clinical",
       constraint: { flexion: { min: 2, max: 1 }, abduction: null, twist: null },
     } as const;
+    const invalidRest: IAutoMovieTransform = {
+      ...frame(),
+      scale: { x: 2, y: 1, z: 1 },
+    };
     const cases: readonly [Link[], RegExp][] = [
       [[], /needs bones/],
-      [[link("base", null), link("base", "base")], /names must be unique/],
-      [[link("base", null), link("tip", null)], /needs one root/],
+      [
+        [link("base", null), link("base", "base", undefined, invalidRest)],
+        /names must be unique/,
+      ],
+      [
+        [link("base", null, undefined, invalidRest), link("base", "base")],
+        /unit scale/,
+      ],
+      [
+        [link("base", null), link("tip", null), link("stray", "missing")],
+        /needs one root/,
+      ],
       [
         [link("base", null), link("tip", "missing")],
         /Missing articulated parent missing/,
       ],
       [[link("base", null), link("tip", "tip")], /connected and acyclic/],
-      [
-        [
-          link("base", null, undefined, {
-            ...frame(),
-            scale: { x: 2, y: 1, z: 1 },
-          }),
-        ],
-        /unit scale/,
-      ],
       [
         [
           link("base", null, undefined, {
@@ -331,8 +378,12 @@ describe("articulated rig coupling", () => {
     });
     assert.throws(
       () =>
-        prepare(link("a", null, follows("b")), link("b", "a", follows("a"))),
-      /coupling cycle/,
+        prepare(
+          link("a", null, follows("b")),
+          link("c", "a", follows("missing")),
+          link("b", "a", follows("a")),
+        ),
+      /coupling cycle at a/,
     );
     assert.throws(
       () => prepare(link("a", null), link("b", "a", follows("a"))),

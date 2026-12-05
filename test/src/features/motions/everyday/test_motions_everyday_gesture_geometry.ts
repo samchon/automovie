@@ -15,7 +15,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { prepareFrame as humanHandPrepareFrame } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareFrame";
 
 /**
  * The wave's transport rates and the shoulder level of the displayed stop palm.
@@ -88,7 +88,7 @@ function stopPalm(
   const start: number = FamilyCaseKit.event(take, "strokeStart");
   const end: number = FamilyCaseKit.event(take, "strokeEnd");
   const bones = take.bones(ACTOR)((start + end) / 2);
-  const palm = HumanHand.prepareFrame(body, side, "palm", "flat")(bones);
+  const palm = humanHandPrepareFrame(body, side, "palm", "flat")(bones);
   const shoulder =
     bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   TestValidator.predicate(

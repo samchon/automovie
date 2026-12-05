@@ -6,8 +6,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
-import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 
 /*
  * The actual palm and phalanx colliders in their posed world frames.
@@ -20,7 +20,7 @@ export function readHeldSupportHandMaterial(
   return prepareHumanColliderPlacement(body)(bones)
     .filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        AutoMovieMotionHumanAuditTangleModel.group(segment.bone) === hand,
+        autoMovieMotionHumanAuditTangleModelGroup(segment.bone) === hand,
     )
     .flatMap((segment: IAutoMovieMotionHumanColliders.IPlaced): IHeldSupportMaterial[] =>
       segment.shapes.map(

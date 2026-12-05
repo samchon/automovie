@@ -22,7 +22,7 @@ import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import {
   type IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
-import { preparePhysicalContactRelease } from "../internal/physical-contact-release/preparePhysicalContactRelease";
+import { prepareSamplePhysicalContactRelease } from "../internal/physical-contact-release/prepareSamplePhysicalContactRelease";
 
 /**
  * Bounded implicit PD in a joint frame. Tan, Liu & Turk (2011), stable PD,
@@ -263,43 +263,7 @@ export namespace AutoMovieEnginePhysicalTracking {
     t: number,
     released: boolean,
   ) => ISampledTarget {
-    const policy: ReturnType<typeof preparePhysicalContactRelease> =
-      preparePhysicalContactRelease(body);
-    if (policy === undefined)
-      return (
-        target: IAutoMoviePhysicalSimulationInput.ITarget,
-        _: readonly IAutoMovieContactReceipt[],
-        __: number,
-        released: boolean,
-      ): ISampledTarget => ({ target, released });
-    const release = body.releaseOnContact!;
-    return (
-      target: IAutoMoviePhysicalSimulationInput.ITarget,
-      contacts: readonly IAutoMovieContactReceipt[],
-      t: number,
-      before: boolean,
-    ): ISampledTarget => {
-      const released: boolean =
-        before ||
-        (t >= release.start &&
-          contacts.some((receipt: IAutoMovieContactReceipt): boolean => {
-            if (!policy.matches(receipt)) return false;
-            const samples: IAutoMovieContactReceipt.ISample[] | undefined =
-              receipt.samples;
-            return samples === undefined
-              ? receipt.start <= t && policy.qualifies(receipt, undefined)
-              : samples.some(
-                  (sample: IAutoMovieContactReceipt.ISample): boolean =>
-                    sample.start <= t && policy.qualifies(receipt, sample),
-                );
-          }));
-      return {
-        target: released
-          ? preparePhysicalContactRelease.physicalReleasedTarget(target)
-          : target,
-        released,
-      };
-    };
+    return prepareSamplePhysicalContactRelease(body);
   }
 
   /** A body's target at one tick and whether a contact has released it. */

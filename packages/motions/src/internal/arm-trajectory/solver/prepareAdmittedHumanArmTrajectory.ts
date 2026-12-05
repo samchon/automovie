@@ -1,14 +1,15 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
-import { mirrorHumanArmTrajectory } from "../../../posture/internal/mirrorHumanArmTrajectory";
+import { mirrorHumanArmTrajectory } from "../mirrorHumanArmTrajectory";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../posture/internal/prepareHumanArmTrajectoryContext";
+} from "../prepareHumanArmTrajectoryContext";
 import type { IHumanArmTrajectoryHeldWaypoints } from "./IHumanArmTrajectoryHeldWaypoints";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
 import { prepareLaidHumanArmTrajectory } from "./prepareLaidHumanArmTrajectory";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
 
 /**
  * A trajectory laid without optimisation, admitted when it meets what a solved
@@ -46,22 +47,22 @@ import { prepareLaidHumanArmTrajectory } from "./prepareLaidHumanArmTrajectory";
  * its reading; a trajectory not admitted is `solve`'s seed.
  */
 export function prepareAdmittedHumanArmTrajectory(
-  problem: HumanArmTrajectory.IProblem,
+  problem: IHumanArmTrajectoryProblem,
   held: IHumanArmTrajectoryHeldWaypoints,
   tempo: number = 1,
-  inheritedPace?: HumanArmTrajectoryModel.IContext["speed"],
+  inheritedPace?: IHumanArmTrajectoryModelContext["speed"],
 ): IAdmittedHumanArmTrajectory {
   // Read in the mirror image when the first arm is the left, as `solve`
   // reads it, so a trajectory and its mirror are admitted alike to the bit;
   // clinical triples read the same on either side.
-  const read: HumanArmTrajectory.IProblem = isHumanArmMirrorLeftFirst(problem)
+  const read: IHumanArmTrajectoryProblem = isHumanArmMirrorLeftFirst(problem)
     ? mirrorHumanArmTrajectory(problem)
     : problem;
   const of: ReturnType<typeof prepareHumanArmTrajectoryContext> =
     prepareHumanArmTrajectoryContext(
       read.body,
       read.arms.map(
-        (arm: HumanArmTrajectory.IArm): AutoMovieHumanSide => arm.side,
+        (arm: IHumanArmTrajectoryArm): AutoMovieHumanSide => arm.side,
       ),
     );
   return prepareLaidHumanArmTrajectory(

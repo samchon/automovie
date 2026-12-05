@@ -79,15 +79,18 @@ export function prepareVehicleWheels<Link extends string>(
       state: IAutoMovieMotionTrajectory.IState,
     ): IVehicleRollSample | undefined =>
       rolling.length === 0 ? undefined : grid.sample(t, state),
-    spins: (sample: IVehicleRollSample | undefined): ISpin<Link>[] => {
+    spins: (sample: IVehicleRollSample | undefined, driven?: Link): ISpin<Link>[] => {
       if (sample === undefined) return [];
       return rolling.map(
-        (each: IRolling<Link>): ISpin<Link> => ({
-          link: each.spin,
-          degrees: each.travel(
-            (each.roll.atSample(sample) / each.radius) * DEGREES,
-          ),
-        }),
+        (each: IRolling<Link>): ISpin<Link> => {
+          const distance: number = each.roll.atSample(sample);
+          const spin: ISpin<Link> = {
+            link: each.spin,
+            degrees: each.travel((distance / each.radius) * DEGREES),
+          };
+          if (each.spin === driven) spin.distance = distance;
+          return spin;
+        },
       );
     },
     roll,

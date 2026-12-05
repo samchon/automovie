@@ -2,9 +2,9 @@ import type { IAutoMovieMotionHumanScene } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
 import { sceneCanine } from "../internal/scene/sceneCanine";
-import { sceneHousehold } from "./internal/sceneHousehold";
 import { sceneLookBack } from "../internal/scene/sceneLookBack";
-import { sceneSocial } from "./internal/sceneSocial";
+import { clearMug as sceneHouseholdClearMug } from "../internal/scene/scene-household/clearMug";
+import { respond as sceneSocialRespond } from "../internal/scene/scene-social/respond";
 
 /** Stock scene recipes that append an authored beat to a performer's chain. */
 export namespace AutoMovieMotionHumanScene {
@@ -46,7 +46,7 @@ export namespace AutoMovieMotionHumanScene {
     clear: IAutoMovieMotionHumanScene.IClearMug,
     anchor?: string,
   ): Chain {
-    return sceneHousehold.clearMug(chain, clear, anchor);
+    return sceneHouseholdClearMug(chain, clear, anchor);
   }
 
   /**
@@ -68,7 +68,7 @@ export namespace AutoMovieMotionHumanScene {
     address: IAutoMovieMotionHumanScene.IAddress,
     anchor?: string,
   ): Chain {
-    return sceneSocial.respond(chain, address, anchor);
+    return sceneSocialRespond(chain, address, anchor);
   }
 
   /**

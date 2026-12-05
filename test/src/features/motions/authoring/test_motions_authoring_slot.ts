@@ -15,12 +15,13 @@ import { AutoMovieMotionHumanSlot } from "../../../../../packages/motions/src/au
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
-import { seated } from "../../../../../packages/motions/src/everyday/internal/seated";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import { point as seatedPoint } from "../../../../../packages/motions/src/internal/seated-placement/seated/point";
+import { prepareRoot as seatedPrepareRoot } from "../../../../../packages/motions/src/internal/seated-placement/seated/prepareRoot";
 
 /**
  * `AutoMovieMotionHumanSlot` states a person's occupancy of a site and places
@@ -98,7 +99,7 @@ export async function test_motions_authoring_slot(): Promise<void> {
     withSite(base, seatFrame),
     { entity: "chair", site: "seat", posture: "seat" },
   );
-  const socket: IAutoMovieVector3 = seated.point(body, {
+  const socket: IAutoMovieVector3 = seatedPoint(body, {
     at: seatFrame.position,
     yaw: 90,
     pitch: 0,
@@ -108,7 +109,7 @@ export async function test_motions_authoring_slot(): Promise<void> {
     "seat root puts the socket on the seat, facing +X",
     vclose(
       seatedRoot.position,
-      seated.prepareRoot(body)(socket, { yaw: 90, pitch: 0, roll: 0 }),
+      seatedPrepareRoot(body)(socket, { yaw: 90, pitch: 0, roll: 0 }),
       1e-9,
     ) && qclose(seatedRoot.rotation, seatFrame.rotation, 1e-9),
   );

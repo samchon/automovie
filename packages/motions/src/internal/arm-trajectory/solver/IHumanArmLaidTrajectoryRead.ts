@@ -1,10 +1,12 @@
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
+
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../posture/internal/prepareHumanArmTrajectoryContext";
+} from "../prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 
 /**
  * The prepared inputs and verdict shared by admission and fallback.
@@ -13,7 +15,7 @@ export interface IHumanArmLaidTrajectoryRead {
   /*
    * The input in the frame the context was prepared in.
    */
-  readonly problem: HumanArmTrajectory.IProblem;
+  readonly problem: IHumanArmTrajectoryProblem;
 
   /*
    * The context builder.
@@ -23,7 +25,7 @@ export interface IHumanArmLaidTrajectoryRead {
   /*
    * The context at the trajectory's waypoints, the frame grid of the span.
    */
-  readonly context: HumanArmTrajectoryModel.IContext;
+  readonly context: IHumanArmTrajectoryModelContext;
 
   /*
    * The all-waypoint evaluator on this exact context and pace.
@@ -45,5 +47,5 @@ export interface IHumanArmLaidTrajectoryRead {
    * refused trajectory (`HumanArmTrajectory.solve`), which is solved from that
    * trajectory alone.
    */
-  evaluation?: HumanArmTrajectoryModel.IEvaluation;
+  evaluation?: IHumanArmTrajectoryModelEvaluation;
 }

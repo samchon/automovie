@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_TARGET_DEFAULTS } from "../../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { humanTimingSeconds } from "./humanTimingSeconds";
-import { motionManner } from "../../../compose/internal/motionManner";
+import { motionManner } from "../../phase-clock/motionManner";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { STRIKING_TARGET_LOOK_BACK } from "../../striking-target/STRIKING_TARGET_LOOK_BACK";
 import { prepareReactionSourceAt } from "./reaction-source/prepareReactionSourceAt";

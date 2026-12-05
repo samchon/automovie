@@ -21,15 +21,13 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
 import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
-import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
 import {
   prepareHumanHandTargetFrame,
-} from "../../posture/internal/prepareHumanHandTargetFrame";
+} from "../hand-kinematics/prepareHumanHandTargetFrame";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import {
@@ -46,6 +44,10 @@ import {
 } from "./HumanSittingVolleyData";
 import { type IHumanSittingVolleyPhasesPhases } from "./humanSittingVolleyPhases";
 import { prepareHumanSittingVolleyPhases } from "./prepareHumanSittingVolleyPhases";
+import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
+import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
 /*
  * Shift a court-supported seat by pressing on one stationary palm, then release
@@ -128,9 +130,9 @@ function planHumanSittingVolley(
 
   // The floor pose owns the ground contact. The seat socket is an
   // anatomical anchor rather than the lowest point of the seated mesh.
-  const seatPoint: IAutoMovieVector3 = seated.prepareSocket(body)(low);
-  const rooted: ReturnType<typeof seated.prepareRoot> =
-    seated.prepareRoot(body);
+  const seatPoint: IAutoMovieVector3 = seatedPrepareSocket(body)(low);
+  const rooted: ReturnType<typeof seatedPrepareRoot> =
+    seatedPrepareRoot(body);
   const carryLow: ReturnType<ReturnType<typeof prepareCarryHumanPosture>> =
     prepareCarryHumanPosture(HUMAN_SITTING_VOLLEY_DATA_ORIGIN)(low);
   const inclined: ReturnType<typeof prepareHumanTrunkPoseIncline> =
@@ -167,7 +169,7 @@ function planHumanSittingVolley(
       { x: 0, y: 1, z: 0 },
       { surface: "palm", shape: "flat", forward },
     );
-  const handOffset: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const handOffset: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     hand,
     "palm",
@@ -279,7 +281,7 @@ function planHumanSittingVolley(
             AutoMovieEngineVector3.scale(left, split * 0.26 * body.measure.hand),
           ),
         ),
-        platformRotation: HumanHand.prepareRotation(side)({
+        platformRotation: prepareRotation(side)({
           fingers: forward,
           palm: AutoMovieEngineVector3.scale(left, -split),
         }),

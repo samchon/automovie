@@ -16,7 +16,7 @@ import { WALK_ROOT_BOB_MEAN } from "./WALK_ROOT_BOB_MEAN";
 import { WALK_ROOT_LOADING } from "./WALK_ROOT_LOADING";
 import { WALK_ROOT_REFERENCE_HIP } from "./WALK_ROOT_REFERENCE_HIP";
 import { WALK_ROOT_SWAY } from "./WALK_ROOT_SWAY";
-import { WalkPace } from "../../internal/walk-step-schedule/WalkPace";
+import { WalkPace } from "../walk-step-schedule/WalkPace";
 import { walkRootDistalShare } from "./walkRootDistalShare";
 
 /*

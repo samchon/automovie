@@ -3,18 +3,19 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { readHumanArmShapeSegment, prepareHumanArmColliderReaders } from "../../arm-shape/HumanArmShapes";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
+import { reference as autoMovieMotionHumanAuditTangleModelReference } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/reference";
+import type { IRest as IHumanArmTrajectoryModelRest } from "../human-arm-trajectory-model/IRest";
 
 /*
  * The pair readers of an arms' trajectory context
@@ -84,10 +85,10 @@ export function HumanArmTrajectoryAllowances(
   // every pair both ways, so own-body corners keep their reference depth
   // in the arm's segments as the arm's keep theirs in the body. External
   // frame parts lie beyond the body's model and keep no reference depth.
-  const lying: HumanArmTrajectoryModel.IContext["lying"] = (
+  const lying: IHumanArmTrajectoryModelContext["lying"] = (
     a: number,
     k: number,
-    own: HumanArmTrajectoryModel.Segment,
+    own: HumanArmTrajectoryModelSegment,
     bone: string,
   ): boolean =>
     sites[a]![k] !== undefined && rests[a]!(segmentIndex(own), bone);
@@ -113,7 +114,7 @@ export function HumanArmTrajectoryAllowances(
   ): number {
     const { segment, corner }: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
       frame.surface[probe - HUMAN_ARM_SURFACE_PROBE]!;
-    return AutoMovieMotionHumanAuditTangleModel.reference(
+    return autoMovieMotionHumanAuditTangleModelReference(
       model,
       segment,
       part,
@@ -137,7 +138,7 @@ export function HumanArmTrajectoryAllowances(
         },
       ),
   );
-  const rested: HumanArmTrajectoryModel.IContext["rested"] = (
+  const rested: IHumanArmTrajectoryModelContext["rested"] = (
     a: number,
     k: number,
     probe: number,
@@ -193,7 +194,7 @@ export function HumanArmTrajectoryAllowances(
         },
       ),
   );
-  const allowed: HumanArmTrajectoryModel.IContext["allowed"] = (
+  const allowed: IHumanArmTrajectoryModelContext["allowed"] = (
     a: number,
     k: number,
     probe: number,
@@ -244,7 +245,7 @@ export function HumanArmTrajectoryAllowances(
         },
       ),
   );
-  const between: HumanArmTrajectoryModel.IContext["between"] = (
+  const between: IHumanArmTrajectoryModelContext["between"] = (
     a: number,
     k: number,
     probe: number,
@@ -285,7 +286,7 @@ export function HumanArmTrajectoryAllowances(
           const skins: readonly (readonly number[] | undefined)[] =
             SEGMENTS.map(
               (
-                own: HumanArmTrajectoryModel.Segment,
+                own: HumanArmTrajectoryModelSegment,
                 s: number,
               ): number[] | undefined =>
                 anyRests || (s === 1 && frame.resting.length !== 0)
@@ -308,7 +309,7 @@ export function HumanArmTrajectoryAllowances(
               ): void => {
                 out[offset + i] =
                   (body.part < model.parts.length
-                    ? -AutoMovieMotionHumanAuditTangleModel.reference(
+                    ? -autoMovieMotionHumanAuditTangleModelReference(
                         model,
                         body.part,
                         col.part,
@@ -331,7 +332,7 @@ export function HumanArmTrajectoryAllowances(
         [],
       ),
   );
-  const inside: HumanArmTrajectoryModel.IContext["inside"] = (
+  const inside: IHumanArmTrajectoryModelContext["inside"] = (
     a: number,
     k: number,
     at: number,
@@ -372,9 +373,9 @@ export function HumanArmTrajectoryAllowances(
       const theirs: Arm | undefined =
         problem.arms.length === 2 ? problem.arms[1 - a] : undefined;
       return SEGMENTS.map(
-        (own: HumanArmTrajectoryModel.Segment, s: number): boolean[] =>
+        (own: HumanArmTrajectoryModelSegment, s: number): boolean[] =>
           SEGMENTS.map(
-            (other: HumanArmTrajectoryModel.Segment, o: number): boolean =>
+            (other: HumanArmTrajectoryModelSegment, o: number): boolean =>
               theirs !== undefined &&
               (rests[a]!(s, boneOf(theirs.side, other)) ||
                 rests[1 - a]!(o, boneOf(mine.side, own))),
@@ -390,7 +391,7 @@ export function HumanArmTrajectoryAllowances(
   const meeting: readonly (readonly boolean[])[] = problem.arms.map(
     (_: Arm, a: number): boolean[] =>
       SEGMENTS.map(
-        (_own: HumanArmTrajectoryModel.Segment, s: number): boolean =>
+        (_own: HumanArmTrajectoryModelSegment, s: number): boolean =>
           (grasping && grasps[a]![s]!) || crossed[a]![s]!.some(Boolean),
       ),
   );
@@ -463,11 +464,11 @@ export function HumanArmTrajectoryAllowances(
       );
     },
   );
-  const grasped: HumanArmTrajectoryModel.IContext["grasped"] = (
+  const grasped: IHumanArmTrajectoryModelContext["grasped"] = (
     a: number,
     k: number,
-    own: HumanArmTrajectoryModel.Segment,
-    other: HumanArmTrajectoryModel.Segment,
+    own: HumanArmTrajectoryModelSegment,
+    other: HumanArmTrajectoryModelSegment,
     shape: number,
   ): number | undefined => {
     const s: number = segmentIndex(own);
@@ -491,19 +492,19 @@ export function HumanArmTrajectoryAllowances(
  * Whether an arm rests a segment on a bone, as its declared rests say.
  */
 function prepareRests(
-  rests: readonly HumanArmTrajectoryModel.IRest[],
+  rests: readonly IHumanArmTrajectoryModelRest[],
 ): (own: number, bone: string) => boolean {
-  const [upper, lower, hand]: readonly HumanArmTrajectoryModel.IRest[][] =
+  const [upper, lower, hand]: readonly IHumanArmTrajectoryModelRest[][] =
     SEGMENTS.map(
-      (segment: HumanArmTrajectoryModel.Segment) =>
+      (segment: HumanArmTrajectoryModelSegment) =>
         rests.filter(
-          (rest: HumanArmTrajectoryModel.IRest): boolean =>
+          (rest: IHumanArmTrajectoryModelRest): boolean =>
             rest.part === segment,
         ),
     );
   return (own: number, bone: string): boolean =>
     (own === 0 ? upper : own === 1 ? lower : hand)!.some(
-      (rest: HumanArmTrajectoryModel.IRest): boolean => rest.on === bone,
+      (rest: IHumanArmTrajectoryModelRest): boolean => rest.on === bone,
     );
 }
 
@@ -547,7 +548,7 @@ function sameInsideLayout(
 /*
  * The arm's three segments, in the order the tables index them.
  */
-const SEGMENTS: readonly HumanArmTrajectoryModel.Segment[] = [
+const SEGMENTS: readonly HumanArmTrajectoryModelSegment[] = [
   "upperArm",
   "lowerArm",
   "hand",
@@ -556,14 +557,14 @@ const SEGMENTS: readonly HumanArmTrajectoryModel.Segment[] = [
 /*
  * A segment's index in `SEGMENTS`.
  */
-function segmentIndex(segment: HumanArmTrajectoryModel.Segment): number {
+function segmentIndex(segment: HumanArmTrajectoryModelSegment): number {
   return segment === "upperArm" ? 0 : segment === "lowerArm" ? 1 : 2;
 }
 
 /*
  * An arm segment's bone on a side.
  */
-function boneOf(side: string, segment: HumanArmTrajectoryModel.Segment): string {
+function boneOf(side: string, segment: HumanArmTrajectoryModelSegment): string {
   return `${side}${segment === "upperArm" ? "UpperArm" : segment === "lowerArm" ? "LowerArm" : "Hand"}`;
 }
 

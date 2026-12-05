@@ -16,12 +16,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanMountRiderHold, prepareHumanMountRiderClosed } from "../../rider-placement/mount-transfers/HumanMountRider";
 import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
 import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
 import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
 import { prepareHumanAidWalkGripPalm } from "./prepareHumanAidWalkGripPalm";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Select a sustainable approach and close the fingers over the model solid.
@@ -64,7 +64,7 @@ export function humanAidWalkGripFit(
       body.surfaces.regions[side === "left" ? "palmLeft" : "palmRight"];
     const measured: IAutoMovieMotionHumanHand.IFrame | undefined =
       kind === "crutch"
-        ? HumanHand.prepareOffset(body, side, "palm")()
+        ? humanHandPrepareOffset(body, side, "palm")()
         : undefined;
     const center: IAutoMovieVector3 = prepareHumanAidWalkGripTarget(affordance, 0, 0)(start).point;
     const solid: IAutoMoviePhysicalShape | undefined = shapes.reduce<

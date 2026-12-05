@@ -22,7 +22,7 @@ import { WALK_POLE_CARRIAGE_CARRY } from "./WALK_POLE_CARRIAGE_CARRY";
 import { prepareWalkPoleCarriageLine as prepareLine } from "./prepareWalkPoleCarriageLine";
 import { walkPoleCarriageDegrees as degrees } from "./walkPoleCarriageDegrees";
 import { walkPoleCarriageRadians as radians } from "./walkPoleCarriageRadians";
-import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
+import { walkPoleFrame } from "./walkPoleFrame";
 import { walkPoleFrameNeutral } from "./walkPoleFrameNeutral";
 import { walkPoleFramePlant } from "../pole-vault/walkPoleFramePlant";
 

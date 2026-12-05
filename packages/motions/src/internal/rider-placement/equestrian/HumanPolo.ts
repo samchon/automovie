@@ -27,7 +27,6 @@ import { HUMAN_TRUNK_POSE_CHEST } from "../../trunk-pose/HUMAN_TRUNK_POSE_CHEST"
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_RIGHT_SHOULDER } from "../../body-kinematics/HUMAN_BONES_RIGHT_SHOULDER";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareMixHumanPosture } from "./prepareMixHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
@@ -66,6 +65,7 @@ import {
   type IHumanPoloHandStation,
 } from "./HumanPoloHand";
 import { humanPoloTimetable, type IHumanPoloTimetableTimetable } from "./humanPoloTimetable";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * A polo stroke from the saddle (`IAutoMovieMotionHumanPolo`): carried on the
@@ -354,7 +354,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
 
   const into = (t: number): number => leaningIn(t) * (1 - settling(t));
   const held = prepareStrikingHeldGoal(context, tool, 0);
-  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const grip: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     "right",
     "grip",

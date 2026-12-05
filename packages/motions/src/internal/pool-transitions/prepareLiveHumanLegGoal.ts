@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { prepareHumanLegGoalAt } from "../../internal/leg-placement/prepareHumanLegGoalAt";
+import { prepareHumanLegGoalAt } from "../leg-placement/prepareHumanLegGoalAt";
 
 /*
  * The limb goal that puts a foot on a placement.

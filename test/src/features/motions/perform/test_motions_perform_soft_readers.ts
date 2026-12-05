@@ -9,8 +9,6 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanForce } from "../../../../../packages/motions/src/perform/internal/HumanForce";
 import {
   readHumanSoftHeldAnchors,
 } from "../../../../../packages/motions/src/internal/soft-prop-display/readHumanSoftHeldAnchors";
@@ -25,6 +23,7 @@ import {
 } from "../../../../../packages/motions/src/internal/soft-prop-display/readHumanSoftSustainedForces";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { softPanel } from "../../internal/softPanel";
+import { prepareAt as humanForcePrepareAt } from "../../../../../packages/motions/src/internal/force-exchange/human-force/prepareAt";
 
 /**
  * How far an interpolated particle may stand from its closed form, metres: a
@@ -211,7 +210,7 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
   );
   TestValidator.predicate(
     "a force reads its hand's load",
-    HumanForce.prepareAt(forces[0]!)(0.6).x === 2,
+    humanForcePrepareAt(forces[0]!)(0.6).x === 2,
   );
 
   let missing: boolean = false;

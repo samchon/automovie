@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSegmentCut } from "../../../../../packages/motions/src/perform/internal/HumanSegmentCut";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { throwsError } from "../../internal/throwsError";
+import type { IPrevious as IHumanSegmentCutPrevious } from "../../../../../packages/motions/src/internal/action-placement/human-segment-cut/IPrevious";
+import type { IBefore as IHumanSegmentCutBefore } from "../../../../../packages/motions/src/internal/action-placement/human-segment-cut/IBefore";
+import { row as humanSegmentCutRow } from "../../../../../packages/motions/src/internal/action-placement/human-segment-cut/row";
 
 /** A redirect into a run, from a quarter of the walk to its contact event. */
 const REDIRECT: IAutoMovieMotionHumanInterruptRow = {
@@ -30,7 +31,7 @@ const PHASE: IAutoMovieMotionHumanInterruptRow = {
 };
 
 /** A walk over 0 to 2 s, its contact event at half of it. */
-const WALK: HumanSegmentCut.IPrevious = {
+const WALK: IHumanSegmentCutPrevious = {
   name: "walk",
   offset: 0,
   end: 2,
@@ -42,7 +43,7 @@ const WALK: HumanSegmentCut.IPrevious = {
 };
 
 /** The walk's schedule entry, ending at its natural end. */
-const ENDED: HumanSegmentCut.IBefore = { end: 2 };
+const ENDED: IHumanSegmentCutBefore = { end: 2 };
 
 /**
  * `HumanSegmentCut.row` is the legality of cutting one action into the next: an
@@ -77,11 +78,11 @@ export function test_motions_perform_segment_cut(): void {
   function row(
     name: string,
     start: number,
-    before: HumanSegmentCut.IBefore = ENDED,
+    before: IHumanSegmentCutBefore = ENDED,
     accepts: IAutoMovieMotionHumanPreparedCuts = {},
     family: string = name,
   ): IAutoMovieMotionHumanInterruptRow | undefined {
-    return HumanSegmentCut.row({
+    return humanSegmentCutRow({
       subject: "ana",
       previous: WALK,
       before,
@@ -95,7 +96,7 @@ export function test_motions_perform_segment_cut(): void {
   // 1. No cut.
   TestValidator.predicate(
     "a first action and a natural end need no row",
-    HumanSegmentCut.row({
+    humanSegmentCutRow({
       subject: "ana",
       previous: undefined,
       before: undefined,

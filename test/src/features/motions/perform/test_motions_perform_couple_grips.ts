@@ -1,6 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareCoupleHumanSimulationGrips } from "../../../../../packages/motions/src/perform/internal/prepareCoupleHumanSimulationGrips";
+import { prepareCoupleHumanSimulationGrips } from "../../../../../packages/motions/src/internal/simulation-playback/prepareCoupleHumanSimulationGrips";
+import type { IGrip as IPrepareCoupleHumanSimulationGripsGrip } from "../../../../../packages/motions/src/internal/simulation-playback/prepare-couple-human-simulation-grips/IGrip";
 
 /**
  * Mutual grips couple simulated performers while both still track.
@@ -18,7 +19,7 @@ import { prepareCoupleHumanSimulationGrips } from "../../../../../packages/motio
  * @evidence contracts/development/testing.md#independent-expectations The mutual pairs are a-b at step 1, a-b and b-c at step 2 and a-b at step 3. The half-open endpoint removes a-b at step 4, and d has no mutual pair.
  */
 export function test_motions_perform_couple_grips(): void {
-  const grips: readonly prepareCoupleHumanSimulationGrips.IGrip[] = [
+  const grips: readonly IPrepareCoupleHumanSimulationGripsGrip[] = [
     { gripper: 0, gripped: 1, start: 1, end: 4 },
     { gripper: 1, gripped: 0, start: 1, end: 4 },
     { gripper: 1, gripped: 2, start: 2, end: 5 },

@@ -20,7 +20,6 @@ import type {
   IAutoMovieMotionHumanWireFlight,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanSupportFrame } from "../../../../carrier/internal/HumanSupportFrame";
 import { composeMotionHumanAction } from "../../../phase-clock/composeMotionHumanAction";
 import { humanBaseStill } from "../../../stance-preparation/humanBaseStill";
 import { humanJointsAdd } from "../../../action-channels/humanJointsAdd";
@@ -43,6 +42,7 @@ import type { IWireFlightPath } from "./IWireFlightPath";
 import { WIRE_FLIGHT_AIR_STEP } from "./WIRE_FLIGHT_AIR_STEP";
 import { WIRE_FLIGHT_LIFT } from "./WIRE_FLIGHT_LIFT";
 import { prepareWireFlightPath } from "./prepareWireFlightPath";
+import { contact as humanSupportFrameContact } from "../../../carrier-support/human-support-frame/contact";
 
 /**
  * Plan a wire flight.
@@ -309,7 +309,7 @@ export function planWireFlight(
                 kind: "plant",
                 start: 0,
                 end: WIRE_FLIGHT_LIFT,
-                support: HumanSupportFrame.contact(context, part),
+                support: humanSupportFrameContact(context, part),
               }),
             ),
           ],

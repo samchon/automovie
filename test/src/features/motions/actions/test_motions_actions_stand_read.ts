@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareStand } from "../../../../../packages/motions/src/compose/locomotion/prepareStand";
+import { prepareStand } from "../../../../../packages/motions/src/internal/locomotion/prepareStand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

@@ -11,10 +11,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { operateDrive } from "../../../../../packages/motions/src/affordance/internal/operateDrive";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import type { IContext as IOperateDriveContext } from "../../../../../packages/motions/src/internal/object-affordances/operation/operate-drive/IContext";
+import { preparePart as operateDrivePreparePart } from "../../../../../packages/motions/src/internal/object-affordances/operation/operate-drive/preparePart";
+import { drive as operateDriveDrive } from "../../../../../packages/motions/src/internal/object-affordances/operation/operate-drive/drive";
 
 /** Sixty-four binary64 rounding units cover one quarter-turn at a 7 m scale. */
 const ROUNDING: number = 64 * Number.EPSILON * 7;
@@ -99,12 +100,12 @@ export function test_motions_affordance_operate_drive(): void {
       },
     },
   };
-  const context: operateDrive.IContext = {
+  const context: IOperateDriveContext = {
     offset: 4,
     prop: (): IAutoMovieMotionHumanPropReader => reader,
   };
   const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-    operateDrive.preparePart(
+    operateDrivePreparePart(
       context,
       { kind: "prop", subject: "cabinet", point: "pull" },
       0.5,
@@ -122,7 +123,7 @@ export function test_motions_affordance_operate_drive(): void {
       vclose(early.point, { x: 5, y: 2, z: 3.375 }, ROUNDING) &&
       vclose(late.normal, { x: 0, y: 1, z: 0 }, ROUNDING),
   );
-  const drive: IAutoMovieMotionPropDrive = operateDrive.drive(part, {
+  const drive: IAutoMovieMotionPropDrive = operateDriveDrive(part, {
     end: 4,
     time: (name: string): number => (name === "strokeStart" ? 1 : 3),
     ratio: (from: string, to: string): ((sample: number) => number) => {
@@ -141,7 +142,7 @@ export function test_motions_affordance_operate_drive(): void {
       nclose(drive.start, 0.25, ROUNDING) &&
       nclose(drive.end, 0.75, ROUNDING) &&
       nclose(drive.travel(2), 0.5, ROUNDING) &&
-      operateDrive.preparePart(
+      operateDrivePreparePart(
         context,
         { kind: "prop", subject: "cabinet", point: "pull" },
         0.5,
@@ -213,7 +214,7 @@ function nested(): void {
     }),
   };
   const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-    operateDrive.preparePart(
+    operateDrivePreparePart(
       { offset: 0, prop: (): IAutoMovieMotionHumanPropReader => reader },
       { kind: "prop", subject: "door", point: grip.id },
       90,

@@ -23,10 +23,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { HumanLoad } from "../../../perform/internal/HumanLoad";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
@@ -39,6 +37,9 @@ import {
 } from "./environment-recovery-cue/refuseEnvironmentRecoveryCue";
 import { PERTURB_ACTION_ACCEPTS } from "../contact-response/perturb/PERTURB_ACTION_ACCEPTS";
 import { preparePerturb } from "../contact-response/perturb/preparePerturb";
+import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { prepareAt as humanSupportFramePrepareAt } from "../../carrier-support/human-support-frame/prepareAt";
+import { required as humanLoadRequired } from "../../assisted-transitions/human-load/required";
 
 /**
  * Cut a walk at a staged trip or slip and resolve the lost support. The cue is
@@ -294,7 +295,7 @@ function slip(
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[asked.foot];
   const surface: IAutoMovieMotionHumanContactWindow.ISupport =
-    HumanSupportFrame.contact(
+    humanSupportFrameContact(
       context,
       asked.foot === "left" ? "leftFoot" : "rightFoot",
     );
@@ -314,7 +315,7 @@ function slip(
   // Friction answers the load relative to the support, so a moving deck's
   // own acceleration is taken out first.
   const carrier: IAutoMovieMotionHumanSupportFrame.IFrame =
-    HumanSupportFrame.prepareAt(context, surface)(context.offset);
+    humanSupportFramePrepareAt(context, surface)(context.offset);
   const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     entry.acceleration,
     carrier.acceleration,
@@ -324,7 +325,7 @@ function slip(
     relative,
     AutoMovieEngineVector3.subtract(foot.velocity, carrier.velocity),
     asked.coefficient,
-    HumanLoad.required(relative),
+    humanLoadRequired(relative),
     entry.posture.yaw,
   );
 }

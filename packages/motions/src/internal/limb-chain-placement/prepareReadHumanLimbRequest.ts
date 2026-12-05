@@ -8,8 +8,8 @@ import type {
 import type { IHumanLimbRead } from "./IHumanLimbRead";
 import type { IHumanLimbView } from "./IHumanLimbView";
 import { mirrorHumanLimb } from "../bone-symmetry/mirrorHumanLimb";
-import { mirrorHumanLimbGoal } from "../../posture/internal/mirrorHumanLimbGoal";
-import { mirrorHumanPose } from "../../posture/internal/mirrorHumanPose";
+import { mirrorHumanLimbGoal } from "../bone-symmetry/mirrorHumanLimbGoal";
+import { mirrorHumanPose } from "../bone-symmetry/mirrorHumanPose";
 import { prepareAdmitHumanLimbPose } from "../body-kinematics/prepareAdmitHumanLimbPose";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { prepareHumanLimbRequest } from "./prepareHumanLimbRequest";

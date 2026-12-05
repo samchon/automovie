@@ -12,14 +12,14 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareFrameHumanBone } from "../../internal/action-preparation/prepareFrameHumanBone";
+import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 
 /*
  * Admit the displayed bearing site at the placement keys.

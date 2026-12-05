@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanObstacleBlocking,
-} from "../../internal/object-obstacles/prepareHumanObstacleBlocking";
+} from "../object-obstacles/prepareHumanObstacleBlocking";
 
 /*
  * Refuses a walked way that goes through something solid: a wall with no

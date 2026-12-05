@@ -10,12 +10,13 @@ import type {
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { entered as humanSupportFrameEntered } from "../carrier-support/human-support-frame/entered";
+import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
+import { posture as humanSupportCarryPosture } from "../carrier-support/human-support-carry/posture";
+import { transformPosture } from "../carrier-support/human-support-carry/transformPosture";
 
 /*
  * Plan a walk at the level its entry stands on, as the floor gait at that
@@ -49,8 +50,8 @@ export function walkLevelSupport(
     given: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
   ) => IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanActionPlan {
-  const support: ReturnType<typeof HumanSupportFrame.entered> =
-    HumanSupportFrame.entered(context);
+  const support: ReturnType<typeof humanSupportFrameEntered> =
+    humanSupportFrameEntered(context);
   if (subject === undefined) {
     if (support.kind !== "ground") return plan(context);
   } else {
@@ -88,7 +89,7 @@ export function walkLevelSupport(
         prepareHumanFootPoint(context.body, "left", socket)()(placed).y,
     ),
   );
-  const height: number = HumanSupportFrame.floor(context.body, entry) - flat;
+  const height: number = humanSupportFrameFloor(context.body, entry) - flat;
   if (Math.abs(height) < 0.01) return plan(context);
 
   function prepareTranslate(
@@ -124,7 +125,7 @@ export function walkLevelSupport(
       : {}),
     entry: {
       ...entry,
-      posture: HumanSupportCarry.posture(lower, entry.posture),
+      posture: humanSupportCarryPosture(lower, entry.posture),
       pose:
         entry.pose.root === undefined || entry.pose.root === null
           ? entry.pose
@@ -183,8 +184,8 @@ export function walkLevelSupport(
           ),
         }
       : {}),
-    ...HumanSupportCarry.transformPosture(local, (posture) =>
-      HumanSupportCarry.posture(raise, posture),
+    ...transformPosture(local, (posture) =>
+      humanSupportCarryPosture(raise, posture),
     ),
   };
 }

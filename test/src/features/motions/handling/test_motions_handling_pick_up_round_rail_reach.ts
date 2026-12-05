@@ -24,7 +24,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { prepareFrame as humanHandPrepareFrame } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareFrame";
 
 /**
  * A pick up of a round rail whose untilted grasp the arm can only take with
@@ -90,7 +90,7 @@ export function test_motions_handling_pick_up_round_rail_reach(): void {
         }).node,
     });
   const closed: number = film.time({ of: "take", event: "gripClosed" });
-  const palm = HumanHand.prepareFrame(
+  const palm = humanHandPrepareFrame(
     body,
     "left",
     "palm",

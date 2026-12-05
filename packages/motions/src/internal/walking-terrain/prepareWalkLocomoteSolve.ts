@@ -16,12 +16,12 @@ import type { IWalkPostureReached } from "../locomotion/IWalkPostureReached";
 import type { IWalkPostureSettled } from "../locomotion/IWalkPostureSettled";
 import { type IWalkReachGround } from "./IWalkReachGround";
 import type { IWalkReachStance } from "../locomotion/IWalkReachStance";
-import type { IWalkStepFootFlight } from "../../internal/walk-step-schedule/IWalkStepFootFlight";
-import type { IWalkStepFootScheduled } from "../../internal/walk-step-schedule/IWalkStepFootScheduled";
-import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "../../internal/walking-terrain/WALK_LOCOMOTE_LOWERING_TOLERANCE";
+import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
+import type { IWalkStepFootScheduled } from "../walk-step-schedule/IWalkStepFootScheduled";
+import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLERANCE";
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { prepareWalkReachSwingPrepareFlexion } from "../locomotion/prepareWalkReachSwingPrepareFlexion";
-import { walkLocomoteGroundScheduled } from "../../internal/walking-terrain/walkLocomoteGroundScheduled";
+import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
 import { walkReachPrepareSwing } from "../locomotion/walkReachPrepareSwing";
 
 /*

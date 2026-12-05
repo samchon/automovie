@@ -21,19 +21,19 @@ import {
 import type { IHumanGraspFrame } from "../grasp/IHumanGraspFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_GRASP_TURNS } from "./HUMAN_GRASP_TURNS";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { humanHandForm } from "../hand-kinematics/humanHandForm";
 import { motionHumanArmStated } from "../arm-motion-phrases/motionHumanArmStated";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * The other hand on a held tool's other handle: its reach, hold and return
@@ -65,7 +65,7 @@ export function prepareHeldUseSecondHand(
   );
   const record: IAutoMovieMotionHumanProp = context.prop(props.prop).prop;
   const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.prepareOffset(body, props.side, "grip")().point,
+    humanHandPrepareOffset(body, props.side, "grip")().point,
     held.frame.position,
   );
 

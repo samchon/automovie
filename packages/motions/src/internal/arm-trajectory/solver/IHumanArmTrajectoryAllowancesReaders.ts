@@ -1,7 +1,7 @@
 import type { HumanArmTrajectoryAllowancesReader } from "./HumanArmTrajectoryAllowancesReader";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * The pair readers.
  */
-export type IHumanArmTrajectoryAllowancesReaders = Pick<HumanArmTrajectoryModel.IContext, HumanArmTrajectoryAllowancesReader>;
+export type IHumanArmTrajectoryAllowancesReaders = Pick<IHumanArmTrajectoryModelContext, HumanArmTrajectoryAllowancesReader>;

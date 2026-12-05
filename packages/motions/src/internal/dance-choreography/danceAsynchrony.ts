@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IDanceAsynchronyWarp } from "./IDanceAsynchronyWarp";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { DANCE_ASYNCHRONY_MEAN } from "./DANCE_ASYNCHRONY_MEAN";
 import { DANCE_ASYNCHRONY_SPREAD } from "./DANCE_ASYNCHRONY_SPREAD";
 import { prepareHumanVariationDrawNormals } from "../seeded-variation/prepareHumanVariationDrawNormals";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 
 /**
  * When a dancer's movement meets each beat: the beat stays where the score
@@ -42,13 +42,13 @@ export function danceAsynchrony(
   beats: Pick<IAutoMovieMotionHumanDanceBeats, OfBeats>,
   duration: number,
 ): IDanceAsynchronyWarp {
-  const mean: number = HumanSkill.quantity(
+  const mean: number = humanSkillQuantity(
     context.skill,
     "timing",
     DANCE_ASYNCHRONY_MEAN[0],
     DANCE_ASYNCHRONY_MEAN[1],
   );
-  const spread: number = HumanSkill.quantity(
+  const spread: number = humanSkillQuantity(
     context.skill,
     "timing",
     DANCE_ASYNCHRONY_SPREAD[0],

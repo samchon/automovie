@@ -16,7 +16,7 @@ import type {
 
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { placePickUpTargetAlongGrip } from "../../internal/pickup/placePickUpTargetAlongGrip";
+import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 
 /*
  * Resolve a mounted prop's closure frame and incoming translation before

@@ -8,7 +8,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineMotionChainWavePeristaltic } from "../../motion/IAutoMovieEngineMotionChainWavePeristaltic";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**
  * Bind an ideal, straight no-slip wave with fixed shortened anchors.

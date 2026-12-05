@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
-import { solveHumanBehindHeadTurn } from "../../authoring/internal/solveHumanBehindHeadTurn";
+import { solveHumanBehindHeadTurn } from "../body-kinematics/solveHumanBehindHeadTurn";
 import { solveHumanCarryAbduction } from "../body-kinematics/solveHumanCarryAbduction";
 
 /**

@@ -27,12 +27,9 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
-import { seatedHands } from "../../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmWristShell } from "../../arm-shape/HumanArmWristShell";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanArmSetup } from "../../arm-trajectory/kinematics/prepareHumanArmSetup";
 import { prepareHumanLimbReference } from "./prepareHumanLimbReference";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
@@ -53,6 +50,10 @@ import {
   prepareCrutchGripSocket,
   graspCrutch,
 } from "./crutchSitPath";
+import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
+import { prepareFacing as humanHandPrepareFacing } from "../../hand-placement/human-hand/prepareFacing";
+import { prepareArmrest as seatedHandsPrepareArmrest } from "../../body-kinematics/seated-hands/prepareArmrest";
+import { entered as humanSupportFrameEntered } from "../../carrier-support/human-support-frame/entered";
 
 /*
  * Sit down onto a chair with two crutches, in the prescribed order (Cornell
@@ -196,7 +197,7 @@ export function prepareCrutchSitDown(
   const resting: IAutoMovieMotionHumanHand.IWrist | undefined =
     armrest !== undefined
       ? undefined
-      : HumanHand.preparePlace(
+      : humanHandPreparePlace(
           body,
           sound,
           "palm",
@@ -212,15 +213,15 @@ export function prepareCrutchSitDown(
             ),
             { x: -f.x * m.thigh * 0.6, y: 0, z: -f.z * m.thigh * 0.6 },
           ),
-          HumanHand.prepareFacing(sound, {
+          humanHandPrepareFacing(sound, {
             fingers: "forward",
             palm: "down",
           })(seat.yaw),
         );
-  const armrestAt: ReturnType<typeof seatedHands.prepareArmrest> | undefined =
+  const armrestAt: ReturnType<typeof seatedHandsPrepareArmrest> | undefined =
     armrest === undefined
       ? undefined
-      : seatedHands.prepareArmrest(body, sound, armrest, seat.yaw);
+      : seatedHandsPrepareArmrest(body, sound, armrest, seat.yaw);
   const soundHang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, sound, 0.2);
   function settled(
@@ -373,7 +374,7 @@ export function prepareCrutchSitDown(
       kind: "plant",
       start: (lower + reach) / duration,
       end: 1,
-      support: HumanSupportFrame.entered(context),
+      support: humanSupportFrameEntered(context),
     },
   ];
   const events: IAutoMovieMotionEvent[] = [

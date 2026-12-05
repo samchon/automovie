@@ -12,7 +12,7 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /**

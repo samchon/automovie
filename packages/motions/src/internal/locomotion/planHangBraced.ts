@@ -27,14 +27,14 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { prepareHumanFootAt } from "../floor-support/crawl/prepareHumanFootAt";
 import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { prepareHumanLegPlacement } from "../leg-placement/prepareHumanLegPlacement";
 import type { HangBracedLimb } from "./HangBracedLimb";
 import type { IHangBracedHold } from "./IHangBracedHold";
 import type { IHangBracedStance } from "./IHangBracedStance";
-import { prepareHangHands } from "../../compose/locomotion/prepareHangHands";
+import { prepareHangHands } from "./prepareHangHands";
 
 /*
  * Plan a braced hang over the act's clock.

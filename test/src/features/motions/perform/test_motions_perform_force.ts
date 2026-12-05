@@ -8,11 +8,13 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanForce } from "../../../../../packages/motions/src/perform/internal/HumanForce";
 import { readHumanBlastImpulse } from "../../../../../packages/motions/src/internal/human-hit-resolution/readHumanBlastImpulse";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { prepareWithin as humanForcePrepareWithin } from "../../../../../packages/motions/src/internal/force-exchange/human-force/prepareWithin";
+import { prepareAt as humanForcePrepareAt } from "../../../../../packages/motions/src/internal/force-exchange/human-force/prepareAt";
+import { prepare as humanForcePrepare } from "../../../../../packages/motions/src/internal/force-exchange/human-force/prepare";
+import { ofHit as humanForceOfHit } from "../../../../../packages/motions/src/internal/force-exchange/human-force/ofHit";
 
 /**
  * Timed forces attach to the specified actor and vanish outside their window. A
@@ -65,7 +67,7 @@ function scenario_test_motions_perform_force(): void {
   const all: readonly IAutoMovieMotionHumanForce[] = [kick, push, other];
 
   // 1. Within a span.
-  const within = HumanForce.prepareWithin(all, "ann");
+  const within = humanForcePrepareWithin(all, "ann");
   TestValidator.predicate(
     "a span's forces on one person",
     within(0.5, 2.5).length === 2 && within(1.2, 1.8).length === 0,
@@ -83,8 +85,8 @@ function scenario_test_motions_perform_force(): void {
       }),
     },
   };
-  const readPush = HumanForce.prepareAt(push);
-  const readVarying = HumanForce.prepareAt(varying);
+  const readPush = humanForcePrepareAt(push);
+  const readVarying = humanForcePrepareAt(varying);
   TestValidator.predicate(
     "a sustained force inside and outside its span",
     vclose(readPush(2.5), { x: 5, y: 0, z: 0 }, 0) &&
@@ -120,13 +122,13 @@ function scenario_test_motions_perform_force_admission(): void {
   const savedInput: IAutoMovieMotionHumanForce.IInput = JSON.parse(
     '{"kind":"sustained","subject":"ann","at":"sternum","start":2,"end":3,"force":{"x":5,"y":0,"z":0}}',
   );
-  const saved: IAutoMovieMotionHumanForce = HumanForce.prepare(savedInput);
+  const saved: IAutoMovieMotionHumanForce = humanForcePrepare(savedInput);
   TestValidator.predicate(
     "a saved sternum push keeps its site and force",
     saved.kind === "sustained" &&
       saved.at.type === "region" &&
       saved.at.region === "sternum" &&
-      vclose(HumanForce.prepareAt(saved)(2.5), { x: 5, y: 0, z: 0 }, 1e-12),
+      vclose(humanForcePrepareAt(saved)(2.5), { x: 5, y: 0, z: 0 }, 1e-12),
   );
   const times: number[] = [];
   const input: IAutoMovieMotionHumanForceSustainedInput = {
@@ -140,9 +142,9 @@ function scenario_test_motions_perform_force_admission(): void {
       return { x: seconds * 2, y: 0, z: 0 };
     },
   };
-  const legacyRule: IAutoMovieMotionHumanForce = HumanForce.prepare(input);
+  const legacyRule: IAutoMovieMotionHumanForce = humanForcePrepare(input);
   if (legacyRule.kind !== "sustained") throw new Error("Expected a sustained force");
-  const read = HumanForce.prepareAt(legacyRule);
+  const read = humanForcePrepareAt(legacyRule);
   TestValidator.predicate(
     "a legacy rule uses film time once and keeps the bone-local point",
     legacyRule.at.type === "bone" &&
@@ -182,7 +184,7 @@ function scenario_test_motions_perform_force_impulse(): void {
       velocity: { x: speed, y: 0, z: 0 },
       exit: { x: 0, y: 0, z: 0 },
     };
-    const delivered = HumanForce.ofHit(caught, receiver);
+    const delivered = humanForceOfHit(caught, receiver);
     TestValidator.predicate(
       "ball momentum is transferred",
       delivered !== null &&
@@ -191,7 +193,7 @@ function scenario_test_motions_perform_force_impulse(): void {
     );
     TestValidator.equals(
       "no receiving contact",
-      HumanForce.ofHit({ ...caught, target: null }, receiver),
+      humanForceOfHit({ ...caught, target: null }, receiver),
       null,
     );
   }

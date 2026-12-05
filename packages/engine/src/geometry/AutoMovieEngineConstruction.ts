@@ -116,14 +116,24 @@ import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";
 import { AutoMovieEngineViewOutlineRead } from "./AutoMovieEngineViewOutlineRead";
 import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
-import { AutoMovieConstructionSplitHost } from "./construction/AutoMovieConstructionSplitHost";
-import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
-import type { Loop } from "./construction/internal/Loop";
+import {
+  createConstructionSplitBoundary,
+  readSplitBandCycle,
+  readSplitParentCycle,
+  type IConstructionSplitBoundary,
+} from "../internal/solid-construction/constructionSplitHost";
+import { rejectSolidTraceTrial } from "../internal/solid-trace/rejectSolidTraceTrial";
+import type { Loop } from "../internal/solid-construction/Loop";
 import { isOnSolidChartSegment } from "../internal/solid-construction/isOnSolidChartSegment";
-import { originalViewJet } from "./construction/internal/originalViewJet";
+import {
+  readOriginalViewJet,
+} from "../internal/solid-construction/originalViewJet";
 import { prepareSplitForkSkin } from "../internal/solid-construction/prepareSplitForkSkin";
 import { realizeConstruction } from "../internal/solid-construction/realizeConstruction";
-import { roundSplitBandForks } from "./construction/internal/roundSplitBandForks";
+import {
+  roundSplitBandForks,
+  type IRoundSplitBandFork,
+} from "../internal/solid-construction/roundSplitBandForks";
 
 /*
  * Existing vector lengths and analytic chart-cross arithmetic.
@@ -1964,10 +1974,10 @@ export namespace AutoMovieEngineConstruction {
       );
       const hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null =
         AutoMovieEngineConstructionSplitCompose.basis(frame, hostInto);
-      const cutResult: IAutoMovieResult<AutoMovieConstructionSplitHost.IBoundary> | undefined =
+      const cutResult: IAutoMovieResult<IConstructionSplitBoundary> | undefined =
         node.hostCut === undefined
           ? undefined
-          : AutoMovieConstructionSplitHost.create(
+          : createConstructionSplitBoundary(
               node.hostCut,
               hostFace,
               hostChain,
@@ -1977,7 +1987,7 @@ export namespace AutoMovieEngineConstruction {
             );
       if (cutResult !== undefined && !cutResult.success)
         return fail(`host cut: ${cutResult.reason}`);
-      const cut: AutoMovieConstructionSplitHost.IBoundary | undefined = cutResult?.value;
+      const cut: IConstructionSplitBoundary | undefined = cutResult?.value;
       const normal: AutoMovieVector3Tuple | null = cut?.normal ?? endNormal;
       if (normal === null) return fail("the host's end section has no plane");
       const host: IAutoMovieSolidSurface = cut?.surface ?? nativeHost;
@@ -2276,7 +2286,7 @@ export namespace AutoMovieEngineConstruction {
       hostFace.cycles.push(
         cut === undefined
           ? parentCycle
-          : AutoMovieConstructionSplitHost.parentCycle(parentCycle, cut),
+          : readSplitParentCycle(parentCycle, cut),
       );
 
       children.forEach((c: (typeof children)[number], i: number): void => {
@@ -2311,7 +2321,7 @@ export namespace AutoMovieEngineConstruction {
           ),
         };
         body.faces[faces[i]!]!.cycles.push(
-          cut === undefined ? start : AutoMovieConstructionSplitHost.bandCycle(start, hostIndex, cut),
+          cut === undefined ? start : readSplitBandCycle(start, hostIndex, cut),
           bandRailCycle(c, rails[i]!, n, clock, turn),
         );
 
@@ -2358,7 +2368,7 @@ export namespace AutoMovieEngineConstruction {
     station: number,
     phase: number,
   ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
-    return originalViewJet.at(source, axis, station, phase);
+    return readOriginalViewJet(source, axis, station, phase);
   }
 
   /**
@@ -2463,12 +2473,12 @@ export namespace AutoMovieEngineConstruction {
     if (observation !== undefined) observation.trial = null;
     const current: IAutoMovieSolidSurface | undefined = host.faces[face];
     if (current === undefined)
-      return AutoMovieSolidTraceObservation.reject(observation, "invalid-host-chart", [u, v], face);
+      return rejectSolidTraceTrial(observation, "invalid-host-chart", [u, v], face);
     if (AutoMovieEngineSolidDomain.contains(current, u)) {
       const jet: IAutoMovieSolidSurface.IJet | null =
         AutoMovieEngineSolidDomain.jet(current, u, v);
       return jet === null
-        ? AutoMovieSolidTraceObservation.reject(
+        ? rejectSolidTraceTrial(
             observation,
             "host-jet-unavailable",
             [u, v],
@@ -2477,7 +2487,7 @@ export namespace AutoMovieEngineConstruction {
         : { face, u, v, crossed: false, jet };
     }
     if (!canCross)
-      return AutoMovieSolidTraceObservation.reject(
+      return rejectSolidTraceTrial(
         observation,
         "host-crossing-budget",
         [u, v],
@@ -2489,10 +2499,10 @@ export namespace AutoMovieEngineConstruction {
       v,
     );
     if (next === null)
-      return AutoMovieSolidTraceObservation.reject(observation, "host-open-boundary", [u, v], face);
+      return rejectSolidTraceTrial(observation, "host-open-boundary", [u, v], face);
     const surface: IAutoMovieSolidSurface | undefined = host.faces[next.face];
     if (surface === undefined)
-      return AutoMovieSolidTraceObservation.reject(
+      return rejectSolidTraceTrial(
         observation,
         "host-receiver-unavailable",
         [next.u, next.v],
@@ -2501,7 +2511,7 @@ export namespace AutoMovieEngineConstruction {
     const jet: IAutoMovieSolidSurface.IJet | null =
       AutoMovieEngineSolidDomain.jet(surface, next.u, next.v);
     return jet === null
-      ? AutoMovieSolidTraceObservation.reject(
+      ? rejectSolidTraceTrial(
           observation,
           "host-jet-unavailable",
           [next.u, next.v],
@@ -5976,10 +5986,10 @@ function fan(
     );
     const hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null =
       AutoMovieEngineConstructionSplitCompose.basis(frame, hostInto);
-    const cutResult: IAutoMovieResult<AutoMovieConstructionSplitHost.IBoundary> | undefined =
+    const cutResult: IAutoMovieResult<IConstructionSplitBoundary> | undefined =
       node.hostCut === undefined
         ? undefined
-        : AutoMovieConstructionSplitHost.create(
+        : createConstructionSplitBoundary(
             node.hostCut,
             hostFace,
             hostChain,
@@ -5989,7 +5999,7 @@ function fan(
           );
     if (cutResult !== undefined && !cutResult.success)
       return fail(`host cut: ${cutResult.reason}`);
-    const cut: AutoMovieConstructionSplitHost.IBoundary | undefined = cutResult?.value;
+    const cut: IConstructionSplitBoundary | undefined = cutResult?.value;
     const normal: AutoMovieVector3Tuple | null = cut?.normal ?? endNormal;
     if (normal === null) return fail("the host's end section has no plane");
     const host: IAutoMovieSolidSurface = cut?.surface ?? nativeHost;
@@ -6458,7 +6468,7 @@ function fan(
     hostFace.cycles.push(
       cut === undefined
         ? parentCycle
-        : AutoMovieConstructionSplitHost.parentCycle(parentCycle, cut),
+        : readSplitParentCycle(parentCycle, cut),
     );
 
     children.forEach((child: (typeof children)[number], c: number): void => {
@@ -6502,7 +6512,7 @@ function fan(
         ),
       };
       body.faces[faces[c]!]!.cycles.push(
-        cut === undefined ? start : AutoMovieConstructionSplitHost.bandCycle(start, hostIndex, cut),
+        cut === undefined ? start : readSplitBandCycle(start, hostIndex, cut),
         bandRailCycle(child, rails[c]!, n, clock, turn),
       );
 
@@ -7034,7 +7044,7 @@ function chordLoop(
   station: number,
   arc: [number, number],
   curve: IAutoMovieConstructionSplitSeam.ISeam,
-): { at: Loop; forks: readonly roundSplitBandForks.IFork[] } {
+): { at: Loop; forks: readonly IRoundSplitBandFork[] } {
   const turn: number = 2 * Math.PI;
   const [alpha, beta]: [number, number] = arc;
   const far = (phase: number): number =>
@@ -7050,7 +7060,7 @@ function chordLoop(
       return onRing(host, station, alpha + (beta - alpha) * x, hostRate);
     return onSeam(curve, reversed ? 2 - x : x - 1, seamRate);
   };
-  const forks: readonly roundSplitBandForks.IFork[] = [
+  const forks: readonly IRoundSplitBandFork[] = [
     {
       clock: 0,
       before: onSeam(curve, reversed ? 0 : 1, seamRate),

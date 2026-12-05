@@ -15,15 +15,15 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformancePlaceProp } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceProp";
+import { HumanPerformancePlaceProp } from "../../../../../packages/motions/src/internal/human-performance-reading/HumanPerformancePlaceProp";
 import {
   prepareHumanPerformanceBones,
 } from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
-import { HumanPropFlight } from "../../../../../packages/motions/src/perform/internal/HumanPropFlight";
 import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/internal/prop-custody/prepareSelectHumanFlight";
 import { stageCatch } from "../../../../../packages/motions/src/internal/prop-interception/stageCatch";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { vclose } from "../../internal/vclose";
+import { prepareSweep as humanPropFlightPrepareSweep } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-flight/prepareSweep";
 
 /**
  * A catch reads the flight it is about to take with its own hands left out.
@@ -103,7 +103,7 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
     people: [actor, launcher],
     props: [ballState],
   };
-  ballState.flights = HumanPropFlight.prepareSweep(self, ballState);
+  ballState.flights = humanPropFlightPrepareSweep(self, ballState);
   ballState.activeFlight = prepareSelectHumanFlight(ballState.flights());
   // The standing performer's own reader of the ball, as an action of theirs
   // that declares a catch (or none) reads it while it is planned.

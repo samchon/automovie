@@ -1,0 +1,48 @@
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSurface, AutoMovieHumanSide } from "@automovie/interface";
+import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
+
+import type { PrepareMoved as HumanSupportStepPlantsPrepareMoved } from "./PrepareMoved";
+import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
+
+/**
+ * What the assignment reads of the step.
+ */
+export interface IStep {
+  /*
+   * The step's context.
+   */
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISupportStepParams>;
+
+  /*
+   * A point moved by a support's motion.
+   */
+  prepareMoved: HumanSupportStepPlantsPrepareMoved;
+
+  /*
+   * The surfaces of the support left at a second of the step; none on the
+   * ground.
+   */
+  fromSurfaces: ((t: number) => IHumanSupportStepPlantsSurface[]) | undefined;
+
+  /*
+   * The surfaces of the support arrived on at a second of the step; none on
+   * the ground.
+   */
+  ontoSurfaces: ((t: number) => IHumanSupportStepPlantsSurface[]) | undefined;
+
+  /*
+   * Each foot's sole outline for an ankle goal.
+   */
+  soles: Record<AutoMovieHumanSide, ReturnType<typeof prepareHumanFootSole>>;
+
+  /*
+   * The height the walk is planned at, world metres.
+   */
+  level: number;
+
+  /*
+   * How far the entry's soles sit from the declared surface they stand on,
+   * metres.
+   */
+  settled: number;
+}

@@ -7,10 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../../../../packages/motions/src/internal/collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 
 /**
  * `AutoMovieMotionHumanAuditTangle.arm` scores how far one arm's probes lie
@@ -36,8 +35,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
   // Reads every segment's colliders and tangle probes (`body.tangle`), a whole-body read.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const still = auditStanceMotion(body).bones("a")(0);
-  const left = AutoMovieMotionHumanAuditTangle.prepareArm(body, "left");
-  const right = AutoMovieMotionHumanAuditTangle.prepareArm(body, "right");
+  const left = autoMovieMotionHumanAuditTanglePrepareArm(body, "left");
+  const right = autoMovieMotionHumanAuditTanglePrepareArm(body, "right");
   TestValidator.equals("the quiet stance", [left(still), right(still)], [0, 0]);
   const by: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     still[AutoMovieEngineBoneIndex.chest]!.worldPosition,

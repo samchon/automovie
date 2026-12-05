@@ -15,11 +15,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
 
 /*
  * When both hands and feet take homologous, fully placed sites, transfer the
@@ -130,7 +129,7 @@ export function prepareBilateralSupport(
       ];
       if (joint.bone.startsWith(side)) {
         joints[joint.bone] = angles;
-        joints[HumanArmMirror.opposite(joint.bone)] = angles;
+        joints[humanArmMirrorOpposite(joint.bone)] = angles;
       } else if (
         !joint.bone.startsWith("left") &&
         !joint.bone.startsWith("right")

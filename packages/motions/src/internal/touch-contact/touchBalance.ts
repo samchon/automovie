@@ -14,9 +14,9 @@ import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLE
 import { placeHumanRoot } from "../body-placement/placeHumanRoot";
 import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
 import { prepareHumanPostureCorrection } from "../walking-terrain/posture-correction/prepareHumanPostureCorrection";
-import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { prepareHumanTrunkBalance } from "../body-kinematics/prepareHumanTrunkBalance";
 import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
+import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 
 /**
  * Prepare the requested correction for a grounded touch. The stance is already
@@ -49,8 +49,8 @@ export function touchBalance(
 ): IAutoMovieMotionHumanTouchStance.ICorrection | undefined {
   if (window === null) return undefined;
   const key: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
-  const weightAt: ReturnType<typeof HumanPhysics.prepareWeightAt> =
-    HumanPhysics.prepareWeightAt(window);
+  const weightAt: ReturnType<typeof prepareWeightAt> =
+    prepareWeightAt(window);
   function weighed(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {

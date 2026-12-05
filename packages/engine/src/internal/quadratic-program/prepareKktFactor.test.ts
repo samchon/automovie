@@ -6,6 +6,34 @@ import { type IQuadraticData } from "./equilibrateQuadraticCoefficients";
 import { prepareKktFactor } from "./prepareKktFactor";
 
 describe("quadratic factor", () => {
+  test("refuses signed overflow without losing the prepared factor", () => {
+    const empty = new Float64Array();
+    const data: IQuadraticData = {
+      n: 1,
+      m: 0,
+      equalities: 0,
+      columns: Int32Array.of(0, 0),
+      rows: new Int32Array(),
+      values: empty,
+      p: Float64Array.of(0.5),
+      q: Float64Array.of(0),
+      b: empty,
+      originalRows: new Int32Array(),
+      signs: empty,
+      d: Float64Array.of(1),
+      e: empty,
+      c: 1,
+      normq: 0,
+      normb: 0,
+    };
+    const solve = prepareKktFactor(data)(data).update(empty);
+    assert.ok(solve);
+    // Each right side is finite, but division by the half-unit pivot overflows.
+    for (const right of [Number.MAX_VALUE, -Number.MAX_VALUE])
+      assert.equal(solve(Float64Array.of(right)), undefined);
+    nearVector(solve(Float64Array.of(1)), [2]);
+  });
+
   test("binds separately allocated coefficient slots and keeps diagonal solves independent", () => {
     const { pattern, data } = factorFixture();
     const bind = prepareKktFactor(pattern);

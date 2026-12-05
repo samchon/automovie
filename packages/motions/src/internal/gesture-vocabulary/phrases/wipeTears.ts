@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanActionRow } from "../../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_HAND_TO_BODY_WIPE_TEARS } from "../../presets/HUMAN_HAND_TO_BODY_WIPE_TEARS";
-import { handToFace } from "../../../daily/internal/handToFace";
+import { handToFace } from "../../held-prop/handToFace";
 
 /*
  * Brush tears from one cheek. The chosen hand rises to its own cheek, wipes up

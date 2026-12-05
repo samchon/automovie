@@ -25,7 +25,6 @@ import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHuma
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_RIGHT_SHOULDER } from "../../body-kinematics/HUMAN_BONES_RIGHT_SHOULDER";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
@@ -48,6 +47,7 @@ import {
   humanMountedFrameTraced,
 } from "./HumanMountedFrame";
 import { humanLassoAdmit, humanLassoAdmitWristReach } from "./humanLassoAdmit";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Rope from the saddle (`IAutoMovieMotionHumanLasso`): carried on the saddle,
@@ -151,7 +151,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
     )(centre).rotation;
   }
   const gripToLoop: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.prepareOffset(context.body, "right", "grip")().point,
+    humanHandPrepareOffset(context.body, "right", "grip")().point,
     tool.tip,
   );
 

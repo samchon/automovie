@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HUMAN_VARIATION_STYLE as STYLE } from "./HUMAN_VARIATION_STYLE";
 import { prepareHumanVariationInstance as prepareInstance } from "./prepareHumanVariationInstance";
+import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
 
 /**
  * A range's combined draw in units of its scatter: the performer's style draw,
@@ -42,7 +42,7 @@ function style(
   return prepareHumanVariationDrawNormals(1)({
     random:
       context.styleSeed === undefined
-        ? HumanSkill.stream(context.skill, context.subject, "style", 0, key)
+        ? humanSkillStream(context.skill, context.subject, "style", 0, key)
         : AutoMovieEngineRandom.createRandom(
             AutoMovieEngineRandom.deriveSeed(context.styleSeed, "style", key),
           ),

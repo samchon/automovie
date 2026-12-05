@@ -13,7 +13,9 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { preparePhysicalShapeBoundsLowest } from "../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
-import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
+import {
+  collectPhysicalSupportColliders,
+} from "../internal/physical-balance/preparePhysicalSupportFootprint";
 
 /** The swing reference's rates near lift-off. */
 export namespace AutoMovieEnginePhysicalSwingReference {
@@ -445,8 +447,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
                 candidate.bone === carrier,
             );
           return segment
-            ? preparePhysicalSupportFootprint
-                .colliders(segment)
+            ? collectPhysicalSupportColliders(segment)
                 .map(
                   (shape): ((pose: IAutoMovieRigidTransform) => number) =>
                     preparePhysicalShapeBoundsLowest(

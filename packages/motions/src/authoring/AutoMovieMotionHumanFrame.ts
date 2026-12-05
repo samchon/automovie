@@ -11,13 +11,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanFrameHeading } from "../internal/reference-frames/humanFrameHeading";
-import { humanFrameTurn } from "../internal/reference-frames/humanFrameTurn";
-import { prepareExternalHumanFrame } from "../internal/reference-frames/prepareExternalHumanFrame";
 import { prepareHumanHandContactVerification } from "../internal/gesture-vocabulary/phrases/prepareHumanHandContactVerification";
 import { prepareHumanOnTop } from "../internal/reference-frames/prepareHumanOnTop";
-import { readHumanAffordanceSpan } from "../internal/object-affordances/readHumanAffordanceSpan";
 import { readHumanFrameBar } from "../internal/reference-frames/readHumanFrameBar";
 import { readHumanFrameBeyond } from "../internal/reference-frames/readHumanFrameBeyond";
 import { readHumanFrameDoorway } from "../internal/reference-frames/readHumanFrameDoorway";
@@ -38,6 +34,10 @@ import { prepareHumanReferenceUnderFace } from "../internal/reference-frames/pre
 import { prepareHumanReferenceFace } from "../internal/reference-frames/prepareHumanReferenceFace";
 import { prepareHumanReferenceBodyHit } from "../internal/reference-frames/prepareHumanReferenceBodyHit";
 import { resolveHumanReferenceTarget } from "../internal/reference-frames/resolveHumanReferenceTarget";
+import { frameAffordanceDistance } from "../internal/frame/frameAffordanceDistance";
+import { frameFormation } from "../internal/frame/frameFormation";
+import { framePrepareSample } from "../internal/frame/framePrepareSample";
+import { frameBinding } from "../internal/frame/frameBinding";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
@@ -96,7 +96,7 @@ export namespace AutoMovieMotionHumanFrame {
     site: string,
     share: number,
   ): number {
-    return readHumanAffordanceSpan(context, subject, site, share).distance;
+    return frameAffordanceDistance(context, subject, site, share);
   }
 
   /**
@@ -262,85 +262,7 @@ export namespace AutoMovieMotionHumanFrame {
    *   spacing that is not positive: give positive values.
    */
   export function formation(props: IAutoMovieMotionHumanFrame.IFormation): IAutoMovieRigidTransform[] {
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
-      "count",
-      props.count,
-    );
-    const spacing: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "spacing",
-      props.spacing,
-      0,
-      "m",
-    );
-    const heading: number = props.heading ?? 0;
-    const round: boolean = props.shape === "circle" || props.shape === "arc";
-    const facing: "heading" | "center" | "outward" =
-      props.facing ?? (round ? "center" : "heading");
-    const frame: IAutoMovieMotionHumanFrame.IFloor = floor(
-      props.center,
-      heading,
-    );
-    // A place at a local offset, facing by its bearing from the centre.
-    function put(
-      local: IAutoMovieVector3,
-      bearing: number,
-    ): IAutoMovieRigidTransform {
-      const yaw: number =
-        facing === "heading"
-          ? heading
-          : facing === "outward"
-            ? bearing
-            : bearing + 180;
-      return {
-        position: frame.point(local),
-        rotation: humanFrameTurn(yaw),
-      };
-    }
-    if (round) {
-      const span: number = props.shape === "circle" ? 360 : (props.span ?? 180);
-      const gaps: number =
-        props.shape === "circle" ? count : Math.max(1, count - 1);
-      const step: number = span / gaps;
-      const radius: number =
-        props.radius ?? spacing / ((step * Math.PI) / 180);
-      return Array.from({ length: count }, (_, i: number) => {
-        const angle: number =
-          props.shape === "circle"
-            ? step * i
-            : count === 1
-              ? 0
-              : -span / 2 + step * i;
-        // A positive yaw turns toward the frame's left (+x), as a heading does.
-        const radians: number = (angle * Math.PI) / 180;
-        return put(
-          {
-            x: radius * Math.sin(radians),
-            y: 0,
-            z: radius * Math.cos(radians),
-          },
-          heading + angle,
-        );
-      });
-    }
-    const columns: number =
-      props.shape === "line"
-        ? count
-        : props.shape === "column"
-          ? 1
-          : (props.columns ?? Math.ceil(Math.sqrt(count)));
-    const rows: number = Math.ceil(count / columns);
-    return Array.from({ length: count }, (_, i: number) => {
-      const row: number = Math.floor(i / columns);
-      const column: number = i % columns;
-      return put(
-        {
-          x: ((columns - 1) / 2 - column) * spacing,
-          y: 0,
-          z: ((rows - 1) / 2 - row) * spacing,
-        },
-        heading,
-      );
-    });
+    return frameFormation(props);
   }
 
   /**
@@ -503,7 +425,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
   ): (t: number) => IAutoMovieMotionFrameSample {
-    return prepareExternalHumanFrame(context, props.target, props.delay).sample;
+    return framePrepareSample(context, props);
   }
 
   /**
@@ -634,7 +556,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBindingProps,
   ): IAutoMovieMotionHumanFrame.IBindingResult {
-    return prepareBinding(context, props)(props.time);
+    return frameBinding(context, props);
   }
 
   /**

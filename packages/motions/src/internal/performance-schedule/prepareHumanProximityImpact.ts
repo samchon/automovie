@@ -9,10 +9,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import { findHumanPerson } from "../action-placement";
 import { prepareHumanDisplaySpeed } from "../human-performance-reading/display/prepareHumanDisplaySpeed";
 import { prepareRotatingHumanProximityPath } from "./prepareRotatingHumanProximityPath";
+import { REACTION as HUMAN_PERCEPTION_REACTION } from "../law/human-perception/REACTION";
 
 /**
  * Bind proximity for a certified pelvis point against a world point or a
@@ -65,7 +65,7 @@ export function prepareHumanProximityImpact(
       partner.holds.length !== 0 ||
       partner.performer.body.surfaces.regions[target.region].bone !== "hips" ||
       last.motion.physical === true ||
-      window.start - HumanPerception.REACTION < last.end ||
+      window.start - HUMAN_PERCEPTION_REACTION < last.end ||
       additionalDisplay(target.subject)
     )
       return undefined;

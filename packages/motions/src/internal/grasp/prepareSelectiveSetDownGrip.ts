@@ -38,7 +38,6 @@ import { prepareHumanGripChain } from "./prepareHumanGripChain";
 import { searchHumanArmPlannedAxis } from "../arm-pose-planning/searchHumanArmPlannedAxis";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_DIGIT_COUPLING } from "../hand-kinematics/HUMAN_DIGIT_COUPLING";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import {
@@ -54,6 +53,7 @@ import {
   bisectGripExterior,
   findSelectiveSetDownPalmContact,
 } from "./findSelectiveSetDownPalmContact";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * One hand's two-item grip on the neutral wrist: an opposed thumb and index
@@ -170,7 +170,7 @@ export function prepareSelectiveSetDownGrip(
     (p): boolean => p.bone === wristName,
   );
   if (palmBody === undefined) return undefined;
-  const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+  const palm: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     body,
     side,
     "palm",
@@ -722,7 +722,7 @@ function prepareKit(
     placeBones: preparePoseBones(body),
     placement: prepareHumanColliderPlacement(body),
     fitDigits: prepareFitHumanDigits(body),
-    facing: HumanHand.prepareOffset(body, side, "palm", "flat")().forward,
+    facing: humanHandPrepareOffset(body, side, "palm", "flat")().forward,
   };
 }
 

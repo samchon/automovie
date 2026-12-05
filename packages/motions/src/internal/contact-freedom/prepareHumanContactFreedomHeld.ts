@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanContactFreedomAcross } from "./humanContactFreedomAcross";
-import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
-import { prepareHumanContactFreedomCone } from "./prepareHumanContactFreedomCone";
-import { prepareHumanContactFreedomTwisted } from "./prepareHumanContactFreedomTwisted";
+import { humanContactFreedomAcross } from "../../internal/contact-freedom/humanContactFreedomAcross";
+import { humanContactFreedomUnresolved } from "../../internal/contact-freedom/humanContactFreedomUnresolved";
+import { prepareHumanContactFreedomCone } from "../../internal/contact-freedom/prepareHumanContactFreedomCone";
+import { prepareHumanContactFreedomTwisted } from "../../internal/contact-freedom/prepareHumanContactFreedomTwisted";
 
 /*
  * The asked rotation turned by the hand's free turns: what the hand's swing

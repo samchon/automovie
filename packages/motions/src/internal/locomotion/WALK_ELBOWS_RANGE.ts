@@ -1,4 +1,4 @@
-import type { IWalkRange } from "../../internal/gait-admission/IWalkRange";
+import type { IWalkRange } from "../gait-admission/IWalkRange";
 
 /*
  * The admitted added shoulder abduction

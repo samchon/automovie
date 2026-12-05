@@ -21,7 +21,7 @@ import { AutoMovieEnginePhysicalStancePressure } from "./AutoMovieEnginePhysical
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
+import { preparePhysicalSupportFootprint } from "../internal/physical-balance/preparePhysicalSupportFootprint";
 
 /**
  * The stance's support wrench for one balance step

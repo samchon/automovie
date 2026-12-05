@@ -20,14 +20,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import { humanBaseStill } from "../../stance-preparation/humanBaseStill";
 import { motionClock } from "../../phase-clock/motionClock";
-import { motionManner } from "../../../compose/internal/motionManner";
-import { prepareBearingTrunkBalance } from "../../../everyday/internal/prepareBearingTrunkBalance";
+import { motionManner } from "../../phase-clock/motionManner";
+import { prepareBearingTrunkBalance } from "../bracing/prepareBearingTrunkBalance";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanPhysics } from "../../../law/internal/HumanPhysics";
 import { humanFrameForward } from "./humanFrameForward";
 import type { prepareHumanFootAt } from "./prepareHumanFootAt";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
@@ -67,6 +65,10 @@ import { crawlWhole } from "./crawlWhole";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
 import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
 import { prepareDryKneeSupport } from "../kneeling/prepareDryKneeSupport";
+import { fromClock as humanPhysicsFromClock } from "../../law/human-physics/fromClock";
+import { prepareDuring as humanPhysicsPrepareDuring } from "../../law/human-physics/prepareDuring";
+import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 
 /*
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -298,7 +300,7 @@ export function motionHumanCrawl(
   };
   const end: number = downAt + cycles * period + 0.3;
   const clock: IAutoMovieMotionClock = motionClock(end, instants);
-  const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
+  const requested: IAutoMovieMotionHumanBalance.Window = humanPhysicsFromClock(
     context.params,
     {},
     context.offset,
@@ -309,7 +311,7 @@ export function motionHumanCrawl(
     requested?.by === "hips"
       ? down === null
         ? null
-        : HumanPhysics.prepareDuring(requested)(0, down.end)
+        : humanPhysicsPrepareDuring(requested)(0, down.end)
       : requested;
   const places = {
     leftHand: crawlTrajectory({
@@ -375,8 +377,8 @@ export function motionHumanCrawl(
     kneesDown,
     bear,
     support: {
-      left: HumanSupportFrame.contact(context, "leftFoot"),
-      right: HumanSupportFrame.contact(context, "rightFoot"),
+      left: humanSupportFrameContact(context, "leftFoot"),
+      right: humanSupportFrameContact(context, "rightFoot"),
     },
   });
 
@@ -395,7 +397,7 @@ export function motionHumanCrawl(
           : crawlCorrected(window, whole, adjust, standing),
       ],
     }),
-    ...HumanPhysics.declared(context.params, window),
+    ...humanPhysicsDeclared(context.params, window),
     base: { kind: bear ? "crouched" : "kneeling" },
   });
   return planHumanAction(crawl, context);

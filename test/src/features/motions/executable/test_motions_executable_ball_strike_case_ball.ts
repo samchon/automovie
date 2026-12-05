@@ -1,13 +1,11 @@
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import {
-  HumanBall,
-} from "../../../../../packages/motions/src/ballStrike/internal/HumanBall";
 import {
   ballStrikeCaseBall,
 } from "../../../../../packages/motions/src/executable/cases/internal/ballStrikeCaseBall";
 import { vclose } from "../../internal/vclose";
+import type { IBall as IHumanBallBall } from "../../../../../packages/motions/src/internal/ballStrike/human-ball/IBall";
+import { preparePlaced as humanBallPreparePlaced } from "../../../../../packages/motions/src/internal/ballStrike/human-ball/preparePlaced";
 
 /**
  * `ballStrikeCaseBall` stages a ball for the kick captures with the contact
@@ -28,7 +26,7 @@ export function test_motions_executable_ball_strike_case_ball(): void {
     { x: 0.2, y: 0.11, z: 0.4 },
     0.11,
   );
-  const read: HumanBall.IBall = HumanBall.preparePlaced(prop, "ball").read(
+  const read: IHumanBallBall = humanBallPreparePlaced(prop, "ball").read(
     prop.frame,
   );
   TestValidator.predicate(

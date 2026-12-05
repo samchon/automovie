@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareProjectedHumanFrame } from "../../internal/frame-composition/prepareProjectedHumanFrame";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareProjectedHumanFrame } from "./prepareProjectedHumanFrame";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanFrame } from "../human-performance-reading/IHumanFrame";
 import { hasDirectHumanDisplay } from "../human-performance-reading/display/hasDirectHumanDisplay";
 import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
@@ -74,8 +74,8 @@ export function prepareReadHumanBones(
         : {
             bone: bone.bone,
             localRotation: { ...bone.localRotation },
-            worldPosition: { ...bone.worldPosition },
             worldRotation: { ...bone.worldRotation },
+            worldPosition: { ...bone.worldPosition },
           },
     ),
   );

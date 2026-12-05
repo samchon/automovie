@@ -11,13 +11,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareHumanHandAlignment,
 } from "../hand-kinematics/prepareHumanHandAlignment";
 import type { WornItemBendReader } from "./WornItemBendReader";
 import { wornItemPoint } from "./wornItemPoint";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * Bind a handle and the fixed grip basis. Read the palm and finger directions
@@ -28,8 +27,8 @@ export function prepareWornItemGrasping(
   side: AutoMovieHumanSide,
   handle: IAutoMovieAffordance,
 ): WornItemBendReader {
-  const rest: ReturnType<ReturnType<typeof HumanHand.prepareOffset>> =
-    HumanHand.prepareOffset(body, side, "grip")();
+  const rest: ReturnType<ReturnType<typeof humanHandPrepareOffset>> =
+    humanHandPrepareOffset(body, side, "grip")();
   const align: ReturnType<typeof prepareHumanHandAlignment> =
     prepareHumanHandAlignment(rest);
   return (bend: IAutoMovieVector3): ReturnType<WornItemBendReader> =>

@@ -16,19 +16,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRegripSite } from "../../internal/held-regrip/humanRegripSite";
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
-import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { humanRegripSite } from "../held-regrip/humanRegripSite";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
-import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
+import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 
 /** Turn a held prop's axis on the spot by laying the wrist about its pivot. */
 export function prepareCustodyAxialTurn(

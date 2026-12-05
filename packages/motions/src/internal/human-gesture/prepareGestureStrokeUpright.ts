@@ -11,17 +11,19 @@ import type {
 } from "@automovie/interface";
 
 import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { prepareSolveHumanHandDirection } from "../hand-kinematics/prepareSolveHumanHandDirection";
 import { STOP_PLACE } from "./STOP_PLACE";
 import { WAVE_PLACE } from "./WAVE_PLACE";
-import { gestureSignal } from "../../everyday/internal/gestureSignal";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import { prepareGestureCurl } from "./prepareGestureCurl";
 import { prepareGesturePoint } from "./prepareGesturePoint";
 import { prepareGestureTouch } from "./prepareGestureTouch";
+import { prepareOscillation } from "./gesture-signal/prepareOscillation";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human-hand/prepareFacing";
+import { bump as gestureSignalBump } from "./gesture-signal/bump";
 
 /*
  * A hand's goal for an upright body, in its heading frame
@@ -47,8 +49,8 @@ export function prepareGestureStrokeUpright(
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const sign: number = side === "left" ? 1 : -1;
   const L: number = m.upperArm + m.forearm;
-  const oscillation: ReturnType<typeof gestureSignal.prepareOscillation> =
-    gestureSignal.prepareOscillation(cycles);
+  const oscillation: ReturnType<typeof prepareOscillation> =
+    prepareOscillation(cycles);
   const curl: ReturnType<typeof prepareGestureCurl> =
     prepareGestureCurl(kind, cycles);
   const turn: number = 2 * Math.PI * cycles;
@@ -60,8 +62,8 @@ export function prepareGestureStrokeUpright(
       : undefined;
   const grid: ReturnType<typeof preparePlaceHumanTargetGrid> =
     preparePlaceHumanTargetGrid(body, side);
-  const rotation: ReturnType<typeof HumanHand.prepareRotation> =
-    HumanHand.prepareRotation(side);
+  const rotation: ReturnType<typeof prepareRotation> =
+    prepareRotation(side);
   const forwardAt: ReturnType<typeof prepareSolveHumanHandDirection> =
     prepareSolveHumanHandDirection(side, "forward");
   return (
@@ -113,7 +115,7 @@ export function prepareGestureStrokeUpright(
     fingers: IAutoMovieMotionHumanHand.Direction,
     palm: IAutoMovieMotionHumanHand.Direction,
   ): IAutoMovieQuaternion {
-      return HumanHand.prepareFacing(side, { fingers, palm })(frame.yaw);
+      return humanHandPrepareFacing(side, { fingers, palm })(frame.yaw);
     }
     const wave: number = oscillation(u);
     const e: number = input.extent;
@@ -156,7 +158,7 @@ export function prepareGestureStrokeUpright(
         surface: "palm",
         shape: "flat",
         point: put(
-          { at: STOP_PLACE, nudge: { forward: 0.05 * gestureSignal.bump(u) } },
+          { at: STOP_PLACE, nudge: { forward: 0.05 * gestureSignalBump(u) } },
           Math.min(1, e),
           STOP_PLACE,
         ),
@@ -197,7 +199,7 @@ export function prepareGestureStrokeUpright(
             at: { height: "waist", lateral: "shoulder", distance: "near" },
             nudge: {
               out: 0.15 * e,
-              up: 0.03 * e * gestureSignal.bump(u),
+              up: 0.03 * e * gestureSignalBump(u),
               forward: 0.15,
             },
           }),

@@ -4,9 +4,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
 /*
  * Face a hand against a target normal, keeping its fingers as near upright as
@@ -25,8 +24,8 @@ export function prepareArmPhraseFacing(
     origin: { x: 0, y: 0, z: 0 },
     yaw,
   })({ x: 0, y: 0, z: 1 });
-  const rotation: ReturnType<typeof HumanHand.prepareRotation> =
-    HumanHand.prepareRotation(side);
+  const rotation: ReturnType<typeof prepareRotation> =
+    prepareRotation(side);
   return (normal: IAutoMovieVector3): IAutoMovieQuaternion => {
     const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

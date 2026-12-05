@@ -1,6 +1,5 @@
 import type { ILieDownReleasePrepared } from "./ILieDownReleasePrepared";
 import type { LieDownReleaseRelease } from "./LieDownReleaseRelease";
-import { GymnasticsFlight } from "../../../sport/internal/GymnasticsFlight";
 import { prepareFloorEntryBlend } from "../prepareFloorEntryBlend";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type {
@@ -25,6 +24,7 @@ import {
 } from "../../jump/prepareHumanFootOffset";
 import { HUMAN_FOOT_SOCKETS } from "../../foot-support/HUMAN_FOOT_SOCKETS";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { prepareFreeze as gymnasticsFlightPrepareFreeze } from "../../airborne-motion/gymnastics-flight/prepareFreeze";
 
 /*
  * The release from a standing entry's first phase into the second
@@ -40,8 +40,8 @@ export function prepareLieDownRelease(
   prepared: ILieDownReleasePrepared,
 ): LieDownReleaseRelease {
   const { body, from, to, unloadFeet }: ILieDownReleasePrepared = prepared;
-  const freeze: ReturnType<typeof GymnasticsFlight.prepareFreeze> =
-    GymnasticsFlight.prepareFreeze(body);
+  const freeze: ReturnType<typeof gymnasticsFlightPrepareFreeze> =
+    gymnasticsFlightPrepareFreeze(body);
   const entry: ReturnType<typeof freeze> = freeze(from);
   const between: LieDownReleaseRelease = prepareFloorEntryBlend(
     body,

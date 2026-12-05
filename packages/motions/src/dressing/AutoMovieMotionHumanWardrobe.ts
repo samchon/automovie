@@ -9,10 +9,11 @@ import type {
 
 import { prepareWardrobeDressHelmet } from "../internal/wardrobe/prepareWardrobeDressHelmet";
 import { prepareWardrobeHeadwear } from "../internal/wardrobe/prepareWardrobeHeadwear";
-import { prepareWardrobeHeadwearItem } from "../internal/wardrobe/prepareWardrobeHeadwearItem";
 import { prepareWardrobePlaceOverHead } from "../internal/wardrobe/prepareWardrobePlaceOverHead";
 import { prepareWardrobeThread } from "../internal/wardrobe/prepareWardrobeThread";
 import { prepareWardrobeZip } from "../internal/wardrobe/prepareWardrobeZip";
+import { wardrobeDressHat } from "../internal/wardrobe/wardrobeDressHat";
+import { wardrobeDressGlasses } from "../internal/wardrobe/wardrobeDressGlasses";
 
 /** Put on headwear, pass a sleeve or shoe, and work a staged zip. */
 export namespace AutoMovieMotionHumanWardrobe {
@@ -30,7 +31,7 @@ export namespace AutoMovieMotionHumanWardrobe {
   export function dressHat(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareWardrobeHeadwearItem(context, "hat");
+    return wardrobeDressHat(context);
   }
 
   /**
@@ -44,7 +45,7 @@ export namespace AutoMovieMotionHumanWardrobe {
   export function dressGlasses(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareWardrobeHeadwearItem(context, "glasses");
+    return wardrobeDressGlasses(context);
   }
 
   /** The zip rows and the free hand that works the slider. */

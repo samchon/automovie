@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPlacedArm } from "../../../compose/internal/humanPlacedArm";
+import { humanPlacedArm } from "../../arm-trajectory/humanPlacedArm";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanPlacedWrist } from "../../../compose/internal/prepareHumanPlacedWrist";
+import { prepareHumanPlacedWrist } from "../../body-placement/prepareHumanPlacedWrist";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";

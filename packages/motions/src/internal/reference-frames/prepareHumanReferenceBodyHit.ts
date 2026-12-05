@@ -8,7 +8,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { frameHumanSurface } from "./frameHumanSurface";
 import * as humanFrameScope from "./humanFrameScope";
-import { squareHumanFrameVector } from "../../authoring/internal/squareHumanFrameVector";
+import { squareHumanFrameVector } from "./squareHumanFrameVector";
 
 /** Prepare a displayed body ray hit while preserving the refusal order. */
 export function prepareHumanReferenceBodyHit(

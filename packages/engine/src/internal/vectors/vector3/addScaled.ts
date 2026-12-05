@@ -1,11 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Return a fresh point formed by adding a scaled direction to a base point.
+ * Add `b` scaled by `s` to `a`.
  *
- * Use compatible frames and offset units. Products are evaluated before the
- * coordinate sums, with the same binary64 behavior as separately scaling the
- * direction and adding it.
+ * Scales `b` before the sums, so the result equals `add(a, scale(b, s))` bit
+ * for bit.
  */
 export function addScaled(
   a: IAutoMovieVector3,

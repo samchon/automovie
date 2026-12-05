@@ -7,8 +7,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/internal/collider-audit/prepareMotionHumanAuditDepths";
 import {
   prepareStandPosture,
@@ -18,6 +16,8 @@ import { preparePoseBones } from "../../../../../packages/motions/src/internal/b
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { readHumanArmObstacleBones } from "../../../../../packages/motions/src/internal/arm-clearance/obstacles/readHumanArmObstacleBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { prepareCentre as autoMovieMotionHumanAuditTangleModelPrepareCentre } from "../../../../../packages/motions/src/internal/body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareCentre";
+import { prepareBeyond as autoMovieMotionHumanAuditTangleModelPrepareBeyond } from "../../../../../packages/motions/src/internal/body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareBeyond";
 
 /**
  * The arm reading's broad phase only proves a pair clear
@@ -50,7 +50,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
   const pose = preparePoseBones(body);
   const resolve = prepareResolveHumanPosture(body);
   const centres = m.parts.map(
-    AutoMovieMotionHumanAuditTangleModel.prepareCentre,
+    autoMovieMotionHumanAuditTangleModelPrepareCentre,
   );
   const depths = m.parts.map((part) =>
     prepareMotionHumanAuditDepths(part.shapes),
@@ -59,7 +59,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
     m.parts.map((__, j) =>
       m.related[i]![j]
         ? undefined
-        : AutoMovieMotionHumanAuditTangleModel.prepareBeyond(m, i, j),
+        : autoMovieMotionHumanAuditTangleModelPrepareBeyond(m, i, j),
     ),
   );
   let proven: number = 0;

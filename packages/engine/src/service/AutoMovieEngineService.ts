@@ -103,26 +103,14 @@ import {
   validateWetZones as validateWetZonesImplementation,
 } from "../internal/service-drainage/validateWetZones";
 
-/** Public operations for Auto Movie Engine Service. */
+/** Service network admission, lowering and analysis. */
 export namespace AutoMovieEngineService {
   /**
-   * Report a run that leaves the logical space it was in without a sleeve.
+   * Report a run's first crossing out of a logical space without a sleeve.
    *
-   * The crossing is read off the logical space cells rather than off a wall
-   * face. A boundary may now carry one, but it need not, and a run that leaves
-   * a room has left it whether or not the separation it went through was ever
-   * modelled; reading the rooms therefore finds crossings a face-intersection
-   * would miss entirely. Losing or gaining a space between two consecutive
-   * route points is exactly the moment a run left one region for another, and
-   * the run is expected to name a sleeve on a boundary of one of them. Where
-   * the sleeve's boundary does carry a face, that sleeve is separately held on
-   * it. Where no space in the environment locates a volume at all, nothing can
-   * be said and nothing is: a purely semantic partition is a name, not a wall
-   * to drill.
-   *
-   * Only the first uncovered crossing of a run is reported. A riser that left
-   * its chase undeclared crosses every floor it passes, and one located finding
-   * is what the author fixes.
+   * Crossings are read from space cells, not wall faces, so an unmodelled
+   * separation still counts. The run must name a sleeve on a boundary of either
+   * space. Nothing is reported where no space locates a volume.
    */
   export function appendServiceCrossings(
     network: IAutoMovieServiceNetwork,
@@ -135,21 +123,11 @@ export namespace AutoMovieEngineService {
   }
 
   /**
-   * Hold one authored world point inside the logical space its node stands in.
+   * Report an authored world point outside its node's logical space.
    *
-   * A node is placed in a room, and a port is the point a run is anchored to,
-   * so the two answer the same question and are held by the same predicate the
-   * architecture holds a prop with. A port allowed to drift out of its node's
-   * room is the hole the crossing rule is evaded through: a crossing is read
-   * _between_ consecutive route points, so a duct whose terminal port sits in
-   * the plant room can be routed entirely inside that room, never appear to
-   * leave anywhere, need no sleeve, and still render as the thing that serves
-   * the hall.
-   *
-   * A point that is not finite has already been reported for being unreadable,
-   * and a space that does not resolve has already been reported for not
-   * existing. Neither is accused a second time of standing in the wrong place,
-   * which would send an author looking for a second mistake at one address.
+   * Ports are held like nodes, since crossings are read only between route
+   * points. A point already reported as unreadable, or a space that does not
+   * resolve, is skipped.
    */
   export function appendServiceInsideSpace(
     props: IAutoMovieAppendServiceInsideSpace.IProps,
@@ -157,10 +135,7 @@ export namespace AutoMovieEngineService {
     return appendServiceInsideSpaceImplementation(props);
   }
 
-  /**
-   * Append declared capacity and root-reach findings in system then node
-   * declaration order.
-   */
+  /** Append capacity and root-reach findings in system, then node, order. */
   export function appendServiceNetworkCapacity(
     network: IAutoMovieServiceNetwork,
     root: string,
@@ -169,10 +144,7 @@ export namespace AutoMovieEngineService {
     return appendServiceNetworkCapacityImplementation(network, root, out);
   }
 
-  /**
-   * Append conservative run clashes and unrelated-run access obstructions in
-   * their original diagnostic order.
-   */
+  /** Append run clashes and unrelated-run access obstructions. */
   export function appendServiceNetworkInterference(
     network: IAutoMovieServiceNetwork,
     root: string,
@@ -182,8 +154,9 @@ export namespace AutoMovieEngineService {
   }
 
   /**
-   * Check node placement and ports while retaining first declaration paths for
-   * later connectivity diagnostics.
+   * Check node placement and ports.
+   *
+   * Records each first declaration path for later connectivity diagnostics.
    */
   export function appendServiceNetworkNodes(
     props: IAutoMovieAppendServiceNetworkNodes.IProps,
@@ -192,8 +165,9 @@ export namespace AutoMovieEngineService {
   }
 
   /**
-   * Check segment connectivity, admitted routes and cited sleeve fit,
-   * collecting used penetration ids without changing diagnostic order.
+   * Check segment connectivity, admitted routes and cited sleeve fit.
+   *
+   * Returns the penetration ids the segments cite.
    */
   export function appendServiceNetworkSegments(
     props: IAutoMovieAppendServiceNetworkSegments.IProps,
@@ -201,10 +175,7 @@ export namespace AutoMovieEngineService {
     return appendServiceNetworkSegmentsImplementation(props);
   }
 
-  /**
-   * Check system vocabulary, declared units and root port direction in source
-   * order.
-   */
+  /** Check system vocabulary, units and root port direction in source order. */
   export function appendServiceNetworkSystems(
     network: IAutoMovieServiceNetwork,
     root: string,
@@ -220,27 +191,14 @@ export namespace AutoMovieEngineService {
   }
 
   /**
-   * Hold a sleeve inside the face it claims to pierce.
+   * Report a sleeve outside the face it claims to pierce.
    *
-   * Until a boundary carried a face this could not be asked at all, and a
-   * sleeve could only be held against the run that cited it. A face gives the
-   * question an answer: the sleeve's world centre is read in the boundary's own
-   * frame, where it must lie within the separation's thickness and inside its
-   * outline, and a sleeve citing a declared opening must additionally sit
-   * inside that opening's own void rather than merely somewhere on the same
-   * wall.
-   *
-   * The sleeve is held as the square that bounds it rather than as its true
-   * circle, which errs towards refusing a hole tucked into a corner of an
-   * irregular face. That is the same direction every other tolerance here
-   * leans: a refused sleeve is moved, an unrefused one leaks. It is held by the
-   * very predicate the architecture holds a door inside a wall with, so a
-   * sleeve and a window cannot come to disagree about what "inside this face"
-   * means.
-   *
-   * A boundary with no face is not a failure. It is the pre-geometry record,
-   * and `serviceAnalysisSupport` reports it as the reason this check is
-   * `unsupported` rather than passing it silently.
+   * In the boundary's frame, the sleeve centre must lie within the separation's
+   * thickness and outline, and inside the void of any opening it cites. The
+   * sleeve is held as its bounding square, so the check errs toward refusal. It
+   * shares the predicate that holds a door inside a wall. A boundary without a
+   * face is skipped; `serviceAnalysisSupport` reports that check as
+   * unsupported.
    */
   export function appendServiceSleeveOnFace(
     environment: IAutoMovieBuiltEnvironment,
@@ -252,15 +210,11 @@ export namespace AutoMovieEngineService {
   }
 
   /**
-   * Lower a service network into world-space run models and set pieces.
+   * Lower an admitted service network into world-space run models.
    *
-   * The network and its wet zones must pass admission against the supplied
-   * built environment. Each route sweeps a smooth, capped polygon of its
-   * radius. Sides default to eight and must be a safe integer of at least
-   * three.
-   *
-   * Output IDs are network ID followed by segment ID. The mesh already uses
-   * world coordinates and each piece is placed at the origin.
+   * Each route sweeps a capped polygon of its radius, eight sides by default
+   * and at least three. Output ids are the network id followed by the segment
+   * id. Meshes use world coordinates, and each piece is placed at the origin.
    */
   export function lowerServiceNetwork(
     props: IAutoMovieLowerServiceNetwork.IProps,
@@ -271,16 +225,13 @@ export namespace AutoMovieEngineService {
   /**
    * Append a wet zone's plumbing sources and drains to a fluid domain.
    *
-   * Use an admitted service network and a domain over the zone. Plumbing inlets
-   * in its room become sources at their node's X/Z cell. Selected inlets
-   * require cubic metres per second on both system and port. Listed drain nodes
-   * contribute outgoing waste-water ports, with each sill at its cell's bed
-   * elevation.
+   * Plumbing inlets in the zone's room become sources at their node's X/Z cell,
+   * in cubic metres per second. Listed drain nodes add outgoing waste-water
+   * ports, each sill at its cell's bed elevation. Derived flows start at zero
+   * seconds with no end and follow the authored entries.
    *
-   * Derived flows start at zero seconds with no end time. The new source and
-   * drain arrays keep authored entries first. The function throws for an
-   * unknown zone or listed drain, an off-lattice selected node, incompatible
-   * inlet units or a derived ID already used by its authored flow array.
+   * Throws for an unknown zone or drain, an off-lattice node, incompatible
+   * inlet units or a derived id already in use.
    */
   export function lowerWetZoneDrainage(
     props: IAutoMovieLowerWetZoneDrainage.IProps,
@@ -288,18 +239,14 @@ export namespace AutoMovieEngineService {
     return lowerWetZoneDrainageImplementation(props);
   }
 
-  /**
-   * Map every port id to the node that declares it, first declaration winning.
-   * Values alias source nodes; duplicate admission belongs to
-   * validateServiceNetwork.
-   */
+  /** Map each port id to its declaring node, the first declaration winning. */
   export function portOwners(
     network: IAutoMovieServiceNetwork,
   ): Map<string, IAutoMovieServiceNode> {
     return readPortOwnersInternal(network);
   }
 
-  /** Map port ids to their source records, retaining the first declaration. */
+  /** Map each port id to its record, the first declaration winning. */
   export function portRecords(
     network: IAutoMovieServiceNetwork,
   ): Map<string, IAutoMovieServicePort> {
@@ -307,12 +254,9 @@ export namespace AutoMovieEngineService {
   }
 
   /**
-   * Measure the closest squared distance to a service route, in square metres.
+   * Measure the squared distance from a point to a service route.
    *
-   * The closest point may lie inside a segment or at its endpoint. A segment
-   * with coincident endpoints supplies one candidate point. A route with fewer
-   * than two points returns Infinity. Use metre coordinates whose differences,
-   * projection products and squared distances are representable.
+   * A route with fewer than two points returns `Infinity`.
    */
   export function routeDistanceSquared(
     segment: IAutoMovieServiceSegment,
@@ -321,27 +265,17 @@ export namespace AutoMovieEngineService {
     return readRouteDistanceSquaredInternal(segment, point);
   }
 
-  /**
-   * Sum the lengths of consecutive three-dimensional route spans, in metres.
-   *
-   * A route with fewer than two points has length zero. Coincident neighbours
-   * contribute zero. Use finite metre coordinates whose differences and total
-   * length are representable.
-   */
+  /** Sum the lengths of a route's consecutive spans, in metres. */
   export function routeLength(segment: IAutoMovieServiceSegment): number {
     return readRouteLengthInternal(segment);
   }
 
   /**
-   * Report which service checks the supplied network and building can support.
+   * Report which service checks the network and building can support.
    *
-   * Placement and crossing require a declared space volume. Sleeve fit requires
-   * a face on each cited boundary. Shared-endpoint run pairs are exempt along
-   * their full routes. Each declared discipline adds an unsupported performance
-   * row, in first-declaration order.
-   *
-   * The rows describe available checks. Run network and wet-zone admission
-   * separately to obtain findings.
+   * Placement and crossing need a declared space volume, and sleeve fit a face
+   * on each cited boundary. Each declared discipline adds an unsupported
+   * performance row, in first-declaration order. The rows hold no findings.
    */
   export function serviceAnalysisSupport(
     props: IAutoMovieServiceAnalysisSupport.IProps,
@@ -352,10 +286,8 @@ export namespace AutoMovieEngineService {
   /**
    * List equipment whose maintenance envelopes overlap a world-space box.
    *
-   * Supply axis-aligned metre bounds. Each minimum must lie strictly below the
-   * other box's maximum on every axis. This admits a flat box strictly inside
-   * an envelope and excludes exterior contact. The result gives node IDs in
-   * declaration order, skipping absent envelopes.
+   * Overlap is strict on every axis, so exterior contact is excluded. Node ids
+   * follow declaration order.
    */
   export function serviceEnvelopeObstructions(
     props: IAutoMovieServiceEnvelopeObstructions.IProps,
@@ -366,8 +298,7 @@ export namespace AutoMovieEngineService {
   /**
    * Translate a node's maintenance box into world metres.
    *
-   * Add the node's position to the local minimum and maximum corners. An absent
-   * envelope returns null.
+   * Returns `null` for a node without an envelope.
    */
   export function serviceMaintenanceBounds(
     node: IAutoMovieServiceNode,
@@ -378,12 +309,9 @@ export namespace AutoMovieEngineService {
   /**
    * Project one service system to a plan schematic with run lengths and demand.
    *
-   * Plan X and Y read world X and Z. Each edge length uses the original
-   * three-dimensional route in metres. Declared flow determines system demand
-   * and unreachable nodes are listed in declaration order.
-   *
-   * An unknown system throws. When an endpoint has no owner, its authored port
-   * ID remains in the schematic.
+   * Plan X and Y read world X and Z. Edge lengths follow the three-dimensional
+   * routes. Unreachable nodes are listed in declaration order, and an endpoint
+   * without an owner keeps its port id. Throws for an unknown system.
    */
   export function serviceNetworkSchematic(
     props: IAutoMovieServiceNetworkSchematic.IProps,
@@ -394,9 +322,7 @@ export namespace AutoMovieEngineService {
   /**
    * Enclose a service route in one world-space box padded by its radius.
    *
-   * Use an admitted route and radius in metres. One route point gives a
-   * radius-padded point box. An empty route throws. Use the span bounds for
-   * clash comparisons.
+   * Throws for an empty route.
    */
   export function serviceSegmentBounds(
     segment: IAutoMovieServiceSegment,
@@ -405,11 +331,10 @@ export namespace AutoMovieEngineService {
   }
 
   /**
-   * Report run pairs with overlapping radius-padded span boxes.
+   * Report run pairs whose radius-padded span boxes overlap.
    *
-   * Use admitted world-metre routes. Runs with no spans are skipped. Pairs
-   * sharing any endpoint node are exempt along their full routes. The other
-   * pairs are emitted once in segment declaration order.
+   * Pairs sharing an endpoint node are exempt. Each pair appears once, in
+   * segment declaration order.
    */
   export function serviceSegmentClashes(
     network: IAutoMovieServiceNetwork,
@@ -418,11 +343,9 @@ export namespace AutoMovieEngineService {
   }
 
   /**
-   * Return one radius-padded world-space box per consecutive route span.
+   * Return one radius-padded world-space box per route span, in route order.
    *
-   * Bounds follow route order and use metre coordinates. Diagonal spans are
-   * enclosed conservatively. A route with fewer than two points returns an
-   * empty array.
+   * A route with fewer than two points returns no boxes.
    */
   export function serviceSegmentSpanBounds(
     segment: IAutoMovieServiceSegment,
@@ -433,9 +356,8 @@ export namespace AutoMovieEngineService {
   /**
    * Sum one system's declared demand in the system's unit.
    *
-   * A to-root system counts out ports. From-root and undirected systems count
-   * in ports. Zero-demand fittings contribute zero and bidirectional ports
-   * contribute nothing.
+   * A to-root system counts out ports; from-root and undirected systems count
+   * in ports. Bidirectional ports contribute nothing.
    */
   export function serviceSystemLoad(
     props: IAutoMovieServiceSystemLoad.IProps,
@@ -446,12 +368,10 @@ export namespace AutoMovieEngineService {
   /**
    * List the nodes reachable from one system's root in declaration order.
    *
-   * Walk runs forward for from-root, backward for to-root and both ways for
-   * undirected flow. With closedValvesBlock enabled, a reached node whose
-   * opening is zero stops traversal through itself. The default traverses it.
-   *
-   * An unknown system throws. An unresolved root returns an empty list. Supply
-   * a structurally admitted network.
+   * Runs are walked forward for from-root, backward for to-root and both ways
+   * for undirected flow. With `closedValvesBlock`, a reached node with zero
+   * opening stops the walk. Throws for an unknown system; an unresolved root
+   * returns an empty list.
    */
   export function serviceSystemReach(
     props: IAutoMovieServiceSystemReach.IProps,
@@ -460,16 +380,11 @@ export namespace AutoMovieEngineService {
   }
 
   /**
-   * Admit a typed service network against its served built environment.
+   * Admit a service network against the built environment it serves.
    *
-   * Findings cover schema, metre units, references, port compatibility,
-   * declared capacity, root reach, route and sleeve geometry, and conservative
-   * interference. Space containment uses route vertices, sleeve fit uses
-   * authored faces and shared-endpoint run pairs are exempt along their full
-   * routes.
-   *
-   * Success establishes structural admission. Use validateWetZones for the
-   * zone's slope, membrane and drain declarations.
+   * Findings cover schema, units, references, port compatibility, capacity,
+   * root reach, route and sleeve geometry, and interference. Use
+   * `validateWetZones` for wet-zone declarations.
    */
   export function validateServiceNetwork(
     props: IAutoMovieValidateServiceNetwork.IProps,
@@ -480,13 +395,9 @@ export namespace AutoMovieEngineService {
   /**
    * Check wet-zone declarations against building boundaries and service nodes.
    *
-   * Upturn and slope must be nonnegative. Wet and immersed zones require full
-   * membrane coverage, positive declared slope and a drain. Thresholds cover
-   * handovers to a lower grade, and each cited drain must stand in the zone and
-   * declare outgoing waste-water.
-   *
-   * The check uses authored scalars for upturn and slope. Distinct declaration
-   * errors retain their field paths.
+   * Wet and immersed zones need full membrane coverage, a positive slope and a
+   * drain. Thresholds cover handovers to a lower grade. Each cited drain must
+   * stand in the zone and declare outgoing waste-water.
    */
   export function validateWetZones(
     props: IAutoMovieValidateWetZones.IProps,

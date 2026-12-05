@@ -1,14 +1,9 @@
 /**
- * Compute the determinant of a three-by-three matrix given as three rows.
+ * Compute the determinant of a 3x3 matrix from its rows.
  *
- * The first row's cofactor expansion is evaluated in one fixed order, so
- * every caller rounds identically, including Cramer's-rule solvers that
- * replace one column. The rows are only read. Nothing is validated: a missing
- * entry, a nonfinite entry or overflow propagates through binary64
- * arithmetic, and conditioning or near-zero refusal stays with the caller.
- *
- * @param rows Three rows of at least three entries each.
- * @returns The determinant in the product of the entries' units.
+ * Expands cofactors along the first row in one fixed order, so every caller,
+ * including Cramer's-rule solvers, rounds identically. Refusing a near-zero
+ * determinant stays with the caller.
  */
 export function determinantOfRows(
   rows: readonly (readonly number[])[],

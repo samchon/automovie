@@ -24,9 +24,9 @@ import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/au
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { prepareFrame as humanHandPrepareFrame } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareFrame";
 
 /**
  * An arm's stages are planned as one trajectory from its entry angles, with
@@ -146,7 +146,7 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
     return (time: number) => read(time, [], undefined, context.entry.posture);
   }
   const read = sampled(part);
-  const surface = HumanHand.prepareFrame(body, "right", "palm", "relaxed");
+  const surface = humanHandPrepareFrame(body, "right", "palm", "relaxed");
   function palm(time: number): IAutoMovieVector3 {
     return surface(demand.map(display(read(time)))).point;
   }

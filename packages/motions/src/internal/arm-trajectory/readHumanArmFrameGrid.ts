@@ -1,4 +1,4 @@
-import { HUMAN_ARM_FRAME_STEP } from "./kinematics/HUMAN_ARM_FRAME_STEP";
+import { HUMAN_ARM_FRAME_STEP } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_FRAME_STEP";
 
 /*
  * A span's instants a frame apart, its two ends among them: the frame grid

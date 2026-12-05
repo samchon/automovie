@@ -27,7 +27,7 @@ import { prepareHumanBodyFitLowest } from "./prepareHumanBodyFitLowest";
 import { prepareHumanFitBalance } from "./balance/prepareHumanFitBalance";
 import { prepareHumanFitGoalsRead } from "./goals/prepareHumanFitGoalsRead";
 import { prepareHumanFitPairGap } from "./pairs/prepareHumanFitPairGap";
-import { prepareHumanFitTargetsMisses } from "../../posture/internal/prepareHumanFitTargetsMisses";
+import { prepareHumanFitTargetsMisses } from "../fit-targets/prepareHumanFitTargetsMisses";
 import { prepareHumanFitVariablesWritten } from "./variables/prepareHumanFitVariablesWritten";
 import { prepareHumanFloorReading } from "../body-kinematics/prepareHumanFloorReading";
 

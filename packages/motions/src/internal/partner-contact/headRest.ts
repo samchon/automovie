@@ -40,7 +40,6 @@ import { humanBaseUnder } from "./humanBaseUnder";
 import { prepareHumanHeadShare } from "./prepareHumanHeadShare";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { prepareHumanMaterialContactPair } from "../material-contact/geometry/prepareHumanMaterialContactPair";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -48,6 +47,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { prepareKissBody } from "../kiss/prepareKissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
+import { HELD as HUMAN_PERCEPTION_HELD } from "../law/human-perception/HELD";
 
 /**
  * Rest the head on a partner. The resting head's own region, the temple on the
@@ -385,7 +385,7 @@ function prepareFollowing(
     { target },
   );
   return (t: number): IHeadRestAimAngles => {
-    const delay: number = HumanPerception.HELD * (1 - bearing(t));
+    const delay: number = HUMAN_PERCEPTION_HELD * (1 - bearing(t));
     return follow(frame(context.offset + t - delay).position);
   };
 }

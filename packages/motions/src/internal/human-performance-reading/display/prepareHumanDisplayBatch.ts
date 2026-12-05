@@ -9,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
 import { findHumanPersonSlot, findHumanPropSlot } from "../../action-placement";
+import { preparePlaybackOrdinals } from "../../performance-playback/preparePlaybackOrdinals";
 import { refuseHumanMissing } from "../refuseHumanMissing";
 import type { CarrierBones } from "../CarrierBones";
 import type { ContactEvent } from "./ContactEvent";
@@ -314,31 +315,49 @@ export function prepareHumanDisplayBatch(
     boundEvents.length,
     (index) => boundEvents[index]!.time,
   );
+  const eventAfter = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    boundEvents.length,
+    (index) => boundEvents[index]!.time,
+  );
+  const firstContact: number = boundEvents[0]?.time ?? Infinity;
+  const contactSlotsAt: (leaf: number) => readonly number[] =
+    preparePlaybackOrdinals(boundEvents.length * 2, (cover): void => {
+      // Give each exact boundary and the gap after it separate leaves.
+      for (const [slot, { window }] of contacts.entries()) {
+        const first: number = 2 * (eventAfter(window.start) - 1);
+        const last: number = 2 * (eventAfter(window.end) - 1);
+        if (window.start <= window.end) cover(first, last, slot);
+        else {
+          cover(first, first, slot);
+          if (first !== last) cover(last, last, slot);
+        }
+      }
+    });
 
   function read(
     requestedTime: number,
   ): IAutoMovieMotionHumanPerformance.IDisplayBatch {
     const time: number = Math.min(end, Math.max(0, requestedTime));
-    const live = contacts.map(({ window }) => ({
-      active: window.start <= requestedTime && requestedTime < window.end,
-      boundary: requestedTime === window.start || requestedTime === window.end,
-    }));
+    const reached: number = eventAfter(requestedTime);
+    const boundary: boolean = boundEvents[reached - 1]?.time === requestedTime;
+    const live: readonly number[] =
+      firstContact <= requestedTime
+        ? contactSlotsAt(2 * (reached - 1) + (boundary ? 0 : 1))
+        : [];
     const contactPeople: boolean[] = [];
     const contactProps: boolean[] = [];
     const contactSites: boolean[][] = [];
-    contacts.forEach(
-      ({ person, supportPerson, supportProp, supportSite }, index) => {
-        const { active, boundary } = live[index]!;
-        if (!active && !boundary) return;
-        contactPeople[person] = true;
-        if (supportPerson >= 0) contactPeople[supportPerson] = true;
-        if (supportProp >= 0) contactProps[supportProp] = true;
-        if (supportProp >= 0 && supportSite !== undefined)
-          (contactSites[supportProp] ?? (contactSites[supportProp] = []))[
-            supportSite
-          ] = true;
-      },
-    );
+    for (const slot of live) {
+      const { person, supportPerson, supportProp, supportSite }: IBoundContact =
+        contacts[slot]!;
+      contactPeople[person] = true;
+      if (supportPerson >= 0) contactPeople[supportPerson] = true;
+      if (supportProp >= 0) contactProps[supportProp] = true;
+      if (supportProp >= 0 && supportSite !== undefined)
+        (contactSites[supportProp] ?? (contactSites[supportProp] = []))[
+          supportSite
+        ] = true;
+    }
     const sampledPeople = readPeople.map((read, index) =>
       read?.sample(time, contactPeople[index] === true),
     );
@@ -363,29 +382,27 @@ export function prepareHumanDisplayBatch(
       ),
     };
     const active: DisplayedContact[][] = [];
-    const pairs = contacts.map(
-      ({ window, person, effector, support }, index) => {
-        if (!live[index]!.active && !live[index]!.boundary) return undefined;
-        const { point, frame }: ISupportSample = support(sample);
-        const pair: DisplayedContact = {
-          window,
-          effector: effector(sample.people[person]?.bones ?? []),
-          support: point,
-          ...(frame === undefined ? {} : { supportFrame: frame }),
-        };
-        if (live[index]!.active)
-          (active[person] ?? (active[person] = [])).push(pair);
-        return pair;
-      },
-    );
+    const pairs: DisplayedContact[] = [];
+    for (const slot of live) {
+      const { window, person, effector, support }: IBoundContact = contacts[slot]!;
+      const { point, frame }: ISupportSample = support(sample);
+      const pair: DisplayedContact = {
+        window,
+        effector: effector(sample.people[person]?.bones ?? []),
+        support: point,
+        ...(frame === undefined ? {} : { supportFrame: frame }),
+      };
+      if (window.start <= requestedTime && requestedTime < window.end)
+        (active[person] ?? (active[person] = [])).push(pair);
+      if (boundary) pairs[slot] = pair;
+    }
     const exact: ContactEvent[][] = [];
     for (
-      let index = eventAt(requestedTime);
-      index < boundEvents.length;
+      let index: number = boundary ? eventAt(requestedTime) : reached;
+      index < reached;
       ++index
     ) {
       const event = boundEvents[index]!;
-      if (event.time !== requestedTime) break;
       const { person }: IBoundContact = contacts[event.slot]!;
       (exact[person] ?? (exact[person] = [])).push({
         time: event.time,

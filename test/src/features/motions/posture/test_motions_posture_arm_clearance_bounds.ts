@@ -13,7 +13,7 @@ import {
 } from "../../../../../packages/motions/src/internal/arm-shape/prepareHumanArmShapeBoxDistance";
 import {
   prepareHumanArmSweepEnds,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSweepEnds";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSweepEnds";
 import {
   prepareHumanArmSweepGradient,
 } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSweepGradient";

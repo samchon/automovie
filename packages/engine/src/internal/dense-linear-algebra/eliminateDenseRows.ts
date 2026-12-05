@@ -1,12 +1,10 @@
-/*
- * One partial-pivot elimination, optionally recording factors for later
- * columns. Returns false at the pivot gate, which rejects a pivot no greater
- * than 1e-14 times the largest original entry.
+/**
+ * Run partial-pivot Gaussian elimination on `matrix` in place.
  *
- * Assumption: `matrix` is a private copy, because rows are swapped and reduced
- * in place. Pivots are recorded when `pivots` is given and multipliers when
- * `factors` is given; the augmented solve passes neither and keeps no replay
- * state.
+ * `columns` counts the entries updated per row, including any augmented column.
+ * Returns false when a pivot is no greater than 1e-14 times `largest`. Records
+ * pivot rows into `pivots` and row multipliers into `factors` when given, for
+ * replay on later right-hand sides.
  */
 export function eliminateDenseRows(
   matrix: number[][],

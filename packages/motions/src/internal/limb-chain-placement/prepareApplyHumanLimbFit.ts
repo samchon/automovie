@@ -13,7 +13,7 @@ import type {
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { prepareAdmitHumanLimbGoal } from "./prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "./prepareAdmitHumanLimbReach";
-import { prepareSolveHumanLimbFit } from "../../posture/internal/prepareSolveHumanLimbFit";
+import { prepareSolveHumanLimbFit } from "./prepareSolveHumanLimbFit";
 
 /*
  * The limb fit an ordered refit applies (`refitHumanPosture`), the paired arms'

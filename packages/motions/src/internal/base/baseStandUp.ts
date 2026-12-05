@@ -1,0 +1,78 @@
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanEntryState, IAutoMovieVector3, IAutoMovieMotionHumanSeated } from "@automovie/interface";
+import { expectHumanBase } from "../entry-support/expectHumanBase";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { admitSeatTransitionTimes } from "../assisted-transitions/seat/admitSeatTransitionTimes";
+import { admitStationarySeat } from "../assisted-transitions/seat/admitStationarySeat";
+import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTransitionPart";
+import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
+import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
+import { preparePerched as seatedPreparePerched } from "../seated-placement/seated/preparePerched";
+import { plan as risePlan } from "../floor-support/recovery/rise/plan";
+
+/**
+ * Stand up from a fixed seat over the feet, keeping the entry heading.
+ */
+export function baseStandUp<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IStandUp<Instant>,
+): IAutoMovieMotionHumanPreparedPart {
+  expectHumanBase(context, "seated");
+  const { phases, times, push = "thighs", to = "front" } = props;
+  const seatOff: number = phases.time(times.seatOff);
+  const standing: number = phases.time(times.standing);
+  admitSeatTransitionTimes(seatOff, standing, phases.end);
+  AutoMovieMotionHumanRefusal.Bound.one("to", to, ["front"]);
+  const entry: IAutoMovieMotionHumanEntryState = context.entry;
+  const under: number = humanSupportFrameFloor(context.body, entry);
+  const socket: IAutoMovieVector3 =
+    seatedPrepareSocket(context.body)(entry.posture);
+  if (seatedPreparePerched(context.body)(entry, socket, under))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: "base",
+      value: "a high seat with a foot off the floor",
+      reason: "the grounded rise transfers weight onto planted feet",
+      fix: "use a dismount for this seat",
+    });
+  admitStationarySeat(context, phases.end);
+  const base: IAutoMovieMotionHumanBase = entry.base;
+  const seat: IAutoMovieMotionHumanSeated.ISeat | undefined =
+    base.kind === "seated" ? base.seat : undefined;
+  const rests: IAutoMovieMotionHumanSeated.ISeat["armrests"] = seat?.armrests;
+  const armrests: boolean =
+    rests?.left !== undefined && rests.right !== undefined;
+  if (push === "none" || (push === "armrests" && !armrests))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "push",
+      value: push,
+      feasible: {
+        kind: "alternatives",
+        values: armrests ? ["thighs", "armrests"] : ["thighs"],
+      },
+      reason:
+        push === "none"
+          ? "the grounded rise uses palm support"
+          : "an armrest push requires both armrests",
+      fix: "push off the thighs or provide both armrests and push off them",
+    });
+  const rising: IAutoMovieMotionHumanActionContext =
+    push === "thighs" && seat !== undefined && rests !== undefined
+      ? {
+          ...context,
+          entry: {
+            ...entry,
+            base: { kind: "seated", seat: { ...seat, armrests: {} } },
+          },
+        }
+      : context;
+  return prepareSeatTransitionPart(
+    rising,
+    risePlan({ ...rising, params: {} }),
+    [
+      { name: "seatOff", time: seatOff },
+      { name: "standing", time: standing },
+    ],
+    phases.end,
+  );
+}

@@ -16,14 +16,14 @@ import type {
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
 import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
 import type { IWalkPostureReached } from "./IWalkPostureReached";
 import type { IWalkPostureSettled } from "./IWalkPostureSettled";
 import { type IWalkReachGround } from "../walking-terrain/IWalkReachGround";
-import type { IWalkStepFootFlight } from "../../internal/walk-step-schedule/IWalkStepFootFlight";
+import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
 import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
 import { WALK_REACH_SIDES } from "./WALK_REACH_SIDES";
 import type { prepareWalkLocomoteSolve } from "../walking-terrain/prepareWalkLocomoteSolve";

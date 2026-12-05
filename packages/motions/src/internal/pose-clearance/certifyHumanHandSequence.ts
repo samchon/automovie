@@ -14,15 +14,15 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareUnresolvedHumanSpanTravel } from "../../internal/prepared-motion-travel/prepareUnresolvedHumanSpanTravel";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareUnresolvedHumanSpanTravel } from "../prepared-motion-travel/prepareUnresolvedHumanSpanTravel";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import type { IHumanClearance } from "../../internal/pose-clearance/IHumanClearance";
-import type { IHumanClearancePair } from "../../internal/pose-clearance/IHumanClearancePair";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IHumanClearance } from "./IHumanClearance";
+import type { IHumanClearancePair } from "./IHumanClearancePair";
 
 /**
  * Certify one hand's own cross-digit pairs by conservative advancement.

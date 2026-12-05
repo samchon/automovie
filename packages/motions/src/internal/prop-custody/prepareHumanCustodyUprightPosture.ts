@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanCustodyUpright } from "../../compose/internal/prepareHumanCustodyUpright";
+import { prepareHumanCustodyUpright } from "./prepareHumanCustodyUpright";
 
 /*
  * A posture with the hand's arm goal kept upright, when the arm is goal-led.

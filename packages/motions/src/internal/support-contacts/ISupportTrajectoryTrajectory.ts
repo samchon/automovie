@@ -3,11 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
-import { type ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportContactStance } from "./ISupportContactStance";
 import type { ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
 import type { PrepareSupportIntervalMaterial } from "../locomotion/PrepareSupportIntervalMaterial";
-import type { SupportWindowsObserve } from "../../internal/support-contacts/SupportWindowsObserve";
+import type { SupportWindowsObserve } from "./SupportWindowsObserve";
 
 /*
  * The fixed-geometry requirements a staged route hands the support law: world

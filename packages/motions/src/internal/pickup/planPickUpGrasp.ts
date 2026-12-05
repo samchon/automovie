@@ -29,8 +29,8 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { humanContactFreedom } from "../../compose/internal/humanContactFreedom";
-import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
+import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
@@ -49,13 +49,17 @@ import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 import { readPrehensionDuration } from "../prehension/readPrehensionDuration";
 import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
 import type { IPickUpLift } from "./IPickUpLift";
-import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpIntercept } from "./pickUpIntercept";
-import { pickUpLift } from "../../handling/internal/pickUpLift";
-import { pickUpPosture } from "../../handling/internal/pickUpPosture";
-import type { pickUpSearch } from "../../handling/internal/pickUpSearch";
-import { pickUpStance } from "../../handling/internal/pickUpStance";
+import { pickUpStance } from "./pickUpStance";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
+import type { IChosen as IPickUpStanceChosen } from "./pick-up-stance/IChosen";
+import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
+import { prepareReachable } from "./pick-up-posture/prepareReachable";
+import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
+import { prepare as pickUpLiftPrepare } from "./pick-up-lift/prepare";
+import type { IPlanted as IPickUpAdjustPlanted } from "./pick-up-adjust/IPlanted";
+import { preparePlants as pickUpAdjustPreparePlants } from "./pick-up-adjust/preparePlants";
+import { judged as pickUpLiftJudged } from "./pick-up-lift/judged";
 
 export function planPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
@@ -153,15 +157,15 @@ export function planPickUpGrasp(
   }
   if (interception === undefined && preparedDigits === undefined)
     return undefined;
-  const { found, lowered, raise }: pickUpStance.IChosen = chosenStance;
-  const { chosen, bend, stance }: pickUpSearch.ISearched = found;
+  const { found, lowered, raise }: IPickUpStanceChosen = chosenStance;
+  const { chosen, bend, stance }: IPickUpSearchSearched = found;
   const held: IAutoMovieMotionHumanPosture = stance.posture;
   const target: IAutoMovieMotionHumanGrasp.ITarget =
     prepareHumanGraspReachAround(authored)(chosen.turn);
   const grasp: IAutoMovieMotionHumanHand.IWrist = chosen.wrist;
   const reachable: ReturnType<
-    ReturnType<typeof pickUpPosture.prepareReachable>
-  > = pickUpPosture.prepareReachable(context, side)(held);
+    ReturnType<typeof prepareReachable>
+  > = prepareReachable(context, side)(held);
   reachable(grasp.point);
 
   // Bind the chosen grip to its own contact freedom. Interception pins the
@@ -239,12 +243,12 @@ export function planPickUpGrasp(
   const rising: boolean = raise.trunk !== null || raise.share < 1;
   // The stance's body a share of the way down; the entry's when it was
   // not lowered.
-  const way: pickUpPosture.IStance["at"] = (
+  const way: IPickUpPostureStance["at"] = (
     ratio: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture =>
     lowered === null ? held : lowered.at(ratio, projection);
-  const raisedAt: ReturnType<typeof pickUpLift.prepare> = pickUpLift.prepare(
+  const raisedAt: ReturnType<typeof pickUpLiftPrepare> = pickUpLiftPrepare(
     body,
     raise,
     way,
@@ -353,7 +357,7 @@ export function planPickUpGrasp(
       ? undefined
       : AutoMovieEngineVector3.prepareLerp(wristAtLift, carryWrist);
   // The feet the entry bears on, and the frame each bears on.
-  const planted: pickUpAdjust.IPlanted = {};
+  const planted: IPickUpAdjustPlanted = {};
   for (const s of context.entry.supports)
     if (s.part === "leftFoot") planted.leftFoot = s.support;
     else if (s.part === "rightFoot") planted.rightFoot = s.support;
@@ -379,7 +383,7 @@ export function planPickUpGrasp(
     contacts: [
       // Each foot keeps the contact the entry has it in: a seated body's
       // hanging foot is not planted on a floor it does not reach.
-      ...pickUpAdjust.preparePlants(lowered, planted)(
+      ...pickUpAdjustPreparePlants(lowered, planted)(
         reach,
         end,
         up,
@@ -509,7 +513,7 @@ export function planPickUpGrasp(
   // The lift is judged on the goal's own hand, fitted where the goal puts
   // it: what the body cannot raise as far as asked is refused, never lifted
   // less in silence.
-  pickUpLift.judged(context, side, lift, goals, reach, end);
+  pickUpLiftJudged(context, side, lift, goals, reach, end);
 
   // The arm's goal moves at every second, along the transport and with the
   // lift: it is planned as one admitted trajectory (`trajectoryArmGoal`), not fitted

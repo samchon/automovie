@@ -1,8 +1,8 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropReader, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 
 /*
  * A glove a catching hand wears, as a catch reads it: where its `pocket` stands
@@ -71,7 +71,7 @@ export function prepareCatchGlovePocket(
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [
     `${side}Hand`,
   ])(context.entry.pose);
-  const palm: IAutoMovieVector3 = HumanHand.preparePoint(
+  const palm: IAutoMovieVector3 = humanHandPreparePoint(
     context.body,
     side,
     "palm",

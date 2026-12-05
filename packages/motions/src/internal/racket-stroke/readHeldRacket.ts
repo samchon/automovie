@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 

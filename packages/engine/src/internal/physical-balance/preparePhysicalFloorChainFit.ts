@@ -7,7 +7,7 @@ import type {
 
 import type { AutoMovieEnginePhysicalFloorChainTarget } from "../../physics/AutoMovieEnginePhysicalFloorChainTarget";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
-import { preparePhysicalShapeBoundsLowest } from "../../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
+import { preparePhysicalShapeBoundsLowest } from "../physical-bounds/preparePhysicalShapeBoundsLowest";
 
 export function preparePhysicalFloorChainFit(
   input: AutoMovieEnginePhysicalFloorChainTarget.FixedInput,

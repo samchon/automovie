@@ -1,7 +1,7 @@
 import type { IAutoMovieSoftPressure } from "@automovie/interface";
 
-import { prepareSoftBodyClosedSurface } from "../../internal/soft-body-volume/prepareSoftBodyClosedSurface";
-import { softBodyClosedVolumeTimesSix } from "../../internal/soft-body-volume/softBodyClosedVolumeTimesSix";
+import { prepareSoftBodyClosedSurface } from "./prepareSoftBodyClosedSurface";
+import { softBodyClosedVolumeTimesSix } from "./softBodyClosedVolumeTimesSix";
 
 /**
  * Prepare the closed surface and step factor for pressure impulses.

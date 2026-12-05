@@ -1,14 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Measure a direction's heading over the ground: its turn about +Y from +Z,
- * right-handed, so +X is 90.
+ * Measure a direction's heading in degrees about +Y from +Z.
  *
- * Port of three.js `Spherical.setFromCartesianCoords`'s theta, in degrees
- * (MIT, `src/math/Spherical.js`).
+ * Right-handed, so +X is 90. Height and length are ignored. The result lies in
+ * (-180, 180] and is 0 for a vertical direction.
  *
- * @param a The direction, Y up; its height and length change nothing.
- * @returns Degrees in (-180, 180]; 0 for a vertical direction.
+ * Port of three.js `Spherical.setFromCartesianCoords` theta (MIT,
+ * `src/math/Spherical.js`).
  */
 export function heading(a: IAutoMovieVector3): number {
   return (Math.atan2(a.x, a.z) * 180) / Math.PI;

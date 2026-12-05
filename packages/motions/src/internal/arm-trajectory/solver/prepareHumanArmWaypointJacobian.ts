@@ -12,8 +12,6 @@ import type {
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { prepareHumanArmJacobianColumns } from "../kinematics/prepareHumanArmJacobianColumns";
 import { readHumanArmShapeSegment } from "../../arm-shape/HumanArmShapes";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type {
   IHumanArmTrajectoryJacobiansJacobian,
 } from "./IHumanArmTrajectoryJacobiansJacobian";
@@ -26,6 +24,15 @@ import {
 import {
   prepareHumanArmJacobianPointMotion as preparePointMotion,
 } from "../kinematics/prepareHumanArmJacobianPointMotion";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
+import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
+import { rotationVector as humanArmTrajectoryPairsRotationVector } from "../human-arm-trajectory-pairs/rotationVector";
 
 /*
  * The Jacobians of one arm at one waypoint, the entry `of` makes there: every
@@ -37,16 +44,16 @@ import {
  * each arm's coordinates at each waypoint and the iterate's evaluation.
  */
 export function prepareHumanArmWaypointJacobian(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
 ): (
   k: number,
 ) => (
   x: readonly (readonly number[])[][],
-  at: HumanArmTrajectoryModel.IEvaluation,
+  at: IHumanArmTrajectoryModelEvaluation,
 ) => IHumanArmTrajectoryJacobiansJacobian {
-  const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
-    HumanArmTrajectoryModel.prepareInner(c);
+  const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
+    humanArmTrajectoryModelPrepareInner(c);
   const columnsIn: ReturnType<typeof prepareHumanArmJacobianColumns> =
     prepareHumanArmJacobianColumns(c.setups[a]!, c.free[a]!);
   return (k: number) => waypointJacobian(c, a, k, inner(k), columnsIn);
@@ -62,14 +69,14 @@ const HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR: number = 1e-4;
  * One waypoint's Jacobians, on its arm's columns.
  */
 function waypointJacobian(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   k: number,
   inner: boolean,
   columnsIn: ReturnType<typeof prepareHumanArmJacobianColumns>,
 ): (
   x: readonly (readonly number[])[][],
-  at: HumanArmTrajectoryModel.IEvaluation,
+  at: IHumanArmTrajectoryModelEvaluation,
 ) => IHumanArmTrajectoryJacobiansJacobian {
   if (!inner)
     return (): IHumanArmTrajectoryJacobiansJacobian => ({
@@ -80,41 +87,41 @@ function waypointJacobian(
     });
   const free: readonly number[] = c.free[a]!;
   const columns: number = free.length;
-  const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
+  const site: IHumanArmTrajectoryModelSite | undefined = c.sites[a]![k];
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
   const columnsAt: ReturnType<
     ReturnType<typeof prepareHumanArmJacobianColumns>
   > = columnsIn(frame);
   // The segment each probe rides, by its index.
-  const riding: readonly HumanArmTrajectoryModel.Segment[] = Array.from(
+  const riding: readonly HumanArmTrajectoryModelSegment[] = Array.from(
     { length: HUMAN_ARM_SURFACE_PROBE + frame.surface.length },
-    (_: unknown, i: number): HumanArmTrajectoryModel.Segment =>
+    (_: unknown, i: number): HumanArmTrajectoryModelSegment =>
       readHumanArmShapeSegment(frame, i),
   );
   // What the site is read by: its contact's point on the arm placed, and, for
   // a site that asks a rotation, the site as the arms placed put it and the
   // rotation the hand is held at.
-  const pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad> | undefined =
+  const pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad> | undefined =
     site === undefined
       ? undefined
-      : HumanArmTrajectoryPairs.preparePad(site.contact);
+      : humanArmTrajectoryPairsPreparePad(site.contact);
   const asked:
     | {
         locate: ReturnType<
-          ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated>
+          ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>
         >;
-        held: ReturnType<typeof HumanArmTrajectoryPairs.prepareHeld>;
+        held: ReturnType<typeof humanArmTrajectoryPairsPrepareHeld>;
       }
     | undefined =
     site === undefined || site.rotation === undefined
       ? undefined
       : {
-          locate: HumanArmTrajectoryPairs.prepareLocated(c, a)(k, site),
-          held: HumanArmTrajectoryPairs.prepareHeld(site),
+          locate: humanArmTrajectoryPairsPrepareLocated(c, a)(k, site),
+          held: humanArmTrajectoryPairsPrepareHeld(site),
         };
   return (
     x: readonly (readonly number[])[][],
-    at: HumanArmTrajectoryModel.IEvaluation,
+    at: IHumanArmTrajectoryModelEvaluation,
   ): IHumanArmTrajectoryJacobiansJacobian => {
     const here: IAutoMovieMotionHumanArmGeometry.IPlaced = at.placed[a]![k]!;
 
@@ -160,7 +167,7 @@ function waypointJacobian(
     // still receives its own vectors.
     const probes: (Float64Array | undefined)[] = [];
     function prepareProbe(probe: number, point: IAutoMovieVector3): Float64Array {
-      const segment: HumanArmTrajectoryModel.Segment = riding[probe]!;
+      const segment: HumanArmTrajectoryModelSegment = riding[probe]!;
       const origin: IAutoMovieVector3 =
         segment === "upperArm"
           ? here.shoulder
@@ -241,7 +248,7 @@ function prepareHumanArmTurnedJacobian(
     const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
       AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     function read(sign: number): IAutoMovieVector3 {
-      return HumanArmTrajectoryPairs.rotationVector(
+      return humanArmTrajectoryPairsRotationVector(
         site,
         AutoMovieEngineQuaternion.multiply(
           turn(

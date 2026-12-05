@@ -1,4 +1,7 @@
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
 
 /*
  * Project prepared waypoint geometry and pair allowances onto a window of
@@ -11,10 +14,10 @@ import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArm
  * Returns: The same geometry on the selected clock, if its references agree.
  */
 export function windowHumanArmTrajectoryContext(
-  context: HumanArmTrajectoryModel.IContext,
+  context: IHumanArmTrajectoryModelContext,
   frames: readonly number[],
   still: boolean,
-): HumanArmTrajectoryModel.IContext | undefined {
+): IHumanArmTrajectoryModelContext | undefined {
   const last: number = frames.length - 1;
   // A window ending on the context's fixed last waypoint stays fixed there,
   // whatever holds there.
@@ -23,7 +26,7 @@ export function windowHumanArmTrajectoryContext(
     last > 0 &&
     (context.open || frames[last] !== context.n - 1) &&
     context.sites.every(
-      (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean =>
+      (sites: readonly (IHumanArmTrajectoryModelSite | undefined)[]): boolean =>
         sites[frames[last]!] !== undefined,
     );
   const back: number = context.open ? -1 : context.n - 1;
@@ -63,14 +66,14 @@ export function windowHumanArmTrajectoryContext(
     grasped: (
       a: number,
       k: number,
-      own: HumanArmTrajectoryModel.Segment,
-      other: HumanArmTrajectoryModel.Segment,
+      own: HumanArmTrajectoryModelSegment,
+      other: HumanArmTrajectoryModelSegment,
       shape: number,
     ): number | undefined =>
       context.grasped(a, frames[k]!, own, other, shape),
     inside: (a: number, k: number, at: number, shape: number): number =>
       context.inside(a, frames[k]!, at, shape),
-    lying: (a: number, k: number, own: HumanArmTrajectoryModel.Segment, bone: string): boolean =>
+    lying: (a: number, k: number, own: HumanArmTrajectoryModelSegment, bone: string): boolean =>
       context.lying(a, frames[k]!, own, bone),
     rested: (a: number, k: number, probe: number, bone: string): boolean =>
       context.rested(a, frames[k]!, probe, bone),

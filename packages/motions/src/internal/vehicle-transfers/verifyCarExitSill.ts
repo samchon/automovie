@@ -21,7 +21,7 @@ import {
 } from "../material-contact/site/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactPosture } from "../material-contact/posture/prepareHumanMaterialContactPosture";
 import { prepareHumanMaterialContactWorld } from "../material-contact/geometry/prepareHumanMaterialContactWorld";
-import { crossingClearance } from "../../terrain/internal/crossingClearance";
+import { LOWER_LEGS as CROSSING_CLEARANCE_LOWER_LEGS } from "../terrain/crossing-clearance/LOWER_LEGS";
 
 /*
  * Admit the resolved toes, feet and shanks crossing the sill. Evaluate the
@@ -123,7 +123,7 @@ export function verifyCarExitSill(
     prepareHumanMaterialContactPosture(
       context.body,
       site,
-      crossingClearance.LOWER_LEGS,
+      CROSSING_CLEARANCE_LOWER_LEGS,
     );
   let lowest: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
   let at: number = 0;

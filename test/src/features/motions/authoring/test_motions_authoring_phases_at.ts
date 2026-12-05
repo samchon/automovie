@@ -6,10 +6,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /**
  * A phase pinned to end at an action second ends there whatever the phases
@@ -34,7 +34,7 @@ export async function test_motions_authoring_phases_at(): Promise<void> {
   for (const level of ["novice", "elite"] as const) {
     const context = {
       ...motionActionContext(body, {}),
-      skill: HumanSkill.resolve({ type: "level", level }, "unit"),
+      skill: humanSkillResolve({ type: "level", level }, "unit"),
     };
     const caught: IAutoMovieMotionHumanPhases<
       "track" | "close" | "absorb" | "start" | "end"

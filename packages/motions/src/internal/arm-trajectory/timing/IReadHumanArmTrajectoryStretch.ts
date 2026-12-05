@@ -1,8 +1,9 @@
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
+
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 
 /**
  * A problem read on given waypoints' seconds.
  */
 export type IReadHumanArmTrajectoryStretch = (
   times: readonly number[],
-) => HumanArmTrajectory.IProblem;
+) => IHumanArmTrajectoryProblem;

@@ -3,7 +3,7 @@ import {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { builtElementRestMatrices } from "../../internal/built-element-transforms/builtElementRestMatrices";
+import { builtElementRestMatrices } from "../built-element-transforms/builtElementRestMatrices";
 import { transformOf } from "./transformOf";
 
 /*

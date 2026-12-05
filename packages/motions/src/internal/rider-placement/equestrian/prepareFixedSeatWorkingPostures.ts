@@ -10,8 +10,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
-import { seated } from "../../../everyday/internal/seated";
 import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
@@ -21,6 +19,8 @@ import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolve
 import type { IFixedSeatWorkingPosturesFeedback } from "./fixedSeatWorkingPostures";
 import { prepareFixedSeatFootSwing } from "./prepareFixedSeatFootSwing";
 import { prepareFixedSeatTrunk } from "./prepareFixedSeatTrunk";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 
 /*
  * Alternatives to an unsupported pelvic tilt on one working seat. Foot
@@ -42,10 +42,10 @@ export function prepareFixedSeatWorkingPostures(
   const trunk: ReturnType<typeof prepareFixedSeatTrunk> =
     prepareFixedSeatTrunk(body);
   const read: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_SHOULDERS);
-  const socketOf: ReturnType<typeof seated.prepareSocket> =
-    seated.prepareSocket(body);
-  const rooted: ReturnType<typeof seated.prepareRoot> =
-    seated.prepareRoot(body);
+  const socketOf: ReturnType<typeof seatedPrepareSocket> =
+    seatedPrepareSocket(body);
+  const rooted: ReturnType<typeof seatedPrepareRoot> =
+    seatedPrepareRoot(body);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const tiltAbout: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =

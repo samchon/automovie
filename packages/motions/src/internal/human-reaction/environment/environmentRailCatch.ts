@@ -20,13 +20,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
 import { planSupport } from "../../support-contacts/planSupport";
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
 
 /**
  * Brace a hand on a named rail after a lost foot: the hand closes on the bar's
@@ -111,7 +111,7 @@ export function environmentRailCatch(
         context.entry.posture.root,
         AutoMovieEngineVector3.scale(direction, body.measure.footLength * STEP),
       ),
-      y: HumanSupportFrame.floor(body, context.entry),
+      y: humanSupportFrameFloor(body, context.entry),
     },
     context.entry.posture.yaw,
   );

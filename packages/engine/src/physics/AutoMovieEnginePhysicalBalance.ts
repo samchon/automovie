@@ -64,8 +64,14 @@ import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegm
 import { preparePhysicalBalancePlanImplementation } from "../internal/physical-balance/preparePhysicalBalancePlanImplementation";
 import { preparePhysicalBalanceSettleImplementation } from "../internal/physical-balance/preparePhysicalBalanceSettleImplementation";
 import { preparePhysicalBalanceSwingImplementation } from "../internal/physical-balance/preparePhysicalBalanceSwingImplementation";
-import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
-import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
+import {
+  collectPhysicalSupportColliders,
+  preparePhysicalSupportFootprint,
+  preparePhysicalSupportGrounded,
+  readNativePhysicalSupportPose,
+  readPhysicalColliderCorners,
+} from "../internal/physical-balance/preparePhysicalSupportFootprint";
+import { preparePhysicalTargetSampler } from "../internal/physical-contact-targets/preparePhysicalTargetSampler";
 
 /**
  * Linear-inverted-pendulum capture-point balance over an arbitrary support
@@ -1544,7 +1550,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     );
     const weight: number = profile.mass * fixed.gravity;
     const native: AutoMovieEnginePhysicalBalanceTypes.PoseLookup =
-      preparePhysicalSupportFootprint.native(profile, segments);
+      readNativePhysicalSupportPose(profile, segments);
     const carried: ISenseLimb[] = limbs.map(
       (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): ISenseLimb => {
         const { bone } = limb;
@@ -1560,18 +1566,18 @@ export namespace AutoMovieEnginePhysicalBalance {
             limb.localPoint,
           ),
           footprint: preparePhysicalSupportFootprint(profile, limb, floor),
-          grounded: preparePhysicalSupportFootprint.prepareGrounded(
+          grounded: preparePhysicalSupportGrounded(
             profile,
             limb,
             floor,
           ),
           vertices: (segment
-            ? preparePhysicalSupportFootprint.colliders(segment)
+            ? collectPhysicalSupportColliders(segment)
             : []
           )
             .flatMap(
               (shape: IAutoMoviePhysicalShape): readonly IAutoMovieVector3[] =>
-                preparePhysicalSupportFootprint.corners(shape) ?? [],
+                readPhysicalColliderCorners(shape) ?? [],
             )
             .map((vertex: IAutoMovieVector3) =>
               AutoMovieEnginePhysics.preparePhysicalSupportPoint(vertex),
@@ -2824,7 +2830,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     rigid: AutoMovieEngineXpbdBody | undefined;
     endpoint: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
     footprint: ReturnType<typeof preparePhysicalSupportFootprint>;
-    grounded: ReturnType<typeof preparePhysicalSupportFootprint.prepareGrounded>;
+    grounded: ReturnType<typeof preparePhysicalSupportGrounded>;
     vertices: ((pose: IAutoMovieRigidTransform) => IAutoMovieVector3)[];
     hang: ReturnType<
       typeof AutoMovieEnginePhysicalSwingReference.prepareHang

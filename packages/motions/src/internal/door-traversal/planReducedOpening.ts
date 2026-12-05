@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { planProneOpening } from "./planProneOpening";
 
 /*

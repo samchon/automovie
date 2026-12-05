@@ -9,9 +9,10 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * The hand goals of a gesture that need the posed trunk: pointing along the
@@ -46,8 +47,8 @@ export function prepareGesturePoint(
     prepareHumanTrunkResolve(body, POINT_FRAMES[side]);
   const eyeAt: number = EYE[side];
   const shoulderAt: number = SHOULDER[side];
-  const rotation: ReturnType<typeof HumanHand.prepareRotation> =
-    HumanHand.prepareRotation(side);
+  const rotation: ReturnType<typeof prepareRotation> =
+    prepareRotation(side);
   return (
     input: IGestureStrokeInput,
   ): IAutoMovieMotionHumanGestureStroke.IHand => {
@@ -130,7 +131,7 @@ function pointingReach(
   side: AutoMovieHumanSide,
 ): number {
   const tip: number = AutoMovieEngineVector3.length(
-    HumanHand.prepareOffset(body, side, "indexTip", "point")().point,
+    humanHandPrepareOffset(body, side, "indexTip", "point")().point,
   );
   return POINT_REACH * (body.measure.upperArm + body.measure.forearm) + tip;
 }

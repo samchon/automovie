@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHumanFrame";
+import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 import { HUMAN_REACH_IDENTITY } from "./HUMAN_REACH_IDENTITY";
 import { HUMAN_REACH_OPPOSED } from "./HUMAN_REACH_OPPOSED";
 import { HUMAN_REACH_ORIGIN } from "./HUMAN_REACH_ORIGIN";

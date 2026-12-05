@@ -8,27 +8,33 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
+  IAutoMoviePose,
   IAutoMovieRigidTransform,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieSoftAnchor,
+  IAutoMovieSoftAnchorBindingActorBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { findHumanPerson } from "../action-placement";
 import {
   readHumanPerformanceInstant,
-} from "../../internal/performance-layers/readHumanPerformanceInstant";
+} from "../performance-layers/readHumanPerformanceInstant";
 import {
   prepareHumanPerformanceBones,
-} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+} from "./prepareHumanPerformanceBones";
 import {
   readHumanPerformancePerson,
-} from "../../internal/human-performance-reading/readHumanPerformancePerson";
+} from "./readHumanPerformancePerson";
 import { prepareHumanDisplaySpeed } from "./display/prepareHumanDisplaySpeed";
 import { prepareStationaryHumanDisplay } from "./display/prepareStationaryHumanDisplay";
+import { hasDirectHumanDisplay } from "./display/hasDirectHumanDisplay";
 
 /** Resolve named cuff pins against the displayed holder and receiving foot. */
 export function prepareHumanPerformanceCuffHandoff(
@@ -105,24 +111,77 @@ export function prepareHumanPerformanceCuffHandoff(
 
   const earlier: number = (step - 1) * dt;
   const targets: Map<number, IAutoMovieVector3> = new Map();
+  const holderFrames = named.length > 1 && !state.resolving
+    ? new Map<IAutoMovieMotionHumanSegment.IPerson, Partial<Record<CuffHand, IHandFrames>>>()
+    : undefined;
   for (const { id, particle, binding } of named) {
     if (!cycle.includes(particle) || binding?.kind !== "actor-bone" ||
         binding.actor === wearer ||
         (binding.bone !== "leftHand" && binding.bone !== "rightHand"))
       refuse("anchors", id, "each transferred cuff pin needs a separate holder's hand binding");
-    const bone: number = AutoMovieEngineBoneIndex[binding.bone];
-    const read: ReturnType<typeof prepareHumanPerformanceBones> =
-      prepareHumanPerformanceBones(state, binding.actor, [binding.bone]);
-    const held = (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineRigidTransform.preparePoint(
-        AutoMovieEngineRigidTransform.bone(read(t)[bone]!),
-      )(binding.offset);
-    const incoming: IAutoMovieVector3 = held(time);
-    if (AutoMovieEngineVector3.distance(incoming, held(earlier)) > AutoMovieEngineFilmTolerance.REFINEMENT)
+    const [incoming, preceding] = readPin(binding, binding.bone);
+    if (AutoMovieEngineVector3.distance(incoming, preceding) > AutoMovieEngineFilmTolerance.REFINEMENT)
       refuse("anchors", id, "the holder must keep the cuff pin settled at the transfer seam");
     targets.set(particle, incoming);
   }
   return { step, targets, velocity };
+
+  function readPin(
+    { actor, offset }: IAutoMovieSoftAnchorBindingActorBone,
+    hand: CuffHand,
+  ): readonly [IAutoMovieVector3, IAutoMovieVector3] {
+    const holder = holderFrames === undefined || state.resolving
+      ? undefined
+      : findHumanPerson(state, actor);
+    const inputs = holder === undefined ? undefined : settledDisplayInputs(holder);
+    const hands = holder === undefined ? undefined : holderFrames?.get(holder);
+    const cached = hands?.[hand];
+    if (inputs !== undefined && cached !== undefined &&
+        inputs.every((input, index) => input === cached.inputs[index]))
+      return [cached.incoming(offset), cached.preceding(offset)];
+
+    const bone = AutoMovieEngineBoneIndex[hand];
+    const read = prepareHumanPerformanceBones(state, actor, [hand]);
+    const incoming = pointAt(time);
+    const target = incoming(offset);
+    const preceding = pointAt(earlier);
+    const previous = preceding(offset);
+    if (holder !== undefined && inputs !== undefined)
+      holderFrames?.set(holder, { ...hands, [hand]: { inputs, incoming, preceding } });
+    return [target, previous];
+
+    function pointAt(t: number): CuffPointReader {
+      const frame = AutoMovieEngineRigidTransform.bone(read(t)[bone]!);
+      // A retained transform must own both coordinates across the other read.
+      return AutoMovieEngineRigidTransform.preparePoint(inputs === undefined
+        ? frame
+        : { position: { ...frame.position }, rotation: { ...frame.rotation } });
+    }
+  }
+
+  function settledDisplayInputs(
+    holder: IAutoMovieMotionHumanSegment.IPerson,
+  ): CuffDisplayInputs | undefined {
+    const { entered, ready, standing } = holder;
+    if (entered === undefined || ready !== undefined) return undefined;
+    const last = holder.segments.at(-1)?.end ?? Infinity;
+    const start = Math.min(earlier, last);
+    const end = Math.min(time, last);
+    const segment = entered(end);
+    if (segment !== entered(start)) return undefined;
+    if (segment !== undefined && (
+      !hasDirectHumanDisplay(holder, segment, { start, end }) ||
+      segment.composed.motion.tracks.some((track) => track.type !== "prop" && (
+        track.source !== undefined || (track.type === "posture" && (
+          track.placed !== undefined || track.preparePlaced !== undefined ||
+          track.stop !== undefined || (track.follows?.length ?? 0) !== 0
+        ))
+      ))
+    )) return undefined;
+    const resolution = holder.performer.body.poseResolution;
+    return [entered, standing, resolution, resolution.prepareBones, segment,
+      segment?.composed.read, segment?.composed.representative, start, end];
+  }
 
   function refuse(axis: string, value: string | number, reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
@@ -133,6 +192,32 @@ export function prepareHumanPerformanceCuffHandoff(
       fix: "transfer to the settled foot or begin a continuous direct translation on the native cloth clock after insertion",
     });
   }
+}
+
+/** The only bones that can own a transferred cuff pin. */
+type CuffHand = "leftHand" | "rightHand";
+
+/** A held point in world coordinates from its hand-local offset. */
+type CuffPointReader = (offset: IAutoMovieVector3) => IAutoMovieVector3;
+
+/** Reader identities and sample coordinates of a settled holder. */
+type CuffDisplayInputs = readonly [
+  entered: IAutoMovieMotionHumanSegment.IPerson["entered"],
+  standing: IAutoMoviePose,
+  resolution: IAutoMovieSkeletonPoseResolution.IRig,
+  bind: IAutoMovieSkeletonPoseResolution.IRig["prepareBones"],
+  segment: IAutoMovieMotionHumanSegment | undefined,
+  read: IAutoMovieMotionHumanComposed["read"] | undefined,
+  representative: IAutoMovieMotionHumanComposed["representative"] | undefined,
+  start: number,
+  end: number,
+];
+
+/** The two hand frames used to place each offset and check whether it moved. */
+interface IHandFrames {
+  readonly inputs: CuffDisplayInputs;
+  readonly incoming: CuffPointReader;
+  readonly preceding: CuffPointReader;
 }
 
 /** Seam targets in world metres and their prepared transport in metres per second. */

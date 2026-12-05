@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanPlayground,
 } from "@automovie/interface";
-import { HumanSwingLeap } from "../../../carrier/internal/HumanSwingLeap";
+import { HumanSwingLeap } from "../../carrier-swing/HumanSwingLeap";
 import {
   HUMAN_SURFACE_DATA_AT_END,
   HUMAN_SURFACE_DATA_YIELDS,

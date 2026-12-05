@@ -26,7 +26,7 @@ import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanSurfaceGlide } from "./prepareHumanSurfaceGlide";
 import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
-import { prepareSwungArms } from "../../carrier/internal/prepareSwungArms";
+import { prepareSwungArms } from "../carrier-support/prepareSwungArms";
 import { admitSnowGlide } from "../snow/admitSnowGlide";
 
 /*

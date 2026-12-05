@@ -14,10 +14,10 @@ import {
   prepareHumanArmColliderReaders,
   prepareReachableHumanArmShapes,
 } from "../../arm-shape/HumanArmShapes";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
 /*
  * A waypoint's record, built: the arm resting there placed (`resting`) and its
@@ -36,7 +36,7 @@ export function prepareHumanArmTrajectoryWaypoint(
 ): (
   resting: readonly (readonly number[])[],
   frames: IAutoMovieMotionHumanArmGeometry.IFrame[],
-  sites: (HumanArmTrajectoryModel.ISite | undefined)[],
+  sites: (IHumanArmTrajectoryModelSite | undefined)[],
 ) => IHumanArmTrajectoryWaypoint {
   const places: readonly ReturnType<typeof preparePlaceHumanArm>[] =
     setups.map(
@@ -47,7 +47,7 @@ export function prepareHumanArmTrajectoryWaypoint(
   return (
     resting: readonly (readonly number[])[],
     frames: IAutoMovieMotionHumanArmGeometry.IFrame[],
-    sites: (HumanArmTrajectoryModel.ISite | undefined)[],
+    sites: (IHumanArmTrajectoryModelSite | undefined)[],
   ): IHumanArmTrajectoryWaypoint => {
     const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = setups.map(
     (
@@ -64,12 +64,12 @@ export function prepareHumanArmTrajectoryWaypoint(
       prepareHumanArmColliderReaders(frame)(placed[a]!),
   );
     const touches: ITouch[] = sites.map(
-    (site: HumanArmTrajectoryModel.ISite | undefined, a: number): ITouch => {
+    (site: IHumanArmTrajectoryModelSite | undefined, a: number): ITouch => {
       // A grip on a held object touches no surface of the body: it is held to
       // its point on every axis, so it has no touched collider.
       if (site === undefined || problem.arms[a]!.grasp !== undefined)
         return UNTOUCHED;
-      const on: HumanArmTrajectoryModel.ISite["on"] = site.on;
+      const on: IHumanArmTrajectoryModelSite["on"] = site.on;
       const candidates: IAutoMovieMotionHumanArmGeometry.IShape[] =
         on === undefined ? frames[a]!.shapes : colliders[on.arm]!;
       const owners: HumanArmSegment[] =

@@ -1,7 +1,4 @@
-/*
- * Remove one-line authored `@reference` comments outside Markdown fences,
- * without changing fenced Markdown samples.
- */
+/** Remove one-line authored `@reference` comments outside Markdown fences. */
 export function removeMarkdownReferences(markdown: string): string {
   const protectedLines: string[] = [];
   let fence: IFence | null = null;
@@ -34,14 +31,17 @@ export function removeMarkdownReferences(markdown: string): string {
   return restored;
 }
 
+/** An open code fence: its marker character and run length. */
 interface IFence {
   character: "`" | "~";
   length: number;
 }
 
+/** One whole `@reference` comment line. */
 const REFERENCE_LINE: RegExp =
   /^<!-- @reference (?:(?!-->)[^\r\n])+ -->[ \t]*$/u;
 
+/** Read the fence a line opens, or `null`. */
 function opensFence(line: string): IFence | null {
   const match: RegExpExecArray | null =
     /^ {0,3}(`{3,}|~{3,})(.*)$/u.exec(line);
@@ -52,6 +52,7 @@ function opensFence(line: string): IFence | null {
   return { character, length: run.length };
 }
 
+/** Whether a line closes the open fence. */
 function closesFence(line: string, fence: IFence): boolean {
   const match: RegExpExecArray | null =
     /^ {0,3}(`+|~+)[ \t]*$/u.exec(line);
@@ -62,13 +63,12 @@ function closesFence(line: string, fence: IFence): boolean {
   );
 }
 
-/*
- * A placeholder no Markdown line contains, numbered by its protected line.
- */
+/** A placeholder no Markdown line contains, numbered by its protected line. */
 function referenceToken(index: number): string {
   return `\u0000REFERENCE_${index}\u0000`;
 }
 
+/** Strip the line terminator. */
 function lineContent(line: string): string {
   return line.replace(/(?:\r\n|\r|\n)$/u, "");
 }

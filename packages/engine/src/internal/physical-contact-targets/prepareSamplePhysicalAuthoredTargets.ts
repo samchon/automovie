@@ -4,7 +4,7 @@ import type {
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
-import { preparePhysicalTargetSampler } from "../../physics/internal/preparePhysicalTargetSampler";
+import { preparePhysicalTargetSampler } from "./preparePhysicalTargetSampler";
 
 /*
  * Prepare a body's authored goals.

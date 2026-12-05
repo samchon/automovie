@@ -23,18 +23,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_PATH_FINEST } from "../../internal/action-preparation/HUMAN_PATH_FINEST";
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
-import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
-import { worldHumanLimbGoal } from "../../internal/action-preparation/worldHumanLimbGoal";
+import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { radiansHumanCurve } from "../prepared-tracks/radiansHumanCurve";
+import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
-import { prepareHumanHandTraceElbow } from "../../posture/internal/prepareHumanHandTraceElbow";
+import { prepareHumanHandTraceElbow } from "../hand-kinematics/prepareHumanHandTraceElbow";
 import { prepareMinimizeHumanBrent } from "../body-fit/prepareMinimizeHumanBrent";
 
 /**

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryKnotWeight } from "./IHumanArmTrajectoryKnotWeight";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
 
 /**
  * A grid subproblem carried onto the knots' steps.
@@ -12,7 +13,7 @@ import type { IHumanArmTrajectoryKnotWeight } from "./IHumanArmTrajectoryKnotWei
  * acceleration steps, `3 width` of them a knot.
  */
 export function prepareReduceHumanArmKnots(
-  c: Pick<HumanArmTrajectoryModel.IContext, "width" | "n" | "open">,
+  c: Pick<IHumanArmTrajectoryModelContext, "width" | "n" | "open">,
   w: readonly (readonly IHumanArmTrajectoryKnotWeight[])[],
 ): (
   model: IAutoMovieMotionHumanQuadraticProgram.IProblem,
@@ -20,8 +21,8 @@ export function prepareReduceHumanArmKnots(
   const width: number = c.width;
   const stride: number = 3 * width;
   const vars: number = (c.open ? c.n - 1 : c.n - 2) * stride;
-  const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
-    HumanArmTrajectoryModel.prepareInner(c);
+  const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
+    humanArmTrajectoryModelPrepareInner(c);
 
   // Each grid instant's moving knot values, as each one's first variable
   // within the knots' steps and its weight; a fixed knot's never move.

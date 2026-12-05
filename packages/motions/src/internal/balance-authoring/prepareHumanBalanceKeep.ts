@@ -9,7 +9,7 @@ import type {
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
-import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
+import { prepareGroundedBalance } from "../balance-reading/prepareGroundedBalance";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";

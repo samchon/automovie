@@ -7,11 +7,13 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
-import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
+import { prepareEnteringFrame } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringFrame";
+import { prepareEnteringReadings } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringReadings";
+import type { Due as AutoMovieMotionHumanAuditTangleMarginDue } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/Due";
 
 /**
  * How deep an embracing body's trunk, head and legs lie in the partner at the
@@ -55,7 +57,7 @@ export function embraceTrunkClear(
       const index = AutoMovieEngineBoneIndex[part.bone];
       own[index] = i;
       arm[index] = ARMS.test(
-        AutoMovieMotionHumanAuditTangleModel.group(part.bone),
+        autoMovieMotionHumanAuditTangleModelGroup(part.bone),
       );
     },
   );
@@ -71,14 +73,14 @@ export function embraceTrunkClear(
   const partnerBones = partner.prepareBones(requested);
   const placePartner = prepareHumanColliderPlacement(partner.body);
   const placeTheirs =
-    AutoMovieMotionHumanAuditTangleMargin.prepareEnteringFrame(theirs);
+    prepareEnteringFrame(theirs);
   const placeMine =
-    AutoMovieMotionHumanAuditTangleMargin.prepareEnteringFrame(mine);
-  const out = AutoMovieMotionHumanAuditTangleMargin.prepareEnteringReadings(
+    prepareEnteringFrame(mine);
+  const out = prepareEnteringReadings(
     mine,
     theirs,
   );
-  const into = AutoMovieMotionHumanAuditTangleMargin.prepareEnteringReadings(
+  const into = prepareEnteringReadings(
     theirs,
     mine,
   );
@@ -108,10 +110,10 @@ export function embraceTrunkClear(
         !arm[AutoMovieEngineBoneIndex[bone]] &&
         (head || (bone !== "neck" && bone !== "head")),
     );
-    const incoming: AutoMovieMotionHumanAuditTangleMargin.Due = (
+    const incoming: AutoMovieMotionHumanAuditTangleMarginDue = (
       index: number,
     ): boolean => enabled[index % segments.length] === true;
-    const outgoing: AutoMovieMotionHumanAuditTangleMargin.Due = (
+    const outgoing: AutoMovieMotionHumanAuditTangleMarginDue = (
       index: number,
     ): boolean => enabled[Math.floor(index / count)] === true;
     for (const frame of placed) {

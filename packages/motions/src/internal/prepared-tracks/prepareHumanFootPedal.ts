@@ -22,11 +22,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
-import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
+import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { radiansHumanCurve } from "./radiansHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
@@ -34,7 +34,7 @@ import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlac
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../foot-support/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFootPedalTiming } from "../instrument-performance/prepareHumanFootPedalTiming";
 import { prepareHumanFootPedalTransfer } from "../instrument-performance/prepareHumanFootPedalTransfer";

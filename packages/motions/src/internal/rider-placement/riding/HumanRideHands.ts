@@ -17,7 +17,6 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { seated } from "../../../everyday/internal/seated";
 import { prepareHumanMountReachReach } from "../mount-transfers/HumanMountReach";
 import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
 import { prepareHumanMountRiderWrist } from "../mount-transfers/prepareHumanMountRiderWrist";
@@ -33,6 +32,8 @@ import { readRideHandles } from "./readRideHandles";
 import { sideRideGrips } from "./sideRideGrips";
 import type { IHumanRideHandsShown } from "./IHumanRideHandsShown";
 import type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 
 /*
  * Read the hands of a ride.
@@ -69,8 +70,8 @@ export function HumanRideHands(
     base.kind === "seated" && base.seat?.workingSeat === true;
   // In fixed-seat rowing most thorax inclination comes from the pelvic
   // swing (Agius et al. 2023, §4.1), about the seat that stays planted.
-  const bearing: IAutoMovieVector3 = seated.prepareSocket(context.body)(riding);
-  const rooted: ReturnType<typeof seated.prepareRoot> = seated.prepareRoot(
+  const bearing: IAutoMovieVector3 = seatedPrepareSocket(context.body)(riding);
+  const rooted: ReturnType<typeof seatedPrepareRoot> = seatedPrepareRoot(
     context.body,
   );
   const bow: (degrees: number) => IAutoMovieMotionHumanPosture = fixedSeat

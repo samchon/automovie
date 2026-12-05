@@ -25,13 +25,13 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { humanPostureHeading } from "../../../../../packages/motions/src/internal/body-kinematics/humanPostureHeading";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /**
  * A stated trunk lean tips the body above the hips along its direction by its
@@ -352,7 +352,7 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
   const window = (level: "novice" | "elite") => {
     const skilled: IAutoMovieMotionHumanActionContext = {
       ...context,
-      skill: HumanSkill.resolve({ type: "level", level }, "unit"),
+      skill: humanSkillResolve({ type: "level", level }, "unit"),
     };
     const part: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanTrunk.lean(skilled, {

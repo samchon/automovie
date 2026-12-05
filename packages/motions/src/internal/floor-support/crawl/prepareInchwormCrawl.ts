@@ -19,7 +19,7 @@ import type {
   IAutoMovieMotionEvent,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { motionManner } from "../../../compose/internal/motionManner";
+import { motionManner } from "../../phase-clock/motionManner";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
 import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
@@ -28,7 +28,7 @@ import type { ICrawlChain } from "./ICrawlChain";
 import { prepareCrawlChain } from "./prepareCrawlChain";
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { prepareInchwormCrawlPose } from "./prepareInchwormCrawlPose";
-import { prepareHumanFrame } from "../../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import { standQuietKey } from "../../locomotion/standQuietKey";
 

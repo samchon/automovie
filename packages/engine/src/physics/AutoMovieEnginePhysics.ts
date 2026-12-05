@@ -138,7 +138,6 @@ import type { IPhysicalContactTargetSeed } from "../internal/physical-contact-ta
 import { physicalBoxEdges } from "../internal/physical-shape/pair/physicalBoxEdges";
 import { contactReceiptFault } from "../internal/physical-simulation/contactReceiptFault";
 import { hasPhysicalHandoff } from "../internal/physical-simulation/hasPhysicalHandoff";
-import { isPhysicalActuatorChain } from "../internal/physical-contact-targets/isPhysicalActuatorChain";
 import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 import { preparePhysicalShapeBounds as bindShapeBounds } from "../internal/physical-bounds/preparePhysicalShapeBounds";
 import { preparePhysicalShapeBoundsFromFrame as bindShapeBoundsFromFrame } from "../internal/physical-bounds/preparePhysicalShapeBoundsFromFrame";
@@ -166,13 +165,16 @@ import { prepareInitialPhysicalContactTargets } from "../internal/physical-conta
 import { preparePhysicalContactBindingAdmission } from "../internal/physical-contact-targets/preparePhysicalContactBindingAdmission";
 import { preparePhysicalContactBindingRows } from "../internal/physical-contact-targets/preparePhysicalContactBindingRows";
 import { preparePhysicalContactTargetBones } from "../internal/physical-contact-targets/preparePhysicalContactTargetBones";
-import { preparePhysicalContactTargetRows } from "./internal/preparePhysicalContactTargetRows";
+import { preparePhysicalContactTargetRows } from "../internal/physical-contact-targets/preparePhysicalContactTargetRows";
 import { preparePhysicalFloorChainFit } from "../internal/physical-balance/preparePhysicalFloorChainFit";
 import { preparePhysicalGeometryContact } from "../internal/physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryMinimumY } from "../internal/physical-geometry/preparePhysicalGeometryMinimumY";
 import { preparePhysicalGeometryShape } from "../internal/physical-geometry/preparePhysicalGeometryShape";
-import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
-import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
+import {
+  preparePhysicalSupportFootprint,
+  preparePhysicalSupportPoseLookup,
+} from "../internal/physical-balance/preparePhysicalSupportFootprint";
+import { preparePhysicalTargetVelocity } from "../internal/physical-contact-targets/preparePhysicalTargetVelocity";
 import { placePhysicalShapeSupportFrame } from "../internal/physical-shape/support/placePhysicalShapeSupportFrame";
 import { preparePlaceShapeSupport } from "../internal/physical-shape/support/preparePlaceShapeSupport";
 import type { prepareReadPhysicalScene } from "../internal/physical-simulation/prepareReadPhysicalScene";
@@ -184,8 +186,9 @@ import type { prepareTrackPhysicalCoupledTargets } from "../internal/physical-co
 import { segmentBoxBound } from "../internal/physical-geometry/segmentBoxBound";
 import { prepareSolveHullSegment } from "../internal/convex-hull/physical-hull/prepareSolveHullSegment";
 import { readPhysicalShapeHull } from "../internal/convex-hull/physical-hull/readPhysicalShapeHull";
-import { tagPhysicalMotionAnchor } from "../internal/physical-motion-measurement/tagPhysicalMotionAnchor";
-import { tagPhysicalPointReference } from "../internal/physical-point-bounds/tagPhysicalPointReference";
+import { prepareMeasurePhysicalMotionConstraint as measurePhysicalMotionConstraint } from "../internal/physical-motion-measurement/prepareMeasurePhysicalMotionConstraint";
+import { admitPhysicalPointBounds as admitAuthoredPhysicalPointBounds } from "../internal/physical-point-bounds/admitPhysicalPointBounds";
+import { preparePhysicalPointProjection as prepareAuthoredPhysicalPointProjection } from "../internal/physical-point-bounds/preparePhysicalPointProjection";
 
 /** Neutral contact, mass and support geometry operations. */
 export namespace AutoMovieEnginePhysics {
@@ -1448,7 +1451,7 @@ export namespace AutoMovieEnginePhysics {
   ) => IAutoMovieVector3[] {
     const footprint: ReturnType<typeof preparePhysicalSupportFootprint> =
       preparePhysicalSupportFootprint(profile, limb, floor);
-    const lookup = preparePhysicalSupportFootprint.prepareLookup(profile);
+    const lookup = preparePhysicalSupportPoseLookup(profile);
     return (
       poses: AutoMovieEnginePhysicalBalanceTypes.PoseSource,
     ): IAutoMovieVector3[] =>
@@ -3352,7 +3355,7 @@ export namespace AutoMovieEnginePhysics {
     previous: IAutoMoviePhysicalFrame | undefined,
   ) => IBindPhysicalKinematicFrameResult {
     const floor: number = input.floor - input.contactTolerance!;
-    const velocityBetween = preparePhysicalTargetSampler.preparePhysicalTargetVelocity(
+    const velocityBetween = preparePhysicalTargetVelocity(
       input.rate,
     );
     const prepared: readonly IBindPhysicalKinematicFrameBody[] =
@@ -3597,7 +3600,7 @@ export namespace AutoMovieEnginePhysics {
   export function prepareCreatePhysicalKinematicFrame(
     input: IAutoMoviePhysicalSimulationInput.IInput,
   ): (step: number) => IAutoMoviePhysicalFrame {
-    const velocityBetween = preparePhysicalTargetSampler.preparePhysicalTargetVelocity(
+    const velocityBetween = preparePhysicalTargetVelocity(
       input.rate,
     );
     return (step: number): IAutoMoviePhysicalFrame => {
@@ -4275,137 +4278,7 @@ export namespace AutoMovieEnginePhysics {
     states: Readonly<Record<string, IAutoMoviePhysicalSegmentState>>,
     t: number,
   ) => number {
-    /*
-     * Measure authored endpoint, separation and bend promises from displayed bone
-     * frames. No clinical catalogue, species, actor or screenplay window is
-     * selected here. A missing frame, coincident ray or zero-length angle refuses
-     * the audit instead of turning an undefined measurement into a passing zero.
-     */
-    function preparePoint(
-      anchor: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor,
-    ): (
-      states: Readonly<Record<string, IAutoMoviePhysicalSegmentState>>,
-    ) => IAutoMovieVector3 {
-      const { bone } = anchor;
-      const source: tagPhysicalMotionAnchor.TaggedPhysicalMotionAnchor =
-        tagPhysicalMotionAnchor(anchor);
-      function carrier(
-        states: Readonly<Record<string, IAutoMoviePhysicalSegmentState>>,
-      ): IAutoMoviePhysicalSegmentState {
-        const frame: IAutoMoviePhysicalSegmentState | undefined = states[bone];
-        if (!frame) throw new Error(`Motion audit point missing: ${bone}`);
-        return frame;
-      }
-      if (source.type === "blend") {
-        const { other: name, weight } = source.blend;
-        const outside: boolean = weight < 0 || weight > 1;
-        return (states): IAutoMovieVector3 => {
-          const frame: IAutoMoviePhysicalSegmentState = carrier(states);
-          const other: IAutoMoviePhysicalSegmentState | undefined =
-            states[name];
-          if (!other || outside)
-            throw new Error("Invalid motion audit blended point");
-          return AutoMovieEngineVector3.add(
-            frame.position,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(other.position, frame.position),
-              weight,
-            ),
-          );
-        };
-      }
-      if (source.type === "ray") {
-        const { from: name, distance } = source.ray;
-        return (states): IAutoMovieVector3 => {
-          const frame: IAutoMoviePhysicalSegmentState = carrier(states);
-          const from: IAutoMoviePhysicalSegmentState | undefined =
-            states[name];
-          if (!from || distance < 0)
-            throw new Error("Invalid motion audit ray");
-          const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            frame.position,
-            from.position,
-          );
-          const length: number = AutoMovieEngineVector3.length(delta);
-          if (length <= 0) throw new Error("Degenerate motion audit ray");
-          return AutoMovieEngineVector3.add(
-            frame.position,
-            AutoMovieEngineVector3.scale(delta, distance / length),
-          );
-        };
-      }
-      const { localPoint } = source;
-      return localPoint
-        ? (states): IAutoMovieVector3 => {
-            const frame: IAutoMoviePhysicalSegmentState = carrier(states);
-            return AutoMovieEngineVector3.add(
-              frame.position,
-              AutoMovieEngineQuaternion.rotateVector(
-                frame.rotation,
-                localPoint,
-              ),
-            );
-          }
-        : (states): IAutoMovieVector3 => carrier(states).position;
-    }
-    if (constraint.kind === "goal") {
-      const point: ReturnType<typeof preparePoint> = preparePoint(
-        constraint.point,
-      );
-      return (states, t): number =>
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(point(states), constraint.target(t)),
-        );
-    }
-    const fromPoint: ReturnType<typeof preparePoint> = preparePoint(
-      constraint.from,
-    );
-    const toPoint: ReturnType<typeof preparePoint> = preparePoint(
-      constraint.to,
-    );
-    if (constraint.kind === "distance") {
-      const horizontal: boolean = constraint.horizontal === true;
-      return (states): number => {
-        const displacement: IAutoMovieVector3 =
-          AutoMovieEngineVector3.subtract(fromPoint(states), toPoint(states));
-        return horizontal
-          ? Math.hypot(displacement.x, displacement.z)
-          : AutoMovieEngineVector3.length(displacement);
-      };
-    }
-    const pivotPoint: ReturnType<typeof preparePoint> = preparePoint(
-      constraint.pivot,
-    );
-    return (states): number => {
-      const pivot: IAutoMovieVector3 = pivotPoint(states);
-      const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        fromPoint(states),
-        pivot,
-      );
-      const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        toPoint(states),
-        pivot,
-      );
-      if (
-      AutoMovieEngineVector3.length(a) <= 0 ||
-      AutoMovieEngineVector3.length(b) <= 0
-    )
-      throw new Error("Degenerate motion audit angle");
-      return (
-      Math.PI -
-      Math.acos(
-        Math.max(
-          -1,
-          Math.min(
-            1,
-            AutoMovieEngineVector3.dot(a, b) /
-              (AutoMovieEngineVector3.length(a) *
-                AutoMovieEngineVector3.length(b)),
-          ),
-        ),
-      )
-    );
-    };
+    return measurePhysicalMotionConstraint(constraint);
   }
 
   /**
@@ -8829,56 +8702,7 @@ export namespace AutoMovieEnginePhysics {
     bounds: readonly IAutoMoviePhysicalPointBound[],
     ids: string[],
   ): void {
-    /*
-     * Admit candidate-relative point intervals without inventing anatomy, axes or a
-     * goal point.
-     */
-    if (bounds.length > 256) throw new Error("Invalid point relationship budget");
-    const profile: IAutoMoviePhysicalProfile | undefined = Object.hasOwn(
-      profiles,
-      body,
-    )
-      ? profiles[body]
-      : undefined;
-    for (const bound of bounds) {
-      const point: tagPhysicalPointReference.TaggedPhysicalPointReference = tagPhysicalPointReference(
-        bound.reference,
-      );
-      const reference: IAutoMoviePhysicalProfile | undefined = Object.hasOwn(
-        profiles,
-        point.body,
-      )
-        ? profiles[point.body]
-        : undefined;
-      if (
-        !profile ||
-        !bound.id.trim() ||
-        ids.includes(bound.id) ||
-        (point.type === "shape" &&
-          !reference?.segments.some(
-            (segment: IAutoMoviePhysicalSegment): boolean =>
-              segment.bone === point.bone &&
-              segment.shapes.some(
-                (shape: IAutoMoviePhysicalShape): boolean =>
-                  shape.id === point.shape,
-              ),
-          )) ||
-        !reference?.segments.some(
-          (segment: IAutoMoviePhysicalSegment): boolean =>
-            segment.bone === point.bone,
-        ) ||
-        !isPhysicalActuatorChain(profile, bound.chain, bound.source.bone) ||
-        Math.abs(Math.hypot(bound.axis.x, bound.axis.y, bound.axis.z) - 1) >
-          1e-6 ||
-        (bound.minimum === undefined && bound.maximum === undefined) ||
-        (bound.minimum ?? -Infinity) > (bound.maximum ?? Infinity) ||
-        bound.iterations < 1 ||
-        bound.iterations > 32 ||
-        bound.tolerance <= 0
-      )
-        throw new Error("Invalid physical point relationship");
-      ids.push(bound.id);
-    }
+    admitAuthoredPhysicalPointBounds(profiles, body, bounds, ids);
   }
 
   /**
@@ -8994,68 +8818,7 @@ export namespace AutoMovieEnginePhysics {
     >,
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ) => number {
-    /*
-     * Evaluate one scalar relationship with coherent same-body motion and an actual
-     * external reference. The shape direction is converted from world to bone-local
-     * coordinates.
-     */
-    const source: tagPhysicalPointReference.TaggedPhysicalPointReference = tagPhysicalPointReference(
-      bound.reference,
-    );
-    const own: boolean = source.body === body;
-    function prepareReference(): (
-      reference: IAutoMovieRigidTransform,
-    ) => IAutoMovieVector3 {
-      if (source.type !== "shape")
-        return AutoMovieEnginePhysics.preparePhysicalSupportPoint(
-          source.localPoint,
-        );
-      const anchor: ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
-      > = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(
-        profiles[source.body]!.segments.find(
-          (segment: IAutoMoviePhysicalSegment): boolean =>
-            segment.bone === source.bone,
-        )!.shapes.find(
-          (shape: IAutoMoviePhysicalShape): boolean =>
-            shape.id === source.shape,
-        )!,
-      );
-      return (reference) =>
-        anchor(
-          reference,
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(reference.rotation),
-            bound.axis,
-          ),
-        ).point;
-    }
-    const pointOf: (reference: IAutoMovieRigidTransform) => IAutoMovieVector3 =
-      prepareReference();
-    const bone: string = bound.source.bone;
-    const sourceOf: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3 =
-      AutoMovieEnginePhysics.preparePhysicalSupportPoint(
-        bound.source.localPoint,
-      );
-    return (
-      actual: Readonly<
-        Record<string, Readonly<Record<string, IAutoMovieRigidTransform>>>
-      >,
-      poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-    ): number => {
-      const reference: IAutoMovieRigidTransform | undefined = own
-        ? poses[source.bone]
-        : actual[source.body]?.[source.bone];
-      if (!reference)
-        throw new Error(
-          "Point relationship is missing its actual reference: " + bound.id,
-        );
-      const point: IAutoMovieVector3 = pointOf(reference);
-      return AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(sourceOf(poses[bone]!), point),
-        bound.axis,
-      );
-    };
+    return prepareAuthoredPhysicalPointProjection(body, profiles, bound);
   }
 
   /**

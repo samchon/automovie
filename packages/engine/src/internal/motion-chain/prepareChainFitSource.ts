@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-import { prepareChainFit } from "../../motion/internal/prepareChainFit";
+import { prepareChainFit } from "./prepareChainFit";
 
 /*
  * Prepare one unchanged source for a synchronous search whose goals may change

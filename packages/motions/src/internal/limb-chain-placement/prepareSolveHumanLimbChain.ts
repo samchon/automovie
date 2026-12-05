@@ -22,17 +22,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmObstacles } from "../../internal/arm-clearance/HumanArmClearance";
+import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
 import { clearHumanLimbGoalExternal } from "./clearHumanLimbGoalExternal";
 import { humanLimbChain } from "./humanLimbChain";
-import { prepareFitHumanLimbContact } from "../../posture/internal/prepareFitHumanLimbContact";
+import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * The fit of a limb's own chain in the pose and frame given, with no mirror

@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanSword,
 } from "@automovie/interface";
 import { motionClockPhrase } from "./motionClockPhrase";
-import { motionManner } from "../../../compose/internal/motionManner";
+import { motionManner } from "../../phase-clock/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
-import { HumanSkill } from "../../../skill/internal/HumanSkill";
 import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
 import { humanSwordTimingPeak } from "./humanSwordTimingPeak";
 import { HUMAN_SWORD_TIMING_UNIT } from "./HUMAN_SWORD_TIMING_UNIT";
+import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
 
 /*
  * The clock of a blade's attack, shared by the cut and the thrust: every
@@ -40,7 +40,7 @@ export function humanSwordTimingTimed(
   ready: number,
   back: number,
 ): IAutoMovieMotionClock {
-  const attack: number = HumanSkill.prepareJitter(context.skill)(
+  const attack: number = humanSkillPrepareJitter(context.skill)(
     context.random("attack"),
     humanSwordTimingPeak(length, carried) / speed,
   );

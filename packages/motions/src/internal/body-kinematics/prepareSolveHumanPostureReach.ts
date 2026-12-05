@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { HUMAN_MOTION_AUDIT_LIMITS } from "../../internal/human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import type { IHumanPostureReach } from "./IHumanPostureReach";
 
 /*

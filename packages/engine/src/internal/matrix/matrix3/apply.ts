@@ -1,11 +1,10 @@
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
 /**
- * Apply a row-major three-by-three matrix to a column vector.
+ * Multiply a row-major 3x3 matrix by a column vector.
  *
- * Provide nine finite matrix entries and three finite vector entries. The
- * result is a fresh Cartesian tuple. A wrong length or an overflowing product
- * or partial sum throws.
+ * Throws for a wrong length or for a product or partial sum that overflows
+ * binary64.
  */
 export function apply(
   matrix: readonly number[],

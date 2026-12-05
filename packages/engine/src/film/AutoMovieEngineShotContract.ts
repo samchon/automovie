@@ -40,7 +40,10 @@ import { errorText } from "../internal/shot-contract/errorText";
 import { fromViolations } from "../internal/shot-contract/fromViolations";
 import { heroesMaterialized } from "../internal/shot-contract/heroesMaterialized";
 import { prepareEvaluateShotPredicate } from "../internal/shot-contract/prepareEvaluateShotPredicate";
-import { realizeShotCameraOutcome } from "./internal/realizeShotCameraOutcome";
+import {
+  prepareRealizeShotCameraOutcome,
+  type IShotCameraOutcomeInput,
+} from "../internal/shot-contract/realizeShotCameraOutcome";
 import { resumeOpeningSnapshot } from "../internal/shot-contract/resumeOpeningSnapshot";
 import { resumePoses } from "../internal/shot-contract/resumePoses";
 import { resumeStage } from "../internal/shot-contract/resumeStage";
@@ -450,14 +453,14 @@ export namespace AutoMovieEngineShotContract {
         props.contract.durationSeconds,
       ]),
     ].sort((left: number, right: number): number => left - right);
-    const cameraInput: realizeShotCameraOutcome.IInput = {
+    const cameraInput: IShotCameraOutcomeInput = {
       requiredSubjects: props.contract.camera.requiredSubjects,
       cameras: props.compiled.scene.cameras,
       camera: props.compiled.shot.camera,
       cameraMotion: props.compiled.shot.cameraMotion,
       frameFormat: props.production?.frameFormat ?? props.frameFormat,
     };
-    const readCamera: (t: number) => ICameraOutcome = realizeShotCameraOutcome.prepareRealizeShotCameraOutcome(
+    const readCamera: (t: number) => ICameraOutcome = prepareRealizeShotCameraOutcome(
       cameraInput,
       () => reader.prepareCameraSubjects(cameraInput.requiredSubjects),
     );

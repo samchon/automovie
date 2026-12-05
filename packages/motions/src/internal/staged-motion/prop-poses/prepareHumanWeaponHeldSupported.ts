@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanWeaponHeldRise } from "./humanWeaponHeldRise";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * The support hand's hold for a pose: a long gun's fore-end is a handle with
@@ -61,7 +61,7 @@ export function prepareHumanWeaponHeldSupported(
   const limit: number =
     s.arm +
     AutoMovieEngineVector3.length(
-      HumanHand.prepareOffset(context.body, other, "grip")().point,
+      humanHandPrepareOffset(context.body, other, "grip")().point,
     );
   const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
     prepareResolveHumanTrunk(context.body);

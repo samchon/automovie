@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_HAND_TO_BODY_COVER_FACE } from "../presets/HUMAN_HAND_TO_BODY_COVER_FACE";
-import { handToFace } from "../../daily/internal/handToFace";
+import { handToFace } from "../held-prop/handToFace";
 
 /*
  * Cover the face with both bare hands. The open palms settle on the cheeks with

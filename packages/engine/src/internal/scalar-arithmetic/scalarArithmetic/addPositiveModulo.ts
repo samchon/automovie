@@ -1,17 +1,11 @@
 import { positiveModulo } from "./positiveModulo";
 
 /**
- * Add an offset on a positive cyclic domain without perturbing an ordinary
- * phase when the offset is zero or a whole period.
+ * Add `offset` to `value` modulo a positive `period`.
  *
- * Normalizing both operands before their sum prevents a neutral elapsed/start
- * offset from enlarging an already-normalized phase and introducing another
- * wrapping error.
- *
- * Finite operands and a finite positive period are caller premises. An
- * overflowing sum of normalized operands is reduced by subtracting the
- * remaining period instead; ordinary representable sums retain their existing
- * expression order. Results retain binary64 rounding.
+ * Reduces both operands first, so a zero or whole-period offset leaves a
+ * reduced phase unchanged. A sum that would overflow subtracts the remaining
+ * period instead.
  */
 export function addPositiveModulo(
   value: number,

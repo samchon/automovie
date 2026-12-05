@@ -21,7 +21,7 @@ import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadin
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 import { prepareHumanFlightIncoming } from "./prepareHumanFlightIncoming";
 

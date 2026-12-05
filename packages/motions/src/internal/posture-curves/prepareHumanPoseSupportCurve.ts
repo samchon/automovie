@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../../internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
-import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
+import { polynomialThroughReads } from "../prepared-tracks/polynomialThroughReads";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "./IPrepareHumanAdaptiveKnotsKnots";
+import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
 
 /* Bake the rested root, preserving its exact authored and rotation keys. */
 export function prepareHumanPoseSupportCurve(

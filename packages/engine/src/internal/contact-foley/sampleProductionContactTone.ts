@@ -1,4 +1,4 @@
-import { AUTOMOVIE_CONTACT_MODES } from "../../sound/constants/AUTOMOVIE_CONTACT_MODES";
+import { AUTOMOVIE_CONTACT_MODES } from "./AUTOMOVIE_CONTACT_MODES";
 import type { IProductionContactVoice } from "./IProductionContactVoice";
 
 /** Sample the unit-level contact tone at a second after impact using one seeded noise value. */

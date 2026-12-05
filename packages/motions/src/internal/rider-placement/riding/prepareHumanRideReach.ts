@@ -3,14 +3,14 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
-
-import { HumanSkill } from "../../../skill/internal/HumanSkill";
 import {
   type IHumanRideReachReach,
   HUMAN_RIDE_REACH_LAG,
   HUMAN_RIDE_REACH_REACH,
   HUMAN_RIDE_REACH_FIRST,
 } from "./humanRideReach";
+import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
+import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
 
 /*
  * How a rider's hands reach the grips a ride names, within the ride's take:
@@ -40,7 +40,7 @@ export function prepareHumanRideReach(
 ): IHumanRideReachReach {
   const lag: number =
     take *
-    HumanSkill.quantity(
+    humanSkillQuantity(
       context.skill,
       "sequencing",
       HUMAN_RIDE_REACH_LAG[0],
@@ -48,14 +48,14 @@ export function prepareHumanRideReach(
     );
   const reach: number =
     take *
-    HumanSkill.quantity(
+    humanSkillQuantity(
       context.skill,
       "speed",
       HUMAN_RIDE_REACH_REACH[0],
       HUMAN_RIDE_REACH_REACH[1],
     );
-  const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
-    HumanSkill.prepareJitter(context.skill);
+  const jitter: ReturnType<typeof humanSkillPrepareJitter> =
+    humanSkillPrepareJitter(context.skill);
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();

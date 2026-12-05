@@ -33,13 +33,14 @@ import { prepareHumanArmJointTrajectoryCarrier } from "../arm-joint-tracks/prepa
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { prepareHandGoals } from "../arm-targeting/prepareHandGoals";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { RELAY_PASS_HOLD } from "./RELAY_PASS_HOLD";
 import { RELAY_PASS_REACH } from "./RELAY_PASS_REACH";
 import { RELAY_PASS_RETURN } from "./RELAY_PASS_RETURN";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 
 /*
  * A relay baton pass, one role of it, performed over a run (`AutoMovieMotionHumanChain.over`):
@@ -198,13 +199,13 @@ export function planRelayPass(
   const shoulderIndex: number = AutoMovieEngineBoneIndex[upperArm];
   const trunkOf: ReturnType<typeof prepareResolveHumanTrunk> =
     prepareResolveHumanTrunk(body, shoulderBones);
-  const rotationOf: ReturnType<typeof HumanHand.prepareRotation> =
-    HumanHand.prepareRotation(side);
+  const rotationOf: ReturnType<typeof prepareRotation> =
+    prepareRotation(side);
   function preparePartnerPalm(): (t: number) => IAutoMovieVector3 {
     const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
       p.partner,
     );
-    const point = HumanHand.preparePoint(partner.body, side, "palm", "flat");
+    const point = humanHandPreparePoint(partner.body, side, "palm", "flat");
     const bones = partner.prepareBones(palmBones);
     return (t: number): IAutoMovieVector3 =>
       point(bones(context.offset + t));

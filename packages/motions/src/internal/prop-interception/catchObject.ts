@@ -3,26 +3,24 @@ import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanAct
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanBall } from "../../ballStrike/internal/prepareHumanBall";
+import { prepareHumanBall } from "../ballStrike/prepareHumanBall";
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 import type { IHumanPalmOnSphereAxes } from "./IHumanPalmOnSphereAxes";
 import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
-import { humanPalmOnSphereAxes } from "../../compose/internal/humanPalmOnSphereAxes";
+import { humanPalmOnSphereAxes } from "./humanPalmOnSphereAxes";
 import { humanPalmOnSphereResolutionOf } from "./humanPalmOnSphereResolutionOf";
 import { motionClock } from "../phase-clock/motionClock";
 import { prepareHumanArmMoveMove } from "../arm-motion-phrases/prepareHumanArmMoveMove";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
+import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetTarget } from "../arm-targeting/prepareHumanArmTargetTarget";
 import { prepareHumanPalmOnSpherePlace } from "./prepareHumanPalmOnSpherePlace";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import { trajectoryArmAtPace } from "../arm-trajectory/trajectoryArmAtPace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanContactFreedomCone } from "../contact-freedom/prepareHumanContactFreedomCone";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanHandTarget } from "../hand-kinematics/prepareHumanHandTarget";
@@ -36,6 +34,9 @@ import { prepareCatchSphereHandSupport } from "./prepareCatchSphereHandSupport";
 import { prepareCatchSphereHandSupportIn } from "./prepareCatchSphereHandSupportIn";
 import { prepareCatchObjectFingers } from "./prepareCatchObjectFingers";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
+import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../action-placement/human-segment-clock/STEP";
+import { halfBreadth as humanHandHalfBreadth } from "../hand-placement/human-hand/halfBreadth";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * Catching an object thrown by another action: the hands meet it where its path
@@ -252,7 +253,7 @@ function planCatchObject(
   // contact coincides with the last instant of the carrier.
   const receptionSpeed: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
     if (!spherical || moving === undefined) return timing.speed;
-    const lead: number = Math.min(HumanSegmentClock.STEP, contact / 2);
+    const lead: number = Math.min(HUMAN_SEGMENT_CLOCK_STEP, contact / 2);
     const before: number = contact - lead;
     return AutoMovieEngineVector3.subtract(
       timing.speed,
@@ -274,7 +275,7 @@ function planCatchObject(
         : along;
     const carrier: IAutoMovieMotionHumanActionContext["carrier"] = moving;
     if (carrier === undefined) return along;
-    const step: number = HumanSegmentClock.STEP;
+    const step: number = HUMAN_SEGMENT_CLOCK_STEP;
     const ahead: IAutoMovieVector3 = carrier.posture(contact + step).root;
     const behind: IAutoMovieVector3 = carrier.posture(
       Math.max(0, contact - step),
@@ -416,7 +417,7 @@ function planCatchObject(
   const halfBreadths: Partial<Record<AutoMovieHumanSide, number>> = {};
   if (sides.length === 2)
     for (const side of sides) {
-      const half: number | undefined = HumanHand.halfBreadth(body, side);
+      const half: number | undefined = humanHandHalfBreadth(body, side);
       if (half !== undefined) halfBreadths[side] = half;
     }
   function spread(side: AutoMovieHumanSide): number {
@@ -558,7 +559,7 @@ function planCatchObject(
     const limit: number =
       armReach(side) +
       AutoMovieEngineVector3.length(
-        HumanHand.prepareOffset(body, side, "palm", "flat")().point,
+        humanHandPrepareOffset(body, side, "palm", "flat")().point,
       );
     const reach: number = radius + supports[side]!;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -595,7 +596,7 @@ function planCatchObject(
     const shoulder: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const local: IAutoMovieMotionHumanHand.IFrame =
-      HumanHand.prepareOffset(body, side, "palm", "flat")();
+      humanHandPrepareOffset(body, side, "palm", "flat")();
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       local.normal,
     );
@@ -913,7 +914,7 @@ function planCatchObject(
     const freedom: IAutoMovieMotionContactFreedomSphere = {
       type: "sphere",
       normal: AutoMovieEngineVector3.normalize(
-        HumanHand.prepareOffset(body, side, "palm", shape)().normal,
+        humanHandPrepareOffset(body, side, "palm", shape)().normal,
       ),
       ...(at.incomingBand === undefined
         ? {}

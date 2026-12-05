@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorLocal } from "../../internal/touch-placement/prepareHumanTouchEffectorLocal";
-import { prepareHumanLevelTrack } from "../../internal/prepared-tracks/prepareHumanLevelTrack";
+import { prepareHumanTouchEffectorLocal } from "../touch-placement/prepareHumanTouchEffectorLocal";
+import { prepareHumanLevelTrack } from "../prepared-tracks/prepareHumanLevelTrack";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";

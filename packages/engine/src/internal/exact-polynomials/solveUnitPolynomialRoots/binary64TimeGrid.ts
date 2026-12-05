@@ -1,4 +1,9 @@
-/** Orders finite seconds by their bits for bisection, with a single zero. */
+/**
+ * Map finite binary64 values to and from bigint indices in numeric order.
+ *
+ * Adjacent values get adjacent indices, so bisecting indices bisects the
+ * representable values. Both zeros share one index.
+ */
 export function binary64TimeGrid(): IBinary64TimeGrid {
   const view: DataView = new DataView(new ArrayBuffer(8));
   const sign: bigint = 1n << 63n;
@@ -15,6 +20,7 @@ export function binary64TimeGrid(): IBinary64TimeGrid {
   };
 }
 
+/** Conversions between binary64 values and their grid indices. */
 interface IBinary64TimeGrid {
   index(t: number): bigint;
   time(index: bigint): number;

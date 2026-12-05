@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { pickUpPosture } from "../../handling/internal/pickUpPosture";
+import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
 
 /*
  * Refuse a working point whose wrist lies beyond the arm.
@@ -23,7 +23,7 @@ export function requireHeldStrokeReach(
 ): void {
   if (points.length === 0) return;
   const check: (wrist: IAutoMovieVector3) => void =
-    pickUpPosture.prepareReachable(context, side)(context.entry.posture);
+    prepareReachable(context, side)(context.entry.posture);
   for (const point of points)
     check(AutoMovieEngineVector3.subtract(point, lever));
 }

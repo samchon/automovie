@@ -10,13 +10,13 @@ import { chooseHumanTouchStance } from "../touch-placement/chooseHumanTouchStanc
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { prepareHumanTouchStanceReaches } from "../touch-placement/prepareHumanTouchStanceReaches";
 import { solveHumanTouchStance } from "../touch-placement/solveHumanTouchStance";
-import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
-import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
-import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
+import { pickUpAdjustStepped } from "../pickup/pickUpAdjustStepped";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTouchChosenStance } from "./IHumanTouchChosenStance";
 import type { HumanTouchStanceBase } from "./HumanTouchStanceBase";
 import type { IHumanTouchStanceContext } from "./IHumanTouchStanceContext";
+import type { IStance as IPickUpPostureStance } from "../pickup/pick-up-posture/IStance";
+import { preparePlants as pickUpAdjustPreparePlants } from "../pickup/pick-up-adjust/preparePlants";
 
 /**
  * A touch's stance, chosen between two candidates in this order as Vahrenkamp
@@ -111,7 +111,7 @@ function stepped(
     });
   }
   const reaches = prepareHumanTouchStanceReaches(candidate);
-  const stride: pickUpPosture.IStance | null = pickUpAdjustStepped(
+  const stride: IPickUpPostureStance | null = pickUpAdjustStepped(
     { body },
     side,
     wrist(standing, 0),
@@ -139,7 +139,7 @@ function stepped(
   const landed: number = stride.step.on;
   const { share: jerk }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const plants = pickUpAdjust.preparePlants(stride);
+  const plants = pickUpAdjustPreparePlants(stride);
   const stance: IAutoMovieMotionHumanTouchStance.IStance = candidate(
     stride.posture,
     (clock: IAutoMovieMotionClock): ((t: number) => number) => {

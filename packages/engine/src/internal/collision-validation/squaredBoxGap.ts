@@ -1,4 +1,4 @@
-import { AXES } from "../../validation/internal/AXES";
+import { AXES } from "./AXES";
 import type { IFloatInterval } from "./IFloatInterval";
 import type { ISweepCell } from "./ISweepCell";
 import { down } from "./down";

@@ -16,12 +16,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
+import { readHumanBone } from "./readHumanBone";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
  * The least shoulder abduction that keeps a carrying arm's forearm clear of

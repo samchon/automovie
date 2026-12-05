@@ -14,7 +14,7 @@ import type {
 
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { prepareHumanPlacedShoulders } from "../body-placement/prepareHumanPlacedShoulders";
-import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
+import { prepareHumanPlacedWrist } from "../body-placement/prepareHumanPlacedWrist";
 import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
 import { prepareHumanTrunkPosePlanted } from "../trunk-pose/prepareHumanTrunkPosePlanted";
 import { prepareHumanTrunkPoseSunk } from "../trunk-pose/prepareHumanTrunkPoseSunk";

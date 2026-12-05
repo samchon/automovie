@@ -23,10 +23,10 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { prepareHumanArmReachAttitude } from "../arm-joint-range/prepareHumanArmReachAttitude";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { preparePutDownTarget } from "./preparePutDownTarget";
-import { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { PUT_DOWN_HEADINGS } from "./PUT_DOWN_HEADINGS";
+import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up-posture/prepareReaches";
 
 /*
  * The wrist a put down lays its prop with: the rigid hand-to-prop offset the
@@ -192,8 +192,8 @@ export function preparePutDownWrist(
     const carriedHeading: number = heading(prop.rotation);
     const search: ReturnType<typeof prepareHumanGraspSearch> =
       prepareHumanGraspSearch(body, side, true);
-    const reaches: ReturnType<ReturnType<typeof pickUpPosture.prepareReaches>> =
-      pickUpPosture.prepareReaches(context, side)(context.entry.posture);
+    const reaches: ReturnType<ReturnType<typeof pickUpPosturePrepareReaches>> =
+      pickUpPosturePrepareReaches(context, side)(context.entry.posture);
     choose = (posture, bend) =>
       search(posture, bend)(
         (turn: number) => holding(carriedHeading + turn),

@@ -31,7 +31,7 @@ import { liftBuiltRouteFloorPoint } from "../built-route-floor/liftBuiltRouteFlo
 import { prepareBuiltRouteFloor } from "../built-route-floor/prepareBuiltRouteFloor";
 import { readNearestBuiltRouteFloorEdge } from "../built-route-floor/readNearestBuiltRouteFloorEdge";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { readSurfaceGround } from "../surface-ground/readSurfaceGround";
+import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";
@@ -444,7 +444,7 @@ function floorReader(
       )) {
       const surface: IAutoMovieSurface = entry.surface;
       const ground: (x: number, z: number) => number =
-        readSurfaceGround.prepareSurfaceGround(surface);
+        prepareSurfaceGround(surface);
       const floor: IBuiltRouteFloor = prepareBuiltRouteFloor({
         space,
         surface,

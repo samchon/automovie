@@ -15,7 +15,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanObjectAffordance,
-} from "../../internal/object-articulation/prepareHumanObjectAffordance";
+} from "./prepareHumanObjectAffordance";
 import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 
 /* One named site, with each sample sharing a single articulation state. */

@@ -9,10 +9,10 @@ import type {
 import { measureHumanAuditContinuity } from "../motion-continuity-audit/measureHumanAuditContinuity";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "./HUMAN_MOTION_AUDIT_LIMITS";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { measureHumanAuditGroundPenetration } from "../floor-contact-audit/measureHumanAuditGroundPenetration";
 import { measureHumanAuditPlantedTravel } from "../floor-contact-audit/measureHumanAuditPlantedTravel";
 import { measureHumanAuditBalance } from "../support-balance-audit/measureHumanAuditBalance";
+import { measure as autoMovieMotionHumanAuditTangleMeasure } from "../collider-audit/auto-movie-motion-human-audit-tangle/measure";
 
 /** Evaluate shared grid bones once before applying the selected bounds. */
 export function runHumanMotionAudit(
@@ -35,7 +35,7 @@ export function runHumanMotionAudit(
   let pairs: IAutoMovieMotionHumanAuditTangle.IPair[] = [];
   if (limits.tangle !== null) {
     const tangle: IAutoMovieMotionHumanAuditTangle.IResult =
-      AutoMovieMotionHumanAuditTangle.measure(motion, subject, body, rate);
+      autoMovieMotionHumanAuditTangleMeasure(motion, subject, body, rate);
     measures.tangle = tangle.worst;
     pairs = tangle.pairs;
   }

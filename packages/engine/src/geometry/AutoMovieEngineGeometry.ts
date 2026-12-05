@@ -113,7 +113,7 @@ import { prepareClosestSegment, type IPreparedClosestSegment, closestPreparedSeg
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
 import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
 import { AutoMovieEngineSpace } from "../space";
-import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
@@ -125,11 +125,18 @@ import { AutoMovieEnginePrimitiveSphereRings } from "./AutoMovieEnginePrimitiveS
 import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSweep } from "./AutoMovieEngineSweep";
 import { clipPlanarPolygonEdge } from "../internal/planar-region/clipPlanarPolygonEdge";
-import { measureMeshGap } from "./internal/measureMeshGap";
+import {
+  measureMeshGap,
+  prepareMeshGapSurface,
+  type IMeshGapSurface,
+} from "../internal/mesh-separation/measureMeshGap";
 import { placeModelPartMesh } from "../internal/model-rest-geometry/placeModelPartMesh";
-import { positive } from "./internal/positive";
+import { positive } from "../internal/geometry-admission/positive";
 import { representableVector } from "../internal/geometry-admission/representableVector";
-import { weldMeshCorners } from "./internal/weldMeshCorners";
+import {
+  weldMeshCorners,
+  type IWeldMeshCornersResult,
+} from "../internal/mesh-topology/weldMeshCorners";
 
 /*
  * Feature edges bend the surface by more than this angle between face normals,
@@ -5107,7 +5114,7 @@ export namespace AutoMovieEngineGeometry {
       corners,
       degenerate: degenerateTriangles,
       identities,
-    }: weldMeshCorners.IResult = weldMeshCorners(mesh, "mesh topology");
+    }: IWeldMeshCornersResult = weldMeshCorners(mesh, "mesh topology");
     if (
       overflowingVertices !== undefined &&
       indices.some((index: number): boolean => overflowingVertices!.has(index))
@@ -5209,7 +5216,7 @@ export namespace AutoMovieEngineGeometry {
     mesh: IAutoMovieMesh,
     includeBoundaryCycles: boolean = false,
   ): IAutoMovieMeshPiece[] {
-    const { indices, corners, identities }: weldMeshCorners.IResult =
+    const { indices, corners, identities }: IWeldMeshCornersResult =
       weldMeshCorners(mesh, "mesh topology");
     const triangles: number = indices.length / 3;
     function live(triangle: number): boolean {
@@ -10297,7 +10304,7 @@ interface MeasureModelContactsIPlacedPart {
   /*
    * The surface prepared for `measureMeshGap`.
    */
-  surface: measureMeshGap.ISurface;
+  surface: IMeshGapSurface;
 
   /*
    * The part's winding query, built on its first call and then reused.
@@ -10364,7 +10371,7 @@ function surveyed(
     centroids,
     areas,
     area,
-    surface: measureMeshGap.surface(mesh, label),
+    surface: prepareMeshGapSurface(mesh, label),
     winding: query,
   };
 }
@@ -10794,7 +10801,7 @@ function tessellatePolygons(
 ): IAutoMovieTessellation {
   const positions: number[] = [];
   const indices: number[] = [];
-  const ground: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
+  const ground: (x: number, z: number) => number = prepareSurfaceGround(
     surface,
   );
   const vertexByPlan: Map<string, number> = new Map();

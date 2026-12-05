@@ -3,9 +3,9 @@ import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanChainCore,
 } from "@automovie/interface";
-
-import { HumanHitTrack } from "../../perform/internal/HumanHitTrack";
 import { readHumanActionChainParts } from "./readHumanActionChainParts";
+import { name as humanHitTrackName } from "../human-hit-resolution/human-hit-track/name";
+import { EVENT as HUMAN_HIT_TRACK_EVENT } from "../human-hit-resolution/human-hit-track/EVENT";
 
 /** Align the last action to a cue, action event or hit without moving its prefix. */
 export function syncHumanActionChain(
@@ -26,11 +26,11 @@ export function syncHumanActionChain(
   const align: string | undefined =
     sync.align ?? (sync.latency === undefined ? undefined : "start");
   const of: string | undefined =
-    sync.hit === undefined ? sync.of : HumanHitTrack.name(sync.hit);
+    sync.hit === undefined ? sync.of : humanHitTrackName(sync.hit);
   if (of === undefined)
     throw new Error("sync names an instant: give `of` or `hit`");
   const event: string | undefined =
-    sync.hit === undefined ? sync.event : HumanHitTrack.EVENT;
+    sync.hit === undefined ? sync.event : HUMAN_HIT_TRACK_EVENT;
   const index: number | undefined =
     sync.hit === undefined ? sync.index : (sync.hit.index ?? 0);
   return {

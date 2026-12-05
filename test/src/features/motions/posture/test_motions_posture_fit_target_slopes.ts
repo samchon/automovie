@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFitTargetSlopesRotation } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesRotation";
-import { prepareHumanFitTargetSlopesNormal } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetSlopesNormal";
+import { humanFitTargetSlopesRotation } from "../../../../../packages/motions/src/internal/fit-targets/humanFitTargetSlopesRotation";
+import { prepareHumanFitTargetSlopesNormal } from "../../../../../packages/motions/src/internal/fit-targets/prepareHumanFitTargetSlopesNormal";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 

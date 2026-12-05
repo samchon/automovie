@@ -13,7 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/internal/arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmConnect } from "../../../../../packages/motions/src/posture/internal/HumanArmConnect";
 import {
   prepareHumanArmMotionDisplacement,
 } from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/prepareHumanArmMotionDisplacement";
@@ -36,16 +35,20 @@ import type {
   IHumanArmMotionBoundRead,
 } from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/IHumanArmMotionBoundRead";
 import { prepareHumanArmColliderReaders } from "../../../../../packages/motions/src/internal/arm-shape/HumanArmShapes";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/IHumanArmSeedSpace";
+import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/internal/arm-trajectory/IHumanArmSeedSpace";
 import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
 import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
-import { readHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/readHumanArmSeedSpace";
+import { readHumanArmSeedSpace } from "../../../../../packages/motions/src/internal/arm-trajectory/readHumanArmSeedSpace";
 import { splitHumanArmCoordinates } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/splitHumanArmCoordinates";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import { prepareGenerator } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/human-arm-connect/prepareGenerator";
+import type { IQuery as IHumanArmConnectQuery } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/human-arm-connect/IQuery";
+import type { Cover as HumanArmConnectCover } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/human-arm-connect/Cover";
+import { connect as humanArmConnectConnect } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/human-arm-connect/connect";
 
 /**
  * The arm's motion bound covers every point its validity reads, and a state a
@@ -84,7 +87,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
     pose,
     others: [],
   };
-  const c: HumanArmTrajectoryModel.IContext = prepareHumanArmTrajectoryContext(
+  const c: IHumanArmTrajectoryModelContext = prepareHumanArmTrajectoryContext(
     body,
     ["right", "left"],
   )({
@@ -96,7 +99,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
       { side: "left", rest, sites: [] },
     ],
   });
-  const random = HumanArmConnect.prepareGenerator(4329);
+  const random = prepareGenerator(4329);
   let drawIndex = 0;
   const draw = () => random(drawIndex++);
   const near = (arm: readonly number[], spread: number): number[] =>
@@ -219,7 +222,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
       ++reads;
       return q[1]! < 0.4 || q[1]! > 0.6 || q[0]! >= 0.3;
     };
-    const query: HumanArmConnect.IQuery<readonly number[]> = {
+    const query: IHumanArmConnectQuery<readonly number[]> = {
       start: [-1, 0],
       goal: [1, 1],
       low: [-2],
@@ -234,7 +237,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
               state: (q: readonly number[]) => q,
               cover: (
                 q: readonly number[],
-              ): HumanArmConnect.Cover<readonly number[]> | null =>
+              ): HumanArmConnectCover<readonly number[]> | null =>
                 valid(q)
                   ? (other: readonly number[]): boolean =>
                       Math.max(
@@ -246,7 +249,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
           }
         : {}),
     };
-    return { path: HumanArmConnect.connect(query), reads };
+    return { path: humanArmConnectConnect(query), reads };
   }
   const plain: { path: number[][] | null; reads: number } = connect(false);
   const advanced: { path: number[][] | null; reads: number } = connect(true);

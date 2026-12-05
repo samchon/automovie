@@ -1,6 +1,6 @@
 import type { IWalkLocomoteSwingsSteps } from "./IWalkLocomoteSwingsSteps";
 import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
-import type { IWalkStepFootFlight } from "../../internal/walk-step-schedule/IWalkStepFootFlight";
+import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
 
 /*
  * Enumerate every swing of the schedule: the one landing in each stance that

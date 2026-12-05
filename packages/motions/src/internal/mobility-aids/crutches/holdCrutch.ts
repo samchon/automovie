@@ -13,8 +13,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
+import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 
 /*
  * A prop's offset in the grip frame of a hand, from a pose and the prop's
@@ -37,7 +38,7 @@ export function holdCrutch(
 ): IAutoMovieMotionHumanHeld.IHeld {
   const bones: IAutoMovieResolvedBones = preparePoseBones(
     body,
-    HumanHand.frameBones(body, side, "grip"),
+    humanHandFrameBones(body, side, "grip"),
   )(pose);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     bones[
@@ -54,7 +55,7 @@ export function holdCrutch(
         inverse,
         AutoMovieEngineVector3.subtract(
           frame.position,
-          HumanHand.prepareFrame(body, side, "grip")(bones).point,
+          humanHandPrepareFrame(body, side, "grip")(bones).point,
         ),
       ),
       rotation: AutoMovieEngineQuaternion.normalize(

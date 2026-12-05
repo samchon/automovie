@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanRegripSite } from "./humanRegripSite";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * Where a roll across the fingers leaves the prop, in the grip frame: carried
@@ -38,13 +38,13 @@ export function humanRegripRolled(
       reason: `${prop.subject}'s ${id} has no radius to roll on`,
       fix: "roll the prop on a round site that states its radius",
     });
-  const from: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const from: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     side,
     "indexPad",
     "relaxed",
   )().point;
-  const to: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const to: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     side,
     "littlePad",

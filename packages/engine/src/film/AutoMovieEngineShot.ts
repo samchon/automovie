@@ -58,7 +58,7 @@ import type { ILaunchOutcome } from "../internal/shot-compilation/ILaunchOutcome
 import { admitPerformShotSurfaces } from "../internal/shot-practicals/admitPerformShotSurfaces";
 import { compilePerformShotCameras } from "../internal/camera-moves/compilePerformShotCameras";
 import { compilePerformShotLaunches } from "../internal/shot-compilation/compilePerformShotLaunches";
-import { compilePerformShotPracticalLights } from "./internal/compilePerformShotPracticalLights";
+import { compilePerformShotPracticalLights } from "../internal/shot-practicals/compilePerformShotPracticalLights";
 import { copyPolygonBodyCue } from "../internal/shot-compilation/copyPolygonBodyCue";
 import { gatePerformShotActions } from "../internal/shot-compilation/gatePerformShotActions";
 import { gatePerformShotBlocking } from "../internal/shot-compilation/gatePerformShotBlocking";
@@ -70,7 +70,7 @@ import { gatePerformShotScript } from "../internal/shot-compilation/gatePerformS
 import { memoizePerformShotSynthesis } from "../internal/shot-compilation/memoizePerformShotSynthesis";
 import { performShotFootfalls } from "../internal/shot-compilation/performShotFootfalls";
 import { plantPerformShotStanceFeet } from "../internal/shot-compilation/plantPerformShotStanceFeet";
-import { readTargetPoint } from "./internal/readTargetPoint";
+import { readTargetPoint } from "../internal/film-shared/readTargetPoint";
 import { scenePlacements } from "../internal/shot-compilation/scenePlacements";
 import { validateTargetIds } from "../internal/shot-compilation/validateTargetIds";
 

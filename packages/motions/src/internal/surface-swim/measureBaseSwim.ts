@@ -5,13 +5,13 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { SwimStroke } from "../../sport/internal/SwimStroke";
-import { planSwimSurfacePaddle } from "../../sport/internal/planSwimSurfacePaddle";
 import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { admitSurfaceSwim } from "./admitSurfaceSwim";
 import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
+import { CYCLE as PLAN_SWIM_SURFACE_PADDLE_CYCLE } from "./plan-swim-surface-paddle/CYCLE";
+import { period as swimStrokePeriod } from "./swim-stroke/period";
 
 /** Measure the admitted cycles on the selected stroke's clock. */
 export function measureBaseSwim(
@@ -33,10 +33,10 @@ export function measureBaseSwim(
         : kind === "frontCrawl"
           ? SURFACE_SWIM_CYCLE_CYCLE * tempo
           : kind === "dogPaddle"
-            ? planSwimSurfacePaddle.CYCLE.paddle * tempo
+            ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.paddle * tempo
             : kind === "falter"
-              ? planSwimSurfacePaddle.CYCLE.falter * tempo
-              : SwimStroke.period(kind, tempo);
+              ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.falter * tempo
+              : swimStrokePeriod(kind, tempo);
     return { success: true, cycles, duration: cycles * period };
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;

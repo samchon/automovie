@@ -17,11 +17,13 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { MANIPULATE_REACH_SHARE } from "./MANIPULATE_REACH_SHARE";
 import { readManipulateInterval } from "./readManipulateInterval";
+import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "../device-touch/human-typing-passage/TRAVEL";
+import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
+import { board as humanTypingPassageBoard } from "../device-touch/human-typing-passage/board";
+import { key as humanTypingPassageKey } from "../device-touch/human-typing-passage/key";
 
 /*
  * The presses of a sequence, with their sites, digits and times.
@@ -73,7 +75,7 @@ export function readManipulatePresses(
                 : { digit: c.digit ?? params.digit }),
               point: placed.point,
               normal: placed.normal,
-              depth: c.depth ?? placed.travel ?? typeText.TRAVEL,
+              depth: c.depth ?? placed.travel ?? HUMAN_TYPING_PASSAGE_TRAVEL,
             };
           },
         );
@@ -101,8 +103,8 @@ export function readManipulatePresses(
   // Times from skill: typing's interval with its variability.
   const span: number = readManipulateInterval(context);
   let clock: number = MANIPULATE_REACH_SHARE * span;
-  const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
-    HumanSkill.prepareJitter(context.skill);
+  const jitter: ReturnType<typeof humanSkillPrepareJitter> =
+    humanSkillPrepareJitter(context.skill);
   const times: number[] = [];
   for (const [i, c] of given.entries()) {
     if (c.time !== undefined) {
@@ -269,7 +271,7 @@ function typed(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
   text: string,
 ): IAutoMovieMotionHumanManipulate.IContactAt[] {
-  const board: IAutoMovieMotionHumanTypeText.IBoard = typeText.board(
+  const board: IAutoMovieMotionHumanTypeText.IBoard = humanTypingPassageBoard(
     context,
     context.params.prop,
   );
@@ -278,7 +280,7 @@ function typed(
   )(board.yaw);
   return [...text].map(
     (letter: string): IAutoMovieMotionHumanManipulate.IContactAt => {
-      const key: ITypedKey = typeText.key(letter);
+      const key: ITypedKey = humanTypingPassageKey(letter);
 
       // A named digit types every key with the hand on the key's side, as two-
       // finger typing does; otherwise the touch-typing chart assigns it.
@@ -296,7 +298,7 @@ function typed(
           AutoMovieEngineQuaternion.rotateVector(turn, key.at),
         ),
         normal: { x: 0, y: 1, z: 0 },
-        depth: typeText.TRAVEL,
+        depth: HUMAN_TYPING_PASSAGE_TRAVEL,
       };
     },
   );

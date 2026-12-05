@@ -18,9 +18,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareHumanArmTargetGoal } from "../../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareHumanHandFingers } from "../../hand-kinematics/prepareHumanHandFingers";
 import {
   prepareAssembleHumanPosture,
@@ -32,6 +30,7 @@ import { wornItemPoint } from "../../worn-prop/wornItemPoint";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
 import type { IOverheadSweep } from "./IOverheadSweep";
 import type { IOverheadHandGapProps } from "./IOverheadHandGapProps";
+import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 
 /*
  * Clearance of both grip shapes against the recipient's upper body.
@@ -297,7 +296,7 @@ function probes(
       part: IAutoMovieMotionHumanColliders.IPlaced,
       i: number,
     ): IAutoMovieVector3[] => {
-      if (AutoMovieMotionHumanAuditTangleModel.group(part.bone) !== name)
+      if (autoMovieMotionHumanAuditTangleModelGroup(part.bone) !== name)
         return [];
       const local: IAutoMovieRigidTransform = relative(part.pose);
       const model: IAutoMovieMotionHumanAuditTangleModel.IPart =

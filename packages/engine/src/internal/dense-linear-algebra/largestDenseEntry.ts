@@ -1,7 +1,7 @@
-/*
- * Preserve the original source-entry scan before any pivot is considered.
- * The pivot gate scales by this largest absolute source entry, so the scan
- * runs over the caller's rows, never over the eliminated copy.
+/**
+ * Return the largest absolute entry of the source rows.
+ *
+ * The pivot gate scales by it, so read the caller's rows before elimination.
  */
 export function largestDenseEntry(
   rows: readonly (readonly number[])[],

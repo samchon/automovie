@@ -1,6 +1,4 @@
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
 import { prepareHumanArmTrajectoryTiming } from "./prepareHumanArmTrajectoryTiming";
 import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
@@ -10,6 +8,9 @@ import type { IHumanArmTrajectoryStretchContext } from "./IHumanArmTrajectoryStr
 import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStretchAdmitted";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
 import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
+import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "../human-arm-trajectory/IMirrorTold";
 
 /*
  * The refusal for time of a span whose solve the law's own pace holds off: the
@@ -30,7 +31,7 @@ export function HumanArmTrajectoryPaced(
   grid: IHumanArmTrajectoryStretchGrid,
   refused: IHumanArmTrajectoryStretchSolution,
 ): IPaced | undefined {
-  function free(c: HumanArmTrajectoryModel.IContext): HumanArmTrajectoryModel.IContext {
+  function free(c: IHumanArmTrajectoryModelContext): IHumanArmTrajectoryModelContext {
     return {
       ...c,
       speed: (): number => Infinity,
@@ -39,7 +40,7 @@ export function HumanArmTrajectoryPaced(
   const loose: IHumanArmTrajectoryStretchSolution = optimiseHumanArmTrajectoryStretch(
     {
       ...grid,
-      contextOf: (...args: Parameters<IHumanArmTrajectoryStretchContext>): HumanArmTrajectoryModel.IContext =>
+      contextOf: (...args: Parameters<IHumanArmTrajectoryStretchContext>): IHumanArmTrajectoryModelContext =>
         free(grid.contextOf(...args)),
       fine: free(grid.fine),
     },
@@ -72,7 +73,7 @@ export function HumanArmTrajectoryPaced(
         maximum: null,
         unit: "s",
       },
-      reason: `the path of the ${loose.problem.arms.map((a: HumanArmTrajectory.IArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
+      reason: `the path of the ${loose.problem.arms.map((a: IHumanArmTrajectoryArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
       fix: "give the action more time",
     }),
   };
@@ -83,6 +84,6 @@ export function HumanArmTrajectoryPaced(
  * law re-times its action from.
  */
 interface IPaced {
-  state: NonNullable<HumanArmTrajectory.IMirrorTold["state"]>;
+  state: NonNullable<IHumanArmTrajectoryMirrorTold["state"]>;
   refusal: AutoMovieMotionHumanRefusal;
 }

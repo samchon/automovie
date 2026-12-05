@@ -7,8 +7,6 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "../collider-audit/prepareMotionHumanAuditDepths";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import {
@@ -18,6 +16,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 import type { IHumanClearancePair } from "../pose-clearance/IHumanClearancePair";
+import { prepareBeyond as autoMovieMotionHumanAuditTangleModelPrepareBeyond } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareBeyond";
 
 /*
  * The room between each of a limb's parts and each part of the rest of the body
@@ -90,11 +89,11 @@ function prepareRoom(
       model.parts[other]!,
     );
   const into: ReturnType<
-    typeof AutoMovieMotionHumanAuditTangleModel.prepareBeyond
-  > = AutoMovieMotionHumanAuditTangleModel.prepareBeyond(model, part, other);
+    typeof autoMovieMotionHumanAuditTangleModelPrepareBeyond
+  > = autoMovieMotionHumanAuditTangleModelPrepareBeyond(model, part, other);
   const onto: ReturnType<
-    typeof AutoMovieMotionHumanAuditTangleModel.prepareBeyond
-  > = AutoMovieMotionHumanAuditTangleModel.prepareBeyond(model, other, part);
+    typeof autoMovieMotionHumanAuditTangleModelPrepareBeyond
+  > = autoMovieMotionHumanAuditTangleModelPrepareBeyond(model, other, part);
   const mine: ReturnType<typeof prepareMotionHumanAuditDepths> =
     prepareMotionHumanAuditDepths(model.parts[part]!.shapes);
   const theirs: ReturnType<typeof prepareMotionHumanAuditDepths> =

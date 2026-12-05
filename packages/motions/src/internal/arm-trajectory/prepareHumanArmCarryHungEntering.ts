@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanArmClearanceBaseline } from "../../internal/arm-clearance/HumanArmClearance";
-import type { HumanArmSwingEntered } from "../../internal/arm-trajectory/swing/HumanArmSwingEntered";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanArmClearanceBaseline } from "../arm-clearance/HumanArmClearance";
+import type { HumanArmSwingEntered } from "./swing/HumanArmSwingEntered";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanArmCarryHungRested } from "./prepareHumanArmCarryHungRested";
 
 /*

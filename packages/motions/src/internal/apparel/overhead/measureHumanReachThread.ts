@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
 import { measureHumanReachClosedCollar } from "./measureHumanReachClosedCollar";
-import { measureHumanReachFootwear } from "../../../authoring/internal/measureHumanReachFootwear";
+import { measureHumanReachFootwear } from "../../footwear/measureHumanReachFootwear";
 import { measureHumanReachRemoveClosedCollar } from "./measureHumanReachRemoveClosedCollar";
 import { prepareHumanThreadSleeve as prepareSleeve } from "../hands/prepareHumanThreadSleeve";
 

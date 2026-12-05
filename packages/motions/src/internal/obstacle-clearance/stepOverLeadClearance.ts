@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { WALK_FOOT_STANCE_RISE } from "../../internal/walk-foot-contacts/WALK_FOOT_STANCE_RISE";
+import { WALK_FOOT_STANCE_RISE } from "../walk-foot-contacts/WALK_FOOT_STANCE_RISE";
 
 /**
  * Prepare a continuous height allowance for the articulated lead sole.

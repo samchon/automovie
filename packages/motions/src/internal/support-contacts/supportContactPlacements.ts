@@ -5,7 +5,7 @@ import type {
 
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";
-import { limbOf } from "../../compose/locomotion/limbOf";
+import { limbOf } from "../locomotion/limbOf";
 
 /*
  * The stances with each contact marked by the stance it was set down in: a

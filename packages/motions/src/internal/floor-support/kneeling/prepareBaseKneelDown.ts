@@ -9,8 +9,8 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { prepareBaseKneelRise } from "./prepareBaseKneelRise";
 import {
   admitBasePhaseSupport,
-} from "../../../authoring/internal/admitBasePhaseSupport";
-import { prepareBaseKneelPalm } from "../../../authoring/internal/prepareBaseKneelPalm";
+} from "../../phase-clock/admitBasePhaseSupport";
+import { prepareBaseKneelPalm } from "../../material-contact/geometry/prepareBaseKneelPalm";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { planKneel } from "./planKneel";

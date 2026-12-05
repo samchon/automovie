@@ -3,8 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieProficiency,
 } from "@automovie/interface";
-
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 
 /**
  * Prepare the log-normal reaction-time reader for a skill range.
@@ -17,7 +16,7 @@ export function prepareHumanReactionSeconds(
   range: IAutoMovieMotionHumanVariation.IRange,
 ): (z: number) => number {
   const axis: IAutoMovieProficiency.Axis = range.axis ?? "path";
-  const mean: number = HumanSkill.quantity(
+  const mean: number = humanSkillQuantity(
     skill,
     axis,
     range.novice,
@@ -26,7 +25,7 @@ export function prepareHumanReactionSeconds(
   const cv: number =
     range.scatter === undefined
       ? 0
-      : HumanSkill.quantity(skill, axis, range.scatter[0], range.scatter[1]);
+      : humanSkillQuantity(skill, axis, range.scatter[0], range.scatter[1]);
   const spread: number = Math.sqrt(Math.log(1 + cv * cv));
   const half: number = (spread * spread) / 2;
   return (z: number): number => mean * Math.exp(spread * z - half);

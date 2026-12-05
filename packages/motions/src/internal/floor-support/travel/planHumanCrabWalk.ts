@@ -18,7 +18,6 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
@@ -33,6 +32,8 @@ import type { ICrabWalkClock } from "./ICrabWalkClock";
 import { prepareCrabWalkClock } from "./prepareCrabWalkClock";
 import { prepareCrabWalkStep } from "./prepareCrabWalkStep";
 import { planCrabWalkContacts } from "./planCrabWalkContacts";
+import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
+import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 
 /*
  * The world's down.
@@ -198,14 +199,14 @@ export function planHumanCrabWalk<Instant extends string>(
     const wrist: IAutoMovieMotionHumanHand.IWrist | undefined =
       hand === undefined
         ? undefined
-        : HumanHand.preparePlace(
+        : humanHandPreparePlace(
             body,
             hand,
             "palm",
             "flat",
           )(
             { x: 0, y: 0, z: 0 },
-            HumanHand.prepareRotation(hand)({ fingers: ahead, palm: DOWN }),
+            prepareRotation(hand)({ fingers: ahead, palm: DOWN }),
           );
     const rotation: IAutoMovieQuaternion = wrist?.rotation ?? facing;
     return (t: number, progress: number): IAutoMovieHumanLimbGoal => {

@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareWardrobeGripGoal } from "./prepareWardrobeGripGoal";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Prepare the assignment of a grip target to one arm while preserving every
@@ -27,7 +27,7 @@ export function prepareWardrobeArmGrip(
   posture: IAutoMovieMotionHumanPosture,
   target: IAutoMovieRigidTransform,
 ) => IAutoMovieMotionHumanPosture {
-  const site: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const site: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
     "grip",

@@ -10,19 +10,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import {
   prepareHumanArmSeedContinuation,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSeedContinuation";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmSeedContinuation";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
 import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/internal/arm-placement/prepareResolveHumanArmChain";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/ISite";
 
 /** Four rounded operations bound the unit-scale linear site displacement. */
 const POSITION_ROUNDING: number = 4 * Number.EPSILON;
@@ -60,7 +60,7 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
     pose,
     others: [],
   };
-  const c: HumanArmTrajectoryModel.IContext = prepareHumanArmTrajectoryContext(
+  const c: IHumanArmTrajectoryModelContext = prepareHumanArmTrajectoryContext(
     body,
     ["right"],
   )({
@@ -73,18 +73,18 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
   const wrist: IAutoMovieVector3 = prepareResolveHumanArmChain(c.setups[0]!)(
     c.frames[0]![1]!,
   )(c.rest[0]!).wrist;
-  const goal: HumanArmTrajectoryModel.ISite = {
+  const goal: IHumanArmTrajectoryModelSite = {
     point: { ...wrist, x: wrist.x + 0.25 },
     contact: { x: 0, y: 0, z: 0 },
     disc: 0,
   };
-  const context: HumanArmTrajectoryModel.IContext = {
+  const context: IHumanArmTrajectoryModelContext = {
     ...c,
     sites: [[undefined, goal, undefined]],
   };
   function at(
-    sites: (HumanArmTrajectoryModel.ISite | undefined)[],
-  ): HumanArmTrajectoryModel.IContext {
+    sites: (IHumanArmTrajectoryModelSite | undefined)[],
+  ): IHumanArmTrajectoryModelContext {
     return {
       ...context,
       sites: [[undefined, sites[0], undefined]],
@@ -133,7 +133,7 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
       hand,
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees),
     );
-  const asked: HumanArmTrajectoryModel.IContext = {
+  const asked: IHumanArmTrajectoryModelContext = {
     ...context,
     sites: [
       [

@@ -1,11 +1,12 @@
 import {
   HUMAN_ARM_TRAJECTORY_ACCELERATION,
 } from "../timing/HUMAN_ARM_TRAJECTORY_ACCELERATION";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 import type {
   IHumanArmTrajectorySmoothTerm,
 } from "./IHumanArmTrajectorySmoothTerm";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
 
 /*
  * A context's quadratic terms and their curvature.
@@ -13,7 +14,7 @@ import type {
  * Returns: The record, owned by the caller.
  */
 export function prepareHumanArmTrajectorySmooth(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
 ): IHumanArmTrajectorySmooth {
   const n: number = c.n;
   const vars: number = (c.open ? n - 1 : n - 2) * c.width;
@@ -23,7 +24,7 @@ export function prepareHumanArmTrajectorySmooth(
     (): Float64Array => new Float64Array(band + 1),
   );
   const terms: IHumanArmTrajectorySmoothTerm[] = [];
-  const inner: (k: number) => boolean = HumanArmTrajectoryModel.prepareInner(c);
+  const inner: (k: number) => boolean = humanArmTrajectoryModelPrepareInner(c);
   function variable(a: number, k: number, f: number): number {
     return (k - 1) * c.width + c.offset[a]! + f;
   }

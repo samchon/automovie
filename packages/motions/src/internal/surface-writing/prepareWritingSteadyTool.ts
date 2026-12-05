@@ -16,7 +16,7 @@ import type { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlann
 import type { IWritingSteadyAim } from "./IWritingSteadyAim";
 import type { IWritingSteadyTool } from "./IWritingSteadyTool";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";

@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { drawTruncatedNormalHumanVariationDisc } from "../../seeded-variation/drawTruncatedNormalHumanVariationDisc";
-import { HumanSkill } from "../../../skill/internal/HumanSkill";
 import type { IHumanAidWalkStepsContext } from "./IHumanAidWalkStepsContext";
+import { prepareScatter as humanSkillPrepareScatter } from "../../striking-timing/human-skill/prepareScatter";
 
 /*
  * Where a stepping foot lands: its authored mark moved by endpoint scatter,
@@ -29,8 +29,8 @@ export function prepareHumanAidWalkStepsLand(
   to: IAutoMovieVector3,
   duration: number,
 ) => IAutoMovieVector3 {
-  const scatter: ReturnType<typeof HumanSkill.prepareScatter> =
-    HumanSkill.prepareScatter(context.skill);
+  const scatter: ReturnType<typeof humanSkillPrepareScatter> =
+    humanSkillPrepareScatter(context.skill);
   return (
     index: number,
     side: AutoMovieHumanSide,

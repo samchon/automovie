@@ -18,8 +18,8 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { motionManner } from "../../../compose/internal/motionManner";
-import { prepareStand } from "../../../compose/locomotion/prepareStand";
+import { motionManner } from "../../phase-clock/motionManner";
+import { prepareStand } from "../../locomotion/prepareStand";
 import type { IKneelKeys } from "./IKneelKeys";
 import { solveKneelKeys } from "./solveKneelKeys";
 import type { IKneelKey } from "./IKneelKey";
@@ -28,7 +28,6 @@ import type { IKneelPhase } from "./IKneelPhase";
 import { prepareKneelPhaseTable } from "./prepareKneelPhaseTable";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { motionClockSequence } from "../../phase-clock/motionClockSequence";
-import { HumanPhysics } from "../../../law/internal/HumanPhysics";
 import { motionClock } from "../../phase-clock/motionClock";
 import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
@@ -44,9 +43,13 @@ import {
   composeMotionHumanAction,
 } from "../../phase-clock/composeMotionHumanAction";
 import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
+import type { ILaw as IHumanPhysicsLaw } from "../../law/human-physics/ILaw";
+import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
+import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
+import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 
 /** The balance recommendation for the kneeling plan. */
-const KNEEL_BALANCE_LAW: HumanPhysics.ILaw = { balance: KNEEL_BALANCE };
+const KNEEL_BALANCE_LAW: IHumanPhysicsLaw = { balance: KNEEL_BALANCE };
 
 /*
  * Plan a kneel.
@@ -126,7 +129,7 @@ export function planKneel(
     modifiers,
     { holds: ["settled"] },
   );
-  const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
+  const window: IAutoMovieMotionHumanBalance.Window = humanPhysicsPrepare(
     context.params,
     KNEEL_BALANCE_LAW,
     context.offset,
@@ -191,8 +194,8 @@ export function planKneel(
   // kneeling height as the knee comes to the floor. `along` asks the hips'
   // place for the trajectory's solve.
   type Trajectory = KneelFootTrajectory;
-  const windowWeight: ReturnType<typeof HumanPhysics.prepareWeightAt> =
-    HumanPhysics.prepareWeightAt(window);
+  const windowWeight: ReturnType<typeof prepareWeightAt> =
+    prepareWeightAt(window);
   function weightAt(t: number): number {
     return windowWeight(t > settled ? t + stationary : t);
   }
@@ -364,7 +367,7 @@ export function planKneel(
       primitives: [kneelBody, ...handParts],
     },
   );
-  const physics = HumanPhysics.declared(context.params, window);
+  const physics = humanPhysicsDeclared(context.params, window);
   const events = display.events();
   function withHold(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
     const { prepare, preparePosture, ...plan } = source;

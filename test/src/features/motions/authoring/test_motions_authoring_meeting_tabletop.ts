@@ -28,15 +28,15 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
-
-import { HumanClasp } from "../../../../../packages/motions/src/authoring/internal/HumanClasp";
 import { prepareMotionMeeting } from "../../../../../packages/motions/src/internal/meeting-timing/prepareMotionMeeting";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { prepareHumanColliderPlacementPlace } from "../../../../../packages/motions/src/internal/collider-placement/prepareHumanColliderPlacementPlace";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { prepareFrame as humanHandPrepareFrame } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareFrame";
+import { prepareReach as humanHandPrepareReach } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareReach";
+import { open as humanClaspOpen } from "../../../../../packages/motions/src/internal/meeting-contacts/human-clasp/open";
 
 /**
  * A seated tabletop clasp keeps both authored elbow supports and palm frames.
@@ -433,7 +433,7 @@ export async function test_motions_authoring_meeting_tabletop(): Promise<void> {
       const pose = fit.meeting.tabletop?.poses[role.name];
       assert.ok(pose);
       const bones = body.poseResolution.resolveMap(pose);
-      const palm = HumanHand.prepareFrame(body, side, "palm", "flat")(bones);
+      const palm = humanHandPrepareFrame(body, side, "palm", "flat")(bones);
       const frame = fit.frames[role.name]!;
       const bottom = bottomOf(body, side, bones);
       assert.ok(near(fit.elbows![role.name]!.position, pad.frame.position));
@@ -488,7 +488,7 @@ function prepareUnreachable(
     AutoMovieEngineVector3.length(chain.effectorOffset),
   );
   const normal: IAutoMovieVector3 = { x: sign, y: 0, z: 0 };
-  const reach = HumanHand.prepareReach(body, side, "palm", "flat")({
+  const reach = humanHandPrepareReach(body, side, "palm", "flat")({
     point: wrist,
     normal,
     forward: UP,
@@ -530,7 +530,7 @@ function seated(
       rightUpperLeg: [90, 0, 0],
       leftLowerLeg: [90, 0, 0],
       rightLowerLeg: [90, 0, 0],
-      ...HumanClasp.open(body, side),
+      ...humanClaspOpen(body, side),
     },
   };
 }
@@ -580,7 +580,7 @@ function displayedEntry(
       ],
     },
     side,
-    palm: HumanHand.prepareFrame(body, side, "palm", "flat")(bones),
+    palm: humanHandPrepareFrame(body, side, "palm", "flat")(bones),
   };
 }
 

@@ -27,22 +27,24 @@ import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { humanTimingSeconds } from "../human-reaction/balance/humanTimingSeconds";
 import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
 import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { motionManner } from "../phase-clock/motionManner";
 import { prepareHumanArmReachAttitude } from "../arm-joint-range/prepareHumanArmReachAttitude";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
-import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
+import { prepareHumanArmTargetTarget } from "../arm-targeting/prepareHumanArmTargetTarget";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
 import { handToFaceMirrored } from "../face-gestures/handToFaceMirrored";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareHumanHandDirection } from "../hand-kinematics/prepareHumanHandDirection";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IArmPhraseArm } from "./IArmPhraseArm";
 import { prepareArmPhraseFacing } from "./prepareArmPhraseFacing";
 import { selectArmPhraseHands } from "./selectArmPhraseHands";
+import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human-hand/prepareFacing";
 
 /*
  * Plan the phrase.
@@ -74,7 +76,7 @@ export const planArmPhrase = function plan(
     body,
     sides
       .flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
-        ...HumanHand.frameBones(body, side, surface),
+        ...humanHandFrameBones(body, side, surface),
       ])
       .filter(
         (
@@ -158,7 +160,7 @@ export const planArmPhrase = function plan(
         named === null
           ? null
           : AutoMovieEngineVector3.add(
-              HumanHand.prepareOffset(body, side, "grip")().point,
+              humanHandPrepareOffset(body, side, "grip")().point,
               named.point,
             );
       const offset: IAutoMovieVector3 | null =
@@ -166,7 +168,7 @@ export const planArmPhrase = function plan(
           ? null
           : AutoMovieEngineVector3.subtract(
               gripped,
-              HumanHand.prepareOffset(body, side, surface, shape)().point,
+              humanHandPrepareOffset(body, side, surface, shape)().point,
             );
       // The hand's turn: as named; else, for a working point, the point
       // facing into the target (against its normal) with the fingers as near
@@ -177,7 +179,7 @@ export const planArmPhrase = function plan(
       // up.
       const rotation: IAutoMovieQuaternion =
         p.facing !== undefined
-          ? HumanHand.prepareFacing(side, p.facing)(hold.yaw)
+          ? humanHandPrepareFacing(side, p.facing)(hold.yaw)
           : named !== null && offset !== null && gripped !== null
             ? ((): IAutoMovieQuaternion => {
                 const aligned: IAutoMovieQuaternion =

@@ -1,4 +1,4 @@
-import type { IHumanMinimumJerkSplineDerivatives } from "../../internal/posture-curves/IHumanMinimumJerkSplineDerivatives";
+import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 
 /*
  * Each via point's velocity and acceleration on the periodic minimum-jerk

@@ -8,12 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import {
   prepareHumanHandTargetFrame,
-} from "../../../posture/internal/prepareHumanHandTargetFrame";
+} from "../../hand-kinematics/prepareHumanHandTargetFrame";
 import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 import { prepareHumanBendTrunk } from "../../bend-search/prepareHumanBendTrunk";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Prepare the crawl's two flat-palm frames. Each current palm is placed once,
@@ -56,8 +56,8 @@ export function prepareCrawlPalms(
     ),
   };
   const contacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: { ...HumanHand.prepareOffset(body, "left", "palm", "flat")().point },
-    right: { ...HumanHand.prepareOffset(body, "right", "palm", "flat")().point },
+    left: { ...humanHandPrepareOffset(body, "left", "palm", "flat")().point },
+    right: { ...humanHandPrepareOffset(body, "right", "palm", "flat")().point },
   };
   const goal = {
     left: prepareHumanArmTargetFromWrist(contacts.left),

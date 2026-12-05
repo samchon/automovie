@@ -1,14 +1,14 @@
 import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCatchObject, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionHumanThrowObjectLaunch, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanBall } from "../../ballStrike/internal/prepareHumanBall";
+import { prepareHumanBall } from "../ballStrike/prepareHumanBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { CATCH_APPROACH_REACH } from "./CATCH_APPROACH_REACH";
 import { CATCH_TOSS_HEIGHT } from "./CATCH_TOSS_HEIGHT";
 import { meetFlight } from "./meetFlight";
 import { tossFlight } from "./tossFlight";
+import { preparePath as throwObjectLaunchPreparePath } from "../throwing/throw-object-launch/preparePath";
 
 /**
  * Find where and when the hands meet the partner's launch.
@@ -98,7 +98,7 @@ function prepareCentre(
   released: number,
   offset: IAutoMovieVector3,
 ): (t: number) => IAutoMovieVector3 {
-  const path = throwObjectLaunch.preparePath(launch);
+  const path = throwObjectLaunchPreparePath(launch);
   return (t: number): IAutoMovieVector3 =>
     AutoMovieEngineVector3.add(path(Math.max(0, t - released)), offset);
 }

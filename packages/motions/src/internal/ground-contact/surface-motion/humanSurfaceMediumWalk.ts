@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanMedium,
 } from "@automovie/interface";
-import { HumanMediumWalk } from "../../../carrier/internal/HumanMediumWalk";
+import { HumanMediumWalk } from "../../medium-gait/HumanMediumWalk";
 import {
   HUMAN_SURFACE_DATA_AT_END,
   HUMAN_SURFACE_DATA_YIELDS,

@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
-import { prepareClampHumanArmJoint } from "../arm-trajectory/kinematics/prepareClampHumanArmJoint";
-import { prepareReadHumanArmJointRotation } from "../arm-trajectory/kinematics/prepareReadHumanArmJointRotation";
+import { prepareClampHumanArmJoint } from "../../internal/arm-trajectory/kinematics/prepareClampHumanArmJoint";
+import { prepareReadHumanArmJointRotation } from "../../internal/arm-trajectory/kinematics/prepareReadHumanArmJointRotation";
 
 /*
  * An arm's coordinates.

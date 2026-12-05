@@ -1,4 +1,4 @@
-import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 
 /*
  * The retained contact selection and the solved frames used by support

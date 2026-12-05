@@ -34,6 +34,9 @@ export interface IWardrobeFootPassage {
   /** Wrist reach available beyond the required supported key reach. */
   reachReserve: number;
 
+  /** The fitted shoe transfers above the floor. */
+  raised: boolean;
+
   /*
    * The footwear's frame on the floor where the foot wears it.
    */

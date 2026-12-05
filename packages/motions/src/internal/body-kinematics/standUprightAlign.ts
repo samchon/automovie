@@ -13,9 +13,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HUMAN_BONES_HEAD } from "../../internal/body-kinematics/HUMAN_BONES_HEAD";
-import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { HUMAN_BONES_HEAD } from "./HUMAN_BONES_HEAD";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { STAND_UPRIGHT_BASE } from "../locomotion/STAND_UPRIGHT_BASE";
 import { STAND_UPRIGHT_COLUMN } from "../locomotion/STAND_UPRIGHT_COLUMN";
 import { STAND_UPRIGHT_EARLY_HIP_AHEAD } from "../locomotion/STAND_UPRIGHT_EARLY_HIP_AHEAD";

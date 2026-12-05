@@ -12,11 +12,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanFitTargetsReading } from "../../../../../packages/motions/src/posture/internal/IHumanFitTargetsReading";
-import { prepareHumanFitTargetsMisses } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsMisses";
-import { prepareHumanFitTargetsResidual } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsResidual";
-import { prepareHumanFitTargetsRows } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsRows";
-import { prepareHumanFitTargetsTilt } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsTilt";
+import type { IHumanFitTargetsReading } from "../../../../../packages/motions/src/internal/fit-targets/IHumanFitTargetsReading";
+import { prepareHumanFitTargetsMisses } from "../../../../../packages/motions/src/internal/fit-targets/prepareHumanFitTargetsMisses";
+import { prepareHumanFitTargetsResidual } from "../../../../../packages/motions/src/internal/fit-targets/prepareHumanFitTargetsResidual";
+import { prepareHumanFitTargetsRows } from "../../../../../packages/motions/src/internal/fit-targets/prepareHumanFitTargetsRows";
+import { prepareHumanFitTargetsTilt } from "../../../../../packages/motions/src/internal/fit-targets/prepareHumanFitTargetsTilt";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few products and one quaternion's angle, metres or radians. */

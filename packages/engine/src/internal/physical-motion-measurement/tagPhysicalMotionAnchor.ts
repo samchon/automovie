@@ -1,18 +1,11 @@
-import type {
-  IAutoMovieMeasurePhysicalMotionConstraint,
-  IAutoMovieMeasurePhysicalMotionConstraintBlendAnchor,
-  IAutoMovieMeasurePhysicalMotionConstraintLocalAnchor,
-  IAutoMovieMeasurePhysicalMotionConstraintRayAnchor,
-} from "@automovie/interface";
+import type { IAutoMovieMeasurePhysicalMotionConstraint } from "@automovie/interface";
 
-/*
- * Read an authored anchor once. A present `type` selects the mode; an
- * earlier untagged anchor follows its one supplied mode member, which the
- * anchor types keep exclusive.
- */
+import type { ITaggedPhysicalMotionAnchor } from "./ITaggedPhysicalMotionAnchor";
+
+/** Read a declared motion witness and resolve earlier untagged inputs by their mode member. */
 export function tagPhysicalMotionAnchor(
   input: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor,
-): tagPhysicalMotionAnchor.TaggedPhysicalMotionAnchor {
+): ITaggedPhysicalMotionAnchor {
   if (
     input.type === "ray" ||
     (input.type === undefined && input.ray !== undefined)
@@ -30,24 +23,4 @@ export function tagPhysicalMotionAnchor(
       ? {}
       : { localPoint: input.localPoint }),
   };
-}
-
-export namespace tagPhysicalMotionAnchor {
-  /*
-   * An admitted anchor whose mode is always tagged, so measurement dispatches on
-   * `type` and never re-reads member presence.
-   */
-  export type TaggedPhysicalMotionAnchor = tagPhysicalMotionAnchor.ILocalAnchor | tagPhysicalMotionAnchor.IRayAnchor | tagPhysicalMotionAnchor.IBlendAnchor;
-
-  export interface ILocalAnchor extends IAutoMovieMeasurePhysicalMotionConstraintLocalAnchor {
-    type: "local";
-  }
-
-  export interface IRayAnchor extends IAutoMovieMeasurePhysicalMotionConstraintRayAnchor {
-    type: "ray";
-  }
-
-  export interface IBlendAnchor extends IAutoMovieMeasurePhysicalMotionConstraintBlendAnchor {
-    type: "blend";
-  }
 }

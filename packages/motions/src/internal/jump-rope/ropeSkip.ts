@@ -12,10 +12,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { IRopeSkipHopHop } from "./IRopeSkipHopHop";
 import { ropeSkipHop } from "./ropeSkipHop";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStandKeys } from "../foot-support/prepareStandKeys";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 
 /**
  * One low two-foot hop in place, designed to accompany a single rope turn.
@@ -50,7 +50,7 @@ export const ropeSkip = {
       SIDES.some(
         (side: "left" | "right"): boolean =>
           !context.entry.feet[side].planted ||
-          HumanSupportFrame.contact(
+          humanSupportFrameContact(
             context,
             side === "left" ? "leftFoot" : "rightFoot",
           ).kind !== "ground",

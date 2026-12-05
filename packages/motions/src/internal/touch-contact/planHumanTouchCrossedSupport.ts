@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { chooseHumanTouchStance } from "../touch-placement/chooseHumanTouchStance";
 import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { HUMAN_ARM_FRAME_STEP } from "../arm-trajectory/kinematics/HUMAN_ARM_FRAME_STEP";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";

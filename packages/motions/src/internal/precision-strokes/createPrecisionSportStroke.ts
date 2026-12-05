@@ -23,13 +23,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import type { IMotionIntervalPrepared } from "../phase-clock/IMotionIntervalPrepared";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -47,6 +45,10 @@ import { PRECISION_STROKE_KEYS_FINISH, PRECISION_STROKE_KEYS_COIL } from "./Prec
 import { precisionStrokeTool, type IPrecisionStrokeToolStrokeTool } from "./precisionStrokeTool";
 import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 import { prepareTrajectoryPrecisionStroke } from "./prepareTrajectoryPrecisionStroke";
+import type { IBall as IHumanBallBall } from "../ballStrike/human-ball/IBall";
+import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-ball/preparePlaced";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
 /*
  * Build one row of the held stroke planner. All rows use a resolved ball
@@ -80,7 +82,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       );
       const prop = context.prop(params.ball);
       const incoming: IAutoMovieRigidTransform = prop.frame(time);
-      const ball: HumanBall.IBall = HumanBall.preparePlaced(prop.prop, "ball")
+      const ball: IHumanBallBall = humanBallPreparePlaced(prop.prop, "ball")
         .read(incoming);
       const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         context.prepareAim(params.target)(time).point,
@@ -108,10 +110,10 @@ export function createPrecisionSportStroke<P extends Stroke>(
         sideBones.hand,
         sideBones.upperArm,
       ])(context.entry.pose);
-      const gripOf: ReturnType<typeof HumanHand.prepareFrame> =
-        HumanHand.prepareFrame(body, side, "grip");
-      const palmOf: ReturnType<typeof HumanHand.prepareFrame> =
-        HumanHand.prepareFrame(body, guide, "palm");
+      const gripOf: ReturnType<typeof humanHandPrepareFrame> =
+        humanHandPrepareFrame(body, side, "grip");
+      const palmOf: ReturnType<typeof humanHandPrepareFrame> =
+        humanHandPrepareFrame(body, guide, "palm");
       const { tool, face, support }: IPrecisionStrokeToolStrokeTool =
         precisionStrokeTool(body, side, form, held, context.entry.pose);
       const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -166,7 +168,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         params.bridge === undefined
           ? undefined
           : context.prepareAim(params.bridge)(time).point;
-      const bridgeRotation: IAutoMovieQuaternion = HumanHand.prepareRotation(
+      const bridgeRotation: IAutoMovieQuaternion = prepareRotation(
         guide,
       )({
         fingers: direction,

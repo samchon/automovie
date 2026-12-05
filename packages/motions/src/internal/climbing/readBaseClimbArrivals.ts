@@ -1,4 +1,4 @@
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 
 function arrivals(plan: IHumanPlan): number[] {
   return plan.contacts

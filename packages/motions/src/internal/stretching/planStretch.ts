@@ -23,7 +23,7 @@ import {
 import { STRETCH_HOLD } from "./STRETCH_HOLD";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { STRETCH_INTENSITY } from "./STRETCH_INTENSITY";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { stretchTimetable } from "./stretchTimetable";
 import { planStretchHoldClock } from "./planStretchHoldClock";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
@@ -36,7 +36,7 @@ import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegree
 import { stretchCrossBodyArms } from "./stretchCrossBodyArms";
 import { humanJointsPulse } from "../authored-joint-motion/humanJointsPulse";
 import { stretchOverheadPlace } from "./stretchOverheadPlace";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { stretchQuadriceps } from "./stretchQuadriceps";
 import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
 import { STRETCH_KNEE } from "./STRETCH_KNEE";

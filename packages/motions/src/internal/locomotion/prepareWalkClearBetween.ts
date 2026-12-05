@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanObstacleBlocking,
-} from "../../internal/object-obstacles/prepareHumanObstacleBlocking";
+} from "../object-obstacles/prepareHumanObstacleBlocking";
 
 /*
  * Refuses a place to stand by a person when something solid lies between the

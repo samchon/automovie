@@ -1,5 +1,5 @@
-import type { HumanTrunkPoseSpinalBone } from "../../internal/trunk-pose/HumanTrunkPoseSpinalBone";
-import type { IHumanTrunkPoseSpinal } from "../../internal/trunk-pose/IHumanTrunkPoseSpinal";
+import type { HumanTrunkPoseSpinalBone } from "./HumanTrunkPoseSpinalBone";
+import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 
 /*
  * Each spinal joint's segment in the weights.

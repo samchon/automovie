@@ -8,7 +8,7 @@ import type {
 
 import {
   prepareHumanArmTargetTarget,
-} from "../../compose/internal/prepareHumanArmTargetTarget";
+} from "../arm-targeting/prepareHumanArmTargetTarget";
 import type {
   IHumanHandTargetEmitter as ITargetEmitter,
 } from "./IHumanHandTargetEmitter";
@@ -18,7 +18,7 @@ import type {
 import {
   prepareAssembleHumanHandTarget,
 } from "./prepareAssembleHumanHandTarget";
-import { prepareHumanHandTargetFrame } from "../../posture/internal/prepareHumanHandTargetFrame";
+import { prepareHumanHandTargetFrame } from "./prepareHumanHandTargetFrame";
 
 /*
  * Prepare fixed side/surface/shape/normal/options for one unchanged body.

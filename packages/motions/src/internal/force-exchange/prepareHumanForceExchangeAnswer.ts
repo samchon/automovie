@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanForce } from "../../perform/internal/HumanForce";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -26,6 +25,7 @@ import { prepareHumanForceExchangeEdge } from "./prepareHumanForceExchangeEdge";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
 import { prepareHumanTrunkPoseAbout } from "../trunk-pose/prepareHumanTrunkPoseAbout";
+import { prepareAt as humanForcePrepareAt } from "./human-force/prepareAt";
 
 /*
  * The pulled body's answer from `start` seconds since the action's start.
@@ -66,7 +66,7 @@ export function prepareHumanForceExchangeAnswer(
   const opened: number = at - begins;
   const sum: IAutoMovieVector3 = open.reduce(
     (s: IAutoMovieVector3, f: IAutoMovieMotionHumanSustainedForce) =>
-      AutoMovieEngineVector3.add(s, HumanForce.prepareAt(f)(at)),
+      AutoMovieEngineVector3.add(s, humanForcePrepareAt(f)(at)),
     { x: 0, y: 0, z: 0 },
   );
   const force: number = Math.hypot(sum.x, sum.z);

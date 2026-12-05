@@ -24,7 +24,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
+import { HumanBallPlay } from "../../../../../packages/motions/src/internal/ball-play/HumanBallPlay";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";

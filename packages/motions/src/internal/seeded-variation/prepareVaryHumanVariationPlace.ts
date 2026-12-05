@@ -8,8 +8,6 @@ import type {
   IAutoMovieMotionHumanVariationPlace,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HUMAN_TARGET_GRID_DISTANCES } from "../target-grid/HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "../target-grid/HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "../target-grid/HUMAN_TARGET_GRID_LATERALS";
@@ -22,6 +20,7 @@ import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
 import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 import { prepareHumanVariationDrawCell } from "./prepareHumanVariationDrawCell";
 import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
+import { prepareScatter as humanSkillPrepareScatter } from "../striking-timing/human-skill/prepareScatter";
 
 /*
  * The seeded offset of a place of the air: where a hand arrives within what its
@@ -89,8 +88,8 @@ export function prepareVaryHumanVariationPlace(
     prepareHumanVariationDrawCell(heights);
   const distanceCell: ReturnType<typeof prepareHumanVariationDrawCell> =
     prepareHumanVariationDrawCell(DISTANCES);
-  const scatter: ReturnType<typeof HumanSkill.prepareScatter> =
-    HumanSkill.prepareScatter(skill);
+  const scatter: ReturnType<typeof humanSkillPrepareScatter> =
+    humanSkillPrepareScatter(skill);
   const z: readonly number[] = prepareHumanVariationDrawNormals(3)(
     source.series(key),
   );

@@ -7,10 +7,11 @@ import type {
   IAutoMovieResolvedBones,
   AutoMovieHumanoidRegion,
 } from "@automovie/interface";
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import { prepareTouchPartnerRest } from "../partner-contact/prepareTouchPartnerRest";
 import type { IHumanTouchPartnerPartition } from "./IHumanTouchPartnerPartition";
 import { prepareHumanTouchHolding } from "./prepareHumanTouchHolding";
+import { HELD as HUMAN_PERCEPTION_HELD } from "../law/human-perception/HELD";
+import { REACTION as HUMAN_PERCEPTION_REACTION } from "../law/human-perception/REACTION";
 
 /**
  * The partner's colliders a touch keeps its arm clear of, and the ones it
@@ -47,7 +48,7 @@ export function prepareHeldHumanTouchOthers(
     const bones: IAutoMovieResolvedBones = partnerBones(
       context.offset +
         t -
-        (holding(t) ? HumanPerception.HELD : HumanPerception.REACTION),
+        (holding(t) ? HUMAN_PERCEPTION_HELD : HUMAN_PERCEPTION_REACTION),
     );
     return resting(bones)();
   };

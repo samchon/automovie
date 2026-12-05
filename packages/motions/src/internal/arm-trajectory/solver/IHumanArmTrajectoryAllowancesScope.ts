@@ -2,10 +2,9 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
 } from "@automovie/interface";
-
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
 /*
  * What an arms' trajectory context builds its pair readers from.
@@ -39,5 +38,5 @@ export interface IHumanArmTrajectoryAllowancesScope {
   /*
    * Each arm's site at each waypoint.
    */
-  sites: (HumanArmTrajectoryModel.ISite | undefined)[][];
+  sites: (IHumanArmTrajectoryModelSite | undefined)[][];
 }

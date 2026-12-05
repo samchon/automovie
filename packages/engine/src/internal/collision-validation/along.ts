@@ -1,6 +1,6 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AXES } from "../../validation/internal/AXES";
+import { AXES } from "./AXES";
 import type { ISweepSample } from "./ISweepSample";
 
 /*

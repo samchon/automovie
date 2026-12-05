@@ -1,40 +1,28 @@
 import type { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
-/*
- * The golden section's smaller share, `(3 - sqrt 5) / 2`.
- */
+/** The golden section's smaller share, (3 - sqrt 5) / 2. */
 const GOLDEN_SHARE: number = (3 - Math.sqrt(5)) / 2;
 
-/*
- * The relative tolerance of an argument: the square root of the double
- * precision, below which a function's rounding hides its curvature (Brent
- * 1973).
+/**
+ * The relative argument tolerance below which rounding hides curvature.
+ *
+ * The square root of the binary64 epsilon (Brent 1973).
  */
 const MINIMUM_ARGUMENT_TOLERANCE: number = Math.sqrt(Number.EPSILON);
 
 /**
- * The argument at which a function of one variable is least on an interval,
- * by Brent's method (Brent 1973, "Algorithms for Minimization without
- * Derivatives", chapter 5, `localmin`).
+ * Find where a function of one variable is least on an interval, by Brent's
+ * method.
  *
- * Each step fits a parabola through the three best points found and takes its
- * lowest point when that lies inside the bracket, moves less than half the
- * step before last and does not come within the tolerance of an end;
- * otherwise it takes a golden-section step into the larger part. The bracket
- * always holds the least point found, so on a function with one low on the
- * interval (a convex one, for instance) the search closes on it superlinearly
- * where the function is smooth and never slower than golden section where it
- * is not (a kink, a flat stretch).
+ * Each step takes the vertex of the parabola through the three best points when
+ * the safeguards admit it, and a golden-section step otherwise. On a unimodal
+ * function the search converges superlinearly where smooth and no slower than
+ * golden section elsewhere. `f` is read only strictly inside the interval, at
+ * most `limit` times. `tolerance` is the absolute width of the location. Throws
+ * for a nonpositive tolerance.
  *
- * @param f The function; it is evaluated only inside the interval, never at
- *   its ends.
- * @param low One end of the interval.
- * @param high The other end.
- * @param tolerance The absolute width, in the argument's unit, the low is
- *   located to; positive.
- * @param limit The most evaluations.
- * @returns The argument of the least value found and that value.
- * @throws If the tolerance is not positive.
+ * Brent 1973, Algorithms for Minimization without Derivatives, chapter 5,
+ * `localmin`.
  */
 export function bracketedMinimum(
   f: (x: number) => number,

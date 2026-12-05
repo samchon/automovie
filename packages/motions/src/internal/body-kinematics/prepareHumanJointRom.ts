@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
+import { readHumanBone } from "./readHumanBone";
 
 /*
  * Read actual joint ROM overshoot of a body's bone, whose constraint is read

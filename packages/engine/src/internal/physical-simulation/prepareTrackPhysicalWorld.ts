@@ -31,11 +31,11 @@ import type {
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 import { preparePhysicalBodyWithdrawn } from "../physical-settling/preparePhysicalBodyWithdrawn";
 import { preparePhysicalContactTargetSeed } from "../physical-contact-targets/preparePhysicalContactTargetSeed";
-import type { preparePhysicalReleaseReceiptIndex } from "../physical-contact-release/preparePhysicalReleaseReceiptIndex";
+import type { PreparePhysicalReleaseSampler } from "../physical-contact-release/PreparePhysicalReleaseSampler";
 import { prepareReadPhysicalScene } from "./prepareReadPhysicalScene";
 import { prepareSamplePhysicalAuthoredTargets } from "../physical-contact-targets/prepareSamplePhysicalAuthoredTargets";
-import type { IPhysicalContactTrackingBody } from "../../internal/physical-contact-tracking/IPhysicalContactTrackingBody";
-import { prepareTrackPhysicalCoupledTargets } from "../../internal/physical-contact-tracking/prepareTrackPhysicalCoupledTargets";
+import type { IPhysicalContactTrackingBody } from "../physical-contact-tracking/IPhysicalContactTrackingBody";
+import { prepareTrackPhysicalCoupledTargets } from "../physical-contact-tracking/prepareTrackPhysicalCoupledTargets";
 
 /*
  * Prepare the trackers of a bound world's bodies.
@@ -48,7 +48,7 @@ export function prepareTrackPhysicalWorld(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieEnginePhysicalBinding,
   supportReceipts?: SupportReceipts,
-  prepareReleaseSampler?: preparePhysicalReleaseReceiptIndex.PreparePhysicalReleaseSampler,
+  prepareReleaseSampler?: PreparePhysicalReleaseSampler,
 ): (
   step: number,
 ) => (

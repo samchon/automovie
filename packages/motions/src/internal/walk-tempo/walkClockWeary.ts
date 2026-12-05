@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../ensemble/HUMAN_ATTRIBUTE_EFFECTS";
-import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
+import { prepareEffect as humanAttributePrepareEffect } from "../ensemble/human-attribute/prepareEffect";
 
 /*
  * The factor a member's fatigue puts on a walk's speed
@@ -21,7 +21,7 @@ export function walkClockWeary(
 ): number {
   return gait.called === true
     ? 1
-    : HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace)(
+    : humanAttributePrepareEffect(HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace)(
         context.attributes?.fatigue,
         0,
       );

@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
+import * as humanFrameScope from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
 /*

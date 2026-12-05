@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { operate } from "../../../affordance/internal/operate";
+import { operate } from "../../arm-targeting/operate";
 import { AutoMovieMotionHumanActionRow } from "../../../law/AutoMovieMotionHumanActionRow";
 
 /*

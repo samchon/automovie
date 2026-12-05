@@ -2,8 +2,7 @@
 import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
-import type { pickUpPosture } from "../../../handling/internal/pickUpPosture";
+import type { IStance as IPickUpPostureStance } from "../../pickup/pick-up-posture/IStance";
 
 /*
  * The dresser's chosen stance.
@@ -17,5 +16,5 @@ export interface IOverheadStance {
   /*
    * The adjustment step that brings it there; null standing where it entered.
    */
-  stride: pickUpPosture.IStance | null;
+  stride: IPickUpPostureStance | null;
 }

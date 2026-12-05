@@ -15,7 +15,7 @@ import { prepareHumanCustodyReboundBall } from "../prop-custody/prepareHumanCust
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanPerformanceHand,
-} from "../../internal/human-performance-reading/prepareHumanPerformanceHand";
+} from "./prepareHumanPerformanceHand";
 
 /** Fit a planned one-floor rebound between the actual displayed attachments. */
 export function placeHumanRebound(

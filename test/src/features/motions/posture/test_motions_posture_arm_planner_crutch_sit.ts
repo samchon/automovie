@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import { armPlannerAuthored } from "../../internal/armPlanner/armPlannerAuthored";
 import { armPlannerPlayback } from "../../internal/armPlanner/armPlannerPlayback";
 import { motionHumanBody } from "../../internal/motionHumanBody";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IProblem";
+import { solve as humanArmTrajectorySolve } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/solve";
 
 /**
  * Both wrists stay on fixed crutch handles as the pelvis descends.
@@ -33,7 +33,7 @@ export function test_motions_posture_arm_planner_crutch_sit(): void {
   const knots = [0, 0.3, 0.6, 0.9, duration];
   const base = (t: number) =>
     arms[0]!.base({ x: 0, y: -descent * (t / duration), z: 0 });
-  const problem = (times: readonly number[]): HumanArmTrajectory.IProblem => ({
+  const problem = (times: readonly number[]): IHumanArmTrajectoryProblem => ({
     body,
     times,
     bases: times.map(base),
@@ -46,7 +46,7 @@ export function test_motions_posture_arm_planner_crutch_sit(): void {
     ratio: () => 1,
   });
 
-  const solved = HumanArmTrajectory.solve(problem, knots);
+  const solved = humanArmTrajectorySolve(problem, knots);
   for (const t of [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, duration])
     arms.forEach((arm, i) => {
       const at = arm.place(base(t));

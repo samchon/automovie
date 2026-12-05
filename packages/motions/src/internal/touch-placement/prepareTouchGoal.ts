@@ -17,12 +17,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
-import { prepareHumanTouchEffectorGoal } from "../../internal/touch-placement/prepareHumanTouchEffectorGoal";
-import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
-import { prepareHumanTouchFormTangent } from "../../internal/touch-placement/prepareHumanTouchFormTangent";
-import { prepareHumanTouchLaidLie } from "../../internal/touch-placement/prepareHumanTouchLaidLie";
-import { prepareHumanTouchUprightTip } from "../../internal/touch-placement/prepareHumanTouchUprightTip";
-import { prepareMotionClockWave } from "../../internal/phase-clock/prepareMotionClockWave";
+import { prepareHumanTouchEffectorGoal } from "./prepareHumanTouchEffectorGoal";
+import { prepareHumanTouchEffectorPad } from "./prepareHumanTouchEffectorPad";
+import { prepareHumanTouchFormTangent } from "./prepareHumanTouchFormTangent";
+import { prepareHumanTouchLaidLie } from "./prepareHumanTouchLaidLie";
+import { prepareHumanTouchUprightTip } from "./prepareHumanTouchUprightTip";
+import { prepareMotionClockWave } from "../phase-clock/prepareMotionClockWave";
 
 /*
  * The goal a touch's arm is carried toward at each second: the effector laid on

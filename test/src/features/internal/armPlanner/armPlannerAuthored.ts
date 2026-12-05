@@ -11,13 +11,12 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmBase } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmBase";
 import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmFrame } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmFrame";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSetup";
 import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/internal/arm-placement/prepareResolveHumanArmChain";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/ISite";
 
 /** One canonical shoulder, read on either a fixed or translating base. */
 export function armPlannerAuthored(
@@ -63,7 +62,7 @@ export namespace armPlannerAuthored {
     arm: ReturnType<typeof armPlannerAuthored>,
     base: IHumanArmBase,
     target: IAutoMovieMotionHumanArmClearance.IArm,
-  ): HumanArmTrajectoryModel.ISite {
+  ): IHumanArmTrajectoryModelSite {
     const placed = arm.place(base)(arm.encode(target));
     return {
       point: placed.wrist,

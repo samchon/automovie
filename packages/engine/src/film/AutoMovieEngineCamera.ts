@@ -35,7 +35,7 @@ import { PUSH_IN_TO } from "../internal/camera-moves/PUSH_IN_TO";
 import { SAME_INSTANT } from "../internal/camera-moves/SAME_INSTANT";
 import { STEP_SECONDS } from "../internal/camera-moves/STEP_SECONDS";
 import { TRUCK_DISTANCE } from "../internal/camera-moves/TRUCK_DISTANCE";
-import { UP } from "./internal/UP";
+import { UP } from "../internal/film-shared/UP";
 import { WHIP_SECONDS } from "../internal/camera-moves/WHIP_SECONDS";
 import { frameKeyTimes } from "../internal/camera-moves/frameKeyTimes";
 import { samePose } from "../internal/camera-moves/samePose";

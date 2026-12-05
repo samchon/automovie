@@ -1,5 +1,6 @@
 import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 
+/** Compare two fractions, returning -1, 0 or 1. */
 export function compareMotionKeyFractions(
   a: IMotionKeyFraction,
   b: IMotionKeyFraction,

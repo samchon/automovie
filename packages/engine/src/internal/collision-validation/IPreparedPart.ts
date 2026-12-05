@@ -3,7 +3,7 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import type { IPlacedPhysicalGeometryShape } from "../../internal/physical-geometry/IPlacedPhysicalGeometryShape";
+import type { IPlacedPhysicalGeometryShape } from "../physical-geometry/IPlacedPhysicalGeometryShape";
 
 /*
  * A finite world box prepared once for this part.

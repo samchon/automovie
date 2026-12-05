@@ -10,10 +10,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanAuditTangle,
-} from "../../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { prepareHumanArmObstacles } from "../../arm-clearance/HumanArmClearance";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { prepareHumanArmOvershoot } from "../kinematics/prepareHumanArmOvershoot";
@@ -21,6 +17,7 @@ import { prepareHumanColliderPlacement } from "../../collider-placement/prepareH
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { readHumanArmObstacleBones } from "../../arm-clearance/obstacles/readHumanArmObstacleBones";
+import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 
 /*
  * One arm's room (`HumanArmClearance.room`) read for many joint angles of that
@@ -80,8 +77,8 @@ export function prepareHumanArmRoom(
   const bonesOf = preparePoseBones(body);
   const placement = prepareHumanColliderPlacement(body);
   const matches = prepareMatchesHumanArmRoom(side);
-  const tangle: ReturnType<typeof AutoMovieMotionHumanAuditTangle.prepareArm> =
-    AutoMovieMotionHumanAuditTangle.prepareArm(body, side);
+  const tangle: ReturnType<typeof autoMovieMotionHumanAuditTanglePrepareArm> =
+    autoMovieMotionHumanAuditTanglePrepareArm(body, side);
   const other: readonly AutoMovieHumanSide[] = [
     side === "left" ? "right" : "left",
   ];

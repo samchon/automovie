@@ -10,8 +10,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
@@ -19,6 +17,8 @@ import { humanContactSeconds } from "../human-contact-windows/humanContactSecond
 import { catchObject } from "./catchObject";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { stageCatchHands } from "./stageCatchHands";
+import type { IPlaced as IHumanBallPlaced } from "../ballStrike/human-ball/IPlaced";
+import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-ball/preparePlaced";
 
 /* The staged plan and the source prop and launch it admitted. */
 export function prepareStageCatch(
@@ -71,7 +71,7 @@ export function prepareStageCatch(
     launch.sphere !== undefined &&
     context.params.glove === undefined &&
     context.params.hands !== "one";
-  let placedBall: HumanBall.IPlaced | undefined;
+  let placedBall: IHumanBallPlaced | undefined;
   let interception: ICatchObjectInterception | undefined;
   let approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
   let pinned: number | undefined;
@@ -103,7 +103,7 @@ export function prepareStageCatch(
         reason: "the anchored launch must own the prop at interception",
         fix: "place the catch before another grip or launch takes the prop",
       });
-    const geometry: HumanBall.IPlaced = HumanBall.preparePlaced(
+    const geometry: IHumanBallPlaced = humanBallPreparePlaced(
       reader.prop,
       "ball",
     );
@@ -185,8 +185,8 @@ export function prepareStageCatch(
   // palms and every digit at that instant.
   const reception: IAutoMovieMotionPropHold.Reception | undefined =
     sphereHands ? "palms" : undefined;
-  const geometry: HumanBall.IPlaced =
-    placedBall ?? HumanBall.preparePlaced(reader.prop, "ball");
+  const geometry: IHumanBallPlaced =
+    placedBall ?? humanBallPreparePlaced(reader.prop, "ball");
   const capture: NonNullable<IAutoMovieMotionPropHold["capture"]> = {
     launch,
     ...(pinned === undefined ? {} : { at: pinned }),

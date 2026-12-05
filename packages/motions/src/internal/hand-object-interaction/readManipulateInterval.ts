@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanManipulate,
 } from "@automovie/interface";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 
 /*
  * The interval between presses at the performer's skill: typing's, 0.5 s for a
@@ -11,5 +11,5 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
 export function readManipulateInterval(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanManipulate.IParams>,
 ): number {
-  return HumanSkill.quantity(context.skill, "speed", 0.5, 0.15);
+  return humanSkillQuantity(context.skill, "speed", 0.5, 0.15);
 }

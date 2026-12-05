@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareTravelHumanCurve } from "../../internal/prepared-motion-travel/prepareTravelHumanCurve";
+import { prepareTravelHumanCurve } from "../prepared-motion-travel/prepareTravelHumanCurve";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 
 /**

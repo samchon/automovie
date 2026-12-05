@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
-import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { wardrobeCollar } from "../../wardrobe/wardrobeCollar";

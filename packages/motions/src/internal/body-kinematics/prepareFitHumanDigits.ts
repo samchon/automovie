@@ -19,12 +19,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
+import { readHumanBone } from "./readHumanBone";
 import { HUMAN_DIGIT_COUPLING } from "../hand-kinematics/HUMAN_DIGIT_COUPLING";
 import { HUMAN_POSTURE_DIGITS } from "../hand-kinematics/HUMAN_POSTURE_DIGITS";
 import type { HumanSideLabel } from "../hand-kinematics/HumanSideLabel";
 import { prepareCarryHumanDigitGoal } from "../hand-kinematics/prepareCarryHumanDigitGoal";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareSelectHumanDigitGoals } from "../hand-kinematics/prepareSelectHumanDigitGoals";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 

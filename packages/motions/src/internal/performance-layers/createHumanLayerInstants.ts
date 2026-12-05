@@ -1,5 +1,5 @@
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
-import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
 
 /** Emit onset, full, offset, and end in display order, capping fade at half the window. */
 export function createHumanLayerInstants(
@@ -9,7 +9,7 @@ export function createHumanLayerInstants(
 ): IAutoMovieScheduleCue[] {
   const ramp: number = Math.max(
     0,
-    Math.min(fade ?? HumanSegmentClock.FADE, (end - start) / 2),
+    Math.min(fade ?? HUMAN_SEGMENT_CLOCK_FADE, (end - start) / 2),
   );
   return [
     { name: "onset", time: start },

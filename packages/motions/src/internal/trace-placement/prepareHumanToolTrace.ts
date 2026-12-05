@@ -27,21 +27,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanStrokeSideOf } from "../../internal/repeat-placement/humanStrokeSideOf";
-import { humanTracePathLayout } from "../../internal/trace-timing/humanTracePathLayout";
-import { humanTraceRatioTimes } from "../../internal/trace-timing/humanTraceRatioTimes";
-import { admitHumanTraceKeySeconds } from "../../internal/trace-timing/admitHumanTraceKeySeconds";
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
+import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
+import { humanTraceRatioTimes } from "../trace-timing/humanTraceRatioTimes";
+import { admitHumanTraceKeySeconds } from "../trace-timing/admitHumanTraceKeySeconds";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHumanFrame";
+import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 
 /** Bind a held material point, its distance clock and the arm's keys. */
 export function prepareHumanToolTrace(

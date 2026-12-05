@@ -15,9 +15,9 @@ import {
 import {
   prepareHumanLayerWindow,
 } from "../../../../../packages/motions/src/internal/performance-layers/prepareHumanLayerWindow";
-import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
 import { sourceHumanLayers } from "../../../../../packages/motions/src/internal/performance-layers/sourceHumanLayers";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../../../../packages/motions/src/internal/action-placement/human-segment-clock/FADE";
 
 /**
  * `readHumanPerformanceInstant` resolves a scheduled instant: a second as
@@ -208,7 +208,7 @@ export async function test_motions_perform_layers(): Promise<void> {
   const fallback = prepareHumanLayerWindow(fresh, free, {
     layer: sway,
     start: 1,
-    end: 1 + 4 * HumanSegmentClock.FADE,
+    end: 1 + 4 * HUMAN_SEGMENT_CLOCK_FADE,
   });
   TestValidator.predicate(
     "placed windows",
@@ -220,7 +220,7 @@ export async function test_motions_perform_layers(): Promise<void> {
       whole.end === self.schedule.end &&
       near(whole.fade, self.schedule.end / 2) &&
       whole.layer.name === `sway 0-${self.schedule.end}` &&
-      near(fallback.fade, HumanSegmentClock.FADE),
+      near(fallback.fade, HUMAN_SEGMENT_CLOCK_FADE),
   );
 
   TestValidator.equals("published cue times", window.cues, [

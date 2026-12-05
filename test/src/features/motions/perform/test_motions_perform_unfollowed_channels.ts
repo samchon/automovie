@@ -9,7 +9,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
-import { fitHumanSegment } from "../../../../../packages/motions/src/perform/internal/fitHumanSegment";
+import { fitHumanSegment } from "../../../../../packages/motions/src/internal/action-placement/fitHumanSegment";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

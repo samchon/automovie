@@ -1,10 +1,8 @@
 /**
- * Return value mod period in [0, period), preserving ordinary
- * already-normalized values; negative zero becomes positive zero.
+ * Reduce `value` modulo a positive `period` into [0, period).
  *
- * Callers validate their positive period. Computing the remainder once avoids
- * the extra add/subtract of double modulo, which can perturb an in-range
- * serialized continuity phase.
+ * Computes the remainder once, so an already reduced value stays bit-identical.
+ * Negative zero becomes positive zero.
  */
 export function positiveModulo(value: number, period: number): number {
   const remainder: number = value % period;

@@ -6,7 +6,12 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
-import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
+import type { EnteringFrame as AutoMovieMotionHumanAuditTangleMarginEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/EnteringFrame";
+import { prepareEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/prepareEnteringFrame";
+import type { IEnteringFrame as IAutoMovieMotionHumanAuditTangleMarginEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
+import { prepareTravel as autoMovieMotionHumanAuditTangleMarginPrepareTravel } from "./auto-movie-motion-human-audit-tangle-margin/prepareTravel";
+import { prepareEnteringReadings } from "./auto-movie-motion-human-audit-tangle-margin/prepareEnteringReadings";
+import { NANOMETRE as AUTO_MOVIE_MOTION_HUMAN_AUDIT_TANGLE_MARGIN_NANOMETRE } from "./auto-movie-motion-human-audit-tangle-margin/NANOMETRE";
 
 /** Keep each body's worst directed overlap in pair order. */
 export function measureHumanAuditPartnerContact(
@@ -29,22 +34,22 @@ export function measureHumanAuditPartnerContact(
     (person: IAutoMovieMotionHumanAuditPartner.IPerson): IPerson => {
       const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
         person.body.tangle;
-      const frame: AutoMovieMotionHumanAuditTangleMargin.EnteringFrame =
-        AutoMovieMotionHumanAuditTangleMargin.prepareEnteringFrame(model);
+      const frame: AutoMovieMotionHumanAuditTangleMarginEnteringFrame =
+        prepareEnteringFrame(model);
       const place: ReturnType<typeof prepareHumanColliderPlacement> =
         prepareHumanColliderPlacement(person.body);
       const bonesAt: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
         motion.bones(person.subject);
-      const frames: AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame[] =
+      const frames: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame[] =
         times.map(
-          (t: number): AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame =>
+          (t: number): IAutoMovieMotionHumanAuditTangleMarginEnteringFrame =>
             frame(place(bonesAt(t))),
         );
       return {
         person,
         model,
         frames,
-        travelled: AutoMovieMotionHumanAuditTangleMargin.prepareTravel(model)(
+        travelled: autoMovieMotionHumanAuditTangleMarginPrepareTravel(model)(
           frames.map(({ placed }) => placed),
         ),
       };
@@ -57,7 +62,7 @@ export function measureHumanAuditPartnerContact(
     ([from, to]: IPerson[]): IDirection => ({
       from: from!,
       to: to!,
-      read: AutoMovieMotionHumanAuditTangleMargin.prepareEnteringReadings(
+      read: prepareEnteringReadings(
         from!.model,
         to!.model,
       ),
@@ -72,7 +77,7 @@ export function measureHumanAuditPartnerContact(
           const j: number = index % to!.model.parts.length;
           return {
             due: 0,
-            recorded: AutoMovieMotionHumanAuditTangleMargin.NANOMETRE,
+            recorded: AUTO_MOVIE_MOTION_HUMAN_AUDIT_TANGLE_MARGIN_NANOMETRE,
             advance: AutoMovieEngineSchedule.prepareAdvanceGrid(
               times.length - 1,
               (a: number, b: number): number =>
@@ -150,7 +155,7 @@ export function measureHumanAuditPartnerContact(
 interface IPerson {
   person: IAutoMovieMotionHumanAuditPartner.IPerson;
   model: IAutoMovieMotionHumanAuditTangleModel.IModel;
-  frames: AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame[];
+  frames: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame[];
   travelled: Float64Array[];
 }
 
@@ -164,7 +169,7 @@ interface IDirection {
   from: IPerson;
   to: IPerson;
   read: ReturnType<
-    typeof AutoMovieMotionHumanAuditTangleMargin.prepareEnteringReadings
+    typeof prepareEnteringReadings
   >;
   records: IPairRecord[];
 }

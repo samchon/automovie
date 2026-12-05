@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
-import { carryHumanHolds } from "../../perform/internal/carryHumanHolds";
-import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
+import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
+import { composeHumanSegment } from "../part-composition/composeHumanSegment";
+import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
 
 const placedPrefixes: WeakMap<
   IAutoMovieMotionHumanSegment.IPerson,
@@ -49,7 +50,7 @@ export function composeHumanPerson(
   for (let i: number = changed; i < segments.length; ++i) {
     const segment: IAutoMovieMotionHumanSegment = segments[i]!;
     segment.composed = composeHumanSegment(person, segment);
-    carryHumanHolds.overlays(person, segment);
+    carryHumanHoldsOverlays(person, segment);
     person.holds = carryHumanHolds(person, segment);
   }
   if (

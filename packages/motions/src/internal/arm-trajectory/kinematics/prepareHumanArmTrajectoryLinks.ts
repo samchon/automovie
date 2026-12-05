@@ -13,11 +13,11 @@ import { type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import type {
   HumanArmTrajectoryLinksOwner,
 } from "./HumanArmTrajectoryLinksOwner";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type {
   IHumanArmTrajectoryLinksLink,
 } from "./IHumanArmTrajectoryLinksLink";
 import { prepareHumanArmLinkShapes } from "../clearance/prepareHumanArmLinkShapes";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * An arm's parts at a placement with its collider probes.
@@ -28,7 +28,7 @@ import { prepareHumanArmLinkShapes } from "../clearance/prepareHumanArmLinkShape
  * the arm placed there, with its collider probes.
  */
 export function prepareHumanArmTrajectoryLinks(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   k: number,
 ): (

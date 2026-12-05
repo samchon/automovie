@@ -33,9 +33,7 @@ import { preparePutDownTarget } from "../put-down/preparePutDownTarget";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
 import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
-import { humanReachStance } from "../../handling/internal/humanReachStance";
-import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
-import { pickUpPosture } from "../../handling/internal/pickUpPosture";
+import { humanReachStance } from "../whole-body-reach/humanReachStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -45,6 +43,9 @@ import { prepareCarrierDrawOver } from "./prepareCarrierDrawOver";
 import { prepareCarrierDrawPivot } from "./prepareCarrierDrawPivot";
 import { prepareCarrierDrawPull } from "./prepareCarrierDrawPull";
 import { readCarrierDrawEntry } from "./readCarrierDrawEntry";
+import type { IStance as IPickUpPostureStance } from "../pickup/pick-up-posture/IStance";
+import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
+import { preparePlants as pickUpAdjustPreparePlants } from "../pickup/pick-up-adjust/preparePlants";
 
 /*
  * Draw a gripped object out of its carrier along a straight line, the inverse
@@ -252,11 +253,11 @@ function plan(
   // drawn hilt 0.570 m from the shoulder against a 0.479 m arm). A pulled
   // carrier turns the trunk away instead, and over a carrier the carrier
   // keeps the body.
-  const stance: pickUpPosture.IStance | null =
+  const stance: IPickUpPostureStance | null =
     pulled === null && context.carrier === undefined
       ? humanReachStance(context, side, end.rotation, [end.position])
       : null;
-  pickUpPosture.prepareReachable(
+  prepareReachable(
     context,
     side,
   )(stance?.posture ?? turnedAway)(end.position);
@@ -301,7 +302,7 @@ function plan(
             pivot.carry(pulled.wrist, progress(t)).rotation,
         };
   if (pivot !== null && pulled !== null)
-    pickUpPosture.prepareReachable(
+    prepareReachable(
       context,
       pulled.side,
     )(turnedAway)(pivot.carry(pulled.wrist, 1).position);
@@ -359,7 +360,7 @@ function plan(
               support: { kind: "ground" as const },
             },
           ]
-        : pickUpAdjust.preparePlants(stance)(duration, duration, 0, 1)),
+        : pickUpAdjustPreparePlants(stance)(duration, duration, 0, 1)),
       // The hand follows the object on its grip without carrying it: the
       // carrier's slide guides it until the hand takes it at the opening.
       {

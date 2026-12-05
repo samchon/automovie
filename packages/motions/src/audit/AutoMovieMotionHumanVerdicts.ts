@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanVerdicts } from "@automovie/interface";
 
 import { HUMAN_VERDICT_AIRBORNE } from "../internal/human-motion-verdict/HUMAN_VERDICT_AIRBORNE";
 import { describeHumanMotionVerdict } from "../internal/human-motion-verdict/describeHumanMotionVerdict";
-import { isHumanVerdictAirborne } from "../internal/human-motion-verdict/isHumanVerdictAirborne";
 import { readHumanMotionVerdicts } from "../internal/human-motion-verdict/readHumanMotionVerdicts";
+import { verdictsAirborne } from "../internal/verdicts/verdictsAirborne";
 
 /**
  * The verdict report of a performance: every physical bound that holds for any
@@ -107,7 +107,7 @@ export namespace AutoMovieMotionHumanVerdicts {
     performance: IAutoMovieMotionHumanVerdicts.IPerformance,
     subject: string,
   ): boolean {
-    return isHumanVerdictAirborne(performance.segments(subject));
+    return verdictsAirborne(performance, subject);
   }
 
   /**

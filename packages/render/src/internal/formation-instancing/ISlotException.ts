@@ -34,4 +34,16 @@ export interface ISlotException {
 
   /** The authored motion of this member at shot-local seconds. */
   sample: (t: number) => IAutoMovieFormationSlotState;
+
+  /** The last placement written to every tier for this arrangement. */
+  placement: ISlotExceptionPlacement | null;
+}
+
+interface ISlotExceptionPlacement {
+  x: number;
+  y: number;
+  z: number;
+  facingOffsetDeg: number;
+  present: boolean;
+  radius: number;
 }

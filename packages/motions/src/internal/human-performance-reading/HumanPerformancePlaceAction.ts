@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   findHumanAnchor,
-} from "../../internal/action-placement";
+} from "../action-placement";
 
 /*
  * An action's reader of the anchored actions placed before it

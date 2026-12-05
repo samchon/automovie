@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPosturePreparationPlaced } from "../jump/IHumanPosturePreparationPlaced";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { turnHumanPosture } from "./turnHumanPosture";
 
 /*

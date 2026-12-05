@@ -40,7 +40,7 @@ import { checkAsset } from "../internal/model-validation/checkAsset";
 import { checkBinding } from "../internal/model-validation/checkBinding";
 import { environmentIntent } from "../internal/model-validation/environmentIntent";
 import { nonBlank } from "../internal/model-validation/nonBlank";
-import { positive } from "./internal/positive";
+import { positive } from "../internal/model-validation/positive";
 import { readHdr } from "../internal/texture-admission/readHdr";
 import { readJpeg } from "../internal/texture-admission/readJpeg";
 import { readPng } from "../internal/texture-admission/readPng";

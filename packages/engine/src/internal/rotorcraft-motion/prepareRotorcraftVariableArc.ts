@@ -13,7 +13,7 @@ import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../../motion
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { prepareRotorcraftArcAttitude } from "./prepareRotorcraftArcAttitude";
 import { prepareRotorcraftArcPhase } from "./prepareRotorcraftArcPhase";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**
  * Prepare a cubic flat-output arc between its authored endpoint states.

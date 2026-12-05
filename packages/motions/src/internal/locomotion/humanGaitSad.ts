@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
+import { MOTION_MANNER_PRESETS } from "../phase-clock/MOTION_MANNER_PRESETS";
 import { prepareHumanGaitMood } from "./prepareHumanGaitMood";
 import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 import { HUMAN_GAIT_MOODS } from "./HUMAN_GAIT_MOODS";

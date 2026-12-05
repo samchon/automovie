@@ -70,6 +70,10 @@ export function buildInstancedFormation(
       );
       const headings: Map<number, THREE.Matrix4> = new Map();
       const instanceMatrix: THREE.Matrix4 = new THREE.Matrix4();
+      const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
+      const exceptionRotation: THREE.Quaternion = new THREE.Quaternion();
+      const presentScale: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
+      const absentScale: THREE.Vector3 = new THREE.Vector3(0, 0, 0);
       const heroes: Set<number> = new Set(
         input.formation.heroes.map(
           (hero: IAutoMovieCompiledFormationHero): number => hero.slot,
@@ -256,7 +260,7 @@ export function buildInstancedFormation(
       // Every member a cue singles out, located once. Nothing is stored for the
       // members no cue names, which is what keeps a crowd of a hundred thousand
       // paying for the three exceptions it has and not for its own size.
-      const members: Omit<ISlotException, "sample">[] = [];
+      const members: Omit<ISlotException, "sample" | "placement">[] = [];
       for (const slot of new Set(
         slotMotions.flatMap((cue: IAutoMovieFormationSlotMotion): number[] =>
           cue.formation === input.formation.id ? cue.slots : [],
@@ -288,14 +292,14 @@ export function buildInstancedFormation(
         (member): ISlotException => ({
           ...member,
           sample: sampleSlot(member.slot),
+          placement: null,
         }),
       );
       let spacing: IBuildInstancedFormationSpacing = {
         lateral: 1,
         depth: 1,
       };
-      // The arrangement currently written into the instance matrices, so a
-      // frame that changes neither spacing nor arrangement writes nothing.
+      // Track the base arrangement written into the instance matrices.
       let reform: IAutoMovieFormationReform | null = null;
       const placedHeroes = input.formation.heroes.flatMap((hero) => {
         const object = input.heroObjects?.get(hero.actor);
@@ -395,7 +399,7 @@ export function buildInstancedFormation(
             input.formation.anchor.z + sampled.translation.z,
           );
           root.quaternion.setFromAxisAngle(
-            new THREE.Vector3(0, 1, 0),
+            up,
             THREE.MathUtils.degToRad(sampled.facingOffsetDeg),
           );
           // Spacing opens and closes an arrangement; a re-form changes which
@@ -456,32 +460,54 @@ export function buildInstancedFormation(
           for (const exception of exceptions) {
             const state: IAutoMovieFormationSlotState =
               exception.sample(t);
-            const offset: IAutoMovieVector3 = turnOffset(state.offset);
-            const position: THREE.Vector3 = offsetBySpacing(
-              exception.designed.positionAt(arrangement),
-            );
-            position.x += offset.x;
-            position.y += offset.y;
-            position.z += offset.z;
-            // A member out of the shot is written at zero scale rather than dropped
-            // from the buffer. Restacking an instance buffer would renumber every
-            // member after it and cost the crowd's own size every time one member
-            // left; a degenerate matrix rasterizes nothing and costs one write.
-            const matrix: THREE.Matrix4 = new THREE.Matrix4().compose(
-              position,
-              new THREE.Quaternion().setFromAxisAngle(
-                new THREE.Vector3(0, 1, 0),
-                THREE.MathUtils.degToRad(
-                  exception.designed.facingDeg + state.facingOffsetDeg,
+            let placement: ISlotException["placement"] = exception.placement;
+            // A base rewrite replaces the stored sparse matrix and can shift
+            // the center used to measure its culling radius.
+            if (
+              arrangementChanged ||
+              placement === null ||
+              placement.present !== state.present ||
+              !Object.is(placement.x, state.offset.x) ||
+              !Object.is(placement.y, state.offset.y) ||
+              !Object.is(placement.z, state.offset.z) ||
+              !Object.is(placement.facingOffsetDeg, state.facingOffsetDeg)
+            ) {
+              const offset: IAutoMovieVector3 = turnOffset(state.offset);
+              const position: THREE.Vector3 = offsetBySpacing(
+                exception.designed.positionAt(arrangement),
+              );
+              position.x += offset.x;
+              position.y += offset.y;
+              position.z += offset.z;
+              // A member out of the shot is written at zero scale rather than dropped
+              // from the buffer. Restacking an instance buffer would renumber every
+              // member after it and cost the crowd's own size every time one member
+              // left; a degenerate matrix rasterizes nothing and costs one write.
+              instanceMatrix.compose(
+                position,
+                exceptionRotation.setFromAxisAngle(
+                  up,
+                  THREE.MathUtils.degToRad(
+                    exception.designed.facingDeg + state.facingOffsetDeg,
+                  ),
                 ),
-              ),
-              state.present
-                ? new THREE.Vector3(1, 1, 1)
-                : new THREE.Vector3(0, 0, 0),
-            );
-            for (const mesh of exception.chunk.tiers.values()) {
-              mesh.setMatrixAt(exception.index, matrix);
-              mesh.instanceMatrix.needsUpdate = true;
+                state.present ? presentScale : absentScale,
+              );
+              for (const mesh of exception.chunk.tiers.values()) {
+                mesh.setMatrixAt(exception.index, instanceMatrix);
+                mesh.instanceMatrix.needsUpdate = true;
+              }
+              placement = {
+                x: state.offset.x,
+                y: state.offset.y,
+                z: state.offset.z,
+                facingOffsetDeg: state.facingOffsetDeg,
+                present: state.present,
+                radius: state.present
+                  ? position.distanceTo(exception.chunk.center)
+                  : 0,
+              };
+              exception.placement = placement;
             }
             if (state.present === false) {
               ++exception.chunk.removed;
@@ -489,7 +515,7 @@ export function buildInstancedFormation(
             } else
               exception.chunk.exceptionRadius = Math.max(
                 exception.chunk.exceptionRadius,
-                position.distanceTo(exception.chunk.center),
+                placement.radius,
               );
           }
           root.updateMatrixWorld(true);

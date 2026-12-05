@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanGraspFrame } from "./IHumanGraspFrame";
-import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 
 /*

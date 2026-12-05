@@ -18,14 +18,14 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanGraspTarget } from "../../../../../packages/motions/src/internal/grasp-target/HumanGraspTarget";
-import { prepareCloseHumanGrip } from "../../../../../packages/motions/src/compose/internal/prepareCloseHumanGrip";
-import { prepareHumanGraspHand } from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspHand";
-import { prepareInitialPropHolds } from "../../../../../packages/motions/src/perform/internal/prepareInitialPropHolds";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { prepareCloseHumanGrip } from "../../../../../packages/motions/src/internal/grasp-target/prepareCloseHumanGrip";
+import { prepareHumanGraspHand } from "../../../../../packages/motions/src/internal/grasp-target/prepareHumanGraspHand";
+import { prepareInitialPropHolds } from "../../../../../packages/motions/src/internal/human-contact-windows/prepareInitialPropHolds";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import { prepareOffset as humanHandPrepareOffset } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareOffset";
 
 /**
  * `prepareInitialPropHolds` resolves the props a performer holds from the
@@ -94,7 +94,7 @@ export async function test_motions_perform_initial_holds(): Promise<void> {
     wrist.point,
     AutoMovieEngineQuaternion.rotateVector(
       wrist.rotation,
-      HumanHand.prepareOffset(body, "right", "grip")().point,
+      humanHandPrepareOffset(body, "right", "grip")().point,
     ),
   );
   const composed: IAutoMovieRigidTransform = {

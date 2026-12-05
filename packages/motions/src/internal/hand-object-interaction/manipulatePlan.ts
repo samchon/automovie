@@ -23,9 +23,9 @@ import {
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { HOVER as HUMAN_TYPING_PASSAGE_HOVER } from "../device-touch/human-typing-passage/HOVER";
 
 /*
  * Prepare the keyed contacts once and evaluate only each hand's active press.
@@ -78,12 +78,12 @@ export function manipulatePlan(
       AutoMovieMotionHumanHand.preparePressWrist(body, {
         side,
         rotation,
-        hover: typeText.HOVER,
+        hover: HUMAN_TYPING_PASSAGE_HOVER,
       });
     const shapeOf: ReturnType<typeof AutoMovieMotionHumanHand.preparePressShape> =
       AutoMovieMotionHumanHand.preparePressShape(body, {
         side,
-        hover: typeText.HOVER,
+        hover: HUMAN_TYPING_PASSAGE_HOVER,
       });
     const resolve: ReturnType<typeof prepareResolveHumanPosture> =
       prepareResolveHumanPosture(body, bones);
@@ -234,7 +234,7 @@ export function manipulatePlan(
             ? approach * approach
             : 1 - share(Math.min(1, (clamped - press.time) / ((1 - reach) * span)));
         const lift: number =
-          typeText.HOVER - (typeText.HOVER + press.depth) * down;
+          HUMAN_TYPING_PASSAGE_HOVER - (HUMAN_TYPING_PASSAGE_HOVER + press.depth) * down;
         digits[current.digit] = {
           point: AutoMovieEngineVector3.add(
             press.site,

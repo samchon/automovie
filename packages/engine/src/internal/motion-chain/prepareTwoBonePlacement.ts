@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHingedArmSpan } from "../hinged-arm-fit/readHingedArmSpan";
-import { softenTwoBoneDistance } from "../kinematics/softenTwoBoneDistance";
+import { readHingedArmSpan } from "../../internal/hinged-arm-fit/readHingedArmSpan";
+import { softenTwoBoneDistance } from "../../internal/kinematics/softenTwoBoneDistance";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";

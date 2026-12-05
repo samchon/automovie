@@ -4,12 +4,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanTrunkPoseCrouch } from "./IHumanTrunkPoseCrouch";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import { prepareHumanTrunkPoseCrouch } from "./prepareHumanTrunkPoseCrouch";
 import { prepareHumanTrunkPoseCrouched } from "./prepareHumanTrunkPoseCrouched";
+import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClock";
+import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
+import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 
 /*
  * A crouch: the hips sink and the trunk inclines forward over them (`sunk`),
@@ -28,7 +29,7 @@ import { prepareHumanTrunkPoseCrouched } from "./prepareHumanTrunkPoseCrouched";
  */
 export function humanTrunkPoseCrouch(
   props: IHumanTrunkPoseCrouch,
-  window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
+  window: IAutoMovieMotionHumanBalance.Window = humanPhysicsFromClock(
     props,
     { balance: { by: "hips" } },
     0,
@@ -36,7 +37,7 @@ export function humanTrunkPoseCrouch(
   ),
 ): IAutoMovieMotionHumanPrimitive {
   if (window?.by === "trunk")
-    HumanPhysics.unsupported(
+    humanPhysicsUnsupported(
       window.by,
       "the crouch prescribes the trunk pitch and moves the hips under it",
     );
@@ -49,7 +50,7 @@ export function humanTrunkPoseCrouch(
     ratio: number,
     weight?: number,
   ) => IAutoMovieMotionHumanPosture = prepareHumanTrunkPoseCrouched(fit);
-  const weightAt: (t: number) => number = HumanPhysics.prepareWeightAt(window);
+  const weightAt: (t: number) => number = prepareWeightAt(window);
   const envelope: (t: number) => number = props.clock.envelope(
     props.rise,
     props.fall,

@@ -17,8 +17,8 @@ export interface IPreparedVehicleWheels<Link extends string> {
     state: IAutoMovieMotionTrajectory.IState,
   ): IVehicleRollSample | undefined;
 
-  /* Each wheel's spin value at the shared sample, in degrees. */
-  spins(sample: IVehicleRollSample | undefined): ISpin<Link>[];
+  /** Read wheel angles and retain the requested wheel's signed distance. */
+  spins(sample: IVehicleRollSample | undefined, driven?: Link): ISpin<Link>[];
 
   /* The signed roll of the wheel named by a link. */
   roll(link: Link): IPreparedVehicleRoll;

@@ -13,11 +13,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformancePlaceProp } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceProp";
-import { HumanPropFlight } from "../../../../../packages/motions/src/perform/internal/HumanPropFlight";
+import { HumanPerformancePlaceProp } from "../../../../../packages/motions/src/internal/human-performance-reading/HumanPerformancePlaceProp";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { observeThrownValue } from "../../internal/observeThrownValue";
 import { vclose } from "../../internal/vclose";
+import { prepareSweep as humanPropFlightPrepareSweep } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-flight/prepareSweep";
 
 /**
  * An intercept's ownership probes share one bounded admission.
@@ -85,8 +85,8 @@ export async function test_motions_authoring_intercept_placed_flight(): Promise<
       props: [ballState],
       resolving: true,
     };
-    const sweep: ReturnType<typeof HumanPropFlight.prepareSweep> =
-      HumanPropFlight.prepareSweep(self, ballState);
+    const sweep: ReturnType<typeof humanPropFlightPrepareSweep> =
+      humanPropFlightPrepareSweep(self, ballState);
     ballState.flights = (
       through: number = Infinity,
     ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => {

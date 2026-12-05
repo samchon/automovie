@@ -52,8 +52,7 @@ export function prepareMountTread(
   input: IPrepareMountTreadInput,
 ): readonly IPrepareMountTreadCandidate[] {
   const { body, side, pose, plate, iron, rotation, depth } = input;
-  const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-    AutoMovieEnginePhysics.preparePhysicalShapeBounds(plate.shape)(plate.pose);
+  const { bounds } = plate;
   // Bound only transform and projection roundoff in the local material.
   const precision: number =
     64 *
@@ -192,9 +191,11 @@ export function prepareMountTread(
         hardware.pose,
       );
     const limits: IAutoMoviePhysicalShapeBounds.IResult =
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(hardware.shape)(
-        hardware.pose,
-      );
+      hardware === plate
+        ? bounds
+        : AutoMovieEnginePhysics.preparePhysicalShapeBounds(hardware.shape)(
+            hardware.pose,
+          );
     for (const actor of actors) {
       if (
         (hardware === plate && actor.bounds.min.y >= -precision) ||
@@ -266,9 +267,11 @@ function clearsPlaced(
   const gjk = AutoMovieEnginePhysics.preparePhysicalShapeGjk(precision);
   for (const obstacle of [plate, ...iron]) {
     const other: IAutoMoviePhysicalShapeBounds.IResult =
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(obstacle.shape)(
-        obstacle.pose,
-      );
+      obstacle === plate
+        ? plate.bounds
+        : AutoMovieEnginePhysics.preparePhysicalShapeBounds(obstacle.shape)(
+            obstacle.pose,
+          );
     const near: ICell[] = actors.filter(
       ({ bounds }: ICell): boolean =>
         bounds.max.x > other.min.x &&

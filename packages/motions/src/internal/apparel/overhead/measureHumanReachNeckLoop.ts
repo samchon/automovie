@@ -7,7 +7,7 @@ import { humanTimingSeconds } from "../../human-reaction/balance/humanTimingSeco
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
 import type { IHumanOverHeadMeasure } from "./IHumanOverHeadMeasure";
-import { prepareHumanNeckLoopCourse as course } from "../../../authoring/internal/prepareHumanNeckLoopCourse";
+import { prepareHumanNeckLoopCourse as course } from "./prepareHumanNeckLoopCourse";
 
 /** Measure the prepared passage on the same displayed entry and recipient. */
 export function measureHumanReachNeckLoop(

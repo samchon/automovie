@@ -1,7 +1,8 @@
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+
 import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
 import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * The context of knots at grid instants. Every knot is an instant of the
@@ -18,8 +19,8 @@ import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretc
 export function prepareKnottedHumanArmTrajectoryContext(
   grid: IHumanArmTrajectoryStretchGrid,
   knots: readonly number[],
-  problem: HumanArmTrajectory.IProblem,
-): HumanArmTrajectoryModel.IContext {
+  problem: IHumanArmTrajectoryProblem,
+): IHumanArmTrajectoryModelContext {
   return (
     windowHumanArmTrajectoryContext(grid.fine, knots, grid.fine.still) ??
     grid.contextOf(problem, grid.fine)

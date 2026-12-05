@@ -1,6 +1,9 @@
 import type { IAutoMovieConicHermite, IAutoMovieViewSection } from "@automovie/interface";
 import { AutoMovieEngineConicArc } from "../../../geometry/AutoMovieEngineConicArc";
-import { gaussLegendre8 } from "../../../geometry/internal/gaussLegendre8";
+import {
+  GAUSS_LEGENDRE_8_NODES,
+  GAUSS_LEGENDRE_8_WEIGHTS,
+} from "../../numeric-integration/gaussLegendre8";
 
 export function length(
   section: Pick<IAutoMovieViewSection.ISection, "conics">,
@@ -297,9 +300,9 @@ function panel(speed: (t: number) => number, a: number, b: number): number {
   const half: number = (b - a) / 2;
   const middle: number = (a + b) / 2;
   let sum: number = 0;
-  for (let i: number = 0; i < gaussLegendre8.NODES.length; i++)
+  for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; i++)
     sum +=
-      gaussLegendre8.WEIGHTS[i]! *
-      speed(middle + gaussLegendre8.NODES[i]! * half);
+      GAUSS_LEGENDRE_8_WEIGHTS[i]! *
+      speed(middle + GAUSS_LEGENDRE_8_NODES[i]! * half);
   return half * sum;
 }

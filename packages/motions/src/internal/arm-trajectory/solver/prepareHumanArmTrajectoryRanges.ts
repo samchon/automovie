@@ -2,9 +2,9 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 
 import { HUMAN_ARM_CHART_SCALE } from "../kinematics/HUMAN_ARM_CHART_SCALE";
 import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * Build the elastic domain rows at one arm's inner waypoint.
@@ -20,7 +20,7 @@ import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoord
  * (`prepareHumanArmTrajectoryRangeExcess`).
  */
 export function prepareHumanArmTrajectoryRanges(
-  c: Pick<HumanArmTrajectoryModel.IContext, "rest" | "back" | "free" | "bounds">,
+  c: Pick<IHumanArmTrajectoryModelContext, "rest" | "back" | "free" | "bounds">,
   a: number,
   index: (a: number, k: number, f: number) => number,
 ): (

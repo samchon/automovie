@@ -6,7 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { gaussLegendre8 } from "./internal/gaussLegendre8";
+import {
+  GAUSS_LEGENDRE_8_NODES,
+  GAUSS_LEGENDRE_8_WEIGHTS,
+} from "../internal/numeric-integration/gaussLegendre8";
 
 /**
  * A split's curved seam (`IAutoMovieConstructionSplit.IProfile`): the curve
@@ -274,12 +277,12 @@ export namespace AutoMovieEngineConstructionSplitSeam {
     // Arclength of span i from 0 to s: 8-point Gauss-Legendre on the speed.
     function partial(i: number, s: number): number {
       let total: number = 0;
-      for (let q: number = 0; q < gaussLegendre8.NODES.length; ++q) {
+      for (let q: number = 0; q < GAUSS_LEGENDRE_8_NODES.length; ++q) {
         const d: [number, number] = span(
           i,
-          (s * (1 + gaussLegendre8.NODES[q]!)) / 2,
+          (s * (1 + GAUSS_LEGENDRE_8_NODES[q]!)) / 2,
         ).d;
-        total += gaussLegendre8.WEIGHTS[q]! * Math.hypot(d[0], d[1]);
+        total += GAUSS_LEGENDRE_8_WEIGHTS[q]! * Math.hypot(d[0], d[1]);
       }
       return (total * s) / 2;
     }
