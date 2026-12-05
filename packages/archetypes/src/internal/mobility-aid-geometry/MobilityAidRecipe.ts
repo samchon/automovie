@@ -3,7 +3,36 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
-import { AutoMovieArchetypeMobilityAidData } from "./AutoMovieArchetypeMobilityAidData";
+
+/**
+ * The maker's offset cane, read.
+ */
+const CANE: string =
+  "Drive Medical offset handle aluminium cane: handle height adjusts from 30 to 39 in, 3/4 in diameter (https://shop.drivemedical.com/us/en/products/mobility/canes/offset/offset-handle-aluminum-canes/p/477-1)";
+
+/**
+ * A retailer's weight of that cane, seen only in search results.
+ */
+const CANE_MASS: string =
+  "a retailer's 0.85 lb for the Drive offset cane, seen only in search results";
+
+/**
+ * Drive Medical's two-button folding walker, read.
+ */
+const WALKER: string =
+  "Drive Medical deluxe two-button folding walker sheet: handle heights 32 to 39 and 25 to 32.25 in, overall width 24 in, weights 7.5, 7.5 and 7 lb for items 10210-1, 10210-4ASM and 10211-4ASM (https://shop.drivemedical.com/us/en/products/mobility/walkers/push-button/deluxe-folding-walker-two-button-with-5-wheels/p/10210-1/downloadPdf); its 18 in base depth seen only in search results";
+
+/**
+ * Provita's Premium Care infusion stand, read in the maker's catalogue.
+ */
+const PROVITA: string =
+  "Provita Infusion stands catalogue, Premium Care I-PRE003 / I-PRE013 (p. 16): regulating range 1,430 to 2,260 mm, tube diameter 33.7 / 25 mm, outer tube 1,200 mm, base diameter 630 mm, base leg profile 33.7 mm, castors 75 mm, four hooks, base weight 8.9 kg, total weight 12 kg (https://medtehural.ru/images/madcat2_24/provita_Infusion%20Stands.pdf); the same tubes, range and hooks on Provita's I-PRE013 listing (https://www.medicalexpo.com/prod/provita-medical/product-69770-2808357.html)";
+
+/**
+ * The handle diameters hands rated most comfortable in a power grip.
+ */
+const POWER: string =
+  "Kong and Lowe 2005, Int J Ind Ergon 35:495, handles of 30 to 40 mm rated most comfortable (https://stacks.cdc.gov/view/cdc/197408), applied to a walker's frame, whose tube no maker read sizes";
 
 /*
  * The recipe values AutoMovieArchetypeMobilityAid publishes. Its builders read them here, so
@@ -78,12 +107,12 @@ const HANDLE_HEIGHTS: Readonly<
   adult: AutoMovieArchetypeBand.metres(
     32 * AutoMovieArchetypeUnits.INCH,
     39 * AutoMovieArchetypeUnits.INCH,
-    `${AutoMovieArchetypeMobilityAidData.WALKER}: the adult handle heights`,
+    `${WALKER}: the adult handle heights`,
   ),
   junior: AutoMovieArchetypeBand.metres(
     25 * AutoMovieArchetypeUnits.INCH,
     32.25 * AutoMovieArchetypeUnits.INCH,
-    `${AutoMovieArchetypeMobilityAidData.WALKER}: the junior handle heights`,
+    `${WALKER}: the junior handle heights`,
   ),
 };
 
@@ -105,18 +134,18 @@ const BANDS: Readonly<
     height: AutoMovieArchetypeBand.metres(
       30 * AutoMovieArchetypeUnits.INCH,
       39 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeMobilityAidData.CANE,
+      CANE,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.75 * AutoMovieArchetypeUnits.INCH,
       0.75 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeMobilityAidData.CANE,
+      CANE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.85 * AutoMovieArchetypeUnits.POUND,
       0.85 * AutoMovieArchetypeUnits.POUND,
-      AutoMovieArchetypeMobilityAidData.CANE_MASS,
+      CANE_MASS,
       true,
     ),
   },
@@ -124,18 +153,18 @@ const BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       24 * AutoMovieArchetypeUnits.INCH,
       24 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeMobilityAidData.WALKER,
+      WALKER,
     ),
     depth: AutoMovieArchetypeBand.metres(
       18 * AutoMovieArchetypeUnits.INCH,
       18 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeMobilityAidData.WALKER,
+      WALKER,
       true,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.03,
       0.04,
-      AutoMovieArchetypeMobilityAidData.POWER,
+      POWER,
       true,
     ),
   },
@@ -143,23 +172,23 @@ const BANDS: Readonly<
     height: AutoMovieArchetypeBand.metres(
       1.43,
       2.26,
-      AutoMovieArchetypeMobilityAidData.PROVITA,
+      PROVITA,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.0337,
       0.0337,
-      AutoMovieArchetypeMobilityAidData.PROVITA,
+      PROVITA,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.63,
       0.63,
-      AutoMovieArchetypeMobilityAidData.PROVITA,
+      PROVITA,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       12,
       12,
-      AutoMovieArchetypeMobilityAidData.PROVITA,
+      PROVITA,
     ),
   },
 };

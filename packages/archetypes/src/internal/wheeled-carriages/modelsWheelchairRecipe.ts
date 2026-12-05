@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
-import { WHEELCHAIR_SHEET } from "../mobility-aid-geometry/WHEELCHAIR_SHEET";
+import { WHEELCHAIR_SHEET_ROWS } from "../mobility-aid-geometry/WHEELCHAIR_SHEET_ROWS";
 
 /**
  * Every published model row of a wheelchair kind as its dimensions.
@@ -22,7 +22,7 @@ export function modelsWheelchairRecipe(
     string,
     Partial<Record<AutoMovieArchetypeWheelchair.Dimension, number>>
   > = {};
-  for (const r of WHEELCHAIR_SHEET.ROWS[kind])
+  for (const r of WHEELCHAIR_SHEET_ROWS[kind])
     for (const [seat, width, mass] of r.widths)
       out[`${r.series}-${seat}-${r.caster}`] = {
         seatWidth: seat * AutoMovieArchetypeUnits.MILLIMETRE,

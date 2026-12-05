@@ -3,9 +3,10 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeAxillaryCrutchData } from "../internal/mobility-aid-geometry/AutoMovieArchetypeAxillaryCrutchData";
-
 import { createAxillaryCrutchArchetype } from "../internal/handheld-accessories/createAxillaryCrutchArchetype";
+import { AXILLARY_CRUTCH_LENGTH_SOURCE } from "../internal/mobility-aid-geometry/AXILLARY_CRUTCH_LENGTH_SOURCE";
+import { AXILLARY_CRUTCH_MASS_SOURCE } from "../internal/mobility-aid-geometry/AXILLARY_CRUTCH_MASS_SOURCE";
+import { AXILLARY_CRUTCH_TUBE_SOURCE } from "../internal/mobility-aid-geometry/AXILLARY_CRUTCH_TUBE_SOURCE";
 
 /** Constructs the axillary crutch archetype from its recipe. */
 export namespace AutoMovieArchetypeAxillaryCrutch {
@@ -100,18 +101,18 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
     length: AutoMovieArchetypeBand.metres(
       45 * AutoMovieArchetypeUnits.INCH,
       61 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeAxillaryCrutchData.LENGTH,
+      AXILLARY_CRUTCH_LENGTH_SOURCE,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.022,
       0.022,
-      AutoMovieArchetypeAxillaryCrutchData.TUBE,
+      AXILLARY_CRUTCH_TUBE_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       1,
       1,
-      AutoMovieArchetypeAxillaryCrutchData.MASS,
+      AXILLARY_CRUTCH_MASS_SOURCE,
     ),
   };
 }

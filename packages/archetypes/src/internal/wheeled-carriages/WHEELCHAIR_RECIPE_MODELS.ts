@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArche
 import { modelsWheelchairRecipe as models } from "./modelsWheelchairRecipe";
 
 /**
- * Each kind's read models whole, from `WHEELCHAIR_SHEET.ROWS`: every figure a
+ * Each kind's read models whole, from `WHEELCHAIR_SHEET_ROWS`: every figure a
  * row gives for one seat width, converted to metres. The table is generated
  * from the sheet, so its keys are the names `IKindModels` lists.
  */

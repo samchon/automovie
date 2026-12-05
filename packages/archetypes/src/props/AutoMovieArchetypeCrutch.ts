@@ -2,9 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCrutchData } from "../internal/mobility-aid-geometry/AutoMovieArchetypeCrutchData";
-
 import { createCrutchArchetype } from "../internal/handheld-accessories/createCrutchArchetype";
+import { CRUTCH_SOURCE } from "../internal/mobility-aid-geometry/CRUTCH_SOURCE";
 
 /** Constructs the crutch archetype from its recipe. */
 export namespace AutoMovieArchetypeCrutch {
@@ -62,7 +61,7 @@ export namespace AutoMovieArchetypeCrutch {
     height: AutoMovieArchetypeBand.metres(
       29.8 * AutoMovieArchetypeUnits.INCH,
       38 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCrutchData.SOURCE,
+      CRUTCH_SOURCE,
     ),
   };
 }

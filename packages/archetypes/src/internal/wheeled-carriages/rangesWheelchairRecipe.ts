@@ -2,7 +2,9 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
-import { WHEELCHAIR_SHEET } from "../mobility-aid-geometry/WHEELCHAIR_SHEET";
+import type { IWheelchairSheetRow } from "../mobility-aid-geometry/IWheelchairSheetRow";
+import { WHEELCHAIR_SHEET_ROWS } from "../mobility-aid-geometry/WHEELCHAIR_SHEET_ROWS";
+import { WHEELCHAIR_SHEET_SOURCE } from "../mobility-aid-geometry/WHEELCHAIR_SHEET_SOURCE";
 
 /**
  * The ranges one model's row states inside it: the footrest's reach, and the
@@ -20,15 +22,15 @@ export function rangesWheelchairRecipe(
     Record<AutoMovieArchetypeWheelchair.Dimension, IAutoMovieArchetypeBand>
   >
 > {
-  const r: WHEELCHAIR_SHEET.IRow = WHEELCHAIR_SHEET.ROWS[kind].find(
-    (row: WHEELCHAIR_SHEET.IRow): boolean =>
+  const r: IWheelchairSheetRow = WHEELCHAIR_SHEET_ROWS[kind].find(
+    (row: IWheelchairSheetRow): boolean =>
       model.startsWith(`${row.series}-`) && model.endsWith(`-${row.caster}`),
   )!;
   return {
     footDrop: AutoMovieArchetypeBand.metres(
       r.foot[0] * AutoMovieArchetypeUnits.MILLIMETRE,
       r.foot[1] * AutoMovieArchetypeUnits.MILLIMETRE,
-      `${WHEELCHAIR_SHEET.SOURCE}: footrest to seat distance, ${model}`,
+      `${WHEELCHAIR_SHEET_SOURCE}: footrest to seat distance, ${model}`,
     ),
     ...(r.length[0] === r.length[1]
       ? {}
@@ -36,7 +38,7 @@ export function rangesWheelchairRecipe(
           length: AutoMovieArchetypeBand.metres(
             r.length[0] * AutoMovieArchetypeUnits.MILLIMETRE,
             r.length[1] * AutoMovieArchetypeUnits.MILLIMETRE,
-            `${WHEELCHAIR_SHEET.SOURCE}: overall length with legrest, ${model}`,
+            `${WHEELCHAIR_SHEET_SOURCE}: overall length with legrest, ${model}`,
           ),
         }),
   };
