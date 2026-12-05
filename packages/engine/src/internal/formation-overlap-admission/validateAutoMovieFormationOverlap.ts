@@ -20,7 +20,7 @@ import { engineDiagnostic } from "../motion-validation/engineDiagnostic";
 import { formationOverlapClearance } from "./formationOverlapClearance";
 import { formationOverlapMembers } from "./formationOverlapMembers";
 import { formationOverlapSampleTimes } from "./formationOverlapSampleTimes";
-import { modelColumns } from "../validation-shared/modelColumns";
+import { modelColumns } from "../model-columns/modelColumns";
 
 /**
  * Place sampled members in a spatial grid and compare both same-unit and
