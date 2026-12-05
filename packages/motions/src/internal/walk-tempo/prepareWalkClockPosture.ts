@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
 import type { IWalkTempoPlan } from "./IWalkTempoPlan";
 import type { WalkTempoRead } from "./WalkTempoRead";
 
-/*
+/**
  * Apply the same clock to the full and selectively prepared posture readers.
  */
 export function prepareWalkClockPosture(

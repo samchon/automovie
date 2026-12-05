@@ -9,7 +9,7 @@ import type { IWalkTempoPlan } from "./IWalkTempoPlan";
 import type { WalkStationHorizontalPoint } from "./WalkStationHorizontalPoint";
 import { prepareWalkClockPosture } from "./prepareWalkClockPosture";
 
-/*
+/**
  * Prepare the pose, events and contacts sent through the same clock.
  */
 export function retimeWalk(

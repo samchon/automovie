@@ -13,14 +13,17 @@ import { planWalkSteps } from "../walk-step-schedule/planWalkSteps";
 import { walkClockEntrainment } from "./walkClockEntrainment";
 import { walkWindowsEvents } from "../walk-cadence/walkWindowsEvents";
 
-/*
- * Fit a designated station's film-time travel to the same clock used by the
- * step events and playback. At a fixed step frequency, walkers change step
- * length with speed (https://doi.org/10.1038/s41597-022-01817-1).
- * Parameter context: The resolved walk's cue, discipline and time origin.
- * Parameter input: The step planner's inputs, including any film-time travel.
- * Parameter lead: The requested first swing foot at a standing entry.
- * Returns: The step plan and any cue clock already prepared for it.
+/**
+ * Fit a designated station's film-time travel to the step events' clock.
+ *
+ * It is the same clock the step events and playback use. At a fixed step
+ * frequency, walkers change step length with speed
+ * (https://doi.org/10.1038/s41597-022-01817-1).
+ *
+ * @param context The resolved walk's cue, discipline and time origin.
+ * @param input The step planner's inputs, including any film-time travel.
+ * @param lead The requested first swing foot at a standing entry.
+ * @returns The step plan and any cue clock already prepared for it.
  */
 export function walkClockSteps(
   context: IAutoMovieMotionHumanActionContext<

@@ -10,11 +10,12 @@ import { walkCadenceStrikes } from "../walk-cadence/walkCadenceStrikes";
 import { walkTempoEntrainment } from "./walkTempoEntrainment";
 import { walkTempoStrikes } from "./walkTempoStrikes";
 
-/*
+/**
  * Read the cue and phase correction for this sequence of heel strikes.
- * Parameter context: The current walk's cue, discipline and time origin.
- * Parameter planned: The nominal action's events and duration.
- * Returns: The two-way film clock, or null when the gait is unlocked.
+ *
+ * @param context The current walk's cue, discipline and time origin.
+ * @param planned The nominal action's events and duration.
+ * @returns The two-way film clock, or null when the gait is unlocked.
  */
 export function walkClockEntrainment(
   context: IAutoMovieMotionHumanActionContext<

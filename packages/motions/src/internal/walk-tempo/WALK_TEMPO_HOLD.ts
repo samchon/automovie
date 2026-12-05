@@ -3,7 +3,7 @@
  * given seconds, companions of walkTempo.
  */
 
-/*
+/**
  * The most a drawn variability stretches or shrinks a step's planned time,
  * and the most a beat's period may differ from the gait's own step, as a
  * share of it: beyond it the gait the footprints were planned at no longer

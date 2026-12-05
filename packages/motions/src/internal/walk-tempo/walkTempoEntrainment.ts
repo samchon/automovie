@@ -2,17 +2,19 @@ import type { IWalkTempoClock } from "./IWalkTempoClock";
 import type { IWalkTempoStrike } from "./IWalkTempoStrike";
 import { makeWalkTempoClock as makeClock } from "./makeWalkTempoClock";
 
-/*
- * Prepare the entrained clock before playback or footprint placement. The
- * first strike retains its original time. Each subsequent step takes the
+/**
+ * Prepare the entrained clock before playback or footprint placement.
+ *
+ * The first strike retains its original time. Each subsequent step takes the
  * interval between its supplied strikes, with a rate of one at either
  * boundary so velocities agree across steps.
- * Parameter planned: The nominal sequence of heel strikes.
- * Parameter times: Their entrained film-local seconds. If an endpoint has no
- * given time, keep the planned step.
- * Returns: Both maps of the clock, or nothing for fewer than two strikes.
- * When an entrained interval is at most zero or at least
- * twice the planned interval; the warp would stop or reverse.
+ *
+ * @param planned The nominal sequence of heel strikes.
+ * @param times Their entrained film-local seconds. If an endpoint has no
+ *   given time, keep the planned step.
+ * @returns Both maps of the clock, or nothing for fewer than two strikes.
+ * @throws When an entrained interval is at most zero or at least twice the
+ *   planned interval; the warp would stop or reverse.
  */
 export function walkTempoEntrainment(
   planned: readonly IWalkTempoStrike[],

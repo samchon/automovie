@@ -8,7 +8,7 @@ import type { IWalkTempoStrike } from "./IWalkTempoStrike";
 import { invertWalkTempoStep as invertStep } from "./invertWalkTempoStep";
 import { walkTempoStepProgress as stepProgress } from "./walkTempoStepProgress";
 
-/*
+/**
  * Prepare the monotone two-way clock over a sequence of heel strikes.
  */
 export function makeWalkTempoClock(

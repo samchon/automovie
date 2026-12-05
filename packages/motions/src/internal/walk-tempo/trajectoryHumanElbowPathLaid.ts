@@ -15,19 +15,21 @@ import { trajectoryHumanElbowPath } from "./trajectoryHumanElbowPath";
  * The stretch, the arm's side and its seed of `trajectoryHumanElbowPath`.
  */
 
-/*
- * A continued trajectory's knots, each fitted continuing the one before; where
- * an arm's admitted arc vanishes while another elbow path takes the hand's
- * turn (`HumanLimbVanishedRefusal`), the arm's change of path over the
+/**
+ * A continued trajectory's knots, each fitted continuing the one before.
+ *
+ * Where an arm's admitted arc vanishes while another elbow path takes the
+ * hand's turn (`HumanLimbVanishedRefusal`), the arm's change of path over the
  * stretch about the knot (`stretch`) is planned by the trajectory planner
- * (`trajectoryHumanElbowPath`) from the arm and seed the stretch starts with, and
- * the stretch's knots are laid on the planned arm. The one handling every
+ * (`trajectoryHumanElbowPath`) from the arm and seed the stretch starts with,
+ * and the stretch's knots are laid on the planned arm. The one handling every
  * continued trajectory of an arm shares (`trajectoryLimbSwivels`,
  * `AutoMovieMotionHumanArmChain`, the performance's anchor trajectory).
- * Parameter trajectory: The trajectory's instants, fits and readings.
- * Returns: The knots, one per instant.
- * When no trajectory meets the planner's constraints,
- * or a fit refuses for another cause.
+ *
+ * @param trajectory The trajectory's instants, fits and readings.
+ * @returns The knots, one per instant.
+ * @throws When no trajectory meets the planner's constraints, or a fit
+ *   refuses for another cause.
  */
 export function trajectoryHumanElbowPathLaid<Knot>(trajectory: ITrajectoryHumanElbowPathTrajectory<Knot>): Knot[] {
   const { body, times, instants } = trajectory;

@@ -5,11 +5,13 @@ import type {
 
 import type { IWalkTempoStrike } from "./IWalkTempoStrike";
 
-/*
- * The heel strikes a plan names (`leftHeelStrike<n>`, `rightHeelStrike<n>`),
- * in time order.
- * Parameter plan: The stepping plan.
- * Returns: Its strikes.
+/**
+ * The heel strikes a plan names, in time order.
+ *
+ * They are the events `leftHeelStrike<n>` and `rightHeelStrike<n>`.
+ *
+ * @param plan The stepping plan.
+ * @returns Its strikes.
  */
 export function walkTempoStrikes(
   plan: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events">,
