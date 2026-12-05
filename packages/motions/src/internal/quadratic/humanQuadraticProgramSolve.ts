@@ -4,18 +4,15 @@ import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "./HUMAN_QUADRATIC_PROGRAM_TOL
 import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 import { prepareHumanQuadraticSolve } from "./prepareHumanQuadraticSolve";
 
-/*
- * The minimiser.
- * Parameter problem: The problem; its numeric storage remains unchanged during
- * this synchronous solve.
- * Parameter warm: The iterates of a solve of the same rows; zero when absent.
- * Parameter duals: The multipliers from a solve of other rows that linearise
- * the same constraints, already aligned with these rows. They are read when
- * `warm` is absent.
- * Returns: The unscaled iterates and termination status; `x` is a minimiser
- * only when solved or polished.
- * For malformed or nonfinite input, noninvertible
- * scaling, or nonfinite numerical results.
+/**
+ * Solve a quadratic program for its unscaled iterates and status.
+ *
+ * `problem`'s numeric storage stays unchanged through this synchronous solve.
+ * `warm` holds iterates of a solve of the same rows, zero when absent.
+ * Without `warm`, `duals` gives multipliers of other rows linearising the same
+ * constraints, aligned with these rows. `x` is a minimiser only when solved or
+ * polished. Refuses what `humanQuadraticPreparationScaled` refuses and a warm
+ * start of other dimensions.
  */
 export function humanQuadraticProgramSolve(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,

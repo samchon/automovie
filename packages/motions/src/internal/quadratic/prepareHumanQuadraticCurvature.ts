@@ -1,12 +1,11 @@
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
-/*
- * Overwrite a disposable buffer with P̄x in the original band traversal.
- * Parameter s: Read-only scaled matrices with canonical upper-band row lengths.
- * Returns: The writer of the product from the current variable vector, distinct
- * from out, into a disposable n-entry buffer of the read; every accumulator
- * begins at positive zero, directly at diagonal production or by full reset
- * before a scatter.
+/**
+ * Prepare to overwrite a disposable buffer with P̄x in band traversal order.
+ *
+ * The writer takes the variable vector, distinct from `out`, and an n-entry
+ * buffer. Every accumulator begins at positive zero, at the diagonal or by a
+ * full reset before a scatter.
  */
 export function prepareHumanQuadraticCurvature(
   s: IHumanQuadraticBandScaled,

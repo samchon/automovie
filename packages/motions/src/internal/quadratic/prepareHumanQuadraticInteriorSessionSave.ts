@@ -1,11 +1,11 @@
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticInteriorSessionPoint } from "./IHumanQuadraticInteriorSessionPoint";
 
-/*
- * Save a converged point in the program's own units.
- * Parameter s: The scaled program it was solved on.
- * Returns: The reader of the point from the scaled variables, slacks,
- * multipliers, excesses and excess multipliers.
+/**
+ * Prepare to save a converged point in the program's own units.
+ *
+ * The reader takes the scaled variables, slacks, multipliers, excesses and
+ * excess multipliers.
  */
 export function prepareHumanQuadraticInteriorSessionSave(
   { n, d, e: rowScale, c }: IHumanQuadraticBandScaled,

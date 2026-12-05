@@ -2,13 +2,12 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
-/*
- * The converged iterate in the problem's own units: `x = D x`, each row's
- * value `E^-1 (a.x)`, a hard row's held within its interval, and its
- * multiplier `E (lambda_upper - lambda_lower) / c`, the sign the OSQP solve's
- * multipliers have.
- * Parameter s: The scaled program.
- * Returns: The reader of the state from the scaled variables, row values and
+/**
+ * Prepare the converged iterate in the problem's own units.
+ *
+ * It reads `x = D x`, each row's value `E^-1 (a.x)`, a hard row's held within
+ * its interval, and its multiplier `E (lambda_upper - lambda_lower) / c`, with
+ * the OSQP solve's sign. The reader takes the scaled variables, row values and
  * multipliers.
  */
 export function prepareHumanQuadraticInteriorSessionUnscaled(

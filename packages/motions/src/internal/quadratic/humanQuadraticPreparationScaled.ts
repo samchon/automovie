@@ -7,25 +7,19 @@ import type { IHumanQuadraticPreparationCore } from "./IHumanQuadraticPreparatio
 import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
 
-/*
- * Admit every original entry, omit exact zero coefficients and equilibrate P,
- * q and A. Nonzero order, duplicate indices and empty rows are preserved. The
- * owner's last preparation is reused when its data and the scaling it was
- * built on are this program's; q participates in the cost scaling and
- * therefore also invalidates preparation when it changes.
- * Parameter problem: The convex banded program; bounds may be infinite on their
- * absent sides.
- * Parameter fixed: The variables' and the cost's scales of an earlier program of
- * the same variables (one optimisation's first subproblem, `IScaling`): the
- * program is then scaled by them in one pass and each row by one Ruiz row
- * step on them, in place of the ten passes; ignored when its length is not
- * the program's. Absent, the ten passes run.
- * Parameter last: The caller's last preparation, read as the candidate; absent,
- * nothing is shared.
- * Returns: The numeric core with fresh scaled bounds and weights, and the
- * preparation it was made from, which the caller gives to its next program.
- * For malformed or nonfinite data, an original row
- * outside the band, or noninvertible scaling.
+/**
+ * Admit every original entry, omit exact zeros and equilibrate P, q and A.
+ *
+ * Nonzero order, duplicate indices and empty rows are kept. The owner's
+ * `last` preparation is reused when its data and scaling are this program's;
+ * q enters the cost scaling, so a changed q also invalidates it. `fixed`
+ * holds an earlier program's variable and cost scales on the same variables
+ * (one optimisation's first subproblem, `IScaling`). The program is then
+ * scaled by them in one pass, each row by one Ruiz step, in place of the ten
+ * passes; `fixed` of another length is ignored. Returns the numeric core with
+ * fresh scaled bounds and weights, and the preparation the caller passes to
+ * its next program. Refuses what `admitHumanQuadraticProgram` refuses and
+ * noninvertible scaling.
  */
 export function humanQuadraticPreparationScaled(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
@@ -62,7 +56,7 @@ export function humanQuadraticPreparationScaled(
   return { scaled: { ...core, lo, hi, weight }, prepared };
 }
 
-/*
+/**
  * Whether a preparation was built on the scaling a program asks for: both by
  * the ten passes, or both on equal variable and cost scales.
  */

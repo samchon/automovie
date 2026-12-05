@@ -1,15 +1,12 @@
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
-/*
- * One constraint row's `(A x)[row]`, scattering `multiplier` times the same
- * row into `transpose` as `Aᵀ y` accumulates. Polish and residual checks
- * share this fused pass; each entry's dot term and scatter keep the stored
- * order, so both callers keep their former bits.
- * Parameter s: Read-only scaled rows with their singleton shortcut.
- * Parameter row: The constraint row.
- * Returns: The reader of the row's product with x, from the current variable
- * vector, the row's dual value y[row] and the `Aᵀ y` accumulator of this read,
- * updated in place.
+/**
+ * Prepare one constraint row's `(A x)[row]`, fused with its `Aᵀ y` scatter.
+ *
+ * The reader takes the variable vector, the row's dual value `y[row]` and the
+ * `Aᵀ y` accumulator, which it updates in place. Polish and residual checks
+ * share this pass; each entry's dot term and scatter keep the stored order,
+ * so both callers keep their former bits.
  */
 export function prepareHumanQuadraticConstraintProductRow(
   s: Pick<IHumanQuadraticBandScaled, "singleton" | "start" | "cols" | "vals">,

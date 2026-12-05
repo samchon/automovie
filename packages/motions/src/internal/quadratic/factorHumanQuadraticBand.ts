@@ -1,43 +1,34 @@
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 
-/*
- * Cholesky factor of a symmetric positive-definite banded matrix, using the
- * standard triangular recurrence. The OSQP reduced systems supply this premise
- * through convex curvature and positive regularization (Stellato et al. 2020,
- * section 3.1). The input stores K(i,i+j) in k[i][j] and is overwritten with U
- * in the same upper-band layout, where K=UᵀU. This is the in-place storage
- * principle documented by LAPACK DPBTF2:
+/**
+ * Cholesky-factor a symmetric positive-definite banded matrix in place.
+ *
+ * The OSQP reduced systems are positive definite through convex curvature and
+ * positive regularization (Stellato et al. 2020, section 3.1). The input
+ * stores K(i,i+j) in k[i][j] and is overwritten with U in the same upper-band
+ * layout, K=UᵀU, as LAPACK DPBTF2 stores it:
  * https://www.netlib.org/lapack/explore-html/d4/d16/group__pbtf2_ga0dfc5e60d7f185bf4723a1d45eb4f153.html
  *
- * As in DPBTF2, each completed pivot row updates the part of the trailing
- * matrix within its band. Each coefficient still subtracts its products in
- * increasing pivot order, then divides by the corresponding pivot. Paired
- * nonzero entries suffice in the sparse reduced systems: subtracting a zero
- * product cannot change a nonzero or +0 residual. A wide contiguous run of
- * those entries can update the trailing rows directly from the pivot row.
- * Off-diagonal inputs of -0 use the inner-product traversal below to preserve
- * their signed-zero sums.
- * Each finalized off-diagonal value also goes into the packed forward rows.
+ * As in DPBTF2, each completed pivot row updates the trailing matrix within
+ * its band. Each coefficient subtracts its products in increasing pivot
+ * order, then divides by its pivot. Paired nonzero entries suffice, since a
+ * zero product cannot change a nonzero or +0 residual, and a wide contiguous
+ * run updates the trailing rows directly from the pivot row. Off-diagonal
+ * inputs of -0 take the inner-product traversal to keep signed-zero sums.
+ * Each finalized off-diagonal value also goes into the packed forward rows,
+ * which hold the mirrored lower coefficients. The 1e-300 diagonal-radicand
+ * floor neither validates definiteness nor certifies finite results; the
+ * solver's factor and residual admission do.
  *
- * The inherited 1e-300 diagonal-radicand floor is unchanged. It does not
- * validate positive definiteness or certify finite numerical results; the
- * quadratic solver retains its existing factor and residual admission.
- *
- * With `dependent`, the modified factorisation of interior-point methods
- * (Wright 1999, "Modified Cholesky factorizations in interior-point algorithms
- * for linear programming", SIAM J Optim 9:1159): a radicand no more than
- * `dependent` of its own diagonal entry before elimination has lost every digit
- * to cancellation, its row of the system depending on the rows before it to
- * rounding, so its pivot is set to `SKIP` instead, and the step leaves that
- * direction where the other rows put it. An interior method's reduced system
- * grows such rows as its iterates near the solution (a constraint's weight
- * `lambda / t` without bound), where the 1e-300 floor would divide the factor
- * by 1e-150 and overflow it.
- * Parameter matrices: Owned finite canonical upper system and matching preallocated
- * forward rows, with nonnegative integer n/band and compatible row lengths.
- * Parameter dependent: The share of a diagonal entry under which its radicand is
- * taken for a dependent row (`SKIP`); absent, the 1e-300 floor alone.
- * Returns: The same owner storing U and exact mirrored lower coefficients.
+ * With `dependent`, it is the modified factorisation of interior-point
+ * methods (Wright 1999, "Modified Cholesky factorizations in interior-point
+ * algorithms for linear programming", SIAM J Optim 9:1159). A radicand at most
+ * `dependent` of its diagonal entry before elimination has lost every digit to
+ * cancellation, so its pivot becomes `SKIP` and the step leaves that direction
+ * where the other rows put it. An interior method's system grows such rows
+ * near the solution (a constraint's weight `lambda / t` without bound), where
+ * the 1e-300 floor would divide by 1e-150 and overflow. `matrices` holds
+ * nonnegative integer n and band with compatible row lengths.
  */
 export function factorHumanQuadraticBand(
   matrices: IHumanQuadraticWorkspaceFactor,
@@ -79,6 +70,8 @@ export function factorHumanQuadraticBand(
       if (value === 0) continue;
       offsets[count] = d;
       terms[count++] = value;
+      // The quotient reads this factorisation's own updates, which can
+      // overflow to an infinity and then, as Infinity - Infinity, to NaN.
       if (!Number.isFinite(value)) nonfinite = true;
     }
 
@@ -185,11 +178,11 @@ function factorWithSignedZeros(
   return matrices;
 }
 
-/*
+/**
  * A dependent row's pivot, the square root of Wright's (1999) huge diagonal
  * 1e64: its factor entries and its step's component vanish to rounding.
  */
 const SKIP: number = 1e32;
 
-/* Narrow runs keep the packed update. */
+/** The shortest contiguous run that updates the trailing rows directly. */
 const CONTIGUOUS_TERMS: number = 24;

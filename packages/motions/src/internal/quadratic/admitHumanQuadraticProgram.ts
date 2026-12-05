@@ -2,17 +2,16 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 
 import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 
-/*
+/**
  * Validate all original entries and compare copied dependencies in one scan.
- * Parameter problem: Original storage, including padding and explicit zeros,
- * unchanged throughout this synchronous call; readonly row-index arrays may
- * be shared by consecutive rows.
- * Parameter prepared: Optional copied candidate located by the owning Preparation
- * cache.
- * Returns: Nonzero count, complete numeric equality and exact
- * curvature/linear/row/topology groups for safe independent raw-data reuse.
- * For malformed dimensions, row storage, bounds, weights,
- * nonfinite values, band violations or Int32 overflow.
+ *
+ * `problem`'s storage, padding and explicit zeros included, stays unchanged
+ * through this synchronous call; consecutive rows may share readonly index
+ * arrays. `prepared` is the copied candidate the owning preparation located.
+ * Returns the nonzero count, complete numeric equality and the exact
+ * curvature, linear, row and topology groups for independent raw-data reuse.
+ * Refuses mismatched dimensions or row storage, an empty interval, a negative
+ * weight, an index outside the variables, band violations and Int32 overflow.
  */
 export function admitHumanQuadraticProgram(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
@@ -39,11 +38,11 @@ export function admitHumanQuadraticProgram(
   let topology: boolean = dimensions && prepared!.core.m === rows.length;
   let matchingRows: boolean = topology;
   for (let i: number = 0; i < n; ++i) {
-    const row: Float64Array | undefined = p[i];
+    const row: Float64Array = p[i]!;
     const previous: Float64Array | undefined = curvature
       ? prepared!.p[i]
       : undefined;
-    if (row === undefined || row.length < Math.min(band + 1, n - i))
+    if (row.length < Math.min(band + 1, n - i))
       throw new RangeError(`Malformed quadratic curvature row ${i}`);
     const value: number = q[i]!;
     if (!linear || !Object.is(value, prepared!.q[i])) linear = false;
@@ -136,7 +135,7 @@ interface IHumanQuadraticAdmissionResult {
   topology: boolean;
 }
 
-/*
+/**
  * Maximum entry count and column index representable by the signed Int32 CSR
  * arrays.
  */

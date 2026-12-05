@@ -7,18 +7,17 @@ import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";
 import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
 import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
 
-/*
- * The solution polished on its active set (section 4): the rows held on a bound
- * (a hard row whose value and multiplier say so, a soft row resting on its
- * bound with its multiplier below its weight) as equalities, a soft row past
- * its bound with its multiplier fixed at its weight, every other row free; the
- * KKT system of those rows, regularised by `δ`, solved in its banded reduced
- * form and refined `refine` times toward the system without it.
- * Parameter s: The scaled problem; its intervals are not read.
- * Parameter delta: The regularisation.
- * Parameter refine: The refinement steps.
- * Returns: The reader of the scaled candidate iterates and their products from
- * the current intervals, the scaled row values and the scaled multipliers.
+/**
+ * Prepare the solution polished on its active set (OSQP, section 4).
+ *
+ * Rows held on a bound become equalities: a hard row whose value and
+ * multiplier say so, and a soft row resting on its bound with its multiplier
+ * below its weight. A soft row past its bound keeps its multiplier at its
+ * weight, and every other row is free. The KKT system of those rows,
+ * regularised by `delta`, is solved in banded reduced form and refined
+ * `refine` times toward the unregularised system. `s`'s intervals are not
+ * read. The reader takes the current intervals and the scaled row values and
+ * multipliers, and returns the scaled candidate iterates and their products.
  */
 export function prepareHumanQuadraticPolish(
   s: IHumanQuadraticBandScaled,
@@ -115,13 +114,12 @@ export function prepareHumanQuadraticPolish(
   };
 }
 
-/*
- * A row's products with the vectors of one polish.
- * Parameter s: The scaled problem.
- * Parameter r: The row.
- * Returns: The subtraction of a multiplier's row from a right-hand side, the
- * addition of a residual's over a regularisation to one, and the row's product
- * with the variables.
+/**
+ * Prepare row `r`'s products with the vectors of one polish.
+ *
+ * They subtract a multiplier's row from a right-hand side, add a residual's
+ * row over a regularisation to one, and take the row's product with the
+ * variables.
  */
 function prepareRow(
   s: IHumanQuadraticBandScaled,
@@ -161,7 +159,7 @@ function prepareRow(
   };
 }
 
-/*
+/**
  * A row of the scaled problem as the polish reads it.
  */
 interface IRow {
@@ -172,7 +170,7 @@ interface IRow {
   dot: (v: Float64Array) => number;
 }
 
-/*
+/**
  * A row held on a bound.
  */
 interface IActive {
@@ -188,7 +186,7 @@ interface IHumanQuadraticPolishResult {
   products: IHumanQuadraticPolishProducts;
 }
 
-/*
+/**
  * The rows' products with the polished variables and their transpose's with
  * the polished multipliers.
  */

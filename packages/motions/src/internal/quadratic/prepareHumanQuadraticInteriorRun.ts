@@ -13,14 +13,14 @@ import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";
 import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
 import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
 
-/*
+/**
  * One interior-point solve from an iterate, cold or warm
  * (`prepareHumanQuadraticInterior`): Mehrotra's predictor and corrector on the
  * reduced system until the residuals meet `ACCURACY` and hold through one
  * further Newton step.
- * Parameter scope: The equilibrated program, its ends and its fixed variables.
- * Returns: The reader, from the iterate, of the state the solve ends with,
- * whether it met `ACCURACY`, and the point it met it at.
+ *
+ * The reader takes the iterate and returns the end state, whether it met
+ * `ACCURACY`, and the point it met it at.
  */
 export function prepareHumanQuadraticInteriorRun(
   scope: Pick<IHumanQuadraticInteriorRunScope, ScopeKey>,
@@ -201,10 +201,8 @@ export function prepareHumanQuadraticInteriorRun(
   };
 }
 
-/*
- * Each row's product with a vector of the variables.
- * Parameter s: The equilibrated program.
- * Returns: The reader of the products from the vector.
+/**
+ * Prepare each row's product with a vector of the variables.
  */
 function prepareProducts({
   m,
@@ -225,11 +223,8 @@ function prepareProducts({
   };
 }
 
-/*
- * The residuals of the unregularised conditions.
- * Parameter scope: The equilibrated program, its ends and its fixed variables.
- * Parameter products: The rows' products (`prepareProducts`).
- * Returns: The reader at an iterate.
+/**
+ * Prepare the residuals of the unregularised conditions at an iterate.
  */
 function prepareResiduals(
   {
@@ -334,14 +329,12 @@ function prepareResiduals(
   };
 }
 
-/*
- * The step for a centring of the products.
- * Parameter scope: The equilibrated program, its ends and its fixed variables.
- * Parameter products: The rows' products (`prepareProducts`).
- * Returns: The reader of the step from the iterate, its residuals, its factor's
- * substitution, the target of the products, and the predictor's products where
- * they are added: `rho` per end, the reduced system's solve, then each end's
- * own steps.
+/**
+ * Prepare the step for a centring of the products.
+ *
+ * The reader takes the iterate, its residuals, its factor's substitution, the
+ * products' target and, where added, the predictor's products. It computes
+ * `rho` per end, solves the reduced system, then each end's own steps.
  */
 function prepareDirection(
   {
@@ -424,10 +417,11 @@ function prepareDirection(
   };
 }
 
-/*
- * The longest step that keeps every slack and multiplier nonnegative.
- * Parameter scope: The program's ends.
- * Returns: The reader from the iterate and its step; unbounded where none falls.
+/**
+ * Prepare the longest step keeping every slack and multiplier nonnegative.
+ *
+ * The reader takes the iterate and its step, and returns Infinity where no
+ * component falls.
  */
 function prepareLongest({
   live,
@@ -451,7 +445,7 @@ function prepareLongest({
   };
 }
 
-/*
+/**
  * Iterations at most, a guard behind the residual test: ECOS's documented
  * default `max_iters` of 100 (Domahidi, Chu and Boyd 2013, "ECOS: An SOCP
  * solver for embedded systems", ECC; the solver's settings), an interior-point
@@ -461,20 +455,20 @@ function prepareLongest({
  */
 const ITERATIONS: number = 100;
 
-/*
+/**
  * The share of the longest positive step taken, so no slack or multiplier
  * reaches zero: this solver's value, provisional and unsourced, the customary
  * fraction to the boundary.
  */
 const BOUNDARY: number = 0.995;
 
-/*
+/**
  * A step length at or below which the iteration has stalled and the solve
  * fails: this solver's value, provisional and unsourced.
  */
 const LEAST: number = 1e-10;
 
-/*
+/**
  * The reduced matrix's added diagonal, in the equilibrated units where the
  * curvature's and the rows' entries are of order one: this solver's value,
  * provisional and unsourced, the square root of a double's rounding short of an
@@ -482,7 +476,7 @@ const LEAST: number = 1e-10;
  */
 const REGULAR: number = 1e-9;
 
-/*
+/**
  * An equality row's dual regularisation, in the equilibrated units: this
  * solver's value, provisional and unsourced, small enough that an iteration
  * leaves a millionth of its multiplier's step in the row's residual and large
@@ -491,7 +485,7 @@ const REGULAR: number = 1e-9;
  */
 const EQUAL: number = 1e-6;
 
-/*
+/**
  * The residuals' relative accuracy the solve aims at, on the equilibrated data:
  * this solver's value, provisional and unsourced, the square root of a double's
  * rounding, which a Newton iteration on a quadratic program reaches once its
@@ -499,7 +493,7 @@ const EQUAL: number = 1e-6;
  */
 const ACCURACY: number = 1e-8;
 
-/*
+/**
  * The residuals' relative accuracy accepted from a solve that ends short of
  * `ACCURACY`: a thousandth of the OSQP solve's relative tolerance
  * (`HumanQuadraticProgram.TOLERANCE`), this solver's value, provisional, so an
@@ -507,12 +501,12 @@ const ACCURACY: number = 1e-8;
  */
 const ACCEPTED: number = 1e-6;
 
-/*
+/**
  * What a run reads of its program.
  */
 type ScopeKey = "s" | "live" | "soft" | "free" | "bound" | "pairs" | "fixed";
 
-/*
+/**
  * An iterate, and the step from one.
  */
 interface IPoint {
@@ -525,7 +519,7 @@ interface IPoint {
 
 type IStep = IPoint;
 
-/*
+/**
  * The predictor's products, added by the corrector.
  */
 interface ISecond {
@@ -533,7 +527,7 @@ interface ISecond {
   e: Float64Array;
 }
 
-/*
+/**
  * An iterate's residuals, its fixed variables' multipliers among the others.
  */
 interface IResiduals {
@@ -552,7 +546,7 @@ interface IResiduals {
   mu: number;
 }
 
-/*
+/**
  * A run's end, and the point it met `ACCURACY` at.
  */
 interface IRun extends IHumanQuadraticInteriorRunResult {

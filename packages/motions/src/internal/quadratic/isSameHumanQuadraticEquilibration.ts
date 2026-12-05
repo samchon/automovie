@@ -1,9 +1,7 @@
-/*
- * Whether a buffer equals an admitted one entry by entry, so retention may
- * keep the admitted one.
- * Parameter values: The buffer.
- * Parameter previous: An admitted buffer to compare it with exactly.
- * Returns: Whether the buffer equals `previous` entry by entry.
+/**
+ * Whether a buffer equals an admitted one entry by entry (`Object.is`).
+ *
+ * Retention may then keep the admitted buffer.
  */
 export function isSameHumanQuadraticEquilibration(values: Float64Array, previous?: Float64Array): boolean {
   if (previous === undefined || previous.length !== values.length) return false;

@@ -7,14 +7,12 @@ import type { IHumanQuadraticSolveResult } from "./IHumanQuadraticSolveResult";
 import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 import { prepareHumanQuadraticSolve } from "./prepareHumanQuadraticSolve";
 
-/*
+/**
  * Admit and snapshot a fixed convexification without retaining its source.
- * Numeric preparation already owns scaled P/q/A copies.
- * Parameter problem: Convex banded data with admitted ordered row storage.
- * Parameter tolerance: The public quadratic solver's unchanged relative residual
- * tolerance.
- * Returns: One caller-owned fixed model.
- * For malformed original data or noninvertible scaling.
+ *
+ * The numeric preparation owns scaled P, q and A copies. `tolerance` is the
+ * public solver's relative residual tolerance. Returns one caller-owned
+ * model. Refuses malformed data or noninvertible scaling.
  */
 export function prepareHumanQuadraticModel(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
@@ -47,12 +45,10 @@ export function prepareHumanQuadraticModel(
         throw new RangeError("Malformed quadratic row count");
       const current: readonly IScaled[] = rows.map(
         (row: IRow, r: number): IScaled => {
-          const next:
-            | Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, OfNext>
-            | undefined = bounds[r];
-          if (next === undefined)
-            throw new RangeError(`Malformed quadratic row ${r}`);
-          const { l, u, weight } = next;
+          const { l, u, weight }: Pick<
+            IAutoMovieMotionHumanQuadraticProgram.IRow,
+            OfNext
+          > = bounds[r]!;
           if (
             Object.is(row.l, l) &&
             Object.is(row.u, u) &&
@@ -91,7 +87,7 @@ export function prepareHumanQuadraticModel(
   };
 }
 
-/*
+/**
  * A row's own interval and weight, what they are scaled, and its scale.
  */
 interface IRow {
@@ -102,7 +98,7 @@ interface IRow {
   scale: number;
 }
 
-/*
+/**
  * A row's scaled interval and weight.
  */
 interface IScaled {

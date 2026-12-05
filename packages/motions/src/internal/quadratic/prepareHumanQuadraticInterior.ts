@@ -15,8 +15,10 @@ import {
   solveScaledHumanQuadraticInterior as solveScaled,
 } from "./solveScaledHumanQuadraticInterior";
 
-/*
- * A banded convex quadratic program (`HumanQuadraticProgram.IProblem`) solved
+/**
+ * Prepare an interior-point solve of a banded convex quadratic program.
+ *
+ * The program (`HumanQuadraticProgram.IProblem`) is solved
  * by an infeasible-start primal-dual interior-point method with Mehrotra's
  * predictor and corrector, the scheme HPIPM implements (Frison and Diehl 2020,
  * "HPIPM: a high-performance quadratic programming framework for model
@@ -117,15 +119,15 @@ import {
  * last converged one starts from its point shifted into the interior
  * (`humanQuadraticInteriorSessionWarm`); a warm solve that ends short of
  * `ACCURACY` is solved again cold.
- * Parameter problem: The program; its storage is unchanged during this synchronous
- * solve.
- * Returns: The reader from the caller's session, unchanged by it; absent, the
- * solve is alone, equilibrated by the ten passes and started cold. It gives the
- * unscaled variables, each row's value (a hard row's within its interval) and
- * multiplier, with status `solved`, undefined when the method did not converge,
- * and the session the caller's next solve takes.
- * For malformed input or noninvertible scaling, as
- * `HumanQuadraticProgram.solve` throws.
+ *
+ * `problem`'s storage stays unchanged through this synchronous solve. The
+ * reader takes the caller's session, which it leaves unchanged; without one,
+ * the solve is alone, equilibrated by the ten passes and started cold. It
+ * returns the unscaled variables, each row's value (a hard row's within its
+ * interval) and multiplier with status `solved`, undefined when the method
+ * did not converge, and the session for the caller's next solve. Refuses
+ * malformed input or noninvertible scaling, as `HumanQuadraticProgram.solve`
+ * does.
  */
 export function prepareHumanQuadraticInterior(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,

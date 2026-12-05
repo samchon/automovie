@@ -4,11 +4,11 @@ import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceF
 import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";
 import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
 
-/*
- * The Cholesky factor of the reduced step system `P̄ + σI + Āᵀ diag(ρ) Ā`.
- * Parameter s: The scaled problem.
- * Parameter sigma: The proximal term.
- * Returns: The reader of the upper U of K=UᵀU from each row's step size.
+/**
+ * Prepare the Cholesky factor of the reduced system `P̄ + σI + Āᵀ diag(ρ) Ā`.
+ *
+ * `sigma` is the proximal term. The reader takes each row's step size `ρ` and
+ * returns the upper U of K=UᵀU.
  */
 export function prepareHumanQuadraticBandFactor(
   s: IHumanQuadraticBandScaled,

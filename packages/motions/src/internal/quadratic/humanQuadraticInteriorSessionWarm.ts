@@ -1,27 +1,23 @@
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticInteriorSessionPoint } from "./IHumanQuadraticInteriorSessionPoint";
 
-/*
- * A warm start from a saved point on a program of the same rows: the point
- * read on this program's scaling, each slack taken where the new bounds put
- * it at the point's variables (`t = b - c.x + e`, so the rows' equations
- * hold), then Mehrotra's shift of the slacks and multipliers into the
- * interior (Mehrotra 1992, "On the implementation of a primal-dual interior
- * point method", SIAM J Optim 2:575, section 7; Nocedal and Wright 2006,
- * section 14.2): with the slacks `s` (every live end's `t` and every soft
- * end's `e`) and their multipliers `z`, `s += max(-1.5 min s, 0)`, `z +=
- * max(-1.5 min z, 0)`, then `s += s.z / (2 sum z)` and `z += s.z / (2 sum
- * s)`.
- * Parameter s: The scaled program.
- * Parameter point: The saved point.
- * Parameter live: Whether each end is read.
- * Parameter soft: Whether each end is soft.
- * Parameter free: Whether each end is an equation's.
- * Parameter bound: Each end's bound, scaled.
- * Returns: The start: the solve's variables, slacks, multipliers, excesses and
- * excess multipliers, and the rows' values; undefined where the point's sizes
- * are not the program's or the shift leaves a slack or a multiplier not
- * positive, the solve then starting cold.
+/**
+ * A warm start from a saved point on a program of the same rows.
+ *
+ * The point is read on this program's scaling, and each slack is taken where
+ * the new bounds put it at the point's variables (`t = b - c.x + e`, so the
+ * rows' equations hold). Mehrotra's shift then moves the slacks and
+ * multipliers into the interior (Mehrotra 1992, "On the implementation of a
+ * primal-dual interior point method", SIAM J Optim 2:575, section 7; Nocedal
+ * and Wright 2006, section 14.2). With slacks `s` (every live end's `t` and
+ * soft end's `e`) and multipliers `z`: `s += max(-1.5 min s, 0)`,
+ * `z += max(-1.5 min z, 0)`, then `s += s.z / (2 sum z)` and
+ * `z += s.z / (2 sum s)`.
+ *
+ * `live`, `soft` and `free` flag each end as read, soft or an equation's, and
+ * `bound` holds each end's scaled bound. Returns undefined, for a cold start,
+ * where the point's sizes differ from the program's or the shift leaves a
+ * slack or multiplier not positive.
  */
 export function humanQuadraticInteriorSessionWarm(
   s: IHumanQuadraticBandScaled,
@@ -103,7 +99,7 @@ export function humanQuadraticInteriorSessionWarm(
   return interior ? { x, t, lambda, e, nu, value } : undefined;
 }
 
-/*
+/**
  * A warm start, each list owned by the solve that takes it.
  */
 interface IStart {

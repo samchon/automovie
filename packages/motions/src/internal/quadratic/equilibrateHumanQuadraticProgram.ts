@@ -8,20 +8,14 @@ import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPrepar
 import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
 import { isSameHumanQuadraticEquilibration } from "./isSameHumanQuadraticEquilibration";
 
-/*
- * Compress exact zeros and run the ten-pass modified Ruiz algorithm, or, given
- * an earlier program's variable and cost scales (`fixed`), apply them and one
- * Ruiz row step in one pass.
- * Parameter problem: The admitted program.
- * Parameter admitted: What the admission proved equal to the previous preparation.
- * Parameter dr: Row-sized scratch, the row scales' work, left holding the last row
- * step.
- * Parameter previous: The caller's previous preparation, whose proved-equal raw
- * data and topology are shared.
- * Parameter fixed: The variables' and the cost's scales to apply in place of the
- * ten passes.
- * Returns: The new preparation.
- * For nonfinite scaled data or noninvertible scaling.
+/**
+ * Compress exact zeros and equilibrate the program by modified Ruiz passes.
+ *
+ * It runs the ten passes, or, given an earlier program's variable and cost
+ * scales (`fixed`), applies them and one Ruiz row step in one pass. `dr` is
+ * row-sized scratch, left holding the last row step. `previous` shares the
+ * raw data and topology the admission proved equal. Refuses noninvertible
+ * scaling.
  */
 export function equilibrateHumanQuadraticProgram(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
@@ -339,21 +333,14 @@ export function equilibrateHumanQuadraticProgram(
   };
 }
 
-/*
- * Return the original reciprocal square root of a bounded Ruiz norm.
+/**
+ * The reciprocal square root of a bounded Ruiz norm.
  *
- * Uses the existing minimum/maximum scale rule; norms below MIN_SCALE and
- * exactly one both produce exactly one in the original formula. Owns the
- * identical column/row norm transformation for all ten preparation passes; cost
- * equilibration retains its separate reciprocal norm. Folds only exact unit
- * results, with no approximate comparison or changed threshold; all other
- * values use the original min, square root and division association, including
- * nonfinite propagation. Takes O(1) time/space and avoids square root/division
- * for exact unit-scale rows/columns, including unchanged unit trust rows.
- * Reuses the generic norm transformation as one private function, retaining no
- * numeric input or cached result. Allocates and retains nothing; the current
- * scaling pass owns the returned dimensionless factor. States the unchanged
- * rule, exact unit cases, arithmetic order and ownership.
+ * Norms below `MIN_SCALE` and exactly one both give exactly one, which skips
+ * the square root and division for unit rows and columns. Every other norm
+ * keeps the min, square root and division order, nonfinite values
+ * propagating. Every column and row pass uses it; cost equilibration keeps its
+ * own reciprocal norm.
  */
 function inverseScale(norm: number): number {
   return norm < MIN_SCALE || norm === 1
@@ -361,12 +348,12 @@ function inverseScale(norm: number): number {
     : 1 / Math.sqrt(Math.min(norm, MAX_SCALE));
 }
 
-/*
+/**
  * Passes of the Ruiz equilibration (OSQP's default).
  */
 const SCALING: number = 10;
 
-/*
+/**
  * The range a norm is held within before it scales (OSQP's bounds).
  */
 const MIN_SCALE: number = 1e-4;

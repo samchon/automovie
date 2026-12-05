@@ -1,17 +1,14 @@
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
-/*
+/**
  * Prepare factor-only entry positions for rows not already column-ordered.
- * Sorting by column and original CSR position preserves the exact order of
- * duplicate coefficients. Each upper K(i,j) cell still sees its original a-at-i
- * then b-at-j contribution sequence; writes to other cells commute. ADMM and
- * residual products continue reading the untouched original CSR.
- * Parameter start: Admitted original CSR row offsets, m+1 entries.
- * Parameter cols: Admitted original CSR columns; stored entry positions fit Int32.
- * Parameter ordered: One for nondecreasing original columns, zero otherwise, one
- * per row.
- * Returns: Packed original entry positions for unordered rows; absent when all
- * rows already have the factor order.
+ *
+ * Sorting by column, then original CSR position, keeps duplicate coefficients
+ * in order. Each upper K(i,j) cell still sees its a-at-i then b-at-j
+ * sequence; writes to other cells commute. ADMM and residual products keep
+ * reading the original CSR. `start` holds m+1 offsets, and `ordered` is one
+ * per row whose columns are nondecreasing. Returns undefined when every row
+ * already has the factor order.
  */
 export function prepareHumanQuadraticFactorOrder(
   start: Int32Array,
