@@ -185,10 +185,34 @@ export namespace AutoMovieHumanF1Divide {
   }
 
   /** The parts object of {@link IInput}. */
-  export type IInputParts = { trunk: string; arm: string; hand: string; leg: string; twin: string };
+  export type IInputParts = {
+    /** The trunk family's part name. */
+    trunk: string;
+
+    /** The arm family's part name. */
+    arm: string;
+
+    /** The hand family's part name. */
+    hand: string;
+
+    /** The leg family's part name. */
+    leg: string;
+
+    /** The leg twin's part name. */
+    twin: string;
+  };
 
   /** The ends object of {@link IInput}. */
-  export type IInputEnds = { wrist: IEnd; hand: IEnd; foot: IEnd };
+  export type IInputEnds = {
+    /** The arm's section plane at its end. */
+    wrist: IEnd;
+
+    /** The hand's section plane at the heads. */
+    hand: IEnd;
+
+    /** The leg's section plane at the ball of the foot. */
+    foot: IEnd;
+  };
 
   /** How near the shoulder joint the armscye's surface divides, mm: the reach of the skin its landmarks were read on. */
   export const ARMSCYE_MM = HUMAN_F1_DIVIDE_ARMSCYE_MM;

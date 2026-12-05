@@ -17,13 +17,19 @@ export namespace AutoMovieHumanSkinCutLoop {
 
   /** A point on the face's chart, in coordinates `u` and `v`. */
   export interface IChartPoint {
+    /** The chart's `u` coordinate. */
     u: number;
+
+    /** The chart's `v` coordinate. */
     v: number;
   }
 
   /** The ellipse's half axes along chart coordinates `u` and `v`. */
   export interface IChartSemiAxes {
+    /** The half axis along `u`. */
     u: number;
+
+    /** The half axis along `v`. */
     v: number;
   }
 

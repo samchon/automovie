@@ -35,7 +35,10 @@ export namespace AutoMovieHumanBodySurfaceContact {
 
   /** Construction paths and slit pinches emitted by this body build. */
   export interface IEmitted {
+    /** The construction paths emitted, appended to by each call. */
     webs: IAutoMovieHumanConstructionPath[];
+
+    /** The slit pinches emitted, appended to by each call. */
     pinned: Set<number>;
   }
 

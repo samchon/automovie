@@ -23,7 +23,10 @@ import { humanMaterialPathMap } from "../internal/kinematics/material-path/human
 export namespace AutoMovieHumanMaterialPath {
   /** Joint centres and turn half-lengths in millimetres. */
   export type IPath = {
+    /** The joint centres the path runs through, mm. */
     centres: readonly AutoMovieHumanPathRuns.V3[];
+
+    /** The half length of each interior turn's window, mm. */
     halves: readonly number[];
   };
 

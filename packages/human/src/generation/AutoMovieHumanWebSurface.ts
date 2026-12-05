@@ -25,6 +25,10 @@ export namespace AutoMovieHumanWebSurface {
 
   /** The web's row laws, including a fixed column's chart reader. */
   export interface IPrepared extends Omit<IAutoMovieHumanWebSurface, "chart"> {
+    /**
+     * Fix one column and child, then read the column's point at fractional row
+     * `r`, mm in the registered frame.
+     */
     prepareChart(
       col: IAutoMovieHumanWebColumnPlain,
       own: IAutoMovieHumanWebChild,

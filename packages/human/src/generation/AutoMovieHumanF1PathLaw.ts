@@ -126,9 +126,12 @@ export namespace AutoMovieHumanF1PathLaw {
     return humanF1PathLawCentreLine(family, choice, scale);
   }
 
-  /** The `SKELETON`. */
+  /** One path's skeletal datums in `SKELETON`. */
   export interface ISkeletonEntry {
+    /** Joint centres, by their names in the placing table. */
     points?: readonly string[];
+
+    /** Segment origins, by their frames' names. */
     frames?: readonly string[];
   }
 }

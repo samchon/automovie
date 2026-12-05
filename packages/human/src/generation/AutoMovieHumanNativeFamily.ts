@@ -68,7 +68,10 @@ export namespace AutoMovieHumanNativeFamily {
 
   /** One element of `protection` of `ISpec`. */
   export interface ISpecProtectionItem {
+    /** The native target parts, by name. */
     sources: ReadonlyMap<string, IAutoMovieViewPart>;
+
+    /** The interval or junction the family must reproduce exactly. */
     requirement: AutoMovieHumanNativeControlLaw.IProtection;
   }
 }

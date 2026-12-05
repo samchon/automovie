@@ -110,10 +110,28 @@ export namespace AutoMovieHumanConicReliefRecentre {
   }
 
   /** The residual object of {@link INet}. */
-  export type INetResidual = { mean: number; max: number };
+  export type INetResidual = {
+    /** Mean absolute residual over the observed samples, mm. */
+    mean: number;
+
+    /** Largest absolute residual, mm. */
+    max: number;
+  };
 
   /** The rows object of {@link INet}. */
-  export type INetRows = { observed: number; unobserved: number; first: number; last: number };
+  export type INetRows = {
+    /** Sampled rows that gave targets. */
+    observed: number;
+
+    /** Sampled rows that gave none. */
+    unobserved: number;
+
+    /** Stored station of the first observed row, mm. */
+    first: number;
+
+    /** Stored station of the last observed row, mm. */
+    last: number;
+  };
 
   /**
    * A stored net's window and directions in the made chart, its heights zero: the window is the range of the made chart's angle that

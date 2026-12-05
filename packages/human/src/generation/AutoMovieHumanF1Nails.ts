@@ -91,7 +91,10 @@ export namespace AutoMovieHumanF1Nails {
 
   /** The result of `names`. */
   export interface INamesResult {
+    /** The nail plate's name. */
     plate: string;
+
+    /** The nail bed's name. */
     bed: string;
   }
 }

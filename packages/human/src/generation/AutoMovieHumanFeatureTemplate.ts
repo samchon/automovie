@@ -47,7 +47,10 @@ import { humanFeatureTemplateUnion } from "../internal/body-surface/feature-temp
 export namespace AutoMovieHumanFeatureTemplate {
   /** The feature's half extents along and across, mm. */
   export interface IExtent {
+    /** Half extent along the feature's centre line, mm. */
     along: number;
+
+    /** Half extent across the centre line, mm. */
     across: number;
   }
 

@@ -24,7 +24,10 @@ export namespace AutoMovieHumanNativeCalipers {
 
   /** The result of `read`. */
   export interface IReadResult {
+    /** The wall's extent along the section chart's `u` axis, mm. */
     depth: number;
+
+    /** The wall's extent along the section chart's `v` axis, mm. */
     breadth: number;
   }
 }

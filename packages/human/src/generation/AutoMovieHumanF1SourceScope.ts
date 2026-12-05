@@ -13,25 +13,37 @@ export namespace AutoMovieHumanF1SourceScope {
 
   /** End the arm wall no later than `until` millimetres. */
   export interface IArmScope {
+    /** Discriminates the arm. */
     kind: "arm";
+
+    /** The station the wall ends at or before, mm. */
     until: number;
+
+    /** The family's turn, replacing its own when supplied. */
     turn?: number;
   }
 
   /** End the wall at the final tip's start when present. */
   export type IHandOrLegScope = {
+    /** Discriminates the hand or the leg. */
     kind: "hand" | "leg";
+
+    /** The family's turn, replacing its own when supplied. */
     turn?: number;
   };
 
   /** Set the maximum angular sampling step in radians. */
   export type ITrunkOrNoseScope = {
+    /** Discriminates the trunk or the nose. */
     kind: "trunk" | "nose";
+
+    /** The maximum angular sampling step, radians. */
     phase: number;
   };
 
   /** Keep the source family and its full wall interval. */
   export type IBreastOrEarScope = {
+    /** Discriminates the breast or the ear. */
     kind: "breast" | "ear";
   };
 

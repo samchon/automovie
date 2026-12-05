@@ -36,15 +36,25 @@ export namespace AutoMovieHumanF1NativeTape {
 
   /** The `parts` argument of `read`. */
   export interface IReadParts {
+    /** The trunk part whose bare wall the rings read. */
     trunk: IAutoMovieViewPart;
+
+    /** The breast part whose cap the bust reads. */
     breast: IAutoMovieViewPart;
   }
 
   /** The `counts` argument of the `report` argument of `read`. */
   export interface IReadReportCounts {
+    /** Native source preparations, one per part read. */
     sourcePreparations: number;
+
+    /** Native point evaluations. */
     pointCalls: number;
+
+    /** Point evaluations at a station other than the latest one. */
     stationPreparations: number;
+
+    /** Milliseconds the reading took, by `performance.now()`. */
     elapsedMs: number;
   }
 }

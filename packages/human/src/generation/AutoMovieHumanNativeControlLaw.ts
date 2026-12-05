@@ -23,13 +23,21 @@ export namespace AutoMovieHumanNativeControlLaw {
    */
   export type IProtection = IIntervalProtection | IJunctionProtection;
 
+  /** Preserve one whole polynomial interval. */
   export interface IIntervalProtection {
+    /** Discriminates a whole interval. */
     type: "interval";
+
+    /** The interval's first and last stations, mm. */
     domain: readonly [number, number];
   }
 
+  /** Preserve one complete boundary jet. */
   export interface IJunctionProtection {
+    /** Discriminates a junction. */
     type: "junction";
+
+    /** The junction's station, mm. */
     station: number;
   }
 
