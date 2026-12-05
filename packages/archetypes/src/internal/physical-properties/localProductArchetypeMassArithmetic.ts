@@ -19,7 +19,7 @@ export function localProductArchetypeMassArithmetic(a: number, b: number): numbe
   if (a <= 0 || b <= 0)
     throw new Error("Local mass products need positive factors");
   const result: number = productArchetypeMassArithmetic(a, b);
-  if (result <= 0) return null;
+  if (result <= 0 || result === Infinity) return null;
   if (result >= ARCHETYPE_MASS_ARITHMETIC_NORMAL) return result;
   const represented: IArchetypeMassArithmeticDyadic =
     AutoMovieEngineMath.decomposeFiniteBinary64(result);
