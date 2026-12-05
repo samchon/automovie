@@ -11,14 +11,19 @@ import type {
 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "../kinematics/forward-kinematics/IPreparedSkeletonRig";
 import { prepareSkeletonRig } from "../kinematics/forward-kinematics/prepareSkeletonRig";
 import { preparePoseOverlay } from "./preparePoseOverlay";
 
 const SOURCE: IAutoMoviePose = { skeleton: "overlay", root: null, joints: [] };
+// The canonical index of each bone a reading is looked up by.
+const INDEX: Readonly<Partial<Record<AutoMovieHumanoidBone, number>>> = {
+  spine: 1,
+  head: 5,
+  jaw: 8,
+};
 
 function bone(
   name: AutoMovieHumanoidBone,
@@ -56,7 +61,7 @@ function overlayRig(onRange?: () => void): IPreparedSkeletonRig {
     skeleton,
     undefined,
     undefined,
-    AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
+    indexSkeletonTopology(skeleton),
   );
   return {
     ...rig,
@@ -83,7 +88,7 @@ test("binds overlapping edit ranges once while admitting each candidate in order
   });
   const reader: IAutoMovieSkeletonPoseResolution.IOverlayReader =
     preparePoseOverlay(rig, SOURCE, ["jaw"]);
-  const jaw: number = AutoMovieEngineBoneIndex.jaw;
+  const jaw: number = INDEX.jaw!;
   // The last spine edit determines the direction of the three-metre reach.
   for (const degrees of [90, -90, 90]) {
     const shown: IAutoMovieResolvedBones = reader.resolveMap([
@@ -129,7 +134,7 @@ test("skips a fully pruned edit without converting it or composing a subtree", (
   const rig: IPreparedSkeletonRig = overlayRig(() => {
     ++ranges;
   });
-  const head: number = AutoMovieEngineBoneIndex.head;
+  const head: number = INDEX.head!;
   const original: IPreparedRigJoint = rig.joints[head]!;
   const joints: IPreparedRigJoint[] = [...rig.joints];
   let admits: number = 0;
@@ -148,5 +153,5 @@ test("skips a fully pruned edit without converting it or composing a subtree", (
   assert.equal(admits, 0);
   assert.equal(ranges, 0);
   assert.equal(shown[head], undefined);
-  point(shown[AutoMovieEngineBoneIndex.spine]!.worldPosition, 0, 0);
+  point(shown[INDEX.spine!]!.worldPosition, 0, 0);
 });

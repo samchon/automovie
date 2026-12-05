@@ -9,7 +9,7 @@ import type {
 import { qclose } from "../../../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../../../test/src/features/internal/vclose";
 import { assert, test } from "../../../../../../test/src/support/unit";
-import { AutoMovieEngineSkeletonPose } from "../../../kinematics/AutoMovieEngineSkeletonPose";
+import { prepareSkeletonPoseResolution } from "../forward-kinematics/prepareSkeletonPoseResolution";
 import { prepareResolveAttachment } from "./prepareResolveAttachment";
 
 const YAW: IAutoMovieQuaternion = {
@@ -38,7 +38,7 @@ test("composes a prepared bone's attachment under the actor root", (): void => {
     ],
   };
   const rig: IAutoMovieSkeletonPoseResolution.IRig =
-    AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(skeleton);
+    prepareSkeletonPoseResolution(skeleton);
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     rig.prepareBones(["head"]);
   const pose: IAutoMoviePose = {
