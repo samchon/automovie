@@ -12,38 +12,32 @@ export namespace AutoMovieMotionHumanEvaluator {
   /**
    * Read a prepared motion's posture at one second.
    *
-   * Call it once per subject and second and hand the posture to every reader.
-   * The posture depends on the motion, the second and the live inputs alone, so
-   * reads in any order are equal.
-   *
-   * The tracks are evaluated in the motion's order, each over those before it:
+   * Call it once per subject and second and share the posture. It depends on
+   * the motion, second and live inputs alone, so reads in any order are equal.
+   * Tracks apply in the motion's order, each over those before:
    *
    * - A root track places the body.
-   * - A posture track writes its root and joints at the second, and its goals'
-   *   track closes the goals it leaves, each from its prepared seed.
-   * - A joint track writes its angles, or adds them.
-   * - An aim track turns its chain toward its input, from its root to its last
-   *   bone, each bone by its weight of the turn that remains.
-   * - A limb track closes its limb on its wrist's or ankle's frame, by the law of
-   *   cosines at its swivel and twist.
-   * - A level track turns its bone so that its axis keeps a world direction.
+   * - A posture track writes its root and joints; its goals' track closes
+   *   the goals it leaves, each from its prepared seed.
+   * - A joint track writes or adds its angles.
+   * - An aim track turns its chain toward its input, from its root to its
+   *   last bone, each bone by its weight of the remaining turn.
+   * - A limb track closes its limb on the wrist's or ankle's frame by the law
+   *   of cosines at its swivel and twist.
+   * - A level track keeps its bone's axis on a world direction.
    * - A compression track presses the chest wall.
-   * - A prop track writes no joint, so this read passes over it.
+   * - A prop track writes no joint.
    *
-   * A track writes from its `start` to its `end`, excluding `end` except on
-   * the motion's final second. A track whose weight is below 1 blends from
-   * what lies beneath, a ball joint along its rotations. Angles that a blend,
-   * a sum, an aim or a limb produces are clamped
-   * into the body's range, and every joint into the ranges the motion's `limits`
-   * narrow then. The posture's `limbs` is empty, since every limb's
-   * joints are written.
-   *
-   * Nothing is planned or searched, and nothing is kept between reads. A posture
-   * track's limbs take their closed form at prepared seeds; a leg's is continued
-   * within one step of its own. The tracks write the returned posture in place.
-   *
-   * Use `AutoMovieMotionHumanPerformance` instead to read a whole film, which
-   * gathers the live inputs of each second itself.
+   * A track writes over [`start`, `end`), including `end` only on the final
+   * second. A weight below 1 blends from beneath, ball joints along their
+   * rotations. Blended, summed, aimed and limb angles are clamped into the
+   * body's range, and every joint into the ranges the motion's `limits`
+   * narrow then. The posture's `limbs` is empty, since every limb's joints
+   * are written. Nothing is planned, searched or kept between reads; a
+   * posture track's limbs take their closed form at prepared seeds, a leg's
+   * continued within one step of its own. The returned posture is written in
+   * place. To read a whole film, use `AutoMovieMotionHumanPerformance`, which
+   * gathers each second's live inputs itself.
    *
    * Follows ozz-animation `744eb9d`, MIT: `src/animation/runtime/sampling_job.cc`
    * samples the tracks, `local_to_model_job.cc` places the bones once below them,

@@ -13,16 +13,14 @@ import {
 } from "../internal/nonhuman-locomotion/legged";
 
 /**
- * Legged locomotion along a trajectory: which gait and lead each stride takes, and
- * when every foot lands and lifts, for a horse, a dog, a camel or any entity
- * with a gait table.
+ * Legged locomotion of any entity with a gait table along a trajectory: each
+ * stride's gait and lead, and when every foot lands and lifts.
  *
- * Use it to time an animal's footfalls on a planned trajectory of legs and to give
- * a rider or a walker beside it the cues to time to: a rising trot sits and
- * rises to the diagonals (`leftDiagonalOn<k>`), a canter's lead is known per
- * stride, and every touchdown is an instant (`leftForeOn<k>`). A wheeled entity
- * follows its vehicle kinematics (`AutoMovieEngineMotionVehicle`) instead, and
- * a person walks on the human step and base owners.
+ * Every touchdown is an instant (`leftForeOn<k>`) and each diagonal one too
+ * (`leftDiagonalOn<k>`), so a rider or walker can time to them; a canter's
+ * lead is known per stride. A wheeled entity follows its vehicle kinematics
+ * (`AutoMovieEngineMotionVehicle`) instead, and a person walks on the human
+ * step and base owners.
  */
 export namespace AutoMovieMotionLegged {
   /**
@@ -66,38 +64,29 @@ export namespace AutoMovieMotionLegged {
    * Plan the footfalls of a legged entity along a trajectory.
    *
    * Each stride takes the gait a cue commands, or the one the speed calls for
-   * at the table's change points (`IAutoMovieGaitTable.IChange`), holding its
-   * gait within the table's hysteresis either side; its duration is its gait's
-   * stride length at the speed, the table's rows scaled to the body's height by
-   * dynamic similarity (Alexander and Jayes, "A dynamic similarity hypothesis
-   * for the gaits of quadrupedal mammals", J Zool 201:135-152, 1983). Each foot
-   * lands at its Hildebrand phase of the stride and stands for its duty factor
-   * (Hildebrand, "Symmetrical gaits of horses", Science 150:701-708, 1965). A
-   * leaded gait takes the cue's lead or the inside lead of the turn it is in or
-   * comes to, changing on the middle of a straight between turns of opposite
-   * sides, and a lead changes in one suspension with all four feet. Where the
-   * trajectory backs, the stride takes the table's backward gait
-   * (`IAutoMovieGaitTable.backward`), a horse's rein-back. A change of gait
-   * passes over the strides `props.transition` gives. A departure from a stand
-   * starts square, the first foot moving at the trajectory's start, and a halt ends
-   * square, every foot in the air landing at the gait's slowest cadence. The
-   * plan is a pure function of its inputs: the same props give the same plan,
-   * and its clock reads the same at any second in any order.
+   * at the table's change points (`IAutoMovieGaitTable.IChange`) within its
+   * hysteresis. Its duration is the gait's stride length at the speed, the
+   * rows scaled to body height by dynamic similarity (Alexander and Jayes,
+   * J Zool 201:135-152, 1983). Each foot lands at its Hildebrand phase and
+   * stands for its duty factor (Hildebrand, Science 150:701-708, 1965).
+   * Tables with other pair names or counts use their authored phases, and a
+   * pair can override its stance duration per speed row.
    *
-   * Tables with other pair names or counts use their authored phases directly.
-   * Each pair can override the stance duration at each speed row. The first
-   * scheduled lift sets the departure from a stand.
+   * A leaded gait takes the cue's lead or the inside lead of the current or
+   * next turn, changing mid-straight between opposite turns in one
+   * suspension. Where the trajectory backs, the stride takes the table's
+   * backward gait (`IAutoMovieGaitTable.backward`). A gait change spans
+   * `props.transition` strides. A departure starts square at the first
+   * scheduled lift; a halt ends square at the gait's slowest cadence. The
+   * plan is a pure function of its inputs, and its clock reads the same at
+   * any second in any order.
    *
-   * A cue's change of gait takes effect at the cue's start, the stride in
-   * progress lengthened or shortened by up to half a stride to end there, so a
-   * group of animals of different sizes given the same cues changes gait at the
-   * same second, as a ridden formation's horses change gait on the command;
-   * without cues each animal changes at its own speed. A cue less than half a
-   * stride after the plan's start takes effect at its first stride's end. Give
-   * `props.seed` a stable value for an individual animal to draw its tempo
-   * within the table's stride spread. The same share applies at every speed
-   * across trajectories. Set `props.body.tempo` to choose the share explicitly. If
-   * both are absent, the table's central cadence applies.
+   * A cue's gait change takes effect at the cue's start, the stride in
+   * progress stretched or shortened by up to half a stride, so animals of any
+   * size change on the same second; a cue within half a stride of the start
+   * takes effect at the first stride's end. Tempo within the table's stride
+   * spread comes from `props.body.tempo`, else a stable `props.seed`, else the
+   * table's central cadence, and holds its share at every speed.
    *
    * @param props The table, body, trajectory, cues and transition strides.
    * @returns The plan, or the first defect: a timed or jerk-capped trajectory (no
@@ -123,58 +112,41 @@ export namespace AutoMovieMotionLegged {
    * Move a legged entity along a trajectory: its footfalls planned as `plan` plans
    * them, and its rig posed over them at every film second.
    *
-   * Each foot is planted at its stances and swung between them by the stride
-   * kernel (`AutoMovieEngineMotionStride.preparePlace`), its plant under the foot's
-   * rest position on the trajectory's carrier at the stance's middle, the neutral
-   * point of Raibert's foot placement (Raibert, Legged Robots That Balance,
-   * 1986). Where that plant takes the foot beyond the leg's reach during the
-   * stance, it moves by the least that holds it in reach
-   * (`IAutoMovieMotionStride.IRange`). A swinging foot rises by `sin(pi u)` over
-   * its swing to its gait's lift (`IAutoMovieGaitTable.IGait.lift`, a share of
-   * the withers height), or
-   * to its elevation, a point on the cannon between the fetlock's and the
-   * carpus's or hock's heights at rest. The body follows the trajectory, fitted to
-   * the ground over its feet's rest positions
-   * (`AutoMovieEngineMotionGroundFit.preparePlacement`) and sunk by the gait's bob as many
-   * times a stride as the gait has beats, one for a leaded gait and two
-   * otherwise, lowest at the reference foot's touchdown; the head nods about
-   * `props.neck` within half its gait's nod range, timed to the footfalls as
-   * the table declares. The bob, the nod and the lift take the share of the
-   * speed against the gait's slowest, so the body stands still at a halt. The
-   * legs cap the body's height: it sinks further, in closed form, as far as the
-   * farthest foot's tip joint needs to lie within 0.97 of its leg's straight
-   * reach of the leg's first joint, so no leg is laid flat and a planted foot
-   * is never dragged. Each limb's chain is brought to its foot by FABRIK under
-   * the rig's joint limits (`AutoMovieEngineMotionChain.prepareReach`; Aristidou and
-   * Lasenby, "FABRIK: A fast, iterative solver for the Inverse Kinematics
-   * problem", Graphical Models 73:243-260, 2011). On a chain of three or more
-   * freely turning links, the two-link closed form then closes FABRIK's
-   * remaining miss exactly, and the plan runs FABRIK only at the leg's key
-   * times: each touchdown, lift-off and swing apex. Between them each link's
-   * articulation follows a prepared cubic Hermite polynomial, and the two links
-   * above the bent joint reach the foot in closed form, so a planted sole holds
-   * its point and attitude to rounding. Other multi-link chains fit their
-   * local joint tracks at contact and trajectory keys and refine against the
-   * displayed sole's path. Their touchdown and lift-off keys take their rates
-   * from the stance. A one-link chain turns in closed form. The sole holds its
-   * heading at the plant and aligns to the terrain when `props.ground.normal`
-   * supplies a normal. The sole turns between plant attitudes during the swing.
-   * Where a plant has no terrain normal, it carries its rest attitude at the
-   * stance's heading. A fitted track refuses if its foot cannot follow the
-   * path within the film's rigid-contact tolerance. The pose is a pure function
-   * of film seconds and holds its endpoints outside its plan. A tail named by
-   * `props.tail` trails its parent through the engine's damped secondary motion.
-   * It moves independently of planted limbs.
+   * Each foot plants under its rest position on the trajectory's carrier at
+   * the stance's middle, Raibert's neutral point (Legged Robots That Balance,
+   * 1986), moved by the least that keeps it in reach
+   * (`IAutoMovieMotionStride.IRange`). Between plants it swings by
+   * `AutoMovieEngineMotionStride.preparePlace`, rising by `sin(pi u)` to its
+   * gait's lift (`IAutoMovieGaitTable.IGait.lift`, a share of withers height)
+   * or to its elevation on the cannon.
    *
-   * An effector with `swingFold` folds its next-to-last joint to the gait's
-   * `fold` at the swing's apex, reached and left on a minimum-jerk share of the
-   * swing, so it adds nothing at lift-off or touchdown; the closed form still
-   * lands the sole on its path.
+   * The body follows the trajectory, fitted to the ground over the feet's
+   * rest positions (`AutoMovieEngineMotionGroundFit.preparePlacement`), and
+   * bobs once per gait beat, lowest at the reference foot's touchdown. The
+   * head nods about `props.neck` within half the gait's nod range. Bob, nod
+   * and lift scale with speed over the gait's slowest, so a halt stands
+   * still. The body sinks in closed form until every foot's tip joint lies
+   * within 0.97 of its leg's straight reach, so a planted foot never drags.
    *
-   * To draw the result, pose a model with `AutoMovieEngineEntity.draw`; to let
-   * a person ride or lead the animal, give `plan` to the performance as an
-   * entity and read its sites, its `stride` cycle and its footfall instants
-   * through `AutoMovieEngineEntity.reader`.
+   * Each limb reaches its foot by FABRIK under the rig's joint limits
+   * (`AutoMovieEngineMotionChain.prepareReach`; Aristidou and Lasenby,
+   * Graphical Models 73:243-260, 2011). On a chain of three or more free
+   * links FABRIK runs only at touchdown, lift-off and swing apex; between
+   * them each link follows a cubic Hermite track and the two links above the
+   * bent joint close on the foot in closed form, so a planted sole holds its
+   * point and attitude to rounding. Other multi-link chains fit joint tracks
+   * at contact and trajectory keys, refusing a foot they cannot keep within
+   * the film's rigid-contact tolerance. A one-link chain turns in closed form.
+   * The sole aligns to `props.ground.normal` when given, else keeps its rest
+   * attitude at the stance heading. A `props.tail` trails its parent by the
+   * engine's damped secondary motion. An effector with `swingFold` folds its
+   * next-to-last joint to the gait's `fold` at swing apex on a minimum-jerk
+   * share, adding nothing at lift-off or touchdown. The pose is a pure
+   * function of film seconds and holds its endpoints outside its plan.
+   *
+   * Draw the result with `AutoMovieEngineEntity.draw`; a rider or leader
+   * reads its sites, `stride` cycle and footfall instants through
+   * `AutoMovieEngineEntity.reader`.
    *
    * @example
    *   const horse = AutoMovieArchetypeHorse.create({}, 1);

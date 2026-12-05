@@ -12,14 +12,13 @@ import {
 
 /**
  * Fixture laws: an escalator or moving walkway running, a playground swing
- * pumped, a seesaw rocked, a turntable pushed, and an elevator riding its
- * trips. Each reads its installed entity's pose over film seconds.
+ * pumped, a seesaw rocked, a turntable pushed and an elevator riding its
+ * trips, each a closed-form pose of its installed entity over film seconds.
  *
- * Every law is closed form. A conveyor's treads ride the engine's conveyor
- * (`AutoMovieEngineMotionConveyor`) at one band travel, so treads and handrails
- * never drift apart, as EN 115-1 couples them. A swing's half swings run
- * between their turning points. An elevator's car rides the seven-segment
- * S-curve (`AutoMovieEngineMotionProfile`, `jerk-limited`) between landings,
+ * A conveyor's treads and handrails ride one band travel
+ * (`AutoMovieEngineMotionConveyor`), as EN 115-1 couples them. A swing's half
+ * swings run between their turning points. An elevator car rides the
+ * jerk-limited S-curve of `AutoMovieEngineMotionProfile` between landings,
  * and its doors open and shut on the minimum-jerk profile.
  */
 export namespace AutoMovieMotionFixture {

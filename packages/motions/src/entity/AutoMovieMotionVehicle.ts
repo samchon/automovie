@@ -16,27 +16,25 @@ import {
 } from "../internal/nonhuman-transport/vehicle";
 
 /**
- * Vehicle laws: a car, a wheelchair, a bicycle, a motorcycle or a boat driven,
- * wheeled, ridden or rowed along a trajectory, as its entity's pose over film
- * seconds.
+ * Vehicle laws: a car, wheelchair, bicycle, motorcycle or boat driven, wheeled,
+ * ridden or rowed along a trajectory, as its entity's pose over film seconds.
  *
- * Each law reads the vehicle's entity, its kinematic sheet
+ * Each law composes the engine's closed forms from the vehicle sheet
  * (`IAutoMovieVehicle`) and a planned trajectory
- * (`AutoMovieEngineMotionTrajectoryPlanner.plan`), and composes the engine's closed forms;
- * nothing is stepped. The root follows the trajectory and is leaned
+ * (`AutoMovieEngineMotionTrajectoryPlanner.plan`); nothing is stepped. The
+ * root follows the trajectory and is leaned
  * (`AutoMovieEngineMotionVehicle.lean`), sprung
  * (`AutoMovieEngineMotionSuspension`) or fitted on its surface
- * (`AutoMovieEngineMotionGroundFit`) as the sheet says. The steering column is
- * the bicycle model's Ackermann angle times the steering ratio
- * (`AutoMovieEngineMotionVehicle.ackermann`), each road wheel spins by its own
- * path length over its radius, a fork turns by its caster-corrected kinematic
+ * (`AutoMovieEngineMotionGroundFit`) as the sheet says. The steering column
+ * turns by the bicycle model's Ackermann angle times the steering ratio
+ * (`AutoMovieEngineMotionVehicle.ackermann`). Each road wheel spins by its
+ * own path length over its radius, a fork by its caster-corrected kinematic
  * steer, a crank by the driven wheel's roll over the gear's development, and
- * oars sweep World Rowing's stroke cycle. The plan publishes each wheel's spin,
- * the crank and the stroke as cycles, and adds the crank's top dead centres and
- * the oars' catches to the trajectory's instants, so the people driving, riding and
- * rowing phase-lock to them. A towed cart, wagon or trailer is not driven but
- * trailed behind the entity that draws it (`tow`), the one law that integrates:
- * behind a leader on any path its drawbar's tractrix has no closed form.
+ * oars sweep World Rowing's stroke cycle. The plan publishes wheel
+ * spin, crank and oar stroke cycles, and adds the crank's top dead centres and
+ * the oars' catches to the trajectory's instants for riders to phase-lock to.
+ * Only `tow` integrates: a drawbar's tractrix behind a leader on any path has
+ * no closed form.
  */
 export namespace AutoMovieMotionVehicle {
   /** A car and the path interval on which it slides. */

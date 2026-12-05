@@ -45,15 +45,13 @@ import {
 } from "../internal/entity-interaction/prop";
 
 /**
- * Prop laws: an entity's own joint movements, such as a door shutting on its
- * closer, a lid lifted, a trebuchet's arm swinging when its pin is pulled or a
- * cannon's barrel recoiling, as the entity's pose over film seconds.
+ * Prop laws: an entity's own joint movements, such as a door on its closer or
+ * a cannon's recoiling barrel, as the entity's pose over film seconds.
  *
- * Every move is one of the engine's closed profiles
- * (`AutoMovieEngineMotionProfile`): minimum-jerk for a part moved by hand
- * (Flash and Hogan 1985), trapezoid or jerk-limited for a driven part, a
- * critically damped closer, or an exact pendulum at any amplitude by the Jacobi
- * elliptic functions.
+ * Each move is a closed profile of `AutoMovieEngineMotionProfile`:
+ * minimum-jerk for a hand-moved part (Flash and Hogan 1985), trapezoid or
+ * jerk-limited for a driven part, a critically damped closer, or an exact
+ * pendulum at any amplitude by the Jacobi elliptic functions.
  */
 export namespace AutoMovieMotionProp {
   /** A rigid entity and the physical inputs for moving its root. */
