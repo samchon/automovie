@@ -12,12 +12,12 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path";
 import { parse } from "yaml";
 
-import { listFiles } from "../src/internal/scaffold/listFiles";
-import { sharedSkillPath } from "../src/internal/scaffold/sharedSkillPath";
+import { listFiles } from "../src/internal/scaffold/listFiles.ts";
+import { sharedSkillPath } from "../src/internal/scaffold/sharedSkillPath.ts";
 
-const ROOT: string = resolve(__dirname, "../../..");
-const SCAFFOLD: string = resolve(__dirname, "../scaffold");
-const GENERATED: string = resolve(__dirname, "../generated");
+const ROOT: string = resolve(import.meta.dirname, "../../..");
+const SCAFFOLD: string = resolve(import.meta.dirname, "../scaffold");
+const GENERATED: string = resolve(import.meta.dirname, "../generated");
 
 // Rebuilt whole, so an item a placeholder no longer names cannot ship.
 rmSync(GENERATED, { force: true, recursive: true });

@@ -5,7 +5,7 @@
   "main": "src/index.ts",
   "scripts": {
     "test": "node --enable-source-maps ../../test/unit.config.mts --package",
-    "prepare": "ttsx --no-plugins build/prepare.ts",
+    "prepare": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON build/prepare.ts",
     "build": "rimraf lib && pnpm run prepare && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
