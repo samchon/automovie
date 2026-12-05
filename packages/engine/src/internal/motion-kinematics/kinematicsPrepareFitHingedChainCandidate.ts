@@ -335,7 +335,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
   }
   const range: IFitHingedChainCandidateRange | null = rig.hingeRange(
     (): IFitHingedChainCandidateRange | null =>
-      readHingeRange({ ...source, target: root }, prepared, axes, lowerBasis),
+      readHingeRange(source, prepared, axes, lowerBasis),
   );
 
   // The chart choice scores an ungated root by the gate's own sum on the

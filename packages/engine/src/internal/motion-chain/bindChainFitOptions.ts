@@ -30,6 +30,5 @@ export function bindChainFitOptions(
       source.poseResolution,
       source.chain,
     ),
-    source.poseResolution,
   );
 }

@@ -36,6 +36,5 @@ export function prepareChainFitWorkspace(
 ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
   return prepareChainFitReaders(
     prepareChainFit(source, readAuthored, poseResolution, undefined, plant),
-    poseResolution,
   );
 }

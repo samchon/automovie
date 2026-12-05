@@ -75,7 +75,7 @@ export function prepareContinueHingedOrientation(
   const range: IContinueHingedOrientationRange | null = rig.hingeRange(
     (): IContinueHingedOrientationRange | null =>
       readHingeRange(
-        { ...props, target: prepared.upper.worldPosition },
+        props,
         prepared,
         rawAxes,
         lowerBasis,

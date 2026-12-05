@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieHingedArmSwivel,
   IAutoMovieJointPose,
@@ -8,38 +7,42 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import type { IReference } from "./prepare-chain-fit/IReference";
+import type { IStage } from "./prepare-chain-fit/IStage";
 
 /**
- * Own lazy rig preparation for every target of one unchanged source chain. Axes
- * must already use skeleton-declared precedence, and a nonnull geometry must
- * belong to the same source root, ancestors, intermediate pose and rig. Every
- * getter is first called at the consumer's original admission site. A supplied
- * fixed rig belongs to the same immutable source without goal fields; only
- * source methods are borrowed, while reference and weight get a new
- * binding-local owner with their original first-use admission. The members the
- * rig alone fixes are `prepareChainRigConstants`'s: the ones a chain placed
- * from its rig constants carries (`IPreparedChainPlant.rig`), or built here for
- * this source.
+ * Own the rig of every target of one unchanged source chain: the stage's
+ * rig-only readers (`prepareChainRigConstants`), the source's held effector
+ * record and rotation, the swivel geometry under the source's root frame and
+ * the reference. Axes must already use skeleton-declared precedence, and a
+ * nonnull geometry must belong to the same source root, ancestors,
+ * intermediate pose and rig. A supplied fixed rig belongs to the same
+ * immutable source without goal fields; only its source members are borrowed,
+ * while the reference and weight get a binding-local owner with their
+ * original first-use admission.
+ *
+ * @param props The source request.
+ * @param prepared The chain placed under the source pose; null for none.
+ * @param stage The chain's rig stage.
+ * @param reference The articulation the fit stays near.
+ * @param fixed The rig of the same source under other goal options.
+ * @returns The rig.
  */
 export function prepareChainFitRig(
-  props: Omit<IAutoMovieFitChainToTargetProps, "target">,
+  props: Pick<
+    IAutoMovieFitChainToTargetProps,
+    "pose" | "chain" | "restFrames"
+  >,
   prepared: IAutoMoviePreparedChainPlant | null,
+  stage: IStage,
+  reference: IReference,
   fixed?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
 ): AutoMovieEngineMotionKinematics.IHingedChainFitRig {
   if (fixed !== undefined)
-    return { ...fixed, ...prepareReferences(props, fixed) };
-
-  // The rig-only members: those the chain's constants carry when it was
-  // placed from them, else this source's own.
-  const constant: IAutoMoviePrepareChainRigConstants.IRig =
-    prepared?.rig ??
-    AutoMovieEngineMotionPlanting.prepareChainRigConstants(props, prepared);
+    return { ...fixed, ...prepareReferences(props, fixed, reference) };
+  const constant: IAutoMoviePrepareChainRigConstants.IRig = stage.constants;
   let held: IAutoMovieJointPose | undefined;
   for (const joint of props.pose.joints)
     if (joint.bone === props.chain.effector) held = joint;
@@ -53,25 +56,17 @@ export function prepareChainFitRig(
     prepared?.effectorBaseRotation ??
       constant.bone(props.chain.effector)?.rest.rotation ??
       AutoMovieEngineQuaternion.identity(),
-    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-      constant.basis(props.chain.effector, "jointToQuaternion axes"),
+    constant.composer(
+      props.chain.effector,
       props.restFrames?.[props.chain.effector],
     )(heldJoint),
   );
   const heldInverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(heldRotation);
   const hingeGeometry: IAutoMovieHingedArmSwivel.IPrepared | null =
-    prepared === null
+    prepared === null || stage.swivel === null
       ? null
-      : AutoMovieEngineHingedArmSwivel.prepare({
-          midOffset: prepared.lowerOffset,
-          midRest: prepared.lowerRotation,
-          endOffset: prepared.effectorOffset,
-          hinge: (
-            props.jointAxes?.[props.chain.lower] ??
-            AutoMovieEngineDefaultJointAxes
-          ).flexion,
-        })(prepared.upper);
+      : stage.swivel(prepared.upper);
   return {
     bone: constant.bone,
     domain: constant.domain,
@@ -89,37 +84,46 @@ export function prepareChainFitRig(
     held: (): IAutoMovieJointPose => heldJoint,
     heldRotation: (): IAutoMovieQuaternion => heldRotation,
     heldRotationInverse: (): IAutoMovieQuaternion => heldInverse,
-    ...prepareReferences(props, constant),
+    ...prepareReferences(props, constant, reference),
     hingedGeometry: (): IAutoMovieHingedArmSwivel.IPrepared | null =>
       hingeGeometry,
   };
 }
 
 /**
- * Query-local first-record reference and weight; neither belongs to the fixed
+ * Query-local reference rotations and weight; neither belongs to the fixed
  * source rig.
  */
 function prepareReferences(
-  props: Omit<IAutoMovieFitChainToTargetProps, "target">,
-  rig: Pick<AutoMovieEngineMotionKinematics.IHingedChainFitRig, "jointBasis">,
+  props: Pick<IAutoMovieFitChainToTargetProps, "chain" | "restFrames">,
+  rig: Pick<AutoMovieEngineMotionKinematics.IHingedChainFitRig, "composer">,
+  reference: IReference,
 ): Pick<
   AutoMovieEngineMotionKinematics.IHingedChainFitRig,
   "reference" | "referenceWeight"
 > {
-  const { upper: upperBone } = props.chain;
-  const upper: IAutoMovieQuaternion | null = referenceRotation(
-    props,
-    rig,
+  const { upper: upperBone, lower: lowerBone } = props.chain;
+  function rotationOf(
+    bone: typeof upperBone,
+    joint: IAutoMovieJointPose | undefined,
+  ): IAutoMovieQuaternion | null {
+    return joint === undefined
+      ? null
+      : AutoMovieEngineQuaternion.normalize(
+          rig.composer(bone, props.restFrames?.[bone])(joint),
+        );
+  }
+  const upper: IAutoMovieQuaternion | null = rotationOf(
     upperBone,
+    reference.upper,
   );
-  const lower: IAutoMovieQuaternion | null = referenceRotation(
-    props,
-    rig,
-    props.chain.lower,
+  const lower: IAutoMovieQuaternion | null = rotationOf(
+    lowerBone,
+    reference.lower,
   );
-  const weight: number = props.referenceWeight ?? 1;
+  const weight: number = reference.weight;
   return {
-    reference: (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion | null =>
+    reference: (bone): IAutoMovieQuaternion | null =>
       bone === upperBone ? upper : lower,
     referenceWeight:
       weight < 0
@@ -130,27 +134,4 @@ function prepareReferences(
           }
         : (): number => weight,
   };
-}
-
-/**
- * The reference pose's first record of a chain bone, composed; null where it has
- * none.
- */
-function referenceRotation(
-  props: Omit<IAutoMovieFitChainToTargetProps, "target">,
-  rig: Pick<AutoMovieEngineMotionKinematics.IHingedChainFitRig, "jointBasis">,
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieQuaternion | null {
-  const joint: IAutoMovieJointPose | undefined =
-    props.referencePose?.joints.find(
-      (candidate: IAutoMovieJointPose): boolean => candidate.bone === bone,
-    );
-  return joint === undefined
-    ? null
-    : AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-          rig.jointBasis(bone, "jointToQuaternion axes"),
-          props.restFrames?.[bone],
-        )(joint),
-      );
 }

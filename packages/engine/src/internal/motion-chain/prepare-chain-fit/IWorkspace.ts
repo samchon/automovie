@@ -3,6 +3,7 @@ import { AutoMovieEngineKinematicsChains } from "../../../kinematics/AutoMovieEn
 import type { AutoMovieEngineMotionKinematics } from "../../../motion/AutoMovieEngineMotionKinematics";
 
 import type { IArticulation as IPrepareChainFitArticulation } from "./IArticulation";
+import type { IStage } from "./IStage";
 import type { IOrientChainEffector as IPrepareOrientChainEffectorOrientChainEffector } from "../prepare-orient-chain-effector/IOrientChainEffector";
 
 /**
@@ -20,6 +21,11 @@ export interface IWorkspace {
    * Exact chain geometry and domains, or null for an inadmissible chain.
    */
   prepared: IAutoMoviePreparedChainPlant | null;
+
+  /**
+   * What the rig alone fixes, shared by every source pose of one limb.
+   */
+  stage: IStage;
 
   /**
    * The chain's articulation in the source pose, borrowed from it.

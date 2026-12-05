@@ -26,8 +26,8 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * the reading is degenerate.
  */
 export function readHingeRange(
-  props: IAutoMovieFitChainToTargetProps,
-  prepared: IAutoMoviePreparedChainPlant,
+  props: Pick<IAutoMovieFitChainToTargetProps, "chain" | "restFrames">,
+  prepared: Pick<IAutoMoviePreparedChainPlant, "lowerDomain">,
   axes: IAutoMovieJointAxes,
   basis: IAutoMovieJointAxes,
 ): IReadHingeRangeResult | null {

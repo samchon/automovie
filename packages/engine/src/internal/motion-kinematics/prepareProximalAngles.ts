@@ -1,36 +1,43 @@
-import type { IAutoMovieFitChainToTargetProps, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles } from "@automovie/interface";
-import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
-import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieJointAxes,
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+} from "@automovie/interface";
 
-import type { IProximalAngles } from "./IProximalAngles";
+import type { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
+import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import type { IProximal } from "./IProximal";
+import type { IProximalAngles } from "./IProximalAngles";
 
 /**
  * Prepare the root's and the mid joint's clinical angles of a swivel's pose
  * before the range of motion applies, each decomposed on its prepared basis in
- * its own domain.
+ * its own domain. Every input is the rig's, so a limb prepares it once.
  */
 export function prepareProximalAngles(
-  source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-  { prepared, upperBasis, lowerBasis }: IPrepareHingedChainSourceSource,
+  props: Pick<IAutoMovieFitChainToTargetProps, "chain" | "restFrames">,
+  domains: Pick<IAutoMoviePreparedChainPlant, "upperDomain" | "lowerDomain">,
+  upperBasis: IAutoMovieJointAxes,
+  lowerBasis: IAutoMovieJointAxes,
 ): IProximalAngles {
-  const { upper, lower } = source.chain;
+  const { upper, lower } = props.chain;
   const decomposeUpper: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
     AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
       upperBasis,
-      source.restFrames?.[upper],
-      prepared.upperDomain,
+      props.restFrames?.[upper],
+      domains.upperDomain,
     );
   const decomposeLower: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
     AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
       lowerBasis,
-      source.restFrames?.[lower],
-      prepared.lowerDomain,
+      props.restFrames?.[lower],
+      domains.lowerDomain,
     );
   return (posed: AutoMovieEngineHingedArmSwivel.IPoseResult): IProximal => ({
     upper: { bone: upper, ...decomposeUpper(posed.upper) },

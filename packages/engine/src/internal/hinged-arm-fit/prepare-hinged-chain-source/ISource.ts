@@ -1,7 +1,12 @@
-import type { IAutoMovieJointAxes, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieJointAxes,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../../motion-chain/prepare-chain-fit/IWorkspace";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "./IPrepared";
+import type { IRig } from "./IRig";
 
 /**
  * One hinged source prepared for any target.
@@ -16,6 +21,16 @@ export interface ISource {
    * Its rest geometry and clinical domains.
    */
   prepared: NonNullable<IPrepareChainFitWorkspace["prepared"]>;
+
+  /**
+   * The rig stage the source was prepared from.
+   */
+  rig: IRig;
+
+  /**
+   * The swivel geometry under the source's root frame.
+   */
+  geometry: IAutoMovieHingedArmSwivel.IPrepared;
 
   /**
    * The root joint's clinical basis.

@@ -40,10 +40,7 @@ export function kinematicsPrepareReadHingedChainSeed(
       prepared.lowerBasis,
       source.restFrames?.[source.chain.lower],
     );
-  const posedAt: IHingedChainPosed = prepareHingedChainPosed(
-    source,
-    prepared.prepared,
-  );
+  const posedAt: IHingedChainPosed = prepareHingedChainPosed(prepared);
   const swivelOf: (
     root: IAutoMovieHingedChainGeometry["upper"],
     target: IAutoMovieVector3,

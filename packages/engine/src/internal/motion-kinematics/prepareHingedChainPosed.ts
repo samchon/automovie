@@ -1,21 +1,17 @@
-import type { IAutoMovieFitChainToTargetProps, IAutoMoviePreparedChainPlant, IAutoMovieHingedArmSwivel } from "@automovie/interface";
-import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
+import type { IAutoMovieHingedArmSwivel } from "@automovie/interface";
 
+import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
+import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
 import type { IHingedChainPosed } from "./IHingedChainPosed";
-import { hingedGeometryOf } from "./hingedGeometryOf";
 
 /**
- * Prepare the swivel geometry of a chain toward each of its requests.
+ * Prepare the swivel geometry of a chain toward each of its requests, from the
+ * geometry its source placed under the root's frame.
  */
 export function prepareHingedChainPosed(
-  source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-  prepared: IAutoMoviePreparedChainPlant,
+  source: Pick<IPrepareHingedChainSourceSource, "geometry">,
 ): IHingedChainPosed {
-  const geometry: IAutoMovieHingedArmSwivel.IPrepared =
-    AutoMovieEngineHingedArmSwivel.prepare(hingedGeometryOf(source, prepared))(
-      prepared.upper,
-    );
+  const geometry: IAutoMovieHingedArmSwivel.IPrepared = source.geometry;
   return (
     at: IPrepareHingedChainSourcePrepared,
   ): IAutoMovieHingedArmSwivel.IPreparedTarget =>
