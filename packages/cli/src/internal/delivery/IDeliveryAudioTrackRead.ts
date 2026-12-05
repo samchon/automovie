@@ -1,5 +1,5 @@
-/** The success variant of `IAutoMovieDeliveryAudioTrack`. */
-export interface IAutoMovieDeliveryAudioTrackRead {
+/** The success variant of `IDeliveryAudioTrack`. */
+export interface IDeliveryAudioTrackRead {
   /**
    * The container establishes the presented span.
    */

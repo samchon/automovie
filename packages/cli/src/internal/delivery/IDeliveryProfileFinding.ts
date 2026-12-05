@@ -9,7 +9,7 @@
  * be read. `expected` and `observed` are the values as the asserter spells
  * them.
  */
-export interface IAutoMovieDeliveryProfileFinding {
+export interface IDeliveryProfileFinding {
   /**
    * The track the finding concerns.
    */

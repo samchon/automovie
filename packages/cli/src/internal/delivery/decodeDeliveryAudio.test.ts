@@ -1,0 +1,126 @@
+import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import type { AutoMovieCliFfmpeg } from "../../ffmpeg/AutoMovieCliFfmpeg";
+import type { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
+
+/** One sample of quiet audio counts as a silence interval at 8 Hz. */
+const SILENCE: IAutoMovieDeliveryContentAudit.IThresholds["silence"] = {
+  minimumDuration: { ticks: 1, timeBase: [1, 8] },
+  maximumAmplitude: 0.05,
+};
+
+/** Two stereo frames of four samples at 8 Hz, from tick -2 (priming). */
+const FRAMES: readonly string[] = [
+  "[Parsed_ashowinfo_0 @ 0x1] n:0 pts:-2 pts_time:-0.25 fmt:flt channels:2 chlayout:stereo rate:8 nb_samples:4 checksum:00000000",
+  "[Parsed_ashowinfo_0 @ 0x1] n:1 pts:2 pts_time:0.25 fmt:flt channels:2 chlayout:stereo rate:8 nb_samples:4 checksum:00000000",
+];
+
+describe("decodeDeliveryAudio", () => {
+  test("buffers PCM written before the frame log establishes its format and splits log lines across chunks", async () => {
+    // Loud for three samples, then quiet: silence starts at sample 3 (tick 1).
+    const pcm: Buffer = stereo([0.5, 0.5, 0.5, 0, 0, 0, 0, 0]);
+    const log: string = FRAMES.join("\n");
+    const run: typeof runFfmpeg = script([
+      { stdout: pcm.subarray(0, 20) },
+      { stderr: log.slice(0, 50) },
+      { stdout: pcm.subarray(20, 40) },
+      { stderr: log.slice(50) },
+      { stdout: pcm.subarray(40) },
+    ]);
+    const stream: IAutoMovieDeliveryContentAudit.IStream = await decodeDeliveryAudio(
+      "ffmpeg", ["-i", "film.mp4"], 3, SILENCE, run, { timescale: 8, duration: 6 },
+    );
+    assert.deepEqual(stream, {
+      success: true,
+      index: 3,
+      start: { ticks: -2, timeBase: [1, 8] },
+      end: { ticks: 4, timeBase: [1, 8] },
+      sampleRate: 8,
+      continuous: true,
+      trailingPadding: 2,
+      observations: [
+        { detector: "silence", start: { ticks: 1, timeBase: [1, 8] }, end: null },
+      ],
+    });
+  });
+
+  test("passes the binary and arguments to the runner unchanged", async () => {
+    const calls: [string, readonly string[]][] = [];
+    const run: typeof runFfmpeg = async (binary, args, _accept, output): Promise<string> => {
+      calls.push([binary, args]);
+      output?.stderr?.(FRAMES.join("\n") + "\n");
+      output?.stdout?.(stereo(new Array<number>(8).fill(0.5)));
+      return "";
+    };
+    const args: string[] = ["-i", "a b.mp4", "pipe:1"];
+    const stream = await decodeDeliveryAudio("/bin/ffmpeg", args, 0, SILENCE, run, undefined);
+    assert.deepEqual(calls, [["/bin/ffmpeg", args]]);
+    assert.ok(stream.success);
+    assert.deepEqual(stream.observations, []);
+    // Without a container span every decoded sample is presented.
+    assert.equal(stream.trailingPadding, undefined);
+    assert.deepEqual(stream.end, { ticks: 6, timeBase: [1, 8] });
+  });
+
+  test("reports a decode whose log never names a sample format", async () => {
+    const run: typeof runFfmpeg = script([{ stderr: "Stream mapping:\n" }, { stdout: stereo([0]) }]);
+    assert.deepEqual(await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined), {
+      success: false,
+      type: "uncovered",
+      reason: "No decoded audio sample format was established",
+    });
+  });
+
+  test("refuses more than 1 MiB of PCM ahead of the frame log", async () => {
+    const run: typeof runFfmpeg = script([
+      { stdout: Buffer.alloc(1024 * 1024) },
+      { stdout: Buffer.alloc(1) },
+    ]);
+    assert.deepEqual(await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined), {
+      success: false,
+      type: "uncovered",
+      reason: "The decoded audio sample format was not established",
+    });
+  });
+
+  test("reports the runner's failure as the reason the audio is uncovered", async () => {
+    const run: typeof runFfmpeg = async (): Promise<string> => {
+      throw new Error("ffmpeg exited with 1");
+    };
+    assert.deepEqual(await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined), {
+      success: false,
+      type: "uncovered",
+      reason: "ffmpeg exited with 1",
+    });
+  });
+});
+
+/** Interleaved stereo f32le PCM with both channels at each amplitude. */
+function stereo(amplitudes: readonly number[]): Buffer {
+  const bytes: Buffer = Buffer.alloc(amplitudes.length * 8);
+  for (const [index, amplitude] of amplitudes.entries()) {
+    bytes.writeFloatLE(amplitude, index * 8);
+    bytes.writeFloatLE(amplitude, index * 8 + 4);
+  }
+  return bytes;
+}
+
+/** A runner that writes the given chunks in order, as a decode would. */
+function script(
+  chunks: readonly ({ stdout: Buffer } | { stderr: string })[],
+): typeof runFfmpeg {
+  return async (
+    _binary: string,
+    _args: readonly string[],
+    _accept?: (code: number | null) => boolean,
+    output?: AutoMovieCliFfmpeg.IOutput,
+  ): Promise<string> => {
+    for (const chunk of chunks)
+      if ("stdout" in chunk) output?.stdout?.(chunk.stdout);
+      else output?.stderr?.(chunk.stderr);
+    return "";
+  };
+}

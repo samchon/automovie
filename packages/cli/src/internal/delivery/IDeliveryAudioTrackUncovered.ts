@@ -1,5 +1,5 @@
-/** The failure variant of `IAutoMovieDeliveryAudioTrack`. */
-export interface IAutoMovieDeliveryAudioTrackUncovered {
+/** The failure variant of `IDeliveryAudioTrack`. */
+export interface IDeliveryAudioTrackUncovered {
   /**
    * The container does not establish the presented span.
    */

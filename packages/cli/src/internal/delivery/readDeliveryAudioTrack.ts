@@ -1,4 +1,4 @@
-import type { IAutoMovieDeliveryAudioTrack } from "./IAutoMovieDeliveryAudioTrack";
+import type { IDeliveryAudioTrack } from "./IDeliveryAudioTrack";
 import type { IMp4Box } from "./mp4/IMp4Box";
 import type { IMp4Edit } from "./mp4/IMp4Edit";
 import { readMp4Children } from "./mp4/readMp4Children";
@@ -30,7 +30,7 @@ import { readMp4TrackHandler } from "./mp4/readMp4TrackHandler";
 export async function readDeliveryAudioTrack(
   path: string,
   streamIndex: number,
-): Promise<IAutoMovieDeliveryAudioTrack> {
+): Promise<IDeliveryAudioTrack> {
   try {
     const { movie } = await readMp4File(path);
     return movie === undefined
@@ -52,7 +52,7 @@ export async function readDeliveryAudioTrack(
 function presentation(
   movie: Buffer,
   streamIndex: number,
-): IAutoMovieDeliveryAudioTrack {
+): IDeliveryAudioTrack {
   const root: IMp4Box = {
     type: "moov",
     start: 0,

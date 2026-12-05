@@ -16,7 +16,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import { AutoMovieCliDelivery } from "../../delivery/AutoMovieCliDelivery";
-import type { IAutoMovieDeliveryProfileFinding } from "../delivery/IAutoMovieDeliveryProfileFinding";
+import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { readErrorCode } from "../file/readErrorCode";
@@ -371,11 +371,11 @@ export async function renderVideoImplementation(
         ...listReleaseFindings(
           props.host.render.AutoMovieRenderDelivery,
           attempt.diagnostics,
-          attempt.delivery,
+          attempt.delivery.findings,
           transparent ? ["black"] : [],
         ),
         ...attempt.profile.map(
-          (finding: IAutoMovieDeliveryProfileFinding): string =>
+          (finding: IDeliveryProfileFinding): string =>
             `unsupported-${finding.media}-profile.${finding.field}: expected ${finding.expected}, observed ${finding.observed}`,
         ),
         // A phoneme-driven line whose sound and mouth part by more than the
@@ -594,7 +594,7 @@ interface IDeliveryReport {
    * How the encoded file differs from its video and audio profiles; empty when
    * it conforms, null when not checked.
    */
-  profile: IAutoMovieDeliveryProfileFinding[] | null;
+  profile: IDeliveryProfileFinding[] | null;
 
   /**
    * The staged encoded file and its SHA-256; null until the audit ran.

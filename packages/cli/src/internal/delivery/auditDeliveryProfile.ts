@@ -1,9 +1,10 @@
 import type { IAutoMovieProductionAudioProbe } from "@automovie/interface";
 
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
-import { AutoMovieCliDelivery } from "../../delivery/AutoMovieCliDelivery";
 import type { IAutoMovieCliDeliveryProbe } from "../../delivery/IAutoMovieCliDeliveryProbe";
-import type { IAutoMovieDeliveryProfileFinding } from "./IAutoMovieDeliveryProfileFinding";
+import type { IDeliveryProfileFinding } from "./IDeliveryProfileFinding";
+import { readMp4DeliveryProbe } from "./mp4/readMp4DeliveryProbe";
+import { readMp4File } from "./mp4/readMp4File";
 
 /**
  * Check an encoded delivery file against the profiles it must carry, before it
@@ -29,11 +30,11 @@ import type { IAutoMovieDeliveryProfileFinding } from "./IAutoMovieDeliveryProfi
  */
 export async function auditDeliveryProfile(
   props: IAuditDeliveryProfileInput,
-): Promise<IAutoMovieDeliveryProfileFinding[]> {
+): Promise<IDeliveryProfileFinding[]> {
   let probe: IAutoMovieCliDeliveryProbe;
   try {
-    probe = await AutoMovieCliDelivery.readProbe(
-      props.path,
+    probe = readMp4DeliveryProbe(
+      await readMp4File(props.path),
       props.render.AutoMovieRenderMp4SrgbColour,
     );
   } catch (error) {
@@ -47,7 +48,7 @@ export async function auditDeliveryProfile(
     ];
   }
 
-  const findings: IAutoMovieDeliveryProfileFinding[] = [];
+  const findings: IDeliveryProfileFinding[] = [];
   function check(media: "video" | "audio", task: () => void): void {
     try {
       task();

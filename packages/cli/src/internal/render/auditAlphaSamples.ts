@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 
-import type { IAutoMovieDeliveryProfileFinding } from "../delivery/IAutoMovieDeliveryProfileFinding";
+import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
 import type { IMp4Box } from "../delivery/mp4/IMp4Box";
 import type { IMp4File } from "../delivery/mp4/IMp4File";
 import { readMp4Children } from "../delivery/mp4/readMp4Children";
@@ -30,8 +30,8 @@ import { hashBytes } from "../file/hashBytes";
  */
 export async function auditAlphaSamples(
   props: IAuditAlphaSamplesProps,
-): Promise<IAutoMovieDeliveryProfileFinding[]> {
-  let samples: IAuditAlphaSamplesSample[];
+): Promise<IDeliveryProfileFinding[]> {
+  let samples: ISampleLocation[];
   let audio: boolean;
   try {
     const file: IMp4File = await readMp4File(props.path);
@@ -60,7 +60,7 @@ export async function auditAlphaSamples(
     ];
   }
 
-  const findings: IAutoMovieDeliveryProfileFinding[] = [];
+  const findings: IDeliveryProfileFinding[] = [];
   if (audio)
     findings.push({
       media: "audio",
@@ -111,7 +111,7 @@ export async function auditAlphaSamples(
  * Every sample's file offset and size from a track's `stsz`, `stsc` and `stco`
  * or `co64`.
  */
-function sampleTable(movie: Buffer, track: IMp4Box): ISampleTableResultItem[] {
+function sampleTable(movie: Buffer, track: IMp4Box): ISampleLocation[] {
   const table: IMp4Box = readMp4OnlyChild(
     movie,
     readMp4OnlyChild(movie, readMp4OnlyChild(movie, track, "mdia"), "minf"),
@@ -166,7 +166,7 @@ function sampleTable(movie: Buffer, track: IMp4Box): ISampleTableResultItem[] {
     firsts.push(movie.readUInt32BE(readMp4Field(stsc, 8 + index * 12, 4)));
     perChunk.push(movie.readUInt32BE(readMp4Field(stsc, 12 + index * 12, 4)));
   }
-  const samples: ISampleTableSample[] = [];
+  const samples: ISampleLocation[] = [];
   let run: number = 0;
   for (const [chunk, start] of chunks.entries()) {
     while (run + 1 < runs && firsts[run + 1]! <= chunk + 1) run++;
@@ -201,17 +201,14 @@ interface IAuditAlphaSamplesProps {
   frames: readonly string[];
 }
 
-interface IAuditAlphaSamplesSample {
+interface ISampleLocation {
+  /**
+   * Byte offset of the sample in the file.
+   */
   offset: number;
-  size: number;
-}
 
-interface ISampleTableResultItem {
-  offset: number;
-  size: number;
-}
-
-interface ISampleTableSample {
-  offset: number;
+  /**
+   * Sample size in bytes.
+   */
   size: number;
 }

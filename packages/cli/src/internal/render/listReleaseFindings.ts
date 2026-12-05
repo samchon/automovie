@@ -16,7 +16,7 @@ import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 export function listReleaseFindings(
   gate: AutoMovieCliRender.IRenderVideoReleasePolicy,
   diagnostics: IAutoMovieDrawnVideoResult["diagnostics"] | null,
-  delivery: IAutoMovieDeliveryContentAudit.IResult,
+  delivery: readonly IAutoMovieDeliveryContentAudit.IFinding[],
   skip: readonly string[] = [],
 ): string[] {
   const details: string[] = [];
@@ -57,7 +57,7 @@ export function listReleaseFindings(
     );
   }
 
-  for (const finding of delivery.findings) {
+  for (const finding of delivery) {
     if (!finding.blocking) continue;
     if (finding.kind !== "content") {
       details.push(finding.media + ": " + finding.reason);
