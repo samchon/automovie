@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BONES_CHEST } from "../../internal/body-kinematics/HUMAN_BONES_CHEST";
+import { HUMAN_BONES_CHEST } from "../body-kinematics/HUMAN_BONES_CHEST";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 
 /*

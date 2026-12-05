@@ -15,20 +15,20 @@ import type {
 
 import {
   prepareHumanObjectState,
-} from "../../internal/object-articulation/prepareHumanObjectState";
+} from "../object-articulation/prepareHumanObjectState";
 import {
   prepareHumanObjectPose,
-} from "../../internal/object-articulation/prepareHumanObjectPose";
+} from "../object-articulation/prepareHumanObjectPose";
 import {
   prepareHumanPerformanceBones,
-} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+} from "../human-performance-reading/prepareHumanPerformanceBones";
 import {
   prepareHumanPerformanceHand,
-} from "../../internal/human-performance-reading/prepareHumanPerformanceHand";
+} from "../human-performance-reading/prepareHumanPerformanceHand";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import {
   findHumanProp,
-} from "../../internal/action-placement";
+} from "../action-placement";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 
 /*

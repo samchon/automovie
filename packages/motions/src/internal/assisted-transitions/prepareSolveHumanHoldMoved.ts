@@ -3,7 +3,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type { IHumanHoldSeat } from "./IHumanHoldSeat";
 import { prepareMoveHumanHold } from "../human-contact-windows/prepareMoveHumanHold";
 import { solveHumanHoldArrival } from "../human-contact-windows/solveHumanHoldArrival";
-import { solveHumanHoldSeat } from "../../perform/internal/solveHumanHoldSeat";
+import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
 
 /*
  * A span's offset at a film second, solved from the actions placed so far: the

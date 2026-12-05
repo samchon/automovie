@@ -44,20 +44,20 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
-import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
+import { prepareHumanHandGoal } from "../hand-kinematics/prepareHumanHandGoal";
 import { prepareMixHumanPosture } from "../rider-placement/equestrian/prepareMixHumanPosture";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import type { IHumanCarriedCouplingCoupleKeyed } from "./coupling/IHumanCarriedCouplingCoupleKeyed";
 import type { IHumanCarriedCouplingCoupleRoles } from "./coupling/IHumanCarriedCouplingCoupleRoles";
 import type { IHumanCarriedCouplingSeatSeat } from "./seat/IHumanCarriedCouplingSeatSeat";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanCarriedCouplingCoupleCouple } from "./coupling/humanCarriedCouplingCoupleCouple";
 import { humanHandShape } from "../hand-kinematics/humanHandShape";
-import { prepareBendLowerLower } from "../../internal/bend-lowering/prepareBendLowerLower";
+import { prepareBendLowerLower } from "../bend-lowering/prepareBendLowerLower";
 import { prepareCarriedHoldGeometry } from "./prepareCarriedHoldGeometry";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanCarriedCouplingLoadLean } from "./load/prepareHumanCarriedCouplingLoadLean";
@@ -67,7 +67,7 @@ import { prepareHumanCarriedCouplingPoseStance } from "./placement/prepareHumanC
 import { prepareHumanCarriedCouplingPoseStood } from "./placement/prepareHumanCarriedCouplingPoseStood";
 import { prepareHumanCarriedGrip } from "../body-kinematics/prepareHumanCarriedGrip";
 import { prepareHumanCarriedLeanTipped } from "./prepareHumanCarriedLeanTipped";
-import { prepareHumanChannelMerge } from "../../internal/action-channels/prepareHumanChannelMerge";
+import { prepareHumanChannelMerge } from "../action-channels/prepareHumanChannelMerge";
 import { prepareHumanSettle } from "../posture-curves/quintic/prepareHumanSettle";
 
 /*

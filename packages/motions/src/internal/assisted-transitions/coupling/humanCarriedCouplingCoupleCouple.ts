@@ -30,7 +30,7 @@ import type { IHumanCarriedCouplingSeatSeat } from "../seat/IHumanCarriedCouplin
 import type { IHumanCarriedGripGapsPlantedContact } from "../IHumanCarriedGripGapsPlantedContact";
 import { humanCarriedCouplingLoadShares } from "../load/humanCarriedCouplingLoadShares";
 import { humanTargetFeasible } from "../../target-feasibility/humanTargetFeasible";
-import { prepareHumanCarriedCouplingLoadBearable } from "../../../compose/internal/prepareHumanCarriedCouplingLoadBearable";
+import { prepareHumanCarriedCouplingLoadBearable } from "../load/prepareHumanCarriedCouplingLoadBearable";
 import { prepareHumanCarriedCouplingPoseAnchor } from "../placement/prepareHumanCarriedCouplingPoseAnchor";
 import { prepareHumanCarriedCouplingPoseKey } from "../placement/prepareHumanCarriedCouplingPoseKey";
 import { prepareHumanCarriedCouplingPoseRegion } from "../placement/prepareHumanCarriedCouplingPoseRegion";
