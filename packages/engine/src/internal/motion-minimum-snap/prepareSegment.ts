@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISpan } from "./ISpan";
 import type { AutoMovieEngineMotionMinimumSnap } from "../../motion/AutoMovieEngineMotionMinimumSnap";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../vectors/vector3/ZERO";
 import { BASIS } from "./BASIS";
 import { ORDERS } from "./ORDERS";
 import { vectorOverflows } from "../motion-validation/vectorOverflows";

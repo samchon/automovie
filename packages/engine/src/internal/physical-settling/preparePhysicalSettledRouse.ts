@@ -1,10 +1,8 @@
-import type {
-  IAutoMoviePhysicalSegmentState,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalSegmentState } from "@automovie/interface";
 
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalSettledMembership } from "./IPhysicalSettledMembership";
+import { ZERO } from "../vectors/vector3/ZERO";
 
 /**
  * Prepare a settled body's return to the solver at its held pose, at rest. The
@@ -35,7 +33,3 @@ export function preparePhysicalSettledRouse(
     bound.still[at] = 0;
   };
 }
-
-
-/** The zero velocity a woken body resumes with. */
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

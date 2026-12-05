@@ -91,11 +91,8 @@ import { enumerateConvexCellVertices } from "../internal/built-space-volume/enum
 import { prepareBuiltSpaceContainment } from "../internal/built-space-volume/prepareBuiltSpaceContainment";
 import { readBuiltSpaceVolumeBounds } from "../internal/built-space-volume/readBuiltSpaceVolumeBounds";
 import { signedBuiltSpaceShellVolume } from "../internal/built-space-volume/signedBuiltSpaceShellVolume";
+import { UP } from "../internal/vectors/vector3/UP";
 
-/*
- * The world up axis every population heading turns about.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 /** Public operations for Auto Movie Engine Built Environment. */
 export namespace AutoMovieEngineBuiltEnvironment {
   /**

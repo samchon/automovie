@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 
 import { normalOf } from "./normalOf";
 import { project } from "./project";
-import { UP } from "./UP";
+import { UP } from "../../vectors/vector3/UP";
 import { FORWARD } from "./FORWARD";
 
 /** Translate a frame by an authored displacement within its tangent plane. */

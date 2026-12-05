@@ -11,6 +11,7 @@ import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
 import { preparePhysicalSettlingBoxes } from "./preparePhysicalSettlingBoxes";
 import { preparePhysicalSettlingPassive } from "./preparePhysicalSettlingPassive";
 import { readPhysicalSettlingOverlaps } from "./readPhysicalSettlingOverlaps";
+import { ZERO } from "../vectors/vector3/ZERO";
 
 /**
  * Prepare the settling after a cached step's substeps, which counts stillness
@@ -196,7 +197,3 @@ function prepareQuiet(
     return true;
   };
 }
-
-
-/** The zero velocity a settled body holds. */
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

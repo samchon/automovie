@@ -18,11 +18,11 @@ import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEngineP
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import { preparePhysicalPropFlutterRate } from "./preparePhysicalPropFlutterRate";
 import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
+import { UP } from "../vectors/vector3/UP";
+import { ZERO } from "../vectors/vector3/ZERO";
 
 const X: Readonly<IAutoMovieVector3> = { x: 1, y: 0, z: 0 };
-const UP: Readonly<IAutoMovieVector3> = { x: 0, y: 1, z: 0 };
 const Z: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 1 };
-const ZERO: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 0 };
 
 /** Integrate free fall until the first rectangular cross-section touches ground. */
 export function preparePhysicalPropFlutter(

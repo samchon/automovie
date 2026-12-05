@@ -35,6 +35,7 @@ import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { UP } from "../internal/vectors/vector3/UP";
 
 /** Public operations for Auto Movie Engine Population Formation. */
 export namespace AutoMovieEnginePopulationFormation {
@@ -371,6 +372,10 @@ export namespace AutoMovieEnginePopulationFormation {
   /** Cadence segments or a consumer's fold with its completed prefix prepared. */
   export interface IFormationCadenceReader {
     (t: number): IAutoMovieFormationCadenceSegment[];
+    /**
+     * Fold the segments up to second `t` from `start` with `add`, the completed
+     * segments folded once in preparation.
+     */
     prepareFold<Value>(
       start: Value,
       add: (value: Value, segment: IAutoMovieFormationCadenceSegment) => Value,
@@ -737,26 +742,39 @@ export namespace AutoMovieEnginePopulationFormation {
 
   /** The sampled unit motion and its already selected arrangement. */
   export interface IFormationMotionSample {
+    /** The unit's sampled motion. */
     motion: IAutoMovieSampledFormationMotion;
+
+    /** The layout pair and progress, or null before the first new layout. */
     arrangement: IFormationArrangementSample | null;
   }
 
   /** The layout pair selected by the unit's motion and its blend progress. */
   export interface IFormationArrangementSample {
+    /** The layout pair's index, in the order the cues introduce layouts. */
     index: number;
+
+    /** The blend from the pair's first layout, 0, to its second, 1. */
     progress: number;
   }
 
   /** A unit's motion, with a common stage for its member placements. */
   export interface IFormationMotionReader {
     (t: number): IAutoMovieSampledFormationMotion;
+    /** The motion and its selected arrangement at second `t`. */
     sample: (t: number) => IFormationMotionSample;
+    /** Prepare the members' slot readers for a designed placement. */
     prepareSlots: (design: IAutoMovieFormationPlacement) => IFormationSlots;
   }
 
   /** The unit's designed placement and its member-specific reform readers. */
   export interface IFormationSlots {
+    /** A slot's resting position, under a reform when supplied. */
     rest: (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3;
+    /**
+     * Prepare one member's reader of its position at an arrangement sample;
+     * a null sample reads `rest`.
+     */
     prepareMember: (
       slot: number,
       rest: IAutoMovieVector3,
@@ -1180,11 +1198,6 @@ export namespace AutoMovieEnginePopulationFormation {
     rest: IAutoMovieVector3;
     target: IAutoMovieFormationSlotState;
   }
-
-  /*
-   * World up, the axis every formation heading turns about.
-   */
-  const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
   /*
    * A slot's point in a design laid in blocks: its block's own point by the

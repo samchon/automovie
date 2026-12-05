@@ -15,6 +15,7 @@ import { prepareReadShapeSupport } from "../support/prepareReadShapeSupport";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { physicalShapeGjkWitness } from "../gjk/physicalShapeGjkWitness";
 import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
+import { UP } from "../../vectors/vector3/UP";
 
 /**
  * Prepare a face outline's contact with repeatedly placed shapes.
@@ -573,6 +574,3 @@ interface ICapsule {
   /** Radius, in metres. */
   radius: number;
 }
-
-/** Face-space upward normal and height axis. */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

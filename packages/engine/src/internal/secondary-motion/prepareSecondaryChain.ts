@@ -13,6 +13,7 @@ import { prepareProjectSecondaryCollider } from "./prepareProjectSecondaryCollid
 import type { ProjectSecondaryCollider } from "./prepare-project-secondary-collider/ProjectSecondaryCollider";
 import type { IState as IDampedOscillatorState } from "./damped-oscillator/IState";
 import { prepareDampedOscillator } from "./damped-oscillator/prepareDampedOscillator";
+import { ZERO } from "../vectors/vector3/ZERO";
 
 /**
  * Prepare a dangling chain's response to its anchor once, then read its pose
@@ -424,8 +425,3 @@ const CENTRAL: readonly number[] = [1, -2, 1];
  * Weights of the four-point one-sided second difference.
  */
 const ONE_SIDED: readonly number[] = [2, -5, 4, -1];
-
-/**
- * The zero vector, never mutated.
- */
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

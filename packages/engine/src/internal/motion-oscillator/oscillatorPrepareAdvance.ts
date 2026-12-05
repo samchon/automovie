@@ -2,7 +2,7 @@ import type { IAutoMovieMotionOscillator } from "@automovie/interface";
 import { prepareDampedOscillator } from "../secondary-motion/damped-oscillator/prepareDampedOscillator";
 
 import { omega } from "./omega";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../vectors/vector3/ZERO";
 
 /**
  * Prepare the free response from the supplied initial state.

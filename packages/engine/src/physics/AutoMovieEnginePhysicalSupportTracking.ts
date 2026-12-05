@@ -17,6 +17,7 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 import { preparePhysicalShapeBoundsLowest } from "../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
+import { ZERO } from "../internal/vectors/vector3/ZERO";
 
 /**
  * Support tracking: bounded forces pulling support endpoints to their goals.
@@ -336,6 +337,3 @@ interface ILowest {
   /** The material's maximum compression in metres; 0 if rigid. */
   compression: number;
 }
-
-/** The zero vector. */
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

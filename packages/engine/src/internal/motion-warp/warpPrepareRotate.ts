@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionWarp, IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
-import { UP } from "./UP";
+import { UP } from "../vectors/vector3/UP";
 
 /**
  * Bind a yaw to apply by weight about world +Y to a live rotation.

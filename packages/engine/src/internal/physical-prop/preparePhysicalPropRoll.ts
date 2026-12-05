@@ -16,8 +16,7 @@ import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { preparePhysicalPropRollPhase } from "./preparePhysicalPropRollPhase";
 import { physicalPropRollStop } from "./physicalPropRollStop";
-
-const ZERO: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 0 };
+import { ZERO } from "../vectors/vector3/ZERO";
 
 /** Prepare the contact impulse, rolling resistance and the prop's film clock. */
 export function preparePhysicalPropRoll(

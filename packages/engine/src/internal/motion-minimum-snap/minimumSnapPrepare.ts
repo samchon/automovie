@@ -5,7 +5,7 @@ import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefus
 import type { AutoMovieEngineMotionMinimumSnap } from "../../motion/AutoMovieEngineMotionMinimumSnap";
 import type { ISpan } from "./ISpan";
 import { precision } from "./precision";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../vectors/vector3/ZERO";
 import { fit } from "./fit";
 import { prepareSegment as prepareSegmentInternal } from "./prepareSegment";
 

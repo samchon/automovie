@@ -6,7 +6,7 @@ import {
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineVelocityDt } from "../../film/AutoMovieEngineVelocityDt";
-import { ZERO } from "../film-shared/ZERO";
+import { ZERO } from "../vectors/vector3/ZERO";
 import { vectorOf } from "./vectorOf";
 
 /**

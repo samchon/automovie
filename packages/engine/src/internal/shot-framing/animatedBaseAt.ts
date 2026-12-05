@@ -8,7 +8,7 @@ import {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
-import { ZERO } from "../film-shared/ZERO";
+import { ZERO } from "../vectors/vector3/ZERO";
 
 /**
  * A node's animated world position over shot time: its staged `base` plus the

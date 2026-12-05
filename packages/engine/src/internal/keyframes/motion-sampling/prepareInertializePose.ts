@@ -12,10 +12,10 @@ import { AutoMovieEngineBoneNames } from "../../../kinematics/AutoMovieEngineBon
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { readRotationVectorExponential } from "../../rotation/readRotationVectorExponential";
+import { ZERO } from "../../vectors/vector3/ZERO";
 import type { Angles } from "./Angles";
 import type { IPosed } from "./IPosed";
 import { NEUTRAL } from "./NEUTRAL";
-import { ORIGIN } from "./ORIGIN";
 import { posed } from "./posed";
 import { prepareDecay } from "./prepareDecay";
 import { prepareInertialValue } from "./prepareInertialValue";
@@ -163,11 +163,11 @@ export function prepareInertializePose(
       }
       continue;
     }
-    const vs: IAutoMovieVector3 = source.velocity.spins[index] ?? ORIGIN;
-    const ve: IAutoMovieVector3 = target.velocity.spins[index] ?? ORIGIN;
+    const vs: IAutoMovieVector3 = source.velocity.spins[index] ?? ZERO;
+    const ve: IAutoMovieVector3 = target.velocity.spins[index] ?? ZERO;
     const same: boolean = s[0] === e[0] && s[1] === e[1] && s[2] === e[2];
     const x: IAutoMovieVector3 = same
-      ? ORIGIN
+      ? ZERO
       : samplePoseVelocityRotationVector(
           AutoMovieEngineQuaternion.multiply(
             codec.rotation(index, s),
@@ -186,8 +186,8 @@ export function prepareInertializePose(
   const eased: AutoMovieHumanoidBone[] = [...turned, ...bent];
   const rootTranslation: (t: number) => IAutoMovieVector3 = prepareDecay(
     AutoMovieEngineVector3.subtract(
-      source.pose.root?.translation ?? ORIGIN,
-      target.pose.root?.translation ?? ORIGIN,
+      source.pose.root?.translation ?? ZERO,
+      target.pose.root?.translation ?? ZERO,
     ),
     AutoMovieEngineVector3.subtract(
       source.velocity.linear,
@@ -276,7 +276,7 @@ export function prepareInertializePose(
       skeleton: pose.skeleton,
       root: {
         translation: AutoMovieEngineVector3.add(
-          pose.root?.translation ?? ORIGIN,
+          pose.root?.translation ?? ZERO,
           rootTranslation(t),
         ),
         rotation: AutoMovieEngineQuaternion.normalize(

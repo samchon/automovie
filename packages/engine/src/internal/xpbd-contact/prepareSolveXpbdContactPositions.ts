@@ -12,6 +12,7 @@ import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { prepareCorrectXpbdContactRow } from "./prepareCorrectXpbdContactRow";
 import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
+import { ZERO } from "../vectors/vector3/ZERO";
 
 /**
  * One position pass over the contacts.
@@ -342,13 +343,13 @@ function prepareTwistRow(
         if (rigidFirst)
           AutoMovieEngineXpbdMath.displace(
             first,
-            ORIGIN,
+            ZERO,
             first.frozenInverseInertia(moment),
           );
         if (rigidSecond)
           AutoMovieEngineXpbdMath.displace(
             second,
-            ORIGIN,
+            ZERO,
             second.frozenInverseInertia(
               AutoMovieEngineVector3.scale(moment, -1),
             ),
@@ -357,8 +358,3 @@ function prepareTwistRow(
     };
   };
 }
-
-/**
- * The zero displacement of a pure turn.
- */
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

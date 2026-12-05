@@ -6,11 +6,11 @@ import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type {
   AutoMovieEngineMotionSampling,
 } from "../../../motion/AutoMovieEngineMotionSampling";
+import { ZERO } from "../../vectors/vector3/ZERO";
 import type { Angles } from "./Angles";
 import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
 import type { IPosed } from "./IPosed";
 import { NEUTRAL } from "./NEUTRAL";
-import { ORIGIN } from "./ORIGIN";
 import { deadFade } from "./deadFade";
 import { deadPosition } from "./deadPosition";
 import { posed } from "./posed";
@@ -48,7 +48,7 @@ export function prepareDeadBlend(
   const readers = AutoMovieEngineBoneNames.map((_, index: number) => {
     const from: Angles = cut.angles[index] ?? NEUTRAL;
     const rate: Angles = source.velocity.joints[index] ?? NEUTRAL;
-    const spin = source.velocity.spins[index] ?? ORIGIN;
+    const spin = source.velocity.spins[index] ?? ZERO;
     if (
       cut.angles[index] !== undefined ||
       rate.some((r) => r !== 0) ||

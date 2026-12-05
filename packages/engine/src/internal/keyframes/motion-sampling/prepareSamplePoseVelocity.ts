@@ -7,10 +7,10 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { ZERO } from "../../vectors/vector3/ZERO";
 import type { Angles } from "./Angles";
 import type { IPosed } from "./IPosed";
 import { NEUTRAL } from "./NEUTRAL";
-import { ORIGIN } from "./ORIGIN";
 import { posed } from "./posed";
 import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";
 
@@ -143,9 +143,9 @@ export function prepareSamplePoseVelocity(
       };
     }
 
-    const ta: IAutoMovieVector3 = a.root?.translation ?? ORIGIN;
-    const tb: IAutoMovieVector3 = b.root?.translation ?? ORIGIN;
-    const ti: IAutoMovieVector3 = instant.root?.translation ?? ORIGIN;
+    const ta: IAutoMovieVector3 = a.root?.translation ?? ZERO;
+    const tb: IAutoMovieVector3 = b.root?.translation ?? ZERO;
+    const ti: IAutoMovieVector3 = instant.root?.translation ?? ZERO;
 
     // Rotation vectors are taken from the far sample when reading both sides,
     // where the near one's is the whole turn, and from the instant otherwise.

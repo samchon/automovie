@@ -3,7 +3,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 import type { ITurnPoint } from "./ITurnPoint";
-import { UP } from "./UP";
+import { UP } from "../vectors/vector3/UP";
 
 export function prepareTurnPoint(pivot: IAutoMovieVector3 | undefined): ITurnPoint {
   if (pivot === undefined)

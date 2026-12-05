@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 import type { ISpan } from "./ISpan";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../vectors/vector3/ZERO";
 import { BASIS } from "./BASIS";
 import { ORDERS } from "./ORDERS";
 import { COST } from "./COST";

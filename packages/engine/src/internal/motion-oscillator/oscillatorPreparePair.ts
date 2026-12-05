@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { prepareDampedOscillator } from "../secondary-motion/damped-oscillator/prepareDampedOscillator";
 
 import { omega } from "./omega";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../vectors/vector3/ZERO";
 
 /**
  * Prepare the reciprocal response of two masses joined by a linear spring.
