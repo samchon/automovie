@@ -137,6 +137,27 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
     (): unknown => AutoMovieEngineKinematics.prepareArticulatedRig(skewed),
     "planar-links/tip.axes.abduction flexion and abduction axes must be orthogonal",
   );
+  const names = { base: "__proto__", link: "constructor", tip: "toString" };
+  const renamed: IAutoMovieArticulatedRig = {
+    id: "named-links",
+    bones: rig().bones.map(({ bone, parent, rest, joint }) => ({
+      bone: names[bone],
+      parent: parent === null ? null : names[parent],
+      rest,
+      joint,
+    })),
+  };
+  const indexed = AutoMovieEngineKinematics.prepareArticulatedRig(renamed);
+  const reordered = AutoMovieEngineKinematics.prepareArticulatedRig({
+    ...renamed,
+    bones: renamed.bones.slice().reverse(),
+  });
+  assert.deepEqual(indexed.bones, ["__proto__", "constructor", "toString"]);
+  assert.deepEqual(reordered.bones, indexed.bones);
+  assert.deepEqual(
+    indexed.demand(["toString"]).read([baseTurn]),
+    reordered.demand(["toString"]).read([baseTurn]),
+  );
   assert.deepEqual(findings, [], "named articulated FK and admission");
 
   /**
