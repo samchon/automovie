@@ -5,7 +5,7 @@ import {
   type IAutoMovieViolationAppendRangeItemsSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { validateColor } from "../validation-diagnostics/validateColor";
 
 /**
  * Admit the optional anisotropy, sheen and specular-intensity lobes of one
@@ -59,7 +59,7 @@ export function validateMaterialLobes(
   }
   const sheen: IAutoMovieMaterial["sheen"] = material.sheen;
   if (sheen !== undefined) {
-    AutoMovieEngineValidation.validateColor(
+    validateColor(
       sheen.color,
       `${path}.sheen.color`,
       collector,

@@ -6,7 +6,7 @@ import {
   type IAutoMovieViolationAppendSurfaceItemsSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { validateColor } from "../validation-diagnostics/validateColor";
 import { DIRECTIONAL } from "./DIRECTIONAL";
 import { validatePiece } from "./validatePiece";
 
@@ -49,7 +49,7 @@ export function validateMaterialProcedural(
     );
   collector.positive(`${path}.scale`, surface.scale, "procedural scale");
   surface.colors.forEach((color: IAutoMovieColor, index: number): void =>
-    AutoMovieEngineValidation.validateColor(
+    validateColor(
       color,
       `${path}.colors[${index}]`,
       collector,

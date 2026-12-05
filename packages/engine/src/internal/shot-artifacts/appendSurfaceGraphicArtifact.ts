@@ -6,7 +6,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { validateColor } from "../validation-diagnostics/validateColor";
 
 /**
  * Append the findings of one surface graphic at `path`: its emission, its
@@ -38,14 +38,14 @@ export function appendSurfaceGraphicArtifact(
     );
 
   if (graphic.background !== null)
-    AutoMovieEngineValidation.validateColor(graphic.background, `${path}.background`, collector);
+    validateColor(graphic.background, `${path}.background`, collector);
 
   graphic.layers.forEach(
     (layer: IAutoMovieSurfaceGraphicLayer, index: number): void => {
       const layerPath: string = `${path}.layers[${index}]`;
       appendBox(layer, layerPath, collector);
       if (layer.kind === "rect")
-        AutoMovieEngineValidation.validateColor(layer.color, `${layerPath}.color`, collector);
+        validateColor(layer.color, `${layerPath}.color`, collector);
       else if (layer.kind === "text")
         appendTextLayer(layer, layerPath, context.fonts, collector);
       else if (layer.kind === "feed")
@@ -95,7 +95,7 @@ function appendTextLayer(
     layer.size,
     "text layer size (face heights)",
   );
-  AutoMovieEngineValidation.validateColor(
+  validateColor(
     layer.color,
     `${path}.color`,
     collector,

@@ -34,6 +34,7 @@ import { AutoMovieEngineRenderShadow } from "../render/AutoMovieEngineRenderShad
 import { AutoMovieEngineTypography } from "../typography/AutoMovieEngineTypography";
 import { AutoMovieEngineMotionValidation } from "./AutoMovieEngineMotionValidation";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { validateColor } from "../internal/validation-diagnostics/validateColor";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { ALLOWED_PARENTS } from "../internal/production-validation/ALLOWED_PARENTS";
 import type { IAuthoredScriptNode } from "../internal/production-validation/IAuthoredScriptNode";
@@ -537,7 +538,7 @@ export namespace AutoMovieEngineProductionValidation {
         value.background,
       );
     if (value.background !== null)
-      AutoMovieEngineValidation.validateColor(value.background, "$input.background", out);
+      validateColor(value.background, "$input.background", out);
     intervalRange(
       value.intensity,
       0,

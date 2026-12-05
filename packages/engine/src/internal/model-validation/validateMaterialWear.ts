@@ -3,7 +3,7 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { validateColor } from "../validation-diagnostics/validateColor";
 
 /**
  * Admit one material's wear record: a safe-integer seed within [0, 2⁵³ − 1],
@@ -40,7 +40,7 @@ export function validateMaterialWear(
     const layer: IAutoMovieMaterialWear["edge"] = wear[name];
     if (layer === undefined) continue;
     const at: string = `${path}.${name}`;
-    AutoMovieEngineValidation.validateColor(
+    validateColor(
       layer.color,
       `${at}.color`,
       collector,

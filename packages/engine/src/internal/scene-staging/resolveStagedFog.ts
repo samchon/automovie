@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { validateColor } from "../validation-diagnostics/validateColor";
 import { AutoMovieEngineStaging } from "../../film/AutoMovieEngineStaging";
 
 /**
@@ -50,7 +50,7 @@ export function resolveStagedFog(
     1,
     "transmittance",
   );
-  AutoMovieEngineValidation.validateColor(color, `${path}.color`, out);
+  validateColor(color, `${path}.color`, out);
   if (out.items.length !== before) return undefined;
 
   const density: number =

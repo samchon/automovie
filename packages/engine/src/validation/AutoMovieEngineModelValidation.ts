@@ -29,6 +29,7 @@ import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineAffordanceValidation } from "./AutoMovieEngineAffordanceValidation";
 import { AutoMovieEngineShapeValidation } from "./AutoMovieEngineShapeValidation";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { validateColor } from "../internal/validation-diagnostics/validateColor";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { ENVIRONMENT_MEDIA } from "../internal/model-validation/ENVIRONMENT_MEDIA";
 import type { ISurfaceSpan } from "../internal/model-validation/ISurfaceSpan";
@@ -357,9 +358,9 @@ export namespace AutoMovieEngineModelValidation {
           "a transmissive material must use opaque alpha coverage",
           m.transmission,
         );
-      AutoMovieEngineValidation.validateColor(m.baseColor, `${mp}.baseColor`, collector);
+      validateColor(m.baseColor, `${mp}.baseColor`, collector);
       if (m.emissive !== null)
-        AutoMovieEngineValidation.validateColor(m.emissive, `${mp}.emissive`, collector);
+        validateColor(m.emissive, `${mp}.emissive`, collector);
     });
 
     return collector.toValidation();

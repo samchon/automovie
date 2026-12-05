@@ -11,8 +11,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { HEX_COLOR_PATTERN } from "../internal/validation-diagnostics/HEX_COLOR_PATTERN";
+import { validateColor as internalValidateColor } from "../internal/validation-diagnostics/validateColor";
 import { pushViolation } from "../internal/validation-shared/pushViolation";
 import { validateExpression } from "../internal/validation-shared/validateExpression";
 import { validatePose } from "../internal/pose-admission/validatePose";
@@ -113,35 +112,7 @@ export namespace AutoMovieEngineValidation {
     path: string,
     collector: IAutoMovieViolationAppendRangeItemsSink,
   ): void {
-    const beforeRgb: number = collector.items.length;
-    for (const channel of ["r", "g", "b"] as const)
-      collector.range(`${path}.${channel}`, color[channel], 0, 1, channel);
-    const validRgb: boolean = collector.items.length === beforeRgb;
-    if (color.a !== null) collector.range(`${path}.a`, color.a, 0, 1, "a");
-    if (color.hex === null) return;
-    if (!HEX_COLOR_PATTERN.test(color.hex)) {
-      collector.push(
-        "type",
-        `${path}.hex`,
-        "hex must be null or a #RRGGBB color label",
-        color.hex,
-      );
-      return;
-    }
-    if (validRgb) {
-      const expected: string = AutoMovieEngineMath.linearColorToSrgbHex({
-        r: color.r,
-        g: color.g,
-        b: color.b,
-      });
-      if (color.hex.toLowerCase() !== expected)
-        collector.push(
-          "type",
-          `${path}.hex`,
-          `hex must match the linear RGB channels encoded as ${expected}, but was "${color.hex}"`,
-          color.hex,
-        );
-    }
+    internalValidateColor(color, path, collector);
   }
 
   /**

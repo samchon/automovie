@@ -22,8 +22,9 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { validateColor } from "../internal/validation-diagnostics/validateColor";
 import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
+import { UP } from "../internal/vectors/vector3/UP";
 
 /** Public operations for Auto Movie Engine Staging. */
 export namespace AutoMovieEngineStaging {
@@ -206,7 +207,7 @@ export namespace AutoMovieEngineStaging {
         `fog density must be >= 0, but was ${describeInvalidValue(fog.density)}`,
         fog.density,
       );
-    AutoMovieEngineValidation.validateColor(fog.color, `${path}.color`, out);
+    validateColor(fog.color, `${path}.color`, out);
   }
 
   /**
@@ -311,7 +312,7 @@ export namespace AutoMovieEngineStaging {
 
     validateLightExtent(light, type, path, out);
     if (light.color !== undefined)
-      AutoMovieEngineValidation.validateColor(light.color, `${path}.color`, out);
+      validateColor(light.color, `${path}.color`, out);
     validateLightShadow(light, type, path, out);
   }
 
@@ -336,11 +337,6 @@ export namespace AutoMovieEngineStaging {
       w: 1,
     };
   }
-
-  /*
-   * World up, the axis `facingDeg` turns about.
-   */
-  const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
   /*
    * One clearance sphere: a positive radius.
