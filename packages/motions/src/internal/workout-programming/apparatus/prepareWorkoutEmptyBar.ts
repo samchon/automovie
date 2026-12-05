@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
 } from "@automovie/interface";
 
-import "../../exercise-keys";
 
 
 /**

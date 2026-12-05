@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import "../../exercise-keys";
 import { createWorkoutStep } from "../phase/createWorkoutStep";
 import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";
 import { standingKind } from "../stance/standingKind";

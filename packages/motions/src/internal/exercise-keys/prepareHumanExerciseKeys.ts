@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { exerciseKeyShown } from "./exerciseKeyShown";
+import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { exerciseKeyPosed } from "./exerciseKeyPosed";
 
 /** Place unbraced exercise shapes over the entry root before fitting curves. */
@@ -20,7 +21,7 @@ export function prepareHumanExerciseKeys<Instant extends string>(
   const fallback: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const { posture } of keys)
     for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[])
-      fallback[bone] ??= entryJoints[bone] ?? entry.posture.joints[bone] ?? ZERO;
+      fallback[bone] ??= entryJoints[bone] ?? entry.posture.joints[bone] ?? ZERO_TUPLE;
 
   const stature: number = body.measure.stature;
   const { root, yaw }: IAutoMovieMotionHumanPosture = entry.posture;
@@ -36,5 +37,3 @@ export function prepareHumanExerciseKeys<Instant extends string>(
     }),
   );
 }
-
-const ZERO: readonly [number, number, number] = [0, 0, 0];
