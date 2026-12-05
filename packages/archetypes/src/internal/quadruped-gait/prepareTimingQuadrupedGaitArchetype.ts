@@ -10,7 +10,7 @@ export function prepareTimingQuadrupedGaitArchetype(
   tempo: number = 0,
   withers: number = species.table.reference,
 ): (speed: number) => AutoMovieArchetypeQuadrupedGait.ITiming {
-  /*
+  /**
    * Report a malformed timing coordinate with its dimensional range.
    */
   function refuse(

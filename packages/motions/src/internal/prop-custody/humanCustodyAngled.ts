@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The release velocity of a projectile from `point` that passes through
  * `target` when released `elevation` degrees above the horizontal, under
  * gravity `g` downward: from y = R tan θ − g R² / (2 v² cos² θ) over the

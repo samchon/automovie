@@ -2,7 +2,7 @@ import { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 
 import { sameComponents } from "./sameComponents";
 
-/*
+/**
  * Whether every node channel the bound reads returns to its loop seam.
  */
 export function clipLoopIsClosed(

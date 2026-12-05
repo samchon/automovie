@@ -4,7 +4,7 @@ import { AutoMovieRenderInspectionOverlay } from "../../scene/AutoMovieRenderIns
 import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "../../scene/IAutoMovieRenderInspectionDiagnosticOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../scene/IAutoMovieRenderInspectionDiagnosticsProps";
 
-/*
+/**
  * Render one review picture with translucent red wire cubes for confirmed
  * errors and amber cubes for possible errors.
  *

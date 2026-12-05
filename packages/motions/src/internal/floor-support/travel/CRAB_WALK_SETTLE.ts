@@ -1,4 +1,4 @@
-/*
+/**
  * How long the body takes to settle onto its four supports, seconds:
  * authored.
  */

@@ -49,7 +49,7 @@ export function humanFootToeSectionOf(
   );
 }
 
-/*
+/**
  * Points of each piece before resampling.
  */
 const POINTS: number = 64;

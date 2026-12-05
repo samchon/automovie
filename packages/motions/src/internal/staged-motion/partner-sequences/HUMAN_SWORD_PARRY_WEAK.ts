@@ -40,7 +40,7 @@ import { HUMAN_SWORD_THIRDS } from "./HumanSword";
  * the attack's follow-through to the parry's relax, and the parry keeps it
  * there until it turns back.
  */
-/*
+/**
  * Where a parry meets the attacking blade, a share of that blade's length
  * back from its point: the middle of its foible (`HumanSword.THIRDS`).
  */

@@ -31,7 +31,7 @@ import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPo
  * carried body does not sag or cling, and its weight does not lean the
  * carrier.
  */
-/*
+/**
  * Be carried by another person. It lasts `seconds`, with no lift or set-down
  * (a rigid ride on one bone); a child on a back, a passenger carried through
  * a scene.

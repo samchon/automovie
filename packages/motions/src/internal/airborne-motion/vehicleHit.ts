@@ -10,7 +10,7 @@ import { planVehicleHit } from "../human-reaction/vehicle-contact/planVehicleHit
  * moment (`planVehicleDive`). Register `HumanVehicleHit.vehicleHit` and
  * `HumanVehicleHit.vehicleDive` to use them.
  */
-/*
+/**
  * Be struck by a moving car and thrown. It cancels no other action and leaves
  * no channel to overlays.
  */

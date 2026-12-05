@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 import { SiegeBandsData } from "./SiegeBandsData";
 
-/*
+/**
  * The band of each dimension of a siege engine, by kind.
  */
 export const SIEGE_BANDS: Readonly<

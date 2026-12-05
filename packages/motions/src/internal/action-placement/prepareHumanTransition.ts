@@ -20,7 +20,7 @@ import { humanRig } from "../body-kinematics/humanRig";
 import { prepareContinueHumanFrameWithCodec } from "../frame-composition/prepareContinueHumanFrameWithCodec";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 
-/*
+/**
  * The transition into an action: the difference at the cut between what its
  * source shows there and what it shows itself, in value and rate, decaying over
  * the cut's blend (`inertializePose`, Bollo 2018). Each side's rates are read on
@@ -102,7 +102,7 @@ export function prepareHumanTransition(
   };
 }
 
-/*
+/**
  * Keep the authored root while a seat carries it across the whole blend. Joints
  * still take the ordinary transition offset. A seat staged in world coordinates
  * may pass to a moving prop when the two roots meet at the cut.
@@ -155,32 +155,32 @@ function carrySeatTransition(
     : decay;
 }
 
-/*
+/**
  * A transition's offset of a pose.
  */
 type Offset = (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;
 
-/*
+/**
  * The blend on the entered action's own shares, and the roots at the cut.
  */
 interface IWindow {
-  /* The share it starts at. */
+  /** The share it starts at. */
   start: number;
 
-  /* The share it ends at. */
+  /** The share it ends at. */
   end: number;
 
-  /* The entered action's contacts. */
+  /** The entered action's contacts. */
   contacts: readonly IAutoMovieMotionHumanPreparedContact[];
 
-  /* The root its source leaves. */
+  /** The root its source leaves. */
   sourceRoot: IAutoMovieVector3 | undefined;
 
-  /* The root it enters with. */
+  /** The root it enters with. */
   targetRoot: IAutoMovieVector3 | undefined;
 }
 
-/*
+/**
  * The decay of a cut that states none, seconds.
  */
 const BLEND: number = 0.25;

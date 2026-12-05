@@ -23,7 +23,7 @@ export function humanHeadFeaturesPrepare(
   const k: number = plan.scale;
   let contact: IAutoMovieHumanHeadLipContact.IContact | undefined;
 
-  /*
+  /**
    * The paired lips borrow this same actual original contact at explicit
    * demand.
    */
@@ -32,7 +32,7 @@ export function humanHeadFeaturesPrepare(
     return contact;
   }
 
-  /*
+  /**
    * Only this requested source reads the original mass's nasal fall.
    */
   function nose(): IAutoMovieHumanHeadFeatures.IFeature[] {
@@ -66,7 +66,7 @@ export function humanHeadFeaturesPrepare(
     ];
   }
 
-  /*
+  /**
    * Each lip keeps its original source and shares only its contact
    * preparation.
    */
@@ -89,7 +89,7 @@ export function humanHeadFeaturesPrepare(
     ];
   }
 
-  /*
+  /**
    * Each orbital cutter owns its actual side input and explicit native host
    * reads.
    */
@@ -185,7 +185,7 @@ export function humanHeadFeaturesPrepare(
   };
 }
 
-/*
+/**
  * One factory's actual return or original thrown value, owned by this
  * preparation.
  */
@@ -193,7 +193,7 @@ type IAttempt =
   | IAttemptReturned
   | IAttemptThrew;
 
-/*
+/**
  * One dome feature.
  */
 function dome(

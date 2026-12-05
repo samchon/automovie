@@ -24,7 +24,7 @@ import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 
-/*
+/**
  * Close a limb of the posture read on its goal's live frame.
  */
 export function prepareLayPreparedLimb(

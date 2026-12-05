@@ -3,7 +3,7 @@ import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderF
 import { collectFilmOverlays } from "./collectFilmOverlays";
 import type { IFilmSampleSumProps } from "./IFilmSampleSumProps";
 
-/*
+/**
  * The running sum of one second's sub-frame samples, which the film response
  * stage averages for a shutter's motion blur and a lens's depth of field.
  *
@@ -21,13 +21,13 @@ import type { IFilmSampleSumProps } from "./IFilmSampleSumProps";
  * allocates them.
  */
 export class AutoMovieFilmSampleSum {
-  /*
+  /**
    * The two sum targets, or null before the first `add` at this raster.
    */
   private sums_: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget] | null =
     null;
 
-  /*
+  /**
    * The accumulation program.
    */
   private readonly material_: THREE.RawShaderMaterial =
@@ -45,7 +45,7 @@ export class AutoMovieFilmSampleSum {
       depthWrite: false,
     });
 
-  /*
+  /**
    * The full-frame quad the program draws.
    */
   private readonly quad_: THREE.Mesh<
@@ -53,18 +53,18 @@ export class AutoMovieFilmSampleSum {
     THREE.RawShaderMaterial
   > = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material_);
 
-  /*
+  /**
    * The scene holding only the quad.
    */
   private readonly frame_: THREE.Scene = new THREE.Scene();
 
-  /*
+  /**
    * A camera the quad's clip-space vertices ignore; `render` needs one.
    */
   private readonly camera_: THREE.OrthographicCamera =
     new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  /*
+  /**
    * Put the quad in its scene; no GPU resource is allocated yet.
    */
   public constructor() {
@@ -72,7 +72,7 @@ export class AutoMovieFilmSampleSum {
     this.frame_.add(this.quad_);
   }
 
-  /*
+  /**
    * Render sample `index` of `count` into `linear` and add it to the sum; after
    * the last sample, write the average over `linear`'s colour.
    *
@@ -131,7 +131,7 @@ export class AutoMovieFilmSampleSum {
     }
   }
 
-  /*
+  /**
    * Release the sum targets, the program and the quad.
    */
   public dispose(): void {
@@ -140,7 +140,7 @@ export class AutoMovieFilmSampleSum {
     this.quad_.geometry.dispose();
   }
 
-  /*
+  /**
    * The sum targets at a raster, made or remade as needed.
    */
   private prepare(
@@ -170,7 +170,7 @@ export class AutoMovieFilmSampleSum {
     return this.sums_;
   }
 
-  /*
+  /**
    * Release the sum targets.
    */
   private release(): void {

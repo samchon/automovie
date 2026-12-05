@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
 } from "@automovie/interface";
 
-/*
+/**
  * The span one problem of a group is solved over: the first member's, or, where
  * the members' own spans differ (a hold handed from one hand to the other),
  * from the earliest start and reach to the latest release and end, each arm
@@ -22,7 +22,7 @@ export function prepareHumanArmCarrySpan(
   ): IAutoMovieMotionHumanArmPlanned.ISpan => joined(carries, span);
 }
 
-/*
+/**
  * The members' spans joined, those without one on the given span.
  */
 function joined(

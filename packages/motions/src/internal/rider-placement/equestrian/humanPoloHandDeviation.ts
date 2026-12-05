@@ -1,6 +1,6 @@
 import type { IHumanPoloHandHand } from "./IHumanPoloHandHand";
 
-/*
+/**
  * The deviation that puts the working point a distance from the shoulder, the
  * wrist on the arm's line at its own distance (`planar`).
  * Parameter hand: The held tool in the hand's frame.

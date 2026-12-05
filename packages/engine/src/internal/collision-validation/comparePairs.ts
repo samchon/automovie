@@ -1,6 +1,6 @@
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 
-/*
+/**
  * Order pairs by their stable first and second paths.
  */
 export function comparePairs(

@@ -8,7 +8,7 @@ import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspec
 import { AUTOMOVIE_PLACED_FRAME_TOLERANCE } from "./AUTOMOVIE_PLACED_FRAME_TOLERANCE";
 import { isAffineMatrix } from "./isAffineMatrix";
 
-/*
+/**
  * Report every visible displayed node and the delivery camera whose active
  * placement cannot be drawn.
  *
@@ -35,18 +35,18 @@ export function inspectNativePlacement(
   inspectNode(scene, camera, true, findings);
 }
 
-/*
+/**
  * Check name of the native placement findings.
  */
 const NATIVE_CHECK: string = "placed-transform";
 
-/*
+/**
  * Shared message of a matrix authority that cannot be drawn.
  */
 const MATRIX_ISSUE: string =
   "active matrix must be affine, and invertible for a camera";
 
-/*
+/**
  * Message of each native placement field that can fail.
  */
 const NATIVE_ISSUES: Readonly<
@@ -59,12 +59,12 @@ const NATIVE_ISSUES: Readonly<
   scale: "scale components must be nonzero for a camera",
 };
 
-/*
+/**
  * A native placement field that can fail.
  */
 type INativeField = keyof typeof NATIVE_ISSUES;
 
-/*
+/**
  * Append the findings of one node's failed placement fields.
  */
 function inspectNode(
@@ -117,7 +117,7 @@ function inspectNode(
     });
 }
 
-/*
+/**
  * Whether a matrix can be drawn: affine and finite, and invertible for a
  * camera.
  */

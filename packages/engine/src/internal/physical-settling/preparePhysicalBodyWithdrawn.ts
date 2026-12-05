@@ -6,7 +6,7 @@ import type {
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
 
-/*
+/**
  * Prepare whether a body is fully dynamic at a step with no authored pose authority:
  * a simulated body whose sampled target withdraws all tracking, selects no
  * kinematic segments, owns every segment natively and hands none back. The

@@ -5,9 +5,9 @@ import type { IPreparedPostureClosed } from "../prepared-track-sampling/IPrepare
  * What the tracks of a motion show at a second.
  */
 export interface IHumanEvaluated {
-  /* The posture. */
+  /** The posture. */
   posture: IAutoMovieMotionHumanPosture;
 
-  /* The goals closed under it, in the tracks' order. */
+  /** The goals closed under it, in the tracks' order. */
   closed: readonly IPreparedPostureClosed[];
 }

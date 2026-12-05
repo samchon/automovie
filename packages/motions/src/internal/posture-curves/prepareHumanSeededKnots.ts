@@ -7,7 +7,7 @@ import type { IPrepareHumanAdaptiveKnotsSeededProps } from "./IPrepareHumanAdapt
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 
-/*
+/**
  * AutoKnots where each evaluation is seeded from the knot before it, and a
  * sub-interval converges only where the caller's own condition holds too: a
  * solve whose answer continues its neighbour's (a branch kept, a swivel
@@ -235,7 +235,7 @@ export function prepareHumanSeededKnots<T>(
   };
 }
 
-/*
+/**
  * The knots, their evaluations and each sub-interval's status.
  */
 interface IKnots<T> {
@@ -244,49 +244,49 @@ interface IKnots<T> {
   status: readonly number[];
 }
 
-/*
+/**
  * A tested sub-interval's midpoint knot and the status of its halves.
  */
 interface ISplit<T> {
-  /*
+  /**
    * The midpoint.
    */
   time: number;
 
-  /*
+  /**
    * The evaluation there.
    */
   point: IPrepareHumanAdaptiveKnotsPoint<T>;
 
-  /*
+  /**
    * The sub-interval's status, one more where every criterion held there.
    */
   status: number;
 }
 
-/*
+/**
  * The paper's initial knot count: the not-a-knot spline's least.
  */
 const INITIAL: number = 6;
 
-/*
+/**
  * The relative rounding of a sum of a few doubles: a handful of ulps.
  */
 const ROUNDING: number = 16 * Number.EPSILON;
 
-/*
+/**
  * The status a converged sub-interval reaches (`s_conv`).
  */
 const CONVERGED: number = 1;
 
-/*
+/**
  * Three-point Gauss-Legendre nodes on [-1, 1] and their weights.
  */
 const NODES: readonly number[] = [-Math.sqrt(3 / 5), 0, Math.sqrt(3 / 5)];
 
 const WEIGHTS: readonly number[] = [5 / 9, 8 / 9, 5 / 9];
 
-/*
+/**
  * The shared knot trajectory through the knots at their own times.
  */
 function join(
@@ -304,7 +304,7 @@ function join(
   );
 }
 
-/*
+/**
  * The trajectory's integral over [a, b], per component.
  */
 function gauss(

@@ -18,7 +18,7 @@ import { prepareMeasureHumanClearance } from "./prepareMeasureHumanClearance";
 import { prepareUnresolvedHumanSpanTravel } from "../prepared-motion-travel/prepareUnresolvedHumanSpanTravel";
 import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 
-/*
+/**
  * The first second a limb track is not certified clear of its own body over the
  * parts beneath, or none when the whole span is. It is clear over a step while
  * the bound on both parts' travel stays below the room read at its start, so

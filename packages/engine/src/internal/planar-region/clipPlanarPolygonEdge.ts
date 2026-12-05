@@ -1,4 +1,4 @@
-/*
+/**
  * Clip a closed polygon against one half-plane, one Sutherland-Hodgman pass
  * (Sutherland and Hodgman 1974).
  *

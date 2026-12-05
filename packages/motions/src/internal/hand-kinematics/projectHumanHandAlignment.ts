@@ -7,7 +7,7 @@ import type {
 
 import type { HumanHandAxis } from "./HumanHandAxis";
 
-/*
+/**
  * The projected normal/forward basis; undefined where they are parallel.
  */
 function projected(

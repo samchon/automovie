@@ -1,6 +1,6 @@
 import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 
-/* Charge a complete posed buffer before reading any of its vertices. */
+/** Charge a complete posed buffer before reading any of its vertices. */
 export function admitCollisionVertices(
   budget: ICollisionSurfaceBudget,
   count: number,

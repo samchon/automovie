@@ -11,7 +11,7 @@ import { HumanMountPushSquare } from "./HumanMountPushSquare";
 import type { IHumanMountPushTwist } from "./IHumanMountPushTwist";
 import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
 
-/*
+/**
  * How far a leg's foot is turned about its shank out of the knee's own plane.
  * The ankle has no axial twist of its own (its range leaves that axis
  * immobile), so the knee's swivel must supply this turn: at zero the leg's

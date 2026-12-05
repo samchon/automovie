@@ -8,17 +8,17 @@ interface IMeasureInspectionPathsPropsMark {
 }
 
 export interface IMeasureInspectionPathsProps {
-  /*
+  /**
    * Drawn objects with their paths.
    */
   objects: readonly IAutoMovieRenderInspectionPath[];
 
-  /*
+  /**
    * Drawn marks with the object their frame belongs to, `null` for world space.
    */
   marks: readonly IMeasureInspectionPathsPropsMark[];
 
-  /*
+  /**
    * Whether a path is measured.
    */
   choose: (path: string) => boolean;

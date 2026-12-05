@@ -5,7 +5,7 @@ import type {
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { createPrecisionSportStroke } from "./createPrecisionSportStroke";
 
-/*
+/**
  * A checked baseball swing: started at the pitch and held back at half its
  * path, before the bat crosses the plate; it never meets the ball.
  */

@@ -6,7 +6,7 @@ import { project } from "./project";
 import { UP } from "./UP";
 import { FORWARD } from "./FORWARD";
 
-/* Translate a frame by an authored displacement within its tangent plane. */
+/** Translate a frame by an authored displacement within its tangent plane. */
 export function prepareMotionFrameSurfaceOffset(
   placement: IAutoMovieMotionFrameTargetSurfacePatch.IOffset,
 ): (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {

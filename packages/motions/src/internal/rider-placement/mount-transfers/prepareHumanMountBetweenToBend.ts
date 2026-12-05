@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
 import { prepareHumanMountFlightTravel } from "./prepareHumanMountFlightTravel";
 
-/* Prepare a flight whose landing knee hint follows the moving body. */
+/** Prepare a flight whose landing knee hint follows the moving body. */
 export function prepareHumanMountBetweenToBend(
   from: IHumanMountFoot,
   to: Pick<IHumanMountFoot, "ankle" | "yaw">,

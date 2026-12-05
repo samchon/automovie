@@ -95,7 +95,7 @@ const FRAME: string = "#fbf9ef";
 
 const NET: string = "#d9dde0";
 
-/*
+/**
  * The three side surfaces and the top of the pocket use one shared set of
  * corners.
  */

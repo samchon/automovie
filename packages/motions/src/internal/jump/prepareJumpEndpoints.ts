@@ -22,7 +22,7 @@ import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
 import { prepareJumpPushEnd } from "./prepareJumpPushEnd";
 import { prepareJumpState } from "./prepareJumpState";
 
-/*
+/**
  * Resolve phase values before solving flight time and launch velocity.
  * Parameter props: The shared pure terminal push geometry.
  * Parameter rootT: The unlowered terminal push root, world metres.

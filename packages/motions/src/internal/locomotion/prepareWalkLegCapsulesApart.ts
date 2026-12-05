@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { WALK_LEG_CAPSULES_DEGENERATE } from "./WALK_LEG_CAPSULES_DEGENERATE";
 
-/*
+/**
  * Prepare one capsule axis for its segment-distance tests (Ericson 2005,
  * Real-Time Collision Detection, 5.1.9).
  * Parameter from: The axis's first endpoint, world metres.
@@ -24,7 +24,7 @@ export function prepareWalkLegCapsulesApart(
     apartFrom(from, direction, squared, otherFrom, otherTo);
 }
 
-/*
+/**
  * Ericson's pair-dependent closest-points rule with the first axis supplied.
  */
 function apartFrom(

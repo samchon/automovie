@@ -6,7 +6,7 @@ import {
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 
-/*
+/**
  * Check an action's actor field and that every actor is staged.
  */
 export function gateActors(

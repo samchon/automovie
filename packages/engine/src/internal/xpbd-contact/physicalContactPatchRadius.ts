@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { prepareSortedPlanarHull } from "../convex-hull/prepareSortedPlanarHull";
 
-/*
+/**
  * The torsional friction radius of a contact patch: the moment arm `r` for
  * which the most moment Coulomb friction gives about the patch's normal is
  * `mu r N`, with the normal force `N` spread uniformly over the patch's extent.
@@ -76,22 +76,22 @@ export function physicalContactPatchRadius(
   return moment / area;
 }
 
-/*
+/**
  * A point of the patch in its tangent plane, metres.
  */
 interface IFlat {
-  /*
+  /**
    * Along the first tangent.
    */
   u: number;
 
-  /*
+  /**
    * Along the second tangent.
    */
   v: number;
 }
 
-/*
+/**
  * `F(s)`: the integral of the distance from the centroid over the triangle
  * between the centroid and the stretch of an edge's line up to `s`, the edge's
  * line at distance `p` and `s` measured along it from the foot of that
@@ -101,7 +101,7 @@ function fan(p: number, s: number): number {
   return (p / 6) * (s * Math.hypot(p, s) + p * p * Math.asinh(s / p));
 }
 
-/*
+/**
  * Two unit tangents completing a unit normal to a right-handed frame, the
  * first perpendicular to the normal's smallest component's axis.
  */
@@ -121,7 +121,7 @@ function tangents(
   return [first, AutoMovieEngineVector3.cross(normal, first)];
 }
 
-/*
+/**
  * The convex hull of plane points, counterclockwise from the lowest `u` then
  * `v`, collinear and repeated points dropped (Andrew's monotone chain, 1979):
  * one point for coincident points, two for collinear ones.

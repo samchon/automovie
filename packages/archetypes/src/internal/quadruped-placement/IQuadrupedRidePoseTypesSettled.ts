@@ -11,37 +11,37 @@ import type { QuadrupedRidePoseTypesTargets } from "./QuadrupedRidePoseTypesTarg
  * (`QuadrupedRidePose.prepare`'s `settle`).
  */
 export interface IQuadrupedRidePoseTypesSettled {
-  /*
+  /**
    * The axial goals: the neck's nod.
    */
   axial: QuadrupedPosePlanGoals;
 
-  /*
+  /**
    * The body's frames at the nod, before the root is chosen.
    */
   preview: IQuadrupedPosePlanState;
 
-  /*
+  /**
    * Each limb's target, its constraint relaxed.
    */
   targets: QuadrupedRidePoseTypesTargets;
 
-  /*
+  /**
    * The body floor's lowest root translation, metres.
    */
   floor: number;
 
-  /*
+  /**
    * The coordinates' scale, metres, for the roundoff budgets.
    */
   coordinateScale: number;
 
-  /*
+  /**
    * The common root interval.
    */
   range: IQuadrupedRootRangeRange;
 
-  /*
+  /**
    * An axial bar's goal turned by an angle about model X.
    */
   bar: (
@@ -49,7 +49,7 @@ export interface IQuadrupedRidePoseTypesSettled {
     angle: number,
   ) => QuadrupedPosePlanGoal;
 
-  /*
+  /**
    * The pelvis's turn at a root height.
    */
   pelvis: (height: number) => number;

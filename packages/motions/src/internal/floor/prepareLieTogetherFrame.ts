@@ -6,7 +6,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-/*
+/**
  * Prepare the partner's carrying bone's frame at a time: the sternum region's
  * bone, which breathes and turns with the trunk.
  */

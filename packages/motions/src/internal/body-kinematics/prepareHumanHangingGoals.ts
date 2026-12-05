@@ -9,7 +9,7 @@ import type {
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * A posture whose hands are their own goals: each hand where the posture shows
  * it, its wrist and turn, the elbow as the bend hint, so a planned arm trajectory
  * ending on the hanging hands (`trajectoryArmGoal`) reads a goal at its last

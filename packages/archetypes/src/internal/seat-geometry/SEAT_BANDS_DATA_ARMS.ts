@@ -1,4 +1,4 @@
-/*
+/**
  * Fixed armrest height of an office chair, applied to upholstered arms.
  */
 export const SEAT_BANDS_DATA_ARMS: string =

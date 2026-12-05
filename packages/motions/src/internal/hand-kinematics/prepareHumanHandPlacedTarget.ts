@@ -21,7 +21,7 @@ import {
 import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Build the original surface-on-place hand target with one orientation and one
  * actual bend decision; the prepared companion shares fixed geometry.
  */
@@ -70,7 +70,7 @@ export function prepareHumanHandPlacedTarget(
   };
 }
 
-/*
+/**
  * The alternatives of `HumanHandTargetPlace`'s site.
  */
 type HumanHandTargetPlace = "point" | "normal";

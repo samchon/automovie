@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 
-/*
+/**
  * The precision of a swing's added abduction for a body, degrees, derived
  * from the motion audit's continuity limit.
  *

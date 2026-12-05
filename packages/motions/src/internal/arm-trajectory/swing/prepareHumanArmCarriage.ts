@@ -18,7 +18,7 @@ import {
   prepareHumanArmSwingClearance as prepareCleared,
 } from "./prepareHumanArmSwingClearance";
 
-/*
+/**
  * The carriage of a gait's swinging arms: for each named arm, the one
  * abduction a take adds to what the gait writes, the least that keeps the arm
  * clear (as `of` clears one posture) in every posture of the take, read once

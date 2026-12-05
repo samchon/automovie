@@ -21,7 +21,7 @@ import { createAlbedoMaterial } from "../material-textures/createAlbedoMaterial"
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
-/*
+/**
  * Apply one diffusion-guide render mode to a built scene, returning the restore
  * handle. A capture applies the override at snapshot time and reverses it right
  * after, so the viewer stays a thin projection of the engine result. A caller
@@ -186,7 +186,7 @@ export function applyRenderMode(
   };
 }
 
-/*
+/**
  * A renderable that is NOT a mesh: a line/grid/helper, points, or a sprite.
  */
 function isNonMeshRenderable(object: THREE.Object3D): boolean {
@@ -197,7 +197,7 @@ function isNonMeshRenderable(object: THREE.Object3D): boolean {
   );
 }
 
-/*
+/**
  * Hide every currently-visible non-mesh renderable in the scene (grids and
  * other `LineSegments`/`Line` helpers, `Points`, `Sprite`s) and return a
  * restore that makes them visible again. A structural guide pass segments only
@@ -221,7 +221,7 @@ function hideNonMeshRenderables(scene: THREE.Scene): () => void {
   };
 }
 
-/*
+/**
  * Take the scene's fog off for the duration of a structural pass, and put it
  * back exactly as it was.
  *
@@ -247,7 +247,7 @@ function suspendFog(scene: THREE.Scene): () => void {
   };
 }
 
-/*
+/**
  * Remove image lighting and its background while a structural pass renders.
  *
  * Normal materials ignore the environment as a light source but would still
@@ -271,14 +271,14 @@ function suspendEnvironment(scene: THREE.Scene): () => void {
 }
 
 interface IApplyRenderModeOptions {
-  /*
+  /**
    * Metric range (m) the depth pass normalizes onto. Defaults to
    * AutoMovieRenderDepthNormalizationRange (20). Direct callers only: the capture
    * path keeps the scene-stable default (see above).
    */
   depthRange?: number;
 
-  /*
+  /**
    * Model-space normal extrusion for the outline pass; defaults to
    * AutoMovieRenderEdgeWidth (0.02). Object/instance scale changes its world
    * thickness; the capture path keeps the default.

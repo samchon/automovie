@@ -147,14 +147,14 @@ function cordTopology(ringCount: number): ISoftPropCordTopology {
   return { ringCount, uvs, indices };
 }
 
-/*
+/**
  * A piecewise straight path with one uniformly indexed parameter per particle.
  */
 class ParticlePath extends THREE.Curve<THREE.Vector3> {
   private readonly start: THREE.Vector3 = new THREE.Vector3();
   private readonly end: THREE.Vector3 = new THREE.Vector3();
 
-  /*
+  /**
    * At least two points, with each consecutive pair distinct.
    */
   public constructor(
@@ -164,7 +164,7 @@ class ParticlePath extends THREE.Curve<THREE.Vector3> {
     super();
   }
 
-  /*
+  /**
    * Interpolate between the adjacent particle indices around this parameter.
    */
   public override getPoint(
@@ -181,7 +181,7 @@ class ParticlePath extends THREE.Curve<THREE.Vector3> {
     );
   }
 
-  /*
+  /**
    * Tube rings use the authored particle spacing in place of arc-length
    * spacing.
    */
@@ -189,7 +189,7 @@ class ParticlePath extends THREE.Curve<THREE.Vector3> {
     return this.getPoint(u, target);
   }
 
-  /*
+  /**
    * Use the outgoing segment at each SDK ring, with an incoming one at the end.
    */
   public override getTangentAt(

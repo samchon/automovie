@@ -399,7 +399,7 @@ interface IStance {
   pitch: number;
   joints: IAutoMovieMotionHumanPosture["joints"];
   hips: IAutoMovieVector3;
-  /*
+  /**
    * The hip joints' midpoint.
    */
   pelvis: IAutoMovieVector3;

@@ -31,7 +31,7 @@ import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { prepareHumanFrame } from "./crawl/prepareHumanFrame";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
-/*
+/**
  * A posture's legs moved a ratio of the way from where its joints hold them
  * to a folded sitting, and for side sitting its left hand to the floor. Each
  * changing posture still supplies its own hips, limbs and heading.
@@ -159,7 +159,7 @@ export function prepareFloorSeat(
   };
 }
 
-/*
+/**
  * A folded leg's goal, of its ankle's and knee's places on the floor, at the
  * floor's frame, the leg's foot and lower leg as its joints hold them and the
  * ratio folded.

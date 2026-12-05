@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 
-/*
+/**
  * Run alongside a roundabout pushing one grab bar: the walk on the ground
  * (`AutoMovieMotionHumanBase.travel`, sized by `route`) with the named hand
  * closing on the bar `REACH` seconds into the walk and holding it where the
@@ -78,7 +78,7 @@ export function HumanRoundaboutPush(
   };
 }
 
-/*
+/**
  * A world point as a frame target, unturned.
  */
 function world(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
@@ -88,7 +88,7 @@ function world(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
   };
 }
 
-/*
+/**
  * Seconds over which the hand reaches the bar at the walk's start (provisional
  * staging).
  */

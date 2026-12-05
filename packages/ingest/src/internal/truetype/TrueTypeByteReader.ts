@@ -4,18 +4,18 @@
  * Out-of-range reads throw with the table name.
  */
 export class TrueTypeByteReader {
-  /*
+  /**
    * The borrowed font bytes.
    */
   private readonly bytes: Uint8Array;
 
-  /*
+  /**
    * Big-endian view over the borrowed bytes.
    */
   private readonly view: DataView;
   private readonly name: string;
 
-  /*
+  /**
    * Borrow the font bytes for the life of one decode.
    */
   public constructor(bytes: Uint8Array, name: string = "font") {
@@ -24,7 +24,7 @@ export class TrueTypeByteReader {
     this.name = name;
   }
 
-  /*
+  /**
    * Borrows a declared child extent. Slicing before parsing confines offsets
    * relative to that child, including a subtable's own relative offsets.
    */
@@ -36,7 +36,7 @@ export class TrueTypeByteReader {
     );
   }
 
-  /*
+  /**
    * Refuse unless `[offset, offset + size)` lies inside the bytes.
    * The span leaves the bytes; the message names `what`.
    */
@@ -53,7 +53,7 @@ export class TrueTypeByteReader {
       );
   }
 
-  /*
+  /**
    * Unsigned 8-bit integer.
    */
   public u8(offset: number, what: string): number {
@@ -61,7 +61,7 @@ export class TrueTypeByteReader {
     return this.view.getUint8(offset);
   }
 
-  /*
+  /**
    * Signed 8-bit integer.
    */
   public i8(offset: number, what: string): number {
@@ -69,7 +69,7 @@ export class TrueTypeByteReader {
     return this.view.getInt8(offset);
   }
 
-  /*
+  /**
    * Unsigned 16-bit big-endian integer.
    */
   public u16(offset: number, what: string): number {
@@ -77,7 +77,7 @@ export class TrueTypeByteReader {
     return this.view.getUint16(offset, false);
   }
 
-  /*
+  /**
    * Signed 16-bit big-endian integer.
    */
   public i16(offset: number, what: string): number {
@@ -85,7 +85,7 @@ export class TrueTypeByteReader {
     return this.view.getInt16(offset, false);
   }
 
-  /*
+  /**
    * Unsigned 32-bit big-endian integer.
    */
   public u32(offset: number, what: string): number {
@@ -93,7 +93,7 @@ export class TrueTypeByteReader {
     return this.view.getUint32(offset, false);
   }
 
-  /*
+  /**
    * Four-byte tag read as ASCII, such as a table name or an `sfnt` version tag.
    */
   public tag(offset: number, what: string): string {

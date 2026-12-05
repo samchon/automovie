@@ -23,7 +23,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareFitted as humanLimbPairPrepareFitted } from "./human-limb-pair/prepareFitted";
 import type { IFitted as IHumanLimbPairFitted } from "./human-limb-pair/IFitted";
 
-/*
+/**
  * Fit one person's already placed pose in attachment order, with independent
  * arms handled by the same coupled pair solver. The FK reader is prepared once
  * before the loop when a goal without a planned seed needs it; an explicit
@@ -191,7 +191,7 @@ export function prepareRefitHumanPosture(
   return Object.assign(refit, { single });
 }
 
-/*
+/**
  * A body's posture refit and the individual fits it uses.
  */
 interface IHumanPostureRefit {
@@ -202,13 +202,13 @@ interface IHumanPostureRefit {
     live?: Pick<IHumanPostureRoute, "assess" | "incumbents">,
   ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
 
-  /* The prepared fits of single limbs, by limb. */
+  /** The prepared fits of single limbs, by limb. */
   readonly single: Readonly<
     Record<AutoMovieHumanLimb, ReturnType<typeof prepareApplyHumanLimbFit>>
   >;
 }
 
-/*
+/**
  * The stage after a limb is fitted.
  */
 function advance(
@@ -229,14 +229,14 @@ function advance(
   };
 }
 
-/*
+/**
  * The limbs fitted so far, and the arms placed by then.
  */
 interface IStage extends IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
   placed: readonly AutoMovieHumanSide[];
 }
 
-/*
+/**
  * Whether a goal rides a bone of a side.
  */
 function prepareRiding(
@@ -250,7 +250,7 @@ const ridesLeft = prepareRiding("left");
 
 const ridesRight = prepareRiding("right");
 
-/*
+/**
  * Where an arm still to be fitted brings its wrist.
  */
 function prepareRival(
@@ -273,7 +273,7 @@ function prepareRival(
     ).point;
 }
 
-/*
+/**
  * A seeded limb placed in closed form at its goal (`prepareHumanLimbAt`). A goal
  * with a contact keeps that contact where the goal puts it when the range
  * turns the end off the goal's rotation, by the same re-aim a searched fit

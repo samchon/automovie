@@ -11,7 +11,7 @@ import { prepareHumanElbowPath } from "../../posture-curves/prepareHumanElbowPat
 import { prepareWardrobeGripGoal } from "./prepareWardrobeGripGoal";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Prepare elbow hints over a bound path, keeping the exact grip geometry.
  */
 export function prepareWardrobeArm(

@@ -28,7 +28,7 @@ import { prepareHumanTouchEffectorLocal } from "../prepareHumanTouchEffectorLoca
 import { prepareHumanTouchLaidRest } from "../prepareHumanTouchLaidRest";
 import { prepareHumanTouchUprightFacings } from "../prepareHumanTouchUprightFacings";
 
-/*
+/**
  * The facing and the lean the arm brings the vessel at: the least lean toward
  * the face, in `LEAN_STEP` degrees up to `LEAN`, at which a candidate
  * facing's fitted arm drinks (`admitted`), with the facing whose hand meets
@@ -115,7 +115,7 @@ export function prepareHumanTouchDrinkDrinking(
   };
 }
 
-/*
+/**
  * One side's search: what it drinks with, or the refusal, and the nearest arm
  * of the sides tried so far.
  */
@@ -125,7 +125,7 @@ interface IDrinking {
   refused: ReturnType<typeof humanDrinkingArmRefused> | undefined;
 }
 
-/*
+/**
  * One lean's trial: what it drinks with, the least miss of the drinking arms it
  * tried and the nearest arm so far.
  */
@@ -135,7 +135,7 @@ interface ITrial {
   kept: IAutoMovieMotionHumanDrinkingArm.INearest | undefined;
 }
 
-/*
+/**
  * The leans of `drinking`'s search (`admitted`), each screened arm kept where
  * it is the nearest so far.
  */
@@ -263,7 +263,7 @@ function prepareTrial(
   };
 }
 
-/*
+/**
  * Whether an arm drinks with the vessel's axis nearer the asked one than the
  * tilt so far.
  */

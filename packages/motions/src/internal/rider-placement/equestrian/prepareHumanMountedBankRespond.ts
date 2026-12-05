@@ -14,7 +14,7 @@ import type { IHumanMountedBankPhase } from "./IHumanMountedBankPhase";
 import { prepareHumanMountedBankBlend } from "./prepareHumanMountedBankBlend";
 import { humanMountedBankBank } from "./humanMountedBankBank";
 
-/*
+/**
  * The seat response with the bank seats' own: the author's share of the
  * carrier's turn since the start, raised to the whole of its pitch and roll
  * against the start's level heading over a transfer into a bank seat and

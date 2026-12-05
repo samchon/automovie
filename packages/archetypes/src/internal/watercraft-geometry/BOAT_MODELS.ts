@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
 import { BoatModelsData } from "./BoatModelsData";
 
-/*
+/**
  * The read boats by kind, each whole, and the options a canoe is built in and
  * the oars a rowboat is rowed with.
  *
@@ -153,7 +153,7 @@ export const BOAT_MODELS: Readonly<IBoatModels> = {
   ],
 };
 
-/*
+/**
  * One boat's or option's figures by dimension.
  */
 type Figures = Readonly<

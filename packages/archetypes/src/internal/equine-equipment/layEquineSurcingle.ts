@@ -153,7 +153,7 @@ export function layEquineSurcingle(
   });
 }
 
-/*
+/**
  * The surcingle's side strap: its round radius, metres, and the straight
  * pieces that draw its wrap from the box's edge to the flank (estimates).
  */

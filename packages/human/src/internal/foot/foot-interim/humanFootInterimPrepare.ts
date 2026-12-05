@@ -131,7 +131,7 @@ export function humanFootInterimPrepare(
   };
 }
 
-/*
+/**
  * Author only the replacement dorsal scalar from the actual ankle contact; the foot and toes share these original coefficients.
  */
 function roof(

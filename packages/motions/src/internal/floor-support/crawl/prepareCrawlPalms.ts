@@ -15,7 +15,7 @@ import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHuman
 import { prepareHumanBendTrunk } from "../../bend-search/prepareHumanBendTrunk";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Prepare the crawl's two flat-palm frames. Each current palm is placed once,
  * and that actual wrist supplies both the original default elbow search and the
  * canonical contact-goal assembly; the goal names the searched elbow place

@@ -5,7 +5,7 @@ import { BOX_AXES } from "./BOX_AXES";
 import { IDENTITY_COLLIDER_POSE } from "./IDENTITY_COLLIDER_POSE";
 import { finiteAffine } from "./finiteAffine";
 
-/*
+/**
  * Represent the actual affine box corners even under a sheared parent.
  */
 export function placeDisplayedBox(

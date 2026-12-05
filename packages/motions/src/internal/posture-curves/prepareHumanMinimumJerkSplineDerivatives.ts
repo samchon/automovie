@@ -4,7 +4,7 @@ import type {
   IHumanMinimumJerkSplineDerivatives,
 } from "./IHumanMinimumJerkSplineDerivatives";
 
-/*
+/**
  * Factor the jerk and snap system once for every position track on this clock.
  */
 export function prepareHumanMinimumJerkSplineDerivatives(
@@ -131,12 +131,12 @@ export function prepareHumanMinimumJerkSplineDerivatives(
   };
 }
 
-/*
+/**
  * A two-by-two matrix, rows first.
  */
 type Block = [[number, number], [number, number]];
 
-/*
+/**
  * The product of two blocks.
  */
 function multiply(a: Block, b: Block): Block {
@@ -152,7 +152,7 @@ function multiply(a: Block, b: Block): Block {
   ];
 }
 
-/*
+/**
  * The difference of two blocks.
  */
 function subtract(a: Block, b: Block): Block {

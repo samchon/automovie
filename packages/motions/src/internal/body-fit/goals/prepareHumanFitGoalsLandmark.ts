@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * World mean with the original ordered sums in one owned accumulator; no
  * borrowed bone or point vector is changed.
  */
@@ -53,7 +53,7 @@ export function prepareHumanFitGoalsLandmark(
   };
 }
 
-/*
+/**
  * One point of the landmark, with its bone's place in the posed list.
  */
 interface IPart {

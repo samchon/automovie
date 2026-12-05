@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { humanArmPlannedPlanned } from "./humanArmPlannedPlanned";
 
-/*
+/**
  * Whether the arms can hold at one instant: the trajectory's own still problem
  * there (`HumanArmSeed.held`), on the bases, sites and starts the trajectory
  * would read at that instant (`planned` with `still`), so what a law admits
@@ -55,22 +55,22 @@ export function prepareHumanArmPlannedStands(
   };
 }
 
-/*
+/**
  * One instant of a hold to check: the arms holding there and the second.
  */
 interface IHumanArmPlannedStill {
-  /*
+  /**
    * The arms, each with its goal on its hold at the second.
    */
   carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[];
 
-  /*
+  /**
    * The instant's time, seconds, the plan's own.
    */
   time: number;
 }
 
-/*
+/**
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
  * (`HUMAN_ARM_TRAJECTORY_STEP`).
  */

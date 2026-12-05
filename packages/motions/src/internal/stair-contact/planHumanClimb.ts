@@ -106,44 +106,44 @@ export function planHumanClimb<Instant extends string>(
   };
 }
 
-/*
+/**
  * The defaults a climb reads, as the owner read them.
  */
 interface IClimbStairsStepValues {
-  /*
+  /**
    * How far above an edge a swinging sole passes it, metres.
    */
   clearance: number;
 
-  /*
+  /**
    * The least distance a planted sole keeps from an edge, metres.
    */
   edge: number;
 
-  /*
+  /**
    * The share of a step the foot swings.
    */
   swing: number;
 
-  /*
+  /**
    * The trunk's forward inclination ascending, degrees.
    */
   lean: number;
 
-  /*
+  /**
    * The first nosing's distance ahead of the toes when none is given,
    * metres.
    */
   start: number;
 
-  /*
+  /**
    * Each step's relative duration, in step order, positive: the steps share
    * the time to the arrival in these proportions.
    */
   durations: readonly number[];
 }
 
-/*
+/**
  * The climb's plan over the act's duration.
  */
 function climb<Instant extends string>(
@@ -434,14 +434,14 @@ function climb<Instant extends string>(
   );
 }
 
-/* The placed posture and scheduled feet shared by preparation and playback. */
+/** The placed posture and scheduled feet shared by preparation and playback. */
 interface IClimbStairsFrame {
   placed: IAutoMovieMotionHumanPosture;
   feet: IClimbStairsToesFrame["feet"];
   root: IAutoMovieVector3;
 }
 
-/*
+/**
  * A climb's steps over their swings and the instants they name.
  */
 interface IClimbStairsSchedule {
@@ -449,7 +449,7 @@ interface IClimbStairsSchedule {
   instants: readonly IAutoMovieMotionClockInstant[];
 }
 
-/*
+/**
  * The steps over the time to the arrival, seconds, shared in their relative
  * durations.
  */
@@ -484,7 +484,7 @@ function scheduleClimbStairs(
   return { moves, instants };
 }
 
-/*
+/**
  * A leg of the climb at a second: its toes' angles where they extend, degrees,
  * and its goal.
  */
@@ -493,7 +493,7 @@ interface IClimbStairsLegStep {
   goal: IAutoMovieHumanLimbGoal;
 }
 
-/*
+/**
  * A leg's goal at a second, under a root, for its foot.
  */
 type ClimbStairsLeg = (
@@ -502,7 +502,7 @@ type ClimbStairsLeg = (
   foot: IClimbStairsFeetFoot,
 ) => IClimbStairsLegStep;
 
-/*
+/**
  * One leg of the climb, its heel risen about the ball by the toes' prepared
  * extension.
  */

@@ -11,7 +11,7 @@ import { AutoMovieEngineShot } from "../../film/AutoMovieEngineShot";
 import type { ICoverageUse } from "./ICoverageUse";
 import { validatePerformShotFraming } from "./validatePerformShotFraming";
 
-/*
+/**
  * Gate the blocking's coverage intents against the elected live camera.
  */
 export function gateCoverage(

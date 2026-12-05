@@ -12,7 +12,7 @@ import { AutoMovieEnginePerformance } from "../../film/AutoMovieEnginePerformanc
 import { animatedBaseAt } from "../shot-framing/animatedBaseAt";
 import { performShotActors } from "./performShotActors";
 
-/*
+/**
  * Where a launch's target is over time, or undefined for a static aim.
  */
 export function leadOf(

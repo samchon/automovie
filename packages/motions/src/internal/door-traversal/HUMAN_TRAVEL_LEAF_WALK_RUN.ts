@@ -1,4 +1,4 @@
-/*
+/**
  * The Froude number of the walk-to-run transition, 0.5 (Kram, Domingo and
  * Ferris 1997, J Exp Biol 200:821).
  */

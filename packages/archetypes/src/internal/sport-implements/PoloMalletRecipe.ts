@@ -9,16 +9,16 @@ import { AutoMovieArchetypePoloMalletData } from "./AutoMovieArchetypePoloMallet
  * The recipe values AutoMovieArchetypePoloMallet publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* The cane shaft's diameter, metres: an estimate. */
+/** The cane shaft's diameter, metres: an estimate. */
 const CANE: number = 0.014;
 
-/* The grip's length, metres: an estimate. */
+/** The grip's length, metres: an estimate. */
 const GRIP_LENGTH: number = 0.2;
 
-/* The sling loop's height, metres: an estimate, wide enough for a wrist. */
+/** The sling loop's height, metres: an estimate, wide enough for a wrist. */
 const SLING: number = 0.12;
 
-/* Each dimension's unit. */
+/** Each dimension's unit. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypePoloMallet.Dimension,
@@ -32,7 +32,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each free dimension. */
+/** The band of each free dimension. */
 const BANDS: Readonly<
   Record<AutoMovieArchetypePoloMallet.Dimension, IAutoMovieArchetypeBand>
 > = {

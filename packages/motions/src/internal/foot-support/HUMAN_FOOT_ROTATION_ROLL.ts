@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * Private unchanged forward roll axis.
  */
 export const HUMAN_FOOT_ROTATION_ROLL: (angleDeg: number) => IAutoMovieQuaternion =

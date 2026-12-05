@@ -2,7 +2,7 @@ import type { IAutoMovieMotionClock } from "@automovie/interface";
 
 import type { IMotionIntervalPrepared } from "../../phase-clock/IMotionIntervalPrepared";
 
-/*
+/**
  * A fixed window's uniform and minimum-jerk readers, read through the
  * clock's own `linear` and `progress`, so a clock the author supplies keeps
  * its own timing law.

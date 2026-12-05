@@ -273,7 +273,7 @@ export function findFirstProjectileContact(
   });
 }
 
-/*
+/**
  * A collider that is a fixed plane.
  */
 interface IPlaneCollider {
@@ -385,7 +385,7 @@ function prepareProjectileContactFrame(
   };
 }
 
-/*
+/**
  * Prepare a drag-free sphere's first contact with fixed planes, in closed form. Its
  * centre is `origin + v t + g t^2 / 2`, so its height over a plane less its
  * radius is `a t^2 + b t + c` with `a = (g . n) / 2`, `b = v . n` and `c =
@@ -462,7 +462,7 @@ function preparePlaneCrossing(
   );
 }
 
-/*
+/**
  * Prepare `a t^2 + b t + c` for the least second from `start` to `end` where it
  * is not positive, or Infinity where there is none: `start` itself where it
  * already holds, else the first root after it, by the cancellation-free
@@ -514,7 +514,7 @@ function prepareFirstNonPositive(
   };
 }
 
-/*
+/**
  * Prepare a direction for the double next to a finite `x` toward positive (`1`)
  * or negative (`-1`) infinity, by its bit pattern.
  */

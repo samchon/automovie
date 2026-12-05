@@ -8,7 +8,7 @@
  * `AutoMovieMotionHumanObject.seat`, which reads the object's foot rests with it, and
  * `HumanRide.ride` then carries the seated body with a support that moves.
  */
-/*
+/**
  * How far above a high seat the seat socket passes before it sets down or
  * after it leaves sideways, thigh lengths (provisional).
  */

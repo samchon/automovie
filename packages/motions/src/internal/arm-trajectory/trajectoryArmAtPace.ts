@@ -14,7 +14,7 @@ import type {
 import type { ITrajectoryArmGoalContext } from "../arm-targeting/ITrajectoryArmGoalContext";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 
-/*
+/**
  * Trajectory a law's moving arm goal (`trajectoryArmGoal`) at the law's own pace: the
  * fastest the law's goal moves its hand's site or any task point it limits over
  * the span (its contact surface and a held tool's points turned with the hand,
@@ -53,7 +53,7 @@ export function trajectoryArmAtPace(
   });
 }
 
-/*
+/**
  * Read each posture once and track each arm's peak separately. A shared
  * trajectory takes the lower peak so that it keeps both arms' speed bounds.
  */
@@ -93,20 +93,20 @@ function measurePace(
   return Math.min(...arms.map((arm: IArmPace): number => arm.peak));
 }
 
-/* The goal points and largest observed speed of one arm. */
+/** The goal points and largest observed speed of one arm. */
 interface IArmPace {
   channel: "leftArm" | "rightArm";
   previous: readonly IAutoMovieVector3[] | undefined;
   peak: number;
 }
 
-/*
+/**
  * Samples a second the goal's path is read at: well above the film rate, so a
  * stroke's peak is not stepped over.
  */
 const RATE: number = 240;
 
-/*
+/**
  * The points the goal moves: its site and every task point it limits (a held
  * tool's tip and its working line), each where the goal's rotation puts it. In
  * a rotating stroke the tool's points outrun the hand, and the arm's probes
@@ -129,7 +129,7 @@ function points(goal: IAutoMovieHumanLimbGoal): readonly IAutoMovieVector3[] {
   ];
 }
 
-/*
+/**
  * The goal's site: its contact surface where it names one, else its end joint.
  */
 function site(goal: IAutoMovieHumanLimbGoal): IAutoMovieVector3 {

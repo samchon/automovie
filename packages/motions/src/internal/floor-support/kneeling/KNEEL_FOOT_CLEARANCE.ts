@@ -1,4 +1,4 @@
-/*
+/**
  * The swinging ankle's greatest rise over its straight path, as a share of
  * the shank (provisional).
  */

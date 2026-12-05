@@ -8,7 +8,7 @@ import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
  * The recipe values AutoMovieArchetypeLongGun publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Every kind, for a caller that reads one at run time. */
+/** Every kind, for a caller that reads one at run time. */
 const KINDS: readonly AutoMovieArchetypeLongGun.Kind[] = [
   "carbine",
   "shotgun",
@@ -17,7 +17,7 @@ const KINDS: readonly AutoMovieArchetypeLongGun.Kind[] = [
   "leverAction",
 ];
 
-/* Each kind's model name. */
+/** Each kind's model name. */
 const NAMES: Readonly<Record<AutoMovieArchetypeLongGun.Kind, string>> =
   {
     carbine: "carbine",
@@ -27,17 +27,17 @@ const NAMES: Readonly<Record<AutoMovieArchetypeLongGun.Kind, string>> =
     leverAction: "lever-action rifle",
   };
 
-/*
+/**
  * The fore-end's diameter where the hand holds it, metres: an estimate inside
  * the 30 to 50 mm power grip range of CCOHS
  * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
  */
 const FORE_END: number = 0.05;
 
-/* The trigger's pull, metres: an estimate, not published for either gun. */
+/** The trigger's pull, metres: an estimate, not published for either gun. */
 const TRIGGER: number = 0.006;
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeLongGun.Dimension,
@@ -55,7 +55,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Each kind's models whole, the default first: the Colt sheet's weights, 6.9
  * lb (3.13 kg), 6.5 lb (2.95 kg) and 6.4 lb (2.90 kg); the Short Land
  * musket's length and barrel (Museums Victoria ST 21813); the M1903's 43.46
@@ -76,7 +76,7 @@ const MODELS: Readonly<{
   >;
 }> = LONG_GUN_MODELS;
 
-/* The band of each free dimension a model leaves, by kind. */
+/** The band of each free dimension a model leaves, by kind. */
 const BANDS: Readonly<
   Record<
     AutoMovieArchetypeLongGun.Kind,

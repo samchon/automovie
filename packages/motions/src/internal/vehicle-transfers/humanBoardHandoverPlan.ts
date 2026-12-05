@@ -12,7 +12,7 @@ import type { IHumanBoardHandoverHandover } from "./IHumanBoardHandoverHandover"
 import type { IHumanBoardHandoverHold } from "./IHumanBoardHandoverHold";
 import { prepareHumanBoardHandoverWaist } from "./prepareHumanBoardHandoverWaist";
 
-/*
+/**
  * Plan the hand-over of a hold on a partner, or none when the first hand
  * holds through the whole flight. It asks `stands` with the first hand alone
  * or with both, the other on the opposite side, so no two holds share a

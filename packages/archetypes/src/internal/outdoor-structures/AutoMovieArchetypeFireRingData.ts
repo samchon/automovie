@@ -1,4 +1,4 @@
-/*
+/**
  * A maker's campground fire ring, read.
  */
 const RING: string =

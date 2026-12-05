@@ -15,7 +15,7 @@ import { admitVehicleLinks } from "../vehicleAdmission";
 import { type IVehicleRide, readVehicleRideRate } from "../vehicleRide";
 import { vehicleRoles } from "../vehicleRoles";
 
-/*
+/**
  * Admit a ride's links and prepare its variant.
  */
 function prepare<Link extends string>(

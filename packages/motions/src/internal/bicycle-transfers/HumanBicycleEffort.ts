@@ -46,7 +46,7 @@ import type {
 import { humanBicycleEffortTimeline } from "./humanBicycleEffortTimeline";
 import { point as seatedPoint } from "../seated-placement/seated/point";
 
-/*
+/**
  * Rise from the saddle while both feet follow their pedals and both hands
  * follow the handlebar. The seated ride provides the moving contact targets. A
  * smooth rise into and out of the authored clearance moves the pelvis up and
@@ -69,7 +69,7 @@ export const HumanBicycleEffort: IAutoMovieMotionHumanActionLaw<IAutoMovieMotion
     plan: planHumanBicycleEffort,
   };
 
-/*
+/**
  * Rise from the saddle while both feet follow their pedals and both hands
  * follow the handlebar. The seated ride provides the moving contact targets. A
  * smooth rise into and out of the authored clearance moves the pelvis up and
@@ -233,7 +233,7 @@ function planHumanBicycleEffort(
     right: prepareHumanMountRiderAnkled(body, "right"),
   };
 
-  /*
+  /**
    * Move the pelvis relative to the bicycle while retaining the ridden grip and
    * pedal targets.
    */
@@ -369,7 +369,7 @@ function planHumanBicycleEffort(
   };
 }
 
-/*
+/**
  * Whether no two of the named points are the same.
  */
 function distinct(points: readonly string[]): boolean {

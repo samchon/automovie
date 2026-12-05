@@ -28,7 +28,7 @@ import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolve
 import type { IPrepareMountOffFloorRead } from "./IPrepareMountOffFloorRead";
 import type { IPrepareMountOffFloorPlaced } from "./IPrepareMountOffFloorPlaced";
 
-/*
+/**
  * The ground plant after a dismount. At touchdown a leg acquires its own
  * floor placement, with no swivel carried over from its flight. Fit the
  * stance knots with the native contact re-aim, then keep its reached foot
@@ -233,7 +233,7 @@ export function prepareMountOffFloor(
   };
 }
 
-/*
+/**
  * The geometry the native contact fit placed at one stance knot.
  */
 interface IKnot {
@@ -243,12 +243,12 @@ interface IKnot {
   joints: IAutoMovieMotionHumanPosture["joints"];
 }
 
-/*
+/**
  * One interval's native joint blend, in clinical degrees.
  */
 type JointRead = ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>>;
 
-/*
+/**
  * One prepared interval read by its share.
  */
 type IInterval = (u: number) => IPrepareMountOffFloorPlaced;

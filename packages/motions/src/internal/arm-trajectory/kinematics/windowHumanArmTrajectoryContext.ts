@@ -3,7 +3,7 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-t
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
 
-/*
+/**
  * Project prepared waypoint geometry and pair allowances onto a window of
  * the same physical frames. The last fixed waypoint may read the return
  * arm instead of the rest arm. A window that changes that reference at any
@@ -38,7 +38,7 @@ export function windowHumanArmTrajectoryContext(
   )
     return undefined;
 
-  /*
+  /**
    * Read the same waypoint fields in the window's order.
    */
   function rows<T>(fields: readonly (readonly T[])[]): T[][] {

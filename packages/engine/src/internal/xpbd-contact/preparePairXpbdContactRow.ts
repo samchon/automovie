@@ -6,7 +6,7 @@ import { AutoMovieEngineXpbdMath } from "../../physics/AutoMovieEngineXpbdMath";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 
-/*
+/**
  * A contact pair's row along a direction: its generalised inverse mass and the
  * move of both bodies by a multiplier, through their trees where they have one
  * (`respondXpbdArticulation`, Kokkevis 2004; Featherstone 2008, section 7.5,

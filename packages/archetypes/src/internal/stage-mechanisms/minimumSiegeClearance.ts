@@ -30,7 +30,7 @@ export function minimumSiegeClearance(
     low = Math.min(low, downSiegeClearance(height - up(Math.hypot(cosine, sine))));
   return low;
 
-  /*
+  /**
    * Outward arithmetic retains the physical zero rather than adding a length
    * margin.
    */
@@ -42,7 +42,7 @@ export function minimumSiegeClearance(
   }
 }
 
-/*
+/**
  * Move an amplitude toward the upper representable bound, preserving exact
  * zero.
  */

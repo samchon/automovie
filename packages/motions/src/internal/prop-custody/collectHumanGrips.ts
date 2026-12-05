@@ -191,13 +191,13 @@ function* readLiveGripSources(
     };
 }
 
-/* A hold declared by the same action as its contact can outlast that contact. */
+/** A hold declared by the same action as its contact can outlast that contact. */
 interface IContinuing {
   source: IAutoMovieMotionHumanSegment;
   grip: Grip;
 }
 
-/* Read the contact's authored share on film seconds even when it is cut. */
+/** Read the contact's authored share on film seconds even when it is cut. */
 function prepareDisplacement(
   segment: IAutoMovieMotionHumanSegment,
   contact: IAutoMovieMotionHumanPreparedContact,

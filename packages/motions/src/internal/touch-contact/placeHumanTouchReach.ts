@@ -54,7 +54,7 @@ export function placeHumanTouchReach(
   )({ point, normal }, tangent);
 }
 
-/*
+/**
  * The record of `IPlaceEntry`'s site.
  */
 type IPlaceEntry = {

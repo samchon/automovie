@@ -225,7 +225,7 @@ export function prepareEquineFootwork(
     ...(jump === undefined ? {} : { jump }),
   };
 
-  /*
+  /**
    * Report the authored leg that cannot supply the requested footwork.
    */
   function refuse(index: number, reason: string): never {

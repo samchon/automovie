@@ -117,7 +117,7 @@ export function humanNeckSourceOf(
   };
 }
 
-/*
+/**
  * Exact full-period mean of the authored harmonics, calibration mm.
  */
 function mean(row: IAutoMovieHumanNeckSource.IRow): [number, number, number] {
@@ -128,7 +128,7 @@ function mean(row: IAutoMovieHumanNeckSource.IRow): [number, number, number] {
   ];
 }
 
-/*
+/**
  * Retained XZ polygon normalization; it is not the nonplanar row's 3D length.
  */
 function perimeter(

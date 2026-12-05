@@ -300,7 +300,7 @@ export function planHangBraced(
   };
 }
 
-/*
+/**
  * A limb's place on the stances: the stance it holds or moves to, and its
  * progress into it.
  */
@@ -309,7 +309,7 @@ interface IAt {
   u: number;
 }
 
-/*
+/**
  * A limb's move into a stance: when it starts, how long it lasts, and whether
  * its hold changes.
  */
@@ -319,7 +319,7 @@ interface ISpan {
   moves: boolean;
 }
 
-/*
+/**
  * A foot at a second.
  */
 interface IPlaced {
@@ -327,7 +327,7 @@ interface IPlaced {
   planted: boolean;
 }
 
-/*
+/**
  * A foot's placement over the stances and its leg's goal.
  */
 interface IFoot {
@@ -335,7 +335,7 @@ interface IFoot {
   goal: ReturnType<typeof prepareHumanLegPlacement>;
 }
 
-/*
+/**
  * Each limb's contact windows: from the instant its hold is reached until it
  * leaves it for the next.
  */
@@ -386,7 +386,7 @@ function windows(
   ];
 }
 
-/*
+/**
  * Whether two holds are one place.
  */
 function same(a: IHangBracedHold, b: IHangBracedHold): boolean {
@@ -405,14 +405,14 @@ function same(a: IHangBracedHold, b: IHangBracedHold): boolean {
   );
 }
 
-/*
+/**
  * A direction made level and unit.
  */
 function level(v: IAutoMovieVector3): IAutoMovieVector3 {
   return AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
 }
 
-/*
+/**
  * Degrees wrapped to (-180, 180].
  */
 function wrap(degrees: number): number {

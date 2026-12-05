@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * Warrior II of yoga.
  */
 export const humanSportWorkoutWarriorTwo: IAutoMovieMotionHumanActionLaw<

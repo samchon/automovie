@@ -8,7 +8,7 @@ export interface IResolvePreparedChainLowerSource extends Pick<
   IAutoMovieSolvePreparedChainPlantProps,
   "prepared" | "jointAxes" | "restFrames"
 > {
-  /*
+  /**
    * Optional basis owner of this exact unchanged rig and mappings.
    */
   rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig;

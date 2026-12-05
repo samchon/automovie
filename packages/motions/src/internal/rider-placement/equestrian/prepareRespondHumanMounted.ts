@@ -15,7 +15,7 @@ import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHea
 import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
 import { prepareHumanMountRiderLean } from "../mount-transfers/prepareHumanMountRiderLean";
 
-/*
+/**
  * A mounted rider's seat response to the carrier's own pitch and roll: the
  * trunk leans against the carrier's turn away from its attitude when the
  * performance began, so the rider leans forward while the horse rears and back
@@ -117,28 +117,28 @@ export function prepareRespondHumanMounted(
       : addHumanSpineFlexion(leant, reach * reachLean(leant, grips));
   };
 }
-/*
+/**
  * Standard gravity, metres per second squared.
  */
 const GRAVITY: number = 9.80665;
 
-/*
+/**
  * The spine's and the chest's shares of the response.
  */
 const SPINE: number = 0.6;
 const CHEST: number = 0.4;
 
-/*
+/**
  * The alternatives of `RespondHumanMountedTurn`'s site.
  */
 type RespondHumanMountedTurn = "yaw" | "pitch" | "roll";
 
-/*
+/**
  * A joint range of the engine's constraint table.
  */
 type Range = NonNullable<ReturnType<typeof AutoMovieEngineKinematics.getConstraint>>["flexion"];
 
-/*
+/**
  * A value held within a range; unchanged where the joint has none.
  */
 function prepareClamp(range: Range | undefined): (value: number) => number {

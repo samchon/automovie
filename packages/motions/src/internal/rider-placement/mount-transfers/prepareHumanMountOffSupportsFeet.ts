@@ -18,7 +18,7 @@ import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame"
 import { prepareHumanMountOffSupportsMaterial } from "./prepareHumanMountOffSupportsMaterial";
 import { prepareHumanMountOffSupportsFoot } from "./prepareHumanMountOffSupportsFoot";
 
-/*
+/**
  * Prepare a named entry plant from its displayed ankle and knee. The raw
  * goal supplies the material ball socket, and the displayed joints supply
  * the branch the solver actually chose.
@@ -126,7 +126,7 @@ export function prepareHumanMountOffSupportsFeet(
   return out;
 }
 
-/*
+/**
  * The source pose and named material readers of the dismount.
  */
 type IHumanMountOffSupportsContext = Pick<

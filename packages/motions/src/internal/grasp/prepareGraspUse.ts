@@ -34,7 +34,7 @@ import { prepareWornGraspKey } from "../worn-prop/prepareWornGraspKey";
 import { prepareGraspDemandKey } from "./prepareGraspDemandKey";
 import { prepareGraspUseGeometry } from "./prepareGraspUseGeometry";
 
-/*
+/**
  * The refinement step of the roll about the tool's line when it is presented,
  * and the spacing of the rolls tried first round it, degrees (search
  * resolution: an eighth of a turn, halving to under 6).
@@ -52,7 +52,7 @@ const GRASP_USE_ROLL_STEP: number = 45;
  * choice (`HumanGrasp.reachable`): the tool presented ahead of the shoulder on
  * the line of its use.
  */
-/*
+/**
  * The pose a tool is presented in for its use, as a key the grasp must also
  * hold: the grip at the place a law presents it (`place`), and the hand
  * turned so that the tool's line lies on the line the use names, in the plane

@@ -165,7 +165,7 @@ export function planChunkedRenderSequence(
   };
 }
 
-/*
+/**
  * The path's last segment, after the final `/` or `\`.
  */
 function baseName(path: string): string {
@@ -174,7 +174,7 @@ function baseName(path: string): string {
   );
 }
 
-/*
+/**
  * Escape one concat-demuxer entry for its single-quoted file line. A quoted
  * string cannot contain `'`, so each apostrophe closes the quote, emits an
  * escaped quote, and reopens it (`'` becomes `'\''`), the grammar ffmpeg's
@@ -184,7 +184,7 @@ function escapeConcatEntry(name: string): string {
   return name.replace(/'/g, "'\\''");
 }
 
-/*
+/**
  * Insert a `.<label>` tag before the output's extension, or append it when the
  * basename has none. The extension dot is searched only within the basename, so
  * a dotted directory such as `out.v2/render` tags the file, not the directory.

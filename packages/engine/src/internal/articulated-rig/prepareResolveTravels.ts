@@ -102,7 +102,7 @@ export function prepareResolveTravels<Bone extends string>(
   };
 }
 
-/*
+/**
  * One one-axis joint of a prepared rig, its leader's and its holder's places,
  * and its coupling's two readings.
  */
@@ -110,31 +110,31 @@ interface ITravelJoint {
   at: number;
   limit: IAutoMovieAngleRange | null;
 
-  /*
+  /**
    * How it follows its leader; null for a joint that leads itself.
    */
   coupling: ITravelCoupling | null;
 
-  /*
+  /**
    * What holds it; null for a joint nothing interlocks.
    */
   interlock: ITravelInterlock | null;
 }
 
-/*
+/**
  * A coupling by its leader's place.
  */
 interface ITravelCoupling {
   leader: number;
   apply: (leader: number) => number;
 
-  /*
+  /**
    * The leader's value from the follower's; null for a one-way coupling.
    */
   invert: ((follower: number) => number) | null;
 }
 
-/*
+/**
  * An interlock by its holder's place.
  */
 interface ITravelInterlock {

@@ -13,7 +13,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionTwoBone } from "../../motion/AutoMovieEngineMotionTwoBone";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 
-/*
+/**
  * Adapt ozz-animation's ComputeMidJoint, ComputeStartJoint and WeightOutput
  * (744eb9d, src/animation/runtime/ik_two_bone_job.cc, MIT) to rigid frames.
  * The shared hinge span replaces the planar triangle coefficients for a skew
@@ -190,7 +190,7 @@ export function prepareTwoBonePlacement(
   return { success: true, value: { at } };
 }
 
-/* Normalize the chord from identity to the shortest correction, as ozz does. */
+/** Normalize the chord from identity to the shortest correction, as ozz does. */
 function weighted(
   rotation: IAutoMovieQuaternion,
   weight: number,
@@ -219,7 +219,7 @@ function lengthRefusal(
   };
 }
 
-/* Cross products of rotated unit vectors lose a few ulps at parallelism. */
+/** Cross products of rotated unit vectors lose a few ulps at parallelism. */
 const ROUNDING: number = 8 * Number.EPSILON;
 
 /*

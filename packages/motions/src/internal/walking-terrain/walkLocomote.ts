@@ -287,7 +287,7 @@ export function walkLocomote(
   return walkClock(context, planned, gait, clock);
 }
 
-/* Carry the entry's tilt about the hips until the first new footfall. */
+/** Carry the entry's tilt about the hips until the first new footfall. */
 function prepareEntryTilt(
   { pitch, roll }: IAutoMovieMotionHumanLean.IAngles,
   steps: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "events" | "end">,
@@ -307,7 +307,7 @@ function prepareEntryTilt(
   };
 }
 
-/*
+/**
  * A step period drawn from the performer's own tempo; a called gait keeps it.
  */
 function preparePeriod(
@@ -322,7 +322,7 @@ function preparePeriod(
   return (period: number): number => jitter(tempo, period);
 }
 
-/*
+/**
  * The pelvis's joint angles at a second, its stride phase and amount, degrees.
  */
 function preparePelvis(
@@ -343,7 +343,7 @@ function preparePelvis(
   ];
 }
 
-/*
+/**
  * Whether a foot's swing landing at a second lands in its closing stance.
  */
 function prepareClosing({
@@ -357,7 +357,7 @@ function prepareClosing({
     on === (side === "left" ? left : right);
 }
 
-/*
+/**
  * Whether a swing landing at a second is a flight gait's step in place.
  */
 function prepareStepped(
@@ -372,7 +372,7 @@ function prepareStepped(
     walked[from(on)] === on;
 }
 
-/*
+/**
  * The take's posture at a second, its arms carried and its long props held. A
  * long held prop is carried tip raised ahead, lowered to a plant the walk is cut
  * into (`walkPoleCarriage`).

@@ -42,7 +42,7 @@ export async function placeAutoMovieDrawLayer(
   );
 }
 
-/*
+/**
  * The largest double below a positive finite `value`, the last second before
  * it; `value` itself for zero. The last entry's infinite next start, which no
  * second reaches, reads the largest finite second.

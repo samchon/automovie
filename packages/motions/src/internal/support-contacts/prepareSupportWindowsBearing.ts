@@ -8,7 +8,7 @@ import type { SupportWindowsContextField as ContextField } from "./SupportWindow
 import { supportContactWindow } from "./supportContactWindow";
 import { PARTS as HUMAN_CONTACT_WINDOW_PARTS } from "../mobility-aids/crutches/human-contact-window/PARTS";
 
-/*
+/**
  * Describe how and where a stance contact bears.
  */
 export function prepareSupportWindowsBearing(

@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { ICurve } from "./ICurve";
 import { shape } from "./shape";
 
-/* Routh, A Treatise on Analytical Statics (1891), ch. X.
+/** Routh, A Treatise on Analytical Statics (1891), ch. X.
  * With b = h/(2a), the length equation is sinh(b)/b = sqrt(L²−v²)/h.
  * Work in fractions of L for the vertex-relative signed arc and its height.
  */

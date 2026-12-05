@@ -104,7 +104,7 @@ export function createSignPostArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The estimated thickness of the sign blank, metres.
  */
 const BLANK_THICKNESS: number = 0.003;

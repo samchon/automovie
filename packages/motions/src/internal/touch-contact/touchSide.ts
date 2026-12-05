@@ -166,7 +166,7 @@ export function touchSide(
     : "right";
 }
 
-/*
+/**
  * A strain and the reader of the hand that gave it, when one was prepared.
  */
 interface IStrained {
@@ -174,7 +174,7 @@ interface IStrained {
   held: ((target: IAutoMovieMotionTarget) => number) | undefined;
 }
 
-/*
+/**
  * How far a strain can move while every angle it reads moves within
  * `AutoMovieEngineRomTolerance`, the resolution to which the elbow search and the fits
  * resolve a joint's angle, so two strains closer than the sum of theirs are one

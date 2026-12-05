@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { prepareReach as humanHandPrepareReach } from "../hand-placement/human-hand/prepareReach";
 
-/*
+/**
  * Where the wrist stands when a hand surface lies on a place.
  * Parameter body: The body.
  * Parameter side: The hand.

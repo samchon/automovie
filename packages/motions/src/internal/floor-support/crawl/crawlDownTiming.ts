@@ -14,7 +14,7 @@ import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Time the crawl's support-transfer keys by cumulative limb-joint travel. The
  * first descent fixes the pace at the supplied sitting duration.
  * Parameter body: The unchanged performer.
@@ -55,7 +55,7 @@ export function crawlDownTiming(
   );
 }
 
-/*
+/**
  * Preserve the original left-then-right limb reduction order.
  */
 const TRAVELLING: readonly AutoMovieHumanoidBone[] = (

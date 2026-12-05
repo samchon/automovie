@@ -43,7 +43,7 @@ import { tread } from "./tread";
 import { PREPARE_COUPLED_MOUNT_PRECISION } from "./PREPARE_COUPLED_MOUNT_PRECISION";
 import { band as sitPlaceBand } from "../../vehicle-transfers/sit-place/band";
 
-/*
+/**
  * Solve the terminal mounted key in the actual seat and tread frames. The
  * pelvis bears on the deck's actual surface. The leg chains share that pelvis
  * and the tread frames. Verify the finite bearing features before publishing
@@ -315,7 +315,7 @@ export function prepareCoupledMount(
   };
 }
 
-/*
+/**
  * The current polygon rider accepts millimetre-scale surface error.
  */
 function admittedFit(
@@ -338,7 +338,7 @@ function admittedFit(
   );
 }
 
-/*
+/**
  * Recover the ankle from the real witness, which can belong to the toes.
  */
 function prepareAnkle(tread: ITread, bones: IAutoMovieResolvedBones): IAnchor {
@@ -387,7 +387,7 @@ function prepareAnkle(tread: ITread, bones: IAutoMovieResolvedBones): IAnchor {
   };
 }
 
-/*
+/**
  * Choose the nearest supported station inside both anchored leg's reach shells.
  */
 function supportedReach(
@@ -459,7 +459,7 @@ function supportedReach(
   return AutoMovieEngineVector3.scale(direction, best === Infinity ? 0 : best);
 }
 
-/*
+/**
  * Retain the rig's solved branch without a further endpoint fit.
  */
 function resolvedJoints(
@@ -476,7 +476,7 @@ function resolvedJoints(
   return { ...posture, limbs: {}, joints };
 }
 
-/*
+/**
  * Verify the actual top contact and, for an edge support, the load footprint.
  */
 function supports(
@@ -526,7 +526,7 @@ function supports(
   );
 }
 
-/*
+/**
  * Read actual pairs on the exposing face, excluding contacts on its rim.
  */
 function bearingPoints(
@@ -636,7 +636,7 @@ function admitted(
   };
 }
 
-/*
+/**
  * A chosen material anchor and the ankle it holds at the seed rotation.
  */
 interface IAnchor {

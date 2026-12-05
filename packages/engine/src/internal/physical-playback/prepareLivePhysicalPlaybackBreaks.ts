@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalImpulseEvent,
 } from "@automovie/interface";
 
-/*
+/**
  * Whether a segment reads the cached interval `[step, step + 1] / rate` as a
  * chord: it touches a contact episode there, or an impulse strikes its body
  * at the interval's start. A receipt stamps the cached frame closing each

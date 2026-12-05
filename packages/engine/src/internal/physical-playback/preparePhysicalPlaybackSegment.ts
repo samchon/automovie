@@ -14,7 +14,7 @@ import { AutoMovieEnginePhysicalRotationVector } from "../../physics/AutoMovieEn
  * At contact and impulse discontinuities both read the chord instead.
  */
 
-/*
+/**
  * A segment's state at `u` of the way from record `a` to record `b`,
  * `duration` seconds apart. Ratio zero, or two bit-identical records, return
  * a copy of `a`, so a cached instant and a held pose read their stored bits.
@@ -34,7 +34,7 @@ export function preparePhysicalPlaybackSegment(
   };
 }
 
-/*
+/**
  * The pre-cubic reading: linear positions and velocities and the
  * shortest-arc rotation.
  */
@@ -60,7 +60,7 @@ function prepareLinear(
   });
 }
 
-/*
+/**
  * The cubic reading. With `u` the fraction and `h` the span, the rotation is
  * `q(u) = qa exp(B1 r1) exp(B2 r2) exp(B3 r3)` on the cumulative Bernstein
  * basis `B1 = 1 - (1 - u)^3`, `B2 = 3u^2 - 2u^3`, `B3 = u^3`, where `r1` and
@@ -169,7 +169,7 @@ function prepareCubic(
   };
 }
 
-/*
+/**
  * A world vector in the frame `rotation` carries: `R^-1 v`.
  */
 function local(
@@ -182,7 +182,7 @@ function local(
   );
 }
 
-/*
+/**
  * Whether two records carry the same bits.
  */
 function same(
@@ -198,14 +198,14 @@ function same(
   );
 }
 
-/*
+/**
  * Whether two vectors' components carry the same bits.
  */
 function equal(p: IAutoMovieVector3, q: IAutoMovieVector3): boolean {
   return Object.is(p.x, q.x) && Object.is(p.y, q.y) && Object.is(p.z, q.z);
 }
 
-/*
+/**
  * A detached copy of a record.
  */
 function copy(

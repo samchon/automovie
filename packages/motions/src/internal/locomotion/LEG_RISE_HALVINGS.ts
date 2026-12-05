@@ -1,7 +1,7 @@
 import { LEG_RISE_RESOLVED } from "./LEG_RISE_RESOLVED";
 import { LEG_RISE_STEEPEST } from "./LEG_RISE_STEEPEST";
 
-/*
+/**
  * The halvings that take the widest bracket, `STEEPEST` degrees, under
  * `RESOLVED`: ⌈log₂(75 / 1e-7)⌉ = 30. The Illinois steps are allowed twice as
  * many, since a stale end is halved at least every second step (Dowell and

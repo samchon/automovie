@@ -149,7 +149,7 @@ export function createBagArchetype(
   const bar: number = d.handleDiameter! / 2;
   const lift: number = BagRecipe.HANDLE.clearance + bar;
 
-  /*
+  /**
    * A carrying bar along +X at a height, gripped from above, on a riser at each
    * end down to the body's top.
    */
@@ -285,7 +285,7 @@ export function createBagArchetype(
   return builder.build(d.mass! + load);
 }
 
-/*
+/**
  * HSE's guideline load for a load held close to the body below the elbow by a
  * woman, kilograms (INDG143, Figure 1,
  * https://www.hse.gov.uk/pubns/indg143.pdf): the bound of every bag carried by
@@ -293,7 +293,7 @@ export function createBagArchetype(
  */
 const HSE_CLOSE_LOAD: number = 16;
 
-/*
+/**
  * The greatest load each kind may carry, kilograms: HSE's 16 kg for a load held
  * close below the elbow by a woman (INDG143, Figure 1,
  * https://www.hse.gov.uk/pubns/indg143.pdf) for a carried bag, case or toolbox,

@@ -6,7 +6,7 @@ import {
 
 import type { IPriorActors } from "./IPriorActors";
 
-/*
+/**
  * Carry the prior facts at the opening, except static pins released by an
  * explicitly suspended support.
  */

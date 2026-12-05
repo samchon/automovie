@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryCameraMapPolicy,
 } from "@automovie/interface";
 
-/*
+/**
  * Admit point, resection and joint-fit controls shared by the fixed triad and
  * incremental camera scene. A valid small cap can still exhaust a later phase.
  */

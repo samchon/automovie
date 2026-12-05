@@ -4,11 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The posture moves.
  */
 export interface IHumanTouchStanceMoves {
-  /*
+  /**
    * A posture with the working girdle lifted and the heels raised.
    * Parameter ankles: The feet the heels rise on; the stance's when absent.
    * Returns: The reader of the moved posture, at the posture, the girdle's lift,
@@ -24,7 +24,7 @@ export interface IHumanTouchStanceMoves {
     share?: number,
   ) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The trunk turned about its long axis.
    * Parameter posture: The posture.
    * Parameter degrees: The turn, degrees, positive toward the left.
@@ -35,14 +35,14 @@ export interface IHumanTouchStanceMoves {
     degrees: number,
   ) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The turn toward a wrist off to the side.
    * Parameter posture: The posture.
    * Returns: The turn, degrees.
    */
   toward: (posture: IAutoMovieMotionHumanPosture) => number;
 
-  /*
+  /**
    * The heading's angle to the line from a point to another across the floor,
    * within the turned bones' whole range.
    * Parameter posture: The posture.
@@ -56,14 +56,14 @@ export interface IHumanTouchStanceMoves {
     point: IAutoMovieVector3,
   ) => number;
 
-  /*
+  /**
    * The middle of the shoulder joints on a posture.
    * Parameter posture: The posture.
    * Returns: The middle, world metres.
    */
   shoulders: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3;
 
-  /*
+  /**
    * The same raised feet fitted for the planned key and for display.
    * Parameter ankles: The feet.
    * Returns: The reader of the posture on the raised feet, at the posture and the

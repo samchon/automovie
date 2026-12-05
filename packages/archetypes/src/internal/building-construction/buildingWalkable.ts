@@ -72,7 +72,7 @@ export function buildingWalkable(
   };
 }
 
-/*
+/**
  * Intersect inward parallel edge lines at each miter, refusing a reversed
  * offset edge.
  */

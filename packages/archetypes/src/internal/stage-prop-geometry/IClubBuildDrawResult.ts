@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClu
  * What draw prepares for its caller.
  */
 export interface IClubBuildDrawResult {
-  /*
+  /**
    * The prepared `builder` this call returns.
    */
   builder: AutoMovieArchetypeBuilder<
@@ -13,7 +13,7 @@ export interface IClubBuildDrawResult {
     AutoMovieArchetypeClub.Dimension
   >;
 
-  /*
+  /**
    * The prepared `d` this call returns.
    */
   d: Partial<Record<AutoMovieArchetypeClub.Dimension, number>>;

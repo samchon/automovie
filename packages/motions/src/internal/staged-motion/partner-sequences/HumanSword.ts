@@ -1,9 +1,9 @@
-/*
+/**
  * The clock of an attack (`HumanSwordTiming.timed`).
  */
 export { humanSwordTimingTimed as stageSwordTiming } from "./HumanSwordTiming";
 
-/*
+/**
  * HumanSwordCutAt, read through this namespace.
  */
 export { HumanSwordCutAt as stageSwordCutAt } from "./HumanSwordCutAt";

@@ -13,7 +13,7 @@ export function humanLoftAperturePolyline(
   );
 }
 
-/*
+/**
  * Margin samples used by the polyline.
  */
 const SAMPLES: number = 720;

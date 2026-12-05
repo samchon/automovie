@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-/*
+/**
  * The identity frame a posture is planned in before it is carried.
  */
 export const HUMAN_MOUNTED_FRAME_LOCAL: IAutoMovieRigidTransform = {

@@ -21,7 +21,7 @@ import type { IRecoveryCancellation } from "../IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
 import { fitRecoveryImageProfiles } from "../profile-fitting/fitRecoveryImageProfiles";
 
-/*
+/**
  * Infer aligned elliptical sections from calibrated horizontal silhouette
  * supports. At each common physical Y, midpoint = cos(a) centreX + sin(a)
  * centreZ and halfWidth squared = cos(a) squared radiusX squared + sin(a)

@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A carrier's worn frame on its wearer's hips, from the wearer's own body: a
  * scabbard or a sheath hangs on the belt at the hip's surface, so a fixed
  * offset from the hips bone lays it in a broad pelvis and off a narrow one

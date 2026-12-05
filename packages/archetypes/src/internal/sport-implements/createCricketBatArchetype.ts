@@ -51,7 +51,7 @@ export function createCricketBatArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The retained cricket handle diameter, metres. A shape estimate.
  */
 const HANDLE: number = 0.035;

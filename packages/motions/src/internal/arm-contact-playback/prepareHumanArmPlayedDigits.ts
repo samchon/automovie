@@ -6,7 +6,7 @@ import type {
 
 import { HUMAN_ARM_PLAYED_HAND_DIGITS } from "./HUMAN_ARM_PLAYED_HAND_DIGITS";
 
-/*
+/**
  * A hand's own digit goals among a posture's, or none where it has none.
  */
 export function prepareHumanArmPlayedDigits(

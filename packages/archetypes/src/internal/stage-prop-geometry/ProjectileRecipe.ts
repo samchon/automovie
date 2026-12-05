@@ -9,27 +9,27 @@ import { PROJECTILE_BANDS } from "../projectile-geometry/PROJECTILE_BANDS";
  * The recipe values AutoMovieArchetypeProjectile publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/*
+/**
  * A grenade fuze's radius as a share of the body's diameter: a construction
  * estimate that no act reads and no band declares; the fuze's height is the
  * data sheet's length less the body.
  */
 const FUZE: number = 0.25;
 
-/*
+/**
  * European ash's density at 12 % moisture, kilograms per cubic metre (The
  * Wood Database, https://www.wood-database.com/european-ash/), the Met's
  * bolts being steel on oak and ash.
  */
 const ASH: number = 680;
 
-/*
+/**
  * A bolt's steel head's density (`AutoMovieArchetypeDensity.STEEL`) over its
  * ash shaft's, which places the bolt's balance toward its head.
  */
 const STEEL_OVER_ASH: number = AutoMovieArchetypeDensity.STEEL / ASH;
 
-/*
+/**
  * How each launched kind's flight ends (#3482): `stick`, it embeds where it
  * strikes; `bounce`, it rebounds and then rolls, as a round shot and a stone
  * do; `roll`, it rolls where it lands. A cartridge is loaded, not launched,
@@ -49,7 +49,7 @@ const OUTCOME: Readonly<
   stone: "bounce",
 };
 
-/*
+/**
  * The flight data read, each with its source, metres and dimensionless
  * coefficients:
  *
@@ -112,7 +112,7 @@ const FLIGHT: Readonly<AutoMovieArchetypeProjectile.IFlight> = {
   ground: 0.3,
 };
 
-/*
+/**
  * Each kind's read objects whole, the default first:
  *
  * - Arrows (Aston and Spencer, pp. 27-29): the Westminster Abbey arrow, 11 mm
@@ -164,7 +164,7 @@ const MODELS: Readonly<{
   },
 };
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeProjectile.Dimension,
@@ -179,7 +179,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * The band of each free dimension an object leaves, by kind: an arrow's and a
  * bolt's provisional bands are drawn only for the object that does not give
  * the figure.

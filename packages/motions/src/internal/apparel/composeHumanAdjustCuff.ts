@@ -5,7 +5,7 @@ import type {
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
-/*
+/**
  * Stage a cuff adjustment by presenting the sleeved wrist across the waist and
  * bringing the opposite hand's curled fingertips to the cuff for a brief hold.
  * The wrist serves as the garment landmark.

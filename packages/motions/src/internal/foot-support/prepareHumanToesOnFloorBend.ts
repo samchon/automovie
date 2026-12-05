@@ -10,7 +10,7 @@ import { humanFootPitch } from "./humanFootPitch";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HUMAN_TOES_ON_FLOOR_TOUCH } from "../touch-placement/HUMAN_TOES_ON_FLOOR_TOUCH";
 
-/*
+/**
  * How far a foot risen on its ball bends its toes back: by the heel's lift
  * about the toes' joint, in full once the ball is down, fading out over
  * `TOUCH` above the support on a smoothstep, so a foot leaving or reaching
@@ -54,7 +54,7 @@ export function prepareHumanToesOnFloorBend(
   };
 }
 
-/*
+/**
  * The angle below the level, degrees, at which a length drops by a height.
  */
 function down(drop: number, length: number): number {

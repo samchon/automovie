@@ -9,7 +9,7 @@ import { WALK_LEG_LEAN_DECIDED as DECIDED } from "./WALK_LEG_LEAN_DECIDED";
 import { WALK_LEG_LEAN_TURN as TURN } from "./WALK_LEG_LEAN_TURN";
 import { wrapWalkLegLeanAngle as wrap } from "./wrapWalkLegLeanAngle";
 
-/*
+/**
  * Prepare a body's fixed terms; joint vectors and distances stay call-local.
  * Parameter body: The body's thigh and shank lengths, metres.
  * Returns: By the heading toward which the knee bends, degrees, the total leg

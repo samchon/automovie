@@ -8,7 +8,7 @@ import {
   HUMAN_SURFACE_DATA_YIELDS,
 } from "./HumanSurfaceData";
 
-/*
+/**
  * Leap off a moving swing seat on its velocity and land standing.
  */
 export const humanSurfaceSwingLeap: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlayground.ISwingLeapParams> =

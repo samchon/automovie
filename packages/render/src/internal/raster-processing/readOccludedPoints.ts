@@ -2,7 +2,7 @@ import { isObjectVisibleInHierarchy } from "../displayed-geometry/isObjectVisibl
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-/*
+/**
  * Which world points something hides from a camera: a visible mesh of the
  * scene, the signer's own body included, crosses the sight line from the
  * camera to the point before the point itself. A hit within `tolerance` of

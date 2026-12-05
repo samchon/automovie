@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-/* The builder and reader locate knots by this same binary64 expression. */
+/** The builder and reader locate knots by this same binary64 expression. */
 export function representableAxis(
   origin: number,
   spacing: number,

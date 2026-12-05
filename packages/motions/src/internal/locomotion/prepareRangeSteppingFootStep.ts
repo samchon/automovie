@@ -13,7 +13,7 @@ import type { ISteppingFootSide as ISide } from "./ISteppingFootSide";
 import type { ISteppingFootStep as IStep } from "./ISteppingFootStep";
 import { prepareRangeSteppingFootSide as prepareSide } from "./prepareRangeSteppingFootSide";
 
-/*
+/**
  * The stepping foot's goal, its heading and pitch, and its toes' joint, world
  * metres.
  */

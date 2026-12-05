@@ -4,7 +4,7 @@ import type { IPrepareHumanAdaptiveKnotsProps } from "./IPrepareHumanAdaptiveKno
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
 import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
 
-/*
+/**
  * Place the knots of an expensive vector function adaptively and join them by
  * the shared knot trajectory: AutoKnots (Vitenti, de Simoni, Penna-Lima and Barroso
  * 2024, "AutoKnots: Adaptive Knot Allocation for Spline Interpolation",

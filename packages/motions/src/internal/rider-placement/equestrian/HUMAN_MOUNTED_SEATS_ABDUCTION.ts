@@ -14,7 +14,7 @@
  * bench the vaulter kneels on the back with the hands on the handles. Every
  * angle not given by a source is marked provisional.
  */
-/*
+/**
  * The shoulder abduction that holds an arm level to the side, degrees; the
  * basic seat raises it by the angle that brings the fingertips to eye level
  * (`basic`).

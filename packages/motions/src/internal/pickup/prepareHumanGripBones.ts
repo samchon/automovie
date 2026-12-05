@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanGrip,
 } from "@automovie/interface";
 
-/*
+/**
  * A digit's bones, proximal to distal. The three are distinct and each is named
  * by the side and the digit (`humanoidDigitBones`: the digit's name with a
  * distinct suffix), so no bone is named by two digits: a list of distinct

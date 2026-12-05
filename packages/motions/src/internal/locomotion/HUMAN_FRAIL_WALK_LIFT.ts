@@ -1,4 +1,4 @@
-/*
+/**
  * The swing's lift at the shuffle's end, as a share of the ordinary lift
  * (provisional, Winter et al. 1990's lowered clearance).
  */

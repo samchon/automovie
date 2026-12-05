@@ -13,7 +13,7 @@ import type {
 import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 
-/*
+/**
  * The grip a candidate grasp would take on a prop, as an action asked for its
  * demands reads it: the prop rigid in the hand the arm shows for the
  * candidate, read as a held tool (`readStrikingHeldTool`), with the posture the
@@ -59,7 +59,7 @@ export function prepareGraspDemandGrip(
   };
 }
 
-/*
+/**
  * The alternatives of `GripContext`'s site.
  */
 type GripContext = "body" | "prop" | "offset";

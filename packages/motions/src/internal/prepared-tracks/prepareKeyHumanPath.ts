@@ -2,7 +2,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IHumanPathKey } from "./IHumanPathKey";
 
-/*
+/**
  * A rigid path's keys, at rest at the authored stops and both ends.
  */
 export function prepareKeyHumanPath(

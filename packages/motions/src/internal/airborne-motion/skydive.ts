@@ -9,7 +9,7 @@ import { planSkydive } from "../human-reaction/fall/stunt-fall-pose/planSkydive"
  * toggles, the flare and the parachute landing fall or a stand-up landing
  * (`planSkydive`). Register `HumanSkydive.skydive` to use it.
  */
-/*
+/**
  * Jump from an edge under a parachute. It cancels no other action and leaves
  * no channel to overlays.
  */

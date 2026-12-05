@@ -35,7 +35,7 @@ import type { SeatBox } from "./SeatBox";
 import { top } from "./top";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 
-/*
+/**
  * Bind the posed material once for either preparation entry.
  */
 export function bind(

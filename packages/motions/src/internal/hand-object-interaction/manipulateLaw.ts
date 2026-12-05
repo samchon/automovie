@@ -3,12 +3,12 @@ import { MANIPULATE_FINGERS } from "./MANIPULATE_FINGERS";
 import { planManipulateAction } from "./planManipulateAction";
 import { readManipulatePresses } from "./readManipulatePresses";
 
-/*
+/**
  * The law's name, as productions register it.
  */
 const MANIPULATE_ACTION_NAME: string = "manipulate";
 
-/*
+/**
  * Cancel table: the act may stop between presses.
  */
 const MANIPULATE_ACTION_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {};

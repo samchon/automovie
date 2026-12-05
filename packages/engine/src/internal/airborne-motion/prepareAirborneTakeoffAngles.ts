@@ -9,7 +9,7 @@ import { LATERAL as AIRBORNE_TAKEOFF_ANGLES_DATA_LATERAL } from "./airborne-take
 import { FORWARD as AIRBORNE_TAKEOFF_ANGLES_DATA_FORWARD } from "./airborne-takeoff-angles-data/FORWARD";
 import { LONGITUDINAL as AIRBORNE_TAKEOFF_ANGLES_DATA_LONGITUDINAL } from "./airborne-takeoff-angles-data/LONGITUDINAL";
 
-/*
+/**
  * The shooting attitude angles from an already inverted reference frame.
  *
  * For M = into q = Rx(phi) Rz(theta) Ry(psi), the long axis gives tilt and

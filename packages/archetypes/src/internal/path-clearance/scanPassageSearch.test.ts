@@ -9,7 +9,7 @@ const MINIMUM_SECONDS: number = 2 * ((Math.sqrt(5) - 1) / 2) ** 40 + 40 * Number
 // A quadratic residual at the minimum squares the time error, plus rounding.
 const MINIMUM_METRES: number = MINIMUM_SECONDS ** 2 + Number.EPSILON;
 
-/*
+/**
  * Scan a clearance of (t - centre)^2 sampled at the given times.
  */
 function scan(times: number[], centre: number, required: number): ReturnType<typeof scanPassageSearch> {

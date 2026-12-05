@@ -9,7 +9,7 @@ import { RUN_ELBOW } from "../locomotion/RUN_ELBOW";
 import { RUN_ELBOW_SWING } from "../locomotion/RUN_ELBOW_SWING";
 import { RUN_FOREFOOT } from "../locomotion/RUN_FOREFOOT";
 
-/*
+/**
  * Each pace's running gait: Froude number and duty factor from the sources
  * above; swing lift (hip heights), shoulder swing (degrees) and trunk lean
  * (degrees) provisional.
@@ -25,7 +25,7 @@ export const RUN_GAITS: Readonly<
   sprint: gait(5, 0.25, 0.35, 50, 12),
 };
 
-/*
+/**
  * A running gait from its Froude number, duty factor, swing lift, shoulder
  * swing and trunk lean.
  */

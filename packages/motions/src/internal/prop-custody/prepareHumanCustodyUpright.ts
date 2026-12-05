@@ -14,7 +14,7 @@ import type {
 import { HUMAN_CUSTODY_UP } from "./HUMAN_CUSTODY_UP";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The arm goal that keeps a held prop upright: the least turn of the hand
  * about its grip socket that brings the prop's own +Y onto the world's up,
  * which leaves the prop's yaw where the hand put it (the swing of a

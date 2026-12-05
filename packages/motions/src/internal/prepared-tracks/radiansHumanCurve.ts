@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-/*
+/**
  * A degree curve's coefficients in radians.
  */
 export function radiansHumanCurve(

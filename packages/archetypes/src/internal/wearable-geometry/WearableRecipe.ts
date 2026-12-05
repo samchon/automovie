@@ -5,10 +5,10 @@ import { AutoMovieArchetypeWatch } from "../../props/AutoMovieArchetypeWatch";
 import type { AutoMovieArchetypeWearable } from "../../props/AutoMovieArchetypeWearable";
 import { WORN_PROP_DRAW_KINDS } from "./WORN_PROP_DRAW_KINDS";
 
-/* Accepted saved selectors in gallery order. */
+/** Accepted saved selectors in gallery order. */
 const KINDS: typeof WORN_PROP_DRAW_KINDS = WORN_PROP_DRAW_KINDS;
 
-/* Maps each saved selector to its narrow named authoring factory. */
+/** Maps each saved selector to its narrow named authoring factory. */
 const PRODUCERS = {
   watch: AutoMovieArchetypeWatch.create,
   hat: AutoMovieArchetypeHat.create,

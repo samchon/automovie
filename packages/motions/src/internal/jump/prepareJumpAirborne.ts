@@ -39,7 +39,7 @@ import type { IJumpStateState } from "./IJumpStateState";
  * This declaration and handback own neither policy nor a conservation verdict.
  */
 
-/*
+/**
  * Clinical coordinates varied by this free-flight law. All others are copied
  * from the achieved takeoff pose.
  */
@@ -59,7 +59,7 @@ const JUMP_AIRBORNE_TRACKS: readonly AutoMovieHumanoidBone[] =
     "rightToes",
   ] as const);
 
-/*
+/**
  * The airborne posture at a root and a share of the flight: the arms lowering
  * from the push's height, both forefeet uncurling, and each foot carried on a
  * minimum-jerk path between achieved endpoint states, lifted by a tenth of
@@ -269,24 +269,24 @@ export function prepareJumpAirborne(
   };
 }
 
-/*
+/**
  * One immutable achieved-endpoint construction's reader of its actual
  * targets.
  */
 interface IJumpAirbornePrepared {
-  /*
+  /**
    * Original actual world target's reader at a root, of the flight's ratio.
    */
   (root: IAutoMovieVector3): (ratio: number) => IAutoMovieMotionHumanPosture;
 }
 
-/*
+/**
  * How far each free foot lifts above its straight path at mid-flight, hip
  * heights (provisional).
  */
 const ARCH: number = 0.1;
 
-/*
+/**
  * The least forward gap between the feet that reads as one foot ahead of the
  * other, metres: a nanometre, the walk's root-solve width (`walkReach`), under
  * which the gap is a rounding of side by side.
@@ -298,22 +298,22 @@ interface IPrepareFixed {
   end: Pick<IJumpStateState, "joints" | "legs">;
 }
 
-/*
+/**
  * One fixed endpoint joint and its clinical difference, prepared once per
  * flight.
  */
 interface IJointTrack {
-  /*
+  /**
    * The joint being interpolated.
    */
   bone: AutoMovieHumanoidBone;
 
-  /*
+  /**
    * Clinical degrees at takeoff.
    */
   from: readonly [number, number, number];
 
-  /*
+  /**
    * Touchdown minus takeoff, clinical degrees.
    */
   delta: readonly [number, number, number];

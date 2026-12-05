@@ -197,7 +197,7 @@ export function humanBodySurfaceGenerate(
   };
 }
 
-/*
+/**
  * Chord tolerance of the station bisection in mm.
  */
 const TOLERANCE: number = 0.5;

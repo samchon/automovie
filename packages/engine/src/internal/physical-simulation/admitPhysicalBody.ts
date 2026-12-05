@@ -3,7 +3,7 @@ import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { resolvePhysicalPerformanceMode } from "./resolvePhysicalPerformanceMode";
 
-/*
+/**
  * Admit one body's declared controller policy independently of its sampled
  * target population.
  */

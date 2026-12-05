@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
 
-/*
+/**
  * A link the rig lacks, or whose joint is not one of the types its role takes.
  */
 export function admitFixtureJoint<Link extends string>(

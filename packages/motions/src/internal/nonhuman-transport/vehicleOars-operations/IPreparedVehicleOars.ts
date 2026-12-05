@@ -32,16 +32,16 @@ import type {
  * minimum-jerk share is still at its ends. Each whole stroke of distance is a
  * catch.
  */
-/* Prepared oars. */
+/** Prepared oars. */
 export interface IPreparedVehicleOars<Link extends string> {
-  /* The sweep and lift links' values at a trajectory state, degrees. */
+  /** The sweep and lift links' values at a trajectory state, degrees. */
   travels(
     state: IAutoMovieMotionTrajectory.IState,
   ): Partial<Record<Link, number>>;
 
-  /* The stroke's cycle, named `stroke`. */
+  /** The stroke's cycle, named `stroke`. */
   cycle: IAutoMovieMotionCycle;
 
-  /* Catches `catch<k>` and certified constant-speed extractions `extract<k>`. */
+  /** Catches `catch<k>` and certified constant-speed extractions `extract<k>`. */
   instants: IAutoMovieMotionEntityPlan.IInstant[];
 }

@@ -4,7 +4,7 @@ import { AutoMovieRenderInspectionDepthLead } from "../../scene/AutoMovieRenderI
 import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 
-/*
+/**
  * Make the points object inspection marks draw their places with: one
  * screen-sized square per vertex, one colour per vertex, unlit and outside fog
  * and tone mapping.

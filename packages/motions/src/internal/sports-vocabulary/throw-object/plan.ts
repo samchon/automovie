@@ -177,7 +177,7 @@ export function plan(
   });
   const turning: (ratio: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(carriedOut, finished);
-  /*
+  /**
    * Actual world grip-surface point and hand attitude, before inverse wrist
    * placement.
    */

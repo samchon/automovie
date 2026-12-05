@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds the arms take from the entry to the bridle and the carriage
  * (provisional).
  */

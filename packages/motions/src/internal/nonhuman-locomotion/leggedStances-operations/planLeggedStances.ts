@@ -206,7 +206,7 @@ function stance<Effector extends string>(
   return { effector, count: 0, stride, start, end };
 }
 
-/*
+/**
  * The strides of swing a foot still had to go when the clock stopped: its
  * touchdown's place in the plan's strides less the clock's at the stop.
  */
@@ -229,7 +229,7 @@ function prepareRemaining<Gait extends string>(
   };
 }
 
-/* Prepare the slowest stride time of the gait in force at a time. */
+/** Prepare the slowest stride time of the gait in force at a time. */
 function prepareHalt<Gait extends string, Effector extends string>(
   reading: ILeggedTableReading<Gait, Effector>,
   during: (t: number) => ILeggedStride<Gait>,
@@ -237,7 +237,7 @@ function prepareHalt<Gait extends string, Effector extends string>(
   return (t: number): number => readLeggedTableSlowest(reading, during(t).gait);
 }
 
-/* Prepare the stride in progress at a time. */
+/** Prepare the stride in progress at a time. */
 function prepareDuring<Gait extends string>(
   strides: readonly ILeggedStride<Gait>[],
 ): (t: number) => ILeggedStride<Gait> {
@@ -250,7 +250,7 @@ function prepareDuring<Gait extends string>(
     strides[Math.max(0, strideBy(t) - 1)]!;
 }
 
-/*
+/**
  * The plan's cues in film-second order: each touchdown and lift-off, each
  * pair landing together, and each change of gait or lead where it takes
  * effect. A foot standing at the start gives no touchdown cue, and none is

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type { Instant } from "./Instant";
 
-/*
+/**
  * The couple's window on the carry's phases: held from `held` to `setDown`,
  * lifted from the start when the lift has length, set down to the end when
  * the set-down has.

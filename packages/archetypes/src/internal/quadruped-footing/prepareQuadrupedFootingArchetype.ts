@@ -107,7 +107,7 @@ export function prepareQuadrupedFootingArchetype(
       verifyPart(part, animal.convexCells, placement);
   }
 
-  /*
+  /**
    * Rig poses preserve part order and geometry. A declared flexible span
    * alone supplies a live cylinder, whose length follows its two anchors.
    */
@@ -224,7 +224,7 @@ export function prepareQuadrupedFootingArchetype(
               );
     };
   }
-  /*
+  /**
    * Give each terrain component one stable public diagnostic identity.
    */
   function name(id: string): void {
@@ -233,7 +233,7 @@ export function prepareQuadrupedFootingArchetype(
     names.push(id);
   }
 
-  /*
+  /**
    * Choose the topmost real patch below the footprint and orient the carried
    * axes.
    */
@@ -273,7 +273,7 @@ export function prepareQuadrupedFootingArchetype(
     return result;
   }
 
-  /*
+  /**
    * Carry the route's author-facing typed refusal contract.
    */
   function refusal(
@@ -321,14 +321,14 @@ const SIDE_FRAMES: readonly IAutoMovieTransform[] = [
   scale: AutoMovieArchetypeFrame.UNIT,
 }));
 
-/*
+/**
  * Admit an explicit half-open world patch interval.
  */
 function interval(span: QuadrupedFootingInterval): boolean {
   return span[0] < span[1];
 }
 
-/*
+/**
  * Turn the admitted unit surface normal to another unit up vector.
  */
 function turn(

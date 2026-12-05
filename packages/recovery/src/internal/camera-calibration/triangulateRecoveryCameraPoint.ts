@@ -121,7 +121,7 @@ export function triangulateRecoveryCameraPoint(
   };
 }
 
-/*
+/**
  * Resolution of the sine between normalized camera rays. Each component is
  * bounded by one. Allow 16 binary64 rounding units for rotation, normalization
  * and the difference of the two products in each cross-product component.
@@ -134,7 +134,7 @@ function isInfinite(value: number): boolean {
   return Math.abs(value) === Infinity;
 }
 
-/* Finite calibration can overflow the forward action, which leaves no image evidence. */
+/** Finite calibration can overflow the forward action, which leaves no image evidence. */
 function projectCalibratedPoint(
   matrix: readonly number[],
   vector: readonly number[],
@@ -147,7 +147,7 @@ function projectCalibratedPoint(
   }
 }
 
-/*
+/**
  * Measure the resolved angle between calibrated free rays in the first frame.
  */
 function measureParallax(

@@ -7,7 +7,7 @@ import {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * Index opening actors by node and compare every prior actor or report its
  * absence.
  */
@@ -48,7 +48,7 @@ export function compareContinuityBoundary(
   });
 }
 
-/*
+/**
  * Compare one actor's translation, normalized facing angle and prior persistent
  * mount to its opening state.
  *
@@ -108,7 +108,7 @@ function compareActor(
     );
 }
 
-/*
+/**
  * Normalize both facing vectors, clamp their dot and return acos in degrees.
  *
  * Shared Vector3 arithmetic gives the usual angle for finite nonzero facing
@@ -137,7 +137,7 @@ function angleBetweenDeg(
   return (Math.acos(clamped) * 180) / Math.PI;
 }
 
-/*
+/**
  * Require the same parent and bone on a non-null incoming mount.
  *
  * Mount persistence is identity equality rather than world-position proximity.

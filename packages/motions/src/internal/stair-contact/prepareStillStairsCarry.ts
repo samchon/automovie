@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A carry that leaves everything where it is.
  */
 export function prepareStillStairsCarry(): IAutoMovieMotionHumanSupportCarry.ICarry {

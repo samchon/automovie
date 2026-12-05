@@ -1,4 +1,4 @@
-/*
+/**
  * A surface the collector cannot pose, so a search over it is incomplete.
  */
 export interface IUnsupportedCollisionSurface {

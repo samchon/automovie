@@ -7,7 +7,7 @@ import type {
 
 import { HumanHandShape } from "./presets/HumanHandShape";
 
-/*
+/**
  * A hand's finger and thumb angles on their way from the flexion a posture
  * holds for them (a palm the entry laid flat on a thigh, a grip an earlier
  * action closed), or from the relaxed cascade where it holds none, to a shape.
@@ -40,7 +40,7 @@ export function prepareHumanHandFingers(
   };
 }
 
-/*
+/**
  * Fixed scalar values of one named finger segment, in original shape order; the
  * asked flexion has the curl of a finger added.
  */
@@ -50,7 +50,7 @@ interface IFinger {
   relaxed: number;
 }
 
-/*
+/**
  * Compile only unchanged named-shape scalars; every output remains independent.
  */
 function entries(

@@ -1,4 +1,4 @@
-/*
+/**
  * Require a positive safe-integer glTF count or declared byte length.
  */
 export function positiveInteger(value: unknown, path: string): void {

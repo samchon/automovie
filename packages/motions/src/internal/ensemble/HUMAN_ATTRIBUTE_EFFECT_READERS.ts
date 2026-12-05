@@ -1,7 +1,7 @@
 import { HUMAN_ATTRIBUTE_EFFECTS } from "./HUMAN_ATTRIBUTE_EFFECTS";
 import { prepareEffect as humanAttributePrepareEffect } from "./human-attribute/prepareEffect";
 
-/*
+/**
  * Each effect of the table prepared once, to read at an attribute's value and
  * the value an absent attribute reads as (`HumanAttribute.prepareEffect`).
  */
@@ -20,7 +20,7 @@ export const HUMAN_ATTRIBUTE_EFFECT_READERS: IHumanAttributeEffectReaders = {
   ),
 };
 
-/*
+/**
  * The prepared effects, by the row that names them.
  */
 interface IHumanAttributeEffectReaders {

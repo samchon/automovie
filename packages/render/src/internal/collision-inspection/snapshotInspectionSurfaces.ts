@@ -10,7 +10,7 @@ import type { InspectionSurfacesResult } from "./InspectionSurfacesResult";
 import { drawsOpaque } from "./drawsOpaque";
 import type { IInspectionSurface } from "./IInspectionSurface";
 
-/*
+/**
  * Snapshot the posed surfaces a camera draws, in world metres, each indexed for
  * ray queries by the engine's mesh ray caster.
  *
@@ -150,7 +150,7 @@ export function snapshotInspectionSurfaces(
   return { success: true, value: { surfaces, skipped, triangles } };
 }
 
-/*
+/**
  * Append a world vertex, sampling each source index at its first drawn corner.
  * On a small draw range, keep offsets into the emitted positions instead of
  * allocating pose storage for the full vertex attribute.
@@ -225,7 +225,7 @@ function prepareAppendVertex(
   };
 }
 
-/*
+/**
  * A mesh's local box for its current pose, or for all its instances.
  */
 function boxOf(mesh: THREE.Mesh): THREE.Box3 | null {
@@ -241,7 +241,7 @@ function boxOf(mesh: THREE.Mesh): THREE.Box3 | null {
   return mesh.geometry.boundingBox;
 }
 
-/*
+/**
  * The farthest a material's displacement map moves a vertex along its normal,
  * in the mesh's local units: three.js adds `map * scale + bias` with the map
  * read in [0, 1].
@@ -254,7 +254,7 @@ function displacementReach(
   return Math.max(Math.abs(bias), Math.abs(scale + bias));
 }
 
-/*
+/**
  * Name of the scene's direct child that holds the object.
  */
 function nodeOf(scene: THREE.Scene, object: THREE.Object3D): string {
@@ -264,16 +264,16 @@ function nodeOf(scene: THREE.Scene, object: THREE.Object3D): string {
   return current.name;
 }
 
-/*
+/**
  * Displacement fields of the stock materials that have a displacement map.
  */
 interface ISnapshotInspectionSurfacesDisplaced extends THREE.Material {
-  /*
+  /**
    * Scale of the map's value, local units.
    */
   readonly displacementScale?: number;
 
-  /*
+  /**
    * Offset added after scaling, local units.
    */
   readonly displacementBias?: number;

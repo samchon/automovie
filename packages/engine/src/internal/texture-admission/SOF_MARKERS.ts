@@ -1,4 +1,4 @@
-/*
+/**
  * The frame-header markers that carry a JPEG's dimensions.
  *
  * `0xC0`–`0xCF` are start-of-frame EXCEPT `0xC4` (Huffman tables), `0xC8` (a

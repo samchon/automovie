@@ -22,7 +22,7 @@ import type { IOverheadLeanScope } from "./IOverheadLeanScope";
 import type { IStance as IPickUpPostureStance } from "../../pickup/pick-up-posture/IStance";
 import { preparePlants as pickUpAdjustPreparePlants } from "../../pickup/pick-up-adjust/preparePlants";
 
-/*
+/**
  * A neck-loop dresser's composed and leaned plan (`placeOverHead`): the base, a
  * stepped stance's step in over the reach and back over the return, both hands'
  * strokes along the loop's path in one composition, and past the crown the
@@ -208,7 +208,7 @@ export function placeOverHeadLean(
 
   return { leaned, span };
 }
-/*
+/**
  * How many even pieces of the loop's path the hip hinge is solved at the ends
  * of, once per plan (provisional: the path's few key frames, each piece a
  * fraction of the descent over the head).

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The tagged movement of a held work, read where the action plans. Untagged
  * works predate the tag; the type gives each movement the others' fields as
  * `never`, so its own field tells them apart. A drive with no articulation
@@ -44,7 +44,7 @@ export function admitHeldWork(
   return work;
 }
 
-/*
+/**
  * A saved work under the tag of its movement.
  */
 function tagged(

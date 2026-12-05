@@ -333,37 +333,37 @@ export function humanTravelLeafWalkPlan(
   return over(prepareWalkPaced(walked, HUMAN_TRAVEL_LEAF_WALK_TICK, clock), props.duration);
 }
 
-/*
+/**
  * A walk's gait for the speed a leaf carries the stance at, and the most the
  * leaf may hurry it.
  */
 interface IHumanTravelLeafWalkPaced {
-  /* The gait. */
+  /** The gait. */
   gait: IAutoMovieMotionHumanWalkGait;
 
-  /*
+  /**
    * The most the walk's clock may run ahead of its own, a multiple: the
    * cadence at the walk-to-run transition over the gait's own.
    */
   hurry: number;
 
-  /*
+  /**
    * The most a swing may be hurried past its own pace: to its normal share
    * of the step period at the walk-to-run transition.
    */
   swingHurry: number;
 
-  /*
+  /**
    * The most double support may be hurried past its own pace: to the rest of
    * that step period.
    */
   supportHurry: number;
 
-  /* The gait's step period, seconds. */
+  /** The gait's step period, seconds. */
   period: number;
 }
 
-/*
+/**
  * The gait a person walks at a leaf's speed. At or above the normal pace,
  * the normal gait, hurried at most `HURRY`. Slower, the gait of that speed:
  * its steps shortened as the 0.577th power of the speed (`STEP_POWER`, Wu et
@@ -428,19 +428,19 @@ function humanTravelLeafWalkGaitFor(body: IAutoMovieMotionHumanBody, speed: numb
   };
 }
 
-/*
+/**
  * A foot's swing in the walk's own time: from leaving the floor to landing,
  * walk seconds.
  */
 interface IHumanTravelLeafWalkSwing {
-  /* The second the foot leaves the floor. */
+  /** The second the foot leaves the floor. */
   off: number;
 
-  /* The second it lands. */
+  /** The second it lands. */
   on: number;
 }
 
-/*
+/**
  * Both feet's swings in order: each foot's gaps between its contact
  * windows, overlapping swings joined.
  */
@@ -480,7 +480,7 @@ function humanTravelLeafWalkSwingsOf(plan: IAutoMovieMotionHumanActionPlan): IHu
   return joined;
 }
 
-/*
+/**
  * A stance the take relation asks: the pelvis's floor point and the
  * leaf's turn about the vertical since the take, degrees.
  */
@@ -489,7 +489,7 @@ interface IHumanTravelLeafWalkStance {
   turn: number;
 }
 
-/*
+/**
  * A stance read at a tick, with the way the stance has gone by it, metres
  * from its start.
  */
@@ -498,23 +498,23 @@ interface IHumanTravelLeafWalkReading extends IHumanTravelLeafWalkStance {
   length: number;
 }
 
-/*
+/**
  * The world's up.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * The longest seam between two contact windows of one foot that is not a
  * swing, seconds: a numeric tolerance, a microsecond.
  */
 const GAP_SECONDS: number = 1e-6;
 
-/*
+/**
  * The pelvis alone, the bone a stance is read by.
  */
 const HIPS: readonly AutoMovieHumanoidBone[] = ["hips"];
 
-/*
+/**
  * A paced walk laid over the act: its postures held on its last one after it
  * ends, its events in seconds and its windows as shares of the act, and a window open at its
  * end kept open to the act's.
@@ -569,7 +569,7 @@ function over(
   };
 }
 
-/*
+/**
  * A rotation's turn about the world's vertical, degrees in (-180, 180]: the
  * twist of its swing-twist decomposition about +Y.
  */
@@ -577,28 +577,28 @@ function twist(rotation: IAutoMovieQuaternion): number {
   return turned(0, (2 * Math.atan2(rotation.y, rotation.w) * 180) / Math.PI);
 }
 
-/*
+/**
  * The heading of a horizontal direction, degrees about +Y, 0 toward +Z.
  */
 function heading(v: IAutoMovieVector3): number {
   return (Math.atan2(v.x, v.z) * 180) / Math.PI;
 }
 
-/*
+/**
  * The signed turn from one heading to another, degrees in [-180, 180).
  */
 function turned(from: number, to: number): number {
   return ((((to - from) % 360) + 540) % 360) - 180;
 }
 
-/*
+/**
  * The horizontal distance between two points, metres.
  */
 function horizontal(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
-/*
+/**
  * The centre a point turns about to go from `from` to `to` by `degrees` about
  * +Y: `to = C + R (from - C)`, so `(I - R) C = to - R from`, with `I - R` =
  * `[[1 - c, -s], [s, 1 - c]]` on (x, z) for a turn about +Y.

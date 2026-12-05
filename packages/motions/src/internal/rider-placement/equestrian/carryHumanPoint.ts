@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A point given in a frame, in the world.
  */
 export function carryHumanPoint(

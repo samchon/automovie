@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import type { IHumanMountedWhipStroke } from "./IHumanMountedWhipStroke";
 import { HUMAN_MOUNTED_WHIP_REACH } from "./HUMAN_MOUNTED_WHIP_REACH";
 
-/*
+/**
  * The grip windows with each stroke's reach cut out of its hand's rein
  * window: the hand lets go of the rein when it leaves for the stroke and
  * takes it again when it returns.

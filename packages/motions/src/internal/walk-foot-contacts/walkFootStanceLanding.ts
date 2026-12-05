@@ -1,6 +1,6 @@
 import { WALK_FOOT_STANCE_WALKING_SWING } from "./WALK_FOOT_STANCE_WALKING_SWING";
 
-/*
+/**
  * The stance a raised gait's closing stance takes its rockers' shares of: it
  * lands as a walking foot does (`walkFootStance`), so its heel rocker is a
  * walking stance's at the gait's step period, two periods less a walking

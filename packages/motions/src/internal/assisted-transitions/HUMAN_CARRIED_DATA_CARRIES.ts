@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
 import { HUMAN_CARRIED_DRAG_CARRIES } from "./HumanCarriedDrag";
 import { HUMAN_CARRIED_DATA_SHOULDER_LEGS } from "./HUMAN_CARRIED_DATA_SHOULDER_LEGS";
 
-/*
+/**
  * The carries. Every angle and offset is provisional, set from the carries'
  * common descriptions: piggyback, chest on the back, legs about the waist,
  * hands under the thighs; cradle, across the forearms before the chest; over
@@ -195,7 +195,7 @@ export const HUMAN_CARRIED_DATA_CARRIES: Readonly<
   ...HUMAN_CARRIED_DRAG_CARRIES,
 };
 
-/*
+/**
  * Where a straddling rider's shins hang from its seat, an arm's length from the
  * carrier's resting region, toward the hand's side: the leg drawn in its own
  * sagittal plane, the thigh flexed `flexion` forward from hanging and the shin
@@ -221,7 +221,7 @@ function straddled(
   return { out: out / length, up: up / length, forward: ahead / length };
 }
 
-/*
+/**
  * A hand seat's hold place when nothing is borne: before the bearer's own hip,
  * where the seat forms.
  */

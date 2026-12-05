@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieEngineAnalysis } from "../../analysis/AutoMovieEngineAnalysis";
 
-/*
+/**
  * Serialize the settings a daylight study's run records: the context id, ground
  * and north, the resolved instant, the ordered context occluders, workplane,
  * shades and luminaires, the sky settings and the projected targets.

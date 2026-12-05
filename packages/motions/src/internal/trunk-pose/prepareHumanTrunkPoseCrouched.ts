@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import { prepareHumanTrunkPoseCrouchBack } from "./prepareHumanTrunkPoseCrouchBack";
 
-/*
+/**
  * A posture lowered by a share of a fitted crouch, its balance correction
  * weighed.
  */

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/*
+/**
  * The module's one flat normal texel, so normal overlays have a tangent frame
  * to bend.
  * Returns: The shared texture; consumers borrow it and never dispose it.
@@ -9,7 +9,7 @@ export function getOverlayFlatNormal(): THREE.DataTexture {
   return FLAT;
 }
 
-/*
+/**
  * The one flat normal texel, made when the module loads.
  */
 const FLAT: THREE.DataTexture = ((): THREE.DataTexture => {

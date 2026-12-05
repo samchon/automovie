@@ -24,7 +24,7 @@ import { window } from "./window";
  * hands reach their holds over the lift and let go over the set-down, all by
  * `AutoMovieMotionHumanBearing.couple`.
  */
-/*
+/**
  * The borne person's act.
  * Parameter context: The borne person's context.
  * Parameter rows: The carries' rows (`HumanCarried.CARRIES`).

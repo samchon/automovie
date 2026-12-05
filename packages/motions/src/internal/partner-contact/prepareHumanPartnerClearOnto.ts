@@ -14,7 +14,7 @@ import type {
  * partner the way it keeps it out of its own trunk (`HumanArmClearance`).
  */
 
-/*
+/**
  * A posture whose limb goal also keeps clear of, or rests on, a partner's
  * segments.
  * Parameter limb: The arm whose goal is extended; a posture without that goal is

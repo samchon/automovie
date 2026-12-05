@@ -3,7 +3,7 @@ import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
 
-/*
+/**
  * A foot's window in a step, seconds; none for a foot that stays.
  */
 export function prepareWindowHumanShuffle(

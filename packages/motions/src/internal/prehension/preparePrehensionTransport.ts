@@ -48,7 +48,7 @@ import { PREHENSION_APPROACH } from "./PREHENSION_APPROACH";
  * turns to its grasp rotation on a minimum-jerk slerp finished by the second
  * unit's start, so it is oriented before the final approach.
  */
-/*
+/**
  * Plan a transport.
  * Parameter from: The wrist's start, metres.
  * Parameter to: The wrist's grasp point, metres.

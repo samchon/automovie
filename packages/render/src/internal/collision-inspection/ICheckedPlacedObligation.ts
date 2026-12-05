@@ -6,7 +6,7 @@ import type {
 /*
  * The obligation outcome variants, selected by `status`.
  */
-/*
+/**
  * Measured, with its violations and witness.
  */
 export interface ICheckedPlacedObligation {

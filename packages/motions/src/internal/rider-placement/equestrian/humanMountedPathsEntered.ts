@@ -8,7 +8,7 @@ import type {
 import { prepareHangMountedLeg } from "./prepareHangMountedLeg";
 import { humanMountedPathsNames } from "./humanMountedPathsNames";
 
-/*
+/**
  * The entered seat for a figure: the entry as it was, or, where the figure
  * names the stirrups it keeps, the entry with each planted foot it does not
  * name hanging free (`hangMountedLeg`), a stirrup lost.

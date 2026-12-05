@@ -33,7 +33,7 @@ import { prepareTestHumanDigitPenetration } from "../hand-kinematics/prepareTest
 import { STAND_ELBOW } from "../jump/STAND_ELBOW";
 import { prepareStandStance } from "../foot-support/prepareStandStance";
 
-/*
+/**
  * Solve the relaxed hanging arms. The elbow stays at the standing law's
  * `StandData.ELBOW` and the digits in the relaxed shape; wider bodies need wider
  * hanging arms. The depth is measured before any digit clearing changes that
@@ -141,7 +141,7 @@ export function standRelaxedSolve(
   return hanging(hi);
 }
 
-/*
+/**
  * The relaxed arms' joints at a shoulder abduction: the hands' relaxed shape,
  * the abduction and the standing elbow.
  */
@@ -159,7 +159,7 @@ function prepareHanging(
   });
 }
 
-/*
+/**
  * The quiet stance with its arms hung at a shoulder abduction, resolved whole,
  * its digits put back to the stated shape, and its bones.
  */
@@ -196,7 +196,7 @@ function prepareHangingResolved(
   };
 }
 
-/*
+/**
  * The first candidate split into the bones the upper arms carry and the rest:
  * the rest's colliders placed once, the carried ones' placement, and the
  * digits' hanging clearance.
@@ -237,7 +237,7 @@ function prepareHangingParts(
   };
 }
 
-/*
+/**
  * The given bones and every bone the rig hangs below them.
  */
 function below(
@@ -258,19 +258,19 @@ function below(
   return out;
 }
 
-/*
+/**
  * A digit's bone.
  */
 const DIGIT: RegExp = /(Thumb|Index|Middle|Ring|Little)/;
 
-/*
+/**
  * Clinical angles by bone, degrees.
  */
 type IJoints = Partial<
   Record<AutoMovieHumanoidBone, readonly [number, number, number]>
 >;
 
-/*
+/**
  * A hanging candidate's shaped pose and its bones.
  */
 interface IHangingResolved {
@@ -278,22 +278,22 @@ interface IHangingResolved {
   bones: IAutoMovieResolvedBones;
 }
 
-/*
+/**
  * The first candidate's carried and still parts.
  */
 interface IHangingParts {
-  /*
+  /**
    * The upper arms and every bone below them.
    */
   carried: readonly AutoMovieHumanoidBone[];
 
-  /*
+  /**
    * The colliders the upper arms do not carry, placed once.
    */
   still: readonly IHumanDigitColliderPlacement[];
   placeCarried: PlaceHumanDigitColliders;
 
-  /*
+  /**
    * Every collider of the first candidate.
    */
   placed: IHumanDigitColliderPlacement[];

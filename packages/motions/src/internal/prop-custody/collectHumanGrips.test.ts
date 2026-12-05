@@ -69,7 +69,7 @@ interface ICast {
   reads: { contacts: number };
 }
 
-/*
+/**
  * Two performers. Ann grips the cup from 1 s to 2 s and wears it from 1.5 s,
  * then mounts the box on the cart at 2 s and grips the pen in an overlay;
  * Bob holds the box until 2 s and grips the cup with his left hand from 3 s.

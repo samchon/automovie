@@ -89,7 +89,7 @@ export function courbetteEquineAirs<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * A pose moved by a level translation: the trunk shifted and each placed
  * anchor with it.
  */
@@ -114,7 +114,7 @@ function shift(
   return { trunk: movedEquineStanceSupport(goal.trunk, by), limbs };
 }
 
-/*
+/**
  * A stance moved by a level translation.
  */
 function shiftState(
@@ -132,7 +132,7 @@ function shiftState(
   };
 }
 
-/*
+/**
  * Each courbette leap's forward travel, metres: authored.
  */
 const LEAP: number = 0.35;

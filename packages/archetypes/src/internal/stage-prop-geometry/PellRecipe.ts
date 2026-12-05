@@ -7,7 +7,7 @@ import type { AutoMovieArchetypePell } from "../../weapons/AutoMovieArchetypePel
  * The recipe values AutoMovieArchetypePell publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<AutoMovieArchetypePell.Dimension, AutoMovieArchetypeDrawSession.Unit>
 > = {
@@ -16,7 +16,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each free dimension. */
+/** The band of each free dimension. */
 const BANDS: Readonly<
   Record<AutoMovieArchetypePell.Dimension, IAutoMovieArchetypeBand>
 > = {

@@ -1,4 +1,4 @@
-/*
+/**
  * The largest upper bound a configuration reading establishes on its pairs'
  * excess, by the arm's segment that carries the pair's moving side, the margin
  * conservative advancement certifies nearby states from
@@ -18,7 +18,7 @@
  * infinity where none is noted.
  */
 export interface IHumanArmExcess {
-  /*
+  /**
    * The largest bound noted in each bucket.
    */
   values: number[];

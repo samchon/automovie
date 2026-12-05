@@ -105,7 +105,7 @@ export function planHumanTouchCrossedSupport(
     : first;
 }
 
-/*
+/**
  * Build and admit a touch on the specified branch.
  */
 type BuildHumanTouchCrossedSupport = (
@@ -113,27 +113,27 @@ type BuildHumanTouchCrossedSupport = (
   attempt?: IHumanTouchCrossedSupportAttempt,
 ) => IAutoMovieMotionHumanActionPlan;
 
-/*
+/**
  * A touch and its initial body and clock.
  */
 type HumanTouchCrossedSupportContext =
   IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>;
 
-/*
+/**
  * The two wrist positions in world metres.
  */
 type HumanTouchCrossedSupportWrists = readonly [IAutoMovieVector3, IAutoMovieVector3];
 
-/*
+/**
  * The branch a crossing reaches on and its plan.
  */
 interface IHumanTouchCrossedSupportAssistance {
-  /*
+  /**
    * Whether the primary arm passes below and the second arm above.
    */
   assist: boolean;
 
-  /*
+  /**
    * The plan built on that branch.
    */
   plan: IAutoMovieMotionHumanActionPlan;

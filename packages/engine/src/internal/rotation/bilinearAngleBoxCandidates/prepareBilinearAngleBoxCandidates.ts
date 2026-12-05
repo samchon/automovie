@@ -2,7 +2,7 @@ import type { IPreparedBilinearAngleBoxCandidates } from "./IPreparedBilinearAng
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
-/*
+/**
  * Prepare an unchanged rig-angle box for repeated queries.
  */
 export function prepareBilinearAngleBoxCandidates(
@@ -54,7 +54,7 @@ export function prepareBilinearAngleBoxCandidates(
   );
 }
 
-/*
+/**
  * Preserve existing fresh tuple output after the entire shared enumeration
  * finishes.
  */
@@ -66,17 +66,17 @@ function pairsOf(flat: number[] | null): [number, number][] | null {
   return pairs;
 }
 
-/*
+/**
  * Full degrees of a radian.
  */
 const TO_DEGREES: number = 180 / Math.PI;
 
-/*
+/**
  * Half radians of a full degree.
  */
 const HALF_RADIANS: number = Math.PI / 360;
 
-/*
+/**
  * The enumeration on one box, read for each matrix and reference.
  */
 function prepareBox(
@@ -170,7 +170,7 @@ function prepareBox(
   };
 }
 
-/*
+/**
  * Admit an actual pair once; no coordinate is clamped into the interval.
  * Returns whether the whole-turn index of both coordinates is representable.
  */
@@ -190,13 +190,13 @@ function append(
   return true;
 }
 
-/*
+/**
  * The admitted full-turn alias of an angle nearest the axis's reference, null
  * where none is inside, undefined where its turn index is unrepresentable.
  */
 type ILift = (angle: number) => number | null | undefined;
 
-/*
+/**
  * Prepare one axis, then one clipped reference coordinate on it, for the
  * aliases nearest that coordinate.
  */
@@ -243,7 +243,7 @@ function prepareLift(range: IAutoMovieAngleRange): (anchor: number) => ILift {
     };
 }
 
-/*
+/**
  * The closest reference points of one feasible orthogonal-family line, null
  * where a turn index is unrepresentable.
  */
@@ -253,7 +253,7 @@ type IFamilyReader = (
   phase: number,
 ) => readonly IPoint[] | null;
 
-/*
+/**
  * Prepare one limiting family of the box, read for each reference and phase.
  */
 function prepareFamily(
@@ -306,7 +306,7 @@ function prepareFamily(
   };
 }
 
-/*
+/**
  * Keep a one-degree margin from a half-turn and bound all lift intermediates.
  */
 function narrow(range: IAutoMovieAngleRange): boolean {
@@ -317,7 +317,7 @@ function narrow(range: IAutoMovieAngleRange): boolean {
   );
 }
 
-/*
+/**
  * Share identical boundaries while keeping distinct signed zeros, each with its
  * half-angle components.
  */
@@ -334,7 +334,7 @@ function boundaries(range: IAutoMovieAngleRange): readonly IBoundary[] {
   );
 }
 
-/*
+/**
  * One proposed pair of full angles.
  */
 interface IPoint {
@@ -342,21 +342,21 @@ interface IPoint {
   y: number;
 }
 
-/*
+/**
  * One fixed full angle's half-angle components, used only as coefficients.
  */
 interface IBoundary {
-  /*
+  /**
    * The full angle, in degrees.
    */
   angle: number;
 
-  /*
+  /**
    * Cosine of the half angle.
    */
   cosine: number;
 
-  /*
+  /**
    * Sine of the same original angle-times-half-radians expression.
    */
   sine: number;

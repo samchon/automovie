@@ -46,7 +46,7 @@ import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
 
-/*
+/**
  * An arm's stroke as one trajectory hold. Refuses with `parameter` (axis
  * `effector`) for a pivot, slide, twist or aim with no point to stroke, and
  * as the clock refuses.
@@ -86,7 +86,7 @@ export function humanStrokeArm(
   };
 }
 
-/*
+/**
  * The limb goal an arm stroke holds at a second, and the defaults it read.
  */
 interface IStrokeRead {
@@ -95,7 +95,7 @@ interface IStrokeRead {
   rests?: readonly number[];
 }
 
-/*
+/**
  * Prepare the limb goal an arm stroke holds at a second.
  */
 function prepareStrokeRead(
@@ -370,7 +370,7 @@ function prepareStrokeRead(
   }
 }
 
-/*
+/**
  * A limb goal moved by a step. Its contact is an offset in the end bone.
  */
 function moved(
@@ -384,7 +384,7 @@ function moved(
   };
 }
 
-/*
+/**
  * A frame at a second on the posture so far there.
  */
 type BeneathFrame = (
@@ -392,7 +392,7 @@ type BeneathFrame = (
   t: number,
 ) => IAutoMovieRigidTransform;
 
-/*
+/**
  * Prepare a target's frame on the posture so far; what cannot be read is
  * refused where it is read.
  */
@@ -414,7 +414,7 @@ function prepareBeneathFrame(
   }
 }
 
-/*
+/**
  * Prepare a centered sweep's goal, aimed at a target that moves.
  */
 function prepareCentred(
@@ -430,7 +430,7 @@ function prepareCentred(
   };
 }
 
-/*
+/**
  * A point fixed on the hand: its frame in the end joint's frame of a limb
  * goal.
  */
@@ -439,7 +439,7 @@ interface ILocal {
   rotation: IAutoMovieQuaternion;
 }
 
-/*
+/**
  * The point a stroke turns or traces, refused for a foot: a pivot, a twist,
  * an aim, a trace and a meeting stroke move a hand or what it holds; a foot
  * strokes only between two goals or along a slide.
@@ -459,7 +459,7 @@ function handed(
   return effector;
 }
 
-/*
+/**
  * A held tool's grip-to-face line at a second, a unit vector in the stroke
  * goal's frame: from the holding hand's grip socket to the effector.
  */
@@ -496,7 +496,7 @@ function line(
   );
 }
 
-/*
+/**
  * The hand's goal on the entry pose: its end joint, turn and middle joint.
  */
 function entry(
@@ -525,7 +525,7 @@ function entry(
   return () => goal;
 }
 
-/*
+/**
  * An effector's frame in its hand bone's frame, as the body shows them as the
  * stroke opens: rigid on the hand, so a limb goal's end joint carries it.
  */
@@ -562,7 +562,7 @@ function local(
   };
 }
 
-/*
+/**
  * A frame fixed on the hand carried by a limb goal's end joint.
  */
 function prepareCarried(
@@ -581,7 +581,7 @@ function prepareCarried(
   };
 }
 
-/*
+/**
  * A limb goal turned rigidly about a world point.
  */
 function turned(
@@ -611,7 +611,7 @@ function turned(
   };
 }
 
-/*
+/**
  * A limb goal turned about its end joint so an axis of the effector points
  * from the effector at a target. The effector moves as the hand turns, so the
  * turn is refined from where it lands, a contraction that settles to a
@@ -657,12 +657,12 @@ function prepareAim(
   };
 }
 
-/*
+/**
  * The rounds an aim is refined in at most.
  */
 const AIM_ROUNDS: number = 8;
 
-/*
+/**
  * The elbow of an arm placed on a goal over a posture: where the posture's
  * resolution puts the forearm's joint with that goal.
  */

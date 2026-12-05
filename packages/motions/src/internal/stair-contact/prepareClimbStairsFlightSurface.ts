@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanClimbStairsFlight,
 } from "@automovie/interface";
 
-/*
+/**
  * The flight's surface height under a point, in the performer's floor frame
  * at the start (`z` forward from the toes' middle).
  * Parameter flight: The fixed resolved stair geometry in its own floor frame.

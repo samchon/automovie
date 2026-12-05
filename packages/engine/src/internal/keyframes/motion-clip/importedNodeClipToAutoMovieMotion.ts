@@ -35,12 +35,12 @@ import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
 import { type MotionKnotSegment, selectMotionKnots } from "../selectMotionKnots";
 
-/*
+/**
  * The reference rate of a cubic-spline clip's grid, samples per second.
  */
 const IMPORT_SAMPLE_RATE: number = 120;
 
-/*
+/**
  * The default bound of a cubic-spline lowering: the resolution to which the
  * engine resolves a joint's angle, and 0.1 mm, finer than every clearance and
  * contact verdict, which read millimetres.
@@ -50,29 +50,29 @@ const IMPORT_TOLERANCE: IAutoMovieMotionKeyTolerance = {
   translation: 1e-4,
 };
 
-/*
+/**
  * One source instant lowered.
  */
 interface ILowered {
-  /*
+  /**
    * The clinical keyframe at that instant.
    */
   keyframe: IAutoMovieKeyframe;
 
-  /*
+  /**
    * Per mapped bone in canonical order, the source's local rotation the
    * keyframe's joint was decomposed from.
    */
   rotations: IAutoMovieQuaternion[];
 }
 
-/*
+/**
  * A mapping entry with its tracks' positions in the clip.
  */
 interface IOrdered {
   entry: IAutoMovieImportedNodeBoneMapping;
 
-  /*
+  /**
    * Its bone's record in the source skeleton.
    */
   source: IAutoMovieSkeleton["bones"][number];
@@ -81,18 +81,18 @@ interface IOrdered {
   translation: number | undefined;
 }
 
-/*
+/**
  * One mapped bone, in canonical order.
  */
 interface IMappedBone {
   bone: AutoMovieHumanoidBone;
 
-  /*
+  /**
    * Its rotation track, by its position in the clip.
    */
   track: number;
 
-  /*
+  /**
    * Its rest rotation.
    */
   rest: IAutoMovieQuaternion;
@@ -101,13 +101,13 @@ interface IMappedBone {
   axes: IAutoMovieJointAxes | undefined;
   frame: IAutoMovieRestFrame | undefined;
 
-  /*
+  /**
    * A sampled rotation of its node, refused unless of unit length.
    */
   admit: (value: readonly number[], t: number) => IAutoMovieQuaternion;
 }
 
-/*
+/**
  * One bone's clinical joint and the source's local rotation it was decomposed
  * from.
  */
@@ -116,7 +116,7 @@ interface ILoweredBone {
   rotation: IAutoMovieQuaternion;
 }
 
-/*
+/**
  * One bone lowered from the clip's sampled channels at a second.
  */
 interface ILowerBone {
@@ -155,7 +155,7 @@ function prepareLowerBone({
   };
 }
 
-/*
+/**
  * A reader of each mapped bone's local rotation in a pose interpolated between
  * two lowered keyframes: each keyframe holds one joint of every mapped bone in
  * the canonical order, and the interpolation keeps that order, so the pose's
@@ -181,7 +181,7 @@ function prepareLocals(
     );
 }
 
-/*
+/**
  * A reader of the root from the clip's sampled channels.
  */
 function prepareRoot(
@@ -201,7 +201,7 @@ function prepareRoot(
   };
 }
 
-/*
+/**
  * A reader of a node's sampled rotation, refused unless of unit length.
  */
 function prepareUnitQuaternion(

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault } from "@automovie/interface";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 
-/* A numeric default's value for this occurrence and its use. */
+/** A numeric default's value for this occurrence and its use. */
 export function defaulted(
   context: IAutoMovieMotionHumanActionContext,
   key: IAutoMovieMotionHumanDefault.Key,

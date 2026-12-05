@@ -1,4 +1,4 @@
-/*
+/**
  * A maker's saucer, read.
  */
 const SAUCER: string =

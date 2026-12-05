@@ -1,7 +1,7 @@
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 import type { IAutoMovieViewerInspectorAction } from "../../inspector/IAutoMovieViewerInspectorAction";
 
-/*
+/**
  * Turn a finding into the location edit that names its closest drawn owners.
  *
  * A path can name a drawn object or one of its parts, such as a formation slot

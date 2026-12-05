@@ -142,7 +142,7 @@ export function describeRecoveryNamedDomains(
   return { members, owners, diagnostics };
 }
 
-/*
+/**
  * One planned named domain, read from either declaration kind.
  */
 interface IDeclared {
@@ -151,7 +151,7 @@ interface IDeclared {
   closedGroups: readonly IAutoMovieRecoveryDomainAddress[] | null;
 }
 
-/*
+/**
  * One actual report, read from either report kind.
  */
 interface IReported {

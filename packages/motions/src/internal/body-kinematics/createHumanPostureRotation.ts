@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Construct an owned numeric rigid turn from the solved flight's output: fresh
  * records of its centre and its quaternion.
  * Parameter about: The point the posture turns about, world metres.

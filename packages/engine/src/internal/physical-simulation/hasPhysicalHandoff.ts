@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalHandoff } from "@automovie/interface";
 
-/*
+/**
  * Inspect run-owned transitions by segment.
  */
 export function hasPhysicalHandoff(

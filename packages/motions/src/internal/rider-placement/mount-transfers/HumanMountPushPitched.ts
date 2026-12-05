@@ -10,7 +10,7 @@ import type {
 
 import type { IHumanMountPushPitch } from "./HumanMountPush";
 
-/*
+/**
  * A goal's foot turned about a point of its own (`pitch`).
  * Parameter goal: The leg's goal.
  * Parameter rotation: The foot's world rotation.

@@ -20,7 +20,7 @@ import type {
 import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 
-/*
+/**
  * Bind two body exteriors. Read the nearest actual solids from their
  * displayed frames, and express the common pair in the receiving bones'
  * frames. Both outward directions must face each other.
@@ -165,7 +165,7 @@ export function prepareHumanMaterialContactPair(
   };
 }
 
-/*
+/**
  * A shape's support and nearest-point readers.
  */
 function prepareShape(shape: IShapeOf): IShape {
@@ -175,7 +175,7 @@ function prepareShape(shape: IShapeOf): IShape {
   };
 }
 
-/*
+/**
  * A shape's support mapping at a pose.
  */
 function supported(
@@ -186,7 +186,7 @@ function supported(
     shape.support(pose, direction);
 }
 
-/*
+/**
  * A shape's prepared readers.
  */
 interface IShape {

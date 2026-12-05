@@ -126,7 +126,7 @@ export function planBaseball(
       ...(legs === undefined ? {} : { legs }),
     });
   }
-  /*
+  /**
    * Build a placed arm over the prepared baseball clock.
    */
   function placed(

@@ -41,21 +41,21 @@ import type { IAutoMovieMotionHumanWalkPace } from "@automovie/interface";
  * path goes in that time.
  */
 export class WalkPace {
-  /*
+  /**
    * The delay of the first toe-off, seconds: a provisional gait initiation
    * (anticipatory postural adjustments take a few tenths of a second, Brenière,
    * Do and Bouisset 1987).
    */
   public static readonly FIRST: number = 0.25;
 
-  /*
+  /**
    * The longest a walk is planned for, seconds: ten minutes, which no shot
    * reaches; a way set from outside is searched no further for its end, and no
    * step count is sought past it.
    */
   public static readonly LONGEST: number = 600;
 
-  /*
+  /**
    * A numeric floor on the step, metres, and on the front and trail shares,
    * steps: it keeps the period and the shares positive and finite for a
    * vanishing step, and lies under any value a gait produces (a walk's front is
@@ -63,52 +63,52 @@ export class WalkPace {
    */
   public static readonly FLOOR: number = 0.05;
 
-  /*
+  /**
    * A numeric floor on the ramp up's formula, seconds, keeping it positive
    * where the gait's first swing would end before its first heel strike's lead;
    * a millisecond, under a film frame.
    */
   public static readonly SHORTEST_RAMP: number = 1e-3;
 
-  /*
+  /**
    * The most passes of the period's fixed point: at a contraction of a quarter
    * or less each, 64 passes leave 2^-128 of the first error.
    */
   public static readonly PASSES: number = 64;
 
-  /*
+  /**
    * The period change, seconds, under which the period's fixed point is
    * settled: a nanosecond, far under a film frame.
    */
   public static readonly SETTLED: number = 1e-9;
 
-  /*
+  /**
    * The most doublings of the ramp's bracket: 2^20 times the formula's ramp,
    * past any ramp a plan of `LONGEST` holds.
    */
   public static readonly DOUBLINGS: number = 20;
 
-  /*
+  /**
    * The number of steps to the closing pair.
    */
   public readonly steps: number;
 
-  /*
+  /**
    * The step period, seconds.
    */
   public readonly period: number;
 
-  /*
+  /**
    * The swing's duration, seconds.
    */
   public readonly swing: number;
 
-  /*
+  /**
    * The last heel strike, seconds.
    */
   public readonly last: number;
 
-  /*
+  /**
    * The first toe-off, seconds: a standing start's initiation (`FIRST`), or,
    * for a gait entered in stride (`IProps.stride`), a period less a swing less
    * the time the standing foot has stood, so the foot in the air lands one
@@ -116,53 +116,53 @@ export class WalkPace {
    */
   public readonly first: number;
 
-  /*
+  /**
    * How far ahead of the pelvis a landing footprint lies, steps.
    */
   public readonly front: number;
 
-  /*
+  /**
    * The cruising step, metres.
    */
   public readonly stride: number;
 
-  /*
+  /**
    * The ramp up, seconds.
    */
   private readonly accel: number;
 
-  /*
+  /**
    * The ramp down, seconds.
    */
   private readonly decel: number;
 
-  /*
+  /**
    * The second the ramp down starts.
    */
   private readonly falls: number;
 
-  /*
+  /**
    * The cruising speed, m/s.
    */
   private readonly speed: number;
 
-  /*
+  /**
    * The pelvis's speed along the way at the start, m/s: the ramp up starts from
    * it.
    */
   private readonly entry: number;
 
-  /*
+  /**
    * The path's length, metres.
    */
   private readonly distance: number;
 
-  /*
+  /**
    * The share of the way gone at a second, when the way is set from outside.
    */
   private readonly travel: ((t: number) => number) | undefined;
 
-  /*
+  /**
    * Parameter props: The distance in metres, the number of steps, the longest step
    * in metres, the asked speed in m/s, the swing in step periods, and the
    * realised period for a planned one.
@@ -311,7 +311,7 @@ export class WalkPace {
     this.travel = props.travel;
   }
 
-  /*
+  /**
    * The timing with the fewest steps whose cruising step is no longer than the
    * longest one: at least two steps whenever there is a way to go, one step the
    * whole way being a lunge, the pelvis crossing the distance over a single
@@ -350,7 +350,7 @@ export class WalkPace {
     return pace;
   }
 
-  /*
+  /**
    * How far along its path the pelvis is.
    * Parameter t: The instant.
    * Returns: Metres from the start, the whole distance from the last heel
@@ -380,7 +380,7 @@ export class WalkPace {
     return this.speed * (rise + cruise + fall) + carried;
   }
 
-  /*
+  /**
    * The timing of a way set from outside: the asked period, and the fewest
    * steps, at least two, whose closing heel strike comes once the whole way is
    * gone. Search the share at the closing strikes directly; it never falls.
@@ -417,7 +417,7 @@ export class WalkPace {
     return new WalkPace({ ...props, steps, longest });
   }
 
-  /*
+  /**
    * The integral of the smooth step `10 u^3 - 15 u^4 + 6 u^5` from 0 to `u`.
    */
   private static integral(u: number): number {

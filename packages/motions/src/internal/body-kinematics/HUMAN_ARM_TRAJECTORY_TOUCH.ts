@@ -1,4 +1,4 @@
-/*
+/**
  * How far a touching hand's site may be missed, millimetres: a micrometre,
  * the precision the touch and the palms' closure on a sphere are read to
  * (`HumanPropCatchHands.touches`, `catchObjectSphereHands.inspect`). A site

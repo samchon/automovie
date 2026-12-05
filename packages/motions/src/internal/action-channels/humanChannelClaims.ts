@@ -1,6 +1,6 @@
 import type { AutoMovieMotionHumanChannelClaim } from "@automovie/interface";
 
-/*
+/**
  * Whether claims cover a claim: they name it, or it is a digit of a hand they
  * name.
  * Parameter claims: The claims.

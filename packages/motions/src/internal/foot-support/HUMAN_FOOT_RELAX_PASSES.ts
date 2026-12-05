@@ -13,7 +13,7 @@
  * its ankle, a pointed foot left pointed. A planted foot bears from its landing
  * to its lift (`load`), the contact state the limit is read by.
  */
-/*
+/**
  * How many times the heel's rise is corrected for the lean it changes; the
  * lean moves by a fraction of the rise, so the residual shrinks
  * geometrically.

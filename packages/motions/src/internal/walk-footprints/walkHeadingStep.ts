@@ -18,7 +18,7 @@ export function walkHeadingStep(amplitude: number): number {
   return y0 + ((y1 - y0) * (a - x0)) / (x1 - x0);
 }
 
-/*
+/**
  * The index of the table's span that holds an amplitude, degrees, the earlier
  * one at a shared row.
  */

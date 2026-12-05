@@ -20,7 +20,7 @@ import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
 
-/*
+/**
  * Find the least inclination whose moving shoulder reaches the wrist. A
  * low-level query describes one key; a caller observing it as part of a longer
  * action supplies the action's clock and local second. A free key follows the

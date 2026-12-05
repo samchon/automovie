@@ -16,7 +16,7 @@ import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTo
 import { prepareHumanTouchEffectorDirection } from "../touch-placement/prepareHumanTouchEffectorDirection";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Prepare the effector of a held prop's point: the point
  * and its directions in the hand's frame, read once at the entry, and for an
  * upright vessel the ring of its rim, turned per call.
@@ -143,12 +143,12 @@ export function prepareHeldPropEffector(
   });
 }
 
-/*
+/**
  * The alternatives of `HumanHeldEffectorContext`'s site.
  */
 type HumanHeldEffectorContext = "body" | "entry" | "prop";
 
-/*
+/**
  * The record of `IGeometryRing`'s site.
  */
 type IGeometryRing = {
@@ -158,64 +158,64 @@ type IGeometryRing = {
   across: IAutoMovieVector3;
 };
 
-/*
+/**
  * The alternatives of `GeometryAxesEntry`'s site.
  */
 type GeometryAxesEntry = "fingers" | "palm" | "thumb";
 
-/*
+/**
  * A held contact's hand-local geometry.
  */
 interface IGeometry {
-  /*
+  /**
    * The hand surface the effector is measured from.
    */
   surface: IAutoMovieMotionHumanHand.Surface;
 
-  /*
+  /**
    * The hand form.
    */
   shape: IAutoMovieMotionHumanHand.Shape;
 
-  /*
+  /**
    * The contact point from the wrist in hand axes, metres, before any rim turn.
    */
   at: IAutoMovieVector3;
 
-  /*
+  /**
    * The contact's outward unit direction in hand axes.
    */
   normal: IAutoMovieVector3;
 
-  /*
+  /**
    * The act's along direction laid across the normal, or the vessel's axis when
    * upright.
    */
   along: IAutoMovieVector3;
 
-  /*
+  /**
    * The hand surface's point from the wrist in hand axes, metres.
    */
   offset: IAutoMovieVector3;
 
-  /*
+  /**
    * One over the body's hand length, for tool weights in hand lengths.
    */
   scale: number;
 
-  /*
+  /**
    * The hand's three orthonormal anatomical axes.
    */
   axes: Record<GeometryAxesEntry, IAutoMovieVector3>;
 
-  /*
+  /**
    * An upright vessel's rim: centre, radius and the two in-plane directions;
    * absent for other props.
    */
   ring: IGeometryRing | undefined;
 }
 
-/*
+/**
  * The least share of a unit direction left after projecting out the contact's
  * normal for the direction to be laid across it, the sine of the angle between
  * them (provisional: about 17.5 degrees; nearer the normal the projection's
@@ -224,12 +224,12 @@ interface IGeometry {
  */
 const ACROSS: number = 0.3;
 
-/*
+/**
  * The alternatives of `AcrossSpareAxis`'s site.
  */
 type AcrossSpareAxis = "fingers" | "palm" | "thumb";
 
-/*
+/**
  * A direction laid across the normal: its projection, or the hand axis least
  * along the normal when too little is left.
  */
@@ -262,7 +262,7 @@ function across(
   return AutoMovieEngineVector3.normalize(flat(spare));
 }
 
-/*
+/**
  * The effector at a turn round the rim: the point and facing turned, then
  * weighed on the hand's axes.
  */
@@ -299,12 +299,12 @@ function turning(
   };
 }
 
-/*
+/**
  * The alternatives of `WeightsEntryResult`'s site.
  */
 type WeightsEntryResult = "fingers" | "palm" | "thumb";
 
-/*
+/**
  * A vector's components along the hand's anatomical axes.
  */
 function prepareWeights(

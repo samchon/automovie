@@ -1,6 +1,6 @@
 import type { AutoMovieViseme } from "@automovie/interface";
 
-/*
+/**
  * Dominance parameters of the coarticulation sampler,
  * `sampleDialogueVisemeWeights` (Cohen and Massaro, "Modeling
  * coarticulation in synthetic visual speech", 1993).
@@ -43,22 +43,22 @@ export const AUTOMOVIE_COARTICULATION: Readonly<IAutomovieCoarticulation> = {
 };
 
 interface IAutomovieCoarticulation {
-  /*
+  /**
    * Time constant of a viseme `timeConstantSeconds` does not list, seconds.
    */
   defaultTimeConstantSeconds: number;
 
-  /*
+  /**
    * Time constant of each viseme's dominance function, seconds.
    */
   timeConstantSeconds: Readonly<Partial<Record<AutoMovieViseme, number>>>;
 
-  /*
+  /**
    * Dominance magnitude of each viseme; absent visemes take `defaultMagnitude`.
    */
   magnitude: Readonly<Partial<Record<AutoMovieViseme, number>>>;
 
-  /*
+  /**
    * Dominance magnitude of a viseme `magnitude` does not list.
    */
   defaultMagnitude: number;

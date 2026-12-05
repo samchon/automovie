@@ -21,7 +21,7 @@ import type { IAutoMovieMotionHumanAirborneShape } from "@automovie/interface";
  * Schedule a shape over the flight as a windowed layer, from the jump's
  * `takeoff` to its `touchdown`.
  */
-/*
+/**
  * The shape names, as data.
  */
 export const AIRBORNE_SHAPES = [

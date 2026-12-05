@@ -1,6 +1,6 @@
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
-/*
+/**
  * The polynomial of a cubic Bézier axis from 0 to 1 through two controls, and
  * its slope.
  */
@@ -19,7 +19,7 @@ function prepareBezier(a: number, b: number): IBezier {
   };
 }
 
-/*
+/**
  * The bisections whose final bracket width the fallback closes to.
  */
 const BEZIER_HALVINGS: number = 32;

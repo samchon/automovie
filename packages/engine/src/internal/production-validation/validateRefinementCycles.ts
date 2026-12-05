@@ -2,7 +2,7 @@ import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
 import type { IAuthoredScriptNode } from "./IAuthoredScriptNode";
 
-/*
+/**
  * Memoize each parent chain's first repeated node, then report in authored id
  * order.
  */

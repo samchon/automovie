@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-/*
+/**
  * The bones `trunkTurn` covers: the spine and the chest above the pelvis, not
  * the shoulder girdles.
  */

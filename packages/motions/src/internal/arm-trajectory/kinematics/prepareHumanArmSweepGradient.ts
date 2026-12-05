@@ -12,7 +12,7 @@ import type {
   IHumanArmSweepPlacement as Placement,
 } from "./IHumanArmSweepPlacement";
 
-/*
+/**
  * Differentiate the least signed hull distance along a penetrating arm chord.
  * For an interior minimizer between two active face planes, its longitudinal
  * stationarity determines their multipliers. The resulting covector is not
@@ -99,7 +99,7 @@ export function prepareHumanArmSweepGradient(
   };
 }
 
-/*
+/**
  * Forward rounding bound for the two rigid transforms, plane dot and
  * subtraction (fewer than 64 serial rounded operations).
  */

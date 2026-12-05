@@ -29,17 +29,17 @@ export function humanFootHeelCornerKnots(
   );
 }
 
-/*
+/**
  * The contact's rear end along the foot, foot lengths. Reference median.
  */
 const END: number = 0.06;
 
-/*
+/**
  * The corner's across place on the midline, foot breadths. Reference median.
  */
 const ACROSS: number = 0.455;
 
-/*
+/**
  * Knots on the corner's quarter ellipse, intervals. Convention.
  */
 const CORNER_KNOTS: number = 6;

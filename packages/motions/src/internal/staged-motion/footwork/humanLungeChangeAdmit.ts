@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse a change of hands that cannot happen.
  * Parameter change: Seconds since the start the change begins, if any.
  * Parameter whip: Whether the other hand holds a whip to pass.

@@ -436,7 +436,7 @@ export function prepareWalkReachSwing(
   };
 }
 
-/*
+/**
  * How far under the floor, metres, a swinging foot's lowest point may stay once
  * its lift is settled, and the width the lift's bisection stops at: a
  * micrometre, a numeric tolerance far under the toe's 15 mm clearance
@@ -444,7 +444,7 @@ export function prepareWalkReachSwing(
  */
 const SETTLED: number = 1e-6;
 
-/*
+/**
  * The lift that puts a ranged foot's lowest point on its target: lift by each
  * pass's penetration while a pass at least halves it, as fast as a bisection
  * step; a slower pass (a gain over a half, nearing one at a straight leg) hands
@@ -491,7 +491,7 @@ function search(
   return read;
 }
 
-/*
+/**
  * A ranged foot raised by what its lowest point still sinks under its target,
  * the closed-form last step of search.
  * Parameter read: The foot at a lift.
@@ -511,31 +511,31 @@ function raise(
       };
 }
 
-/*
+/**
  * Fixed physical bounds supplied by the walking reach rule's owner.
  */
 interface IBounds {
-  /*
+  /**
    * Minimum knee flexion, degrees.
    */
   knee: number;
 
-  /*
+  /**
    * Maximum thigh extension, degrees.
    */
   extension: number;
 
-  /*
+  /**
    * Maximum ankle side lean, degrees.
    */
   side: number;
 
-  /*
+  /**
    * Maximum hip twist, degrees.
    */
   twist: number;
 
-  /*
+  /**
    * Swing share over which the ranges enter or leave.
    */
   fade: number;

@@ -9,7 +9,7 @@ import type { IHumanTrunkReachGap } from "./IHumanTrunkReachGap";
  * every law that sinks the body for a hold.
  */
 
-/*
+/**
  * The least drop of an upright crouch (the hips sinking straight down, the
  * trunk upright) that brings a target below the shoulder within reach: the
  * shoulder sinks with the hips, so the drop `d` solves `h^2 + (v_y + d)^2 =

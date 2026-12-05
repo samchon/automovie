@@ -79,7 +79,7 @@ export function readEquineJointLimits(
       };
 }
 
-/*
+/**
  * Primary acquisition conditions; source tables supply aggregate observations
  * only.
  */
@@ -127,7 +127,7 @@ const STUDIES: Readonly<
   },
 };
 
-/*
+/**
  * Each angle definition follows its own study; the two methods use different
  * rays.
  */

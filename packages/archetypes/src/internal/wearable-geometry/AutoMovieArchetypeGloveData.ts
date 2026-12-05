@@ -1,4 +1,4 @@
-/*
+/**
  * The Official Baseball Rules 2024.
  */
 const OBR: string =

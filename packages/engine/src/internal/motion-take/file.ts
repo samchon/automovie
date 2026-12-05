@@ -3,7 +3,7 @@ import { invalid } from "./invalid";
 import { object } from "./object";
 import { properties } from "./properties";
 
-/*
+/**
  * Check one file identity and return its ledger key.
  */
 export function file(value: unknown, path: string): string {

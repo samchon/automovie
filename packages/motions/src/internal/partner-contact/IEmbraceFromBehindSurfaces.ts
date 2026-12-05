@@ -7,19 +7,19 @@ import type { IAutoMovieVector3, IAutoMovieMotionHumanColliders } from "@automov
  * goes).
  */
 export interface IEmbraceFromBehindSurfaces {
-  /*
+  /**
    * The signed distance to the partner's torso colliders.
    */
   back: (
     point: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanColliders.IDistance;
 
-  /*
+  /**
    * The signed distance to the colliders of the shoulder region's bone.
    */
   top: (point: IAutoMovieVector3) => IAutoMovieMotionHumanColliders.IDistance;
 
-  /*
+  /**
    * The shoulder region's point, world metres.
    */
   rest: IAutoMovieVector3;

@@ -83,7 +83,7 @@ import { RECEIVE_ENTRY_PITCHES } from "./RECEIVE_ENTRY_PITCHES";
  * no cue can read a handover that never happened: a withdrawn offer's receiver
  * publishes `stopped` when its hand stops short, a declined one nothing.
  */
-/*
+/**
  * Plan the receiver's half.
  * Parameter context: The action's context.
  * Returns: The plan.
@@ -472,7 +472,7 @@ export function planReceive(
     : plan;
 }
 
-/*
+/**
  * The record of `IPlanLean`'s site.
  */
 type IPlanLean = {

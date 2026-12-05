@@ -11,7 +11,7 @@ import type { IPoint as IAirborneTakeoffTrialPoint } from "./IPoint";
  * derivative availability, without a public trusted-cache flag.
  */
 export interface IOperation {
-  /*
+  /**
    * Integrate only the requested physical/tangent system, under the momentum
    * control only when judged, or reuse an exactly equal search point having
    * the required data.
@@ -24,11 +24,11 @@ export interface IOperation {
     rejected?: IAirborneTakeoffTrialPoint,
     judged?: boolean,
   ): IAirborneTakeoffTrialPoint;
-  /*
+  /**
    * Change only the target subtracted from an unchanged physical endpoint.
    */
   retarget(point: IAirborneTakeoffTrialPoint, target: readonly number[]): IAirborneTakeoffTrialPoint;
-  /*
+  /**
    * Release any operation-owned temporal partition on success or failure.
    */
   clear(): void;

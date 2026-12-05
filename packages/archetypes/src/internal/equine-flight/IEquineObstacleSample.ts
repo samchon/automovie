@@ -5,15 +5,15 @@ import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetype
  * The displayed parts and placement a flown ride shows at one second.
  */
 export interface IEquineObstacleSample {
-  /*
+  /**
    * Model-space parts.
    */
   parts: readonly IAutoMovieModelPart[];
-  /*
+  /**
    * Admitted solids with the same geometry identity as the displayed parts.
    */
   cells?: AutoMovieArchetypeConvexCell.Table;
-  /*
+  /**
    * The root's world placement.
    */
   placement: IAutoMovieTransform;

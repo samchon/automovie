@@ -11,26 +11,26 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieVector3 }
  * below it.
  */
 
-/*
+/**
  * The landing's places.
  */
 export interface IJumpLandingLanding {
-  /*
+  /**
    * Each foot flat on its footprint, world metres.
    */
   feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
 
-  /*
+  /**
    * The root at touchdown, world metres.
    */
   touched: IAutoMovieVector3;
 
-  /*
+  /**
    * The root absorbed, world metres.
    */
   absorbed: IAutoMovieVector3;
 
-  /*
+  /**
    * The root stood upright, world metres.
    */
   stood: IAutoMovieVector3;

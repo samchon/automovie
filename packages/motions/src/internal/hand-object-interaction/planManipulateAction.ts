@@ -40,7 +40,7 @@ import { readManipulatePresses } from "./readManipulatePresses";
  * rest to lift, as `typeText` does. The body holds the posture it is entered
  * in. Events `press1` to `pressN`.
  */
-/*
+/**
  * Plan the sequence.
  * Parameter context: The action's context.
  * Returns: The plan.

@@ -6,7 +6,7 @@ import { CHAMBER as KICK_BALL_CHAMBER } from "./kick-ball/CHAMBER";
 import { prepareContact as kickBallPrepareContact } from "./kick-ball/prepareContact";
 import { plan as kickBallPlan } from "./kick-ball/plan";
 
-/*
+/**
  * Kicking the ball prop lying beside the support foot with the instep, from
  * standing: the kicking leg swings back, then through the ball and on.
  *

@@ -9,7 +9,7 @@ import type {
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * The root that puts a point of the resting body at a world point under a
  * posture's turn.
  * Parameter rest: The point in the resting body's frame, as `IHumanBody.rest`

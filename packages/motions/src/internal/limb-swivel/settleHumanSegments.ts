@@ -46,7 +46,7 @@ import { prepareHumanTransition } from "../action-placement/prepareHumanTransiti
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
 
-/*
+/**
  * Solve every placed action once more and its limb fits once, on the action as
  * it is placed and composed: its motion is prepared again on the placed film,
  * told the contacts that stopped it. An action that reads another person is
@@ -94,14 +94,14 @@ export function settleHumanSegments(
   for (const state of self.props) state.driven?.settle();
 }
 
-/* A scheduled action and the preparation state shared with its predecessors. */
+/** A scheduled action and the preparation state shared with its predecessors. */
 interface IPlacedAction {
   person: IAutoMovieMotionHumanSegment.IPerson;
   segment: IAutoMovieMotionHumanSegment;
   begun: boolean[];
 }
 
-/*
+/**
  * Solve an action after those before it, unless it is solved or being solved:
  * its motion and its fits, those of the actions laid over its span, the course
  * its carried arms are placed at, the transition into it from what its source
@@ -196,7 +196,7 @@ function solve(
 
 type Strike = IAutoMovieMotionHumanPerformanceState.IStrike;
 
-/*
+/**
  * An action's motion prepared again on the placed film, told the contacts that
  * stopped it where it takes its stops itself.
  */
@@ -223,7 +223,7 @@ function prepareAgain(
     : (haltHumanMotion(motion, contacts) ?? motion);
 }
 
-/*
+/**
  * The course of an action's carried arms: each fit's swivel and branch on a
  * fixed grid of its clock, `1 / HUMAN_ARM_PLANNED_LEAST` seconds apart, chained
  * from its start. Every anchor is one read of the action with its overlays that
@@ -357,7 +357,7 @@ function anchored(
   );
 }
 
-/*
+/**
  * A carried arm's seed among a read's fits, the stage that shows it first.
  */
 function seedOf(
@@ -371,7 +371,7 @@ function seedOf(
         seedOf(fits.without, limb));
 }
 
-/*
+/**
  * A read's fits with a carried arm's seed set wherever it is fitted.
  */
 function seeded(
@@ -390,7 +390,7 @@ function seeded(
   };
 }
 
-/*
+/**
  * The anchors' course, stage by stage. An arm both anchors around a second fit
  * on one branch lies on the minimum-jerk path through its run of anchors; any
  * other takes the nearer anchor's seed, the other's where only it fits the arm.
@@ -428,7 +428,7 @@ function prepareAnchors(
   });
 }
 
-/*
+/**
  * A stage's anchors; none where no anchor has the stage.
  */
 function prepareInner(
@@ -443,7 +443,7 @@ function prepareInner(
     : prepareAnchors(times, fits);
 }
 
-/*
+/**
  * One stage's carried arms, each placed at its seed.
  */
 function prepareCarried(
@@ -470,7 +470,7 @@ function prepareCarried(
   };
 }
 
-/*
+/**
  * One carried arm's seed at a second; none where neither anchor around it fits
  * the arm.
  */
@@ -548,18 +548,18 @@ function prepareArm(
   };
 }
 
-/*
+/**
  * The arms' seeds between two anchors.
  */
 type Path = ReturnType<typeof prepareTrajectoryLimbSwivelKnotsBetween>;
 
-/*
+/**
  * A value for each arm.
  */
 interface IArms<T> {
-  /* The left arm's. */
+  /** The left arm's. */
   left: T;
 
-  /* The right arm's. */
+  /** The right arm's. */
   right: T;
 }

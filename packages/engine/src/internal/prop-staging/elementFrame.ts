@@ -6,7 +6,7 @@ import {
 import { builtElementRestMatrices } from "../built-element-transforms/builtElementRestMatrices";
 import { transformOf } from "./transformOf";
 
-/*
+/**
  * One element's rest-pose world transform, or `null` when it cannot be placed.
  */
 export function elementFrame(

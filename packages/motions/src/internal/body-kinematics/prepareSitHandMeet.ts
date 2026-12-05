@@ -20,7 +20,7 @@ import { prepareOwn as autoMovieMotionHumanAuditTangleMarginPrepareOwn } from ".
 import type { Target as AutoMovieMotionHumanAuditTangleModelTarget } from "./auto-movie-motion-human-audit-tangle-model/Target";
 
 /** Prepare the first instant of a sit's lowering at which a hanging hand meets its thigh. */
-/*
+/**
  * Prepare the first instant of a sit's lowering at which a hanging hand meets
  * its rising thigh: the body lowered as the sit lowers it, the arm held as the
  * action was entered (the arm a hand hangs by until its reach), and the tangle
@@ -43,7 +43,7 @@ export function prepareSitHandMeet(
   props: ISitHandMeetProps,
 ): (posture: SitHandMeetPosture) => number | undefined;
 
-/*
+/**
  * Prepare the read of the unbraced hands' first meetings during a sit's
  * lower-body trajectory. The world foot goals place the thighs below the hips.
  * Each entry arm is a separate branch below the chest, so both hands observe
@@ -110,7 +110,7 @@ export function prepareSitHandMeet(
     });
 }
 
-/*
+/**
  * Prepare the read of the original grid once, checking each hand until its
  * first meeting: the hand and thigh colliders of each side and the entry
  * angles that hold its arm are the preparation's.
@@ -228,79 +228,79 @@ function prepareFirstMeets(
   };
 }
 
-/*
+/**
  * A joint record's clinical angles, an unset angle as zero.
  */
 function angles(joint: IAutoMovieJointPose): readonly [number, number, number] {
   return [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
 }
 
-/*
+/**
  * The lower-body trajectory admits a set of independent unbraced hands.
  */
 interface ILowering extends Omit<ISitHandMeetProps, "side"> {
-  /*
+  /**
    * No single side is being read over an unrestricted posture.
    */
   side?: never;
 
-  /*
+  /**
    * The hands with no armrest, each read once.
    */
   sides: readonly AutoMovieHumanSide[];
 }
 
-/*
+/**
  * The original ordered collider indices for one hand and its own thigh.
  */
 interface IHand {
-  /*
+  /**
    * The side the pair belongs to.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * The hand and digit collider part indices, in body order.
    */
   hands: readonly number[];
 
-  /*
+  /**
    * The upper leg collider part index.
    */
   thigh: number;
 
-  /*
+  /**
    * The depth reader of the thigh's shapes, at one placement of it.
    */
   inThigh: ReturnType<typeof prepareMotionHumanAuditDepths>;
 
-  /*
+  /**
    * The readings of each hand part against the thigh, in body order.
    */
   reads: readonly IRead[];
 }
 
-/*
+/**
  * One hand part's two readings against the thigh: its own probes in the
  * thigh and the thigh's probes in it.
  */
 interface IRead {
-  /*
+  /**
    * The hand part's collider index.
    */
   hand: number;
 
-  /*
+  /**
    * The hand's probes in the thigh.
    */
   own: ReturnType<typeof autoMovieMotionHumanAuditTangleMarginPrepareOwn>;
 
-  /*
+  /**
    * The thigh's probes in the hand.
    */
   back: ReturnType<typeof autoMovieMotionHumanAuditTangleMarginPrepareOwn>;
 
-  /*
+  /**
    * The depth reader of the hand part's shapes, at one placement of it.
    */
   inHand: ReturnType<typeof prepareMotionHumanAuditDepths>;

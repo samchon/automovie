@@ -12,7 +12,7 @@ import type {
 import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
 import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
 
-/*
+/**
  * The prop's frame in the frame of the socket it is set on (`onto`): the
  * inverse of its own `via` socket, so that socket lands on the receiving one,
  * as `of` places it; without a `via`, the socket's own frame, moved by how

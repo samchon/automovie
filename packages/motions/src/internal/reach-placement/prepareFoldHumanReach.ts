@@ -16,7 +16,7 @@ import { HUMAN_REACH_DOWN } from "./HUMAN_REACH_DOWN";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 
-/*
+/**
  * A middle-joint goal's read (an elbow, a forearm's point, a knee or a shin's
  * point laid on the effector frame). The elbow and the knee fold the limb at
  * the middle joint's flexion range end (`AutoMovieMotionHumanLimits`), as a
@@ -156,7 +156,7 @@ export function prepareFoldHumanReach(
   return { read, uses: least === undefined ? [] : [least.use] };
 }
 
-/*
+/**
  * A middle-joint goal's read and the default it used.
  */
 interface IFolded {

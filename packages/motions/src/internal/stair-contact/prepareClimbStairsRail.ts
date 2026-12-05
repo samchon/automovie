@@ -269,22 +269,22 @@ export function prepareClimbStairsRail(
   return preparePlan(stairs, subject);
 }
 
-/*
+/**
  * Allowed displayed grip residual, in metres.
  */
 const MISS: number = 0.015;
 
-/*
+/**
  * Provisional bracing share of the body weight during a rail-assisted flight.
  */
 const LOAD: number = 0.12;
 
-/*
+/**
  * The longest reach onto and off the rail, seconds (provisional).
  */
 const TRANSIT: number = 0.4;
 
-/*
+/**
  * The reach's largest share of the climb's duration, so the grip bears over at
  * least three fifths of it (provisional).
  */

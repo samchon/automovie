@@ -9,7 +9,7 @@ import {
 
 import { AutoMovieEngineShapeValidation } from "../../validation/AutoMovieEngineShapeValidation";
 
-/*
+/**
  * Validate every capsule of one actor against its own rig, one violation per
  * fault (all capsules are checked so a correction round sees them together).
  * Returns whether the actor's capsules are all usable.

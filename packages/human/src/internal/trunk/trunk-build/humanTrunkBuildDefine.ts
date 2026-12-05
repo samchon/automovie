@@ -135,12 +135,12 @@ export function humanTrunkBuildDefine(
   return out(base.view, folds);
 }
 
-/*
+/**
  * Section controls and ring phases of a mass.
  */
 const MASS_ORDER: number = 128;
 
-/*
+/**
  * Both sides of every mass on a base.
  * Parameter input: The laws.
  * Parameter part: The identical original trunk source used for wall placement.
@@ -297,7 +297,7 @@ function masses(
   return out;
 }
 
-/*
+/**
  * A left law on the right side (J6): the target and up reflected in the
  * median plane; the edges keep their lateral and medial naming.
  * Parameter law: The left side's law.
@@ -312,31 +312,31 @@ function mirror(
   return { ...law, target: flip(law.target), up: flip(law.up) };
 }
 
-/*
+/**
  * A built mass.
  */
 interface IMass {
-  /*
+  /**
    * Which pair it belongs to.
    */
   kind: "breast" | "gluteal";
 
-  /*
+  /**
    * Its law, this side's.
    */
   law: IAutoMovieHumanTrunkBuild.IMassLaw;
 
-  /*
+  /**
    * Identical original view part, used by source tape cuts.
    */
   source: IAutoMovieViewPart;
 
-  /*
+  /**
    * Its view node.
    */
   view: IAutoMovieConstructionView;
 
-  /*
+  /**
    * The fold's width cap, mm.
    */
   cap: number;

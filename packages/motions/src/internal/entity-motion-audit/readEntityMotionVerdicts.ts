@@ -280,7 +280,7 @@ export function readEntityMotionVerdicts<Link extends string>(
   return { clean: findings.length === 0, findings };
 }
 
-/*
+/**
  * A solid's lowest point in the world, following the same carrier as its
  * drawn part. The resting shape is already expressed in the model frame.
  */
@@ -322,7 +322,7 @@ function prepareLowest(
   };
 }
 
-/*
+/**
  * A solid's lowest point at its carrier's world frame.
  */
 type Lowest = (world: IAutoMovieRigidTransform) => IAutoMovieVector3 | null;
@@ -332,61 +332,61 @@ const ORIGIN: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-/*
+/**
  * A solid as the floor reads it.
  */
 interface ISolid<Link extends string> {
-  /*
+  /**
    * Its id, the part's.
    */
   id: string;
 
-  /*
+  /**
    * The slot of its readings.
    */
   slot: number;
 
-  /*
+  /**
    * Its part's link, when the rig carries that part.
    */
   carrier: Link | undefined;
 
-  /*
+  /**
    * Its lowest point.
    */
   lowest: Lowest;
 }
 
-/*
+/**
  * A reading over its bound.
  */
 interface IOver {
-  /*
+  /**
    * The slot of its bound and place.
    */
   slot: number;
 
-  /*
+  /**
    * The bound.
    */
   check: string;
 
-  /*
+  /**
    * The place.
    */
   where: string;
 
-  /*
+  /**
    * The reading.
    */
   value: number;
 
-  /*
+  /**
    * The bound's limit.
    */
   limit: number;
 
-  /*
+  /**
    * Its film second.
    */
   time: number;

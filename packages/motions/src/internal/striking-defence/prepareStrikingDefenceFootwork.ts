@@ -97,12 +97,12 @@ function prepareStrikingDefenceFootDown(
 }
 
 interface IStrikingDefenceFootSchedule {
-  /*
+  /**
    * Each foot's touchdown, seconds; 0 for a foot already down.
    */
   touchdown: Record<AutoMovieHumanSide, number>;
 
-  /*
+  /**
    * The checking leg's release, seconds.
    */
   release: number;

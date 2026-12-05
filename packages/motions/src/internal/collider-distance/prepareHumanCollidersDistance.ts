@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanCollidersDistanceToSegment } from "./prepareHumanCollidersDistanceToSegment";
 
-/*
+/**
  * The signed distance from a point to a posed body.
  * Parameter body: The body.
  * Returns: The stage of its posed bones, world frame, giving the reader of the

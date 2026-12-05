@@ -29,7 +29,7 @@ export function coasterCarEnvironmentRideArchetype(id: string = "coaster-car"): 
     };
   }
 
-  /*
+  /**
    * The boarding and seating heights are the tops of the floor and cushion.
    */
   const floor: number = 0.38;

@@ -221,7 +221,7 @@ export function preparePoseEquineExpressionPose(
   };
 }
 
-/*
+/**
  * Turn an ear about its root toward its carriage, carried into the current
  * head's frame.
  */
@@ -259,7 +259,7 @@ function ear(
   );
 }
 
-/*
+/**
  * The end of a part's local +Y from which it hangs: a bar's start, a plate's
  * root.
  */
@@ -285,7 +285,7 @@ function start(
   );
 }
 
-/*
+/**
  * A rigid turn of a frame about a pivot.
  */
 function about(
@@ -305,7 +305,7 @@ function about(
   );
 }
 
-/*
+/**
  * The identity turn.
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

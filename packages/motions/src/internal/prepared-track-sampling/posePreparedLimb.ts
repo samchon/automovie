@@ -7,7 +7,7 @@ import type {
   IAutoMovieHingedChainGeometry,
 } from "@automovie/interface";
 
-/*
+/**
  * A limb's root and mid rotations at a swivel, degrees, on the bend branch that
  * comes nearest the target inside the hinge's range, the earlier of two as
  * near; at rest for a target on its root.

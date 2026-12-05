@@ -56,7 +56,7 @@ export function ArchetypeFractureEnergy(
   const massTerm: IAutoMovieBinary64Dyadic =
     AutoMovieEngineMath.decomposeFiniteBinary64(mass);
 
-  /*
+  /**
    * Compare exactly at one nonnegative finite candidate energy.
    */
   function enough(candidate: number): boolean {
@@ -90,18 +90,18 @@ export function ArchetypeFractureEnergy(
   return { sufficient: false, minimum: view.getFloat64(0, false) };
 }
 
-/* The incident energy is enough for the fragments' momentum. */
+/** The incident energy is enough for the fragments' momentum. */
 interface IArchetypeFractureEnergyResultSufficient {
-  /* Marks the energy as enough. */
+  /** Marks the energy as enough. */
   sufficient: true;
 }
 
-/* The incident energy is too little for the fragments' momentum. */
+/** The incident energy is too little for the fragments' momentum. */
 interface IArchetypeFractureEnergyResultSufficientNot {
-  /* Marks the energy as too little. */
+  /** Marks the energy as too little. */
   sufficient: false;
 
-  /*
+  /**
    * The least binary64 energy that is enough, joules, or null when no finite
    * energy is.
    */

@@ -4,7 +4,7 @@ import { prepareAlongHumanKnotTiming } from "./prepareAlongHumanKnotTiming";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
 
-/*
+/**
  * The state at a second of a timed piece, by the chain rule on q(s(t)): q̇ =
  * q' ṡ, q̈ = q' s̈ + q'' ṡ², and q⃛ = q''' ṡ³ + 3 q'' ṡ s̈, the path
  * acceleration constant over each grid interval.

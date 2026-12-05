@@ -10,7 +10,7 @@ import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep"
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 
-/*
+/**
  * The timing readings of an arm trajectory's solve (`HumanArmTrajectory`): the
  * frame grid a span is read on where no trajectory gives its own, a laid
  * trajectory's arms as coordinates on a context's waypoints, and the factor a

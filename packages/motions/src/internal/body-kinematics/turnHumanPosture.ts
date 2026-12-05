@@ -14,7 +14,7 @@ import type {
 
 import { humanPostureHeading } from "./humanPostureHeading";
 
-/*
+/**
  * A posture's root and world limb goals after its whole-body `rotation` : the
  * root's position goes round the rotation's point and its rotation becomes the
  * turn times the heading, and each world limb goal's point and bend go round

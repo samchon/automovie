@@ -15,7 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Read a released upright damper pedal and its hinge in world coordinates.
  * Parameter context: The action's target prop and start time.
  * Returns: The plate and hinge geometry needed by the foot rocker.
@@ -120,24 +120,24 @@ export function readPianoPedal(
   };
 }
 
-/*
+/**
  * The admitted level plate in world space.
  */
 interface IPedal {
-  /*
+  /**
    * Centre of the undepressed plate.
    */
   point: IAutoMovieVector3;
-  /*
+  /**
    * Plate axes, used to check the ball lies within the plate.
    */
   rotation: IAutoMovieQuaternion;
-  /*
+  /**
    * Hinge pivot and positive lateral axis in world space.
    */
   pivot: IAutoMovieVector3;
   axis: IAutoMovieVector3;
-  /*
+  /**
    * Plate dimensions in metres and hinge travel in degrees.
    */
   width: number;
@@ -145,7 +145,7 @@ interface IPedal {
   travel: number;
 }
 
-/*
+/**
  * Report the prop placement the author can correct.
  */
 function refuse(value: string, fix: string): never {

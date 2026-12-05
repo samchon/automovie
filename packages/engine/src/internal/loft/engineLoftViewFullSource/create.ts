@@ -30,7 +30,7 @@ export function create(
   let pointStation: number | undefined;
   let pointSection: PointReader | null = null;
 
-  /*
+  /**
    * Each capability admits the actual owned physical domain before reading.
    */
   function admit(s: number): void {
@@ -40,7 +40,7 @@ export function create(
       );
   }
 
-  /*
+  /**
    * Value preparation requests no physical-station derivatives.
    */
   function pointAt(s: number): (t: number) => AutoMovieVector3Tuple {
@@ -122,7 +122,7 @@ export function create(
   };
 }
 
-/*
+/**
  * A local section retains one station's conic data independently of its axis.
  * A collapsed pole has no local reader.
  */

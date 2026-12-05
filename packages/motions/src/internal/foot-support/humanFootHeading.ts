@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A foot's heading from its rotation, read off its lateral axis: a pitch
  * leaves that axis level, so the heading holds when a folded shank carries
  * the foot's pitch past vertical, where its forward axis points backward.

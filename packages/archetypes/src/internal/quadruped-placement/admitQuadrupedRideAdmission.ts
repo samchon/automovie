@@ -131,7 +131,7 @@ export function admitQuadrupedRideAdmission(
         fix: "Declare a shallower yield, or plan the passage as a plunge or a stuck interval.",
       });
 
-  /*
+  /**
    * Requested named gaits are strict; automatic requests need declared
    * coverage.
    */

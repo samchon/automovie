@@ -52,7 +52,7 @@ export function prepareXpbdFramePairs(
   let collected: number[] = [];
   const current: Bounds[] = [];
 
-  /* Widen the bounds just read and sweep them with every body responding. */
+  /** Widen the bounds just read and sweep them with every body responding. */
   const collect = (colliders: readonly IXpbdFrameCollider[]): void => {
     const proxies: Map<IXpbdFrameBody, { readonly dynamic: true }> = new Map();
     widened = colliders.map((collider: IXpbdFrameCollider, index: number): Bounds => {

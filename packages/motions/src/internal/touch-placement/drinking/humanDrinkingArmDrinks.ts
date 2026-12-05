@@ -4,7 +4,7 @@ import { HUMAN_DRINKING_ARM_ABDUCTION } from "./HUMAN_DRINKING_ARM_ABDUCTION";
 import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
 import { HUMAN_TOUCH_ARM_REFERENCE_MARGIN } from "../HUMAN_TOUCH_ARM_REFERENCE_MARGIN";
 
-/*
+/**
  * Whether a fitted arm holds the vessel as a person drinks: the shoulder
  * flexed at most `FLEXION` and abducted at most `ABDUCTION`, the forearm's
  * twist `HUMAN_TOUCH_ARM_REFERENCE_MARGIN` inside its range.

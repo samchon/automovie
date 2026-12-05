@@ -193,12 +193,12 @@ export function measureHumanAuditContinuity(
 const REVERSAL: number = 24;
 
 interface IFiner {
-  /*
+  /**
    * The instants, film seconds.
    */
   times: readonly number[];
 
-  /*
+  /**
    * The joint centres at each.
    */
   frames: readonly IHumanAuditJointPoints[];

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanCustody } from "@automovie/interface";
 
 import type { IHaulAngles } from "./IHaulAngles";
 
-/* The angles of a pull by load (Lett and McGill 2006, figure 9). */
+/** The angles of a pull by load (Lett and McGill 2006, figure 9). */
 export const PULL_ANGLES: Readonly<
   Record<IAutoMovieMotionHumanCustody.IHaulLean["load"], IHaulAngles>
 > = {

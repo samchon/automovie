@@ -20,7 +20,7 @@ import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { PASSES } from "./refine-human-limb-socket-contact/PASSES";
 import { refineHumanLimbSocketContact } from "./refineHumanLimbSocketContact";
 
-/*
+/**
  * Fit the ankle/wrist and preserve its actual authored offset contact through
  * the existing Anderson-mixed re-aim and actual best-contact selection.
  *
@@ -85,7 +85,7 @@ export function prepareFitHumanLimbContact(
   };
 }
 
-/*
+/**
  * A fit of the chain to a point, its effector's reading handed to `capture`.
  */
 type Fit = (
@@ -94,7 +94,7 @@ type Fit = (
   capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
 ) => IAutoMovieSeededChainFit;
 
-/*
+/**
  * A fit of the chain to a point, with the effector's reading it made, if any.
  */
 function captured(
@@ -113,7 +113,7 @@ function captured(
   return { fitted, frame: readings[readings.length - 1] };
 }
 
-/*
+/**
  * Whether a continued fit's seed lies on its seed's branch strictly inside the
  * bracket the continuation refines (`hingedSwivelNear`, a step either way for
  * each frame it spans, `AutoMovieEngineHingedArmSwivel.reach`), clear of its
@@ -132,7 +132,7 @@ function inside(
   );
 }
 
-/*
+/**
  * The contact re-aim from a start point: the first fit there, then the
  * Anderson-mixed passes, the leg's seed carrying the fixed point it reached.
  */
@@ -266,7 +266,7 @@ function prepareContacted(
   };
 }
 
-/*
+/**
  * The next target of the re-aim's fixed point `p = g(p)`, `g` the aim a fit at
  * `p` gives, by Anderson acceleration over the iterations kept, most recent
  * first (Walker and Ni 2011, "Anderson acceleration for fixed-point
@@ -360,19 +360,19 @@ function mixed(
   return next;
 }
 
-/*
+/**
  * The iterations Anderson mixing keeps: three, the map's dimension, so its kept
  * differences can span the space (provisional).
  */
 const REAIM_DEPTH: number = 3;
 
-/*
+/**
  * The largest magnitude of a mixing coefficient, the bound the one-step mixing
  * kept (provisional).
  */
 const MIXING: number = 20;
 
-/*
+/**
  * A preceding target image and its fixed-point residual for Anderson mixing.
  */
 interface IReaimIteration {
@@ -380,7 +380,7 @@ interface IReaimIteration {
   miss: IAutoMovieVector3;
 }
 
-/*
+/**
  * One kept iteration's differences from the current one: of the residuals and
  * of the images.
  */
@@ -389,7 +389,7 @@ interface IReaimDifference {
   image: IAutoMovieVector3;
 }
 
-/*
+/**
  * A fit and the effector's reading it made, if any.
  */
 interface ICaptured {
@@ -397,7 +397,7 @@ interface ICaptured {
   frame: IContactPrefix | undefined;
 }
 
-/*
+/**
  * Geometry supplied by the fit that made this candidate.
  */
 interface IContactPrefix {

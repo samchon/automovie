@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanHandling } from "../../../handling/AutoMovieMotionHumanHandling";
 
-/*
+/**
  * Holster: put the firearm back where the composition says its holster holds
  * it (`prop` and `at`).
  */

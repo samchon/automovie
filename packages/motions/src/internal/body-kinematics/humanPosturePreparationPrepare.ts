@@ -10,7 +10,7 @@ import { humanPostureRawEligible } from "../posture-curves/humanPostureRawEligib
 import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "./prepareFitHumanPosture";
 
-/*
+/**
  * Solve authoring at this explicit preparation boundary. The authoring is a
  * value: the caller does not change it once it is prepared, so the
  * preparation keeps it as given, and its public pose is the solve's own,

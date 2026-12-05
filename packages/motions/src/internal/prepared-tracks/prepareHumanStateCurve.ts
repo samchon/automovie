@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionProfile,
 } from "@automovie/interface";
 
-/*
+/**
  * A width-1 curve through a plan's exact value, rate and acceleration at
  * seconds, each segment the quintic Hermite its two states fix (Biagiotti and
  * Melchiorri 2008, "Trajectory Planning for Automatic Machines and Robots",

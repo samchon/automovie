@@ -53,7 +53,7 @@ export function humanSkinCutLoopShares(input: IInput): IAutoMovieResult<number[]
   return { success: true, value: out };
 }
 
-/*
+/**
  * Steps a ray is walked in before the crossing is bracketed.
  */
 const STEPS: number = 256;

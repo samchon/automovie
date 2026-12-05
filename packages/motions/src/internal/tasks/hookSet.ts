@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Set the hook: the angler lifts the rod's tip sharply by the authored angle in
  * the authored time with a snap of the forearm, the wrist firm, so the rod
  * turns with the forearm about the elbow, about the horizontal axis square to
@@ -126,7 +126,7 @@ export function hookSet(
   });
 }
 
-/*
+/**
  * How long the set tip is held, seconds.
  */
 const HOLD: IAutoMovieMotionHumanVariation.IRange = {
@@ -141,7 +141,7 @@ const HOLD: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * The most a hook set lifts the tip, degrees: from a rod held level to
  * upright.
  */

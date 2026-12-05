@@ -5,7 +5,7 @@ import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch
 import { SITE } from "./SITE";
 import { TOUCH_HOLD } from "./TOUCH_HOLD";
 
-/*
+/**
  * Append the sign of the cross: forehead, sternum, then both shoulders in the
  * rite's order, with one hand's fingertips. The Latin rite crosses from the
  * left shoulder to the right; the Byzantine rite, Orthodox and Eastern

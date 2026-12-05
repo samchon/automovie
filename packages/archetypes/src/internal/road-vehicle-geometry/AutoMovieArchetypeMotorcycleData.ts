@@ -1,4 +1,4 @@
-/*
+/**
  * Rider-triangle positions no maker publishes.
  */
 const TRIANGLE: string =

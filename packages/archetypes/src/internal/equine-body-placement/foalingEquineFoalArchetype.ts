@@ -40,7 +40,7 @@ export function foalingEquineFoalArchetype<Id extends string, D extends string>(
     D | AutoMovieArchetypeQuadrupedBody.Dimension
   >,
 ] {
-  /*
+  /**
    * The source dimensions with the quadruped size the ride solves.
    */
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
@@ -109,7 +109,7 @@ export function foalingEquineFoalArchetype<Id extends string, D extends string>(
   ];
 }
 
-/*
+/**
    * The risen foal walks to the risen mare's flank and suckles: an S-curve of
    * two opposite quarter turns steps it across, a straight brings it level with
    * the udder, and a last turn faces it in at the udder from beside the barrel,
@@ -130,7 +130,7 @@ function nursed<Id extends string, D extends string>(
   Id,
   D | AutoMovieArchetypeQuadrupedBody.Dimension
 > {
-  /*
+  /**
    * The source dimensions with the quadruped size the ride solves.
    */
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
@@ -257,7 +257,7 @@ function nursed<Id extends string, D extends string>(
   ]);
 }
 
-/*
+/**
  * Where a suckling foal stands, facing in at the udder: its centre's distance
  * from the udder, metres, the degrees and radius of its turn in; its walking
  * speed and its pause before reaching: authored.
@@ -271,42 +271,42 @@ const NURSE: Readonly<INurseShape> = {
   ease: 1,
 };
 
-/*
+/**
  * A suckling foal's authored place.
  */
 interface INurseShape {
-  /*
+  /**
    * Metres out from the mare's centre line.
    */
   out: number;
 
-  /*
+  /**
    * Degrees of its last turn in, from the mare's heading.
    */
   turn: number;
 
-  /*
+  /**
    * Metres of radius of its last turn in.
    */
   radius: number;
 
-  /*
+  /**
    * Its walking speed, metres per second.
    */
   speed: number;
 
-  /*
+  /**
    * Seconds it settles before reaching.
    */
   settle: number;
 
-  /*
+  /**
    * Seconds its reach eases in and out.
    */
   ease: number;
 }
 
-/*
+/**
  * A named instant of a ride.
  */
 type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];

@@ -8,7 +8,7 @@ import { HUMAN_CHANNEL_TURN } from "./HUMAN_CHANNEL_TURN";
 import { humanChannelDigit } from "./humanChannelDigit";
 import { motionHumanChannel } from "./motionHumanChannel";
 
-/*
+/**
  * Whether claims cover a bone's joint: they name its channel, or its digit.
  * Parameter claims: The claims.
  * Parameter bone: The bone.

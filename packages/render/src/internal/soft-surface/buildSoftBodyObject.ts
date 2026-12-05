@@ -7,7 +7,7 @@ import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRende
 import type { IBuildSoftBodyObjectProps } from "./IBuildSoftBodyObjectProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 
-/*
+/**
  * Project one canonical Engine cloth surface into an owned Three mesh.
  * Positions, normals and UVs become Float32 attributes; installed SDK setIndex
  * chooses index representation. Engine drawn-panel bounds define the sphere and
@@ -141,7 +141,7 @@ export function buildSoftBodyObject(
   }
 }
 
-/*
+/**
  * A geometry incarnation shares one original public-disposal attempt.
  */
 function retirement(geometry: THREE.BufferGeometry): () => void {
@@ -150,7 +150,7 @@ function retirement(geometry: THREE.BufferGeometry): () => void {
   });
 }
 
-/*
+/**
  * Copy canonical buffers; index representation remains the installed SDK's.
  */
 function fill(
@@ -174,7 +174,7 @@ function fill(
   geometry.boundingSphere = sphere(surface);
 }
 
-/*
+/**
  * Bound the drawn panel from the Engine's extent, including a hidden cord.
  */
 function sphere(surface: IAutoMovieSoftBodySurface): THREE.Sphere {

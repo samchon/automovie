@@ -5,7 +5,7 @@ import type { IHumanPoloHandHand } from "./IHumanPoloHandHand";
 import type { IHumanPoloHandPlane } from "./IHumanPoloHandPlane";
 import type { IHumanPoloHandStation } from "./IHumanPoloHandStation";
 
-/*
+/**
  * Place the arm and the held tool as one in a swing's plane: the wrist a
  * distance out from the shoulder along the arm's angle, the fingers turned
  * from the arm's line by the deviation and the tool behind them, the whole

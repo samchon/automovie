@@ -1,4 +1,4 @@
-/*
+/**
  * The context members the pair readers are.
  */
 export type HumanArmTrajectoryAllowancesReader =

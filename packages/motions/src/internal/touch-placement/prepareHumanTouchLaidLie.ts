@@ -15,7 +15,7 @@ import { prepareHumanTouchPathReach } from "./prepareHumanTouchPathReach";
 import { prepareHumanTouchUprightTip } from "./prepareHumanTouchUprightTip";
 import { prepareLayHumanTouchPath } from "./prepareLayHumanTouchPath";
 
-/*
+/**
  * What an effector's facing and along axes lie on at a region: the region's
  * normal and the travel's tangent (`tangent`); the normal and the arm's own
  * direction across it (`arm`); the line from the elbow straight into the
@@ -110,7 +110,7 @@ export function prepareHumanTouchLaidLie(
   };
 }
 
-/*
+/**
  * What an effector's two directions lie on: from the posture the heading and
  * the elbow are read on, the region's point, its outward unit normal and the
  * travel's unit tangent on it, world. `facing` is, with `upright`, the level

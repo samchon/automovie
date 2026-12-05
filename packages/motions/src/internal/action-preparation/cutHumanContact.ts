@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 
-/*
+/**
  * A contact window less some spans of it, in time order.
  */
 export function cutHumanContact(
@@ -21,5 +21,5 @@ export function cutHumanContact(
   return kept;
 }
 
-/* Roundoff-sized remainders are not retained as separate contacts. */
+/** Roundoff-sized remainders are not retained as separate contacts. */
 const CONTACT_SHARE_TOLERANCE: number = 1e-9;

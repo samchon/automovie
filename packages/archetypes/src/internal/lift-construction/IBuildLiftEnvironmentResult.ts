@@ -10,18 +10,18 @@ import type {
  * in world metres, and the object clip supplies cab motion.
  */
 export interface IBuildLiftEnvironmentResult {
-  /*
+  /**
    * Built design owning shaft, landings, and connector.
    */
   environment: IAutoMovieBuiltEnvironment;
 
-  /*
+  /**
    * The fixed landing and moving cab support props, plus the fixed call
    * plates.
    */
   props: IAutoMoviePropSpec[];
 
-  /*
+  /**
    * World-space sill, call and approach points keyed by stop.
    */
   anchors: Readonly<Record<string, IAutoMovieTransform>>;

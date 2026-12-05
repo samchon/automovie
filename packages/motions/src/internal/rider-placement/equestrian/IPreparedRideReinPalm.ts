@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/* The hand's fixed palm frame and its placement on a live grip. */
+/** The hand's fixed palm frame and its placement on a live grip. */
 export interface IPreparedRideReinPalm {
   readonly frame: IAutoMovieMotionHumanHand.IFrame;
   wrist(

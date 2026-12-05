@@ -43,7 +43,7 @@ import { prepareHumanCarriedPitch } from "../placement/prepareHumanCarriedPitch"
 import { prepareReadHumanCarriedCouplingFit } from "../placement/prepareReadHumanCarriedCouplingFit";
 import { prepareReadHumanCarriedCouplingSeat } from "../seat/prepareReadHumanCarriedCouplingSeat";
 
-/*
+/**
  * The coupling of a borne body between its bearers, refused when a bearer
  * cannot balance the borne mass.
  * Parameter roles: The coupling's role names.
@@ -452,7 +452,7 @@ export function humanCarriedCouplingCoupleCouple(
   return coupling;
 }
 
-/*
+/**
  * A world point in a frame, its inverse rotation and its origin given.
  */
 function prepareLocal(
@@ -466,7 +466,7 @@ function prepareLocal(
     );
 }
 
-/*
+/**
  * A hand seat's locks, each with its palm's place on the standing bearer.
  */
 function seatedOn(
@@ -485,7 +485,7 @@ function seatedOn(
   );
 }
 
-/*
+/**
  * Whether a second helper's grip reaches: every held region lies within its
  * arm where it stands still, the borne body shifted to it.
  */
@@ -564,7 +564,7 @@ function prepareReaches(
   ): boolean => left(grip[0] ?? null) && right(grip[1] ?? null);
 }
 
-/*
+/**
  * The contact window part a bone belongs to.
  */
 function part(
@@ -589,17 +589,17 @@ function part(
   return "back";
 }
 
-/*
+/**
  * Bearer and borne region pairs follow the row's left-to-right order.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-/*
+/**
  * A borne region a hand holds, or no grip for that hand.
  */
 type HeldRegion = AutoMovieHumanoidRegion | null;
 
-/*
+/**
  * A reachable placement and the grip its reach was checked against.
  */
 interface IGripFit {
@@ -610,7 +610,7 @@ interface IGripFit {
   ];
 }
 
-/*
+/**
  * The contacts contributed by one bearer.
  */
 interface IBearingSide {
@@ -623,7 +623,7 @@ interface IBearingSide {
   seats: readonly ISeated[];
 }
 
-/*
+/**
  * A seat lock with its palm's place, world metres with the first bearer at
  * the origin.
  */
@@ -632,14 +632,14 @@ interface ISeated extends IHumanCarriedCouplingSeatSeat {
   point?: IAutoMovieVector3;
 }
 
-/*
+/**
  * A hand seat's lock with its palm's place.
  */
 interface IPalmSeat extends IHumanCarriedCouplingSeatSeat {
   point: IAutoMovieVector3;
 }
 
-/*
+/**
  * A point support of the borne body: its contact and where it presses.
  */
 interface ISupport
@@ -650,7 +650,7 @@ interface ISupport
   point: IAutoMovieVector3;
 }
 
-/*
+/**
  * A borne region and the surface it bears on.
  */
 interface IBearingContact {
@@ -661,13 +661,13 @@ interface IBearingContact {
   point?: IAutoMovieVector3;
 }
 
-/*
+/**
  * The bearer region whose bone a hand seat's borne body rides: the trunk the
  * locked arms hang from.
  */
 const SEAT_ANCHOR: AutoMovieHumanoidRegion = "sternum";
 
-/*
+/**
  * A borne hand that clings to a bearer: the bearer's role, the hand and the
  * bearer's region it holds.
  */
@@ -677,7 +677,7 @@ interface IClingContact {
   cling: AutoMovieHumanoidRegion;
 }
 
-/*
+/**
  * The key stance's actual resolved bearing frames.
  */
 type Bones = IHumanCarriedCouplingFitRead["theirs"];

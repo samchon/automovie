@@ -6,7 +6,7 @@ import type {
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
 import { HUMAN_TOUCH_UPRIGHT_STEP } from "./HUMAN_TOUCH_UPRIGHT_STEP";
 
-/*
+/**
  * The candidate facings of an upright vessel at a region: its level normal
  * turned by multiples of `STEP` degrees within `SPAN` either way, head on
  * first and then alternately either way, so a search that keeps the first of
@@ -43,7 +43,7 @@ export function prepareHumanTouchUprightFacings(
     );
 }
 
-/*
+/**
  * A turn's cosine and sine.
  */
 interface ITurn {

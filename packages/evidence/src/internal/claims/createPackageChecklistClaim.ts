@@ -11,7 +11,7 @@ import { BODY_ROOT } from "../manuscript/BODY_ROOT";
 import { createEvidenceFiles } from "../manuscript/createEvidenceFiles";
 import { workContractAddress } from "./workContractAddress";
 
-/*
+/**
  * Creates one work-local contract claim.
  *
  * Every selected host answers every H2 item of the document and may not exclude

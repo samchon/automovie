@@ -87,7 +87,7 @@ export function readSolidFoldContactChords(
   const nB: AutoMovieVector3Tuple | null = inPlane(rawB, face.orientation);
   if (nA === null || nB === null) return null;
 
-  /*
+  /**
    * One wall in the section: its kept direction, toward the other wall's
    * outward normal, and its curvature toward its own.
    */
@@ -127,7 +127,7 @@ export function readSolidFoldContactChords(
   const mound: IChordsWall | null = wall(a, nA, nB);
   if (host === null || mound === null) return null;
 
-  /*
+  /**
    * A wall's circle at an arc length: its point from the curve point, the
    * ball's centre from it and the centre's rate.
    */

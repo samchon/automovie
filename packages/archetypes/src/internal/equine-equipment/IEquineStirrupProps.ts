@@ -10,32 +10,32 @@ import type { IEquineStirrupSection } from "./IEquineStirrupSection";
  * Tread and suspension geometry for one side.
  */
 export interface IEquineStirrupProps {
-  /*
+  /**
    * Named side; the rig's left is model +X.
    */
   side: "left" | "right";
-  /*
+  /**
    * Centre of the tread's bearing top, model metres.
    */
   tread: IAutoMovieVector3;
-  /*
+  /**
    * Width across the unobstructed flat tread, metres.
    */
   width: number;
-  /*
+  /**
    * Authored drop from the saddle top to this tread, metres.
    */
   drop: number;
-  /*
+  /**
    * Saddle box side's absolute x and its thickness midpoint y.
    */
   saddle: IEquineStirrupSection;
-  /*
+  /**
    * The trunk's barrel, metres, whose oval section the leather passes
    * outside.
    */
   barrel: IQuadrupedAttachmentsBarrel;
-  /*
+  /**
    * Saddle leather colour.
    */
   color: string;

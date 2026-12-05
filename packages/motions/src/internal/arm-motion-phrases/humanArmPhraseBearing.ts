@@ -11,7 +11,7 @@ import type {
  * The members are `AutoMovieMotionHumanArm`'s, which names them.
  */
 
-/*
+/**
  * The contact window of a hand between two instants.
  * Parameter props: The phrase.
  * Parameter start: The instant the hand comes to bear.

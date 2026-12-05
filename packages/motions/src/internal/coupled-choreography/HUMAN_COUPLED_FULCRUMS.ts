@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanCoupled,
 } from "@automovie/interface";
 
-/*
+/**
  * The thrower's region each throw turns the thrown body over.
  */
 export const HUMAN_COUPLED_FULCRUMS: Readonly<

@@ -47,7 +47,7 @@ const FLOOR: number = 0.02;
 
 const MAIN_AREA: number = 5.5;
 
-/*
+/**
  * Thin hull cells on one longitudinal section family beneath the common cockpit
  * floor.
  */
@@ -138,7 +138,7 @@ function hull(builder: Build, length: number, beam: number): void {
   );
 }
 
-/*
+/**
  * Main sail, boom and sheet, sharing the mast pivot and a posed hand end.
  */
 function mainRig(builder: Build, length: number): void {
@@ -277,7 +277,7 @@ function mainRig(builder: Build, length: number): void {
   );
 }
 
-/*
+/**
  * The stern pivot carries the below-water blade and the tiller. At the tiller's
  * end a universal joint carries the extension: it swings about the end's
  * vertical (`extensionSwing`) and lifts about its horizontal (`extensionLift`),
@@ -377,37 +377,37 @@ type Build = AutoMovieArchetypeBuilder<
   AutoMovieArchetypeDinghy.Dimension
 >;
 
-/*
+/**
  * One transverse hull section: its station along +Z, half-beam at the rim and
  * keel height, metres.
  */
 interface ISection {
-  /*
+  /**
    * Station along the hull, metres from midships.
    */
   z: number;
 
-  /*
+  /**
    * Half-beam at the sheer, metres.
    */
   half: number;
 
-  /*
+  /**
    * Keel height relative to the waterline, metres.
    */
   keel: number;
 }
 
-/*
+/**
  * A section's inner and outer skin outlines, port to starboard.
  */
 interface IRing {
-  /*
+  /**
    * Inner skin points.
    */
   inner: IAutoMovieVector3[];
 
-  /*
+  /**
    * Outer skin points.
    */
   outer: IAutoMovieVector3[];

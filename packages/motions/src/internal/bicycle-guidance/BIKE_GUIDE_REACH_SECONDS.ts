@@ -1,6 +1,6 @@
 import { BIKE_GUIDE_APPROACH_SECONDS } from "./BIKE_GUIDE_APPROACH_SECONDS";
 
-/*
+/**
  * Seconds the hands take to reach the grip and the saddle: they close as the
  * athlete arrives at the station.
  */

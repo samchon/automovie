@@ -1,4 +1,4 @@
-/*
+/**
  * The elbow's flexion through the swing, degrees: the arm nearly straight,
  * off its reach singularity (provisional).
  */

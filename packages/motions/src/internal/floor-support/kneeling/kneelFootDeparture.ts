@@ -2,7 +2,7 @@ import { KNEEL_TOE_STRIKE_SHARE } from "./KNEEL_TOE_STRIKE_SHARE";
 import type { IKneelFootKey } from "./IKneelFootKey";
 import { isKneelFootStill } from "./isKneelFootStill";
 
-/*
+/**
  * When a foot's trajectory starts, as a share of its phase: `1 - STRIKE` for a
  * foot that moves off a heel-up stance on its toes, the phase's start
  * otherwise.

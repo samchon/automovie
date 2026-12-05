@@ -8,7 +8,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { modifiers as humanEffortModifiers } from "../human-effort/human-effort/modifiers";
 
-/*
+/**
  * The modifiers of an action's manner, drawn from the action's own seeded
  * channel. The performer's timing and path skills govern the temporal and
  * spatial spreads when the manner leaves consistency unspecified. Moving spans
@@ -50,7 +50,7 @@ export function motionManner(
  * place in the air, an excursion about the base or a free-space amplitude is
  * scaled. The absent manner is neutral and leaves every action as it is.
  */
-/*
+/**
  * The modifiers of the absent manner.
  */
 const MOTION_MANNER_NEUTRAL: IAutoMovieMotionManner.IModifiers = {
@@ -63,14 +63,14 @@ const MOTION_MANNER_NEUTRAL: IAutoMovieMotionManner.IModifiers = {
   swing: 1,
 };
 
-/*
+/**
  * How much longer a bound movement holds, a share of the hold per unit of
  * Flow; provisional, with EMOTE's direction (bound movement is held, free
  * movement passes through).
  */
 const MOTION_MANNER_HOLD: number = 0.3;
 
-/*
+/**
  * The greatest seeded offset of the tempo and of the extent at full
  * variation, as shares, for a novice and for an expert. The tempo's are two
  * standard deviations of the timing variability `HumanSkill.jitter` uses
@@ -83,7 +83,7 @@ const MOTION_MANNER_BOUNDS: Readonly<
   extent: [0.2, 0.08],
 };
 
-/*
+/**
  * The modifiers of a manner.
  * Parameter manner: The manner; neutral when absent.
  * Parameter random: The stream the variation is drawn from; indices 0 and 1 are
@@ -146,7 +146,7 @@ function resolveMotionManner(
   };
 }
 
-/*
+/**
  * The timing and path skills used when a manner leaves consistency to the
  * performer.
  */

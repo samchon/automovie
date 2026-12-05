@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds between two readings of the point's place (provisional: a few
  * readings a step).
  */

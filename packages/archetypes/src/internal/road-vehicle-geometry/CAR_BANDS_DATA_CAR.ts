@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import { CAR_BANDS_DATA_J1100 } from "./CAR_BANDS_DATA_J1100";
 import { degCarBandsData } from "./degCarBandsData";
 
-/*
+/**
  * The bands of the classes that are passenger cars.
  */
 export const CAR_BANDS_DATA_CAR: Readonly<

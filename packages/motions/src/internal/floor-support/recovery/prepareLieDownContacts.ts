@@ -9,7 +9,7 @@ import {
 } from "../../material-contact/posture/prepareHumanMaterialContactFloor";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 
-/*
+/**
  * The lie's base window from the settled instant: the seat bearing for a seated
  * position, else the back lying for every lying position (the contact parts
  * have no chest or side); the plan adds the feet's pivots after it.
@@ -88,7 +88,7 @@ export function prepareLieDownContacts(
   };
 }
 
-/*
+/**
  * Whether a material bears.
  */
 function near(

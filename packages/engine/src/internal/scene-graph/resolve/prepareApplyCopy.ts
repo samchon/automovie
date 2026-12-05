@@ -56,7 +56,7 @@ function validateCopyInfluence(influence: number): void {
     );
 }
 
-/*
+/**
  * Current value of a node TRS channel: the sampled override, else rest pose.
  */
 function prepareReadTRS(

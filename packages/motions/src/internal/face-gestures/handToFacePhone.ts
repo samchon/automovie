@@ -19,7 +19,7 @@ import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * Place the implied phone beyond the palm-facing support of the laid hand.
  * The phone row supplies its own reach beyond that plane. A posed finger
  * can extend past the palm socket into the space the tool needs.

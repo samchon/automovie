@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A world point in the frame.
  * Parameter frame: The frame.
  * Parameter point: The point, world metres.

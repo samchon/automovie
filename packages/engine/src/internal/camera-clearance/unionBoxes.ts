@@ -1,6 +1,6 @@
 import type { IAutoMovieEvaluateCameraClearanceBox } from "@automovie/interface";
 
-/*
+/**
  * The smallest box holding both endpoint boxes of one obstacle.
  */
 export function unionBoxes(

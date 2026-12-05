@@ -8,13 +8,13 @@ import type { AutoMovieArchetypeWeaponLoop } from "../../weapons/AutoMovieArchet
  * The recipe values AutoMovieArchetypeWeaponLoop publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Every kind, for a caller that reads one at run time. */
+/** Every kind, for a caller that reads one at run time. */
 const KINDS: readonly AutoMovieArchetypeWeaponLoop.Kind[] = [
   "belt",
   "back",
 ];
 
-/* The strap's length, metres, by kind: estimates. */
+/** The strap's length, metres, by kind: estimates. */
 const STRAP: Readonly<
   Record<AutoMovieArchetypeWeaponLoop.Kind, number>
 > = {
@@ -22,7 +22,7 @@ const STRAP: Readonly<
   back: 0.2,
 };
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeWeaponLoop.Dimension,
@@ -34,7 +34,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Each kind's rings whole, the default first, by their opening inside:
  * Safariland 692S 35 mm
  * (https://varusteleka.com/en-us/products/safariland-model-692s-baton-ring-unissued),
@@ -61,7 +61,7 @@ const MODELS: Readonly<{
   },
 };
 
-/* The band of each free dimension a ring leaves, by kind. */
+/** The band of each free dimension a ring leaves, by kind. */
 const BANDS: Readonly<
   Record<
     AutoMovieArchetypeWeaponLoop.Kind,

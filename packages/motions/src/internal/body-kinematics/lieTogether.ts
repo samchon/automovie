@@ -54,7 +54,7 @@ import { solve as lieTogetherDrapeSolve } from "../floor/lie-together-drape/solv
 import { prepareWrite as lieTogetherDrapePrepareWrite } from "../floor/lie-together-drape/prepareWrite";
 import { trajectory as lieTogetherDrapeTrajectory } from "../floor/lie-together-drape/trajectory";
 
-/*
+/**
  * Lie together with a partner. Both already lie on the support (`lieDown`,
  * `lieOnSurface`, `turnOver`), the performer within its arm's reach (upper arm,
  * forearm and hand) of where it settles; as it settles, the arm on the side it
@@ -87,7 +87,7 @@ export const lieTogether: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLi
     plan: planLieTogether,
   };
 
-/*
+/**
  * Lie together with a partner. Both already lie on the support (`lieDown`,
  * `lieOnSurface`, `turnOver`), the performer within its arm's reach (upper arm,
  * forearm and hand) of where it settles; as it settles, the arm on the side it

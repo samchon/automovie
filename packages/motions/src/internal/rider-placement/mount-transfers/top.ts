@@ -9,7 +9,7 @@ import type {
 import { PREPARE_MOUNT_MATERIAL_SEAT_DATA_UP } from "./PrepareMountMaterialSeatData";
 import type { SeatBox } from "./SeatBox";
 
-/*
+/**
  * Match the actual upper face in the named front-edge frame.
  */
 export function top(

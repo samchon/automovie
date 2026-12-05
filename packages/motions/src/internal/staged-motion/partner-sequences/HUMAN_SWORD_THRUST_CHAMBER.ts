@@ -24,7 +24,7 @@
  * and the arm planner chooses one (`IAutoMovieMotionHumanStrikingBlade.IFamily`);
  * where none is admitted, the least-strained roll's refusal stands.
  */
-/*
+/**
  * The chamber's upper arm held out from the trunk, degrees of abduction from
  * hanging, so its girth clears the trunk's (provisional).
  */

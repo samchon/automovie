@@ -16,7 +16,7 @@ import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolve
 import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
 import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
 
-/*
+/**
  * How far the arm travels as it sets from the entry hold to the path's start,
  * metres: the greater of the tool's travel (`travel`) and the elbow's, read
  * once on the two fitted arms, the entry's as it stands and the start's on
@@ -80,7 +80,7 @@ export function humanSwordTimingSetting(
   );
 }
 
-/*
+/**
  * The alternatives of `SettingContext`'s site.
  */
 type SettingContext = "body" | "entry";

@@ -30,7 +30,7 @@ export function readHumanTouchRegionDisc(
   return undefined;
 }
 
-/*
+/**
  * The alternatives of `DiscContext`'s site.
  */
 type DiscContext = "body" | "performer";

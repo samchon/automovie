@@ -6,7 +6,7 @@ import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
-/*
+/**
  * Build the elastic domain rows at one arm's inner waypoint.
  * Parameter c: The trajectory context.
  * Parameter a: The arm.

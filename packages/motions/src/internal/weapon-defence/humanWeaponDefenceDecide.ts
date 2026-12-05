@@ -10,7 +10,7 @@ import { humanWeaponDefenceClassify } from "./humanWeaponDefenceClassify";
 import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 import { reaction as humanSkillReaction } from "../striking-timing/human-skill/reaction";
 
-/*
+/**
  * Decide a defence: drawn from the defender's skill, or forced into a band.
  * Refuses with `parameter` on `attack.hit` for a contact not after the
  * launch, on `movement` for a time that is not positive, on
@@ -213,7 +213,7 @@ export function humanWeaponDefenceDecide(
  * suffices, the forced outcome is refused with the outcomes plausible timing
  * does reach. An implausible reaction time is never used.
  */
-/*
+/**
  * The ex-Gaussian simple reaction law of a skill, seconds: mu 335, sigma 60,
  * tau 40 ms for a novice to 290, 40, 20 ms for an elite on the `reaction`
  * axis (Liu et al. 2018, combat athletes' reaction times).
@@ -228,7 +228,7 @@ function humanWeaponDefenceLaw(
   };
 }
 
-/*
+/**
  * The 1 % and 99 % points of a skill's reaction time, seconds: the normal
  * part's 2.326 sigma below the mean, and above it the normal's 2.326 sigma
  * plus the exponential's 99 % point (tau ln 100), a conservative bound of the
@@ -244,7 +244,7 @@ function humanWeaponDefenceReactions(
   ];
 }
 
-/*
+/**
  * One simple reaction time, seconds, drawn from the skill's ex-Gaussian and
  * clamped to its 1 to 99 % band, reading the stream's indices `index` to
  * `index + 2`.
@@ -263,7 +263,7 @@ function humanWeaponDefenceReaction(
   return Math.min(high, Math.max(low, draw));
 }
 
-/*
+/**
  * The anticipation lead band, seconds: how much earlier than a pure reaction
  * a defender can start by reading the attacker's preparation. Provisional 0
  * to 0.03 s for a novice and 0.08 to 0.15 s for an elite on the
@@ -280,7 +280,7 @@ function humanWeaponDefenceAnticipation(
   ];
 }
 
-/*
+/**
  * The margin band an outcome occupies, seconds, before plausibility; open
  * ends are infinite.
  */

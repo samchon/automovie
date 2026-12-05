@@ -18,7 +18,7 @@ import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveH
 import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
 import type { IUncertain as IIInspectionUncertain } from "./i-inspection/IUncertain";
 
-/*
+/**
  * Inspect a fixed-parent arm's placed tool face against its active contact.
  * The Bernstein rate bounds of the played quintics bound the face's speed by
  * the links' lever arms (Zhang et al. 2007, SIGGRAPH, section 6). Adding the
@@ -195,7 +195,7 @@ interface IFaceTrajectory {
   targetSpeed: number;
 }
 
-/*
+/**
  * An unchanged trajectory is certified when both records are empty.
  */
 interface IInspection {

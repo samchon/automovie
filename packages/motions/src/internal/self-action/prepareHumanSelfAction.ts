@@ -292,7 +292,7 @@ export function prepareHumanSelfAction(
   });
 }
 
-/*
+/**
  * Each arm action's place for the right hand (the left mirrors).
  */
 const HUMAN_SELF_ACTION_PLACES: Readonly<
@@ -303,7 +303,7 @@ const HUMAN_SELF_ACTION_PLACES: Readonly<
   fistPump: { height: "eye", lateral: "outside", distance: "mid" },
 };
 
-/*
+/**
  * Where the pumping arm's elbow hangs, which the fist's forearm rises from:
  * the knuckles face away from it. With the fist a forearm ahead of the
  * shoulder, the whole drop stays within the elbow's flexion range.
@@ -314,14 +314,14 @@ const HUMAN_SELF_ACTION_ELBOW: IAutoMovieMotionHumanTargetGridGrid = {
   distance: "near",
 };
 
-/*
+/**
  * The window an action's parts rise over and the one they fall over.
  */
 const HUMAN_SELF_ACTION_RISE: readonly [string, string] = ["start", "ready"];
 
 const HUMAN_SELF_ACTION_FALL: readonly [string, string] = ["relax", "end"];
 
-/*
+/**
  * A reader of an arm's goal on a posture: the hand laid on its place, dropped
  * by `drop` metres below it.
  */
@@ -368,7 +368,7 @@ function prepareHumanSelfActionPlacement(
   };
 }
 
-/*
+/**
  * An arm a kind raises: its side, the hand's shape, whether its fist pumps
  * and its goal on its place.
  */
@@ -376,22 +376,22 @@ interface IHumanSelfActionRise {
   angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
   rest: IAutoMovieMotionHumanArmAngles.IAngles;
 
-  /*
+  /**
    * The arm.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * The hand's shape: flat palms or a fist.
    */
   shape: IAutoMovieMotionHumanHand.Shape;
 
-  /*
+  /**
    * Whether the fist drops and rises over the stroke.
    */
   pump: boolean;
 
-  /*
+  /**
    * The arm's goal on a posture, the hand on its place of the air, dropped by
    * metres below it.
    */
@@ -401,12 +401,12 @@ interface IHumanSelfActionRise {
   ) => IAutoMovieHumanLimbGoal;
 }
 
-/*
+/**
  * The alternatives of `PlanLiftBone`'s site.
  */
 type PlanLiftBone = "leftShoulder" | "rightShoulder";
 
-/*
+/**
  * The alternatives of `PLACESEntryItem`'s site.
  */
 type PLACESEntryItem = "stretch" | "victory" | "fistPump";

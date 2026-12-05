@@ -115,7 +115,7 @@ import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/sea
  * popliteal height, at most 4 (provisional, as getting on). First pass: the
  * pelvis does not turn while a leg swings over, and the hands hold nothing.
  */
-/*
+/**
  * Plan getting off a seat.
  * Parameter context: The rise's context.
  * Parameter entered: The seat socket where it rests at entry, world metres.
@@ -882,12 +882,12 @@ export function humanMountOffPlan(
     : { ...traced, drives: [...(traced.drives ?? []), ...returns] };
 }
 
-/*
+/**
  * Samples per second of the action clock used to find floor reach.
  */
 const REACH_RATE: number = 60;
 
-/*
+/**
  * Trunk joints carried unchanged on the seat and then released into the lean.
  */
 const TRUNK: readonly AutoMovieHumanoidBone[] = [
@@ -897,23 +897,23 @@ const TRUNK: readonly AutoMovieHumanoidBone[] = [
   "upperChest",
 ];
 
-/*
+/**
  * The alternatives of `Frame2`'s site.
  */
 type Frame2 = "root" | "yaw" | "pitch" | "roll" | "joints";
 
-/*
+/**
  * Where the pelvis is at an instant of getting off: the root, the heading, the
  * pelvis pitch and the set joints.
  */
 type Frame = Pick<IAutoMovieMotionHumanPosture, Frame2>;
 
-/*
+/**
  * The alternatives of `PlanPart`'s site.
  */
 type PlanPart = "leftFoot" | "rightFoot";
 
-/*
+/**
  * The record of `IPlanFrameAtTilt`'s site.
  */
 type IPlanFrameAtTilt = {

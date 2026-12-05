@@ -43,7 +43,7 @@ import { HumanRideHands, type IHumanRideHandsMaterialGrip } from "../../rider-pl
 import type { IHumanRideHandsHands } from "../../rider-placement/riding/IHumanRideHandsHands";
 import { prepareHumanLungeStance } from "./prepareHumanLungeStance";
 
-/*
+/**
  * Lunge a horse from the circle's centre (`IAutoMovieMotionHumanLunge`): the
  * handler turns on the spot to face the horse's root as it circles, the line
  * hand on the lunge line where the horse's ride lays it and the whip hand low
@@ -72,48 +72,48 @@ export const HumanLunge: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLun
     plan: planHumanLunge,
   };
 
-/*
+/**
  * The law's context.
  */
 type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLunge>;
 
-/*
+/**
  * What one hand reads of the timeline, the whip's aim and the line check at a
  * second, each prepared for the hand.
  */
 interface IHandReaders {
-  /*
+  /**
    * The hand's target.
    */
   target: ReturnType<typeof prepareHumanLungeChangeTarget>;
 
-  /*
+  /**
    * How far its fingers have closed.
    */
   closing: ReturnType<typeof prepareHumanLungeChangeClosing>;
 
-  /*
+  /**
    * Whether its line window is open.
    */
   holds: ReturnType<typeof prepareHumanLungeChangeHolds>;
 
-  /*
+  /**
    * The whip's grip for it.
    */
   whip: ReturnType<typeof prepareHumanLungeHandsWhip>;
 
-  /*
+  /**
    * The line check of the displayed hand.
    */
   verify: ReturnType<typeof prepareHumanLungeHandsVerify>;
 
-  /*
+  /**
    * The hand's hold on a grip.
    */
   hold: ReturnType<typeof prepareHumanMountRiderHold>;
 }
 
-/*
+/**
  * Admit the lunge, plan the pivot steps on the horse's bearing, and sample.
  */
 function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {

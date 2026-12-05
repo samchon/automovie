@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Largest absolute component of a scale, the factor a sphere grows by.
  */
 export function maximumScale(scale: IAutoMovieVector3): number {

@@ -1,27 +1,27 @@
 import * as THREE from "three";
 
-/*
+/**
  * The drawn triangle list of one geometry in its own space.
  */
 export interface ICollisionTopology {
-  /*
+  /**
    * Rest positions of the geometry.
    */
   readonly positions:
     | THREE.BufferAttribute
     | THREE.InterleavedBufferAttribute;
 
-  /*
+  /**
    * Drawn triangle vertex indices in the geometry's own index space.
    */
   readonly triangles: Uint32Array;
 
-  /*
+  /**
    * Rest bounds of the drawn vertices.
    */
   readonly bounds: THREE.Box3;
 
-  /*
+  /**
    * Every drawn edge, merged by rest position, is traversed equally in both
    * directions.
    */

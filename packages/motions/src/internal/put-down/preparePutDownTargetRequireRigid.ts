@@ -3,7 +3,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { putDownTargetRigid } from "./putDownTargetRigid";
 
-/*
+/**
  * Refuse malformed frames before rigid composition can normalize them.
  */
 export function preparePutDownTargetRequireRigid(

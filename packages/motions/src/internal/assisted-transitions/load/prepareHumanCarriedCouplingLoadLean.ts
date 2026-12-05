@@ -10,7 +10,7 @@ import type { IHumanCarriedCouplingLoadStanding } from "./IHumanCarriedCouplingL
 import { prepareHumanCarriedCouplingLoadStanding } from "./prepareHumanCarriedCouplingLoadStanding";
 import { prepareHumanCarriedCouplingPoseStood } from "../placement/prepareHumanCarriedCouplingPoseStood";
 
-/*
+/**
  * The tip of a bearer standing still in the coupling's stance that brings its
  * own centre and its share of the borne load over the midpoint of its feet.
  * Parameter bearer: The bearer's body.

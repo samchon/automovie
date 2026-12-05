@@ -38,7 +38,7 @@ import { SETTLE as GYMNASTICS_MAT_SETTLE } from "./SETTLE";
  */
 export function lie(
   props: IAutoMovieMotionHumanGymnasticsMat.ILieProps & {
-    /*
+    /**
      * Root height that keeps the displayed silhouette on a finite face.
      */
     support?(posture: IAutoMovieMotionHumanPosture, t: number): number;

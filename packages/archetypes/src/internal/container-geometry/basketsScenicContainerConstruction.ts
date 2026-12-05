@@ -32,7 +32,7 @@ export function basketsScenicContainerConstruction(
   return builder.build(mass);
 }
 
-/*
+/**
  * Fixed stacked sections suggest a coiled body and fitted lid in the guide
  * render.
  */
@@ -77,7 +77,7 @@ function coilBasket(
   );
 }
 
-/*
+/**
  * Willow-colored panels widen toward the rim while leaving the open interior
  * clear.
  */
@@ -140,12 +140,12 @@ function fishBasket(
   );
 }
 
-/*
+/**
  * The builder methods coilBasket uses to add its parts and contacts.
  */
 type CoilBasketWriter = "convex" | "affordance";
 
-/*
+/**
  * The builder methods fishBasket uses to add its parts and contacts.
  */
 type FishBasketWriter = "convex" | "box" | "affordance";

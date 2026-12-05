@@ -137,7 +137,7 @@ export function prepareHumanBendStrain(
   };
 }
 
-/*
+/**
  * Original shortest normalized quaternion angle from rest, in degrees.
  */
 function degrees(q: IAutoMovieQuaternion): number {
@@ -147,7 +147,7 @@ function degrees(q: IAutoMovieQuaternion): number {
   );
 }
 
-/*
+/**
  * Original signed turn about the rig axis, preserving the near-zero branch.
  */
 function prepareAbout(
@@ -167,7 +167,7 @@ function prepareAbout(
   };
 }
 
-/*
+/**
  * Original degree excess beyond the clinical range's reserved interior.
  */
 function preparePast(

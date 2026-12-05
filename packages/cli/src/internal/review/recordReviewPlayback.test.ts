@@ -42,7 +42,7 @@ describe("recordReviewPlayback", () => {
   });
 });
 
-/*
+/**
  * An in-memory Chromium whose page emits one script error on navigation or on
  * Play, and whose controls appear only when `ready`.
  */

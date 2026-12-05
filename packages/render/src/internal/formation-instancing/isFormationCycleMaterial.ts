@@ -4,7 +4,7 @@ import { AutoMovieRenderFormationCyclePatchKey } from "../../scene/AutoMovieRend
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 
-/*
+/**
  * Whether a material carries the formation cycle's shader patch, whatever other
  * patches it carries beside it.
  */

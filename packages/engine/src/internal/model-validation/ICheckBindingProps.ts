@@ -10,7 +10,7 @@ import type { ISurfaceSpan } from "./ISurfaceSpan";
 export interface ICheckBindingProps {
   binding: IAutoMovieTextureReference;
 
-  /*
+  /**
    * The slot's path under the material, such as `overlays[0].baseColorTexture`.
    */
   slot: string;

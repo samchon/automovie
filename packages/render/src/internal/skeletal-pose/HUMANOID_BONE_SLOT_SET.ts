@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-/*
+/**
  * Every humanoid bone slot, keyed so the compiler refuses a list that misses one.
  */
 export const HUMANOID_BONE_SLOT_SET: Readonly<Record<AutoMovieHumanoidBone, true>> = {

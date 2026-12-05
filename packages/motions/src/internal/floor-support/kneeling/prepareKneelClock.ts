@@ -6,7 +6,7 @@ import type { IAutoMovieMotionClock } from "@automovie/interface";
 
 import { prepareMotionClock } from "./prepareMotionClock";
 
-/*
+/**
  * Prepare the kneel's phase-start lookup while retaining the same eased
  * progress and its existing 1 ns phase-selection allowance.
  * Parameter clock: The unchanged phase clock.
@@ -58,7 +58,7 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
   };
 }
 
-/*
+/**
  * The record of `IPrepareKneelClock`'s site.
  */
 type IPrepareKneelClock = { name: string };

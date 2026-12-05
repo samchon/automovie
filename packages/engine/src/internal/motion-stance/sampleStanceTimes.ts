@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 
-/*
+/**
  * Sample a stance or its root path on the same endpoint-inclusive clock.
  */
 export function sampleStanceTimes(

@@ -7,7 +7,7 @@ import type {
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareFixedSeatGrounded } from "./prepareFixedSeatGrounded";
 
-/*
+/**
  * Prepare a tilt between neutral and the request with both original floor
  * contacts. The caller fixes the bearing before asking for the range. Angular
  * resolution is the rig's own; each trial solves only the two legs, and checks

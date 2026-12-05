@@ -14,7 +14,7 @@ import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
 import { prepareHumanDrinkingArmCarried } from "./drinking/prepareHumanDrinkingArmCarried";
 import { prepareTouchGoal } from "./prepareTouchGoal";
 
-/*
+/**
  * A touch: the arm and the fingers on one clock. The arm's whole touch is
  * planned as one trajectory (`AutoMovieMotionHumanArmPlanned`): its reach from
  * its entry angles, its hold on the goal laid on the region from `ready` to

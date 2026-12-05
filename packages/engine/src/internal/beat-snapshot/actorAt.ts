@@ -13,7 +13,7 @@ import { actorState } from "./actorState";
 import { prepareBakedTransform } from "../film-shared/prepareBakedTransform";
 import { prepareBakedVelocity } from "./prepareBakedVelocity";
 
-/*
+/**
  * One scene actor's state: sampled when it plays a motion, held otherwise.
  */
 export function actorAt(

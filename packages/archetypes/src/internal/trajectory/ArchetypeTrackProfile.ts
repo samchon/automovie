@@ -30,7 +30,7 @@ export function ArchetypeTrackProfile(
     AutoMovieEngineMotionSampling.prepareMinimumJerkRemainder();
   return { value, crossing };
 
-  /*
+  /**
    * Evaluate displacement before rounding a tiny polynomial into a standalone
    * scalar.
    */
@@ -48,7 +48,7 @@ export function ArchetypeTrackProfile(
     return result;
   }
 
-  /*
+  /**
    * Solve from the closer physical endpoint, preserving tiny interior targets
    * and their rates.
    */
@@ -109,7 +109,7 @@ export function ArchetypeTrackProfile(
     return { offset, fromEnd, rate };
   }
 
-  /*
+  /**
    * Keep unsupported numeric domains in the existing authored repair contract.
    */
   function refuse(axis: string, value: number, reason: string): never {
@@ -125,34 +125,34 @@ export function ArchetypeTrackProfile(
   }
 }
 
-/*
+/**
  * One crossing, located by time from the nearer endpoint rather than a rounded
  * whole-span share.
  */
 interface IEvent {
-  /*
+  /**
    * Seconds from the selected time endpoint.
    */
   offset: number;
-  /*
+  /**
    * True when offset is measured backward from the end.
    */
   fromEnd: boolean;
-  /*
+  /**
    * Travel per second, signed in the original direction.
    */
   rate: number;
 }
 
-/*
+/**
  * A prepared quintic with scalar playback and one monotone inverse.
  */
 interface IProfile {
-  /*
+  /**
    * Value at a phase measured from the chosen nearer endpoint.
    */
   value(phase: number, fromEnd: boolean): number;
-  /*
+  /**
    * The unique crossing of a supported requested travel.
    */
   crossing(requested: number): IEvent;

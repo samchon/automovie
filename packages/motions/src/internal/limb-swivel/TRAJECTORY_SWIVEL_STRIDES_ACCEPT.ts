@@ -24,7 +24,7 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
  * II.4, as SciPy's `RungeKutta._step_impl` applies it: v1.13.0,
  * `scipy/integrate/_ivp/rk.py`, lines 149-165).
  */
-/*
+/**
  * The largest miss of a kept stride, degrees of swivel or forearm twist: four
  * times the engine's stated resolution of a swivel
  * (`AutoMovieEngineRomTolerance`), so the knots strode over stay within that

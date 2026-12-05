@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPianoScore,
 } from "@automovie/interface";
 
-/*
+/**
  * A piano score's events (`pianoScore`): each scored key, in score order, is
  * down at its `at` and up at its `to`, `keyDown<n>` and `keyUp<n>` numbered
  * from 1 and sorted by score second.

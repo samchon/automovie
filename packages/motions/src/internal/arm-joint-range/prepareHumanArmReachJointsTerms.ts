@@ -7,7 +7,7 @@ import type {
 import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeAngles";
 import type { IHumanArmReachJointsRanges } from "./IHumanArmReachJointsRanges";
 
-/*
+/**
  * F's terms (section 3.3): the shoulder's three angles, the hand's flexion
  * and abduction and the distal twist against the forearm's twist range; an
  * axis with no range (an immobile one) is no term.
@@ -30,7 +30,7 @@ export function prepareHumanArmReachJointsTerms(
   ];
 }
 
-/*
+/**
  * One axis's term: its angle beside its range; none for an axis with no range.
  */
 function term(

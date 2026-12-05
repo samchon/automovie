@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch
  * actions and as mutual records over them (`AutoMovieMotionHumanChain.mutual`). Register the
  * rows a film uses.
  */
-/*
+/**
  * A whisper: the lips brought to the partner's ear and held (two seconds,
  * provisional).
  */

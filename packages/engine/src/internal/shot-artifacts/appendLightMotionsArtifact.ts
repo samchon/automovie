@@ -18,7 +18,7 @@ import { lightClipChannelGate } from "./lightClipChannelGate";
 import { pushViolation } from "../validation-shared/pushViolation";
 import { validateUniqueIds } from "../production-validation/validateUniqueIds";
 
-/*
+/**
  * Append light-clip target, uniqueness and range findings for a shot.
  */
 export function appendLightMotionsArtifact(
@@ -58,7 +58,7 @@ export function appendLightMotionsArtifact(
     violations,
   );
 }
-/*
+/**
  * Every keyframe value of one light track, held to the property's own bounds:
  * the same `validateRange` call, with the same numbers, the scene gate makes on
  * the staged light. A film must not be able to state through time what
@@ -106,7 +106,7 @@ function appendLightValueBounds(
   appendLightKeyValueFaults(track, property, path, false, violations);
 }
 
-/*
+/**
  * The whole-value rule of one light property
  * (IAutoMovieLightChannelProperty.valueFault), applied to every keyframe
  * of one track.
@@ -153,7 +153,7 @@ function appendLightKeyValueFaults(
   }
 }
 
-/*
+/**
  * A finite scalar lies inside one light property's documented range.
  */
 function prepareLightValueInBounds(
@@ -162,7 +162,7 @@ function prepareLightValueInBounds(
   return (value) => (inclusiveMin ? value >= min : value > min) && value <= max;
 }
 
-/*
+/**
  * Normalize finite derivative coefficients before solving, retaining tiny
  * nonzero curves; select roots strictly inside (0,1), with stable paired roots
  * avoiding subtraction cancellation.
@@ -189,7 +189,7 @@ function interiorQuadraticRoots(a: number, b: number, c: number): number[] {
   return roots.filter((root: number): boolean => root > 0 && root < 1);
 }
 
-/*
+/**
  * Validate cubic key values and every interior Hermite extremum.
  */
 function appendCubicLightValueBounds(

@@ -12,7 +12,7 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-t
 import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
 import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "../human-arm-trajectory/IMirrorTold";
 
-/*
+/**
  * The refusal for time of a span whose solve the law's own pace holds off: the
  * same problem solved again from the same start with the speed bound lifted
  * (each probe's pace unbounded), and, where that path meets every other term,
@@ -79,7 +79,7 @@ export function HumanArmTrajectoryPaced(
   };
 }
 
-/*
+/**
  * A span the law's own pace holds off: the refusal for time, and the path the
  * law re-times its action from.
  */

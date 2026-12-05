@@ -2,7 +2,7 @@
  * The reader's result.
  */
 
-/*
+/**
  * The knee's extension, degrees short of its bound (`walkReachShort.KNEE`),
  * from which a swinging leg's reach saturates toward its limit instead of
  * stopping on it: in terminal swing the hamstrings brake the knee's

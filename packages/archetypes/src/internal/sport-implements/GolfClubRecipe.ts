@@ -8,14 +8,14 @@ import { GOLF_CLUB_DATA_RANDA } from "./GOLF_CLUB_DATA_RANDA";
 import { GOLF_CLUB_DATA_UNREAD } from "./GOLF_CLUB_DATA_UNREAD";
 import { kgGolfClubData } from "./kgGolfClubData";
 
-/* Every kind, for a caller that reads one at run time. */
+/** Every kind, for a caller that reads one at run time. */
 const KINDS: readonly AutoMovieArchetypeGolfClub.Kind[] = [
   "driver",
   "iron",
   "putter",
 ];
 
-/*
+/**
  * The head's height from the sole to the crown, metres, by kind: estimates
  * under the rules' 2.8 in for a wood.
  */
@@ -27,13 +27,13 @@ const HEAD_HEIGHT: Readonly<
   putter: 0.03,
 };
 
-/* The shaft's diameter, metres: an estimate. */
+/** The shaft's diameter, metres: an estimate. */
 const SHAFT: number = 0.013;
 
-/* The grip's length, metres: a common 10.5 in grip, an estimate. */
+/** The grip's length, metres: a common 10.5 in grip, an estimate. */
 const GRIP_LENGTH: number = 10.5 * AutoMovieArchetypeUnits.INCH;
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeGolfClub.Dimension,
@@ -47,7 +47,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each free dimension, by kind. */
+/** The band of each free dimension, by kind. */
 const BANDS: Readonly<
   Record<
     AutoMovieArchetypeGolfClub.Kind,

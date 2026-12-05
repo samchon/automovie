@@ -1,6 +1,6 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
-/*
+/**
  * Farthest of the box's eight corners from the model origin.
  */
 export function originRadius(extent: IAutoMovieSubjectBox): number {

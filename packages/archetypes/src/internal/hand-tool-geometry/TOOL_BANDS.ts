@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeTool } from "../../props/AutoMovieArchetypeTool"
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 import { ToolBandsData } from "./ToolBandsData";
 
-/*
+/**
  * The band of each free dimension of createTool, by kind, with the
  * sources they are read at: kept apart from the producer so each file stays
  * within its size. One cited band per dimension per kind, in metres and

@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 
-/*
+/**
  * Prepare the merge of a grip's exact wrist and prepared bend into a posture.
  */
 export function prepareWardrobeGripGoal(

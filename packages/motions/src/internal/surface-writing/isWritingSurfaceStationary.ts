@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-/*
+/**
  * Whether a surface prop is stationary for a stroke: fixed in the scene, or
  * held at entry by the hand that does not stroke, which holds still.
  * Parameter context: The action's context.

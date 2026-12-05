@@ -12,7 +12,7 @@ import {
   prepareHumanArmJacobianPointMotion as preparePointMotion,
 } from "../kinematics/prepareHumanArmJacobianPointMotion";
 
-/*
+/**
  * The motion of a point riding one of an arm's segments, per coordinate: the
  * segment's origin's motion plus its turn about it.
  * Parameter placed: The arm placed at the waypoint.

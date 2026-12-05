@@ -89,7 +89,7 @@ import { turned as pickUpAdjustTurned } from "../pickup/pick-up-adjust/turned";
 import { raise as pickUpLiftRaise } from "../pickup/pick-up-lift/raise";
 import { prepare as pickUpLiftPrepare } from "../pickup/pick-up-lift/prepare";
 
-/*
+/**
  * Plan one hand's selective set-down: pinch the retained item, lift it and
  * move it from the fingertips into the palm, pinch the selected item with the
  * retained one stored there, land the selected item flush on the table mark
@@ -1905,7 +1905,7 @@ interface ILoose {
   frame: IAutoMovieRigidTransform;
 }
 
-/*
+/**
  * One leg of the hand's plan: its seconds since the plan's start, and the
  * wrist and the hand's digits at a second since the leg's start.
  */
@@ -1924,23 +1924,23 @@ interface ILeg {
  * its mark are held to it; contacts keep `GAP`.
  */
 
-/* The wrist joint in its own frame, the hand's limit point there. */
+/** The wrist joint in its own frame, the hand's limit point there. */
 const WRIST: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/* One way to take an item: its offset, true grip axis and the wrist it asks. */
+/** One way to take an item: its offset, true grip axis and the wrist it asks. */
 interface IWay {
   offset: IAutoMovieRigidTransform;
   axis: IAxisEntry;
   wrist: IAutoMovieRigidTransform;
 }
 
-/* A box frame and the material face axis that maps to the fitted grip's X. */
+/** A box frame and the material face axis that maps to the fitted grip's X. */
 interface IBoxTurn {
   frame: IAutoMovieRigidTransform;
   axis: IAxisEntry;
 }
 
-/*
+/**
  * The turns of an item about its box's centre that map the box onto itself,
  * in the item's frame: of the 24 turns of a cube, those that take each axis
  * to one of equal half extent. Identity comes first.
@@ -2007,7 +2007,7 @@ function turnsOnto(shape: IAutoMoviePhysicalShapeBox): IBoxTurn[] {
   return out;
 }
 
-/* The six turns that put each face of a cube up, with the four headings. */
+/** The six turns that put each face of a cube up, with the four headings. */
 const CUBE_PITCHES: readonly IAutoMovieQuaternion[] = [
   AutoMovieEngineQuaternion.identity(),
   ...[90, -90, 180].map(
@@ -2020,7 +2020,7 @@ const CUBE_PITCHES: readonly IAutoMovieQuaternion[] = [
   ),
 ];
 
-/* Half extents closer than this, metres, count as equal under a turn. */
+/** Half extents closer than this, metres, count as equal under a turn. */
 const EXTENT: number = 1e-9;
 
 function item(
@@ -2108,7 +2108,7 @@ function supported(
   );
 }
 
-/*
+/**
  * The six directions of a box's faces in its own frame, each with the half
  * extent it lies at.
  */
@@ -2124,14 +2124,14 @@ const AXES: readonly IAxisEntry[] = ([
   turn: AutoMovieEngineQuaternion.prepareAxisAngle(axis.unit),
 }));
 
-/* One face direction of a box (`AXES`). */
+/** One face direction of a box (`AXES`). */
 interface IAxisEntry {
   unit: IAutoMovieVector3;
   extent: "x" | "y" | "z";
   turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
 }
 
-/* The turns of a plan the planner chooses: by family, its discrete and continuous axes. */
+/** The turns of a plan the planner chooses: by family, its discrete and continuous axes. */
 interface IChoice {
   retained: number;
   retainedSpin: number;
@@ -2140,7 +2140,7 @@ interface IChoice {
   heading: number;
 }
 
-/* The hand's keys: the retained item's pinch, the selected item's pinch and the landing wrists. */
+/** The hand's keys: the retained item's pinch, the selected item's pinch and the landing wrists. */
 interface IKeys {
   retainedOffset: IAutoMovieRigidTransform;
   retainedAxis: IAxisEntry;

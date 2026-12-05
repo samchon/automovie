@@ -9,7 +9,7 @@ import { catchObject } from "./catchObject";
 import { prepareStageCatch } from "./prepareStageCatch";
 import { stageCatchHands } from "./stageCatchHands";
 
-/*
+/**
  * The physical-prop variant of the catch law, an action of the vocabulary.
  * Compose the anchored launch first through the proposed catch time, then
  * `stageCatch({ partner, ball })` on the catcher's chain. A portable drag-free

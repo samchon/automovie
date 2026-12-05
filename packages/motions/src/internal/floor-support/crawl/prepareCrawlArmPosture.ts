@@ -13,7 +13,7 @@ import {
   prepareHumanShapeBlend,
 } from "../../pose-shape-blend/prepareHumanShapeBlend";
 
-/*
+/**
  * Prepare a posture with both arms written by their joints, carried in joint
  * space from held angles toward others by a ratio, each hand shaped flat with
  * them (`HumanHand.shape`), and the arms' goals removed. Body/angles remain
@@ -96,7 +96,7 @@ export function prepareCrawlArmPosture(
     writeArms(posture, ratio, arms, digits);
 }
 
-/*
+/**
  * Fixed clinical pairs use their numerical owner; changing pairs share one
  * synchronous metadata pass.
  */
@@ -136,7 +136,7 @@ function writeArms(
   return { ...posture, joints, limbs };
 }
 
-/*
+/**
  * A digit of the flat hand and the finger the held angles give it, if any.
  */
 interface IDigit {
@@ -145,7 +145,7 @@ interface IDigit {
   to: readonly [number, number, number];
 }
 
-/*
+/**
  * A hand's digits in the deterministic order of the flat shape, and the blend
  * to it where every digit is fixed.
  */
@@ -154,7 +154,7 @@ interface IDigits {
   blend: ((ratio: number) => IAutoMovieMotionHumanPosture["joints"]) | undefined;
 }
 
-/*
+/**
  * An arm joint and its fixed-endpoint reader, one of six owned by one
  * descent plan.
  */

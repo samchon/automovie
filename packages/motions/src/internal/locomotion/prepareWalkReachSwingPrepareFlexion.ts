@@ -13,7 +13,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IWalkSwingPelvis } from "./IWalkSwingPelvis";
 import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
 
-/*
+/**
  * Prepare the reading of a leg's thigh flexion, the bound a backward swing
  * keeps (see `prepareWalkReachSwing`).
  * Parameter body: The fixed body and leg lengths.

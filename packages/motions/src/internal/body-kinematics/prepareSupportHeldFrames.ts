@@ -25,7 +25,7 @@ import type { SupportContactForm } from "../support-contacts/SupportContactForm"
 import { prepareSupportContactForm } from "../support-contacts/prepareSupportContactForm";
 import { prepareSupportLimbSeed } from "../locomotion/prepareSupportLimbSeed";
 
-/*
+/**
  * Read the held joints and contact datums at the two solved support keys.
  * Parameter body: The unchanged body that owns the anatomical sockets.
  * Parameter socket: The sole socket each floor foot holds through its window; the
@@ -168,7 +168,7 @@ type SurfacePoint = ReturnType<
   typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
 >;
 
-/*
+/**
  * A held limb and the datum of a contact above the floor.
  */
 interface IHold {
@@ -176,7 +176,7 @@ interface IHold {
   target: IDatum | undefined;
 }
 
-/*
+/**
  * The anatomical datum the key's support fit constrained: its bone and its
  * world place on posed bones.
  */

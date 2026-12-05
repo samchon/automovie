@@ -12,7 +12,7 @@ import {
 } from "../chart-boundaries/refineRecoveryChartBoundaryChords";
 import { fitRecoveryChartSurface } from "./fitRecoveryChartSurface";
 
-/*
+/**
  * Fit a selected private chart batch after one common boundary-network pass.
  * All chart families enter the same network before any coefficient solve, so
  * observed quarter cuts and maximal physical arcs can be reconciled across

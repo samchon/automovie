@@ -7,7 +7,7 @@ import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { prepareStandRoot } from "../locomotion/prepareStandRoot";
 import type { IJumpLandingLanding } from "./IJumpLandingLanding";
 
-/*
+/**
  * The landing's places at a destination.
  * Parameter body: The body.
  * Parameter to: The floor point under the destination, its height ignored.
@@ -92,19 +92,19 @@ export function prepareJumpLanding(
   });
 }
 
-/*
+/**
  * How far below the standing root the root touches down, hip heights
  * (provisional).
  */
 const TOUCH_DROP: number = 0.03;
 
-/*
+/**
  * How far below the standing root the absorption bottoms out, hip heights
  * (provisional).
  */
 const ABSORB_DROP: number = 0.12;
 
-/*
+/**
  * Share of upright lean reached at the ordinary landing's absorption bottom
  * (provisional).
  */

@@ -9,7 +9,7 @@ import { AutoMovieArchetypeMobilityAidData } from "./AutoMovieArchetypeMobilityA
  * The recipe values AutoMovieArchetypeMobilityAid publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/*
+/**
  * The infusion stand's read construction, metres and kilograms: its castors'
  * and base legs' diameters, its outer tube's length, its inner tube's
  * diameter and its weighted base's mass, Provita's I-PRE003 / I-PRE013; its
@@ -25,7 +25,7 @@ const STAND: Readonly<AutoMovieArchetypeMobilityAid.IStand> = {
   base: 8.9,
 };
 
-/*
+/**
  * The cane's offset handle, forward of the shaft, metres: the 120 mm CCOHS
  * recommends for a tool handle
  * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html), the
@@ -33,7 +33,7 @@ const STAND: Readonly<AutoMovieArchetypeMobilityAid.IStand> = {
  */
 const HANDLE: number = 0.12;
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeMobilityAid.Dimension,
@@ -47,7 +47,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Each kind's models whole, the default first: the adult walker 7.5 lb and
  * the junior 7 lb, the sheet's weights in the order of its item rows
  * (https://shop.drivemedical.com/us/en/products/mobility/walkers/push-button/deluxe-folding-walker-two-button-with-5-wheels/p/10210-1/downloadPdf).
@@ -66,7 +66,7 @@ const MODELS: Readonly<{
   },
 };
 
-/*
+/**
  * Each walker model's own handle height range, metres: the sheet's 32 to 39
  * in for the adult and 25 to 32.25 in for the junior.
  */
@@ -87,7 +87,7 @@ const HANDLE_HEIGHTS: Readonly<
   ),
 };
 
-/* The band of each free dimension, by kind. */
+/** The band of each free dimension, by kind. */
 const BANDS: Readonly<
   Record<
     AutoMovieArchetypeMobilityAid.Kind,

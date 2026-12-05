@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 
-/*
+/**
  * Putting on a hat or a pair of glasses held in one hand, with both hands,
  * while standing.
  *
@@ -217,7 +217,7 @@ export function dress(
   });
 }
 
-/*
+/**
  * The side wall the free hand takes to put a helmet on in both hands: of the
  * prop's two side holds (`hold` and `brace`), the one the holding hand does not
  * hold, the farther from that hand as the act enters; none for an item

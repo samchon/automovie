@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import type { IHumanRideWindowsInput } from "./IHumanRideWindowsInput";
 
-/*
+/**
  * A ride's support windows on its support: the seat bears on it throughout,
  * except that an equestrian articulation lifts it off between its lift and its
  * settle and a rising trot leaves it to the stirrups; each resting foot plants

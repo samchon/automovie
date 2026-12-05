@@ -41,7 +41,7 @@ export function createGamingChipArchetype(
   return builder.build(CHIP.mass);
 }
 
-/*
+/**
  * A casino gaming chip: "The chips used in United States casinos typically
  * weigh about 10 grams" (English Wikipedia, Casino token, read 2026-11-21). No
  * read source gave the diameter or thickness, so the common 39 mm by 3.3 mm are

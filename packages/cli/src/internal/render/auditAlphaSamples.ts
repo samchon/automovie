@@ -10,7 +10,7 @@ import { readMp4OnlyChild } from "../delivery/mp4/readMp4OnlyChild";
 import { readMp4TrackHandler } from "../delivery/mp4/readMp4TrackHandler";
 import { hashBytes } from "../file/hashBytes";
 
-/*
+/**
  * Check that a transparent render's `.mov` holds the drawn frame files
  * themselves: one video sample per frame, each sample's bytes hashing to its
  * frame file's SHA-256, and no audio track.
@@ -107,7 +107,7 @@ export async function auditAlphaSamples(
   return findings;
 }
 
-/*
+/**
  * Every sample's file offset and size from a track's `stsz`, `stsc` and `stco`
  * or `co64`.
  */
@@ -190,12 +190,12 @@ function sampleTable(movie: Buffer, track: IMp4Box): ISampleTableResultItem[] {
 
 
 interface IAuditAlphaSamplesProps {
-  /*
+  /**
    * The wrapped `.mov` file.
    */
   path: string;
 
-  /*
+  /**
    * The drawn frame files, in frame order.
    */
   frames: readonly string[];

@@ -116,17 +116,17 @@ export function prepareDanceSteps({
  * left, `z` forward.
  */
 interface IOffset {
-  /*
+  /**
    * To the body's left.
    */
   x: number;
 
-  /*
+  /**
    * Forward.
    */
   z: number;
 
-  /*
+  /**
    * The footfall's time for a rotated box placement.
    */
   time?: number;
@@ -136,17 +136,17 @@ interface IOffset {
  * A landed foot, its half-beat trajectory endpoint and its time.
  */
 interface IFall {
-  /*
+  /**
    * Which foot lands.
    */
   foot: AutoMovieHumanSide;
 
-  /*
+  /**
    * Time of the landing, in action-local seconds.
    */
   beat: number;
 
-  /*
+  /**
    * Planned offset from the foot's entry placement, in metres.
    */
   at: IOffset;
@@ -161,64 +161,64 @@ type StepsKind = "stepTouch" | "boxStep";
  * The ordered step figure and its unchanged timing and floor placement inputs.
  */
 interface ISteps {
-  /*
+  /**
    * Which stepping pattern to trace.
    */
   kind: StepsKind;
 
-  /*
+  /**
    * First foot when the author specifies one.
    */
   side?: AutoMovieHumanSide;
 
-  /*
+  /**
    * Whether the first half of a box moves backward.
    */
   reverse: boolean;
 
-  /*
+  /**
    * Number of authored footfalls.
    */
   beats: number;
 
-  /*
+  /**
    * Action-local second of each one-based beat.
    */
   beatAt: (beat: number) => number;
 
-  /*
+  /**
    * Nominal seconds between beats, used for the half-beat travels.
    */
   period: number;
 
-  /*
+  /**
    * Step distance, in metres.
    */
   distance: number;
 
-  /*
+  /**
    * Swing clearance, in metres.
    */
   clearance: number;
 
-  /*
+  /**
    * World placement of both feet as the action starts.
    */
   stance: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
   >;
 
-  /*
+  /**
    * World direction toward the dancer's left at entry.
    */
   leftward: IAutoMovieVector3;
 
-  /*
+  /**
    * World direction forward from the dancer at entry.
    */
   forward: IAutoMovieVector3;
 
-  /*
+  /**
    * A waltz's shared-pivot turn at each footfall, when used.
    */
   rotate?: (
@@ -231,12 +231,12 @@ interface ISteps {
  * The record of `IPrepareDanceStepsResult`'s site.
  */
 type IPrepareDanceStepsResult = {
-  /*
+  /**
    * Ordered timed feet for publishing support windows.
    */
   paths: Readonly<Record<AutoMovieHumanSide, readonly IFall[]>>;
 
-  /*
+  /**
    * The two prepared trajectory readers.
    */
   trajectories: Readonly<

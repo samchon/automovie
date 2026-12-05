@@ -50,7 +50,7 @@ import { prepareSweep as humanPropFlightPrepareSweep } from "./human-prop-flight
 import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
 import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
 
-/*
+/**
  * Prepare a resolved performance, each stage once: each prop's articulation
  * writers; its grip, worn and mounted spans with the offset each keeps from its
  * start in film order; its flights; the offset each hand arrives at; and its
@@ -182,7 +182,7 @@ export function prepareHumanPerformance(
   return hits;
 }
 
-/* Provisional grip seats and displacements that may need the settled hand. */
+/** Provisional grip seats and displacements that may need the settled hand. */
 interface IGripSeats {
   index: number;
   rebind: readonly (() => void)[];
@@ -219,7 +219,7 @@ function prepareFlightGripSeats(
   };
 }
 
-/* Place each exact set-down at the socket the receiving grip declares. */
+/** Place each exact set-down at the socket the receiving grip declares. */
 function placeGripArrivals(
   self: IAutoMovieMotionHumanPerformanceState,
   prop: string,
@@ -240,7 +240,7 @@ function placeGripArrivals(
   }
 }
 
-/*
+/**
  * Have each action verify its contacts with other performers on what is
  * displayed.
  */
@@ -282,7 +282,7 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
   }
 }
 
-/*
+/**
  * Lay each hand span's trajectory once and attach it to every grip that reads
  * it: a carry and its contact often declare the same hand interval. Each custody
  * instant inside the span, where another span of a prop it carries starts or
@@ -330,7 +330,7 @@ function prepareHands(
   return exact;
 }
 
-/*
+/**
  * Admit the prepared action's own dependency guarantee only where it owns
  * the complete placed pose and the hold is rigid. An overlay, layer, live
  * track or another hold can introduce an extra read. A grip extending into
@@ -392,7 +392,7 @@ function followsDisplayedHand(
   );
 }
 
-/*
+/**
  * A hand span's hand trajectory: the holder's displayed grip socket frame over
  * the span.
  *
@@ -511,7 +511,7 @@ function prepareHand(
   };
 }
 
-/*
+/**
  * Fit a hand's coordinates over each action interval using only that interval's
  * frames.
  */
@@ -583,30 +583,30 @@ function prepareCoordinates(
 
 type Hand = NonNullable<IAutoMovieMotionHumanPerformanceState.IGrip["hand"]>;
 
-/*
+/**
  * A span of one hand, with the grips that read it.
  */
 interface IHandSpan {
-  /* The holder. */
+  /** The holder. */
   subject: string;
 
-  /* The hand. */
+  /** The hand. */
   side: "left" | "right";
 
-  /* The film second it starts. */
+  /** The film second it starts. */
   start: number;
 
-  /* The film second it ends, within the film. */
+  /** The film second it ends, within the film. */
   end: number;
 
-  /* Its grips. */
+  /** Its grips. */
   grips: IAutoMovieMotionHumanPerformanceState.IGrip[];
 
-  /* The unique prop indices whose occurrences share the span. */
+  /** The unique prop indices whose occurrences share the span. */
   props: number[];
 }
 
-/*
+/**
  * The narrowest knot spacing a hand trajectory refines to, seconds: half a
  * frame at 60 frames a second. A solved arm that flips branch for an instant
  * gives the hand a millimetre jump no trajectory meets, and AutoKnots would

@@ -1,6 +1,6 @@
 import type { IRegistryRecord } from "./IRegistryRecord";
 
-/*
+/**
  * Group values by key, keeping each value's declaration index.
  */
 export function indexBy<Value>(

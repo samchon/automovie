@@ -47,7 +47,7 @@ export function humanNativeGirthClosureSolve(values: readonly number[], layout: 
   return { fullness, values: closed, tape: humanNativeGirthClosureTape(closed, layout) };
 }
 
-/*
+/**
  * Halvings of the bracket: each halves the fullness interval, so sixty take a bracket of 14 to 1e-17, under one unit of a double.
  */
 const HALVINGS: number = 60;

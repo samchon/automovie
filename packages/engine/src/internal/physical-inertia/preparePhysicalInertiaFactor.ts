@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPreparedPhysicalInertiaFactor } from "./IPreparedPhysicalInertiaFactor";
 
-/*
+/**
  * Factor a symmetric positive-definite inertia tensor without choosing axes.
  *
  * The upper triangle is authoritative, as for LAPACK DPOSV with UPLO=U;
@@ -26,7 +26,7 @@ export function preparePhysicalInertiaFactor(
   const zz: number = tensor[2]![2]!;
   if (xx <= 0 || yy <= 0 || zz <= 0) return null;
 
-  /*
+  /**
    * Direct multiplication shares the same authoritative symmetric entries.
    */
   function apply(vector: IAutoMovieVector3): IAutoMovieVector3 {
@@ -68,7 +68,7 @@ export function preparePhysicalInertiaFactor(
   const independentY: boolean = xy === 0 && yz === 0;
   const independentZ: boolean = xz === 0 && yz === 0;
 
-  /*
+  /**
    * Forward/back substitution lends no scratch or right-hand-side record.
    */
   function solve(vector: IAutoMovieVector3): IAutoMovieVector3 {

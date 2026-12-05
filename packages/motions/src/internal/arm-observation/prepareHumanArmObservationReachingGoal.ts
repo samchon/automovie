@@ -14,7 +14,7 @@ import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAng
 import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 import { prepareHumanArmObservationReachingPose } from "./prepareHumanArmObservationReachingPose";
 
-/*
+/**
  * reaching from an arm at rest to the arm a posture's solve fits for a
  * goal, with the posture's pose without that arm resolved once for both: the
  * base the arcs are measured on and, where the arm is the last limb the solve

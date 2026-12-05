@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
 
-/*
+/**
  * The span a carry's weight states: where it leaves 0 (`start`), first reaches
  * 1 (`ready`), last leaves 1 (`relax`) and is back at 0 (`end`), or `relax` and
  * `end` at the window's end for a weight that holds 1 to it. Each instant is

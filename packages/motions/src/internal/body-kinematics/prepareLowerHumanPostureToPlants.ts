@@ -9,7 +9,7 @@ import type {
 import { humanPostureHeading } from "./humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 
-/*
+/**
  * A posture with its root lowered by the greatest drop its world-anchored
  * planted legs ask through `short`, the prepared knee-flexed reach of
  * `prepareHumanPostureShort`. Only world-anchored plants are lowered for: a
@@ -52,7 +52,7 @@ export function prepareLowerHumanPostureToPlants(
   };
 }
 
-/*
+/**
  * The point of a world-anchored plant, read before hip FK; undefined for a
  * leg with no such plant. A present plant always holds a point.
  */

@@ -24,7 +24,7 @@ export function humanArmHandControlsCreate(
   };
 }
 
-/*
+/**
  * Contact coordinates visit only the known hand domain; scalar support remains shared.
  */
 function region(

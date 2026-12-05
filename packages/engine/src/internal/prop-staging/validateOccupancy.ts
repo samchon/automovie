@@ -12,7 +12,7 @@ import type { IStagedProp } from "./IStagedProp";
 import { boxContains } from "./boxContains";
 import { openingFillBounds } from "./openingFillBounds";
 
-/*
+/**
  * Containment, opening fit, and passage intrusion for one located prop.
  */
 export function validateOccupancy(

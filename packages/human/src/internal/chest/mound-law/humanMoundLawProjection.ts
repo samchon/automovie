@@ -30,7 +30,7 @@ export function humanMoundLawProjection(target: number, radii: AutoMovieHumanMou
   return (low + high) / 2;
 }
 
-/*
+/**
  * Halvings of the projection's bracket: sixty take a bracket of a few hundred millimetres under one unit of a double.
  */
 const HALVINGS: number = 60;

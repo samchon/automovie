@@ -10,7 +10,7 @@ import type {
  * (`humanLegArc`).
  */
 
-/*
+/**
  * The contact window of a foot between two instants.
  * Parameter props: The phrase.
  * Parameter from: The instant the foot comes to bear.

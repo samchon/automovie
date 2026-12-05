@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { type IPlacedHumanArmColliders, preparePlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 
-/*
+/**
  * An arm's own collider shapes placed, as convex solids, by the audit part
  * each belongs to.
  * Parameter frame: The frame.

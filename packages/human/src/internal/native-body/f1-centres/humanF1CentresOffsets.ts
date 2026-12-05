@@ -69,7 +69,7 @@ export function humanF1CentresOffsets(family: IAutoMovieHumanConicLoft.IFamily):
   });
 }
 
-/*
+/**
  * The bone line of a path: the joint centres its segments run between, by their names in the placing table. The arm's and the hand's
  * shared path starts at two thorax datums, so its bone line starts at the glenohumeral centre instead.
  */

@@ -1,6 +1,6 @@
 import type { IDrawnEdges } from "./IDrawnEdges";
 
-/* Keep the submitted orientation and order of each edge's first appearance. */
+/** Keep the submitted orientation and order of each edge's first appearance. */
 export function buildDrawnEdges(triangles: Uint32Array): IDrawnEdges {
   const seen: Set<string> = new Set();
   const edges: [number, number][] = [];

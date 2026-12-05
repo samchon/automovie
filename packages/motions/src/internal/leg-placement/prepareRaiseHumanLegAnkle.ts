@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Raise an interpolated ankle with the original parabola.
  */
 export function prepareRaiseHumanLegAnkle(

@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-/*
+/**
  * Verify the promoted movie beside its report using the digest of the staged
  * bytes audited before publication. Required controls carry the same digest. A
  * blocked or failed attempt reports any previous movie separately.
@@ -155,7 +155,7 @@ type AutoMovieDeliveryOutcome = Pick<
   "state" | "message" | "evidence"
 >;
 
-/*
+/**
  * Fields the existing render report publishes for its file and attempt.
  */
 interface IRenderReport {

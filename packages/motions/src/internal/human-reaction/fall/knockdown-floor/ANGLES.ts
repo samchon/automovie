@@ -23,7 +23,7 @@ export const ANGLES: Record<ANGLESEntry, number> = {
   }),
 };
 
-/*
+/**
  * The alternatives of `ANGLESEntry`'s site.
  */
 type ANGLESEntry =

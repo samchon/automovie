@@ -1,6 +1,6 @@
 import type { IEndpointDomain } from "./IEndpointDomain";
 
-/*
+/**
  * Refuse values outside the legal domain's forward image, recover its exact
  * bounds, or leave an interior request to inversion.
  */

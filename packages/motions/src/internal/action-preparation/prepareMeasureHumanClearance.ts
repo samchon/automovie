@@ -69,14 +69,14 @@ export function prepareMeasureHumanClearance(
   };
 }
 
-/*
+/**
  * A pair's room with the parts placed.
  */
 type IRoom = (
   placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
 ) => number;
 
-/*
+/**
  * A pair's room.
  */
 function prepareRoom(

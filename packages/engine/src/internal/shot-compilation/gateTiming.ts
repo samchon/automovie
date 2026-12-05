@@ -5,7 +5,7 @@ import {
 
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 
-/*
+/**
  * Check an action's start, duration, span and repeat against the shot.
  */
 export function gateTiming(

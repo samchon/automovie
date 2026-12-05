@@ -7,7 +7,7 @@ import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCapture
 import type { IWorldRootSeal } from "./IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
 
-/*
+/**
  * Seal the inputs a drawn capture measures a world root from, so a retained
  * comparison can prove which source produced each root sample.
  *
@@ -91,12 +91,12 @@ export async function sealWorldRoot(
   };
 }
 
-/* The package field that names the production's world. */
+/** The package field that names the production's world. */
 interface IPackageManifest {
   name?: string;
 }
 
-/* The manifest's name beside its record. */
+/** The manifest's name beside its record. */
 const WORLD_ROOT_MANIFEST: string = "world-root.json";
 
 async function hashFile(file: string): Promise<string> {
@@ -105,7 +105,7 @@ async function hashFile(file: string): Promise<string> {
     .digest("hex");
 }
 
-/* The comparison hashes the UTF-8 bytes of the same text. */
+/** The comparison hashes the UTF-8 bytes of the same text. */
 function hashText(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }

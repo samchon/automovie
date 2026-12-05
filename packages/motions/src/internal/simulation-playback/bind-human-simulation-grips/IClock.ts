@@ -3,17 +3,17 @@
  * second.
  */
 export interface IClock {
-  /*
+  /**
    * First film second, step zero.
    */
   start: number;
 
-  /*
+  /**
    * Intervals in the window.
    */
   count: number;
 
-  /*
+  /**
    * Intervals per second.
    */
   rate: number;

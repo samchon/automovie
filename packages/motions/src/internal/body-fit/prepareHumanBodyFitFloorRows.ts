@@ -39,7 +39,7 @@ export function prepareHumanBodyFitFloorRows(
     );
 }
 
-/*
+/**
  * A support candidate's height.
  * Parameter s: The candidate.
  * Returns: The reader of its height at a reading.

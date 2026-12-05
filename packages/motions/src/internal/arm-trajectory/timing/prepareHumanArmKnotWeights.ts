@@ -69,32 +69,32 @@ export function prepareHumanArmKnotWeights(
  * A segment between two knots as its weights read it.
  */
 interface ISegmentWeights {
-  /*
+  /**
    * Its first knot's second.
    */
   start: number;
 
-  /*
+  /**
    * Its length, seconds.
    */
   h: number;
 
-  /*
+  /**
    * Its first knot's velocity's factor.
    */
   velocityBefore: number;
 
-  /*
+  /**
    * Its first knot's acceleration's factor.
    */
   accelerationBefore: number;
 
-  /*
+  /**
    * Its last knot's velocity's factor.
    */
   velocityAfter: number;
 
-  /*
+  /**
    * Its last knot's acceleration's factor.
    */
   accelerationAfter: number;

@@ -20,7 +20,7 @@ export function calibrateRecoveryEpipolarMatrix(
   second: IAutoMovieRecoveryCameraChartCreation.IResult,
   maxSweeps: number,
 ): IAutoMovieRecoveryEpipolarMatrixCalibrate.IResult {
-  /*
+  /**
    * Project a pixel fundamental matrix onto the supplied-calibration essential
    * manifold and return all four relative-pose candidates. Arrays are row-major;
    * each candidate maps first-camera coordinates to second-camera coordinates.

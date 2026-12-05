@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * The limbs with one limb's goal set.
  */
 export function lay(

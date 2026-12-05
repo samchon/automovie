@@ -4,7 +4,7 @@ import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import { prepareLazyPosedCollisionSurface } from "./prepareLazyPosedCollisionSurface";
 
-/*
+/**
  * Pose a surface once, on first use, within the shared vertex allowance.
  * Parameter budget: Posed vertices available on first read.
  * Parameter topology: The drawn triangles to pose.

@@ -215,7 +215,7 @@ interface ICreateModel {
   figures: AutoMovieArchetypeFood.Figures;
 }
 
-/*
+/**
  * The readable name of each kind.
  */
 const NAMES: Readonly<Record<AutoMovieArchetypeFood.Kind, string>> = {

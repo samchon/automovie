@@ -15,7 +15,7 @@ import { prepareWalkReachGround } from "./prepareWalkReachGround";
 import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
 import { walkRootDistalShare } from "../locomotion/walkRootDistalShare";
 
-/*
+/**
  * Limit the walking pelvis's rise above the two adjacent double-support
  * heights.
  * Parameter plan: The original alternating footfalls, amounts and unlowered root.
@@ -158,7 +158,7 @@ export function prepareWalkSupportHeight(
   return { root: rootAt, lowering };
 }
 
-/*
+/**
  * A double support's second and the pelvis's height there.
  */
 interface IKnot {
@@ -166,7 +166,7 @@ interface IKnot {
   height: number;
 }
 
-/*
+/**
  * A footfall's foot, the second it lands at and its residual lowering.
  */
 interface ILanding {
@@ -175,16 +175,16 @@ interface ILanding {
   lowering: number;
 }
 
-/*
+/**
  * Walking pelvis height and the approaching ankle's claim at touchdown.
  */
 interface ISupport {
-  /*
+  /**
    * The scheduled horizontal path at its contact-constrained height.
    */
   root: IWalkStepsPlanResult["root"];
 
-  /*
+  /**
    * Residual lowering at each footfall, metres, in its foot's schedule.
    */
   lowering: Readonly<Record<AutoMovieHumanSide, readonly (number | undefined)[]>>;

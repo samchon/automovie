@@ -1,4 +1,4 @@
-/*
+/**
  * Alltub's laminate tubes data sheet.
  */
 const ALLTUB: string =

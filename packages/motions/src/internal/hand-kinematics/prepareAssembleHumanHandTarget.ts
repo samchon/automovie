@@ -12,7 +12,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import type { prepareHumanArmTargetTarget } from "../arm-targeting/prepareHumanArmTargetTarget";
 
-/*
+/**
  * Assemble a full hand target with its original default or authored elbow.
  */
 export function prepareAssembleHumanHandTarget(
@@ -76,7 +76,7 @@ type IElbow = (
   wrist: () => IAutoMovieVector3,
 ) => IAutoMovieVector3;
 
-/*
+/**
  * Existing surface-offset emitter retained only by the prepared hand owner.
  */
 type ITargetEmitter = ReturnType<

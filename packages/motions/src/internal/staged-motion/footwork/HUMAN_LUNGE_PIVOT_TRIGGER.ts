@@ -13,7 +13,7 @@ import { WALK_REACH_TWIST } from "../../locomotion/WALK_REACH_TWIST";
  * rotation, bounded by `walkReach.TWIST`; a bearing that outruns the steps
  * beyond it is refused.
  */
-/*
+/**
  * The lag of the bearing behind the feet that starts a step, and the lead a
  * step lays them ahead of it, degrees (provisional): a third of the hip's
  * twist, leaving the rest for the turn while a step is under way.

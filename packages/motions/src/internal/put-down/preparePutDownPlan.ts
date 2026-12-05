@@ -56,7 +56,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
 import { preparePlants as pickUpAdjustPreparePlants } from "../pickup/pick-up-adjust/preparePlants";
 
-/*
+/**
  * Plan a put down.
  * Parameter input: The action's context.
  * Parameter aperture: Offset from the seat to the opening, world metres, when the
@@ -523,7 +523,7 @@ export function preparePutDownPlan(
   return plan;
 }
 
-/*
+/**
  * The wrist's stops a put down's stance is read at (`humanReachStance`): along an
  * aperture's passage, from its first stop to the seat, at `PASSAGE` samples,
  * then the place itself.
@@ -548,7 +548,7 @@ function putDownStops(
   ];
 }
 
-/*
+/**
  * The samples of an aperture's passage a put down's stance is read at, from
  * its first stop to the seat (`humanReachStance`): enough that the passage's
  * minimum-jerk transports between stops are read between their ends.

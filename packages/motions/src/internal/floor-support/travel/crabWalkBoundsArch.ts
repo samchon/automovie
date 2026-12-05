@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The trunk's extension shared among its bones by the room each has (its
  * flexion range's extension side).
  * Parameter body: The body's bones.
@@ -43,7 +43,7 @@ export function crabWalkBoundsArch(
     : {};
 }
 
-/*
+/**
  * How far a bone extends, degrees.
  */
 function extension(

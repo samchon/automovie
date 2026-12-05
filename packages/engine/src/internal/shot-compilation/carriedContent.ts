@@ -7,7 +7,7 @@ import {
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { ICarriedContent } from "./ICarriedContent";
 
-/*
+/**
  * The channels one clip carries after its region mask.
  */
 export function carriedContent(

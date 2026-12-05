@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * the windows.
  */
 
-/*
+/**
  * Each arm's rests of a row's declaration.
  * Parameter declared: The row's rests; none when absent.
  * Parameter first: The leading hand.

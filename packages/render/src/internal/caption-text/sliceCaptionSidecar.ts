@@ -45,14 +45,14 @@ export function sliceCaptionSidecar(
   };
 }
 
-/*
+/**
  * The window's exclusive end, clamped to the sidecar's frame count.
  */
 function clampWindowEnd(frameEnd: number, frameCount: number): number {
   return frameEnd < frameCount ? frameEnd : frameCount;
 }
 
-/*
+/**
  * Index of the first span whose exclusive end exceeds `frame`, by bisection.
  */
 function firstSpanEndingAfter(

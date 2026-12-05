@@ -43,7 +43,7 @@ export function humanHandWebCrestOf(
   };
 }
 
-/*
+/**
  * How far a part's first own section stands past its webs' crests, beyond the margin's radius, mm of the form.
  */
 const CREST_CLEARANCE: number = 2;

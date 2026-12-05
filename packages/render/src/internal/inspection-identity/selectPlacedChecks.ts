@@ -112,7 +112,7 @@ type IScheduleEntry =
 
 type IEnvelope = Pick<IAutoMovieRenderObservePlacedSceneCheck, "key" | "required" | "paths" | "observedContact">;
 
-/*
+/**
  * The expected hand-relative frame at one film second; a sampled law is read
  * only for the second actually checked.
  */
@@ -123,14 +123,14 @@ function readGripExpected(
   return value.type === "static" ? value.transform : value.sample(seconds);
 }
 
-/*
+/**
  * Whether a half-open window owns the film second.
  */
 function contains(window: IContainsWindow, seconds: number): boolean {
   return window.from <= seconds && seconds < window.to;
 }
 
-/*
+/**
  * The observer envelope of a rule at a film second, with its received evidence
  * when the producer has some.
  */
@@ -149,7 +149,7 @@ function envelope(
   };
 }
 
-/*
+/**
  * The nearest declared holder carrying the prop, null when the prop hangs from
  * the scene without one, and undefined when the prop is not displayed beneath
  * the scene.
@@ -175,7 +175,7 @@ function holderOf(
   return undefined;
 }
 
-/*
+/**
  * A track's record check at the live shot clock and, after the first output
  * frame, its step from the previous output frame with source-time limits.
  */
@@ -279,7 +279,7 @@ function trackChecks(
   ];
 }
 
-/*
+/**
  * The record's transform when it is present and passes the canonical transform
  * admission, else undefined.
  */

@@ -19,7 +19,7 @@ import { ARM as PICK_UP_LIFT_ARM } from "./pick-up-lift/ARM";
 import type { IRaise as IPickUpLiftRaise } from "./pick-up-lift/IRaise";
 import { raise as pickUpLiftRaise } from "./pick-up-lift/raise";
 
-/*
+/**
  * The body a pick up acts from.
  * Parameter context: The pick up's context.
  * Parameter side: The reaching arm.
@@ -102,7 +102,7 @@ export function pickUpStance(
         };
   }
   if (lift <= 0) return { found, lowered, raise: PICK_UP_LIFT_ARM };
-  /*
+  /**
    * The lifted wrist goal after the load phase's travel.
    */
   function place(searched: IPickUpSearchSearched): IAutoMovieVector3 {

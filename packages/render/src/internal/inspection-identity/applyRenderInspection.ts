@@ -582,7 +582,7 @@ export function applyRenderInspection(
   }
 }
 
-/*
+/**
  * Every mesh defect kind the palette colours, in the palette's order.
  */
 const DEFECT_KINDS: readonly IAutoMovieMeshDefect.Kind[] = [
@@ -593,38 +593,38 @@ const DEFECT_KINDS: readonly IAutoMovieMeshDefect.Kind[] = [
   "sliver",
 ];
 
-/*
+/**
  * Supplied marks a picture draws, and the same marks grouped by the object
  * their frame belongs to, `null` for world space.
  */
 interface IChosen {
-  /*
+  /**
    * The marks drawn, in the order supplied.
    */
   marks: IAutoMovieMark[];
 
-  /*
+  /**
    * The same marks by anchor.
    */
   sets: Map<THREE.Object3D | null, IAutoMovieMark[]>;
 }
 
-/*
+/**
  * A drawn mark with the object its frame belongs to, `null` for world space.
  */
 interface IPlaced {
-  /*
+  /**
    * The mark.
    */
   mark: IAutoMovieMark;
 
-  /*
+  /**
    * Its anchor.
    */
   anchor: THREE.Object3D | null;
 }
 
-/*
+/**
  * The two surface colours of the faces shade with the number of surfaces
  * shaded, or nothing under any other shade or with surfaces off.
  */
@@ -647,7 +647,7 @@ function surfaceLegend(
   ];
 }
 
-/*
+/**
  * The underlay's legend entry, which reads its calibration back from the still:
  * its metres per pixel and its turn from x toward z in the top view, so a
  * misread scale bar or a turned plan shows as numbers. It carries the plain

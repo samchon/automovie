@@ -38,7 +38,7 @@ export function jumpLandingHeading(
   return heading + 360 * remainder;
 }
 
-/*
+/**
  * How far below one the terminal up axis's cosine to world up may fall and
  * still read as upright: the rounding of a cosine of whole revolutions.
  */

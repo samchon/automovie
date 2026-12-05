@@ -31,7 +31,7 @@ import { clock as ropeHoldsClock } from "../rope/rope-holds/clock";
 import { oneFootAtATime as ropeHoldsOneFootAtATime } from "../rope/rope-holds/oneFootAtATime";
 import type { IStep as IRopeHoldsStep } from "../rope/rope-holds/IStep";
 
-/*
+/**
  * Traverse a level rope hand over hand, hanging below it, or in a monkey
  * crawl with both feet hooked over it behind the hands.
  *
@@ -343,12 +343,12 @@ export function prepareBaseRopeTraverse(
   };
 }
 
-/*
+/**
  * Straight up.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * The hanging tuck of a traverse: the hips and knees drawn up clear of what
  * the body stood on, the arms up on the line with the elbows bent, degrees.
  * Provisional: missing a measured hanging traverse posture.
@@ -370,7 +370,7 @@ const TUCK: IAutoMovieMotionHumanLieDown.IPose = {
   },
 };
 
-/*
+/**
  * A monkey crawl's posture under the rope: lying back along it, the hips and
  * knees bent so the hooked ankles reach it behind, the arms up to the hands,
  * degrees. Provisional angles: missing a measured monkey-crawl posture.

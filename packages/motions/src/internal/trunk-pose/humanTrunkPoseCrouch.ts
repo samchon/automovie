@@ -12,7 +12,7 @@ import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClo
 import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 
-/*
+/**
  * A crouch: the hips sink and the trunk inclines forward over them (`sunk`),
  * the hips moved so the centre of mass stays over the feet where they bear,
  * back over flat feet and forward over a forefoot whose heel the ankle's
@@ -72,7 +72,7 @@ export function humanTrunkPoseCrouch(
   };
 }
 
-/*
+/**
  * The leg channels a crouch may plant.
  */
 type LegChannel = "leftLeg" | "rightLeg";

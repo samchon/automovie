@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
 import { ObstacleBandsData } from "./ObstacleBandsData";
 
-/*
+/**
  * The band of each free dimension of AutoMovieArchetypeObstacle, by kind.
  */
 export const OBSTACLE_BANDS: Readonly<

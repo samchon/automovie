@@ -172,7 +172,7 @@ function clamp(x: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, x));
 }
 
-/*
+/**
  * Some unit vector perpendicular to `v` (for a straight limb's free bend).
  */
 function anyPerp(v: IAutoMovieVector3): IAutoMovieVector3 {

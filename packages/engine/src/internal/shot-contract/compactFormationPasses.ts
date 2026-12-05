@@ -4,7 +4,7 @@ import {
   IAutoMovieFormationDesign,
 } from "@automovie/interface";
 
-/*
+/**
  * Whether a compiled formation is the one compact runtime its design asks for:
  * the designed count, split between anonymous slots and heroes, and chunks
  * indexed in order that tile `[0, count)` without gaps.

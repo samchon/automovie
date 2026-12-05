@@ -73,7 +73,7 @@ export function humanLegReliefWindowCreate(
   return { ...unit, heights: heights.map((h: number): number => h * gain) };
 }
 
-/*
+/**
  * Angle reduced to `[0, 2 pi)`.
  */
 function wrap(t: number): number {

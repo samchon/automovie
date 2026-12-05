@@ -12,7 +12,7 @@ import type {
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 
-/*
+/**
  * Move the displayed ball from its carried pose to the surface, level with
  * its forward slope.
  */

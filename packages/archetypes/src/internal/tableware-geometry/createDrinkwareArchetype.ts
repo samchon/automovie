@@ -234,7 +234,7 @@ export function createDrinkwareArchetype(
   );
 }
 
-/*
+/**
  * The readable name of each kind.
  */
 const NAMES: Readonly<Record<AutoMovieArchetypeDrinkware.Kind, string>> = {
@@ -247,7 +247,7 @@ const NAMES: Readonly<Record<AutoMovieArchetypeDrinkware.Kind, string>> = {
   wineBottle: "wine bottle",
 };
 
-/*
+/**
  * The flat colour each kind is drawn in, picture only: a glazed mug, clear
  * glass, brown glass for beer, a clear pale blue for water and dark green glass
  * for wine, so the bottles are told apart on a still.
@@ -262,7 +262,7 @@ const COLORS: Readonly<Record<AutoMovieArchetypeDrinkware.Kind, string>> = {
   wineBottle: "#1f4d2b",
 };
 
-/*
+/**
  * What each kind holds when full, litres: the capacity its sources state.
  */
 const CAPACITY: Readonly<Record<AutoMovieArchetypeDrinkware.Kind, number>> = {

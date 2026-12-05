@@ -2,7 +2,7 @@
 import type { IBody as IPalmSagittaBody } from "./palm-sagitta/IBody";
 import { PALM_BREADTH as PALM_SAGITTA_PALM_BREADTH } from "./palm-sagitta/PALM_BREADTH";
 
-/*
+/**
  * How far a flat palm laid along a thigh must stand off the skin at its middle
  * so its sides clear the thigh's curve: the sagitta of half the palm's breadth
  * on the thigh's radius, `h^2 / (2 r)`. A depth read along the normal at the

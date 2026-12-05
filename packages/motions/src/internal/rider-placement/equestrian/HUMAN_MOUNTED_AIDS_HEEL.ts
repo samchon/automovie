@@ -1,4 +1,4 @@
-/*
+/**
  * How far the heel turns about the ball in a leg aid, degrees (provisional,
  * inside the ankle's range).
  */

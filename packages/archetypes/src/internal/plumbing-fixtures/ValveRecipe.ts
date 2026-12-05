@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchet
  * The recipe values AutoMovieArchetypeValve publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/*
+/**
  * Each valve's figures, metres, the default first: NIBCO F-617-ON class 125
  * iron gate valve sheet, the 4 in (100 mm) valve 24.00 in (610 mm) high open
  * with a 10 in (254 mm) handwheel, the 6 in (150 mm) valve 31.06 in (789 mm)
@@ -24,7 +24,7 @@ const MODELS: Readonly<
   "6in": { bore: 0.15, height: 0.789, wheel: 0.305 },
 };
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeValve.Dimension,
@@ -37,7 +37,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of the free dimension. */
+/** The band of the free dimension. */
 const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> = {
   mass: AutoMovieArchetypeBand.of(
     "kg",

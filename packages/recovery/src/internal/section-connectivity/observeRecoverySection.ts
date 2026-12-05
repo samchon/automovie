@@ -52,7 +52,7 @@ export function observeRecoverySection(
     );
     let publication: IAutoMovieRecoverySourceLineage["publication"] | undefined;
 
-    /*
+    /**
      * Current optional callback record; this alias makes no historical
      * parameter claim.
      */

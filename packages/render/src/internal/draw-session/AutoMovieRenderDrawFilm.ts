@@ -61,7 +61,7 @@ export class AutoMovieRenderDrawFilm<
    */
   public readonly byShot: boolean;
 
-  /*
+  /**
    * The drawable layers of this transition.
    */
   private readonly composition_: AutoMovieRenderDraw.ILayerComposition | null;
@@ -148,7 +148,7 @@ export class AutoMovieRenderDrawFilm<
     this.props.beauty.composite(composition.layers, this.props.transparent);
   }
 
-  /*
+  /**
    * Place, draw and hold one layer drawn before the shown one.
    */
   private async hold(
@@ -180,7 +180,7 @@ export class AutoMovieRenderDrawFilm<
     props.beauty.hold(drawing.slot);
   }
 
-  /*
+  /**
    * Place a layer at the drawn second through `AutoMovieDrawBeauty.sample`,
    * which accumulates its samples when its optics there have them.
    */
@@ -199,7 +199,7 @@ export class AutoMovieRenderDrawFilm<
     });
   }
 
-  /*
+  /**
    * A layer's placement at an output second on its own entry clock, followed by
    * the subject's render-target work at that second.
    */
@@ -218,7 +218,7 @@ export class AutoMovieRenderDrawFilm<
     };
   }
 
-  /*
+  /**
    * Draw the placed layer: the beauty picture or the graphics plate.
    */
   private render(

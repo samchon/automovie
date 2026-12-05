@@ -10,7 +10,7 @@ import { humanTraceLimits } from "../trace-placement/humanTraceLimits";
 import { humanTracePathTime } from "../trace-timing/humanTracePathTime";
 import { prepareHumanTraceDefaulted } from "../trace-placement/prepareHumanTraceDefaulted";
 
-/*
+/**
  * A closed path timed time-optimally under the hand's rate limits (the
  * defaults keys `trace.velocity`, `trace.acceleration` and `contact.touch`,
  * as `AutoMovieMotionHumanTrace` reads them), and their uses.

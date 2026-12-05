@@ -8,11 +8,11 @@ import type {
 
 import type { IClimbStairsPrintsPrint } from "./IClimbStairsPrintsPrint";
 
-/*
+/**
  * The prepared footprints and the sole geometry they share.
  */
 export interface IClimbStairsPrintsPrints {
-  /*
+  /**
    * Each foot's prepared leg placement.
    */
   goals: Record<
@@ -24,18 +24,18 @@ export interface IClimbStairsPrintsPrints {
 ) => IAutoMovieHumanLimbGoal
   >;
 
-  /*
+  /**
    * Each foot's heel, ball and toe about its ankle: along the flight and in
    * height, metres.
    */
   soles: Record<AutoMovieHumanSide, IAutoMovieMotionHumanClearance.IPoint[]>;
 
-  /*
+  /**
    * The footprint of a foot on a tread.
    */
   print: Record<AutoMovieHumanSide, (level: number) => IClimbStairsPrintsPrint>;
 
-  /*
+  /**
    * The least ankle height, metres, at a position along the flight that keeps
    * every sole point of the foot on or above the given surface profile.
    */

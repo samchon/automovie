@@ -60,7 +60,7 @@ import { EDGE_RISE as PLAN_LADDER_ACCESS_BOUNDS_EDGE_RISE } from "../climbing/pl
 import { EDGE_BUFFER as PLAN_LADDER_ACCESS_BOUNDS_EDGE_BUFFER } from "../climbing/plan-ladder-access-bounds/EDGE_BUFFER";
 import { GRIP_LOAD as PLAN_LADDER_ACCESS_BOUNDS_GRIP_LOAD } from "../climbing/plan-ladder-access-bounds/GRIP_LOAD";
 
-/*
+/**
  * Connect a fixed rung ladder's floor and upper surface in either direction.
  * Every target is a floor point, a point on a real rung or rail, or the
  * landing's surface. The shared support planner fits each change of load. The
@@ -602,7 +602,7 @@ export function planLadderAccess(
   };
 }
 
-/*
+/**
  * A point the route stages on a prop.
  */
 interface ILadderPoint {
@@ -610,7 +610,7 @@ interface ILadderPoint {
   key: string;
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * What a hand's grip on this point holds: a rail or a rung, and the rung's
    * material if it is one.
    */
@@ -620,7 +620,7 @@ interface ILadderPoint {
   };
 }
 
-/*
+/**
  * A contact the route lays, and the point it stages on a prop if it stages one.
  */
 interface ILadderPlacing {
@@ -628,7 +628,7 @@ interface ILadderPlacing {
   staged?: ILadderPoint;
 }
 
-/*
+/**
  * One stance of the ascent: the contacts it places, the hand it lets go, and
  * the event and the duration it is held for.
  */
@@ -640,7 +640,7 @@ interface ILadderStep {
   stood?: boolean;
 }
 
-/*
+/**
  * The stances of the steps in order: each step places its contacts on their
  * limbs and lets its released hand go, and its stance holds every contact
  * placed so far, by limb.
@@ -681,7 +681,7 @@ function ladderStances(steps: readonly ILadderStep[]): ILadderStanced[] {
   return stances;
 }
 
-/*
+/**
  * A stance of the route and the placing laid for each of its contacts, in the
  * contacts' order.
  */

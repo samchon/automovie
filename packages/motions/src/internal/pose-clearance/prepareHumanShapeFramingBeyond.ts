@@ -5,7 +5,7 @@ import type {
 
 import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
 
-/*
+/**
  * Whether a point surely lies farther outside a shape than `bound`, by a
  * measure never more than its signed distance: its distance from the shape's
  * bounding sphere, then for a hull the greatest of its face planes'

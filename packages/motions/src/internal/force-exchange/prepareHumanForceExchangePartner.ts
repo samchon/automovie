@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPerformerReader } from "@automovie/interface"
 import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
 import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
 
-/*
+/**
  * A partner's stance where the performance places it at a film second.
  */
 export function prepareHumanForceExchangePartner(

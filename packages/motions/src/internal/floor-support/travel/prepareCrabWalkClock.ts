@@ -1,7 +1,7 @@
 import type { ICrabWalkRoute } from "./ICrabWalkRoute";
 import type { ICrabWalkClock } from "./ICrabWalkClock";
 
-/*
+/**
  * The crab walk's clock: whole stride cycles over the travel, the body settling
  * onto its supports first, the travel's progress in cycles following one
  * minimum-jerk trajectory (Flash and Hogan 1985) so the crawl leaves and arrives at
@@ -38,7 +38,7 @@ export function prepareCrabWalkClock(
   };
 }
 
-/*
+/**
  * The halvings of a cycle's second: 40 leave 2^-40 of the plan's length.
  */
 const HALVINGS: number = 40;
@@ -47,7 +47,7 @@ interface ITiming {
   settled: number;
   arrived: number;
   end: number;
-  /*
+  /**
    * The travel's ratio at a time.
    */
   ratio: (t: number) => number;

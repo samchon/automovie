@@ -1,4 +1,4 @@
-/*
+/**
  * Seat width between a recommended chair width and the office minimum.
  */
 export const SEAT_BANDS_DATA_WIDTH: string =

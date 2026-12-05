@@ -17,7 +17,7 @@ import { prepareClampPreparedJoint } from "./prepareClampPreparedJoint";
 import { preparePreparedLimbGeometry } from "./preparePreparedLimbGeometry";
 import { preparePreparedLimbMiddle } from "./preparePreparedLimbMiddle";
 
-/*
+/**
  * The joint records that put a limb's end on its goal, in closed form: the mid
  * joint's angle by the law of cosines, the root aimed at the target and turned
  * by the swivel about the line to it, the end turned to the goal's rotation

@@ -1,7 +1,7 @@
 import type { HumanQuadraticPreparationCore } from "./HumanQuadraticPreparationCore";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
-/*
+/**
  * Shared scaled matrices/scales without solve-local intervals or raw loans.
  *
  * Reuses Band.IScaled's numeric representation but excludes lo/hi/weight, raw

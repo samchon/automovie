@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/*
+/**
  * World or local rigid transform of a declared native model contact.
  */
 export function wardrobeAffordanceFrame(

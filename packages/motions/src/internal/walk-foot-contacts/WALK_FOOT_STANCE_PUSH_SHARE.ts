@@ -1,4 +1,4 @@
-/*
+/**
  * The share of a stance the forefoot rocker takes, from the heel's rise to
  * toe-off: in Perry's phases the heel rises as terminal stance begins, at 30
  * % of the gait cycle, and the toes leave at 60 %, the end of pre-swing, so

@@ -34,7 +34,7 @@ export function prepareApplyCoupling(
   );
 }
 
-/*
+/**
  * A crank-slider's slider, metres from its farthest place, with the crank
  * turned `turn` radians past its dead centre; r is the crank's throw, l the
  * rod's length and e the slider line's offset from the crank's axis.

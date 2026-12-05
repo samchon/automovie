@@ -1,4 +1,4 @@
-/*
+/**
  * HumanWeaponPresentFire, read through this namespace.
  */
 export { HumanWeaponPresentFire as stagedPropFireLaw } from "./HumanWeaponPresentFire";

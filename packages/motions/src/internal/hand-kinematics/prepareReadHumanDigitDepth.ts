@@ -13,7 +13,7 @@ import type { IHumanDigitColliderPlacement } from "./IHumanDigitColliderPlacemen
 import { prepareReadHumanDigitNearBody } from "./prepareReadHumanDigitNearBody";
 import { prepareReadHumanDigitPhalanges } from "./prepareReadHumanDigitPhalanges";
 
-/*
+/**
  * What the digit fit reads of a hand on a posed body (`fitHumanDigits`): its
  * digits' names, the bones of its own hand, how deep its phalanges lie in the
  * body's colliders near it, its phalanges' points and a goal carried from a

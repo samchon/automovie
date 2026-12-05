@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-/*
+/**
  * Check a scalar's inclusive or exclusive minimum without rewriting it.
  */
 export function intervalRange(

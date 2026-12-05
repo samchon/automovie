@@ -3,7 +3,7 @@ import type {
   IAutoMovieScript,
 } from "@automovie/interface";
 
-/*
+/**
  * Refuse duplicate script beat ids and answer the beat the performance names,
  * the first declaration of its id.
  *
@@ -40,7 +40,7 @@ export function gatePerformShotScript(
   );
 }
 
-/*
+/**
  * The lookup reads the requested beat id and reports into the shot's collector.
  */
 type IScriptGateContext = Pick<
@@ -53,7 +53,7 @@ type IScriptGateContext = Pick<
   >;
 };
 
-/*
+/**
  * Authored beats are the only script fields used by this gate.
  */
 type IScriptBeats = Pick<IAutoMovieScript, "beats">;

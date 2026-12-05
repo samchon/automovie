@@ -4,7 +4,7 @@ import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPi
 import { WALK_REACH_HEEL_UP } from "./WALK_REACH_HEEL_UP";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 
-/*
+/**
  * The requested toe rotation after consuming the available hip twist.
  */
 export function walkReachPivot(

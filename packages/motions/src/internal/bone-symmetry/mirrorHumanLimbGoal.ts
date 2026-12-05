@@ -9,7 +9,7 @@ import { reflected as humanArmMirrorReflected } from "../arm-trajectory/human-ar
 import { pressed as humanArmMirrorPressed } from "../arm-trajectory/human-arm-mirror/pressed";
 import { framed as humanArmMirrorFramed } from "../arm-trajectory/human-arm-mirror/framed";
 
-/*
+/**
  * A limb goal's mirror image: its points and its contact with their lateral
  * component negated (world, or local to the bone it is attached to, which a
  * median-plane mirror maps alike), its rotation mirrored, the bone it rides

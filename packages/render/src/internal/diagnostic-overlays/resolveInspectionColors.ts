@@ -5,7 +5,7 @@ import type {
 
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 
-/*
+/**
  * Decide the legend text and colour of every mark kind drawn in one picture,
  * and refuse a picture whose colours would be ambiguous.
  *
@@ -61,7 +61,7 @@ export function resolveInspectionColors(
   return kinds;
 }
 
-/*
+/**
  * Six-digit hex of an sRGB colour.
  */
 function hex(color: number): string {

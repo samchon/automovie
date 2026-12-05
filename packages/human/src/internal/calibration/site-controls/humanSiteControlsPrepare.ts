@@ -181,7 +181,7 @@ export function humanSiteControlsPrepare(
   };
 }
 
-/*
+/**
  * Retain every named station and the original bounded-spacing subdivision rule.
  */
 function subdivide(kept: readonly number[], gap: number): number[] {

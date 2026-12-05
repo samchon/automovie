@@ -4,7 +4,7 @@ import { isHingedSwivelLegal } from "../kinematics/hinged-swivel/isHingedSwivelL
 import { readExactHingedSwivelDeviation } from "../kinematics/hinged-swivel/readExactHingedSwivelDeviation";
 import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
 
-/*
+/**
  * Prepare the refinement of one swivel bracket, `half` either way of `angle` (one step unless a
  * continued fit spans more, `AutoMovieEngineHingedArmSwivel.reach`), by Brent's method
  * for a bracketed one-dimensional extremum (Brent 1973, "Algorithms for
@@ -48,7 +48,7 @@ export function prepareRefineHingedSwivel<T extends IHingedSwivelScore>(
     });
 }
 
-/*
+/**
  * The value a parabola is fitted through at a candidate.
  */
 function proposal(candidate: IHingedSwivelScore): number {
@@ -57,13 +57,13 @@ function proposal(candidate: IHingedSwivelScore): number {
     : ILLEGAL + candidate.overshoot;
 }
 
-/*
+/**
  * Where an illegal candidate's proposal value starts: above any deviation, so
  * a parabola through legal candidates never prefers an illegal one.
  */
 const ILLEGAL: number = 1e9;
 
-/*
+/**
  * The most probes of one refinement: Brent takes at most about twice golden
  * section's probes to the same width, and golden section's own count for the
  * deepest tolerance a near fit asks is far below this.

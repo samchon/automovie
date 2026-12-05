@@ -1,7 +1,7 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 
-/*
+/**
  * The limb of a pair and side. The table admits one fore and one hind on
  * each side.
  */

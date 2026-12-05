@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-/*
+/**
  * A bone's clinical axes as the body's forward kinematics merges them: its
  * own, else the humanoid table's.
  */

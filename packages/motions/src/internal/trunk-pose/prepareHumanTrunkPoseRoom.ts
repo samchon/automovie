@@ -8,7 +8,7 @@ import type {
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 import type { HumanTrunkPoseLimits } from "./HumanTrunkPoseLimits";
 
-/*
+/**
  * The room a joint's range leaves an axis from its present angle toward one
  * side, degrees, not negative: unbounded where the rig gives the axis no
  * range, none where the axis is locked.

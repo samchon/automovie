@@ -1,6 +1,6 @@
 import { IAutoMovieScriptNode } from "@automovie/interface";
 
-/*
+/**
  * Which parent kinds each node kind may refine. The refinement tree is
  * deliberately permissive where the design is silent (a tiny film may go
  * straight `intent → beat`), but never inverted: an act cannot hang under a

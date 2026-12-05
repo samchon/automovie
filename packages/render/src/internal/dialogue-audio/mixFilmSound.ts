@@ -159,12 +159,12 @@ export async function mixFilmSound(
   };
 }
 
-/*
+/**
  * The mixer's fixed rate; every adopted file is decoded to it.
  */
 const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
 
-/*
+/**
  * Refuse an id that repeats, because the report and ducking key on it.
  */
 function assertUnique(kind: string, ids: readonly string[]): void {

@@ -16,7 +16,7 @@ import { object } from "../properties/object";
 import { readMotionAccessor } from "../accessor/readMotionAccessor";
 import { requiredArray } from "../properties/requiredArray";
 
-/*
+/**
  * Normalize glTF animation samplers into deterministic node tracks.
  *
  * Empty animation inventories return undefined. Otherwise source-order clips
@@ -199,7 +199,7 @@ type AutoMovieMotionTargetPath =
   | "scale"
   | "weights";
 
-/*
+/**
  * Accessor shape each target path's output must use.
  */
 const MOTION_OUTPUT_TYPES: Readonly<

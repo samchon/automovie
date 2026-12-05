@@ -6,7 +6,7 @@ import type {
 
 import type { IPutDownTargetTrack } from "./IPutDownTargetTrack";
 
-/*
+/**
  * Find an authored motion track behind the receiver's declared mount chain.
  * The placement still verifies the displayed socket against this track.
  * Parameter context: Prop lookup on the performance.

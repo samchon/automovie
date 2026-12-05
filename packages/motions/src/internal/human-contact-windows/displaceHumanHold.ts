@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/* The displacement comes before the grip's stored offset. */
+/** The displacement comes before the grip's stored offset. */
 export function displaceHumanHold(
   grip: IAutoMovieMotionHumanPerformanceState.IGrip,
   kept: IAutoMovieRigidTransform,

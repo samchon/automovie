@@ -82,7 +82,7 @@ export function planFootfalls<Gait extends string, Effector extends string>(
   };
 }
 
-/*
+/**
  * The first defect of the props, in the order a reader fixes them: the trajectory,
  * the body, the cues and the transition.
  */
@@ -212,7 +212,7 @@ function admit<Gait extends string, Effector extends string>(
   return null;
 }
 
-/*
+/**
  * The published stride clock: one turn per stride, read inside each stride
  * from its gait's clock, so it is continuous and non-decreasing across changes
  * of gait. Its footfalls are the stride in progress's.
@@ -265,7 +265,7 @@ function clock<Gait extends string>(
   };
 }
 
-/*
+/**
  * Prepare a stride's footfalls as the cycle contract states them: touchdown
  * ratios in [0, 1).
  */

@@ -12,7 +12,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
-/*
+/**
  * Fit a whole articulated body to one endpoint goal while a support segment
  * stays held, turning only about its contact.
  *
@@ -201,7 +201,7 @@ interface IFitPhysicalWholeBodyTargetMoment
   >;
 }
 
-/*
+/**
  * The rotation taking +x to a unit direction by the shortest arc.
  */
 function along(

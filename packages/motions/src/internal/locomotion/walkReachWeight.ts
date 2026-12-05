@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 
 import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
 
-/*
+/**
  * A scheduled foot's claim on the pelvis.
  * Parameter foot: The foot.
  * Returns: 1 in stance, fading to 0 in mid-swing.
@@ -18,7 +18,7 @@ export function walkReachWeight(
     : WEIGHT(Math.max(0, (u - (1 - WALK_REACH_FADE)) / WALK_REACH_FADE));
 }
 
-/*
+/**
  * The minimum-jerk share a claim fades by.
  */
 const WEIGHT: (u: number) => number =

@@ -59,7 +59,7 @@ export function humanHeadDomeOf(dome: IAutoMovieHumanHeadDome.IDome): IAutoMovie
     ),
   ];
 
-  /*
+  /**
    * Signed profile ordinates on the one shared station list.
    */
   function outline(e0: number, sign: number): IAutoMovieViewPart.IOutline {

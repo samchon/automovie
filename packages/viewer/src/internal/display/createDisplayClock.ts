@@ -1,6 +1,6 @@
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 
-/* Track completed display seconds through nested producers. */
+/** Track completed display seconds through nested producers. */
 export function createDisplayClock(): AutoMovieViewerDisplay.IClock {
   let displayed: number = 0;
   let producing: number | undefined;

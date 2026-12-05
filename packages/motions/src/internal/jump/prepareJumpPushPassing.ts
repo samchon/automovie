@@ -4,7 +4,7 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 import type { IJumpPushPassingScope } from "./IJumpPushPassingScope";
 import type { JumpPushPassingPassing } from "./JumpPushPassingPassing";
 
-/*
+/**
  * A jump push's reaching-foot pass (`jumpPush`): the bump that opens the
  * reaching foot's lateral gap to the take-off shank where it passes along the
  * heading, read from the push's body, heading, reaching foot and take-off
@@ -66,7 +66,7 @@ export function prepareJumpPushPassing(
   };
 }
 
-/*
+/**
  * The least forward gap that reads as one foot ahead of the other, metres: a
  * nanometre, the walk's root-solve width (`walkReach`), under which the gap is
  * a rounding of side by side.

@@ -31,7 +31,7 @@ export function humanF1TrunkLengthReliefs(
   );
 }
 
-/*
+/**
  * The neck's top at a phase, mm of station (`NECK`).
  */
 function top(t: number): number {
@@ -46,14 +46,14 @@ function top(t: number): number {
   );
 }
 
-/*
+/**
  * The quintic smoothstep on [0, 1].
  */
 function smoothstep(x: number): number {
   return x * x * x * (10 + x * (-15 + 6 * x));
 }
 
-/*
+/**
  * The neck's relief height per millimetre of its change at an f1 station and phase: the ramp that ends at this phase's top, read as the
  * level ramp at the station scaled about suprasternale, less the level ramp itself. Zero below suprasternale, above the top
  * and wherever the top is the side's.
@@ -72,7 +72,7 @@ const NET_MM: number = 4;
 /** Control spacing of the neck's nets along the phase, radians: 5 degrees. */
 const NET_RAD: number = (5 * Math.PI) / 180;
 
-/*
+/**
  * The neck's two nets per millimetre of change, built once. Each control is the cubic quasi-interpolant of the correction at its
  * Greville point and its neighbours in each direction, `(-f(k - 1) + 8 f(k) - f(k + 1)) / 6`, which reproduces any cubic, and the three
  * outer rings are zero (`IAutoMovieLoftRelief`). The windows reach past where the correction vanishes by three controls.

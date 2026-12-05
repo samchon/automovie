@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A containing sphere for one admitted profile collider in its own frame. The
  * existing HumanColliders.bound facade serves motion broad phases; this owner
  * keeps their shared kind formulas separate from posed queries.
@@ -38,11 +38,11 @@ export function HumanColliderBound(
 }
 
 interface IHumanColliderBoundResult {
-  /*
+  /**
    * Shape-local sphere centre, metres; borrowed for a hull and otherwise fresh.
    */
   centre: IAutoMovieVector3;
-  /*
+  /**
    * Containing radius, metres.
    */
   radius: number;

@@ -31,7 +31,7 @@ export function readHumanF1RootTargets(
     throw new Error("root controls need positive caliper ratios");
   const anchor: AutoMovieVector3Tuple = input.parent[0]!;
 
-  /*
+  /**
    * Existing directional caliper correction in the original fixed basis.
    */
   function correction(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
@@ -63,7 +63,7 @@ export function readHumanF1RootTargets(
   return { parent, child };
 }
 
-/*
+/**
  * Accumulate at most four unchanged target terms with the engine's twofold
  * owner. Inputs and every intermediate high/low must remain finite; even a
  * finite exact final sum can exceed this nonoverflowing evaluation domain.

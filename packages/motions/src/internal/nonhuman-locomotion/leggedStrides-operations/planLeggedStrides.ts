@@ -315,7 +315,7 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
   };
 }
 
-/*
+/**
  * How far into its first stride a departure from a stand begins, in turns:
  * so far that the first foot to move lifts at the start. In a symmetrical
  * gait that foot is a fore, the reference fore when it is one, as dressage
@@ -360,7 +360,7 @@ function prepareDeparture<Gait extends string, Effector extends string>(
   };
 }
 
-/* A gait's stride clock, departure and footfall row for each lead. */
+/** A gait's stride clock, departure and footfall row for each lead. */
 interface IReaders {
   clock: IAutoMovieMotionCycle.IPlannedDistance;
   departure: (slots: readonly ILeggedTableSlot[]) => number;
@@ -368,16 +368,16 @@ interface IReaders {
     IAutoMovieMotionLegged.Lead,
     (speed: number) => ILeggedTableSlot[]
   >;
-  /* Whether the gait is leaded. */
+  /** Whether the gait is leaded. */
   leaded: boolean;
-  /* The gait's admission of a stride's state. */
+  /** The gait's admission of a stride's state. */
   admit: (
     state: IAutoMovieMotionTrajectory.IState,
     cue: number,
   ) => IAutoMovieMotionLeggedFailure | null;
 }
 
-/* A change in progress: the feet's old places and their new touchdowns. */
+/** A change in progress: the feet's old places and their new touchdowns. */
 interface IBlend {
   start: number;
   strides: number;
@@ -385,19 +385,19 @@ interface IBlend {
   to: number[];
 }
 
-/* Seconds per turn of the old and the new gait's clocks at a boundary. */
+/** Seconds per turn of the old and the new gait's clocks at a boundary. */
 interface IPeriods {
   from: number;
   to: number;
 }
 
-/* The chosen stride shift and each foot's new touchdown. */
+/** The chosen stride shift and each foot's new touchdown. */
 interface IShift {
   sigma: number;
   touchdowns: number[];
 }
 
-/*
+/**
  * A gait the stride can take at its speed: a speed above the gait's rows is
  * refused, and one below them only while the trajectory speeds up from or slows
  * to a stop, or in the slowest ordered gait or the backward gait, whose
@@ -440,7 +440,7 @@ function prepareAdmit<Gait extends string, Effector extends string>(
   };
 }
 
-/*
+/**
  * The stride shift `σ` and each foot's new touchdown copy across a change:
  * the shift nearest zero within half a stride that keeps every foot's swing
  * across the change between the two gaits' steady swings, or else the one

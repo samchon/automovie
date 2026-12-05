@@ -6,17 +6,17 @@ import type { IKeyboardHardwareKindModels } from "./IKeyboardHardwareKindModels"
 export interface IKeyboardHardwareKindParams<K extends KeyboardHardwareKind> extends Partial<
   Record<KeyboardHardwareDimension, number>
 > {
-  /*
+  /**
    * Which keyboard.
    */
   kind: K;
 
-  /*
+  /**
    * The kind's model; drawn from the seed when absent.
    */
   model?: IKeyboardHardwareKindModels[K];
 
-  /*
+  /**
    * The model's id, unique in a scene; `keyboard` when absent.
    */
   id?: string;

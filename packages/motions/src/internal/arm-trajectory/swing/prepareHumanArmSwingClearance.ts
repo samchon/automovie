@@ -38,7 +38,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 
-/*
+/**
  * The exact pose search, or a final-arm certificate in a stride-maximum
  * reduction.
  */
@@ -200,14 +200,14 @@ export function prepareHumanArmSwingClearance(
   }
 }
 
-/*
+/**
  * The room over its baseline a clearing leaves, degrees (provisional: a
  * twentieth of a degree, a quarter of a millimetre at the elbow).
  */
 const HUMAN_ARM_SWING_TOLERANCE: number = 0.05;
 
 
-/* An arm handed on lying deeper may stay as deep as it entered. */
+/** An arm handed on lying deeper may stay as deep as it entered. */
 function deeper({ left, quiet }: ISwungArm, entered?: HumanArmSwingEntered): Baseline {
   const handed: Baseline | undefined = left ? entered?.left : entered?.right;
   return handed === undefined
@@ -218,42 +218,42 @@ function deeper({ left, quiet }: ISwungArm, entered?: HumanArmSwingEntered): Bas
       };
 }
 
-/*
+/**
  * What every clearing reads of one arm.
  */
 interface ISwungArm {
-  /*
+  /**
    * Whether it is the left.
    */
   left: boolean;
 
-  /*
+  /**
    * Its upper arm.
    */
   upper: "leftUpperArm" | "rightUpperArm";
 
-  /*
+  /**
    * The room the quiet stance lacks.
    */
   quiet: Baseline;
 
-  /*
+  /**
    * Its joint angles in a pose.
    */
   read: ReturnType<typeof prepareReadArm>;
 
-  /*
+  /**
    * A pose with its joints replaced.
    */
   posed: ReturnType<typeof preparePosedHumanArmClearance>;
 
-  /*
+  /**
    * Its room in a pose.
    */
   roomed: ReturnType<typeof prepareHumanArmRoom>;
 }
 
-/*
+/**
  * Verify the nearest prepared bracket in the live displayed pose.
  */
 function hintedAngle(
@@ -273,7 +273,7 @@ function hintedAngle(
   return AutoMovieEngineMath.bracketedBisection(short, 0, span, precision);
 }
 
-/*
+/**
  * Follow the original finite-angle bisection until its certified clear upper
  * endpoint cannot increase the stride maximum. Every remaining candidate lies
  * below that endpoint, including for a nonmonotone room.
@@ -297,7 +297,7 @@ function winningAngle(
   return hi;
 }
 
-/*
+/**
  * An arm's room in the body's quiet stance, degrees.
  */
 function stance(
@@ -324,7 +324,7 @@ function stance(
   };
 }
 
-/*
+/**
  * An arm's joint angles in a pose, its first matching records.
  */
 function prepareReadArm(

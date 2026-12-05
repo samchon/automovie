@@ -1,4 +1,4 @@
-/*
+/**
  * An angle in the turn nearest another, radians, so a curve between them turns
  * through the smaller arc.
  */

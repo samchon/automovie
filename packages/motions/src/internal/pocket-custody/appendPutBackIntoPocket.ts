@@ -4,7 +4,7 @@ import type { PocketSite } from "./PocketSite";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { readPocketMount } from "./readPocketMount";
 
-/*
+/**
  * Put a held prop back into a pocket.
  * Parameter chain: The performer's chain.
  * Parameter prop: The held prop.

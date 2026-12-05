@@ -1,4 +1,4 @@
-/*
+/**
  * The fighting stance's angles (IBA coaching manual p. 34 readings): the
  * body's turn from its line and the rear toe's turn out, degrees.
  */

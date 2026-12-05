@@ -1,4 +1,4 @@
-/*
+/**
  * How far outside the head a ray starts to find its back, metres: wider than
  * any head.
  */

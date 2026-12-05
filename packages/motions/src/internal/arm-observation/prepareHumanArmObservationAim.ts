@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * Read the goal as the action plan perceives it at an action time.
  */
 export function prepareHumanArmObservationAim(

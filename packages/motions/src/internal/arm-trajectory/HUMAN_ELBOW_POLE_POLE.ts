@@ -7,7 +7,7 @@
  * an elbow flexion carries the hand, read by flexing the posture's elbow `FLEX`
  * degrees.
  */
-/*
+/**
  * How far the pole stands out along the olecranon, a share of the forearm
  * (provisional).
  */

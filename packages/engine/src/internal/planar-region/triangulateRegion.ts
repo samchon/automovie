@@ -6,7 +6,7 @@ import type {
 import { canonicalRegion } from "./canonicalRegion";
 import { trianglesOf } from "./trianglesOf";
 
-/*
+/**
  * Validate one planar region, wind it canonically, and ear-clip it, naming the
  * region `label` in any diagnostic.
  *

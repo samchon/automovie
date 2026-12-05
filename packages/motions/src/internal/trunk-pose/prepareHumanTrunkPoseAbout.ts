@@ -10,7 +10,7 @@ import type {
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * A posture turned rigidly about a world point: the pitch and the roll are
  * added and the root is moved so the point keeps its place in the body's own
  * frame. A body tipped about its ankles (a broken base, a lean against a

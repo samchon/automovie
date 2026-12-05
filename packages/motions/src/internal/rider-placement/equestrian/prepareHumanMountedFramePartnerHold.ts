@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_MOUNTED_FRAME_SKIN } from "./HUMAN_MOUNTED_FRAME_SKIN";
 
-/*
+/**
  * Where a hand holds a partner's bone: on the partner's body surface, out
  * from the partner's hips through the bone, level, by the thigh's radius and
  * the palm's thickness; the bone's joint itself where it stands over the

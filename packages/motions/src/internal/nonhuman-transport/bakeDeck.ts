@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Bake a released ball on its playing surface and its effect on loose targets:
  * a bowling ball on the lane and its pins, a cue ball on the table and its
  * object balls, a putt on the green.
@@ -91,17 +91,17 @@ export async function bakeDeck(
   };
 }
 
-/*
+/**
  * Cache rate for the finite deck result.
  */
 const RATE: number = 120;
 
-/*
+/**
  * One completed solver sample of a contact receipt.
  */
 type ContactSample = NonNullable<IAutoMovieContactReceipt["samples"]>[number];
 
-/*
+/**
  * Use the actual rigid model and its authored first velocity as native inputs.
  * Parameter rigid: The placed one-segment model.
  * Parameter steps: Number of cached physics intervals.

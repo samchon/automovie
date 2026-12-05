@@ -80,7 +80,7 @@ export function plan(
     if (leftBone !== "rightUpperArm" && rightBone !== "rightUpperArm")
       requested.push("rightUpperArm");
   }
-  /*
+  /**
    * The partner's bones at an action time, read as the partner is shown.
    */
   const partnerBones = partner.prepareBones(requested);

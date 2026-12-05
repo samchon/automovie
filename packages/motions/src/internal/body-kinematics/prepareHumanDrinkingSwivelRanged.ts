@@ -21,7 +21,7 @@ import type { IHumanDrinkingSwivelRanged } from "../touch-placement/drinking/IHu
 import { prepareHumanSwivelBoundAdmits } from "../limb-swivel/prepareHumanSwivelBoundAdmits";
 import { prepareHumanSwivelBoundBounded } from "../limb-swivel/prepareHumanSwivelBoundBounded";
 
-/*
+/**
  * The drinking range's two readers on one posture's arm (`IRanged`), the
  * trunk solved and the four bounds built once for both.
  * Parameter body: The body.
@@ -91,7 +91,7 @@ export function prepareHumanDrinkingSwivelRanged(
   };
 }
 
-/*
+/**
  * A bound's two inward normals, as world directions whose dot with the
  * shoulder-to-elbow vector is its projected normal's dot: from the hip's offset
  * from the shoulder and the bound's plane direction.
@@ -124,7 +124,7 @@ function prepareNormals(
   };
 }
 
-/*
+/**
  * A plane direction turned by an angle, radians.
  */
 function prepareTurn(

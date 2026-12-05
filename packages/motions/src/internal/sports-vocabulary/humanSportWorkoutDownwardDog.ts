@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * The downward dog of yoga. Held 15 s after a 2 s entry; provisional
  * (WorkoutFloor.KINDS).
  */

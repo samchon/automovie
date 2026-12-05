@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanMutual,
 } from "@automovie/interface";
 
-/*
+/**
  * One person walked between two helpers: each helper `bearing` on its side of
  * a supported walk, the helped person `borne` on both. The walk speed is the
  * bearers' own walk's (use the slow pace of `IAutoMovieMotionHumanWalkParams`
@@ -45,17 +45,17 @@ export const humanCoupledSupportWalk: IAutoMovieMotionHumanMutual<
   },
 };
 
-/*
+/**
  * The alternatives of `CastEntryItem2`'s site.
  */
 type CastEntryItem2 = "helper" | "second" | "helped";
 
-/*
+/**
  * The alternatives of `SupportWalkRole`'s site.
  */
 type SupportWalkRole = "helper" | "second" | "helped";
 
-/*
+/**
  * The alternatives of `SupportWalk`'s site.
  */
 type SupportWalk = "helper" | "second" | "helped";

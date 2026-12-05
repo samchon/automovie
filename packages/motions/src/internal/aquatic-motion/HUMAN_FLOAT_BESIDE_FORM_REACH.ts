@@ -1,4 +1,4 @@
-/*
+/**
  * The displayed palm skin's largest admitted miss of the held part's skin,
  * metres: the lead's and the handles' contact tolerance.
  */

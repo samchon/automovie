@@ -1,4 +1,4 @@
-/*
+/**
  * How far the angle between a two-bone chain's bones ranges while its end lies
  * between two distances from its root, radians (the law of cosines).
  */

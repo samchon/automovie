@@ -3,7 +3,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IWalkDescentPlan } from "./IWalkDescentPlan";
 import { WALK_DESCENT_START } from "./WALK_DESCENT_START";
 
-/*
+/**
  * A swinging leg's claim on the pelvis under its schedule.
  * Parameter schedule: The swing's schedule.
  * Returns: The claim, metres, at a ratio of the swing from `START` on, by the

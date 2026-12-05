@@ -14,14 +14,14 @@ export function humanHeadTapeStationCreate(
   const endpoints: Map<number, IAutoMovieHumanHeadTapeStation.IPrepared> =
     new Map();
 
-  /*
+  /**
    * A new arbitrary station is transient until a successful endpoint query.
    */
   function at(station: number): IAutoMovieHumanHeadTapeStation.IPrepared {
     return endpoints.get(station) ?? humanHeadTapeStationPrepare(reader, station);
   }
 
-  /*
+  /**
    * Retention follows successful evaluation and is bounded by the two actual
    * endpoints.
    */

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Admit and return the number of native soft steps for a film duration.
  */
 export function HumanPerformanceSoftBudget(

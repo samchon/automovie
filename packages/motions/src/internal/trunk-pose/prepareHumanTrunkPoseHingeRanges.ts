@@ -15,7 +15,7 @@ import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 import { prepareHumanTrunkPoseShoulder } from "./prepareHumanTrunkPoseShoulder";
 
-/*
+/**
  * All shared hinge intervals, in degrees, with absent wrists leaving the
  * current intersection unchanged.
  */
@@ -141,7 +141,7 @@ type IInterval = readonly [number, number];
 
 const TURN: number = 2 * Math.PI;
 
-/* Intersect the admitted hinges with each periodic copy of the wrist's arc. */
+/** Intersect the admitted hinges with each periodic copy of the wrist's arc. */
 function intersect(
   admitted: readonly IInterval[],
   centre: number,
@@ -162,13 +162,13 @@ function intersect(
   });
 }
 
-/* The nearest turn in an interval to the goal's periodic centre. */
+/** The nearest turn in an interval to the goal's periodic centre. */
 function nearestTurn([low, high]: IInterval, centre: number): number {
   const turn: number = Math.round(((low + high) / 2 - centre) / TURN);
   return Math.min(high, Math.max(low, centre + turn * TURN));
 }
 
-/*
+/**
  * The largest offset, metres, by which a refused goal moved along its
  * approach is reached by some hinge in `admitted` (radians): the carried point
  * at hinge θ is `H + along + across cos θ + (axis × across) sin θ`, and the
@@ -263,7 +263,7 @@ function feasibleOffset(
   return Math.max(most, -found.value);
 }
 
-/*
+/**
  * The carried point's place about the hip axis: its part along the axis,
  * its part across it (both from the axis's point).
  */
@@ -272,13 +272,13 @@ interface IArmAbout {
   across: IAutoMovieVector3;
 }
 
-/*
+/**
  * How many intervals of the admitted hinges `feasibleOffset` reads before
  * Brent's method refines the best.
  */
 const OFFSET_GRID: number = 32;
 
-/*
+/**
  * The hinge tolerance of that refinement, radians: a thousandth of a degree.
  */
 const OFFSET_RADIANS: number = (1e-3 * Math.PI) / 180;

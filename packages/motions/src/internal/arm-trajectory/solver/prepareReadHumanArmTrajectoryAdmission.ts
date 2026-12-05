@@ -4,7 +4,7 @@ import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import type { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
-/*
+/**
  * The reading of an arms' trajectory as it is played back: the knots'
  * interpolant (`prepareReadHumanArmKnots`, the one playback reads) at
  * every instant of the frame grid and read by the trajectory model's own

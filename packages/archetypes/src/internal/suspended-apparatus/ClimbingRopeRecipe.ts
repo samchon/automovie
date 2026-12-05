@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeClimbingRope } from "../../gym/AutoMovieArchetyp
  * The recipe values AutoMovieArchetypeClimbingRope publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Each dimension's unit. */
+/** Each dimension's unit. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeClimbingRope.Dimension,
@@ -20,7 +20,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each free dimension. */
+/** The band of each free dimension. */
 const BANDS: Readonly<
   Record<AutoMovieArchetypeClimbingRope.Dimension, IAutoMovieArchetypeBand>
 > = {

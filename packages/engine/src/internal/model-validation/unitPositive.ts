@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-/*
+/**
  * Require coefficients in(0,1] as resolveImpact admits.
  *
  * The trait gate aligns its hardness/penetrability domain with the response

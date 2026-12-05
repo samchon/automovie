@@ -54,12 +54,12 @@ export class AutoMovieRenderDrawPlacement {
   ): Promise<IAutoMovieRenderInspectionHandle> {
     return replaceDrawInspection(props);
   }
-  /*
+  /**
    * The current inspection, or null when none is applied.
    */
   private applied_: IAutoMovieRenderInspectionHandle | null = null;
 
-  /*
+  /**
    * Framing boxes, one per view text, selection and span of seconds.
    */
   private readonly framings_: Map<
@@ -67,7 +67,7 @@ export class AutoMovieRenderDrawPlacement {
     IAutoMovieRenderViewerSubjectBounds | null
   > = new Map();
 
-  /*
+  /**
    * The dialogue mouths handed to the subject, which record what it reads.
    */
   private spoken_: AutoMovieRenderDialogueMouthRecorder | null = null;
@@ -166,7 +166,7 @@ export class AutoMovieRenderDrawPlacement {
     return union;
   }
 
-  /*
+  /**
    * The subject placed at a second, with its own marks and the trails the
    * request asks for there.
    */
@@ -219,7 +219,7 @@ export class AutoMovieRenderDrawPlacement {
   }
 }
 
-/*
+/**
  * The smallest box holding two boxes, either of which may be absent.
  */
 function unite(

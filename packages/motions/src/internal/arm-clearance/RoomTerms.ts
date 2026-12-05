@@ -3,7 +3,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-/*
+/**
  * The reader of both of an arm's room terms.
  */
 export type RoomTerms = (

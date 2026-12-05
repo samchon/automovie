@@ -22,7 +22,7 @@ import { flatWalkFootKey as flat } from "./flatWalkFootKey";
 import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
 import { prepareTurnedWalkFootRotation as prepareTurned } from "./prepareTurnedWalkFootRotation";
 
-/*
+/**
  * One foot's keys over a walk: each stance on the three rockers, heel, ankle
  * and ball, with the point it turns about fixed on the ground, and each swing
  * lifted between its two stances (Perry and Burnfield, normal gait kinematics).
@@ -89,7 +89,7 @@ export function prepareKeyHumanWalkFoot(
   };
 }
 
-/*
+/**
  * The foot pitched about a point of it, which stays where the flat foot put it;
  * the toes keep the ground as the heel rises.
  */
@@ -122,7 +122,7 @@ function prepareRocked(
   };
 }
 
-/*
+/**
  * The foot at the middle of its swing, between its two prints and lifted.
  */
 function prepareSwung(

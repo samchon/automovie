@@ -14,7 +14,7 @@ import type {
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
 
-/*
+/**
  * A standing body as the pendulum the pull draws: its mass, eigenfrequency,
  * centre, base and the midpoint of its ankles, read on resolved bones.
  */

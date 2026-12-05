@@ -18,7 +18,7 @@ import type {
 
 import { prepareHumanBendSearchStrainOf } from "../bend-search/prepareHumanBendSearchStrainOf";
 
-/*
+/**
  * Prepare a limb's unchanged source pose, clinical mappings, reference and
  * clearance for every target of one contact re-aim operation. The caller keeps
  * these inputs fixed and releases the workspace when that fit ends. The
@@ -123,7 +123,7 @@ function prepareStrain(
   }
 }
 
-/*
+/**
  * A bone's record at the current clinical reference in degrees.
  */
 function prepareAngles(

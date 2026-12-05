@@ -592,7 +592,7 @@ function held(
  * first seed places.
  */
 interface IReach {
-  /*
+  /**
    * Write the arm's joints at a ratio of the reach.
    */
   write(joints: IAutoMovieMotionHumanPosture["joints"], ratio: number): void;

@@ -22,7 +22,7 @@ import { prepareFixedSeatTrunk } from "./prepareFixedSeatTrunk";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 
-/*
+/**
  * Alternatives to an unsupported pelvic tilt on one working seat. Foot
  * placement is prepared once in the seat's actual frame. At a changing grip the
  * ordinary authoring remains first where the tilt is supported. Otherwise both
@@ -154,7 +154,7 @@ const BONES: readonly AutoMovieHumanoidBone[] = [
   "rightShoulder",
 ];
 
-/*
+/**
  * Prepare the move of only the trunk coordinates that the closed bilateral fit
  * supplied: the fit's angle of each trunk bone. The reader moves a base posture
  * toward them by a ratio.
@@ -186,7 +186,7 @@ function prepareWithTrunk(
   };
 }
 
-/*
+/**
  * One trunk bone and the angle that the fit gives it, if any.
  */
 interface IFit {

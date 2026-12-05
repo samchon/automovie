@@ -12,13 +12,13 @@ export interface IPlanted {
   offset: IAutoMovieVector3;
   outline: readonly IAutoMovieVector3[];
   rotation: IAutoMovieQuaternion;
-  /*
+  /**
    * The flat hand's finger joints; none for a foot.
    */
   shape:
     | Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
     | undefined;
-  /*
+  /**
    * Write the effector's goal on its limb.
    */
   write: (

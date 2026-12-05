@@ -65,7 +65,7 @@ export function createStagePercussionRifleArchetype(
   return buildStagePeriodGunConstruction(builder, PROFILE);
 }
 
-/*
+/**
  * The Metropolitan Museum of Art 1974.10, Carl Stiegele, Munich, percussion
  * rifle, ca. 1865, steel, walnut, gold, glass and silver: "L. 43 3/8 in. (110.2
  * cm); L. of barrel 27 5/8 in. (70.2 cm); Cal. .45 in. (11.4 mm); Wt. 8 lb. 1

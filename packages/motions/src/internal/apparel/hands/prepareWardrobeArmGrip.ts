@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHuma
 import { prepareWardrobeGripGoal } from "./prepareWardrobeGripGoal";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Prepare the assignment of a grip target to one arm while preserving every
  * other part of the posture. A channel demand that leaves the arm out
  * (`trajectoryArmGoal`'s, while the arm is on its planned trajectory) takes

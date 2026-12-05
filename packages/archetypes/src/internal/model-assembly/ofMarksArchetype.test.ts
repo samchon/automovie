@@ -73,7 +73,7 @@ test("places every drawn point by the archetype's placement", (): void => {
     );
 });
 
-/*
+/**
  * The places a mark draws: an arrow's origin and tip, or an outline's points in order.
  */
 function places(mark: IAutoMovieMark): IAutoMovieVector3[] {

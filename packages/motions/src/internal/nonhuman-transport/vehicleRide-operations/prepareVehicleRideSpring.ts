@@ -7,7 +7,7 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-/*
+/**
  * Prepare the sprung body under the chassis's acceleration: along the
  * chassis's forward the speed's gain, across it the centripetal `v² κ`,
  * both flipped on a reversed stretch where the chassis faces against its

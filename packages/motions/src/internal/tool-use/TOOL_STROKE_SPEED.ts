@@ -1,4 +1,4 @@
-/*
+/**
  * A tool stroke's mean hand speed, metres per second: two excursions of 14.0
  * cm per cycle at 2.10 Hz, real sawing in Starke and Baber 2017 (experiment
  * 5). A circling stroke (a stir, a wipe) goes round its circle at this

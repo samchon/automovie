@@ -367,58 +367,58 @@ export function prepareWalkReachStance(
   };
 }
 
-/*
+/**
  * A heel-strike stance's forefoot rocker, prepared on its first hip.
  */
 interface IHandover {
-  /*
+  /**
    * The flat foot's ankle, world metres.
    */
   flat: IAutoMovieVector3;
 
-  /*
+  /**
    * The leg's length, hip to ankle, metres: the reach the flat foot must lie
    * within.
    */
   span: number;
 
-  /*
+  /**
    * The foot pitched about its ball, degrees negative heel up.
    */
   at: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement;
 
-  /*
+  /**
    * The pitch the heel rises to under a hip from a flat foot.
    */
   rise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number;
 
-  /*
+  /**
    * The ball in the foot's frame, the contact while the heel is up.
    */
   contact: IAutoMovieVector3;
 }
 
-/*
+/**
  * An end of the sole a foot turns about.
  */
 interface IEnd {
-  /*
+  /**
    * Its world place on a placed foot, at a toe flexion.
    */
   point: ReturnType<typeof prepareHumanFootPoint>;
 
-  /*
+  /**
    * The foot pitched about it.
    */
   pivot: ReturnType<typeof prepareHumanFootPivot>;
 
-  /*
+  /**
    * Its place in the foot's frame.
    */
   offset: IAutoMovieVector3;
 }
 
-/*
+/**
  * An end of a foot's sole.
  */
 function prepareEnd(
@@ -433,7 +433,7 @@ function prepareEnd(
   };
 }
 
-/*
+/**
  * The normalized horizontal direction of a rotated foot axis.
  */
 function flat(v: IAutoMovieVector3): IAutoMovieVector3 {

@@ -136,12 +136,12 @@ export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMov
   };
 }
 
-/* The surface's slope at a point, as `slope` returns it. */
+/** The surface's slope at a point, as `slope` returns it. */
 interface IOfSlopeResult {
-  /* The surface's rise per metre along `X`. */
+  /** The surface's rise per metre along `X`. */
   x: number;
 
-  /* The surface's rise per metre along `Z`. */
+  /** The surface's rise per metre along `Z`. */
   z: number;
 }
 

@@ -3,7 +3,7 @@ import type { IAutoMovieMotionConveyor, IAutoMovieVector3 } from "@automovie/int
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { conveyorPrepare } from "./conveyorPrepare";
 
-/*
+/**
  * An escalator loop in the YZ plane: a 1 m lower landing, a 3-4-5 incline, a
  * 1 m upper landing, a 3-4-5 descent and a 10 m return, 22 m around.
  */

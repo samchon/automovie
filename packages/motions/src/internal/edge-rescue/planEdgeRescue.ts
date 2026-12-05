@@ -10,7 +10,7 @@ import { edgeRescueRescuer } from "./edgeRescueRescuer";
 import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 import { prepareEdgeRescueScene } from "./prepareEdgeRescueScene";
 
-/*
+/**
  * Plan one role of an edge rescue. Both roles prepare the same scene from the
  * ledge and both bodies, the partner's read from the performance, so the grip,
  * the timeline and the refusals agree whichever is planned first.

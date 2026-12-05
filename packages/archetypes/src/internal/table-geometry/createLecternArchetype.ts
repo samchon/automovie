@@ -94,7 +94,7 @@ interface ICreateMiddle {
   z: number;
 }
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `slab`, the reading surface's thickness.
  */

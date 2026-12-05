@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { HorseBandsData } from "./HorseBandsData";
 
-/*
+/**
  * The band of each free dimension of a saddle horse, with the source it was
  * read at; `createHorse.BANDS` is this table. The girth and the mass follow the
  * height (`createHorse.PROFILE.girth`, `AutoMovieArchetypeEquine.mass`), and

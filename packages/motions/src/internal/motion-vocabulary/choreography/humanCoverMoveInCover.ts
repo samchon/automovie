@@ -6,7 +6,7 @@ import { planCover } from "../../cover/planCover";
  * named prop (`planCover`). A door stack composes sidles to the door's side and
  * `passThrough` entries in order.
  */
-/*
+/**
  * Move in cover along a named wall, window or door. It cancels no other
  * action and leaves no channel to overlays.
  */

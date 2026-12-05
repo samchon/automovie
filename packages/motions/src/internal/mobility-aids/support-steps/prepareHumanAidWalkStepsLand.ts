@@ -7,7 +7,7 @@ import { drawTruncatedNormalHumanVariationDisc } from "../../seeded-variation/dr
 import type { IHumanAidWalkStepsContext } from "./IHumanAidWalkStepsContext";
 import { prepareScatter as humanSkillPrepareScatter } from "../../striking-timing/human-skill/prepareScatter";
 
-/*
+/**
  * Where a stepping foot lands: its authored mark moved by endpoint scatter,
  * `HumanSkill.scatter` of the step's distance over its swing (Schmidt et al.
  * 1979), drawn on a disc of `HUMAN_VARIATION_DRAW_TRUNCATE`

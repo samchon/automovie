@@ -27,7 +27,7 @@ export function createTennisNetArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The builder for this field or court apparatus.
  */
 type Builder = AutoMovieArchetypeBuilder<
@@ -35,35 +35,35 @@ type Builder = AutoMovieArchetypeBuilder<
   AutoMovieArchetypeGoal.Dimension
 >;
 
-/*
+/**
  * The saved goal dimensions in their local units.
  */
 type Drawn = Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>;
 
-/*
+/**
  * How far a tennis post may stand above the net cord, metres: ITF Rule 1, 2.5
  * cm, the limit the model takes.
  */
 const POST_ABOVE: number = 0.025;
 
-/*
+/**
  * The tennis net cord's diameter, metres: ITF Rule 1, at most 0.8 cm, the limit
  * the model takes.
  */
 const CORD: number = 0.008;
 
-/*
+/**
  * The width of the tennis net's centre strap, metres: ITF Rule 1, at most 5 cm,
  * the limit the model takes.
  */
 const STRAP: number = 0.05;
 
-/*
+/**
  * Thickness in metres of the retained collision panels.
  */
 const NET_THICKNESS: number = 0.005;
 
-/*
+/**
  * Build a tennis net: square posts outside the doubles court, the cord sagging
  * from the posts' height to the centre's, and the net under it; `top` is the
  * net's lowest point at the centre strap, a ledge along `X`, and the posts are

@@ -143,7 +143,7 @@ const REQUESTS: readonly IAutoMovieCliCandidateRecord.RequestType[] = [
   "revision",
 ];
 
-/* The parsed option values of one record command. */
+/** The parsed option values of one record command. */
 interface IValues {
   /** The admitted output name. */
   output: string;
@@ -158,13 +158,13 @@ interface IValues {
   single: Record<string, string | undefined>;
 }
 
-/* A repeatable string option of `parseArgs`. */
+/** A repeatable string option of `parseArgs`. */
 interface IStringOption {
   type: "string";
   multiple: true;
 }
 
-/*
+/**
  * The raw result of `parseArgs` with every option declared as a repeatable
  * string, so each value is a string list.
  */
@@ -173,7 +173,7 @@ interface IParsed {
   positionals: string[];
 }
 
-/*
+/**
  * Parse one record command's options. `--output` and `--at` belong to every
  * record command, and only `--unresolved` may repeat. The output name becomes
  * a file name under `docs/acceptance/`, so it admits no path separator.
@@ -215,7 +215,7 @@ function read(
   return { output, at, unresolved, single };
 }
 
-/* Read a required option. */
+/** Read a required option. */
 function required(values: IValues, option: string): string {
   const value: string | undefined = values.single[option];
   if (value === undefined || value.trim() === "")
@@ -223,7 +223,7 @@ function required(values: IValues, option: string): string {
   return value;
 }
 
-/* Read a required option from its closed set of values. */
+/** Read a required option from its closed set of values. */
 function oneOf<T extends string>(
   values: IValues,
   option: string,
@@ -235,7 +235,7 @@ function oneOf<T extends string>(
   return value as T;
 }
 
-/* Refuse the arguments with the usage text. */
+/** Refuse the arguments with the usage text. */
 function refuse(message: string): never {
   throw new Error(`${message}\n${USAGE}`);
 }

@@ -1,4 +1,4 @@
-/*
+/**
  * How many waves a shake sends down the lines over its rise and hold
  * (provisional).
  */

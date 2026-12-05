@@ -64,27 +64,27 @@ export function createTrafficConeArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The shape of CONE.
  */
 interface ICone {
-  /*
+  /**
    * The `base` entry.
    */
   base: number;
 
-  /*
+  /**
    * The `foot` entry.
    */
   foot: number;
 
-  /*
+  /**
    * The `top` entry.
    */
   top: number;
 }
 
-/*
+/**
  * The Brimar 28 in cone's proportions to its height: its square base, its
  * cone's foot and its top (13.4, 9.8 and 2.1 in of 28).
  */
@@ -94,7 +94,7 @@ const CONE: Readonly<ICone> = {
   top: 2.1 / 28,
 };
 
-/*
+/**
  * The estimated share of the cone height used by its base plate.
  */
 const PLATE_RATIO: number = 0.04;

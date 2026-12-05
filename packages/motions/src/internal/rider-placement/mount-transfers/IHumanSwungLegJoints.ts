@@ -18,7 +18,7 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
  * the world trajectory is shown and the landing key is the law's own landing pose,
  * so the foot still lifts off and lands as the law sets it.
  */
-/*
+/**
  * One leg's joints by bone, clinical degrees `[flexion, abduction, twist]`.
  */
 export type IHumanSwungLegJoints = IAutoMovieMotionHumanPosture["joints"];

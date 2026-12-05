@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-/*
+/**
  * Read the world support points of a fixed waypoint shape. The prepared
  * placement owns their lifetime; changing arm coordinates only moves the
  * opposing solid. A shape failure is reported when a certificate uses it.

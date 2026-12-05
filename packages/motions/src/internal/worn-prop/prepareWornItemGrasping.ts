@@ -18,7 +18,7 @@ import type { WornItemBendReader } from "./WornItemBendReader";
 import { wornItemPoint } from "./wornItemPoint";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Bind a handle and the fixed grip basis. Read the palm and finger directions
  * from the actual item frame at each sample.
  */

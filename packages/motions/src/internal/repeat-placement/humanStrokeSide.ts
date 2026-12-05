@@ -8,7 +8,7 @@ import type {
 import { humanStrokeNeeded } from "./humanStrokeNeeded";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
 
-/*
+/**
  * The arm a stroke moves: the side of its own effector, or of the point the
  * command names. Refuses as `arm` does for a missing or non-arm point.
  */

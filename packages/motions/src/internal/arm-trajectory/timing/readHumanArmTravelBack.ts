@@ -4,7 +4,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-/*
+/**
  * The turn that carries a direction read in the later waypoint's base
  * orientation onto the earlier waypoint's, for the earlier point's share of a
  * step's gradient: the earlier base's rotation after the later one's

@@ -6,7 +6,7 @@ import type {
 
 import { prepareWritePreparedJoint } from "./prepareWritePreparedJoint";
 
-/*
+/**
  * Write a joint's angles over the posture read, or add them to it.
  */
 export function prepareLayPreparedJoint(

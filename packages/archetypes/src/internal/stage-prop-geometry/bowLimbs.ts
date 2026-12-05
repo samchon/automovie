@@ -105,7 +105,7 @@ export function bowLimbs(
   fill(0, travel);
   return rows;
 
-  /*
+  /**
    * Refuse unsupported geometry before an unrepresentable table or a
    * nonterminating subdivision escapes.
    */

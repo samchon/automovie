@@ -414,22 +414,22 @@ export function planFieldThrow(
  * One event's figures.
  */
 interface IEvent {
-  /*
+  /**
    * The body's turn over the feet before the release, degrees.
    */
   turn: number;
 
-  /*
+  /**
    * Seconds of that turn.
    */
   seconds: number;
 
-  /*
+  /**
    * The release angle above the horizontal, degrees.
    */
   angle: number;
 
-  /*
+  /**
    * The greatest release speed the event admits, m/s.
    */
   speed: number;

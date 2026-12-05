@@ -20,7 +20,7 @@
  * (`walkFoot.CLEARANCE`). One hand turns the prop about its own grip.
  */
 
-/*
+/**
  * The carried prop's elevation above the horizontal at the run's start,
  * degrees: a long approach's carry (Coaches Insider, "Pole carry and drop").
  */

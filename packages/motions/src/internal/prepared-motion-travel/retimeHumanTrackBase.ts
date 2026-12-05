@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPreparedTrackBase } from "@automovie/interfac
 import type { IHumanRetiming } from "../action-admission/IHumanRetiming";
 import { retimeHumanCurve } from "./retimeHumanCurve";
 
-/*
+/**
  * A track's window, weight and mask moved in time.
  */
 export function retimeHumanTrackBase(

@@ -10,7 +10,7 @@ import type { IAutoMovieRecoveryChartBoxSolve } from "@automovie/interface";
 export function solveRecoveryChartBox(
   input: IAutoMovieRecoveryChartBoxSolve.IInput,
 ): IAutoMovieRecoveryChartBoxSolve.IResult {
-  /*
+  /**
    * Minimize sum_axis(0.5*x' H x - rhs' x) on the supplied original control box.
    * H is an exactly symmetric sparse positive-semidefinite Gram matrix supplied
    * by the caller. This helper validates distinct sparse

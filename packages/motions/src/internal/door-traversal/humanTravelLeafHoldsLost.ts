@@ -224,7 +224,7 @@ export function humanTravelLeafHoldsLost(
   return undefined;
 }
 
-/*
+/**
  * The arm's fit to the bound grasp at a second: its goal, its hand and the
  * site's rotation.
  */
@@ -234,12 +234,12 @@ interface IFit {
   turn: IAutoMovieQuaternion;
 }
 
-/* A fitted endpoint reused by both neighbouring intervals. */
+/** A fitted endpoint reused by both neighbouring intervals. */
 interface IFittedKnot extends IMiss {
   time: number;
 }
 
-/*
+/**
  * A fit's miss, metres at the hand's far end, and whether it loses the handle.
  */
 interface IMiss {
@@ -247,7 +247,7 @@ interface IMiss {
   lost: boolean;
 }
 
-/*
+/**
  * A reading's greatest value so far and its second.
  */
 interface IPeak {
@@ -255,7 +255,7 @@ interface IPeak {
   value: number;
 }
 
-/*
+/**
  * The shoulder joint of a side on a posture, world metres.
  */
 function prepareShoulder(
@@ -274,7 +274,7 @@ function prepareShoulder(
   return (posture) => bonesOf(resolve(posture).pose)[index]!.worldPosition;
 }
 
-/*
+/**
  * The angle between two rotations, degrees.
  */
 function angle(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {

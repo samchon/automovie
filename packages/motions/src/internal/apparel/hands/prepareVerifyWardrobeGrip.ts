@@ -9,7 +9,7 @@ import type {
 import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 import { createWardrobeRefusal } from "./createWardrobeRefusal";
 
-/*
+/**
  * Prepare the proof that the posed hand reached its geometric goal before
  * publishing custody.
  * Parameter context: The context, read for its body.

@@ -6,7 +6,7 @@ import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
 
-/*
+/**
  * A foot's plants through its steps: between its swings, and through a pivot,
  * none before an airborne entry foot lands.
  */

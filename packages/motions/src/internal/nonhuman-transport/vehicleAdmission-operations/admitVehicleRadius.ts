@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionVehicleDriveFailure,
 } from "@automovie/interface";
 
-/*
+/**
  * A bend tighter than the root's distance to the axle the turn centre lies
  * on, which no turn centre on that axle's line gives.
  */

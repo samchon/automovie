@@ -13,7 +13,7 @@ import { prepareSwingHumanShuffleFoot } from "./prepareSwingHumanShuffleFoot";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
-/*
+/**
  * A foot's keys through its steps: each window on a minimum-jerk curve (Flash
  * and Hogan 1985), at rest at both ends, keyed as closely as the evaluator's
  * curves need to keep the foot on its swing. A window that opens where the last

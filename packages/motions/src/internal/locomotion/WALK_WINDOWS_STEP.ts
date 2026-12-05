@@ -11,7 +11,7 @@
  * there, never as fixed.
  */
 
-/*
+/**
  * The spacing, seconds, at which a stance is read for its spin: half a frame
  * at 60 frames a second.
  */

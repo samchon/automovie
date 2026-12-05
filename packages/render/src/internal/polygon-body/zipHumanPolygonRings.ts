@@ -1,7 +1,7 @@
 import { AutoMovieEngineLoftTopology } from "@automovie/engine";
 import type { IHumanPolygonTopology } from "./IHumanPolygonTopology";
 
-/*
+/**
  * Join monotone cyclic phase rings using the original advancing-edge zipper.
  */
 export function zipHumanPolygonRings(

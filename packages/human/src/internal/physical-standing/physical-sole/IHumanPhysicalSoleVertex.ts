@@ -10,12 +10,12 @@ import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/int
  * One actual collider vertex in its carrier frame.
  */
 export interface IHumanPhysicalSoleVertex {
-  /*
+  /**
    * The segment which moves the vertex.
    */
   bone: string;
 
-  /*
+  /**
    * The vertex relative to the carrier, metres.
    */
   local: IAutoMovieVector3;
@@ -23,7 +23,7 @@ export interface IHumanPhysicalSoleVertex {
   /** Read this vertex in a placed carrier frame. */
   world: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
 
-  /*
+  /**
    * The supporting part of the foot when the profile names it.
    */
   region?: "heel" | "forefoot";

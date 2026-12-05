@@ -14,7 +14,7 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-/*
+/**
  * A joint's record at a rotation, read in the chart its range prefers and
  * clamped into that range.
  */

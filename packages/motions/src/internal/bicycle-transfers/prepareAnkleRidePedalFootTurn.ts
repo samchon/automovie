@@ -12,7 +12,7 @@ import type {
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IAnkleRidePedalFootTurn } from "./IAnkleRidePedalFootTurn";
 
-/*
+/**
  * The turn `ankleRidePedalFoot` gives a foot goal, with the shortfall of the
  * straight leg it leaves (the reach test of a two-bone chain: the target lies
  * beyond the chain's length, as `IKTwoBoneJob` reports it unreached).

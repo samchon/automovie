@@ -36,7 +36,7 @@ import { trajectoryArmGoalBones } from "../../internal/arm-targeting/trajectoryA
 import { trajectoryArmGoalKnotted } from "../../internal/arm-targeting/trajectoryArmGoalKnotted";
 import { trajectoryArmGoalRest } from "../../internal/arm-targeting/trajectoryArmGoalRest";
 
-/*
+/**
  * A law's arm goal, written afresh at every second of its plan, planned instead
  * as one admitted trajectory of the arm over a span
  * (`humanArmCarryCarried` with the span).
@@ -186,7 +186,7 @@ export function trajectoryArmGoal(
   }
 }
 
-/*
+/**
  * The trajectories of an arm over its first span and its later transports, each
  * laid from the arm the one before left (`trajectoryArmGoal.transports`).
  */
@@ -212,7 +212,7 @@ function chain(
   return { ...traced, goals: props.plan };
 }
 
-/* Lay the next transport on the joints and digits the last span showed. */
+/** Lay the next transport on the joints and digits the last span showed. */
 function layTransport(
   props: ITrajectoryArmGoalProps,
   later: NonNullable<ITrajectoryArmGoalProps["transports"]>,
@@ -244,7 +244,7 @@ function layTransport(
   );
 }
 
-/*
+/**
  * One admitted trajectory of the plan's arms over one span (`trajectoryArmGoal`).
  */
 function lay(
@@ -532,7 +532,7 @@ function lay(
   return traced;
 }
 
-/* An admitted arm layer with a one-sided read for a following layer. */
+/** An admitted arm layer with a one-sided read for a following layer. */
 interface IArmTrajectoryPlan extends IAutoMovieMotionHumanActionPlan {
   readOutgoing: IAutoMovieMotionHumanActionPlan.Read;
   prepare?(): IArmTrajectoryPlan;

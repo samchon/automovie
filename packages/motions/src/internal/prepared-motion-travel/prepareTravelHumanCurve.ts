@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { prepareRangeHumanSegment } from "../action-preparation/prepareRangeHumanSegment";
 
-/*
+/**
  * How far a curve can travel between two seconds, never less than it does: each
  * segment's Bernstein range there, its values' ranges combined as a vector's. A
  * rotation curve travels in radians, since two rotation vectors of one origin
@@ -37,16 +37,16 @@ export function prepareTravelHumanCurve(
   };
 }
 
-/*
+/**
  * A curve's segment.
  */
 interface ISegment {
-  /* Its first second. */
+  /** Its first second. */
   start: number;
 
-  /* Its last. */
+  /** Its last. */
   end: number;
 
-  /* Each value's range between two seconds of it. */
+  /** Each value's range between two seconds of it. */
   ranges: readonly ((start: number, end: number) => number)[];
 }

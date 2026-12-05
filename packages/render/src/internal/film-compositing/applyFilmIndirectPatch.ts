@@ -4,7 +4,7 @@ import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 
-/*
+/**
  * Give one lit material the film's indirect shading: the probes' one-bounce
  * irradiance at the fragment's world position and normal, times its diffuse
  * albedo over ? (`BRDF_Lambert`), is added to its indirect diffuse light, and

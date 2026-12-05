@@ -4,7 +4,7 @@ import { HUMAN_FREEDOM_CHOICE_EXACT } from "./HUMAN_FREEDOM_CHOICE_EXACT";
 import { HUMAN_FREEDOM_CHOICE_FITS } from "./HUMAN_FREEDOM_CHOICE_FITS";
 import { HUMAN_FREEDOM_CHOICE_REFINE } from "./HUMAN_FREEDOM_CHOICE_REFINE";
 
-/*
+/**
  * Choose a pose's values.
  * Parameter problem: The tried values, the freedoms and the judge.
  * Returns: The chosen values and their worst miss.

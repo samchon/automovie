@@ -31,7 +31,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * flight are the physical phases, integrated once per answer and read by time.
  */
 
-/*
+/**
  * A base's extent along a horizontal direction: the distance the centre's
  * floor point travels along it before it leaves the convex hull of the
  * support points, heights ignored; zero outside the hull or for a hull of
@@ -75,7 +75,7 @@ export function prepareHumanForceExchangeEdge(
   };
 }
 
-/*
+/**
  * An edge of the hull: its run, its first corner from the centre, and whether
  * the centre lies on its inside.
  */

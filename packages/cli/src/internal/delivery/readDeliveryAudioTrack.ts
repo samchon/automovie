@@ -9,7 +9,7 @@ import { readMp4TrackClock } from "./mp4/readMp4TrackClock";
 import { readMp4TrackEdits } from "./mp4/readMp4TrackEdits";
 import { readMp4TrackHandler } from "./mp4/readMp4TrackHandler";
 
-/*
+/**
  * Reads how much of an audio track an MP4 file presents, from the container's
  * own sample table and edit list.
  *
@@ -46,7 +46,7 @@ export async function readDeliveryAudioTrack(
   }
 }
 
-/*
+/**
  * Combines the selected track's edit list and sample table.
  */
 function presentation(

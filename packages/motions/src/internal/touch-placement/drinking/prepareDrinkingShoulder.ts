@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The shoulder's flexion and abduction as Alt Murphy et al. 2006 measure them
  * for the drinking task, in whose definition `FLEXION` and `ABDUCTION` are
  * bounds: "for shoulder flexion/extension in sagittal plane and
@@ -75,7 +75,7 @@ export function prepareDrinkingShoulder(
   };
 }
 
-/*
+/**
  * The unsigned angle between the two vectors projected on the plane through
  * the world's up and `along`.
  */
@@ -102,7 +102,7 @@ function between(
     : 0;
 }
 
-/*
+/**
  * The world's up.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

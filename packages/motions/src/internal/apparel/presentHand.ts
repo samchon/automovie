@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * over the hand's travel. Events: `ready` once presented, `relax` as it starts
  * back.
  */
-/*
+/**
  * How far out from the midline the presented hand comes, as a share of the
  * shoulder's half width (provisional, missing: where a person offering a hand
  * for a ring holds it across the body; 0.3 brings the hand before the body's
@@ -34,7 +34,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 const INWARD: number = 0.3;
 
-/*
+/**
  * The presented palm's turn in the performer's floor frame: half a turn about
  * the forward axis, so the palm's outward normal points down and its fingers
  * stay forward.
@@ -46,7 +46,7 @@ const PALM_DOWN: IAutoMovieQuaternion = {
   w: 0,
 };
 
-/*
+/**
  * The hand's reach to the presented place, its hold and its return.
  */
 export function presentHand(

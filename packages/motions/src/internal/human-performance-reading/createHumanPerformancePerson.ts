@@ -35,7 +35,7 @@ import type { IHeld as IPrepareInitialPropHoldsHeld } from "../human-contact-win
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
 
-/*
+/**
  * A performer's person as a performance starts resolving it
  * (`HumanPerformanceState`): standing where the performer is placed, holding
  * the props declared held by it from the film's start

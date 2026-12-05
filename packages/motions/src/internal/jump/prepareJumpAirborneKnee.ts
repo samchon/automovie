@@ -9,7 +9,7 @@ import {
   prepareHumanFrameFixedPoint,
 } from "./prepareHumanFrameFixedPoint";
 
-/*
+/**
  * The point a leg's knee bends toward: ahead of the knee's rest place on the
  * body turned to the heading, at a yaw.
  * Parameter body: The body.

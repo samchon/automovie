@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHatHand } from "./requireHatHand";
 
-/*
+/**
  * Lift a stiff hat briefly by its brim and set it back on the head (Emily
  * Post, _Etiquette_, 1922, "Lifting the Hat",
  * https://www.gutenberg.org/ebooks/14314). The free hand takes the hat by its

@@ -94,7 +94,7 @@ export function spotEquineTakeoff(
   return best;
 }
 
-/*
+/**
  * A candidate's flight of a given length, held on its unheld trial's clock, its
  * approach adjusted by a shift spread over a window before the push-off.
  */
@@ -133,7 +133,7 @@ function flown(
   };
 }
 
-/*
+/**
  * The nominal flight whose middle posture a candidate's closed form reads,
  * seconds: the longest aerial time Clayton, St George, Sinclair and Hobbs 2021
  * (J Equine Vet Sci 104:103698, Table 1) measured over Olympic fences, 0.73 s
@@ -143,7 +143,7 @@ function flown(
  */
 const LONGEST: number = 0.73;
 
-/*
+/**
  * Takeoff spots tried on each side of a candidate stride's own, evenly across
  * the approach's admitted adjustment: authored, a resolution; the rounds then
  * measure the chosen spot.

@@ -19,7 +19,7 @@ export interface ICrutchWalkTrajectoryAdvance {
    */
   end: number;
 
-  /* Seconds from lift to plant. */
+  /** Seconds from lift to plant. */
   duration: number;
 
   /**

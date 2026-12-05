@@ -1,4 +1,4 @@
-/*
+/**
  * The trunk's turn toward the firing side under a shouldered long gun,
  * degrees (provisional: a bladed stance, no source read).
  */

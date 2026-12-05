@@ -13,7 +13,7 @@ import type { IPerformer } from "./IPerformer";
 import { inFrame } from "./inFrame";
 import { prepareWorldRootAt } from "./prepareWorldRootAt";
 
-/*
+/**
  * The framing and silhouette notes, from one table of cameras and roots.
  */
 export function cameraNotes(props: ICameraNotesProps): IAutoMovieReviewNote[] {

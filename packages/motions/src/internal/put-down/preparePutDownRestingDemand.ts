@@ -15,7 +15,7 @@ import type {
 
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 
-/*
+/**
  * The world destination a put down asks an earlier pickup to plan for.
  *
  * The attitude is the placement's outcome, so the grip must be one the arm can

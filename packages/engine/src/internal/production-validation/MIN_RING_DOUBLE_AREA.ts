@@ -1,4 +1,4 @@
-/*
+/**
  * Absolute double-plan-area admission threshold of 1e-9 square metres; very
  * small nonzero rings are deliberately refused.
  */

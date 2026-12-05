@@ -16,7 +16,7 @@ import type {
 import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Construct the flight state from the displayed prop origin at release. An
  * opt-in sphere flies by its centre. A world aim is resolved at the displayed
  * release, with the stated flight time, launch speed, or elevation.

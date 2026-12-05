@@ -1,4 +1,4 @@
-/*
+/**
  * The sides of an upright vessel's rim tried for a region, degrees round its
  * axis from the side the act's facing direction points to (provisional: every
  * eighth of the rim).

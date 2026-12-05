@@ -7,13 +7,13 @@ import type { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDum
  * The recipe values AutoMovieArchetypeDumbbell publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Every kind, for a caller that reads one at run time. */
+/** Every kind, for a caller that reads one at run time. */
 const KINDS: readonly AutoMovieArchetypeDumbbell.Kind[] = ["fixed"];
 
-/* A head's thickness in its own radii. An estimate, not read at a source. */
+/** A head's thickness in its own radii. An estimate, not read at a source. */
 const SQUAT: number = 0.8;
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeDumbbell.Dimension,
@@ -25,7 +25,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each free dimension, by kind. */
+/** The band of each free dimension, by kind. */
 const BANDS: Readonly<
   Record<
     AutoMovieArchetypeDumbbell.Kind,

@@ -119,7 +119,7 @@ import { readHandshakeMeeting } from "./readHandshakeMeeting";
  * other's grip. The meeting's timing is the pair's, and a skill difference
  * between the two partners changes neither.
  */
-/*
+/**
  * Plan a handshake.
  * Parameter context: The action's context.
  * Returns: The plan.

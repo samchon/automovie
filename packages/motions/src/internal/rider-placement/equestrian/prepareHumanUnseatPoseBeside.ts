@@ -11,7 +11,7 @@ import type {
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanUnseatPoseShoulder } from "./prepareHumanUnseatPoseShoulder";
 
-/*
+/**
  * Where the falling side's hand meets the floor: out from the falling side's
  * shoulder by half the upper arm, below it on the floor.
  * Parameter side: The falling side.

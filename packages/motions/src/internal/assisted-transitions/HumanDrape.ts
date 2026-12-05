@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A limp body laid across a saddle and carried (`IAutoMovieMotionHumanDrape`):
  * face down over the seat, folded at the hips as far as they go, the trunk,
  * arms and head hanging down the head's side and the legs down the other.
@@ -92,7 +92,7 @@ export function HumanDrape(
   });
 }
 
-/*
+/**
  * The draped posture in the seat's frame (+X the carrier's left, +Y up, +Z
  * its front): the family of folds over the ridge, from the trunk plumb to the
  * legs plumb, poised with its centre of mass over the pelvis.
@@ -149,13 +149,13 @@ function poised(
   }).posture;
 }
 
-/*
+/**
  * The laying movement's seconds when `lay` is absent, as the drape's contract
  * states.
  */
 const LAY: number = 0.6;
 
-/*
+/**
  * The drape's phase instants: the laying from the start, laid at `laid`.
  */
 type DrapeInstant = "start" | "lay" | "laid" | "end";

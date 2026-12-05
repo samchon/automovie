@@ -226,7 +226,7 @@ export function observeRecoveryOrderedCuts(
   };
 }
 
-/*
+/**
  * Measure a chord between two registered observation points in mm. Math.hypot
  * limits intermediate sum overflow but is not exact arithmetic; extreme finite
  * inputs can still produce Infinity, which this helper does not independently

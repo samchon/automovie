@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A posture carried rigidly by a frame that moved: every world point of it (the
  * root and each limb goal that is not attached to a bone) goes where the
  * frame's motion from `origin` to its place at the time asked takes it, and the
@@ -70,7 +70,7 @@ export function prepareCarryHumanPosture(
   };
 }
 
-/*
+/**
  * A world point carried by the frame.
  * Parameter point: The point when the frame was at `origin`.
  * Parameter origin: The carrying frame then.
@@ -97,7 +97,7 @@ function prepareCarried(
     );
 }
 
-/*
+/**
  * A world goal carried by the frame.
  * Parameter goal: The goal when the frame was at `origin`.
  * Parameter origin: The carrying frame then.
@@ -130,7 +130,7 @@ function prepareGoal(
   });
 }
 
-/*
+/**
  * A rotation's heading, degrees.
  */
 function heading(rotation: IAutoMovieQuaternion): number {
@@ -145,7 +145,7 @@ function heading(rotation: IAutoMovieQuaternion): number {
   return (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
 }
 
-/*
+/**
  * The limbs, in the order their goals are carried.
  */
 const LIMBS: readonly AutoMovieHumanLimb[] = [
@@ -155,7 +155,7 @@ const LIMBS: readonly AutoMovieHumanLimb[] = [
   "rightArm",
 ];
 
-/*
+/**
  * A limb's goal as the frame carries it.
  */
 interface IGoal {

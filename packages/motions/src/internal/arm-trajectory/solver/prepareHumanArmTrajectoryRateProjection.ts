@@ -6,7 +6,7 @@ import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoord
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
-/*
+/**
  * A knotted iterate's rates projected onto the ranges its positions keep: a
  * knot whose bounded coordinate lies on its bound (within the joint's
  * resolution, `AutoMovieEngineRomTolerance`) is still on it, its velocity zero (any motion
@@ -100,7 +100,7 @@ export function prepareHumanArmTrajectoryRateProjection(
   };
 }
 
-/*
+/**
  * An inner knot and the signed spans to its neighbours.
  */
 interface IKnot {
@@ -108,7 +108,7 @@ interface IKnot {
   spans: readonly number[];
 }
 
-/*
+/**
  * An arm's bounded free coordinates, and the disc its swing keeps; none where
  * a coordinate of the swing has a box.
  */
@@ -117,7 +117,7 @@ interface IArmRange {
   radius: number | undefined;
 }
 
-/*
+/**
  * Physical ranges and the clock shared by the adjacent quintics.
  */
 type RangeContext = Pick<
@@ -125,7 +125,7 @@ type RangeContext = Pick<
   "times" | "n" | "open" | "free" | "bounds" | "rest" | "back"
 >;
 
-/*
+/**
  * Two endpoint-relative Bernstein controls of a quintic of signed span `h`.
  */
 function controls(h: number, v: number, a: number): [number, number] {
@@ -133,7 +133,7 @@ function controls(h: number, v: number, a: number): [number, number] {
   return [first, 2 * first + (h * h * a) / 20];
 }
 
-/*
+/**
  * The largest unit step along a control's displacement that stays in the disc.
  */
 function disc(

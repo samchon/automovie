@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 
-/*
+/**
  * A forefoot edge in the foot's rest frame from the ankle: the ball's sole
  * point carried across the foot by half its breadth across the metatarsal
  * heads (`IAutoMovieBodyMeasure.footBreadth`), toward its +X border or its -X

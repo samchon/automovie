@@ -5,7 +5,7 @@ import type {
 
 import { humanArmShapeBoxExtrema as extrema } from "../../internal/arm-shape/humanArmShapeBoxExtrema";
 
-/*
+/**
  * The signed distance to the box enclosing the hull in its local frame. Inside
  * the box, the bound is the negative distance to the nearest face. A non-hull
  * yields negative infinity so the exact shape query stays eligible.
@@ -55,12 +55,12 @@ export function prepareHumanArmShapeBoxDistance(
   };
 }
 
-/*
+/**
  * The record of `IUnturnQ`'s site.
  */
 type IUnturnQ = { x: number; y: number; z: number; w: number };
 
-/*
+/**
  * A vector turned by the inverse of a unit rotation: the rotation's conjugate
  * applied.
  */
@@ -83,7 +83,7 @@ function unturn(
   };
 }
 
-/*
+/**
  * Metres taken off the box's distance: far more than the rounding of two
  * rotations and three differences of points a few metres from the origin (about
  * 1e-15 m).

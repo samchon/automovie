@@ -1,7 +1,7 @@
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 
-/*
+/**
  * Prepare the regularized upper band and the storage for in-place factorization.
  * Parameter s: Admitted scaled problem; only its in-range curvature band is read.
  * Parameter diagonal: Positive proximal regularization supplied by the solver.

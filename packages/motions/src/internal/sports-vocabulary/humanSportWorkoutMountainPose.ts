@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { HUMAN_STANCE_MOUNTAIN_POSE } from "../../internal/ground-contact/posture-presets/HUMAN_STANCE_MOUNTAIN_POSE";
 
-/*
+/**
  * The mountain pose of yoga: standing still ten seconds (provisional).
  */
 export function humanSportWorkoutMountainPose(

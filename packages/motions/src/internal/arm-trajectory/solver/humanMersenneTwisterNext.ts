@@ -2,7 +2,7 @@ import { HUMAN_MERSENNE_TWISTER_N } from "./HUMAN_MERSENNE_TWISTER_N";
 import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 
-/*
+/**
  * The next 32-bit output (`genrand_int32`).
  * Parameter state: The generator.
  * Returns: An integer on [0, 0xffffffff], and the generator advanced by one
@@ -26,7 +26,7 @@ export function humanMersenneTwisterNext(
   };
 }
 
-/*
+/**
  * The next words of the generator.
  */
 function twisted(words: Uint32Array): Uint32Array {
@@ -45,22 +45,22 @@ function twisted(words: Uint32Array): Uint32Array {
   return mt;
 }
 
-/*
+/**
  * The middle word's offset (`M`).
  */
 const M: number = 397;
 
-/*
+/**
  * The constant vector a (`MATRIX_A`).
  */
 const MATRIX_A: number = 0x9908b0df;
 
-/*
+/**
  * The most significant w - r bits (`UPPER_MASK`).
  */
 const UPPER_MASK: number = 0x80000000;
 
-/*
+/**
  * The least significant r bits (`LOWER_MASK`).
  */
 const LOWER_MASK: number = 0x7fffffff;

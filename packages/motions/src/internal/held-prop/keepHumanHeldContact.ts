@@ -8,7 +8,7 @@ import { humanHeldGrip } from "./humanHeldGrip";
 import { humanHeldHold } from "./humanHeldHold";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 
-/*
+/**
  * A plan whose hand grips its prop through the whole act and keeps it after:
  * the grip window that takes the hand over from the hold the prop came with,
  * and the hold the act leaves.
@@ -43,7 +43,7 @@ export function keepHumanHeldContact(
   };
 }
 
-/*
+/**
  * The alternatives of `KeptContext`'s site.
  */
 type KeptContext = "body" | "entry" | "prop";

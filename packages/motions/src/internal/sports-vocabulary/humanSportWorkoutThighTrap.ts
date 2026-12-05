@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * A thigh trap, the ball not moved.
  */
 export const humanSportWorkoutThighTrap: IAutoMovieMotionHumanActionLaw<

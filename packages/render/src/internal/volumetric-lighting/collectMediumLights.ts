@@ -3,7 +3,7 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IMediumLight } from "./IMediumLight";
 import type { IMediumLightShadow } from "./IMediumLightShadow";
 
-/*
+/**
  * The scene's lights as the medium's march reads them, in world space, in scene
  * traversal order.
  *
@@ -94,7 +94,7 @@ export function collectMediumLights(
   return lights;
 }
 
-/*
+/**
  * The drawn flat shadow of a directional or spot light, or null.
  */
 function flatShadow(
@@ -123,7 +123,7 @@ function flatShadow(
   };
 }
 
-/*
+/**
  * The drawn compare cube of a point light, or null.
  */
 function cubeShadow(

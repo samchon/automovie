@@ -19,26 +19,26 @@
  * the schedule.
  */
 
-/*
+/**
  * A swing's scheduled descent.
  */
 export interface IWalkDescentPlan {
-  /*
+  /**
    * The share of the swing at which the schedule meets the leg's claim.
    */
   end: number;
 
-  /*
+  /**
    * The lowering the leg asks there, metres.
    */
   need: number;
 
-  /*
+  /**
    * That lowering's rate there, metres per share of the swing.
    */
   rate: number;
 
-  /*
+  /**
    * That lowering's acceleration there, metres per squared share of the
    * swing.
    */

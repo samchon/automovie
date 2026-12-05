@@ -11,7 +11,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanLanceCouchCarriageArm, IHumanLanceCouchCarriageCarriage } from "./HumanLanceCouchCarriage";
 
-/*
+/**
  * The carriage that holds the lance along a direction with its grip at a
  * station, from the arm's own line: the hand's line continues the forearm, so
  * the shaft keeps the angle to the forearm that the hand's grasp of it holds,
@@ -146,7 +146,7 @@ export function prepareHumanLanceCouchCarriage(
   };
 }
 
-/*
+/**
  * The least rotation taking one unit direction onto another.
  */
 function between(

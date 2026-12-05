@@ -7,7 +7,7 @@ import type {
 import { prepareHumanGaitLimping } from "./prepareHumanGaitLimping";
 import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 
-/*
+/**
  * A stiff-knee limp: the spared leg also swings straight, barely clearing the
  * floor.
  */

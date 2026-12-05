@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { readErrorCode } from "../../file/readErrorCode";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 
-/* Resolve a native production import, including extensionless local TypeScript. */
+/** Resolve a native production import, including extensionless local TypeScript. */
 export function resolveProductionImport(
   root: string,
   parent: string,

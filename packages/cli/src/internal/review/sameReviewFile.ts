@@ -3,7 +3,7 @@ import * as path from "node:path";
 
 import { readErrorCode } from "../file/readErrorCode";
 
-/*
+/**
  * Check filesystem identity for two spellings of the same native review path.
  */
 export async function sameReviewFile(

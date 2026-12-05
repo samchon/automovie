@@ -10,7 +10,7 @@ import { planEdgeRescue } from "../../edge-rescue/planEdgeRescue";
  * faller with one scene. Register `HumanEdgeRescue.edgeRescue` and compose
  * `HumanEdgeRescue.rescue` to use it.
  */
-/*
+/**
  * One role of an edge rescue. It cancels no other action and leaves no
  * channel to overlays.
  */

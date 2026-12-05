@@ -1,7 +1,7 @@
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Reject incomplete authorship or a geometric fit that the wearer cannot
  * take.
  */

@@ -65,7 +65,7 @@ export function betweenQuadrupedRigDelta(
   return deltas;
 }
 
-/*
+/**
  * The closed rigid vocabulary; no body or species is reconstructed.
  */
 const BONES: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [

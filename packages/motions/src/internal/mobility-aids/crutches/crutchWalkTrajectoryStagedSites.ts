@@ -7,7 +7,7 @@ import type { ICrutchWalkTrajectorySites } from "./ICrutchWalkTrajectorySites";
 import { crutchWalkTrajectoryRefuse } from "./crutchWalkTrajectoryRefuse";
 import { crutchWalkTrajectoryTipAt } from "./crutchWalkTrajectoryTipAt";
 
-/* Read the sites of a crutch whose named tip stands on the entered floor. */
+/** Read the sites of a crutch whose named tip stands on the entered floor. */
 export function crutchWalkTrajectoryStagedSites(
   side: AutoMovieHumanSide,
   subject: string,
@@ -32,5 +32,5 @@ export function crutchWalkTrajectoryStagedSites(
   return { grip: grip.frame.translation, tip: tip.frame.translation };
 }
 
-/* How far a staged crutch tip may stand off the floor, metres. */
+/** How far a staged crutch tip may stand off the floor, metres. */
 const FLOOR: number = 0.01;

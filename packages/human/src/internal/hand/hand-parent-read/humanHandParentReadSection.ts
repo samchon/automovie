@@ -16,7 +16,7 @@ export function humanHandParentReadSection(
   return section;
 }
 
-/*
+/**
  * Four original support/fullness values in material order.
  */
 type Quarters = [number, number, number, number];

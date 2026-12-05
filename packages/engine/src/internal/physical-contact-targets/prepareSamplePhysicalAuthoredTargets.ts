@@ -6,7 +6,7 @@ import type {
 
 import { preparePhysicalTargetSampler } from "./preparePhysicalTargetSampler";
 
-/*
+/**
  * Prepare a body's authored goals.
  * Returns: The stage of one interval, given its target and the step that ends
  * it; its reader samples every bone with the original authored interpolation
@@ -51,7 +51,7 @@ export function prepareSamplePhysicalAuthoredTargets(
   };
 }
 
-/*
+/**
  * One bone's motion over the interval.
  */
 interface IAuthoredSampler {

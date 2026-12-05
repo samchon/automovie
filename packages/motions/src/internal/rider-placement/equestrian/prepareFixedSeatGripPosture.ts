@@ -27,7 +27,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_MOUNT_RIDER_ARM } from "../mount-transfers/HumanMountRider";
 
-/*
+/**
  * Choose a common bearing station from both wrist spheres on the actual seat,
  * then assist a wrist only when its unassisted shoulder cannot reach.
  * Parameter body: The rig supplying the scapular orientation and the arm lengths.
@@ -219,7 +219,7 @@ type Angles = readonly [number, number, number];
 const RAD: number = Math.PI / 180;
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-/*
+/**
  * A single bearing station and the scapular assistance needed at each instant.
  */
 interface IWorking {
@@ -265,7 +265,7 @@ function range(axis: OptionalRange, rig: AngleConversion): Pair {
   const b: number = (rig(axis?.max ?? 0) ?? 0) * RAD;
   return [Math.min(a, b), Math.max(a, b)];
 }
-/*
+/**
  * Maximum of a_cos(t)+b_sin(t) on one clinical interval.
  */
 function maximum(a: number, b: number, limits: Pair): number {

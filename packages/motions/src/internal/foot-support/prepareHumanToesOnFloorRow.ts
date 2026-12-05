@@ -9,7 +9,7 @@ import type {
 
 import { prepareHumanToesOnFloorBend } from "./prepareHumanToesOnFloorBend";
 
-/*
+/**
  * A leg row whose foot bends its toes onto its support: the row's own
  * posture, with the toes extended by `bend` for the foot the row's goal
  * places.

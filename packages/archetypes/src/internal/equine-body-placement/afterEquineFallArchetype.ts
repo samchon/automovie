@@ -35,7 +35,7 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
   Id,
   D | AutoMovieArchetypeQuadrupedBody.Dimension
 > {
-  /*
+  /**
    * The source dimensions with the quadruped size the ride solves.
    */
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
@@ -230,7 +230,7 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
    * The turn about the vertical that carries +Z onto a rotation's forward
    * direction on the floor.
    */
@@ -248,13 +248,13 @@ function yaw(rotation: IAutoMovieQuaternion): IAutoMovieQuaternion {
   );
 }
 
-/*
+/**
  * The fastest a trained fall is staged from, metres per second: an authored
  * bound at a canter or slow gallop.
  */
 const FALL_SPEED: number = 7;
 
-/*
+/**
  * A named instant of a ride.
  */
 type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];

@@ -187,32 +187,32 @@ export function prepareHumanGazeLayer(
  * One authored gaze and what no moment of it changes.
  */
 interface IRequest {
-  /*
+  /**
    * The authored gaze.
    */
   request: IAutoMovieMotionHumanGaze.ILayer;
 
-  /*
+  /**
    * Where it starts, seconds.
    */
   start: number;
 
-  /*
+  /**
    * Where it returns, seconds; never when absent.
    */
   end: number | undefined;
 
-  /*
+  /**
    * The parts it recruits.
    */
   recruit: IAutoMovieMotionHumanGaze.Recruit;
 
-  /*
+  /**
    * The split of a direction between those parts.
    */
   split: ReturnType<typeof prepareSplitHumanGaze>;
 
-  /*
+  /**
    * How far a part that turns in a duration has turned.
    */
   turned: ReturnType<typeof prepareTransition>;
@@ -223,12 +223,12 @@ interface IRequest {
  * and the aim of its recruited parts on that body.
  */
 interface IBound extends IRequest {
-  /*
+  /**
    * Where its target is at a second.
    */
   aimAt: ReturnType<IHumanGazeContext["prepareAim"]>;
 
-  /*
+  /**
    * The posture with the gaze of its parts on a point.
    */
   aim: ReturnType<typeof prepareHumanGazeAim>;
@@ -247,33 +247,33 @@ interface ITransition {
  * posture under the layer, the parts it recruits and how far each has turned.
  */
 interface IStage {
-  /*
+  /**
    * Where its target is at the instant, world metres.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * The target's direction from the eyes on the posture under the layer,
    * degrees.
    */
   towards: IAutoMovieMotionHumanGaze.IDirectionResult;
 
-  /*
+  /**
    * The aim of the parts it recruits.
    */
   aim: ReturnType<typeof prepareHumanGazeAim>;
 
-  /*
+  /**
    * The eyes' turn.
    */
   eyes: ITransition;
 
-  /*
+  /**
    * The head's.
    */
   head: ITransition;
 
-  /*
+  /**
    * The trunk's.
    */
   trunk: ITransition;

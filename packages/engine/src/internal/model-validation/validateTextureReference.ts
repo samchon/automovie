@@ -3,7 +3,7 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-/*
+/**
  * Admit a canonical reference's coordinate set, color space and transform
  * scale. Slot enumeration already normalized it, so this reads no union.
  */

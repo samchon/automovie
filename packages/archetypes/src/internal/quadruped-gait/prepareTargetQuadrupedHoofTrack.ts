@@ -114,7 +114,7 @@ function unavailable(refusal: AutoMovieArchetypeRefusal): QuadrupedHoofTrackTarg
   };
 }
 
-/*
+/**
  * The authored surface under a point, or none where no plane covers it.
  */
 function covered(

@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 import { BedBandsData } from "./BedBandsData";
 
-/*
+/**
  * The band of each free dimension of createBed, by kind.
  */
 export const BED_BANDS: Readonly<

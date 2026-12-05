@@ -9,7 +9,7 @@ import type {
 
 import { prepareReadHumanArmJointRotation } from "../kinematics/prepareReadHumanArmJointRotation";
 
-/*
+/**
  * A shoulder's clinical triple on the reading nearest another triple.
  *
  * Three clinical angles name a rotation twice over: turning one of them to its
@@ -69,7 +69,7 @@ export function prepareHumanArmBranch(
   };
 }
 
-/*
+/**
  * An angle in (-180, 180], degrees.
  */
 function wrap(angle: number): number {
@@ -77,7 +77,7 @@ function wrap(angle: number): number {
   return turned === -180 ? 180 : turned;
 }
 
-/*
+/**
  * The sum of the squared wrapped differences of two triples.
  */
 function apart(

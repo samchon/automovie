@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * How far a posed limb's root has turned its line from where the straightened
  * root would point it, radians: the angle of the aim the closing makes, which
  * scales how fast that aim can turn.

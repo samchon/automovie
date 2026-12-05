@@ -1,4 +1,4 @@
-/*
+/**
  * The farthest probe's travel between two waypoints of a reach first cut,
  * metres (provisional: a sampling density, not a bound; the solve splits any
  * interval its frame-grid reading fails in).

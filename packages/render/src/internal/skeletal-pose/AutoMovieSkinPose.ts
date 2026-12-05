@@ -9,29 +9,29 @@ import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
 import { readUsedSkinJoints } from "./readUsedSkinJoints";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 
-/*
+/**
  * The CPU pose of one skinned mesh: posed positions under a complete dependency
  * key, the exact extent, and the joint-only safe sphere. Owned by
  * AutoMovieRenderSkinnedMesh, which documents the operator order, the key and
  * the sphere's derivation; this class holds the state and the passes.
  */
 export class AutoMovieSkinPose {
-  /*
+  /**
    * Posed local positions under the key, three per vertex.
    */
   public posed: Float32Array = new Float32Array(0);
 
-  /*
+  /**
    * Unpadded posed box of the cache.
    */
   public readonly extent: THREE.Box3 = new THREE.Box3();
 
-  /*
+  /**
    * Largest distance of a cached vertex from the centre of extent.
    */
   public radius: number = 0;
 
-  /*
+  /**
    * Padding for GPU float32 rounding at the largest cached coordinate.
    */
   public padding: number = 0;
@@ -50,19 +50,19 @@ export class AutoMovieSkinPose {
   private enclosure: boolean | undefined;
   private readonly envelope: THREE.Sphere = new THREE.Sphere();
 
-  /*
+  /**
    * Parameter mesh: The skinned mesh this pose belongs to.
    */
   public constructor(private readonly mesh: ISkinPoseMesh) {}
 
-  /*
+  /**
    * Mark the key for checking at the next query.
    */
   public invalidate(): void {
     this.palettePending = true;
   }
 
-  /*
+  /**
    * Forget the cache entirely, as a copied mesh must.
    */
   public reset(): void {
@@ -74,7 +74,7 @@ export class AutoMovieSkinPose {
     this.palettePending = true;
   }
 
-  /*
+  /**
    * Bring the vertices to the current key. Bulk queries can check the live
    * matrices explicitly. Repeated point queries follow the writer's revision.
    */
@@ -243,7 +243,7 @@ export class AutoMovieSkinPose {
           SKIN_GPU_RELATIVE_ERROR;
   }
 
-  /*
+  /**
    * Write a safe posed sphere from the joints alone, without the vertices;
    * false when no useful finite bound follows (a live morph, or weighted
    * rotations too far apart), and the caller takes the exact sphere.
@@ -279,7 +279,7 @@ export class AutoMovieSkinPose {
     return this.enclosure;
   }
 
-  /*
+  /**
    * Refuse a loose dual blend before solving for the envelope's anchor.
    */
   private computeEnvelope(
@@ -359,7 +359,7 @@ export class AutoMovieSkinPose {
     return true;
   }
 
-  /*
+  /**
    * Discover weighted slots only when either skin attribute changes.
    */
   private prepareSkin(): ISkin {
@@ -399,7 +399,7 @@ export class AutoMovieSkinPose {
     return this.skin;
   }
 
-  /*
+  /**
    * Compare actual bind and bone matrices. Use Three's stored bind inverse
    * for both modes, since skin and skeleton may move in different frames.
    */
@@ -457,7 +457,7 @@ export class AutoMovieSkinPose {
     return changed;
   }
 
-  /*
+  /**
    * Write joint `j`'s `K_j`, rotation and dual part into `out` at `offset`.
    * Return whether the matrix changed.
    * Parameter mesh: The mesh whose bind matrices conjugate the bone transform.
@@ -505,7 +505,7 @@ export class AutoMovieSkinPose {
   }
 }
 
-/*
+/**
  * Least pairwise |q_k . q_l| the joint-only sphere accepts; below it the bound
  * is too loose and the vertices decide.
  */

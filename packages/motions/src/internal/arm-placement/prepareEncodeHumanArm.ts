@@ -10,7 +10,7 @@ import { HUMAN_ARM_CHART_SCALE } from "../../internal/arm-trajectory/kinematics/
 import { prepareClampHumanArmJoint } from "../../internal/arm-trajectory/kinematics/prepareClampHumanArmJoint";
 import { prepareReadHumanArmJointRotation } from "../../internal/arm-trajectory/kinematics/prepareReadHumanArmJointRotation";
 
-/*
+/**
  * An arm's coordinates.
  * Parameter setup: The arm.
  * Returns: The reader of the coordinates at its clinical triples.

@@ -6,7 +6,7 @@ import { admitPhysicalBody } from "./admitPhysicalBody";
 import { admitPhysicalTargets } from "./admitPhysicalTargets";
 import { preparePhysicalContactBindingAdmission } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
 
-/*
+/**
  * Admit complete populations, floor dimensions and work budgets before identity
  * or world allocation.
  */

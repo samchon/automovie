@@ -36,7 +36,7 @@ export function HumanGaitRegulated(
   return { cadence, step: row.pace };
 }
 
-/*
+/**
  * The record of `IRegulatedResult`'s site.
  */
 type IRegulatedResult = {

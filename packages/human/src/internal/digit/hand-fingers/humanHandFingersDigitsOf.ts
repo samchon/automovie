@@ -64,7 +64,7 @@ export function humanHandFingersDigitsOf(
   );
 }
 
-/*
+/**
  * Each finger's webs, as indices of the form's crests from the index side, index to little.
  */
 const WEBS: readonly (readonly number[])[] = [[0], [0, 1], [1, 2], [2]];

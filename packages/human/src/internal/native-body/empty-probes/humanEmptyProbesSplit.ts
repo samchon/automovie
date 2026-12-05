@@ -91,13 +91,13 @@ export function humanEmptyProbesSplit(name: string, a: ISide, b: ISide): AutoMov
   };
 }
 
-/*
+/**
  * Station step, mm, at which a gap's walls are first sought along a path
  * before the qualifying station is bisected.
  */
 const STEP_MM: number = 1;
 
-/*
+/**
  * A side's name: the family's, followed by `.mirror` for the twin.
  */
 function label(side: ISide): string {

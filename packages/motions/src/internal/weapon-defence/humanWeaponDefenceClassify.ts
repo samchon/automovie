@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanDefenceOutcome } from "@automovie/interface";
 
-/*
+/**
  * The outcome of a margin `t_hit - (t_start + T_def)` for a defence taking
  * `movement` seconds.
  */

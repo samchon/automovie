@@ -35,7 +35,7 @@ export function humanF1SegmentLengthsStand(
   );
 }
 
-/*
+/**
  * f1's ankle centre's height over the floor, mm: the foot's origin in the reference.
  */
 const ANKLE: number = humanF1PlacementFrame("foot").origin[1]!;

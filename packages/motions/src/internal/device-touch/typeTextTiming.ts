@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 
-/* Prepare the press instants before building the fingertip trajectories. */
+/** Prepare the press instants before building the fingertip trajectories. */
 export function typeTextTiming(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams>,
   count: number,
@@ -74,10 +74,10 @@ interface ITypingTiming {
   use: IAutoMovieMotionHumanVariation.IUse;
 }
 
-/* Provisional lead from the entry to the first press, in seconds. */
+/** Provisional lead from the entry to the first press, in seconds. */
 const LEAD: number = 0.3;
 
-/* Five characters per word, at the limits of the measured everyday sample. */
+/** Five characters per word, at the limits of the measured everyday sample. */
 const INTERVAL: IAutoMovieMotionHumanVariation.IRange = {
   key: "typeText.interval",
   novice: 60 / (34 * 5),

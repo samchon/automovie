@@ -104,14 +104,14 @@ export function ArmourLimb(
   }
   return cells;
 
-  /*
+  /**
    * Exact named outer ellipse; quadrants retain the original measured extrema.
    */
   function point(angleValue: number, y: number): IAutoMovieVector3 {
     return { x: rx * Math.cos(angleValue), y, z: rz * Math.sin(angleValue) };
   }
 
-  /*
+  /**
    * Five disjoint rectangular walls leave a real cuff-side opening.
    */
   function hand(

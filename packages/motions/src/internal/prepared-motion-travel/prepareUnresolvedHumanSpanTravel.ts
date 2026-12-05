@@ -8,7 +8,7 @@ import type { IHumanTravelSpan } from "./IHumanTravelSpan";
 import { prepareTravelHumanPart } from "./prepareTravelHumanPart";
 import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 
-/*
+/**
  * The first pair's travel bound that its room at the span's start cannot
  * cover, or null when every pair is clear (Mirtich 1996).
  */

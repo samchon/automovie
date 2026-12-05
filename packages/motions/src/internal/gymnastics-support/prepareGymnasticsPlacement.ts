@@ -19,7 +19,7 @@ import { prepareHumanPosturePreparationBones } from "../body-kinematics/prepareH
 import { prepareHumanPosturePreparationRigid } from "../body-kinematics/prepareHumanPosturePreparationRigid";
 import { requested as prepareGymnasticsFrameRequested } from "./prepare-gymnastics-frame/requested";
 
-/*
+/**
  * Prepare placement of one fixed gymnastic articulation by its centre of mass.
  * The body and mass model belong to the unchanged body's plan. Each query may
  * change only root heading and centre, in degrees and world metres.
@@ -96,17 +96,17 @@ export function prepareGymnasticsPlacement(
   };
 }
 
-/*
+/**
  * The alternatives of `Heading2`'s site.
  */
 type Heading2 = "yaw" | "pitch" | "roll";
 
-/*
+/**
  * The root orientation that changes while the prepared articulation stays
  * fixed.
  */
 type Heading = Pick<IAutoMovieMotionHumanPosture, Heading2>;
-/*
+/**
  * Copy the authored tuples so neither the input nor a returned posture owns
  * retained shape data.
  */

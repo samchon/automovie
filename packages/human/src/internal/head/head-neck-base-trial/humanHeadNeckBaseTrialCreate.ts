@@ -197,7 +197,7 @@ export function humanHeadNeckBaseTrialCreate(
   };
 }
 
-/*
+/**
  * Prepare an actual numeric declaration; original admission failures remain failures.
  */
 function prepareScalar(
@@ -210,7 +210,7 @@ function prepareScalar(
   return preparedResult.value;
 }
 
-/*
+/**
  * Read the actual regular physical/clock jet, including a valid zero derivative.
  */
 function read(

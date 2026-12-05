@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanMountedFrameContact } from "./prepareHumanMountedFrameContact";
 
-/*
+/**
  * The hands the entry already holds on the first figure's contacts: each
  * whose arm goal lies in the world within a hand's length of the contact it
  * is to hold, as a ride's held reins do.

@@ -164,7 +164,7 @@ export function createTransitBusArchetype(
   return builder.build(27_750 * AutoMovieArchetypeUnits.POUND);
 }
 
-/*
+/**
  * Archetype construction with the bus's contact ids and seating fit.
  */
 type BusBuilder = AutoMovieArchetypeBuilder<
@@ -172,7 +172,7 @@ type BusBuilder = AutoMovieArchetypeBuilder<
   AutoMovieArchetypeTransitBus.Dimension
 >;
 
-/*
+/**
  * A curbside bay binds its geometry to both moving and fixed affordances.
  */
 type DoorBay = Readonly<IDoorBay>;
@@ -187,7 +187,7 @@ interface IDoorBay {
   railDirection: -1 | 1;
 }
 
-/*
+/**
  * Extends the deck to both side walls where no tyre crosses floor height.
  */
 function addDeck(
@@ -209,7 +209,7 @@ function addDeck(
     );
 }
 
-/*
+/**
  * Closes the two inboard edges of each wheel arch above the deck.
  */
 function addWheelHousing(
@@ -249,7 +249,7 @@ function addWheelHousing(
     );
 }
 
-/*
+/**
  * Adds the coupled pair, its geometric clear opening and passenger contacts.
  */
 function addDoor(builder: BusBuilder, bay: DoorBay): void {
@@ -348,7 +348,7 @@ function addDoor(builder: BusBuilder, bay: DoorBay): void {
   });
 }
 
-/*
+/**
  * Builds a bounded side-wall run; only the sill needs wheel cutouts.
  */
 function addWall(
@@ -435,42 +435,42 @@ function addWall(
     );
 }
 
-/*
+/**
  * Half the 102-inch body width.
  */
 const HALF_WIDTH: number = 51 * AutoMovieArchetypeUnits.INCH;
 
-/*
+/**
  * End station of the 40 ft 2 in body.
  */
 const END: number = 241 * AutoMovieArchetypeUnits.INCH;
 
-/*
+/**
  * Additional length at each end of the 41 ft bumper envelope.
  */
 const BUMPER: number = 5 * AutoMovieArchetypeUnits.INCH;
 
-/*
+/**
  * Height of the passenger deck and thresholds above the road.
  */
 const FLOOR: number = 14 * AutoMovieArchetypeUnits.INCH;
 
-/*
+/**
  * Depth of the deck panels below the common walking surface.
  */
 const DECK_DEPTH: number = 0.16;
 
-/*
+/**
  * Mid-coach ceiling height, with a scenic level ceiling.
  */
 const CEILING: number = FLOOR + 95 * AutoMovieArchetypeUnits.INCH;
 
-/*
+/**
  * Height over the diesel model's air conditioner.
  */
 const ROOF: number = 126 * AutoMovieArchetypeUnits.INCH;
 
-/*
+/**
  * Clear aisle width across the offered seat models, using the brochure's metric
  * figures.
  */
@@ -480,52 +480,52 @@ const AISLE_BAND: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
   "New Flyer Xcelsior brochure, p. 3, 40-foot Aisle Width (varies with seat model): https://www.newflyer.com/site-content/uploads/2025/12/New-Flyer-Xcelsior-Brochure.pdf",
 );
 
-/*
+/**
  * Side-wall thickness, leaving space behind it for door leaves.
  */
 const WALL: number = 0.075;
 
-/*
+/**
  * Elevation of the lower body skirt.
  */
 const SKIRT: number = 0.18;
 
-/*
+/**
  * Half the nominal 0.90 m doorway span.
  */
 const LEAF: number = 0.45;
 
-/*
+/**
  * Scenic clearance above both thresholds.
  */
 const DOOR_HEIGHT: number = 2.06;
 
-/*
+/**
  * Tyre width in the 305/70R22.5 nominal size.
  */
 const TYRE_WIDTH: number = 0.305;
 
-/*
+/**
  * Lateral depth of the floor cutout around each exterior tyre.
  */
 const WELL_WIDTH: number = TYRE_WIDTH + 0.2;
 
-/*
+/**
  * Nominal unloaded tyre radius, from rim diameter and sidewall height.
  */
 const RADIUS: number = 11.25 * AutoMovieArchetypeUnits.INCH + TYRE_WIDTH * 0.7;
 
-/*
+/**
  * Clearance envelope around a tyre in the side fascia.
  */
 const ARCH_HALF: number = RADIUS + 0.055;
 
-/*
+/**
  * Upper edge of wheel cutouts and housings.
  */
 const ARCH_TOP: number = 2 * RADIUS + 0.055;
 
-/*
+/**
  * Axle stations on the 283.75-inch wheelbase.
  */
 const AXLES: Readonly<IAxles> = {
@@ -533,7 +533,7 @@ const AXLES: Readonly<IAxles> = {
   rear: 3.5 - 283.75 * AutoMovieArchetypeUnits.INCH,
 };
 
-/*
+/**
  * Front boarding bay ahead of the front axle.
  */
 const ENTRY: DoorBay = {
@@ -546,7 +546,7 @@ const ENTRY: DoorBay = {
   railDirection: -1,
 };
 
-/*
+/**
  * Rear exit bay between the two axles.
  */
 const EXIT: DoorBay = {
@@ -559,12 +559,12 @@ const EXIT: DoorBay = {
   railDirection: 1,
 };
 
-/*
+/**
  * Painted bus body without operator graphics.
  */
 const BODY: AutoMovieArchetypeBuilder.IOptions = { color: "#bfcccf" };
 
-/*
+/**
  * Tinted window marker.
  */
 const GLASS: AutoMovieArchetypeBuilder.IOptions = {
@@ -572,22 +572,22 @@ const GLASS: AutoMovieArchetypeBuilder.IOptions = {
   density: 0.4,
 };
 
-/*
+/**
  * Floor, tyres and wheel surfaces.
  */
 const DARK: AutoMovieArchetypeBuilder.IOptions = { color: "#2d343a" };
 
-/*
+/**
  * Yellow supports visible against the passenger interior.
  */
 const RAIL: AutoMovieArchetypeBuilder.IOptions = { color: "#e5b229" };
 
-/*
+/**
  * Headlamp lens marker.
  */
 const HEADLAMP: AutoMovieArchetypeBuilder.IOptions = { color: "#e4e4df" };
 
-/*
+/**
  * Rear lamp lens marker.
  */
 const TAILLAMP: AutoMovieArchetypeBuilder.IOptions = { color: "#a53f39" };

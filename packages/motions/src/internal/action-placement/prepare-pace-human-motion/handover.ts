@@ -4,7 +4,7 @@ import type { IResults as IPreparePaceHumanMotionResults } from "./IResults";
 import type { IHandover as IPreparePaceHumanMotionHandover } from "./IHandover";
 import { handover as stationarySeatAdmissionHandover } from "../../locomotion/stationary-seat-admission/handover";
 
-/* One preparation borrows the previous solutions and owns its writes. */
+/** One preparation borrows the previous solutions and owns its writes. */
 export function handover(
   previous: IPreparePaceHumanMotionResults | undefined,
   refuse?: IAutoMovieMotionHumanActionContext.IHandover["refuse"],

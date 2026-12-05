@@ -5,12 +5,12 @@ import type { IAutoMovieJointPose } from "@automovie/interface";
  * (NaN where it scored none).
  */
 export interface IHingedAngles {
-  /*
+  /**
    * Its clinical angles.
    */
   joint: IAutoMovieJointPose;
 
-  /*
+  /**
    * The gate's sum of those angles under the root's ungated constraint,
    * degrees; undefined where the chart choice scored none.
    */

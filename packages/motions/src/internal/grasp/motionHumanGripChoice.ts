@@ -43,7 +43,7 @@ import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
 import { prepareFootwearGraspWrist } from "./prepareFootwearGraspWrist";
 import { selectGripClosingWrist } from "./selectGripClosingWrist";
 
-/*
+/**
  * The grasp a grip takes an affordance by: among the grasps its shape admits,
  * the one the arm reaches best from the posture the act enters with
  * (`humanGraspReachable`: the arm's fit error over the grasp and its keys,
@@ -453,31 +453,31 @@ export function motionHumanGripChoice(
   }
 }
 
-/*
+/**
  * A grasp found, and whether it takes a straight bar by its other end.
  */
 interface IFound {
-  /*
+  /**
    * The grasp.
    */
   reach: IAutoMovieMotionHumanGrasp.IReach;
 
-  /*
+  /**
    * Whether it is one of the other end's.
    */
   other: boolean;
 }
 
-/*
+/**
  * A candidate's turn and tilt, degrees.
  */
 interface ITurned {
-  /*
+  /**
    * Its turn about the wrapped axis.
    */
   turn: number;
 
-  /*
+  /**
    * Its tilt about the approach.
    */
   tilt: number;

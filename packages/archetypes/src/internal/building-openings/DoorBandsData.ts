@@ -2,13 +2,13 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 
-/*
+/**
  * The accessibility standard's door clauses.
  */
 const ADA: string =
   "2010 ADA Standards (https://www.access-board.gov/ada/chapter/ch04/)";
 
-/*
+/**
  * The bands every door shares.
  */
 const LEAF: Readonly<
@@ -30,7 +30,7 @@ const LEAF: Readonly<
   ),
 };
 
-/*
+/**
  * The bands of a hinged door's swing.
  */
 const SWING: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.of(

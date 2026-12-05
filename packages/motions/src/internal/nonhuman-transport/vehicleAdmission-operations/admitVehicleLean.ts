@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { RADIANS } from "./RADIANS";
 
-/*
+/**
  * A bend whose steady lean at the fastest it is taken exceeds a
  * single-track vehicle's limit. The feasible radius or speed is the one at
  * which the lean reaches the limit: for a knife-edge tyre `v² / (g tan φ)`;
@@ -59,7 +59,7 @@ export function admitVehicleLean(
   return null;
 }
 
-/*
+/**
  * The ideal (knife-edge) lean whose crown-corrected lean is the vehicle's
  * limit, degrees: the limit itself without a tyre.
  */

@@ -4,7 +4,7 @@ import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPrepar
 import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
 import type { IConstantFactor } from "./constant-airborne-factor/IConstantFactor";
 
-/*
+/**
  * Borrow a fixed-shape history's physical operator only over its
  * completely covered seconds; ordinary sampled histories return undefined.
  */

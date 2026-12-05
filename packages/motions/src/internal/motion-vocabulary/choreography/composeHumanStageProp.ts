@@ -7,7 +7,7 @@ import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMoti
 import { flinch } from "../../human-reaction/contact-response/flinch";
 import { HumanStageProp } from "./HumanStageProp";
 
-/*
+/**
  * Append a visual prop beat and, when authored, a second performer's response.
  *
  * The partner's flinch starts at the prop beat's named `stroke` event, plus any
@@ -49,7 +49,7 @@ export function composeHumanStageProp(
   );
 }
 
-/*
+/**
  * The second performer's answer: their chain and the seconds after the cue.
  */
 interface IResponse {

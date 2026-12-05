@@ -5,12 +5,12 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { planReceive } from "./planReceive";
 
-/*
+/**
  * The action's name.
  */
 const RECEIVE_ACTION_NAME: AutoMovieMotionHumanActionName = "receive";
 
-/*
+/**
  * Cancel table: only at the end, where a transfer's `taken` lies and an empty
  * hand is back. The share holds for every outcome, while `taken` is published
  * by a transfer alone.

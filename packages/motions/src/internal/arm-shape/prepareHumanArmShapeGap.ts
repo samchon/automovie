@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-/*
+/**
  * A segment's signed distance to one shape of a frame, metres, negative
  * inside; a point is a segment of one end twice.
  * Parameter at: The frame.

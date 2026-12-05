@@ -8,7 +8,7 @@ import { LIFT as RISE_LIFT } from "./rise/LIFT";
 import { SHANK as RISE_SHANK } from "./rise/SHANK";
 import { plan as risePlan } from "./rise/plan";
 
-/*
+/**
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,
  * Berger, Riley, Mann and Hodge 1990, Phys Ther 70:638): flexion momentum,
  * where the trunk flexes forward while the seat still bears the weight;

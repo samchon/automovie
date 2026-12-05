@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import type { IGuardSite as IMartialArtStanceFormsGuardSite } from "./martial-art-stance-forms/IGuardSite";
 
-/*
+/**
  * A held guard fist's site from its shoulder joint, in the trunk's heading
  * frame (+X left, +Z ahead): the guard's inward, upward and forward shares in
  * shoulder half widths, upper-arm lengths and whole-arm lengths, the fist

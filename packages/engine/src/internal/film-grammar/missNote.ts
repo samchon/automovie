@@ -5,7 +5,7 @@ import {
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
+/**
  * The note for a contact event that lands outside its target's body radius.
  */
 export function missNote(

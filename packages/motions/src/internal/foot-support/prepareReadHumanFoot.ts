@@ -15,7 +15,7 @@ import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 import { HumanFootOutline } from "./HumanFootOutline";
 import { prepareHumanFootSockets } from "./prepareHumanFootSockets";
 
-/*
+/**
  * Read actual foot sockets and outlines on one displayed body.
  * Parameter body: The unchanged body supplying its sole frames.
  * Returns: The binder of base and socket readers to its unchanged displayed
@@ -41,7 +41,7 @@ export function prepareReadHumanFoot(
   });
 }
 
-/*
+/**
  * One foot's sockets and bearing base on displayed bones.
  */
 function prepareSide(
@@ -88,7 +88,7 @@ function prepareSide(
   };
 }
 
-/*
+/**
  * One foot's readers on displayed bones.
  */
 interface ISide {
@@ -101,11 +101,11 @@ interface ISide {
   ) => IAutoMovieVector3[];
 }
 
-/*
+/**
  * Borrowed geometry readers for one unchanged displayed body evaluation.
  */
 interface IReading {
-  /*
+  /**
    * The original bearing base; sides keep their given order and default to
    * both.
    */
@@ -113,7 +113,7 @@ interface IReading {
     sides?: readonly AutoMovieHumanSide[],
     clearance?: GroundClearance,
   ): IAutoMovieVector3[];
-  /*
+  /**
    * A side's placed sockets, heel first.
    */
   sockets(

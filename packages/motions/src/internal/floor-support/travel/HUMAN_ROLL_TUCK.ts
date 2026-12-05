@@ -24,7 +24,7 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  * roll, and the floor's contact is read on joint centres, not the skin.
  */
 
-/*
+/**
  * The tuck's joint angles, clinical degrees (provisional).
  */
 export const HUMAN_ROLL_TUCK: Readonly<

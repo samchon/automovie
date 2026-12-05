@@ -7,7 +7,7 @@ import type { IHumanMountedBankPhase } from "./IHumanMountedBankPhase";
 import { prepareHumanMountedBankBlend } from "./prepareHumanMountedBankBlend";
 import { HUMAN_MOUNTED_BANK_GIVE } from "./HUMAN_MOUNTED_BANK_GIVE";
 
-/*
+/**
  * How far up the reins toward the bit the hands take them, forearm lengths:
  * an out-of-saddle seat's shortened reins (`HumanMountedStirrups.profile`)
  * less the descent's slipped ones, each blended over the transfers.

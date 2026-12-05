@@ -28,7 +28,7 @@ import { prepareRested as seatedHandsPrepareRested } from "../body-kinematics/se
 import { SEATED_REACH as PICK_UP_POSTURE_SEATED_REACH } from "./pick-up-posture/SEATED_REACH";
 import { SEATED_LEAN as PICK_UP_POSTURE_SEATED_LEAN } from "./pick-up-posture/SEATED_LEAN";
 
-/*
+/**
  * A seated body leaned forward until the arm reaches a grip: the trunk inclines
  * about the seat, the pelvis and the spine sharing the lean
  * (`humanTrunkPoseIncline`), the seat socket kept on the seat and the feet where
@@ -259,12 +259,12 @@ export function pickUpPostureLeaned(
   };
 }
 
-/*
+/**
  * The alternatives of `LeanedLeanBodyHeading`'s site.
  */
 type LeanedLeanBodyHeading = "yaw" | "pitch" | "roll";
 
-/*
+/**
  * The record of `ILeanedLeanBodyTilt`'s site.
  */
 type ILeanedLeanBodyTilt = {
@@ -272,12 +272,12 @@ type ILeanedLeanBodyTilt = {
   joints: IAutoMovieMotionHumanPosture["joints"];
 };
 
-/*
+/**
  * A free arm may have no reachable thigh contact.
  */
 type FreeGoal = IAutoMovieHumanLimbGoal | undefined;
 
-/*
+/**
  * Unset clinical angles hold their neutral coordinates.
  */
 const ZERO: readonly [number, number, number] = [0, 0, 0];

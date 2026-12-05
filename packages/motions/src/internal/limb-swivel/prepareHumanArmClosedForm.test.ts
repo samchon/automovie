@@ -14,7 +14,7 @@ import type { IHumanArmClosedFormLimb } from "./IHumanArmClosedFormLimb";
 import type { IHumanArmClosedFormPose } from "./IHumanArmClosedFormPose";
 import { prepareHumanArmClosedForm } from "./prepareHumanArmClosedForm";
 
-/*
+/**
  * A hanging arm of two 0.3 m bones along -y, hinged about x, its root at the
  * origin; the root's clinical basis flexes about x, abducts about z and
  * twists about y.

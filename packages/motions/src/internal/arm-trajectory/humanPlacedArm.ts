@@ -28,7 +28,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  * (`placeHumanTargetGrid`) moved by their own curves.
  */
 
-/*
+/**
  * The arm and the fingers laid at a place. The canonical body and configured
  * surface/shape/bend remain unchanged for the primitive's lifetime; the
  * actual place, facing, forward and current posture are read independently at
@@ -185,7 +185,7 @@ export function humanPlacedArm(
   }
 }
 
-/*
+/**
  * Genuine current-person ROM metadata forwarded without changing raw
  * authored-trunk policy.
  */

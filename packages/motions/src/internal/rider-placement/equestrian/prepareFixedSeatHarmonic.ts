@@ -1,6 +1,6 @@
 import type { IFixedSeatHarmonicHarmonic } from "./fixedSeatHarmonic";
 
-/*
+/**
  * Prepare a squared distance to a fixed target as a joint turns, `A + B cos t +
  * C sin t` of its turn `t` from the centre of its range (a point on a circle
  * about the joint's axis, its distance squared to a fixed point), recovered

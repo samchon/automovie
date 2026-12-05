@@ -12,7 +12,7 @@ export function solveXpbdSupportCascade(
   return cascade(false) ?? cascade(true);
 }
 
-/*
+/**
  * Prepare one substep's cascade, read with the holds strict, or relaxed behind
  * a level of their own.
  */
@@ -222,7 +222,7 @@ function prepareCascade(
   };
 }
 
-/*
+/**
  * One inequality, `weights . x[indices] >= value`.
  */
 function inequality(
@@ -234,7 +234,7 @@ function inequality(
   return { place, row: { indices, weights, value } };
 }
 
-/*
+/**
  * The variables' objective weights: one from `from` up to `to`, the
  * regularization elsewhere.
  */
@@ -246,7 +246,7 @@ function weigh(count: number, from: number, to: number): number[] {
     );
 }
 
-/*
+/**
  * The rows that fix a solution's variables from `from` up to `to`.
  */
 function fix(

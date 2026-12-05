@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The level-heel goal of a foot: its heel socket's sole normal pointing down
  * at the toe joint's height.
  * Parameter body: The canonical motion body.

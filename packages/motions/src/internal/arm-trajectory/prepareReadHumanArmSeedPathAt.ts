@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { prepareLerp as humanArmConnectPrepareLerp } from "./solver/human-arm-connect/prepareLerp";
 
-/*
+/**
  * The configuration of a path, without its ratio coordinate, where its ratio
  * (its last coordinate, rising along it) reaches a value.
  */

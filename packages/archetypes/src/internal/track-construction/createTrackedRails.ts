@@ -116,7 +116,7 @@ export function createTrackedRails(
   };
 }
 
-/*
+/**
  * Each coarse rail is 0.1 m wide and 0.12 m high, with its top at path
  * height.
  */

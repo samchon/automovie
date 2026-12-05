@@ -1,4 +1,4 @@
-/*
+/**
  * The Graz firing tests of historic flintlocks.
  */
 export const LONG_GUN_BANDS_DATA_GRAZ: string =

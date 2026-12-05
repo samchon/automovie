@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The interval colliders cover along an axis: the lowest and highest
  * projections of their union onto it, so an object's middle along the
  * vertical is the mean of the two.

@@ -115,7 +115,7 @@ export function prepareHumanPlan(
   }
 }
 
-/*
+/**
  * Whether a plan moves a hand, with a contact window or without one.
  */
 function moves(

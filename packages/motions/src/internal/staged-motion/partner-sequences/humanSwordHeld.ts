@@ -30,7 +30,7 @@ export function humanSwordHeld(
   };
 }
 
-/*
+/**
  * The alternatives of `HeldContext`'s site.
  */
 type HeldContext = "body" | "entry";

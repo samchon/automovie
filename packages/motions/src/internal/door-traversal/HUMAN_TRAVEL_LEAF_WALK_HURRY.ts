@@ -1,7 +1,7 @@
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { HUMAN_TRAVEL_LEAF_WALK_RUN } from "./HUMAN_TRAVEL_LEAF_WALK_RUN";
 
-/*
+/**
  * The most the handle may hurry the normal walk, a multiple of its own
  * cadence: the walking gait's cadence at the walk-to-run transition (`RUN`)
  * over its normal pace's, since `walk.walking`'s cadence grows as the fourth

@@ -1,4 +1,4 @@
-/*
+/**
  * A pocket site.
  */
 export type PocketSite =

@@ -1,7 +1,7 @@
 import type { IAutoMoviePose } from "@automovie/interface";
 import { mirrored as humanArmMirrorMirrored } from "../arm-trajectory/human-arm-mirror/mirrored";
 
-/*
+/**
  * A limb's fit seen in the median plane's mirror: the pose, the goal, the limb
  * and the side each taken to the other side, so a left limb is solved as the
  * right limb of its mirror image (`fitHumanLimb`, `solveHumanLimbFit`) and a

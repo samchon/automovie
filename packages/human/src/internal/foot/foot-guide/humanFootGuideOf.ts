@@ -72,27 +72,27 @@ export function humanFootGuideOf(
   return { stations: t, values, slopes, curvatures };
 }
 
-/*
+/**
  * A knot as the guide reads it.
  */
 interface IKnot {
-  /*
+  /**
    * The station of the fan's plane through the knot.
    */
   station: number;
 
-  /*
+  /**
    * The knot along that plane's `v` axis from the fan's shared point, mm.
    */
   across: number;
 
-  /*
+  /**
    * The knot along that plane's `u` axis from the fan's shared point, mm.
    */
   up: number;
 }
 
-/*
+/**
  * Least station between kept knots, mm. A convention: closer knots would leave
  * the spline's interval too short to carry their places' difference without a
  * spike.

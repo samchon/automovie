@@ -10,7 +10,7 @@ import {
 } from "./HumanMountedStride";
 import type { HumanMountedTimeline } from "./HumanMountedTimeline";
 
-/*
+/**
  * How far the carrier contact rises or falls from its stride-averaged path
  * while the performance is out of the saddle, read in world height so the
  * trajectory's own travel does not count.

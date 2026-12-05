@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-/* The context with its settled preparation. */
+/** The context with its settled preparation. */
 export interface IResult {
   context: IAutoMovieMotionHumanActionContext;
   rebase: (

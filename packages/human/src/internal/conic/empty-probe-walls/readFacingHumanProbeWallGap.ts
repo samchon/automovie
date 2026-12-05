@@ -40,7 +40,7 @@ function path(side: IHumanProbeWallSide, station: number): AutoMovieVector3Tuple
     : [origin[0]!, origin[1]!, origin[2]!];
 }
 
-/*
+/**
  * A side's wall point at a station on the ray from its path point toward
  * `target`, projected into the section's plane. A twin's wall is the stored
  * family's wall toward the reflected target, reflected.
@@ -77,7 +77,7 @@ function wall(
   ) as AutoMovieVector3Tuple;
 }
 
-/*
+/**
  * The station of a side's path nearest a point: the best station of a
  * millimetre grid over the fields' domain, then the root of the distance's
  * derivative, `(C(s) - p) . C'(s)`, by regula falsi on the grid steps either
@@ -124,14 +124,14 @@ function nearest(side: IHumanProbeWallSide, point: AutoMovieVector3Tuple): numbe
   return Math.abs(flo) <= Math.abs(fhi) ? lo : hi;
 }
 
-/*
+/**
  * The difference of two points.
  */
 function sub(a: readonly number[], b: readonly number[]): number[] {
   return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
 }
 
-/*
+/**
  * The dot product of two vectors.
  */
 function dot(a: readonly number[], b: readonly number[]): number {

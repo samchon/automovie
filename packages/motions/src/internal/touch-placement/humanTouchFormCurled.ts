@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanTouchForm } from "@automovie/interface";
 
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 
-/*
+/**
  * An effector read in the hand as a kind displays it: its fingers curled by
  * the kind's curl over its shape (`FORMS`), so a fingertip that a scratch
  * curls is laid on its region where the curled finger puts it, not where the
@@ -19,7 +19,7 @@ export function humanTouchFormCurled<E extends IFingerCurl>(
   return curl === 0 ? effector : { ...effector, curl };
 }
 
-/*
+/**
  * How far a touch form curls the fingers.
  */
 interface IFingerCurl {

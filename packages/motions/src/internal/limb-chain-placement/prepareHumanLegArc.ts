@@ -23,7 +23,7 @@ import { prepareRaiseHumanLegAnkle } from "../leg-placement/prepareRaiseHumanLeg
  * Analysis, 2nd ed.).
  */
 
-/*
+/**
  * A foot on its way from one placement to another: the ankle on the straight
  * line between them raised by `4 c s (1 - s)`, a parabola that leaves and
  * lands at the floor and peaks at the clearance `c` half way, and the

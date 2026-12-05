@@ -29,7 +29,7 @@ import {
  * capture that checks soles against the treads.
  */
 
-/*
+/**
  * The flight a set of parameters describes for a performer standing as its
  * entry has it.
  * Parameter body: The body.
@@ -98,24 +98,24 @@ export function prepareClimbStairsFlightFlight(
   };
 }
 
-/*
+/**
  * The measurements and toe sockets used to resolve a flight.
  */
 type FlightBody = IHumanFootOffsetBody & {
-  /*
+  /**
    * The body's reach and support scale, metres.
    */
   measure: Pick<IAutoMovieMotionHumanBody["measure"], "hipHeight" | "footLength">;
 };
 
-/*
+/**
  * The world point of a foot's toe.
  */
 type IFlightToe = (
   foot: IAutoMovieMotionHumanFoot.IPlacement,
 ) => IAutoMovieVector3;
 
-/*
+/**
  * A leg goal's foot, turned with the posture where the goal turns none.
  */
 function footOf(

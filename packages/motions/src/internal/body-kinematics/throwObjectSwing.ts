@@ -17,7 +17,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { ISwing as IThrowObjectSwingSwing } from "./throw-object-swing/ISwing";
 
-/*
+/**
  * The swing of a ball arm.
  * Parameter body: The body.
  * Parameter side: The ball arm.
@@ -127,7 +127,7 @@ export function throwObjectSwing(
   };
 }
 
-/*
+/**
  * The ball arm's elbow, placed for a bowl alone.
  */
 function prepareElbow(
@@ -155,17 +155,17 @@ function prepareElbow(
   };
 }
 
-/*
+/**
  * The origin of a heading's directions.
  */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/*
+/**
  * Straight ahead of the performer.
  */
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-/*
+/**
  * The performer's right.
  */
 const RIGHT: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };

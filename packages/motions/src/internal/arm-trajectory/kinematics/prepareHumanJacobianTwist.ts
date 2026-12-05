@@ -7,7 +7,7 @@ import type {
 
 import { HUMAN_JACOBIAN_ZERO } from "./HUMAN_JACOBIAN_ZERO";
 
-/*
+/**
  * A segment's twist under a motion.
  * Parameter moves: The bones the variable's motions move, null for every bone.
  * Parameter bone: The segment's bone.

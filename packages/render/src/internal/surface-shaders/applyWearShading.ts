@@ -216,7 +216,7 @@ export function applyWearShading(
   return { geometry: worn, texture };
 }
 
-/*
+/**
  * Texels per row of the feature edge texture.
  */
 const ROW: number = 1024;

@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { release } from "../../throwing/release";
 import { prepareHumanArcheryCue } from "./prepareHumanArcheryCue";
 
-/*
+/**
  * Open the drawing hand or perform the authored hand-off at the same named
  * event.
  */

@@ -29,7 +29,7 @@ import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
 import { prepareSwungArms } from "../carrier-support/prepareSwungArms";
 import { admitSnowGlide } from "../snow/admitSnowGlide";
 
-/*
+/**
  * Turn on the selected ski edges or use a Nordic pole and opposite ski on the
  * shared glide. Alpine skiing measures a transfer across opposing edges during
  * the turn (https://doi.org/10.1371/journal.pone.0176975). The distinct Nordic
@@ -257,7 +257,7 @@ export function planSnowGlide(
     );
   }
 }
-/*
+/**
  * One edge's pivot of each ski, prepared for the goal and the cant it turns by.
  */
 interface IPivots {
@@ -265,12 +265,12 @@ interface IPivots {
   right: (goal: IAutoMovieHumanLimbGoal, degrees: number) => IAutoMovieHumanLimbGoal;
 }
 
-/*
+/**
  * The ski's local forward axis.
  */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-/*
+/**
  * Emit simultaneous support events in chronological order.
  */
 function byShare(

@@ -23,7 +23,7 @@ import { prepareHumanMaterialContactPosture } from "../material-contact/posture/
 import { prepareHumanMaterialContactWorld } from "../material-contact/geometry/prepareHumanMaterialContactWorld";
 import { LOWER_LEGS as CROSSING_CLEARANCE_LOWER_LEGS } from "../terrain/crossing-clearance/LOWER_LEGS";
 
-/*
+/**
  * Admit the resolved toes, feet and shanks crossing the sill. Evaluate the
  * authored transition at its lift and lower knots and interior seconds.
  */
@@ -152,12 +152,12 @@ export function verifyCarExitSill(
     );
 }
 
-/*
+/**
  * Position tolerance below the sill's top, metres.
  */
 const ALLOWANCE: number = 0.001;
 
-/*
+/**
  * World up for an aperture whose author supplied no separate material.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

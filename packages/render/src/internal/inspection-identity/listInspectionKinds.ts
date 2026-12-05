@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieRenderInspectionKinds } from "../../scene/AutoMovieRenderInspectionKinds";
 
-/*
+/**
  * List the styled kinds for the supplied marks and the measurements available
  * under the current request. Each entry has a label and default colour.
  *

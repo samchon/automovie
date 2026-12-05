@@ -3,7 +3,7 @@ import type { IMp4Edit } from "./IMp4Edit";
 import { readMp4Field } from "./readMp4Field";
 import { readMp4OnlyChild } from "./readMp4OnlyChild";
 
-/*
+/**
  * A track's edit list in resident order, empty when the track has no `edts`
  * box.
  */

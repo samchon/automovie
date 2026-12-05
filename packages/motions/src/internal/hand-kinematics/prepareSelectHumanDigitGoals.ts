@@ -11,7 +11,7 @@ import type {
 import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 import { readHumanDigitBones } from "./readHumanDigitBones";
 
-/*
+/**
  * Select independent world digit goals that can change requested bone frames.
  * Attached, contact or unsupported goals keep the complete original request;
  * an attached goal can depend on another fitted digit and keeps the order.
@@ -48,7 +48,7 @@ export function prepareSelectHumanDigitGoals(
   };
 }
 
-/*
+/**
  * Each digit's supported surfaces and whether a requested bone stands on it;
  * undefined when the requested bones cannot be read. A digit that cannot be
  * read supports no surface.
@@ -124,7 +124,7 @@ function prepareChoices(
 
 type Digits = NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
 
-/*
+/**
  * A digit's supported surfaces and whether a requested bone stands on it.
  */
 interface IChoice {

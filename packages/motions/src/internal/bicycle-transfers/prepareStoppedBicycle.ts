@@ -10,7 +10,7 @@ import type {
 import { BICYCLE_ORIENTATION_AXES } from "./BICYCLE_ORIENTATION_AXES";
 import { BICYCLE_STOP_TOLERANCE } from "./BICYCLE_STOP_TOLERANCE";
 
-/*
+/**
  * Prepare whether the bicycle still stands as it stopped: its frame's place
  * and two axes, and both pedals, within `STILL` of the stop.
  * Parameter stopped: The frame at the stop.
@@ -57,7 +57,7 @@ export function prepareStoppedBicycle(
     near(now.right, from.right);
 }
 
-/*
+/**
  * An axis of the frame and where the stopped frame turns it.
  */
 interface IHumanBikeTransferLineAxis {

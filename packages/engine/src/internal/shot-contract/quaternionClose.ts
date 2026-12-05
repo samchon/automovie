@@ -2,7 +2,7 @@ import { IAutoMovieTransform } from "@automovie/interface";
 
 import { TRANSFORM_TOLERANCE } from "./TRANSFORM_TOLERANCE";
 
-/*
+/**
  * Whether two unit quaternions name the same rotation within the tolerance; `q`
  * and `-q` are the same rotation, so the absolute dot product is compared with
  * one.

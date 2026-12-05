@@ -5,7 +5,7 @@ import { humanRangeAdmitAmount } from "./humanRangeAdmitAmount";
 import { humanRangeShareOf } from "../seeded-variation/humanRangeShareOf";
 import { prepareHumanRangeChecked } from "./prepareHumanRangeChecked";
 
-/*
+/**
  * The trunk's lean by an amount: a share of the reach's lean limit.
  * Returns: The reader, from the amount on any rung, of degrees, not negative.
  * When explicit degrees are negative or past the limit, or an

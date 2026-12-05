@@ -10,7 +10,7 @@ import type {
 
 import { squareHumanFrameVector } from "../reference-frames/squareHumanFrameVector";
 
-/*
+/**
  * The direction a palm's fingers lie behind the head: toward the midline
  * (-X for the left hand, +X for the right, X the head link's +X made square
  * to the skin's normal) and up the head (its link's +Y made square to the

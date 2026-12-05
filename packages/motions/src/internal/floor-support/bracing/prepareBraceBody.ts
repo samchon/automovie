@@ -26,7 +26,7 @@ import type { IScope as IBraceBodyScope } from "./brace-body/IScope";
 import type { BodyAt as BraceBodyBodyAt } from "./brace-body/BodyAt";
 import type { IFoot as IBraceBodyFoot } from "./brace-body/IFoot";
 
-/*
+/**
  * A brace's posture without its arms at a second: the root, lean
  * and legs on the set curve, balanced over the bearing feet, the rear foot
  * unloaded over the preparatory shift and flat at landing, and the

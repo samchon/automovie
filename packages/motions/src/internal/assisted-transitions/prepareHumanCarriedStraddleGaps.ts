@@ -14,7 +14,7 @@ import type {
 import { HUMAN_CARRIED_STRADDLE_KNEES } from "./HUMAN_CARRIED_STRADDLE_KNEES";
 import type { IHumanCarriedCouplingFitRead } from "./placement/IHumanCarriedCouplingFitRead";
 
-/*
+/**
  * A straddling carry wraps the borne knees outside the bearer's thighs. This
  * measures the two gaps in the bearer's pelvis frame using the hip socket
  * separation and measured thickness of the touching segments. The thighs can
@@ -57,7 +57,7 @@ export function prepareHumanCarriedStraddleGaps(
   };
 }
 
-/*
+/**
  * A borne knee: its bone's index and the side of the pelvis it lies on.
  */
 interface IKnee {

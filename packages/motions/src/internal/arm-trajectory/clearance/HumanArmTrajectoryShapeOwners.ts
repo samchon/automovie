@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectoryShapeOwnersOwner";
 
-/*
+/**
  * Each collider shape's segment, in the order `HumanArmShapes.prepareColliders` places
  * the shapes.
  * Parameter colliders: The frame's colliders (`IAutoMovieMotionHumanArmGeometry.IFrame.colliders`).

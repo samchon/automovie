@@ -7,7 +7,7 @@ import type {
 import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanStrike } from "../../../striking/AutoMovieMotionHumanStrike";
 
-/*
+/**
  * Compose a blocked opening and an optional reply for a staged blade exchange.
  * Each chain prepares its performer and prop. The block starts at the authored lead before
  * the opening's decisive cue, and a reply starts when the block ends. The

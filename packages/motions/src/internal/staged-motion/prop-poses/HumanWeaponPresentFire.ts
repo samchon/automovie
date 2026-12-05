@@ -45,7 +45,7 @@ import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/huma
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 import { prepareAt as humanSupportFramePrepareAt } from "../../carrier-support/human-support-frame/prepareAt";
 
-/*
+/**
  * Fire one shot from where the weapon is held: the trigger breaks at
  * `strokeStart` (the decisive instant), the recoil peaks at `stroke`, and the
  * weapon is back where it was held at the end.

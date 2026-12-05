@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 /*
  * The closed-form geometric reach used by the transfer and single support.
  */
-/*
+/**
  * Keep a point inside a ball, preserving the direction to its centre.
  */
 export function preparePrepareMountTransferRestrict(

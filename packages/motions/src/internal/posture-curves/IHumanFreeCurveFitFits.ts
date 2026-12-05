@@ -4,11 +4,11 @@ import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 
-/*
+/**
  * The fits.
  */
 export interface IHumanFreeCurveFitFits {
-  /*
+  /**
    * The ordinary current admission and solve.
    * Parameter ratio: The phase.
    * Parameter raw: The authored posture at the phase; read when absent.
@@ -19,7 +19,7 @@ export interface IHumanFreeCurveFitFits {
     raw?: IAutoMovieMotionHumanPosture,
   ) => IHumanPosturePreparationPrepared;
 
-  /*
+  /**
    * The native output observed independently.
    * Parameter prepared: The current preparation.
    * Parameter raw: The authored posture.
@@ -30,7 +30,7 @@ export interface IHumanFreeCurveFitFits {
     raw: IAutoMovieMotionHumanPosture,
   ) => IHumanFreeCurveFitAnchor | undefined;
 
-  /*
+  /**
    * The actual target fitted from a prior anchor under the original gates.
    * Parameter ratio: The phase.
    * Parameter prior: The prior anchor.

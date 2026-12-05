@@ -53,7 +53,7 @@ export function radialArmourCell(
     ],
   };
 
-  /*
+  /**
    * The axial course's independently measured segment length never scales.
    */
   function scale(

@@ -15,7 +15,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/*
+/**
  * A displayed pose's segment frames as the solver can hold them: every joint's
  * relative rotation projected into the profile's own joint limits, and every
  * segment placed from its parent through the joint's anchors.
@@ -96,7 +96,7 @@ export function prepareAdmitHumanSimulationTargets(
   };
 }
 
-/*
+/**
  * The joints below a segment, parent first, each branch to its end.
  */
 function linked(
@@ -120,32 +120,32 @@ function linked(
     ]);
 }
 
-/*
+/**
  * The index of a segment's bone.
  */
 function boneIndex(bone: string): number {
   return AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone];
 }
 
-/*
+/**
  * One joint, its segments by their bones' indices.
  */
 interface ILink {
-  /* The joint. */
+  /** The joint. */
   joint: IAutoMoviePhysicalJoint;
 
-  /* The segment above it. */
+  /** The segment above it. */
   parent: number;
 
-  /* The segment below it. */
+  /** The segment below it. */
   child: number;
 
-  /* Its child frame's rotation, inverted. */
+  /** Its child frame's rotation, inverted. */
   anchor: IAutoMovieQuaternion;
 
-  /* The joint's rotation projection. */
+  /** The joint's rotation projection. */
   project: ReturnType<typeof AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation>;
 
-  /* The parent frame's anchor point in world space. */
+  /** The parent frame's anchor point in world space. */
   parentPoint: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalSupportPoint>;
 }

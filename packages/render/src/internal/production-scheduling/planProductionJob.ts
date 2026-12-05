@@ -249,14 +249,14 @@ export function planProductionJob(
   };
 }
 
-/*
+/**
  * A deliverable that renders moving images, the only kind with chunks.
  */
 type IMovingDeliverable = IAutoMovieProductionDeliverable & {
   kind: "feature" | "guide-pass";
 };
 
-/*
+/**
  * One output-frame range shared by every moving deliverable's chunk.
  */
 interface IRange {
@@ -271,7 +271,7 @@ interface IFilmRangeSource {
   digest: string;
 }
 
-/*
+/**
  * Split the output frames into consecutive ranges of at most `chunkFrames` and
  * attach the code-unit-sorted source digest of every shot each range shows,
  * throwing for a shot without a valid digest.

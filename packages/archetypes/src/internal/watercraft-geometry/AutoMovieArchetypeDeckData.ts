@@ -1,4 +1,4 @@
-/*
+/**
  * The guardrail standard read.
  */
 const ISO_5480: string =

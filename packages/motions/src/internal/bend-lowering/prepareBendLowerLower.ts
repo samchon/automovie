@@ -159,7 +159,7 @@ export function prepareBendLowerLower(
   };
 }
 
-/*
+/**
  * A section's angles with its half of the frontal inclination.
  */
 function listed(
@@ -171,7 +171,7 @@ function listed(
   return [pitch, roll + (lateral * ratio) / 2, yaw];
 }
 
-/*
+/**
  * A foot's goal with its heel raised about its toes' joint.
  */
 function prepareRaised(
@@ -207,7 +207,7 @@ function prepareRaised(
   };
 }
 
-/*
+/**
  * How far a stoop sinks its root, metres, -Infinity when no leg asks it: at the
  * least of the two legs, the hip comes down to the distance from its ankle that
  * the standing distance gives at that ratio of the deepest stoop.
@@ -247,7 +247,7 @@ function prepareStoop(
   };
 }
 
-/*
+/**
  * How far one leg of a stoop lets the root sink, metres.
  */
 function sunk(

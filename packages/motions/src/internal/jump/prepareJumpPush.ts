@@ -17,7 +17,7 @@ import type { IJumpPushPhase } from "./IJumpPushPhase";
 import type { IJumpPushProps } from "./IJumpPushProps";
 import type { IJumpPushPush } from "./IJumpPushPush";
 
-/*
+/**
  * Build a jump's push-off.
  * Parameter props: What it is built from.
  * Returns: Its paths.

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanAirborneShape,
 } from "@automovie/interface";
 
-/*
+/**
  * Each shape's clinical joint angles, degrees `[flexion, abduction, twist]`
  * (provisional).
  */

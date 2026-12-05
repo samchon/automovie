@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A foot's outline on its sole: the corners of the outline of the foot's
  * colliders, and the toes' when the profile jointed them, seen from below at
  * rest and laid on the sole's plane, each riding its bone. A foot flat on the
@@ -78,7 +78,7 @@ export function HumanFootOutline(
 
 type OfReadSide = "Left" | "Right";
 
-/*
+/**
  * The horizontal directions a round collider's outline is read along, every
  * 22.5 degrees.
  */
@@ -91,7 +91,7 @@ const ROUND: readonly IAutoMovieVector3[] = Array.from(
   }),
 );
 
-/*
+/**
  * Points on a collider placed by its segment's neutral pose, world metres: a
  * hull's vertices, a box's corners, and the horizontal circles of a sphere or a
  * capsule's two end spheres.

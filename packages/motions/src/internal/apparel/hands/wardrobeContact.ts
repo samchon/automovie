@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-/*
+/**
  * Construct a declared grip that takes custody at closure, or steadies the
  * receiver.
  */

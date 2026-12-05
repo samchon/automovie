@@ -32,7 +32,7 @@ interface IMountInspectorScenePaintTraced {
 export function mountInspectorScene(
   props: AutoMovieViewerInspector.ISceneProps,
 ): IAutoMovieViewerInspectorScene {
-  /*
+  /**
    * Mount a subject on the inspector's canvas: build an instance, apply the
    * request's inspection, and draw it every animation frame at the playhead's
    * second through the request's first view.
@@ -119,7 +119,7 @@ export function mountInspectorScene(
       if (!disposed) report.error(messageOfInspectorError(error));
     });
 
-  /*
+  /**
    * Take an arrived instance into use once it is ready at its first second,
    * releasing it if anything fails.
    */
@@ -227,7 +227,7 @@ export function mountInspectorScene(
     }
   }
 
-  /*
+  /**
    * One animation frame: advance, follow the size, redraw when something
    * changed, schedule the next.
    */
@@ -249,7 +249,7 @@ export function mountInspectorScene(
     now.frame = host.requestFrame(frame);
   }
 
-  /*
+  /**
    * Place one second and draw it once the subject is ready there; frames skip
    * drawing while a placement is pending.
    */
@@ -325,7 +325,7 @@ export function mountInspectorScene(
     }
   }
 
-  /*
+  /**
    * Draw the second the subject is now at through the applied request's first
    * view.
    */
@@ -432,7 +432,7 @@ export function mountInspectorScene(
     }
   }
 
-  /*
+  /**
    * The applied view's camera at a placed second.
    */
   function filmCamera(
@@ -450,7 +450,7 @@ export function mountInspectorScene(
     });
   }
 
-  /*
+  /**
    * Paint the placed scene's beauty picture through the stages delivery draws
    * one sample with.
    */
@@ -469,7 +469,7 @@ export function mountInspectorScene(
     });
   }
 
-  /*
+  /**
    * Answer the applied request's picked points on the placed scene through the
    * painted camera, or null when nothing is to be reported.
    *
@@ -510,14 +510,14 @@ export function mountInspectorScene(
     }
   }
 
-  /* Clear the previous painted trace once when the selection loses it. */
+  /** Clear the previous painted trace once when the selection loses it. */
   function clearTrails(seconds: number): void {
     if (!reportedTrails) return;
     reportedTrails = false;
     report.motionTrails?.([], seconds);
   }
 
-  /*
+  /**
    * Report a drawing error once until a frame draws again, and stop playback on
    * it.
    */
@@ -535,7 +535,7 @@ export function mountInspectorScene(
     }
   }
 
-  /*
+  /**
    * Install a request on the live subject; on refusal keep the applied one in
    * force and report the refusal.
    */

@@ -35,7 +35,7 @@ export function shapeEquineIcelandicProfile(
   };
 }
 
-/*
+/**
  * Measured mature Icelandic horses, Jensen et al. 2019 Table 2.
  */
 const JENSEN: string =

@@ -11,7 +11,7 @@ import { prepareExtendHumanArmPhrase } from "./prepareExtendHumanArmPhrase";
 import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
 import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 
-/*
+/**
  * A stroke: the hand is brought to a ready pose by `ready`, waits until
  * `strokeStart`, follows a path until `strokeEnd`, stays at the path's end
  * until `relax` and is back at `end` (a gesture, a guard, a drawn line).

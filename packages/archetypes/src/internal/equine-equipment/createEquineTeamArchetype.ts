@@ -237,7 +237,7 @@ export function createEquineTeamArchetype(
     at,
   };
 
-  /*
+  /**
    * One displayed second.
    */
   function at(
@@ -344,7 +344,7 @@ export function createEquineTeamArchetype(
     };
   }
 
-  /*
+  /**
    * The hitch's places before their chest offsets: role, lateral offset and
    * rank distance.
    */
@@ -384,7 +384,7 @@ export function createEquineTeamArchetype(
     }
   }
 
-  /*
+  /**
    * Refuse a turn whose inside or outside horse would leave its gait's declared
    * speeds, naming the least radius.
    */
@@ -427,7 +427,7 @@ export function createEquineTeamArchetype(
   }
 }
 
-/*
+/**
    * A posed part's world origin.
    */
 function part(
@@ -444,7 +444,7 @@ function part(
     .translation;
 }
 
-/*
+/**
  * Points a slack trace is laid through, ends included.
  */
 const SAG_POINTS: number = 9;

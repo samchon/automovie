@@ -6,7 +6,7 @@ import type {
 
 import type { IHumanLimbView } from "./IHumanLimbView";
 
-/*
+/**
  * A fit's result written back into the whole pose.
  *
  * The fit returns its source's joints with the records it solved: the chain's

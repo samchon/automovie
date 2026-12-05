@@ -7,7 +7,7 @@ import type {
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 
-/*
+/**
  * Whether a read needs a track: its window holds the second, its start in and
  * its end out, and it writes a channel read, or a bone another channel read
  * hangs from. The root carries every channel and the trunk every channel but the

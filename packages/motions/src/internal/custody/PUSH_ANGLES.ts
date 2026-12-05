@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanCustody } from "@automovie/interface";
 
 import type { IHaulAngles } from "./IHaulAngles";
 
-/* The angles of a push by load (Lett and McGill 2006, figure 9). */
+/** The angles of a push by load (Lett and McGill 2006, figure 9). */
 export const PUSH_ANGLES: Readonly<
   Record<IAutoMovieMotionHumanCustody.IHaulLean["load"], IHaulAngles>
 > = {

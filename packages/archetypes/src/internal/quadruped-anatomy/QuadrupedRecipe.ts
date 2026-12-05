@@ -17,7 +17,7 @@ import { idsAnnularFitting } from "../equine-equipment/idsAnnularFitting";
 import { OX_GAIT_TABLE } from "../quadruped-gait/OX_GAIT_TABLE";
 import { buildOxBody } from "./buildOxBody";
 
-/* Every kind, for a caller that reads one at run time. */
+/** Every kind, for a caller that reads one at run time. */
 const KINDS: readonly AutoMovieArchetypeQuadruped.Kind[] = [
   "horse",
   "pony",
@@ -30,13 +30,13 @@ const KINDS: readonly AutoMovieArchetypeQuadruped.Kind[] = [
   "deer",
 ];
 
-/*
+/**
  * Equid head-carried vocabulary: neck, head, bridle, optional ear plates, the
  * optional jaw, upper lip and nostrils.
  */
 const BRIDLED: readonly string[] = EquineNodding;
 
-/*
+/**
  * Each kind's species. Every equid stands at the horse's angles
  * (`createHorse.STANCE`; no pony's, donkey's or mule's were found) and rides
  * the horse's measured gaits, `AutoMovieArchetypeEquineGait.TABLE`, scaled to

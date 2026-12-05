@@ -8,7 +8,7 @@ import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
 
-/*
+/**
  * A posture re-expressed from one frame to another: its world points and
  * goals carried rigidly, and its whole attitude, heading, pitch and roll,
  * turned by the frames' turn, the heading kept on the unwrapped branch the
@@ -41,7 +41,7 @@ export function humanMountedFrameMove(
   };
 }
 
-/*
+/**
  * The alternatives of `MoveAttitude`'s site.
  */
 type MoveAttitude = "yaw" | "pitch" | "roll";

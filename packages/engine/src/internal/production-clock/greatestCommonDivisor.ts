@@ -1,4 +1,4 @@
-/*
+/**
  * Euclid's greatest common divisor of two positive integers.
  */
 export function greatestCommonDivisor(left: number, right: number): number {

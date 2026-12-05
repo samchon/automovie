@@ -207,7 +207,7 @@ interface IPlanProps {
   heels: number;
 }
 
-/*
+/**
  * The distance between two points, metres.
  */
 function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {

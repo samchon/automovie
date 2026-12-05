@@ -1,4 +1,4 @@
-/*
+/**
  * The arm swing at the shuffle's end, as a share of the ordinary swing
  * (provisional).
  */

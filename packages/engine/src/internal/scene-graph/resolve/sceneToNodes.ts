@@ -112,7 +112,7 @@ export function sceneToNodes(
   return nodes;
 }
 
-/*
+/**
  * Lower a prop's articulation joints under its placement: ids and parent refs
  * take the placement prefix, a `null` parent seats directly under the placement
  * group (props declare their own root joint: no synthetic root is added, unlike

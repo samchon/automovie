@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A region's world point on resolved bones.
  * Parameter body: The body.
  * Parameter name: The region.

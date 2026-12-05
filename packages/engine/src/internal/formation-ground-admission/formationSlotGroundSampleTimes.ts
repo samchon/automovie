@@ -3,7 +3,7 @@ import { IAutoMovieFormationSlotMotion } from "@automovie/interface";
 import { FORMATION_GROUND_SAMPLE_LIMIT } from "./FORMATION_GROUND_SAMPLE_LIMIT";
 import { FORMATION_GROUND_SAMPLE_METRES } from "./FORMATION_GROUND_SAMPLE_METRES";
 
-/*
+/**
  * Estimate a member's XZ offset displacement and sample its interval at the
  * same capped physical resolution.
  *

@@ -163,7 +163,7 @@ export function ArmourHelmet(
         rotation,
       );
 
-      /*
+      /**
        * The source brim's independent width/depth own its extrema.
        */
       function brim(angle: number, y: number): IAutoMovieVector3 {
@@ -173,7 +173,7 @@ export function ArmourHelmet(
   }
   return cells;
 
-  /*
+  /**
    * One named analytic bowl point; no emitted mesh is sampled to place it.
    */
   function point(row: number, angle: number): IAutoMovieVector3 {
@@ -185,7 +185,7 @@ export function ArmourHelmet(
     };
   }
 
-  /*
+  /**
    * Each planar face has one admitted inward wall boundary.
    */
   function face(
@@ -214,7 +214,7 @@ export function ArmourHelmet(
     else cells.push({ ...bowls[at]!, id, rotation });
   }
 
-  /*
+  /**
    * Only an exact rigid-equivalent local wall shares its admitted hull and
    * mass.
    */

@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
 
-/* Prepare the ankle path and turn for a flight with its own knee pole. */
+/** Prepare the ankle path and turn for a flight with its own knee pole. */
 export function prepareHumanMountFlightTravel(
   from: Pick<IHumanMountFoot, "ankle" | "yaw">,
   to: Pick<IHumanMountFoot, "ankle" | "yaw">,

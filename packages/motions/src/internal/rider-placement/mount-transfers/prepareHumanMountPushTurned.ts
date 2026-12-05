@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A ratio of the shortest turn taking one direction onto another.
  */
 export function prepareHumanMountPushTurned(

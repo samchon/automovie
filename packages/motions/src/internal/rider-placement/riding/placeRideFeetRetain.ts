@@ -19,7 +19,7 @@ import { contactWindowSocket } from "../../law/contactWindowSocket";
 import type { IPlaceRideFeetRetain } from "./IPlaceRideFeetRetain";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
 
-/*
+/**
  * Change frames only when an astride entry actually carries the named
  * stirrup's plant. The displayed ankle and its bend keep their relative pose
  * in the stirrup, and the declared contact stays in the ankle's rest frame.
@@ -99,7 +99,7 @@ export function placeRideFeetRetain(input: IPlaceRideFeetRetain): IPlaceRideFeet
   };
 }
 
-/*
+/**
  * The foot point a stirrup holds: the ball by name or a point relative to the
  * ankle; any other sole socket is not held.
  */

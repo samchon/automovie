@@ -1,4 +1,4 @@
-/*
+/**
  * How far the wrist's centre lies off the palm's skin, hand lengths: half the
  * hand's thickness (provisional, about 14 mm of a 190 mm hand). The wrist
  * stays this plus the grip's own radius off a held point along its outward

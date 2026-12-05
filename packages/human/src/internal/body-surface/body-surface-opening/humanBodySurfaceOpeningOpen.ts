@@ -200,7 +200,7 @@ export function humanBodySurfaceOpeningOpen(
   return construction;
 }
 
-/*
+/**
  * The chain beyond an end of a chain through the ring they share: past a
  * parent's contact layer the child whose arc of the ring holds the phase,
  * past a child's inherited end the parent.
@@ -244,7 +244,7 @@ function beyond(
   return null;
 }
 
-/*
+/**
  * A point's chart on a chain: its own, its copy on the shared ring, or null.
  */
 function chartOn(p: IPoint, name: string): [number, number] | null {
@@ -253,7 +253,7 @@ function chartOn(p: IPoint, name: string): [number, number] | null {
   return null;
 }
 
-/*
+/**
  * The hole round a rim on more than one chain: the closed edge of the
  * cells left under the hole's key nearest the rim, as vertices and their
  * places in the opening's plane, each read from the surface at the vertex's

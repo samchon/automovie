@@ -18,7 +18,7 @@ import { HUMAN_CHAIN_LIMB_BONES } from "./HUMAN_CHAIN_LIMB_BONES";
 import type { IHumanChainPrepared } from "./IHumanChainPrepared";
 import { prepareHumanChainAxesOf } from "./prepareHumanChainAxesOf";
 
-/*
+/**
  * Read a chain's links from the rig: rest placements, merged axes and
  * rest-relative ranges.
  */
@@ -77,7 +77,7 @@ export function prepareHumanChain(
   };
 }
 
-/*
+/**
  * Prepare whether a chain holds a bone or lies below it: some bone of the chain
  * has it on its way up to the rig's root.
  */
@@ -100,7 +100,7 @@ function prepareUnder(
     ways.includes(ancestor);
 }
 
-/*
+/**
  * A bone's range as a chain link's limit: the clinical range made
  * rest-relative by its rest frame, or free for a joint with no range.
  */

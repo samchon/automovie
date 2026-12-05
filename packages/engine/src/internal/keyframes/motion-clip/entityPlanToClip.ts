@@ -30,7 +30,7 @@ const ENTITY_ORIGIN: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-/* Resolve author-declared node addresses and parent links once for the bake. */
+/** Resolve author-declared node addresses and parent links once for the bake. */
 function prepareEntityLinks<Link extends string>(
   placement: string,
   entity: IAutoMovieEntity<Link>,

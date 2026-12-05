@@ -5,7 +5,7 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { ITrajectory as IRopeSwingTrajectoryTrajectory } from "./rope-swing-trajectory/ITrajectory";
 
-/*
+/**
  * Prepare the small-angle pendulum already used by the staged rope swing. The
  * direction is the unit horizontal stage axis toward the landing. Positions and
  * tangents use the approximation's angle, with a constant distance to the

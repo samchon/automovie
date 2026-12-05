@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * One of the prop's contacts in the hand's grip frame.
  * Parameter held: The held prop.
  * Returns: The reader, from the affordance's id, of its point from the grip

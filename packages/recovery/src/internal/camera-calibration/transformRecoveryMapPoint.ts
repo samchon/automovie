@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import type { IRecoveryMapPointCoordinates } from "./IRecoveryMapPointCoordinates";
 
-/*
+/**
  * Keep rotation-only coordinates for left-rotation derivatives beside the
  * translated camera point. The callers own their representable-depth checks.
  */

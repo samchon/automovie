@@ -596,13 +596,13 @@ function prepareMix(
     );
 }
 
-/* One piece of the arc-length table: its first second and the arc before it. */
+/** One piece of the arc-length table: its first second and the arc before it. */
 interface IPiece {
   time: number;
   arc: number;
 }
 
-/* What mends samples that make no timed trajectory. */
+/** What mends samples that make no timed trajectory. */
 const FIX: string =
   "give at least two samples of points at strictly increasing seconds";
 
@@ -611,9 +611,9 @@ const FIX: string =
  * degrees.
  */
 interface IFacing {
-  /* Degrees about `+Y` from `+Z`, positive toward `+X`. */
+  /** Degrees about `+Y` from `+Z`, positive toward `+X`. */
   heading: number;
 
-  /* Degrees above the floor, positive climbing. */
+  /** Degrees above the floor, positive climbing. */
   climb: number;
 }

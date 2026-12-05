@@ -16,7 +16,7 @@
  * as any wheel on a straight, rolls exactly the trajectory's progress or distance,
  * with no quadrature error.
  */
-/* The trajectory fields that determine a wheel's quadrature integrand. */
+/** The trajectory fields that determine a wheel's quadrature integrand. */
 export interface IVehicleRollGridInput {
   readonly distance: number;
   readonly curvature: number;

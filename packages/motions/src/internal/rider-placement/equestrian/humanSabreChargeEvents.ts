@@ -6,7 +6,7 @@ import type {
 /*
  * The sabre's charge.
  */
-/*
+/**
  * The charge's cues: `charge` where it starts and `engaged` a transition
  * later, each clamped to the carry; none without a charge.
  * Parameter params: The carry's seconds and the charge's transition.

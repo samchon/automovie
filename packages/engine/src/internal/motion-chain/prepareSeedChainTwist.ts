@@ -5,7 +5,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-/*
+/**
  * A reader of a fit's seed with the mid bone's twist it chose
  * (`IAutoMovieSwivelSeed.twist`), which a prescribed placement from the seed
  * places again and a fit continued from it keeps the basin of; the seed as it

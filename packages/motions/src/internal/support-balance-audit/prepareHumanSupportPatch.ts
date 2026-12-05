@@ -14,7 +14,7 @@ import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGrou
 import { prepareHumanSupportPatchPoint } from "../seeded-variation/prepareHumanSupportPatchPoint";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 
-/*
+/**
  * A planted sole contributes its bearing outline, and a named region
  * contributes its touching point.
  * Parameter body: The body.

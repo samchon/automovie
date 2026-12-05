@@ -24,7 +24,7 @@ import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlace
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import { prepareHumanChainAxesOf } from "../limb-chain-placement/prepareHumanChainAxesOf";
 
-/*
+/**
  * A chain's articulations and parent frame on a posture.
  */
 export function prepareHumanChainPlace(
@@ -84,7 +84,7 @@ export function prepareHumanChainPlace(
   };
 }
 
-/*
+/**
  * A link of the chain: its bone's index, its clinical axes and its rest frame.
  */
 interface ILink {
@@ -92,7 +92,7 @@ interface ILink {
   compose: ReturnType<typeof AutoMovieEngineKinematics.prepareJointToQuaternion>;
 }
 
-/*
+/**
  * Whether a posture's limb goals hold a limb.
  */
 function prepareHeld(
@@ -110,13 +110,13 @@ function prepareHeld(
   }
 }
 
-/*
+/**
  * A joint at clinical zero.
  */
 const REST_JOINT: Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist"> =
   { flexion: 0, abduction: 0, twist: 0 };
 
-/*
+/**
  * The identity rotation.
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

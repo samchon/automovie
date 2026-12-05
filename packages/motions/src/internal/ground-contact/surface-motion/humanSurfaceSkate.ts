@@ -20,7 +20,7 @@ import {
  * and plan). The planners compose only lower laws: the rider hold, the ride
  * and the mount push.
  */
-/*
+/**
  * Glide, transfer blade supports, turn or ease to rest on level ice.
  */
 export const humanSurfaceSkate: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSurface.ISkateParams> =

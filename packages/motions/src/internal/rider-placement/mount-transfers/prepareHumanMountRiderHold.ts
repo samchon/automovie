@@ -8,7 +8,7 @@ import type {
 import { prepareHumanMountRiderFreeHands } from "./prepareHumanMountRiderFreeHands";
 import { prepareHumanMountRiderHeld } from "./prepareHumanMountRiderHeld";
 
-/*
+/**
  * A hand holding a grip, a rein or a rim: where its wrist goes, how the hand
  * turns and how its fingers close, a share of the way from where the posture
  * shows the hand: its joints, or the arm goal it already gives, so a hand

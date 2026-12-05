@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-/*
+/**
  * The playing a chain put in an intent (`AutoMovieMotionHumanChainCore.play`).
  */
 export function readHumanPlaying(

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse a prop's read inside its own read at the same film second: a socket
  * chain that returns to the prop.
  */

@@ -1,6 +1,6 @@
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
-/*
+/**
  * Whether the multipliers' last change certifies the hard rows primal
  * infeasible (section 3.4): `δy` with `‖Aᵀδy‖∞ <= ε ‖δy‖∞` and `uᵀ max(δy,
  * 0)

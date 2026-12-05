@@ -9,7 +9,7 @@ import { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection"
 import type { ScreenSign } from "./ScreenSign";
 import { sign } from "./sign";
 
-/*
+/**
  * Horizontal screen motion of a subject from its first to its last frame.
  */
 export function screenMotionDirection(

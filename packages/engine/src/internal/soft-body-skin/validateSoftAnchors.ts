@@ -11,7 +11,7 @@ import { AutoMovieEngineSoftMaxAnchors } from "../../soft/AutoMovieEngineSoftMax
 import { AutoMovieEngineSoftMaxStates } from "../../soft/AutoMovieEngineSoftMaxStates";
 import { validateSoftBounded } from "./validateSoftBounded";
 
-/*
+/**
  * Validate a soft-body domain's anchors and its named states: the anchors'
  * budget, identities, particles (each held by one anchor only), static
  * positions and moving bindings, then the states' budget, identities and the

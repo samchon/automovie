@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
-/*
+/**
  * A probe and the shape it enters, named for a refusal: the arm segment the
  * probe rides (a digit's own bone for a probe on a digit) with the bone of a
  * collider probe off the digits, and the bone the shape rides, with its
@@ -48,7 +48,7 @@ export function prepareNameArmTrajectoryPair(
   };
 }
 
-/*
+/**
  * The digits' part of a bone name.
  */
 const DIGIT: RegExp = /(Thumb|Index|Middle|Ring|Little)/;

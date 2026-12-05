@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
 import { throwObject } from "./throwObject";
 import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "./presets/HUMAN_THROWCATCH_UNDERARM_PITCH";
 
-/*
+/**
  * A softball pitch or a bowling delivery: underarm. The windmill is not
  * planned. Underarm: release 40 degrees after a 0.45 s windup. A farther
  * target is a faster throw.

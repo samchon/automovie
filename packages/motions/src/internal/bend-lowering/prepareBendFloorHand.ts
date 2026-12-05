@@ -9,7 +9,7 @@ import type {
 import { humanHandShape } from "../hand-kinematics/humanHandShape";
 import { prepareBendFloorThumb } from "../body-kinematics/prepareBendFloorThumb";
 
-/*
+/**
  * Open the working hand against its palmar plane as it arrives at the floor:
  * the flat shape with its thumb's metacarpal turned by the twist that clears
  * the palm (`bendFloorThumb`), both written by the same weight.

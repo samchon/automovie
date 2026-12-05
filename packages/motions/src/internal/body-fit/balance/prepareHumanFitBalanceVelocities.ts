@@ -14,7 +14,7 @@ import type {
 
 import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 
-/*
+/**
  * The mass centre's velocity under each posture variable.
  * Parameter body: The body and its mass model.
  * Parameter moves: The bones each variable moves, in motion order.
@@ -80,7 +80,7 @@ export function prepareHumanFitBalanceVelocities(
   };
 }
 
-/*
+/**
  * A mass segment, its bone's place in the posed list, and its point's velocity
  * under each variable.
  */

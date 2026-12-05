@@ -1,7 +1,7 @@
 import "../../core";
 import { PrimingWireData } from "./PrimingWireData";
 
-/*
+/**
  * A field gun's priming wire as the 1862 Ordnance Manual gives it (p. 134,
  * https://archive.org/details/ordnancemanualfo00unitrich): "iron wire 0.175
  * inch diameter, formed with a ring 2 inches diameter at the head, and pointed;

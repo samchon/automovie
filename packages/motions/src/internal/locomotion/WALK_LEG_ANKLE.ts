@@ -4,7 +4,7 @@
  * of cosines on the segment lengths.
  */
 
-/*
+/**
  * Degrees a foot keeps inside the ankle's plantar limit (`PLANTAR`) and its
  * dorsal one, loaded or unloaded (`AutoMovieEngineAnkleDorsiflexion`).
  */

@@ -1,4 +1,4 @@
-/*
+/**
  * Whether a planted foot bears at an action second, as the share the limit
  * reads (`walkLeg.dorsal`): it bears from its landing until its lift, the
  * contact window's own state, with no ramp of its own between the two limits,

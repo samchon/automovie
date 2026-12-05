@@ -21,7 +21,7 @@ import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal
 import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
 import { SHAPES as HUMAN_HAND_SHAPES } from "../hand-placement/human-hand/SHAPES";
 
-/*
+/**
  * How far a skin surface stands inside its own hand's colliders, metres: the
  * stand-off that lays the skin, not the bone axis, on a region. A tool's tip
  * stands outside the hand and takes none.
@@ -78,7 +78,7 @@ export function prepareHumanTouchEffectorPad(
   };
 }
 
-/*
+/**
  * The hand shapes whose posed hand an effector's contact lies on, by hand
  * surface: a palm contact is the palm laid flat, a fist's is the fist, the
  * index fingertip's and pad's are the finger held out flat or pointing, every
@@ -111,7 +111,7 @@ const HUMAN_TOUCH_EFFECTOR_ADMITS: Readonly<
   littlePad: ["flat"],
 };
 
-/*
+/**
  * Refuse an effector whose hand shape does not admit its contact (`ADMITS`):
  * a palm curled relaxed has its fingertips past the palm, so the palm cannot
  * lie on the region: a relaxed palm wiping the mouth has its fingertips 52 mm

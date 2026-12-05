@@ -13,23 +13,23 @@ import type { IAutoMovieSolveAirborneTakeoff, IAutoMovieIntegrateAirborneRotatio
  * second physical state, synthetic derivative or success flag.
  */
 export interface IPoint {
-  /*
+  /**
    * Fresh local momentum coordinates.
    */
   local: number[];
-  /*
+  /**
    * Actual unwrapped endpoint in radians.
    */
   end: IAutoMovieSolveAirborneTakeoff.IAngles;
-  /*
+  /**
    * Endpoint minus the current full stage target, radians.
    */
   r: number[];
-  /*
+  /**
    * Angle derivatives for Newton, absent on residual-only and judged trials.
    */
   jacobian: number[][] | undefined;
-  /*
+  /**
    * The actual numeric flight whose endpoint and residual were observed.
    */
   flight: IAutoMovieIntegrateAirborneRotation.IFlight;

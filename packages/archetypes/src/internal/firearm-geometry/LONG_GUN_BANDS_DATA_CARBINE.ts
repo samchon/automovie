@@ -1,4 +1,4 @@
-/*
+/**
  * A carbine's published data, from its maker.
  */
 export const LONG_GUN_BANDS_DATA_CARBINE: string =

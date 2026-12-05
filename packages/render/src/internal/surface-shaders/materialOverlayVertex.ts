@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/IAutoMovieRenderMaterialOverlayShape";
 
-/*
+/**
  * The vertex shader passing each overlay image's transformed UV.
  */
 export function materialOverlayVertex(

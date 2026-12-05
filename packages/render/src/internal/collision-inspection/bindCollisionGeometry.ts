@@ -5,7 +5,7 @@ import type { ITopologyInput } from "./ITopologyInput";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import { extract } from "./extract";
 
-/*
+/**
  * A bound geometry's latest topology reading and its source revision.
  */
 interface IPreparedTopology {
@@ -17,7 +17,7 @@ interface IPreparedTopology {
  * Drawn triangles, bounds, closure, lazy posing and world boxes shared by every
  * collision source.
  */
-/* Attach a stock geometry's reader without extracting triangles until used. */
+/** Attach a stock geometry's reader without extracting triangles until used. */
 export function bindCollisionGeometry(geometry: IBoundGeometry): void {
   if (geometry[TOPOLOGY] !== undefined || !Object.isExtensible(geometry))
     return;

@@ -8,7 +8,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 
-/*
+/**
  * Compare a continuous endpoint pair: admit both clocks, transforms and limits,
  * then measure translation distance in metres and shortest rotation in radians
  * against the limits. A cut or declared break is excluded and a missing

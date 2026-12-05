@@ -54,10 +54,10 @@ function prepareAuthoredPivotPoint(
   return (t: number): IAutoMovieVector3 => read(t).position;
 }
 
-/*
+/**
  * The point a limb track asks for over its action interval.
  */
 interface IAuthoredLimbPoint extends AutoMovieEngineKeyframeSearch.IInterval {
-  /* The point at an action second. */
+  /** The point at an action second. */
   point: (t: number) => IAutoMovieVector3;
 }

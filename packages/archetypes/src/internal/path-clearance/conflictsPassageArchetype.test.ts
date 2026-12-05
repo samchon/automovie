@@ -59,7 +59,7 @@ test("orders fixed obstacle conflicts by time", (): void => {
   );
 });
 
-/*
+/**
  * A four-second run along +X at a constant speed, heading 90 degrees.
  */
 function linear(origin: IAutoMovieVector3, speed: number): AutoMovieArchetypeTrajectory.IPlan {

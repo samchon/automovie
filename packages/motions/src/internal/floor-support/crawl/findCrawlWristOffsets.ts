@@ -10,7 +10,7 @@ import {
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareReach as humanHandPrepareReach } from "../../hand-placement/human-hand/prepareReach";
 
-/*
+/**
  * Each wrist over its flat palm on the floor, in the floor frame of the
  * heading from the palm.
  * Parameter body: The body.

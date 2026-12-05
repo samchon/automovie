@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Serialize one collision observation under the shared confidence, depth and
  * path rules.
  * Parameter key: The coverage key the finding answers.

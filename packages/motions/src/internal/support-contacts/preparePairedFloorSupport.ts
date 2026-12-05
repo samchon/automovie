@@ -20,7 +20,7 @@ import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { prepareHumanFitVariablesVector } from "../body-fit/variables/prepareHumanFitVariablesVector";
 import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
 
-/*
+/**
  * Solve one side of a bilaterally specified hands-on-surface, feet-on-floor
  * stance and reflect the clinical joint configuration across its sagittal
  * plane. Both actual sides must pass the original full-body evaluation.
@@ -172,7 +172,7 @@ export function preparePairedFloorSupport(
 }
 type Candidate = IAutoMovieMotionHumanPosture | undefined;
 
-/*
+/**
  * A contact and its target.
  */
 interface IPlaced {
@@ -180,7 +180,7 @@ interface IPlaced {
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget;
 }
 
-/*
+/**
  * Whether two targets constrain the same axes, in the same order.
  */
 function sameAxes(

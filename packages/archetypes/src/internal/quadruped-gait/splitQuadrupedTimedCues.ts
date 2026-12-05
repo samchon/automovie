@@ -68,25 +68,25 @@ export function splitQuadrupedTimedCues(
   };
 }
 
-/*
+/**
  * A cue at its plan distances.
  */
 interface ICut {
-  /*
+  /**
    * Distance where it begins, metres.
    */
   from: number;
-  /*
+  /**
    * Distance where it ends, metres.
    */
   to: number;
-  /*
+  /**
    * The cue.
    */
   cue: IQuadrupedTimedCuesCue;
 }
 
-/*
+/**
  * The plan's distance at a film second, within its length.
  */
 function distance(
@@ -96,7 +96,7 @@ function distance(
   return Math.max(0, Math.min(plan.length, plan.at(seconds).distance));
 }
 
-/*
+/**
  * The fastest speed over a stretch of the plan, scanned every 10 ms.
  */
 function fastest(

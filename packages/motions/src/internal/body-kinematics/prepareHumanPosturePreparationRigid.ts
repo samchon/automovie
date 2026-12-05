@@ -4,7 +4,7 @@ import type { IHumanPosturePreparationPlaced } from "../jump/IHumanPosturePrepar
 import type { IHumanPosturePreparationPrepared } from "../posture-curves/IHumanPosturePreparationPrepared";
 import { prepareHumanPosturePreparationTryRigid } from "./prepareHumanPosturePreparationTryRigid";
 
-/*
+/**
  * Construct a fresh rigid placement of a prepared joint-only shape.
  */
 export function prepareHumanPosturePreparationRigid(

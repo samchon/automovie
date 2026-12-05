@@ -23,7 +23,7 @@ import type { IHumanArmSwivelKey } from "./IHumanArmSwivelKey";
 import type { IHumanArmSwivelKeyFrame } from "./IHumanArmSwivelKeyFrame";
 import { prepareHumanArmSwivelChain } from "./prepareHumanArmSwivelChain";
 
-/*
+/**
  * Prepare an arm's closed-form two-bone fit by frame. The elbow's flexion
  * follows from the shoulder-to-wrist distance, and the swivel about that line
  * is the arm's one remaining freedom (Tolani, Goswami and Badler 2000, section

@@ -5,11 +5,11 @@ import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
  * emitted column.
  */
 export interface IHumanRootReclock {
-  /*
+  /**
    * Existing-pole radial controls, in public metres/radians.
    */
   loop: IAutoMovieConstructionPortLoop;
-  /*
+  /**
    * Original target parameter recovered for each emitted radial column.
    */
   clocks: number[];

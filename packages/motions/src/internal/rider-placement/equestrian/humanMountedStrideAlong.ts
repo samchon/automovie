@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IHumanRideHandsMaterialGrip } from "../riding/IHumanRideHandsMaterialGrip";
 
-/*
+/**
  * A held grip moved along its own axis by a distance: toward what it leads
  * for a positive one, the hand taking a rein shorter.
  * Parameter grip: The grip where the carrier has it.

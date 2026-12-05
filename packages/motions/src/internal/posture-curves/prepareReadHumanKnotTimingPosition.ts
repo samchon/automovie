@@ -3,7 +3,7 @@ import { prepareAlongHumanKnotTiming } from "./prepareAlongHumanKnotTiming";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 import { prepareHumanQuinticSegmentPosition } from "./quintic/prepareHumanQuinticSegmentPosition";
 
-/*
+/**
  * The position at a second of a timed piece: the path parameter from the
  * constant-acceleration time map (`ConstAccel::evalParams`), then the path.
  * Parameter timed: The timed piece.

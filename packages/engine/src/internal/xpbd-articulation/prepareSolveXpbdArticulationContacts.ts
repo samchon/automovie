@@ -134,7 +134,7 @@ export function prepareSolveXpbdArticulationContacts(
   };
 }
 
-/*
+/**
  * Select the rows for one solve, renumbering them in their original order.
  */
 function keep(

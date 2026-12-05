@@ -14,7 +14,7 @@ import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanF
 import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import type { IKneelFootKey } from "./IKneelFootKey";
 
-/*
+/**
  * A planted foot left behind its hip as the other knee comes down ahead of it,
  * as a lunge's trailing foot: kept flat while its ankle stays within its
  * dorsiflexion range, otherwise up on its toes by the least heel rise that
@@ -145,7 +145,7 @@ export function prepareKneelTrailingFoot(
   };
 }
 
-/*
+/**
  * Halvings of the heel's rise, from a right angle to below a thousandth of a
  * degree.
  */

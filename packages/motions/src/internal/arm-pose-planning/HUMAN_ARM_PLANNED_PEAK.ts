@@ -1,4 +1,4 @@
-/*
+/**
  * A daily reach's peak hand speed, metres a second (J NeuroEng Rehabil 2006
  * 3:18).
  */

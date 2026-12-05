@@ -2,7 +2,7 @@ import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineSupportedMaterialExtensions } from "../../validation/AutoMovieEngineSupportedMaterialExtensions";
 
-/*
+/**
  * Select material/texture-category names absent from
  * AutoMovieEngineSupportedMaterialExtensions, deduplicate and sort by code
  * units.

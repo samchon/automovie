@@ -18,7 +18,7 @@ import { lean as humanLoadLean } from "../human-load/lean";
  * the coupling these read.
  */
 
-/*
+/**
  * Refuse a coupling whose borne mass no lean of the bearer balances.
  * Parameter bearer: The bearer's body.
  * Parameter coupling: The coupling.
@@ -59,7 +59,7 @@ export function prepareHumanCarriedCouplingLoadBearable(
   };
 }
 
-/*
+/**
  * The bearer's load for its lean (`HumanCarriedLean.layer`,
  * `HumanLoad.lean`): its own mass and centre height, and the borne mass with
  * its distance ahead of the bearer's centre along the facing.

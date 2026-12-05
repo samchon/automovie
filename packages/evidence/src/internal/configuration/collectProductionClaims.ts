@@ -13,7 +13,7 @@ import { BODY_ROOT } from "../manuscript/BODY_ROOT";
 import { assertProductionEvidenceSources } from "./assertProductionEvidenceSources";
 import { createEvidenceFiles } from "../manuscript/createEvidenceFiles";
 
-/*
+/**
  * Composes the complete native narrative and engineering claim array.
  */
 export function collectProductionClaims(

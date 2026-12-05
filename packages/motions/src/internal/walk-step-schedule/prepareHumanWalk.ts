@@ -297,7 +297,7 @@ export function prepareHumanWalk(
   });
 }
 
-/*
+/**
  * Lower the pelvis against the actual rocker and swing ankles before closing
  * either leg. This is the order used in ozz-animation's foot_ik sample
  * (UpdatePelvisOffset before UpdateFootIK). The shared reach equation sets the
@@ -461,7 +461,7 @@ function reachableRoot(
   };
 }
 
-/*
+/**
  * The root: over the feet's middle at each landing, swayed toward the stance
  * foot at each mid-swing, and never above what a planted leg reaches.
  */
@@ -545,7 +545,7 @@ function root(
   };
 }
 
-/*
+/**
  * A stance holds the print's heading while it bears on the same heel or toe.
  * Let the shared hip-twist bands hold the pelvis until the old print releases,
  * without asking for the toe pivot of a gait that actually turns its stance.
@@ -650,27 +650,27 @@ function prepareBearingRotation(
   });
 }
 
-/*
+/**
  * One key of the root on the ground.
  */
 interface IRootKey {
-  /*
+  /**
    * Seconds from the first foot's leaving.
    */
   time: number;
 
-  /*
+  /**
    * The floor point, world metres.
    */
   place: IAutoMovieVector3;
 
-  /*
+  /**
    * The heading, degrees about +Y.
    */
   yaw: number;
 }
 
-/*
+/**
  * The root's height at a key: the highest from which both legs, bent the least
  * at the knee, reach their ankles, and never above standing.
  */
@@ -723,7 +723,7 @@ function prepareHeight(
     Math.min(grounded ? key.place.y : 0, leftLeg(key), rightLeg(key));
 }
 
-/*
+/**
  * A foot's first key at a second, or the last key before it where none is
  * there, the first before every key; the keys' seconds ascend.
  */
@@ -741,7 +741,7 @@ function prepareBefore(
   };
 }
 
-/*
+/**
  * An arm's swing against the legs, from the entry's angles to the relaxed
  * ones: the shoulder 15 degrees either way and the elbow 22.5 and 7.5 about it
  * (Perry and Burnfield).
@@ -884,18 +884,18 @@ function plants(
   return contacts;
 }
 
-/*
+/**
  * The root's sway toward the stance foot, hip heights: 2 cm at the reference
  * hip of 0.93 m (Perry and Burnfield).
  */
 const SWAY: number = 0.02 / 0.93;
 
-/*
+/**
  * The stance knee's least flexion, degrees (Perry and Burnfield: 5 at contact).
  */
 const LEAST: number = 5;
 
-/*
+/**
  * The arms' swing, degrees (Perry and Burnfield: the shoulder 15 either way,
  * the elbow 15 to 30).
  */

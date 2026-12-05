@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryCameraPolicy,
 } from "@automovie/interface";
 
-/*
+/**
  * Admit the shared two-view feature, matching and qualification controls
  * before building a camera chart or observing borrowed pixels.
  */

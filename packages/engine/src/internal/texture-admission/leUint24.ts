@@ -1,4 +1,4 @@
-/*
+/**
  * Combine three little-endian bytes for extended WebP canvas fields.
  *
  * One fixed-width reader supports both canvas edges.

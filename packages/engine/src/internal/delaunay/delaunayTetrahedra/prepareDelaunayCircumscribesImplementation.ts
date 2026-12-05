@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * Prepare whether points lie strictly inside a tetrahedron's circumsphere.
  * Parameter points: The points.
  * Parameter t: The tetrahedron.

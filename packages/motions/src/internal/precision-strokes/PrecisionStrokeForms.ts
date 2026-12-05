@@ -1,9 +1,9 @@
-/*
+/**
  * PrecisionStrokeFormsAddress, read through this namespace.
  */
 export { PrecisionStrokeFormsAddress as addressPrecisionStroke } from "./PrecisionStrokeFormsAddress";
 
-/*
+/**
  * PrecisionStrokeFormsFeed, read through this namespace: the ball's centre
  * at impact that a striker standing at a stance plays, the address read the
  * other way, so a scene aims a feed or a toss at the stroke.

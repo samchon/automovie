@@ -47,7 +47,7 @@ export function humanLoftApertureOutline(
   };
 }
 
-/*
+/**
  * The grid of an outline: about `sqrt(n)` cells along its longer side for
  * `n` segments, so a dense margin puts a few segments in each cell it
  * crosses.

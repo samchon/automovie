@@ -15,7 +15,7 @@ export function readSplitParentCycle(
   const first: number = phases[0]!;
   const count: number = phases.length;
 
-  /*
+  /**
    * Locate the arc segment containing the phase, including the closing edge.
    */
   function foot(u: number, v: number): IAutoMovieSolidCycle.IFoot {

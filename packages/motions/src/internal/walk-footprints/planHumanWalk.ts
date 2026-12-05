@@ -187,7 +187,7 @@ export function planHumanWalk(
   };
 }
 
-/*
+/**
  * A travelling turn advances over the final swings as in `walkSteps`: split
  * it into equal shares within the hip twist that a step can carry after
  * toe-out. Both closing prints face the arrival. At heel strike the pelvis
@@ -218,7 +218,7 @@ function prepareFacing(
   };
 }
 
-/*
+/**
  * A direct turn at the entered site keeps its feet centered where they stood.
  * The rig's root and the standing ankles can have different floor origins.
  * Either can identify the site, and the path still owns root place and timing.
@@ -244,7 +244,7 @@ function turnCenter(
     : undefined;
 }
 
-/* The midpoint of a pair of ankles projected onto the floor. */
+/** The midpoint of a pair of ankles projected onto the floor. */
 function ankleMiddle(
   left: IAutoMovieVector3,
   right: IAutoMovieVector3,
@@ -252,7 +252,7 @@ function ankleMiddle(
   return { x: (left.x + right.x) / 2, y: 0, z: (left.z + right.z) / 2 };
 }
 
-/*
+/**
  * The body's heading at a distance along the path, before its arrival.
  */
 function prepareWay(
@@ -282,7 +282,7 @@ function prepareWay(
   return path.prepareHeading(step / 2);
 }
 
-/*
+/**
  * A foot's ankle at a site facing `yaw`. A closing pair is laid across the
  * floor stop, using the rest ankle midpoint as its local origin.
  */
@@ -315,7 +315,7 @@ function prepareAnkleAt(
     );
 }
 
-/*
+/**
  * The stance a foot enters in.
  */
 function entered(
@@ -333,7 +333,7 @@ function entered(
   };
 }
 
-/*
+/**
  * The foot that leads off: the one in the air, else the one farther back along
  * the way, the right when they stand level.
  */
@@ -356,13 +356,13 @@ function prepareTrailing(
   };
 }
 
-/*
+/**
  * A swing's share of a step's period: 40 % of the stride's two (Perry and
  * Burnfield).
  */
 const SWING: number = 0.8;
 
-/*
+/**
  * Each pace's Froude number: the metabolic minimum of ordinary limbs (PMID
  * 21653821) and the slow and fast outdoor paces of healthy adults, 0.82 and
  * 1.72 m/s at the reference hip of 0.93 m (Murtagh et al. 2021, Sports Med
@@ -374,12 +374,12 @@ const FROUDE: Readonly<Record<IAutoMovieMotionHumanGait.WalkPace, number>> = {
   fast: (1.72 * 1.72) / (AutoMovieEngineGravity.STANDARD * 0.93),
 };
 
-/*
+/**
  * The Froude number past which a walk becomes a run (Alexander 1984).
  */
 const FASTEST: number = 0.5;
 
-/*
+/**
  * The longest step, hip heights: the trailing thigh at the hip's 30 degrees of
  * extension less a 2 degree margin, the leading one at its 20 degrees of
  * flexion at contact (Perry and Burnfield).

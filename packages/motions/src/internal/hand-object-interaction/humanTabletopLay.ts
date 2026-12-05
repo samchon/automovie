@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanTabletopPut } from "./humanTabletopPut";
 import { humanTabletopPick } from "./humanTabletopPick";
 
-/*
+/**
  * Lay cards at given places and attitudes, such as revealing them face up.
  * Parameter chain: The chain the laying continues.
  * Parameter params: The cards and each one's place.

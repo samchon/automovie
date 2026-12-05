@@ -18,12 +18,12 @@ export function humanFootToePulpPrepareFactor(index: number): (ratio: number) =>
   ]);
 }
 
-/*
+/**
  * Share of a toe's line where its pulp starts to widen. Convention.
  */
 const FROM: number = 0.5;
 
-/*
+/**
  * Share of a toe's line where its pulp reaches its ratio. Convention.
  */
 const AT: number = 0.82;

@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-/*
+/**
  * The bones of a body whose colliders the audit reads, every segment of its
  * model: what a limb keeps clear of on another body, short of the parts a law
  * declares it rests on. The audits read every pair of segments of two bodies,

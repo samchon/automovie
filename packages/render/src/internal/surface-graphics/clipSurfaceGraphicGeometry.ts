@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/*
+/**
  * Clip a surface graphic's flat geometry to its surface's outline, so no
  * triangle paints where the face has no surface.
  *
@@ -136,7 +136,7 @@ export function clipSurfaceGraphicGeometry(
   return clipped;
 }
 
-/*
+/**
  * Twice the signed area of the XZ triangle `abc`, positive counter-clockwise.
  */
 function cross(a: THREE.Vector2, b: THREE.Vector2, c: THREE.Vector2): number {

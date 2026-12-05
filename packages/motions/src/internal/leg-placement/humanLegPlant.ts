@@ -8,7 +8,7 @@ import type {
 
 import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 
-/*
+/**
  * A foot kept planted on one placement between two instants.
  * Parameter body: The body.
  * Parameter clock: The action's clock.

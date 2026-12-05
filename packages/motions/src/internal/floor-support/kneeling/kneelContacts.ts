@@ -10,7 +10,7 @@ import { kneelFootArrival } from "./kneelFootArrival";
 import { kneelFootDeparture } from "./kneelFootDeparture";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 
-/*
+/**
  * A kneel's contact windows: each foot plants while it keeps its floor point
  * between two keys, from when its toes strike as it lands heel up, and until it
  * lifts off its toe pads as it leaves heel up (`prepareKneelFoot.arrival` and
@@ -111,12 +111,12 @@ export function kneelContacts(
   );
 }
 
-/*
+/**
  * The record of `IKneelContactsPhase4`'s site.
  */
 type IKneelContactsPhase4 = { from: number; to: number };
 
-/*
+/**
  * The record of `IKneelContactsSpanPhase`'s site.
  */
 type IKneelContactsSpanPhase = { name: string; from: number; to: number };

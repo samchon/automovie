@@ -9,7 +9,7 @@ import type {
 
 import { humanPlacedGirdle } from "./humanPlacedGirdle";
 
-/*
+/**
  * The trunk's forward pitch at which the shoulders stand a given height above
  * the hips.
  * Parameter body: The body.

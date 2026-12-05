@@ -10,7 +10,7 @@ import type {
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Prepare the rigid grip and stationary facing of a bone at an admitted
  * posture.
  * Parameter body: The body.

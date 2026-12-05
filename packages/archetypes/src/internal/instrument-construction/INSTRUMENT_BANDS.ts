@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 import { InstrumentBandsData } from "./InstrumentBandsData";
 
-/*
+/**
  * The band of each free dimension of createInstrument, by kind.
  */
 export const INSTRUMENT_BANDS: Readonly<

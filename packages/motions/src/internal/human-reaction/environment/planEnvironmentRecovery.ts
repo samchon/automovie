@@ -200,7 +200,7 @@ export function planEnvironmentRecovery(
   }
 }
 
-/*
+/**
  * Prepare the lost foot's glide over its release.
  * Parameter direction: The slide's direction.
  * Parameter glide: The glide's length, metres.
@@ -226,18 +226,18 @@ function prepareSlide(
   });
 }
 
-/*
+/**
  * The longest interval over which the lost foot is released, seconds
  * (provisional).
  */
 const RELEASE: number = 0.14;
 
-/*
+/**
  * How far a slipping sole glides before release, foot lengths (provisional).
  */
 const GLIDE: number = 0.09;
 
-/*
+/**
  * Admit a trip: the swinging toe at the obstruction and moving forward.
  */
 function trip(
@@ -285,7 +285,7 @@ function trip(
   );
 }
 
-/*
+/**
  * Admit a slip: a bearing foot whose required friction exceeds the coefficient.
  */
 function slip(

@@ -119,7 +119,7 @@ export function prepareSampleSoundSubject(
   return () => result;
 }
 
-/*
+/**
  * A sampled three-component channel value, or the rest value without one.
  */
 function vector(
@@ -131,7 +131,7 @@ function vector(
     : { x: value[0]!, y: value[1]!, z: value[2]! };
 }
 
-/*
+/**
  * The mean squared distance from the center of an axis-aligned box to a point
  * drawn uniformly inside it: `(hx^2 + hy^2 + hz^2)/3` over its half-extents.
  *

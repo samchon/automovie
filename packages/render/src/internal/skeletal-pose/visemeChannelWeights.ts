@@ -5,7 +5,7 @@ import type {
 
 import { AUTOMOVIE_EXPRESSION_PRESET_CHANNELS } from "./AUTOMOVIE_EXPRESSION_PRESET_CHANNELS";
 
-/*
+/**
  * The expression channels a VRM or imported model receives for MPEG-4 viseme
  * weights: each viseme adds its weight to one of the five mouth presets and to
  * that preset's ARKit channels times their factors.
@@ -39,7 +39,7 @@ export function visemeChannelWeights(
   return mouth;
 }
 
-/*
+/**
  * The mouth preset of each viseme, or null for a closed mouth; the rows are
  * explained on `visemeChannelWeights`.
  */

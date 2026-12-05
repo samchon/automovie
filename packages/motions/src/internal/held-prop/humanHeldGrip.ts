@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanHeld,
 } from "@automovie/interface";
 
-/*
+/**
  * The grip window that keeps the prop in its hand through a whole action.
  * Parameter held: The held prop.
  * Returns: The contact window.

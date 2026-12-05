@@ -6,7 +6,7 @@ import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import { prepareReadJointProjectionClamp } from "./prepareReadJointProjectionClamp";
 
-/*
+/**
  * A reader of one query's reference clamp and of what its later candidate
  * admissions read. The current clamp is looked up once at each call site.
  */

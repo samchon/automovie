@@ -5,7 +5,7 @@ import type {
   IHumanArmTrajectoryJacobiansMotion,
 } from "../solver/IHumanArmTrajectoryJacobiansMotion";
 
-/*
+/**
  * A point's motion in millimetres at its offset from its segment's origin. Each
  * component keeps the origin + cross-component * 1000 grouping; only the fresh
  * cross product is written before return.

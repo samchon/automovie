@@ -230,7 +230,7 @@ export function observePlacedSceneCollisionMotion(
   return { findings, coverage };
 }
 
-/*
+/**
  * Every kind of work an observation may spend.
  */
 const OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS: readonly (keyof AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits)[] = [
@@ -242,7 +242,7 @@ const OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS: readonly (keyof AutoM
   "parts",
 ];
 
-/*
+/**
  * One placed instant: the collected parts and their memoized solids per layer.
  */
 interface IInstant {
@@ -250,7 +250,7 @@ interface IInstant {
   readonly layers: ReadonlyMap<string, ILayerState>;
 }
 
-/*
+/**
  * One layer at one placed instant.
  */
 interface ILayerState {
@@ -265,7 +265,7 @@ interface ILayerState {
   readonly geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">;
 }
 
-/*
+/**
  * Result of bisecting one pair's span.
  */
 type IOutcome = IClearCollisionCheck | ICollisionCheckLimit | ICollisionCheckWitness;
@@ -288,7 +288,7 @@ interface ICollisionCheckLimit {
   reason: string;
 }
 
-/*
+/**
  * Collect every layer at this placement and record feature poses for a swept
  * search.
  */
@@ -334,7 +334,7 @@ function readInstant(
   return { seconds, layers: states };
 }
 
-/*
+/**
  * External pairs whose motion over the span can carry one through the other:
  * moving more than half the thinner part's thickness, with overlapping swept
  * bounds. A pair inside one managed group, or one a jointed body declares
@@ -382,7 +382,7 @@ function* candidates(
     }
 }
 
-/*
+/**
  * Bisect a pair's span at placed instants until a witness, clearance or a
  * limit.
  */
@@ -426,7 +426,7 @@ function bisect(pair: IBisectPair, from: number, to: number): IOutcome {
   return { kind: "clear" };
 }
 
-/*
+/**
  * Whether the pair's motion over a span can still hide a crossing.
  */
 function needsSplit(
@@ -452,7 +452,7 @@ function needsSplit(
   );
 }
 
-/* The outcome of resolving one pair at its actual placed instant. */
+/** The outcome of resolving one pair at its actual placed instant. */
 type IAtOutcome =
   | IClearPlacedCollision
   | IPlacedCollisionLimit
@@ -473,7 +473,7 @@ interface IPlacedCollisionLimit {
   reason: string;
 }
 
-/* Resolve the saved broad pair, replaying only when it needs a drawn surface. */
+/** Resolve the saved broad pair, replaying only when it needs a drawn surface. */
 function witnessAt(
   state: ILayerState,
   a: string,
@@ -549,7 +549,7 @@ function witnessAt(
     : { kind: "clear" };
 }
 
-/*
+/**
  * Whether a part's drawn surface reads the same at any later placement: it has
  * none, or its surface was snapshotted at collection
  * (`ICollisionPartSurface.snapshot`).

@@ -3,32 +3,32 @@
  * solved once by the command that reads the target, in the target's own shape.
  */
 export interface IHumanFrameSolves {
-  /* A carry place's forearm-clearing abduction, degrees. */
+  /** A carry place's forearm-clearing abduction, degrees. */
   carry?: number;
 
-  /* A behind-head place's turn round the head, radians. */
+  /** A behind-head place's turn round the head, radians. */
   behindHead?: number;
 
-  /* The solves of the base target of an offset, mirror, turn or surface patch. */
+  /** The solves of the base target of an offset, mirror, turn or surface patch. */
   of?: IHumanFrameSolves;
 
-  /* The solves of the two targets of an interpolation. */
+  /** The solves of the two targets of an interpolation. */
   a?: IHumanFrameSolves;
   b?: IHumanFrameSolves;
 
-  /* The solves of the origin and roll guide of an aim. */
+  /** The solves of the origin and roll guide of an aim. */
   at?: IHumanFrameSolves;
   roll?: IHumanFrameSolves;
 
-  /* The solves of an aim's destination or a surface patch's nearest point. */
+  /** The solves of an aim's destination or a surface patch's nearest point. */
   toward?: IHumanFrameSolves;
 
-  /* The solves of a mirror's plane. */
+  /** The solves of a mirror's plane. */
   plane?: IHumanFrameSolves;
 
-  /* The solves of a turn's line's first end. */
+  /** The solves of a turn's line's first end. */
   from?: IHumanFrameSolves;
 
-  /* The solves of a turn's line's second end. */
+  /** The solves of a turn's line's second end. */
   to?: IHumanFrameSolves;
 }

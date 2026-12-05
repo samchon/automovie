@@ -10,7 +10,7 @@ import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry"
 import { indexMeshCrossingTriangles } from "./indexMeshCrossingTriangles";
 import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
 
-/*
+/**
  * Walk the same candidates and predicates for a full census or one witness.
  */
 export function measureMeshCrossings(
@@ -107,7 +107,7 @@ export function measureMeshCrossings(
   return crossings;
 }
 
-/*
+/**
  * Bounded Moller-Trumbore: whether the open segment from `origin` to `target`
  * passes strictly through the triangle's interior. Every bound is strict,
  * widened inward by the caller's tolerance, so a segment ending on the surface
@@ -163,14 +163,14 @@ function segmentPierces(
   );
 }
 
-/*
+/**
  * Whether two points have exactly the same coordinates.
  */
 function coincide(a: number[], b: number[]): boolean {
   return a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 }
 
-/*
+/**
  * Whether a point is exactly one of the triangle's corners. The barycentric
  * coordinates of a shared corner come out as a rounding residue rather than an
  * exact zero, so two triangles of one surface sharing a vertex could report
@@ -184,7 +184,7 @@ function touchesCorner(point: number[], triangle: number[][]): boolean {
   );
 }
 
-/*
+/**
  * The three edges of a triangle as corner index pairs.
  */
 const EDGES: readonly (readonly [number, number])[] = [
@@ -193,7 +193,7 @@ const EDGES: readonly (readonly [number, number])[] = [
   [2, 0],
 ];
 
-/*
+/**
  * Whether any edge of either triangle strictly pierces the other.
  */
 function pierces(
@@ -219,7 +219,7 @@ function pierces(
   return false;
 }
 
-/*
+/**
  * The axis to drop when flattening a plane with this normal, keeping area.
  */
 function dominant(normal: number[]): number {
@@ -228,7 +228,7 @@ function dominant(normal: number[]): number {
   );
 }
 
-/*
+/**
  * A point with one axis dropped.
  */
 function flatten(point: number[], drop: number): number[] {
@@ -237,7 +237,7 @@ function flatten(point: number[], drop: number): number[] {
     .map((axis: number): number => point[axis]!);
 }
 
-/*
+/**
  * Whether a flattened point lies strictly inside a flattened triangle.
  */
 function within(triangle: number[][], point: number[]): boolean {
@@ -254,7 +254,7 @@ function within(triangle: number[][], point: number[]): boolean {
   );
 }
 
-/*
+/**
  * Whether two flattened segments cross at a point interior to both.
  */
 function segmentsMeet(
@@ -273,7 +273,7 @@ function segmentsMeet(
   );
 }
 
-/*
+/**
  * True when two triangles lie in one plane and their areas overlap.
  *
  * Coplanarity alone is not a crossing: two triangles can share a plane and sit

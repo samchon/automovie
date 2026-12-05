@@ -1,4 +1,4 @@
-/*
+/**
  * The most the shoulder is abducted while the vessel is at the face, degrees:
  * the healthy drinkers' greatest abduction in the drinking phase, 39.3 ± 13.0
  * (Alt Murphy et al. 2006, Table 2), plus two standard deviations, the range

@@ -2,7 +2,7 @@ import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
 import type { IHumanArmPlannedAxisFound } from "./IHumanArmPlannedAxisFound";
 
-/*
+/**
  * The admitted value of one axis nearest its preferred end: a discrete axis's
  * values in their order after the preferred one, which was read with every
  * axis at its preferred value; a range's found coarse to fine and refined to

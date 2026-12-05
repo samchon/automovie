@@ -4,7 +4,7 @@ import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 
-/*
+/**
  * Units used by the dimension draw.
  */
 const UNITS: Readonly<
@@ -16,7 +16,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Illustrative sizing bands and their sources by kind.
  */
 const BANDS: Readonly<

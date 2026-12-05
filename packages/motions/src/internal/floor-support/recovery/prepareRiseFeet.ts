@@ -10,7 +10,7 @@ import type {
 
 import type { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
 
-/*
+/**
  * Prepare the two feet drawn beneath a seated body before rising. Each foot has
  * its original fixed swing interval, minimum-jerk travel and sine clearance;
  * the current root still determines its planted leg goal.
@@ -27,7 +27,7 @@ export function prepareRiseFeet(
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  /*
+  /**
    * Prepare one original foot swing together with its planted endpoint rule.
    */
   function prepareFoot(side: AutoMovieHumanSide): (t: number) => IFootAtResult {
@@ -70,41 +70,41 @@ export function prepareRiseFeet(
   };
 }
 
-/*
+/**
  * The record of `IFootAtResult`'s site.
  */
 type IFootAtResult = { ankle: IAutoMovieVector3; planted: boolean };
 
-/*
+/**
  * The record of `IPrepareRiseFeetProps`'s site.
  */
 type IPrepareRiseFeetProps = {
-  /*
+  /**
    * The entry's ankle points, world metres.
    */
   feet: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
-  /*
+  /**
    * The ankles drawn beneath the pelvis, world metres.
    */
   drawn: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
-  /*
+  /**
    * Liftoff/touchdown seconds of each moving foot; absent feet stay planted.
    */
   swings: Partial<Record<AutoMovieHumanSide, readonly [number, number]>>;
 
-  /*
+  /**
    * Positive seconds of each swing.
    */
   draw: number;
 
-  /*
+  /**
    * The sine clearance's height, metres.
    */
   lift: number;
 
-  /*
+  /**
    * Fixed-yaw standing geometry with current-root knee goals.
    */
   legged: ReturnType<ReturnType<typeof prepareStandingLegs>>;

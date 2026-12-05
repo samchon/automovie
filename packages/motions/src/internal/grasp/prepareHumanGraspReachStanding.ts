@@ -16,7 +16,7 @@ import { prepareStandPosture } from "../locomotion/prepareStandPosture";
  * its wrapped axis. `HumanGrasp` passes these through by name.
  */
 
-/*
+/**
  * The standing posture a person settles into from where they stand: the stand
  * law's posture centred over the person's displayed feet, facing the way the
  * pelvis faces. A law predicting another person's arm (a handshake's partner,
@@ -68,7 +68,7 @@ export function prepareHumanGraspReachStanding(
   };
 }
 
-/*
+/**
  * The alternatives of `StandingBonesEntry`'s site.
  */
 type StandingBonesEntry = "worldPosition" | "worldRotation";

@@ -652,17 +652,17 @@ function join(...parts: readonly ILinear[]): ILinear {
  * A probe whose travel the subproblem reads.
  */
 interface IProbe {
-  /*
+  /**
    * The probe.
    */
   probe: number;
 
-  /*
+  /**
    * Whether its travel is of the path's objective.
    */
   path: boolean;
 
-  /*
+  /**
    * Whether its travel is bounded.
    */
   speed: boolean;
@@ -690,35 +690,35 @@ const PROBES: readonly IProbe[] = [
  * What every subproblem reads of one arm at one waypoint.
  */
 interface IWaypoint {
-  /*
+  /**
    * Its shapes' outward normals, at the shape's index.
    */
   normals: ReturnType<typeof prepareHumanArmShapeNormals>;
 
-  /*
+  /**
    * A sweep's gradients in its two ends off each of its shapes, at the shape's
    * index.
    */
   ends: readonly (SweepEnds | undefined)[];
 
-  /*
+  /**
    * Its variables.
    */
   idx: readonly number[];
 
-  /*
+  /**
    * The turn of a direction at the next waypoint back to this one's base; none
    * at the last.
    */
   turn: IAutoMovieQuaternion | undefined;
 
-  /*
+  /**
    * A probe's step from this waypoint to the next, in this waypoint's base;
    * none at the last or on a still configuration.
    */
   travel: ReturnType<typeof prepareReadHumanArmTravelStep> | undefined;
 
-  /*
+  /**
    * Its task; none off the hold.
    */
   task: ITask | undefined;
@@ -733,32 +733,32 @@ type SweepEnds = ReturnType<typeof prepareHumanArmSweepEnds>;
  * An arm's task at a hold waypoint.
  */
 interface ITask {
-  /*
+  /**
    * The site.
    */
   site: IHumanArmTrajectoryModelSite;
 
-  /*
+  /**
    * Its task points' rows.
    */
   limits: ReturnType<typeof prepareHumanArmTrajectoryLimitRows>;
 
-  /*
+  /**
    * The axes the hand's turn off its site is read along.
    */
   residual: readonly IAutoMovieVector3[];
 
-  /*
+  /**
    * The site as the arms placed put it.
    */
   locate: ReturnType<ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>>;
 
-  /*
+  /**
    * The contact's point on an arm placed.
    */
   pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad>;
 
-  /*
+  /**
    * The site's error as the evaluation reads it, at the arms placed and the
    * iterate.
    */
@@ -766,12 +766,12 @@ interface ITask {
     ReturnType<typeof prepareReadHumanArmTrajectorySiteError>
   >;
 
-  /*
+  /**
    * The site's equality rows from its error.
    */
   equalities: ReturnType<typeof prepareHumanArmTrajectorySiteEqualities>;
 
-  /*
+  /**
    * The rotation the hand is held at, none for a site that asks none.
    */
   held: ReturnType<typeof humanArmTrajectoryPairsPrepareHeld> | undefined;
@@ -781,12 +781,12 @@ interface ITask {
  * The square of a linear form about the iterate, a term of the objective.
  */
 interface ISquare extends ILinear {
-  /*
+  /**
    * Its weight.
    */
   weight: number;
 
-  /*
+  /**
    * The form's value at the iterate.
    */
   residual: number;

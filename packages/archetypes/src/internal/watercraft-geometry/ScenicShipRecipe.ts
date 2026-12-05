@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeScenicShip } from "../../vehicles/AutoMovieArche
  * The recipe values AutoMovieArchetypeScenicShip publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Kind choices in historical sequence. */
+/** Kind choices in historical sequence. */
 const KINDS: readonly AutoMovieArchetypeScenicShip.Kind[] = [
   "oared",
   "squareSail",

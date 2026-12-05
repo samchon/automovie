@@ -14,7 +14,7 @@ import type {
 import { HUMAN_BONES_CHEST } from "../body-kinematics/HUMAN_BONES_CHEST";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 
-/*
+/**
  * Prepare a fixed chest frame for several points carried with a movement.
  * Parameter body: The unchanged body whose trunk carries the points.
  * Parameter standing: The unchanged posture where each source point was authored.

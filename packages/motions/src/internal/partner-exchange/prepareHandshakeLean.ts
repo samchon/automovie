@@ -6,7 +6,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IHandshakeMeetingRead } from "./IHandshakeMeetingRead";
 import { prepareHumanSeatedReachPose } from "../seated-reach/prepareHumanSeatedReachPose";
 
-/*
+/**
  * A handshake's base with the trunk leaned over the seat: in over the reach,
  * held through the pump, out over the return.
  * Parameter body: The body.
@@ -46,7 +46,7 @@ export function prepareHandshakeLean(
   };
 }
 
-/*
+/**
  * The record of `ILeanedPhases`'s site.
  */
 type ILeanedPhases = { reach: number; shake: number; back: number };

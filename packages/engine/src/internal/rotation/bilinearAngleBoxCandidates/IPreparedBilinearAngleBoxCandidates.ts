@@ -25,12 +25,12 @@
  * https://www.geometrictools.com/Documentation/ConstrainedQuaternions.pdf The
  * general two-by-two SVD and limiting-family projections are derived below.
  */
-/*
+/**
  * Fixed-box preparation with query-local matrices, references and candidates:
  * a fresh candidate list or refusal for each matrix/reference on this box.
  */
 export interface IPreparedBilinearAngleBoxCandidates {
-  /*
+  /**
    * Preserve direct enumeration, candidate order and query-local alias
    * ownership.
    */
@@ -39,7 +39,7 @@ export interface IPreparedBilinearAngleBoxCandidates {
     reference: readonly [number, number],
   ): [number, number][] | null;
 
-  /*
+  /**
    * Completed [x0,y0,x1,y1,...] list in the same order, without per-pair
    * tuples.
    */
@@ -52,7 +52,7 @@ export interface IPreparedBilinearAngleBoxCandidates {
     referenceY: number,
   ): number[] | null;
 
-  /*
+  /**
    * Same row-major objective and reference, without allocating argument
    * tuples.
    */

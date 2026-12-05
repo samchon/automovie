@@ -5,7 +5,7 @@ import { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 import { ProjectileBandsData } from "./ProjectileBandsData";
 
-/*
+/**
  * The band of each free dimension of createProjectile an object leaves,
  * by kind, with the sources they are read at: kept apart from the producer so
  * each file stays within its size. Read only as `createProjectile.BANDS`; an

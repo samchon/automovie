@@ -56,7 +56,7 @@ export function observePlacedSceneCollisions(
   return { findings, coverage };
 }
 
-/*
+/**
  * Every kind of work an observation may spend.
  */
 const LIMIT_KINDS: readonly (keyof AutoMovieRenderInspection.IPlacedSceneCollisionLimits)[] = [
@@ -67,7 +67,7 @@ const LIMIT_KINDS: readonly (keyof AutoMovieRenderInspection.IPlacedSceneCollisi
   "parts",
 ];
 
-/*
+/**
  * Collect, search and witness one layer, then check its motion cells.
  */
 function observeLayer(

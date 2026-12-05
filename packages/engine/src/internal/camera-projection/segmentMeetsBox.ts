@@ -1,6 +1,6 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Whether a world-space segment meets an axis-aligned box (slab clipping).
  */
 export function segmentMeetsBox(

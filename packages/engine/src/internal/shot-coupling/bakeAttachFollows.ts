@@ -11,7 +11,7 @@ import { compilePreparedAttach } from "./compilePreparedAttach";
 import { handoffEvents } from "./handoffEvents";
 import { handoffVelocities } from "./handoffVelocities";
 
-/*
+/**
  * Bake one child's per-beat `attachTo` follows and their handoff events. A
  * handoff, the same child attached to two parents over disjoint spans, would
  * otherwise bake two clips with one `attach:<child>` id, an uncommittable

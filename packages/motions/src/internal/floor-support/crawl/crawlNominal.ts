@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Each limb's nominal place relative to the hips' travel, floor frame: each
  * palm under its shoulder and each knee under its hip joint at the knee's
  * height.

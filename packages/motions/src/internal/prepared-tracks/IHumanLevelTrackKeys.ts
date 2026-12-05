@@ -5,16 +5,16 @@ import type {
 
 import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 
-/*
+/**
  * A bone whose axis is kept on a world direction.
  */
 export interface IHumanLevelTrackKeys extends IHumanTrackKeys {
-  /* The bone. */
+  /** The bone. */
   bone: AutoMovieHumanoidBone;
 
-  /* The axis kept, in the bone's own frame, unit length. */
+  /** The axis kept, in the bone's own frame, unit length. */
   axis: IAutoMovieVector3;
 
-  /* The world direction it is kept on, unit length; straight up when absent. */
+  /** The world direction it is kept on, unit length; straight up when absent. */
   toward?: IAutoMovieVector3;
 }

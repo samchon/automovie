@@ -9,7 +9,7 @@ import { admitVehicleRadius } from "./vehicleAdmission";
 import type { IVehicleRide } from "./vehicleRide";
 import { type IPreparedVehicleWheels, prepareVehicleWheels } from "./vehicleWheels";
 
-/*
+/**
  * A wheelchair or a pram on a trajectory: its root on the path and its wheels
  * rolling their own paths about the driven axle's turn centre.
  */

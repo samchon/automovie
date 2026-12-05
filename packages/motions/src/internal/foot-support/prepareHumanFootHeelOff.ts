@@ -10,7 +10,7 @@ import type {
 
 import { humanFootPitch } from "./humanFootPitch";
 
-/*
+/**
  * Where the ankle goes, and how far the toes extend, when a planted foot
  * reaches a rotation other than the one asked for: the foot turns about its
  * contact, which stays where the goal put it, and the toes take back the

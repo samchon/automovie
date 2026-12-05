@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
-/*
+/**
  * The chords an arc of the blend is measured on: a probe at most `R` from the
  * shoulder, the farthest probe's distance from it on the straight rest arm,
  * turning at most half a turn traces at most `πR`, and `N` equal chords of it

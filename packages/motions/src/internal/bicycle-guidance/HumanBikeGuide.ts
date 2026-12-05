@@ -65,7 +65,7 @@ import { prepareContacts } from "../aquatic-support/aquatic-prop/prepareContacts
 import type { IGrip as IAquaticPropGrip } from "../aquatic-support/aquatic-prop/IGrip";
 import { prepareGrip as aquaticPropPrepareGrip } from "../aquatic-support/aquatic-prop/prepareGrip";
 
-/*
+/**
  * Wheel a bicycle by hand beside it, as a triathlete does through the
  * transition lane. The scene's trajectory rolls the bicycle, with any stop it
  * makes. The athlete walks it as a bicycle is walked beside one (Modeo, "Bike
@@ -103,7 +103,7 @@ export const HumanBikeGuide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
     plan: planHumanBikeGuide,
   };
 
-/*
+/**
  * Plan `HumanBikeGuide`'s wheeling: the station beside the frame's middle read
  * off the body and the bicycle, the steps along the bicycle's trajectory, and the
  * near arm traced from the entered arm to its grip. A bicycle that names no
@@ -610,7 +610,7 @@ function planHumanBikeGuide(
   });
 }
 
-/*
+/**
  * Where the entered root stands in the bicycle's frame at a second, on its way
  * to the guiding station.
  */
@@ -625,7 +625,7 @@ function prepareHeld(
     lerp(share(Math.min(1, t / BIKE_GUIDE_APPROACH_SECONDS)));
 }
 
-/*
+/**
  * The world up axis.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

@@ -2,7 +2,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanTouchStanceChoice } from "./IHumanTouchStanceChoice";
 import { prepareHumanTouchStanceReached } from "./prepareHumanTouchStanceReached";
 
-/*
+/**
  * Choose among a law's stances, steps, strategies or grips as Algorithm 1 of
  * Vahrenkamp, Asfour and Dillmann 2013 ("Robot placement based on
  * reachability inversion", ICRA, pp. 1970-1975, §V) tests base poses: each
@@ -44,7 +44,7 @@ export function chooseHumanTouchStance<Candidate, Stance>(
   return humanTouchStanceRefuse(first, refused);
 }
 
-/*
+/**
  * The refusal of a choice none of whose candidates reaches: the first
  * candidate's facts, its reason followed by the others'.
  */

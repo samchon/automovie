@@ -1,4 +1,4 @@
-/*
+/**
  * The quintic fade `6t^5 - 15t^4 + 10t^3` that blends the lattice corners of
  * gradient noise (Perlin 2002, "Improving Noise", ACM Transactions on Graphics
  * 21(3)).

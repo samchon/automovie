@@ -18,7 +18,7 @@ import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedR
 import { createHandshakeMeetingKind } from "./createHandshakeMeetingKind";
 import { HANDSHAKE_MEETING_ROLE } from "./HANDSHAKE_MEETING_ROLE";
 
-/*
+/**
  * One partner's reading of the shared meeting.
  * Parameter context: The partner's action context.
  * Parameter side: The shaking hand.
@@ -93,12 +93,12 @@ export function readHandshakeMeeting(
   };
 }
 
-/*
+/**
  * The record of `IReadPhases`'s site.
  */
 type IReadPhases = { pump: number; shake: number };
 
-/*
+/**
  * The record of `IReadContext`'s site.
  */
 type IReadContext = { partner: string };

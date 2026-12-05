@@ -4,7 +4,7 @@ import type { IAutoMovieMotionPropDrive } from "@automovie/interface";
 /*
  * The hung irons' seated key.
  */
-/*
+/**
  * An iron's swing driven from one travel to another over a window of an
  * action, on the minimum-jerk share, held at its end: how a foot carries
  * its iron out as it comes into it and lets it hang back as it leaves.

@@ -13,7 +13,7 @@ import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineProjection } from "../film/AutoMovieEngineProjection";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 
-/*
+/**
  * Project unique requested actor root points through the sampled camera and
  * delivery crop at shot-local seconds; report depth/frame counts and margins,
  * with occlusionMeasured=false.

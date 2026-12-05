@@ -17,7 +17,7 @@ import type { IAgreeMotionJointTimingRole } from "../authored-motion-timing/IAgr
 import { agreeMotionJointTiming } from "../authored-motion-timing/agreeMotionJointTiming";
 import { prepareHumanTargetFallback } from "../reference-frames/prepareHumanTargetFallback";
 
-/*
+/**
  * The meeting of a mutual action.
  * Parameter kind: The kind.
  * Returns: The meeting at the roles present, in any order, each from the second
@@ -42,7 +42,7 @@ export function prepareMotionMeeting(
   ): IAutoMovieMotionMeeting => met(kind, roles, context, window);
 }
 
-/*
+/**
  * A kind's meeting of the roles present.
  */
 function met(

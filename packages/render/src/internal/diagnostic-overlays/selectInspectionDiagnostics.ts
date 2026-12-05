@@ -80,7 +80,7 @@ export function selectInspectionDiagnostics(
   };
 }
 
-/*
+/**
  * Both records join consecutive samples of one scope, so they share a sample
  * exactly when their clock intervals meet. The film clock dates every sample,
  * including an off-grid one without an output frame. The first witness can

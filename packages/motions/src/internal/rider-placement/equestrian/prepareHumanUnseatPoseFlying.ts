@@ -21,7 +21,7 @@ import type {
 import { prepareHeelMountedFoot } from "./prepareHeelMountedFoot";
 import { lay } from "./lay";
 
-/*
+/**
  * The flying posture: the carried seat blended into a lie or a stand by a
  * ratio, turned to its facing and placed at the root.
  * Parameter body: The body.
@@ -150,7 +150,7 @@ export function prepareHumanUnseatPoseFlying(
   };
 }
 
-/*
+/**
  * A joint's angles at the release and at the end of the flight.
  */
 interface IBlend {
@@ -159,7 +159,7 @@ interface IBlend {
   b: readonly [number, number, number];
 }
 
-/*
+/**
  * A limb that held the saddle: its goal and where the goal's point and bend lie
  * from the root at the release.
  */

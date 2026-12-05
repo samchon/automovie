@@ -31,7 +31,7 @@ import { prepareHumanFitTargetsMisses } from "../fit-targets/prepareHumanFitTarg
 import { prepareHumanFitVariablesWritten } from "./variables/prepareHumanFitVariablesWritten";
 import { prepareHumanFloorReading } from "../body-kinematics/prepareHumanFloorReading";
 
-/*
+/**
  * The merit of a fit.
  * Parameter props: The fit's resolved inputs.
  * Returns: Its evaluation and its feasibility.
@@ -197,7 +197,7 @@ export function prepareHumanBodyFitMerit(
     };
   }
 
-  /*
+  /**
    * The original one-sided feasibility predicate, shared across its separate
    * row families.
    */
@@ -205,7 +205,7 @@ export function prepareHumanBodyFitMerit(
     return d <= HUMAN_BODY_FIT_TOLERANCE;
   }
 
-  /*
+  /**
    * The original two-sided feasibility predicate, with the same absolute
    * tolerance.
    */
@@ -213,7 +213,7 @@ export function prepareHumanBodyFitMerit(
     return Math.abs(d) <= HUMAN_BODY_FIT_TOLERANCE;
   }
 
-  /*
+  /**
    * Visit array iterators in order, preserving the original spread's treatment
    * of sparse holes.
    */
@@ -297,7 +297,7 @@ export function prepareHumanBodyFitMerit(
   };
 }
 
-/*
+/**
  * A target's misses, whether it is required and bounded, its price against the
  * fit's and its feasibility's tolerance.
  */
@@ -309,7 +309,7 @@ interface IGoal {
   tolerance: number;
 }
 
-/*
+/**
  * An angle's interval and its price against the fit's.
  */
 interface IAngle {
@@ -318,7 +318,7 @@ interface IAngle {
   weight: number;
 }
 
-/*
+/**
  * The centre goal's point and the directions it is read along.
  */
 interface ICentre {

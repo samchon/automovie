@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderFormationCadence } from "../../scene/IAutoMovieRenderFormationCadence";
 
-/*
+/**
  * Where one member stands in its cycle, in `[0, 1)`.
  *
  * Phase is the slot's compiled `motionPhase`, derived from the formation seed

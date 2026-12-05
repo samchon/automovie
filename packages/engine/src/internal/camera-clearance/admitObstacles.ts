@@ -5,7 +5,7 @@ import type {
 
 import { assertBox } from "./assertBox";
 
-/*
+/**
  * Admit a sample's obstacles, refusing a repeated id or a bad box.
  */
 export function admitObstacles(

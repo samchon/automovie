@@ -26,7 +26,7 @@ import type { IHumanRegripStill } from "./IHumanRegripStill";
  * straight line and its rotation along the shortest arc, as the grip window's
  * in-hand displacement (`IAutoMovieMotionHumanContactWindow.inHand`).
  */
-/*
+/**
  * The hand's frame and the arm goal that keeps it still, read at the
  * action's entry.
  */

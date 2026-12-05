@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanUnseatPoseShoulder } from "./prepareHumanUnseatPoseShoulder";
 
-/*
+/**
  * The first of a span's samples at which a hand's target comes within the
  * arm's reach of its shoulder.
  * Parameter body: The body.

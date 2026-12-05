@@ -14,22 +14,22 @@ import type { IPlace as IAirborneQuadratureAggregateTypesPlace } from "./IPlace"
  * current weights; there is no stale-score cache or test-only counter.
  */
 export interface IAggregate<Panel extends IAirborneQuadratureAggregateTypesPanel> {
-  /*
+  /**
    * The tree of the first panel alone.
    */
   root: IAirborneQuadratureAggregateTypesNode<Panel>;
-  /*
+  /**
    * Copy a tree's integral and borrow its roundoff.
    */
   read(root: IAirborneQuadratureAggregateTypesNode<Panel>): IAirborneQuadratureAggregateTypesRead;
-  /*
+  /**
    * Weigh a tree's panel measures, their weights checked once.
    */
   prepareWeighed(
     root: IAirborneQuadratureAggregateTypesNode<Panel>,
     weights: readonly number[],
   ): IAirborneQuadratureAggregateTypesWeighed<Panel>;
-  /*
+  /**
    * The tree that has a panel's actual two children in its place.
    */
   replace(

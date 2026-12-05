@@ -1,4 +1,4 @@
-/*
+/**
  * What no source read gives.
  */
 const UNREAD: string = "no source read gives it; provisional";

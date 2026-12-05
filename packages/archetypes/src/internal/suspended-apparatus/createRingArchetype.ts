@@ -145,7 +145,7 @@ export function createRingArchetype(
   return builder.build(d.mass);
 }
 
-/*
+/**
  * The sides of the square, as the ring's own `+Z`, `-Z`, `+X` and `-X`.
  */
 const SIDES: readonly ["north", "south", "east", "west"] = [

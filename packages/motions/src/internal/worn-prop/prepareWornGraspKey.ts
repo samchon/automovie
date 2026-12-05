@@ -27,7 +27,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { prepareWearableSite } from "./prepareWearableSite";
 import { WORN_GRASP_TURN_STEP } from "./WORN_GRASP_TURN_STEP";
 
-/*
+/**
  * Prepare the key pose of a grasp taken to wear a thing.
  * Parameter props: The action's context, the held thing and its world frame at
  * closure and `wear` contact, the region and its point on the entry's body,
@@ -174,7 +174,7 @@ export function prepareWornGraspKey(
   };
 }
 
-/*
+/**
  * The record of `IKeyProps`'s site.
  */
 type IKeyProps = {
@@ -190,7 +190,7 @@ type IKeyProps = {
   clear?: (wrist: IAutoMovieMotionHumanHand.IWrist) => number;
 };
 
-/*
+/**
  * The alternatives of `KeyPropsContext`'s site.
  */
 type KeyPropsContext = "body" | "entry";

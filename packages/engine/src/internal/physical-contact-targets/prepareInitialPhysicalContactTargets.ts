@@ -9,7 +9,7 @@ import type {
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { prepareProjectPhysicalTargets } from "../physical-simulation/prepareProjectPhysicalTargets";
 
-/*
+/**
  * Project a body's authored joint limits and place the coherent tree at its
  * actual root.
  */

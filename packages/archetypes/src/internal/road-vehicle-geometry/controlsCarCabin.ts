@@ -177,12 +177,12 @@ export function controlsCarCabin(
   });
 }
 
-/*
+/**
  * A dark trim's colour.
  */
 const DARK: string = "#22262b";
 
-/*
+/**
  * A grey trim's colour.
  */
 const GREY: string = "#55595f";

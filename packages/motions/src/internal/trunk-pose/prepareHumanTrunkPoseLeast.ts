@@ -6,7 +6,7 @@ import type {
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import { prepareHumanTrunkPoseHingeWithin } from "./prepareHumanTrunkPoseHingeWithin";
 
-/*
+/**
  * The least hinge that brings every asked wrist within its arm.
  *
  * The angle is found in closed form: a shoulder turned by `θ` about the hip

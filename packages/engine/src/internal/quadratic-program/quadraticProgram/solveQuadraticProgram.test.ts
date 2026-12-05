@@ -3,7 +3,7 @@ import type { IAutoMovieQuadraticRow, IAutoMovieSolveQuadraticProgram } from "@a
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { solveQuadraticProgram } from "./solveQuadraticProgram";
 
-/*
+/**
  * The feasible-direction subproblem of a curved boundary x^2 - y < 0 at the
  * origin: minimize (d1^2 + d2^2) / 2 + gamma subject to -d1 <= gamma and
  * -d2 <= gamma.

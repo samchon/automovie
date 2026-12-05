@@ -5,7 +5,7 @@ import type { IAutoMovieViewerInspectorAction } from "../../inspector/IAutoMovie
 import type { IAutoMovieViewerInspectorState } from "../../inspector/IAutoMovieViewerInspectorState";
 import { readInspectorAddress } from "./readInspectorAddress";
 
-/*
+/**
  * The key each toggle edits.
  */
 const LISTS: Record<IAutoMovieViewerInspectorAction.IToggle["type"], string> = {
@@ -15,7 +15,7 @@ const LISTS: Record<IAutoMovieViewerInspectorAction.IToggle["type"], string> = {
   marks: "marks",
 };
 
-/*
+/**
  * The state a reading gives: its request, or the previous request with the
  * refusal.
  */
@@ -33,7 +33,7 @@ function read(
   }
 }
 
-/*
+/**
  * Rewrite one comma-separated key; an empty list removes the key.
  */
 function edit(

@@ -1,4 +1,4 @@
-/*
+/**
  * No source read gives the rail's height, its posts' spacing or a turn's
  * radius: estimates.
  */

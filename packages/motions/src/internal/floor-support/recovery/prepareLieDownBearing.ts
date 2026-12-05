@@ -5,7 +5,7 @@ import {
   prepareHumanFootSockets,
 } from "../../foot-support/prepareHumanFootSockets";
 
-/*
+/**
  * The sole socket each foot bears on at the first phase's end: the lowest of
  * its sockets there (the heels sitting down, the toes kneeling), chosen once so
  * the held point never switches.

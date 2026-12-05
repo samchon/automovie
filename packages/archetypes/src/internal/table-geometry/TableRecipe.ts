@@ -8,7 +8,7 @@ import { TABLE_BANDS } from "./TABLE_BANDS";
  * The recipe values AutoMovieArchetypeTable publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Lists the kinds accepted by the factory at runtime. */
+/** Lists the kinds accepted by the factory at runtime. */
 const KINDS: readonly AutoMovieArchetypeTable.Kind[] = [
   "dining",
   "desk",
@@ -21,7 +21,7 @@ const KINDS: readonly AutoMovieArchetypeTable.Kind[] = [
   "altar",
 ];
 
-/*
+/**
  * Each kind's listed sizes, the default first, each with the dimension it
  * fixes, metres; a kind not listed has none.
  */
@@ -55,25 +55,25 @@ const SIZES: Readonly<{
   },
 };
 
-/*
+/**
  * How far in from the top's edges the legs' centres stand, metres: a
  * construction estimate no act reads.
  */
 const LEG_INSET: number = 0.05;
 
-/* A leg's radius, metres: a construction estimate no act reads. */
+/** A leg's radius, metres: a construction estimate no act reads. */
 const LEG_RADIUS: number = 0.025;
 
-/*
+/**
  * How far a counter's and a service counter's top reaches past its base at
  * the front, metres: a construction estimate no act reads.
  */
 const COUNTER_OVERHANG: number = 0.05;
 
-/* A pupil desk's top thickness, metres: its sheet's 5/8 in. */
+/** A pupil desk's top thickness, metres: its sheet's 5/8 in. */
 const PUPIL_TOP: number = (5 / 8) * AutoMovieArchetypeUnits.INCH;
 
-/*
+/**
  * An altar's two pedestals as shares of its top's length and depth:
  * construction estimates no act reads, since the catalog draws but does not
  * size them.
@@ -84,7 +84,7 @@ const ALTAR_PEDESTAL: Readonly<AutoMovieArchetypeTable.IAltarPedestal> =
     depth: 0.7,
   };
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeTable.Dimension,
@@ -97,7 +97,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * The band of each free dimension, by kind: every dimension's, except a
  * service counter's length and a pupil desk's height, which are picked from
  * `SIZES`.

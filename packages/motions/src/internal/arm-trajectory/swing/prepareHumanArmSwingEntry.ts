@@ -14,7 +14,7 @@ import {
   prepareHumanArmSwingClearance as prepareCleared,
 } from "./prepareHumanArmSwingClearance";
 
-/* The body and its quiet clearance, with either a held or a borrowed entry. */
+/** The body and its quiet clearance, with either a held or a borrowed entry. */
 export function prepareHumanArmSwingEntry(
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[],

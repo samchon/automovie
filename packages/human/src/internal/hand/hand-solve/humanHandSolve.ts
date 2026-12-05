@@ -126,19 +126,19 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
   return { measures, law, joints };
 }
 
-/*
+/**
  * Rounds of the hand's and wrist's solve: each scale moves by its measure's
  * ratio to its input, and the measures barely couple, so each round shrinks
  * every miss severalfold.
  */
 const SOLVE_ROUNDS: number = 5;
 
-/*
+/**
  * The solve's construction level: the hand's landmarks and scales (`construction-levels.md`, level 1).
  */
 const SOLVE_LEVEL: number = 1;
 
-/*
+/**
  * The palm's section through knuckles II and V as ANSUR II measures the
  * hand's breadth and circumference: the plane through the knuckles'
  * midpoint that holds the line from II to V and stands square to the hand's

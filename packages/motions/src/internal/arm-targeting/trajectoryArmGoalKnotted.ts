@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
 
-/*
+/**
  * A span with the plan's events inside its hold as its knots
  * (`IAutoMovieMotionHumanArmPlanned.ISpan.knots`): each event carries the
  * goal's pose at its instant, so the trajectory has a waypoint there, as trajopt

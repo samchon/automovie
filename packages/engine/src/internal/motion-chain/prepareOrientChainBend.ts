@@ -9,7 +9,7 @@ import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngi
 import { prepareSeedChainTwist } from "./prepareSeedChainTwist";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 
-/*
+/**
  * A reader that finishes a bend-plane fit: orient its effector and give its seed the mid
  * bone's twist that orientation chose.
  */

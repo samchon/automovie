@@ -20,7 +20,7 @@ import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsSt
 import type { AddCollisionPart } from "./AddCollisionPart";
 import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
 
-/*
+/**
  * Read one ordinary drawn mesh: an exact box, a closed static surface or a
  * stock skin.
  *
@@ -118,7 +118,7 @@ export function readCollisionMesh(
   );
 }
 
-/*
+/**
  * Read a stock skin's drawn surface under the same admission as its exact bound.
  */
 function readSkin(
@@ -155,7 +155,7 @@ function readSkin(
   );
 }
 
-/*
+/**
  * Name the joint with the largest weight of each vertex, from the drawn skin
  * buffers.
  */

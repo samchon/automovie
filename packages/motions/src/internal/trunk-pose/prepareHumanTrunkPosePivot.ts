@@ -12,7 +12,7 @@ import type {
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * A posture tilted about its hip joint: the pitch and the roll are added and
  * the root is moved so the hips stay where they were. A standing body leans
  * from the hips up while its legs stay on their feet; a tilt about the root,

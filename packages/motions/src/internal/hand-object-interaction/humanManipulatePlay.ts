@@ -5,7 +5,7 @@ import type {
 import { manipulateLaw } from "./manipulateLaw";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * Playing a keyboard instrument: both hands, each note's digit by the
  * fingering that keeps the hands still unless the score names it. One note
  * every 0.5 s at novice skill to 0.15 s at elite (manipulate,

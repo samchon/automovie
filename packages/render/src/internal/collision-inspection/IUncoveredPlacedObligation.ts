@@ -1,4 +1,4 @@
-/*
+/**
  * Unavailable, with the coverage reason.
  */
 export interface IUncoveredPlacedObligation {

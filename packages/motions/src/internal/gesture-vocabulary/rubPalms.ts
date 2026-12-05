@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_RUB_PALMS } from "./phrases/HUMAN_GESTURE_PHRASE_RUB_PALMS";
 
-/*
+/**
  * Rubbing the hands: both palms together ahead of the chest, sliding up and
  * down.
  */

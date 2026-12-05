@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanStagePisteKind } from "./HumanStagePiste";
 
-/*
+/**
  * Refuse a bout's target outside the weapon's valid target: the foil's trunk,
  * every region for the epee and every region above the waist for the sabre (FIE
  * Technical Rules), and for kendo a struck region of the opponent's worn armour
@@ -67,7 +67,7 @@ const TRUNK_REGIONS = new Set<AutoMovieHumanoidRegion>([
   "groin",
 ]);
 
-/*
+/**
  * The foil's valid target: the trunk, without the head, the arms or the legs.
  */
 function trunk(region: AutoMovieHumanoidRegion): boolean {
@@ -101,14 +101,14 @@ const BELOW_WAIST_REGIONS = new Set<AutoMovieHumanoidRegion>([
   "heelRight",
 ]);
 
-/*
+/**
  * The regions below the sabre's valid target, the hips' bend and down.
  */
 function belowWaist(region: AutoMovieHumanoidRegion): boolean {
   return BELOW_WAIST_REGIONS.has(region);
 }
 
-/*
+/**
  * The struck regions of kendo armour, as the worn armour names its points.
  */
 function struck(point: string): boolean {

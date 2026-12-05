@@ -9,7 +9,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
 
-/*
+/**
  * How deep a solved key folds the trunk into the thighs, metres beyond the rest
  * pose as the tangle audit reads it: the trunk's segments above the pelvis
  * against the thighs, on the key at its full depth. A lowering whose key is
@@ -65,7 +65,7 @@ export function prepareBendLowerFold(
   };
 }
 
-/*
+/**
  * The trunk's segments a lowering folds onto the thighs: those above the
  * pelvis, which shares the hip joints with the thighs and so overlaps them by
  * its build.
@@ -76,7 +76,7 @@ const TRUNK: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
   upperChest: true,
 };
 
-/*
+/**
  * Both thighs, the bones whose roots are the hip joints.
  */
 const THIGH: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {

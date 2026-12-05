@@ -6,17 +6,17 @@ import type { ISmokingPropDrawKindModels } from "./ISmokingPropDrawKindModels";
 export interface ISmokingPropDrawKindParams<K extends SmokingPropDrawKind> extends Partial<
   Record<SmokingPropDrawDimension, number>
 > {
-  /*
+  /**
    * Which thing.
    */
   kind: K;
 
-  /*
+  /**
    * A lighter's model; drawn from the seed when absent.
    */
   model?: ISmokingPropDrawKindModels[K];
 
-  /*
+  /**
    * The model's id, unique in a scene; `smoking` when absent.
    */
   id?: string;

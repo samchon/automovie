@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeBalancePole } from "../../gym/AutoMovieArchetype
  * The recipe values AutoMovieArchetypeBalancePole publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Each dimension's unit. */
+/** Each dimension's unit. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeBalancePole.Dimension,
@@ -20,7 +20,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each free dimension. */
+/** The band of each free dimension. */
 const BANDS: Readonly<
   Record<AutoMovieArchetypeBalancePole.Dimension, IAutoMovieArchetypeBand>
 > = {

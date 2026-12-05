@@ -26,7 +26,7 @@ import {
 } from "../section-connectivity/observeRecoverySourceSlabs";
 import { prepareCutExact } from "./prepareCutExact";
 
-/*
+/**
  * Observe exact source slabs without reading, converting or fitting
  * coefficients. One prepared source/scalar chart recuts every saved endpoint
  * plane and binds its complete raw-contour population to caller-attested saved
@@ -251,7 +251,7 @@ export function observeRecoverySlabs(
   }
 }
 
-/*
+/**
  * Whether a saved section's frame equals the observed plane frame exactly.
  */
 function sameFrame(
@@ -265,12 +265,12 @@ function sameFrame(
   );
 }
 
-/*
+/**
  * A plane frame's member: its origin or one of its three axes.
  */
 type FrameKey = keyof IAutoMovieRecoverySlabs["frame"];
 
-/*
+/**
  * The plane frame's members, compared one by one.
  */
 const FRAME_KEYS: readonly FrameKey[] = ["originMm", "n", "u", "v"];

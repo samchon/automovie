@@ -14,7 +14,7 @@ import { HUMAN_BONES_CHEST } from "../body-kinematics/HUMAN_BONES_CHEST";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IGestureStrokeBend } from "./IGestureStrokeBend";
 
-/*
+/**
  * The bend of a posture's spine from a reference trunk, in the posture's
  * heading frame about its root. Read once on the gesture's entry.
  * Parameter body: The body.
@@ -82,7 +82,7 @@ export function prepareGestureBend(
   };
 }
 
-/*
+/**
  * The trunk's joints of a body standing straight.
  */
 const STRAIGHT = {

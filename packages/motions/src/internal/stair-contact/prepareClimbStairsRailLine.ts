@@ -11,7 +11,7 @@ import type {
 
 import type { IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
 
-/*
+/**
  * A stair rail's line in the world, as a hand slides along it: the bar's
  * centre, its axis and its up, and how far along the axis either way the hand
  * can hold, the bar's half length less half its aperture.
@@ -55,7 +55,7 @@ export function prepareClimbStairsRailLine(
   };
 }
 
-/*
+/**
  * Where on the rail a hand holds for a root.
  */
 function preparePoint(
@@ -78,7 +78,7 @@ function preparePoint(
  * Companion constants and types of prepareClimbStairsRailLine.
  */
 
-/*
+/**
  * The least squared horizontal share of a rail's unit axis, a quarter: an
  * axis within 60 degrees of the vertical runs up a post, not along a flight.
  */

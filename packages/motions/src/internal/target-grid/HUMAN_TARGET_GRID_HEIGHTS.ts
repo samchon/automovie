@@ -10,7 +10,7 @@ import type { IAutoMovieMotionHumanTargetGrid } from "@automovie/interface";
  * (`nearest`).
  */
 
-/*
+/**
  * Every height, lowest first: the order `nearest` breaks a tie by and a nudge
  * names a neighbour from, and the list
  * IAutoMovieMotionHumanTargetGrid.Height is read from.

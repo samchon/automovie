@@ -7,7 +7,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IPickUpAlongContext } from "./IPickUpAlongContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A pick up's grasp target moved to the place along its grip's band the
  * parameters name (`IAutoMovieMotionHumanPickUp.Along`): the grip point slid
  * along the band's wrapped axis by the share's distance from the middle, the

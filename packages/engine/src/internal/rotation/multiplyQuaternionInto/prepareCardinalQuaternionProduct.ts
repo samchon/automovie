@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Classify two unchanged cardinal axes for private own-data factor records. A
  * dense, degenerate, nonfinite or same-axis pair returns the direct writer.
  * For supported actual factors, nonzero sole products equal the full formula;
@@ -64,13 +64,13 @@ export function prepareCardinalQuaternionProduct(
   };
 }
 
-/*
+/**
  * The three vector-component labels in the Hamilton product's right-handed
  * order.
  */
 const COMPONENTS: readonly ["x", "y", "z"] = ["x", "y", "z"];
 
-/*
+/**
  * One component of the original complete product.
  */
 type IComponentReader = (
@@ -78,12 +78,12 @@ type IComponentReader = (
   b: IAutoMovieQuaternion,
 ) => number;
 
-/*
+/**
  * The vector expressions by the index of their component.
  */
 const PRODUCTS: readonly IComponentReader[] = [productX, productY, productZ];
 
-/*
+/**
  * One Cartesian vector component, distinct from the quaternion scalar
  * component.
  */

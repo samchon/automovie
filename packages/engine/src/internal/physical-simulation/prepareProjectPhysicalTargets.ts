@@ -9,7 +9,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
-/*
+/**
  * Prepare the conversion of authored placements into the declared fixed-pivot
  * physical tree. It preserves root placement and requested parent-relative
  * rotations, projects every native angular coordinate, then reconstructs
@@ -136,7 +136,7 @@ export function prepareProjectPhysicalTargets(
   };
 }
 
-/*
+/**
  * One joint in placing order, with its child frame's inverse rotation.
  */
 interface IPlacedJoint {

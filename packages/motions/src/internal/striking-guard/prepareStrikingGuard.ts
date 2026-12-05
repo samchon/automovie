@@ -137,32 +137,32 @@ function horizontal(v: IAutoMovieVector3): IAutoMovieVector3 {
 }
 
 interface IGuardSide {
-  /*
+  /**
    * Whether this side is the named lead.
    */
   lead: boolean;
 
-  /*
+  /**
    * The jaw's region on this side.
    */
   jaw: ReturnType<typeof prepareStrikingRegion>;
 
-  /*
+  /**
    * The ear's region on this side.
    */
   ear: ReturnType<typeof prepareStrikingRegion>;
 
-  /*
+  /**
    * The shoulder's bone index.
    */
   upperArm: number;
 
-  /*
+  /**
    * How far this fist drops, metres.
    */
   drop: number;
 
-  /*
+  /**
    * This side's glove goal at a fist and an elbow hint.
    */
   glove: ReturnType<typeof prepareStrikingGloveGoal>;

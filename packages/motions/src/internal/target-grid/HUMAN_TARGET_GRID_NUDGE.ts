@@ -1,4 +1,4 @@
-/*
+/**
  * The largest size of a nudge's component, as a share of the arm
  * (provisional).
  */

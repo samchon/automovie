@@ -317,11 +317,11 @@ export function stepOverPathSwing(
   };
 }
 
-/*
+/**
  * A foot's socket point at a placement, the toes' flexion fixed
  * (`prepareHumanFootPoint`).
  */
 type FootPoint = ReturnType<ReturnType<typeof prepareHumanFootPoint>>;
 
-/* A foot pivot's placement reader with its body and heading prepared. */
+/** A foot pivot's placement reader with its body and heading prepared. */
 type RockFoot = ReturnType<ReturnType<typeof prepareHumanFootPivot>>;

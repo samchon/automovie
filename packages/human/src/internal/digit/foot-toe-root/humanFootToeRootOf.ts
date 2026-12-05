@@ -28,7 +28,7 @@ export function humanFootToeRootOf(
   return Math.min(first, cap - OWN);
 }
 
-/*
+/**
  * Least length of a toe's own sections before its cap, mm: the tip's three rings and one shaft step.
  */
 const OWN: number = 3;

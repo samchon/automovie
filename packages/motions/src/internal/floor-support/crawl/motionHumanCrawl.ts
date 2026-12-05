@@ -70,7 +70,7 @@ import { prepareDuring as humanPhysicsPrepareDuring } from "../../law/human-phys
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 
-/*
+/**
  * Prepare a prone crawl from standing or an existing floor base. Knees and
  * bear share the diagonal contact and travel trajectory.
  */

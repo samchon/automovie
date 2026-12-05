@@ -35,7 +35,7 @@ function prepareGaitRoot(
   };
 }
 
-/* One bone a gait drives: each axis by cycle time, null where none drives it. */
+/** One bone a gait drives: each axis by cycle time, null where none drives it. */
 interface IGaitJoint {
   bone: AutoMovieHumanoidBone;
   flexion: (t: number) => number | null;

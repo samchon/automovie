@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Prepare a posture slid across the support: its root and every world limb
  * goal moved.
  * Parameter posture: The posture.
@@ -39,12 +39,12 @@ export function prepareLieTogetherShifted(
   };
 }
 
-/*
+/**
  * A posture's limb.
  */
 type Limb = keyof IAutoMovieMotionHumanPosture["limbs"];
 
-/*
+/**
  * A limb site and the goal a posture holds there.
  */
 interface IGoal {
@@ -52,7 +52,7 @@ interface IGoal {
   goal: IAutoMovieHumanLimbGoal;
 }
 
-/*
+/**
  * The limb-goal sites a translated posture can contain.
  */
 const LIMBS: readonly Limb[] = ["leftArm", "rightArm", "leftLeg", "rightLeg"];

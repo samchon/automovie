@@ -8,7 +8,7 @@ import type {
 
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 
-/*
+/**
  * Where a joint of the trunk stands on a posture, world metres.
  * Parameter body: The body.
  * Parameter bone: A bone of the trunk, the head or a shoulder girdle, or an upper

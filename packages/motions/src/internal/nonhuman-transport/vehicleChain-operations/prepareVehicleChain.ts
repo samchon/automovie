@@ -24,7 +24,7 @@ import { type IPreparedVehicleWheels, prepareVehicleWheelTravel } from "../vehic
 import { wrapVehicleAngle } from "../wrapVehicleAngle";
 import type { IPreparedVehicleChain } from "./IPreparedVehicleChain";
 
-/*
+/**
  * Prepare a chain drive.
  *
  * @param lean The vehicle's lean at a time, degrees, positive to the left.
@@ -265,18 +265,18 @@ export function prepareVehicleChain<Link extends string>(
   };
 }
 
-/* Pedalled roll held in a coast, and the wheel roll from which it resumes. */
+/** Pedalled roll held in a coast, and the wheel roll from which it resumes. */
 interface IStill extends IVehicleWindow {
   held: number;
   endRoll: number;
 }
 
-/* A stretch pedalled in one gear. */
+/** A stretch pedalled in one gear. */
 interface ISegment {
   start: number;
   development: number;
-  /* Crank turns at its start. */
+  /** Crank turns at its start. */
   base: number;
-  /* Pedalled roll at its start. */
+  /** Pedalled roll at its start. */
   at: number;
 }

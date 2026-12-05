@@ -370,7 +370,7 @@ export function createScenicShipArchetype(
   return builder.build(d.mass);
 }
 
-/*
+/**
  * Length, beam, draft and freeboard bands for fictional sets. All dimensions
  * and masses are provisional scene estimates.
  */
@@ -397,7 +397,7 @@ const PROFILES: Readonly<
   },
 };
 
-/*
+/**
  * Rail and boarding passage dimensions in metres for the actor set.
  */
 const PASSAGE: Readonly<IPassage> = {
@@ -407,7 +407,7 @@ const PASSAGE: Readonly<IPassage> = {
   radius: 0.035,
 };
 
-/*
+/**
  * Upper-deck furnishing dimensions in metres for seated performers.
  */
 const BENCH: Readonly<IBench> = {
@@ -417,7 +417,7 @@ const BENCH: Readonly<IBench> = {
   thickness: 0.07,
 };
 
-/*
+/**
  * SI units for the recorded staging dimensions.
  */
 const UNITS: Readonly<
@@ -433,7 +433,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Size intervals for scenery staging. The cited vessel establishes the
  * reference silhouette and the interval describes the fictional set.
  */

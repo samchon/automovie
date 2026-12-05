@@ -126,12 +126,12 @@ export function humanArmLayersOf(
   };
 }
 
-/*
+/**
  * Parameter step of the carried frame.
  */
 const CARRY: number = 0.5;
 
-/*
+/**
  * Parameter step of a layer's slopes.
  */
 const SLOPE_STEP: number = 0.05;

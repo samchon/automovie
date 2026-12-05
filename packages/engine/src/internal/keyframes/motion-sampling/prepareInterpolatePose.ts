@@ -86,7 +86,7 @@ interface IPoseJointIndex {
   byBone: readonly (IAutoMovieJointPose | undefined)[];
 }
 
-/* One joint between two keys: each axis by the segment's parameter. */
+/** One joint between two keys: each axis by the segment's parameter. */
 interface ILerpJoint {
   bone: AutoMovieHumanoidBone;
   flexion: (u: number) => number | null;

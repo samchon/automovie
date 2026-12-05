@@ -11,7 +11,7 @@ import { aimDifference } from "./aimDifference";
 import type { ITurn } from "./ITurn";
 import { offsetAimTurn } from "./offsetAimTurn";
 
-/* Ozz Animation 744eb9d99f60 (MIT), ik_aim_job.cc ComputeOffsettedForward and
+/** Ozz Animation 744eb9d99f60 (MIT), ik_aim_job.cc ComputeOffsettedForward and
  * samples/look_at/sample_look_at.cc: carry each corrected ray to the next
  * joint. Godot 7c97c297793c (MIT), scene/3d/aim_modifier_3d.cpp: interpolate
  * the shortest angular correction by the joint's influence.

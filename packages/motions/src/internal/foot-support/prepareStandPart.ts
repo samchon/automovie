@@ -147,7 +147,7 @@ export function prepareStandPart(
   });
 }
 
-/*
+/**
  * The root, on its way over the feet while it settles and on its sway
  * throughout.
  */
@@ -229,7 +229,7 @@ function root(
   });
 }
 
-/*
+/**
  * A leg on its foot, fitted at each key of the settle.
  */
 function leg(
@@ -281,7 +281,7 @@ function leg(
   });
 }
 
-/*
+/**
  * Every joint a key writes outside the retained grip channels, at the keys.
  */
 function joints(
@@ -315,54 +315,54 @@ function joints(
     );
 }
 
-/*
+/**
  * A quiet stance over a motion.
  */
 interface IStandPartProps {
-  /*
+  /**
    * The motion's length, seconds.
    */
   end: number;
 
-  /*
+  /**
    * The side whose frame the side-to-side sway is signed in; right when absent.
    */
   side?: AutoMovieHumanSide;
 
-  /*
+  /**
    * The sway's RMS, metres; scaled by skill when absent.
    */
   sway?: number;
 
-  /*
+  /**
    * The prop stood on; the one both entry feet stand on when absent.
    */
   on?: string;
 }
 
-/*
+/**
  * One key of the settle.
  */
 interface IKey {
   type: "stop" | "pass";
 
-  /*
+  /**
    * Action seconds.
    */
   time: number;
 
-  /*
+  /**
    * The stance's posture there.
    */
   posture: IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * That posture's pose.
    */
   pose: IAutoMoviePose;
 }
 
-/*
+/**
  * The frame a leg is keyed in, with its inverse readings.
  */
 interface IFramed {
@@ -371,7 +371,7 @@ interface IFramed {
   inverse: IAutoMovieRigidTransform["rotation"];
 }
 
-/*
+/**
  * A track's window and the frame it is keyed in.
  */
 interface IWindow {
@@ -380,17 +380,17 @@ interface IWindow {
   input?: string;
 }
 
-/*
+/**
  * The shares of the settle its curved paths are keyed at.
  */
 const SHARES: readonly number[] = [0, 0.25, 0.5, 0.75, 1];
 
-/*
+/**
  * Both sides.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-/*
+/**
  * The input naming the prop stood on.
  */
 const SUPPORT: string = "stand.support";

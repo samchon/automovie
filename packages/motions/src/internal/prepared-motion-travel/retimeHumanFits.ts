@@ -6,7 +6,7 @@ import type {
 import type { IHumanRetiming } from "../action-admission/IHumanRetiming";
 import { retimeHumanSpan } from "./retimeHumanSpan";
 
-/*
+/**
  * What a posture's goals close from, moved in time: read at the second it stands
  * for.
  */

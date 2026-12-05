@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A held object moved within or with the hand that holds it, without being put
  * down: turned about one of its own axes (a key in a lock, a cap), shifted to
  * another of its grips (a pen turned into a writing grip, a phone from a carry
@@ -118,14 +118,14 @@ function shift(
   return { type, site: { type: "site", entity: prop, site } };
 }
 
-/*
+/**
  * Seconds for a quarter turn, a grip change or a roll across the hand
  * (provisional: no measured key-turning or in-hand manipulation time was
  * found).
  */
 const QUARTER: number = 0.6;
 
-/*
+/**
  * A required input, refused when absent.
  */
 function need<T>(value: T | undefined, axis: string): T {

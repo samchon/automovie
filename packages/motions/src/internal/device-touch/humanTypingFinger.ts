@@ -5,7 +5,7 @@ import type {
 
 import type { IHumanTypingFinger } from "./IHumanTypingFinger";
 
-/*
+/**
  * The finger that strikes a key.
  * Parameter key: One lower-case character printed on a US QWERTY key, or
  *   " " for the space bar.
@@ -17,7 +17,7 @@ export function humanTypingFinger(key: string): IHumanTypingFinger | undefined {
   return undefined;
 }
 
-/* Each finger's columns, top row first, and its home key. */
+/** Each finger's columns, top row first, and its home key. */
 const COLUMNS: readonly (readonly [
   AutoMovieHumanSide,
   IAutoMovieMotionHumanHand.DigitSurface,

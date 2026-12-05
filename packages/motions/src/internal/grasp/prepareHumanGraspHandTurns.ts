@@ -8,7 +8,7 @@ import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 
-/*
+/**
  * Prepare a body's hand and one authored target for wrist goals at turns
  * about the target's wrapped axis and tilts about its approach.
  * Parameter body: The body.

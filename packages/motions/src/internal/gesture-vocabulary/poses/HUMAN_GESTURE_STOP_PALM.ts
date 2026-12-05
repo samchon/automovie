@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGesture } from "@automovie/interface";
 
-/*
+/**
  * The values the `gestureStopPalm` row of `HumanGestureRows` fixes on
  * `gesture`, spread into its parameters. `gesture` of kind `stopPalm`: one push
  * of 0.35 s, plus the preparation and retraction; fits halting someone,

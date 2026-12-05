@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { HUMAN_ARM_CLEARING_RATIOS } from "./HUMAN_ARM_CLEARING_RATIOS";
 
-/*
+/**
  * The turn one key of a carry's clearing gives its arm: shoulder abduction
  * and elbow flexion, clinical degrees, the cleared arm's less the planned
  * arm's at the key's ratio. The fixed ends retain their angles.
@@ -27,7 +27,7 @@ export function prepareSolveHumanArmClearingTurn(
   };
 }
 
-/*
+/**
  * The arm a key's turn is solved on and the clearing of an arm at a ratio.
  */
 interface ISolveHumanArmClearingTurnInput {

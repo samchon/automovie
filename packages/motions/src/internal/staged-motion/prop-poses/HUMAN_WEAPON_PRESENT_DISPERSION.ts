@@ -1,4 +1,4 @@
-/*
+/**
  * The angle the bore's line may miss the aim point by once presented,
  * degrees: the declared dispersion (provisional).
  */

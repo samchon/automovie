@@ -103,12 +103,12 @@ export function touchFingerStance<T>(
   }
 }
 
-/*
+/**
  * The hand frame and the base admitted for that frame.
  */
 type Chosen<T> = readonly [IAutoMovieMotionHumanTouchEffector.IEffector, T];
 
-/*
+/**
  * Only the existing geometric stance refusal admits an alternate tip
  * inclination.
  */

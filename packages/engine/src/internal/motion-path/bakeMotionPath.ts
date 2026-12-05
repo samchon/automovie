@@ -12,7 +12,7 @@ import type { IPathLeaf as IBakeMotionPathPathLeaf } from "./bake-motion-path/IP
 import { facing as bakeMotionPathFacing } from "./bake-motion-path/facing";
 import { carry as bakeMotionPathCarry } from "./bake-motion-path/carry";
 
-/*
+/**
  * Cut the segments into leaves on which a cubic in distance gives the share
  * within the position refinement, and carry the frame along them without
  * twist: Godot's `Curve3D::_bake` (Godot 7c97c29,
@@ -67,7 +67,7 @@ export function bakeMotionPath(
   return { cubics, length: starts[ranges.length]!, leaves };
 }
 
-/*
+/**
  * A reader of a leaf's `u` at a distance past its start: the cubic Hermite
  * through its ends with their rates by distance.
  */
@@ -98,7 +98,7 @@ interface IRange {
   length: number;
 }
 
-/*
+/**
  * A segment's leaves over a range of its `u`: halved until each half's cubic
  * is within the refinement at the range's quarters, and once more, where an
  * error of fourth order has fallen well below it between them too.
@@ -125,7 +125,7 @@ function divide(
   ];
 }
 
-/*
+/**
  * Whether a range's quadrature and cubic are within the refinement.
  */
 function within(

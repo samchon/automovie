@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { preparePhysicalContactBindingAdmission } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
 
-/*
+/**
  * Admit every sampled ownership, effort and world pose before target fitting or
  * native allocation.
  */

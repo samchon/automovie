@@ -23,7 +23,7 @@ import { stretched as grappleArmsStretched } from "./grapple-arms/stretched";
 import { HELD as HUMAN_PERCEPTION_HELD } from "../law/human-perception/HELD";
 import { REACTION as HUMAN_PERCEPTION_REACTION } from "../law/human-perception/REACTION";
 
-/*
+/**
  * The initiator's hands of a staged grapple laid on the partner as one arm
  * trajectory (`trajectoryArmGoal`): the reach from the entry's arm angles to the grip,
  * the grip held on the partner's named moving surface, and the return, planned
@@ -384,7 +384,7 @@ interface IGoals {
   goals: IAutoMovieMotionHumanActionPlan;
 }
 
-/*
+/**
  * Prepare the partner as the performer has them at a second since the start: a
  * feedback delay behind on the hold, a reaction time behind elsewhere.
  * Parameter partner: The partner's reader.
@@ -415,31 +415,31 @@ function prepareSeen(
     );
 }
 
-/*
+/**
  * A gripping hand and the partner's region it is laid on.
  */
 interface IPlaced {
-  /*
+  /**
    * The hand.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * The partner's region.
    */
   region: AutoMovieHumanoidRegion;
 }
 
-/*
+/**
  * A gripping hand and its goal on the partner by the posture and a second.
  */
 interface IArm {
-  /*
+  /**
    * The hand.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * The reader of the hand's goal.
    */
   goal: (

@@ -25,7 +25,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
  * goal-independent; its own articulation remains raw.
  */
 
-/*
+/**
  * World bones of a posture's trunk and head.
  * Parameter body: The body with topology indexed from its same, unchanged
  * skeleton.

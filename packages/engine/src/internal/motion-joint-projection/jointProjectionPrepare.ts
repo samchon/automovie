@@ -161,7 +161,7 @@ export function jointProjectionPrepare(
       ? null
       : prepareSolveJointByCoordinateSweep({ frame: props.frame, compose });
 
-  /*
+  /**
    * Every target owns its references, candidates and completed compositions.
    */
   function prepareEvaluate(
@@ -207,7 +207,7 @@ export function jointProjectionPrepare(
     };
   }
 
-  /*
+  /**
    * The paired projection, carrying its independently admitted bound.
    */
   const withQuaternion: IAutoMovieEngineMotionJointProjectionPairReader &

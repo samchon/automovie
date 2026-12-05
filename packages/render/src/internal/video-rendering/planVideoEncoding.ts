@@ -120,7 +120,7 @@ export function planVideoEncoding(
   };
 }
 
-/*
+/**
  * Most frames one video may hold: a million, eleven hours at 25 fps, which
  * bounds the frame files a render writes before it starts.
  */

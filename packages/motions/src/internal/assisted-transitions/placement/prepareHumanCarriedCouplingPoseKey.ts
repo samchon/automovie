@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * The carry's key posture of the borne body at the origin: the row's heading
  * and tip, and its leg angles or the fitted ones.
  * Parameter row: The carry's row.

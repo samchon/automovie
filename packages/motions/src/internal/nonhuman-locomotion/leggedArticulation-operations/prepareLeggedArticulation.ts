@@ -108,7 +108,7 @@ export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[
   return at;
 }
 
-/* One polynomial `a + b t + c t^2 + d t^3` of a segment, per component. */
+/** One polynomial `a + b t + c t^2 + d t^3` of a segment, per component. */
 interface ISegment {
   a: IAutoMovieVector3;
   b: IAutoMovieVector3;
@@ -116,7 +116,7 @@ interface ISegment {
   d: IAutoMovieVector3;
 }
 
-/* towr's CubicHermitePolynomial::UpdateCoeff for a segment of duration `T`. */
+/** towr's CubicHermitePolynomial::UpdateCoeff for a segment of duration `T`. */
 function hermite(
   p0: IAutoMovieVector3,
   v0: IAutoMovieVector3,
@@ -143,7 +143,7 @@ function hermite(
   };
 }
 
-/*
+/**
  * The inverse right Jacobian of the rotation exponential applied to a vector:
  * the tangent rate at `phi` whose exponential turns with body angular velocity
  * `rate` (J. Sola, J. Deray and D. Atchuthan, "A micro Lie theory for state

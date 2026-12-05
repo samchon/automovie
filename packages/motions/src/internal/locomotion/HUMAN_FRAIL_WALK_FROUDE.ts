@@ -26,7 +26,7 @@
  *
  * The values are provisional where marked.
  */
-/*
+/**
  * The Froude number at a frail walk's slowest: 0.6 m/s on the reference hip
  * of 0.93 m (Studenski et al. 2011).
  */

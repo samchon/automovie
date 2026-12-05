@@ -49,7 +49,7 @@ export function measureEquineGoniometryArchetype(input: AutoMovieArchetypeEquine
     limits: null,
   };
 
-  /*
+  /**
    * A unit double-cross projection retains orientation without subtractive
    * axial cancellation.
    */

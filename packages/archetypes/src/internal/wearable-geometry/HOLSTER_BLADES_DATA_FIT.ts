@@ -1,6 +1,6 @@
 import type { IHolsterBladesDataFit } from "./IHolsterBladesDataFit";
 
-/*
+/**
  * How much longer and wider than its blade a scabbard or a sheath is made,
  * metres: Wulflund's 1.5 and 2 cm.
  */

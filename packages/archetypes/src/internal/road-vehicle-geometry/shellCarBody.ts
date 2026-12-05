@@ -128,7 +128,7 @@ export function shellCarBody(
     );
 }
 
-/*
+/**
  * The body's colour.
  */
 const BODY: string = "#3f6c8f";

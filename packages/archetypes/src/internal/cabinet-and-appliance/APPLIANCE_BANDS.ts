@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieAr
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { ApplianceBandsData } from "./ApplianceBandsData";
 
-/*
+/**
  * The band of each free dimension of createAppliance, by kind.
  */
 export const APPLIANCE_BANDS: Readonly<

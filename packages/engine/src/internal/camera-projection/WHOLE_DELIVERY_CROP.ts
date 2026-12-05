@@ -1,6 +1,6 @@
 import { IAutoMovieDeliveryCrop } from "@automovie/interface";
 
-/*
+/**
  * The whole uncropped gate, what an omitted crop means.
  */
 export const WHOLE_DELIVERY_CROP: IAutoMovieDeliveryCrop = {

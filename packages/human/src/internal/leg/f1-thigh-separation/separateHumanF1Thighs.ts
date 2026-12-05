@@ -66,7 +66,7 @@ export function separateHumanF1Thighs(
 // displacement fades before the lower thigh.
 const CLEARANCE_MM: number = 0.5;
 
-/* Locate the medial support from the complete surface, including its offsets. */
+/** Locate the medial support from the complete surface, including its offsets. */
 function medial(
   source: IAutoMovieLoftViewFullSource.IReader,
   station: number,
@@ -90,7 +90,7 @@ function medial(
   return Math.min(low, refined.value);
 }
 
-/* Smooth max(x, 0) from above, matching both endpoint jets. */
+/** Smooth max(x, 0) from above, matching both endpoint jets. */
 function smoothPositive(x: number): [number, number, number] {
   if (x <= -CLEARANCE_MM) return [0, 0, 0];
   if (x >= CLEARANCE_MM) return [x, 1, 0];

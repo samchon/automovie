@@ -5,7 +5,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/*
+/**
  * The grasp asked: the prop, its affordance, the hand, the grip kind, the
  * later use (none when absent) and the closing second since the action's
  * start.
@@ -17,7 +17,7 @@ export interface IHumanGripChoiceProps {
   grip?: AutoMovieGripKind;
   use?: IAutoMovieMotionHumanGraspUse.IUse;
   time: number;
-  /*
+  /**
    * The world motions the gripped prop makes after the closure to fixed
    * placements, each from its frame at the closure to its frame there.
    * The hand rides each rigidly, so the grasp is judged there too. None

@@ -1,6 +1,6 @@
 import type { IAutoMovieContactReceipt } from "@automovie/interface";
 
-/*
+/**
  * The name of a receipt's shape pair: its two sides, each whole, in the
  * receipt's order.
  */

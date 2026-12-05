@@ -13,7 +13,7 @@ import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { motionHumanToolCycles } from "./motionHumanToolCycles";
 
-/* Prepare the one-handed tool cycles with their own clock and cut windows. */
+/** Prepare the one-handed tool cycles with their own clock and cut windows. */
 export function useTool(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
 ): IAutoMovieMotionHumanPrepared {

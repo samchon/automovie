@@ -1,6 +1,6 @@
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
 
-/*
+/**
  * The pelvis's share of a trunk inclination, in degrees.
  */
 export function prepareHumanTrunkPosePelvisPitch(): (

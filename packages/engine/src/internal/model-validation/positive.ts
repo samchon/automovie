@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-/*
+/**
  * Require positive capability mass/durability values.
  *
  * One scalar owner serves destruction metadata.

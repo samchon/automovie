@@ -6,7 +6,7 @@ import type {
 import type { IHumanFitPairsCapsule } from "../../collider-distance/IHumanFitPairsCapsule";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 
-/*
+/**
  * The pairs a body's deep fold brings together.
  * Parameter body: The body.
  * Returns: The pairs.

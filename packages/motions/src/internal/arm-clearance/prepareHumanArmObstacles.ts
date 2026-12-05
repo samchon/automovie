@@ -8,7 +8,7 @@ import type {
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { readHumanArmObstacleBones } from "./obstacles/readHumanArmObstacleBones";
 
-/*
+/**
  * The colliders a forearm may not enter in a pose whose legs are placed: the
  * trunk's, both whole legs' and those of any arm already placed, the segments
  * the tangle audit reads the arm against.

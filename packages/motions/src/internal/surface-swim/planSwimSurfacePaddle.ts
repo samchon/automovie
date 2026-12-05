@@ -17,7 +17,7 @@ import { prepareExerciseKeyPinnedHeading } from "../exercise-keys/prepareExercis
 import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 import { CYCLE as PLAN_SWIM_SURFACE_PADDLE_CYCLE } from "./plan-swim-surface-paddle/CYCLE";
 
-/*
+/**
  * Front paddle travels on the surface with short alternating submerged
  * reaches and pulls, and alternating kicks from the hip. The Swimming
  * Teachers' Association describes front paddle and vertical treading

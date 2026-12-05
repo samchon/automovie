@@ -45,7 +45,7 @@ import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/pr
 import { refuseRigidHumanPerformanceProp as refuseRigid } from "../human-performance-reading/refuseRigidHumanPerformanceProp";
 import { uniqueHumanPerformanceSoftHands as hands } from "../human-performance-reading/uniqueHumanPerformanceSoftHands";
 
-/*
+/**
  * Solve a soft prop over the placed performance: what the performance prepares
  * once every action, stop and flight is resolved.
  * Parameter state: The performance.
@@ -202,7 +202,7 @@ function admitMaterialContact(
     });
 }
 
-/*
+/**
  * What a simulation gives: the hands that bear the prop, and the positions and
  * the loads by step.
  */
@@ -211,7 +211,7 @@ type ISimulated = Pick<
   "hands" | "steps" | "loads"
 >;
 
-/*
+/**
  * The particle nearest a hand's socket. A double-ended model cord keeps both
  * attachments when a hand holds it.
  */
@@ -237,7 +237,7 @@ function nearest(
   return found;
 }
 
-/* Bind each grip against the settled prefix that precedes its close. */
+/** Bind each grip against the settled prefix that precedes its close. */
 function prepareSettlement(
   state: IAutoMovieMotionHumanPerformanceState,
   seed: IAutoMovieMotionHumanProp.ISoftDomain,
@@ -399,7 +399,7 @@ function prepareSettlement(
   };
 }
 
-/* An integration and the grip observations that can revise its last step. */
+/** An integration and the grip observations that can revise its last step. */
 interface ISoftSettlement {
   at(step: number): Float64Array;
   hold(grip: IHumanSoftGripAnchor): void;

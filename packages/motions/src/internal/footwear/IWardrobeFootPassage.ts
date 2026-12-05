@@ -7,16 +7,16 @@ import type {
 
 import type { IWardrobeFootprint } from "./IWardrobeFootprint";
 
-/*
+/**
  * A planned passage of the foot.
  */
 export interface IWardrobeFootPassage {
-  /*
+  /**
    * The plan, the working hand left to its caller.
    */
   plan: IAutoMovieMotionHumanActionPlan;
 
-  /*
+  /**
    * The posture with the foot flat where it wears the footwear, the trunk
    * leaned. The full-lean samples share this posture's authored joints.
    */
@@ -37,7 +37,7 @@ export interface IWardrobeFootPassage {
   /** The fitted shoe transfers above the floor. */
   raised: boolean;
 
-  /*
+  /**
    * The footwear's frame on the floor where the foot wears it.
    */
   placed: IAutoMovieRigidTransform;
@@ -45,13 +45,13 @@ export interface IWardrobeFootPassage {
   /** The selected seated wrist when a round pull takes a different turn. */
   rolledWrist?: IAutoMovieMotionHumanHand.IWrist;
 
-  /*
+  /**
    * The footwear's frame on the floor beside the foot, where it slides in
    * from or out to.
    */
   beside: IAutoMovieRigidTransform;
 
-  /*
+  /**
    * Read the leaned foot's collider bounds in the footwear's placed frame
    * once the caller needs to admit the opening.
    */

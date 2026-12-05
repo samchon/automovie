@@ -8,7 +8,7 @@ import {
 
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 
-/*
+/**
  * Axis-aligned volumes a connector's route sweeps at its usable size.
  */
 export function connectorCorridors(

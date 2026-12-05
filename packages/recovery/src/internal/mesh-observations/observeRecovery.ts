@@ -18,7 +18,7 @@ import {
   extractRecoveryMeshSections,
 } from "../section-connectivity/extractRecoveryMeshSections";
 
-/*
+/**
  * Observe a registered mesh and return source-free cubic coefficients and
  * incidence. Inputs are borrowed and remain unchanged. Numerical fitting
  * failures are reported by the observation owner; unsupported local components

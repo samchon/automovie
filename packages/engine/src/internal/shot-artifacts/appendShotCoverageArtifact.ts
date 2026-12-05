@@ -7,7 +7,7 @@ import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngin
 import { appendCameraIntentArtifact } from "./appendCameraIntentArtifact";
 import { pushViolation } from "../validation-shared/pushViolation";
 
-/*
+/**
  * Inspect alternate-camera takes, their clips and camera intent metadata.
  */
 export function appendShotCoverageArtifact(

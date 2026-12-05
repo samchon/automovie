@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanHandFingers } from "../hand-kinematics/prepareHumanHandFingers";
 
-/*
+/**
  * A seated hand laid flat by a share: the flat shape with its thumb's
  * metacarpal turned by the body's flat-thumb twist
  * (`IAutoMovieMotionHumanBody.flatThumb`), so a palm laid on a thigh or an

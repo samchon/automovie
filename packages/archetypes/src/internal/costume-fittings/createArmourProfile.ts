@@ -75,7 +75,7 @@ export function createArmourProfile(
   return { kind, model, fitted, record, outer, inner, plate, pad, wall };
 }
 
-/*
+/**
  * The shirt's torso/neck/side/sleeve coverage is shared with ArmourTorso.
  */
 function mailWall(
@@ -124,7 +124,7 @@ function mailWall(
   return wall;
 }
 
-/*
+/**
  * Geometrically impossible data remains an actionable producer refusal.
  */
 function refuse(kind: AutoMovieArchetypeArmour.Kind, reason: string): never {

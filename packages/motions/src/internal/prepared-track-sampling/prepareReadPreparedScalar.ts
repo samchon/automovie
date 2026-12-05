@@ -7,7 +7,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
 import { prepareReadPreparedComponent } from "./prepareReadPreparedComponent";
 
-/*
+/**
  * A width-1 curve's value at a second, its end values held outside its keys.
  */
 export function prepareReadPreparedScalar(

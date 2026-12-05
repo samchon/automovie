@@ -11,7 +11,7 @@ import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 
-/*
+/**
  * The open pre-shape whose thumb-index aperture is the peak aperture for a
  * width.
  * Parameter body: The body.
@@ -101,7 +101,7 @@ export function prepareOpenHandPreshape(
   };
 }
 
-/*
+/**
  * The halvings of the opening share's bisection: 2^-30 of the share, far below
  * a joint's resolution.
  */

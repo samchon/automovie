@@ -8,7 +8,7 @@ import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
 
-/*
+/**
  * A leg goal on a foot's placement.
  * Parameter body: The body.
  * Parameter side: The leg.

@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Prepare the intersection of a rigid ankle's pitch orbit and the leg's reach
  * sphere.
  * Parameter ankle: The rigid, single-axis ankle orbit, metres, evaluated at signed
@@ -71,7 +71,7 @@ export function prepareWalkRockerReachBoundary(
   };
 }
 
-/*
+/**
  * Degrees per radian.
  */
 const DEGREES: number = 180 / Math.PI;

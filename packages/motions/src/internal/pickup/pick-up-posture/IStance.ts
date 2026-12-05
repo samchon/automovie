@@ -8,17 +8,17 @@ import type { IStanceStep } from "./IStanceStep";
  * call.
  */
 export interface IStance {
-  /*
+  /**
    * The posture at the bottom: the entry's, or the entry lowered.
    */
   posture: IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The body at a share down, entry at zero and bottom at one.
    */
   at: (ratio: number, projection?: IROM) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * Carry the lowering onto a current posture of the same base.
    */
   lower: (
@@ -27,7 +27,7 @@ export interface IStance {
     projection?: IROM,
   ) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The adjustment step the stance takes, if any: the stepping foot and the
    * shares of the way down at which it leaves the floor and lands.
    */

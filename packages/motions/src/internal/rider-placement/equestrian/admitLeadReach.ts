@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Admit the distance from the displayed hand contact to the lead's skin.
  * Parameter hand: The displayed wrist frame.
  * Parameter contact: The contact offset in the hand frame, metres. Absent uses
@@ -55,7 +55,7 @@ export function admitLeadReach(
     });
 }
 
-/*
+/**
  * The displayed hand fields that place its contact point in world metres.
  */
 type HandFrame = Pick<
@@ -63,7 +63,7 @@ type HandFrame = Pick<
   "worldPosition" | "worldRotation"
 >;
 
-/*
+/**
  * The lead geometry that locates its skin in world metres.
  */
 type LeadFrame = Pick<
@@ -71,7 +71,7 @@ type LeadFrame = Pick<
   "point" | "normal" | "radius"
 >;
 
-/*
+/**
  * The hand, prop and lead contact named at the failed film second.
  */
 interface ILeadLocation {
@@ -81,7 +81,7 @@ interface ILeadLocation {
   film: number;
 }
 
-/*
+/**
  * The displayed lead grip's permitted miss, metres.
  */
 const LIMIT: number = 0.01;

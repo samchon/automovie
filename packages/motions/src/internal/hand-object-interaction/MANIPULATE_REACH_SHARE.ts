@@ -1,4 +1,4 @@
-/*
+/**
  * The share of a press's interval spent reaching the key, as `typeText` times
  * it.
  */

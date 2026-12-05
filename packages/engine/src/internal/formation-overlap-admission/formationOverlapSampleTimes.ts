@@ -5,7 +5,7 @@ import {
 
 import { FORMATION_OVERLAP_SAMPLE_LIMIT } from "./FORMATION_OVERLAP_SAMPLE_LIMIT";
 
-/*
+/**
  * Keep zero and every cue endpoint, then distribute remaining16-sample budget
  * evenly among gaps.
  *

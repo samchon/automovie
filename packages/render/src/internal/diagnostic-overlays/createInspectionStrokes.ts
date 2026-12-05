@@ -6,7 +6,7 @@ import { AutoMovieRenderInspectionDepthLead } from "../../scene/AutoMovieRenderI
 import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 
-/*
+/**
  * Make the line object inspection marks are drawn with: segments taken in
  * vertex pairs, one colour per vertex, `stroke` pixels wide in every renderer,
  * unlit and outside fog and tone mapping, so a mark's colour on screen is the
@@ -76,7 +76,7 @@ export function createInspectionStrokes(
   return strokes;
 }
 
-/*
+/**
  * The line of three.js's line shader after which both ends are in view space.
  */
 const VIEW_SPACE_ENDS: string =

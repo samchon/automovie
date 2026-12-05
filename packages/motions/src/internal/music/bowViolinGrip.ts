@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Prepare where the held bow's grip goes for a stroke: the bow turned by its
  * stroke rotation, with the hair point at a share from frog to tip laid on the
  * sounding point, lifted off the string along its outward normal.

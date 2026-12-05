@@ -21,7 +21,7 @@ import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
 
-/*
+/**
  * One key's fit, its goal carried from the input's frame into the world. A fit
  * that refuses refuses the track with the same refusal, its axis prefixed by
  * the key's index; a fit with no seed (a chain that is not hinged) is refused
@@ -182,5 +182,5 @@ export function prepareFitHumanLimbKey(
   }
 }
 
-/* A fit seed, with its wrist in key coordinates for a material contact. */
+/** A fit seed, with its wrist in key coordinates for a material contact. */
 type FittedHumanLimbKey = NonNullable<IHumanLimbKey["fitted"]>;

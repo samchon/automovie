@@ -1,4 +1,4 @@
-/*
+/**
  * One limb's step, in the body's own time unit, the square root of its hip
  * height over gravity (provisional).
  */

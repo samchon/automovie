@@ -76,7 +76,7 @@ export function planPoseKeypointSidecar(
   };
 }
 
-/*
+/**
  * Resolve one shot's rig, placement, motion and camera before reading its
  * output frames. The catalogs keep the last record for a repeated id.
  */

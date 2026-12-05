@@ -67,7 +67,7 @@ export function humanConicReliefRecentreLay(props: AutoMovieHumanConicReliefRece
   };
 }
 
-/*
+/**
  * Decimals a window's edge is stored at, radians.
  */
 const WINDOW_DECIMALS: number = 4;

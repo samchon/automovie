@@ -9,7 +9,7 @@ import type {
 import { humanColliderPlacementMirrorPoint } from "./humanColliderPlacementMirrorPoint";
 import { humanColliderPlacementMirrorTurn } from "./humanColliderPlacementMirrorTurn";
 
-/*
+/**
  * A neutral row reflected in the median plane: its offset, turn and shapes.
  */
 export function humanColliderPlacementMirrored(

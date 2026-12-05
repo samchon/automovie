@@ -3,7 +3,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 import { TableBandsData } from "./TableBandsData";
 
-/*
+/**
  * The band of each free dimension of `createTable`, by kind, with the sources
  * they are read at: kept apart from the producer so each file stays within its
  * size.

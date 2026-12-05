@@ -1,6 +1,6 @@
 import { canBlendDifference } from "./canBlendDifference";
 
-/* Prepare the linear blend between fixed keyframe channels. */
+/** Prepare the linear blend between fixed keyframe channels. */
 export function prepareLerpChannelValues(
   a: number[],
   b: number[],

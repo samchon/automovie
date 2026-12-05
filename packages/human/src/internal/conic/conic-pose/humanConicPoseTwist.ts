@@ -90,7 +90,7 @@ export function humanConicPoseTwist(reference: IAutoMovieHumanConicLoft.IFamily,
   return { knots, values, eases };
 }
 
-/*
+/**
  * Twists under this many radians are none: far above the rounding of an angle between unit vectors (1e-16), far below any joint's motion.
  */
 const NO_TWIST: number = 1e-12;

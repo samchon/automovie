@@ -11,7 +11,7 @@ import type {
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanLegGoalAt } from "../leg-placement/prepareHumanLegGoalAt";
 
-/*
+/**
  * The limb goal that puts a foot on a placement.
  * Parameter body: The body.
  * Parameter side: The leg.

@@ -23,17 +23,17 @@ import type { IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan } from "@automov
  * left arm is up at whole turns and the right at half turns: the top dead
  * centres.
  */
-/* A prepared chain drive. */
+/** A prepared chain drive. */
 export interface IPreparedVehicleChain<Link extends string> {
-  /* The crank's link. */
+  /** The crank's link. */
   link: Link;
 
   /** Read the crank angle, reusing the driven wheel's distance when supplied. */
   crank(t: number, distance?: number): number;
 
-  /* The crank's cycle, named `crank`. */
+  /** The crank's cycle, named `crank`. */
   cycle: IAutoMovieMotionCycle;
 
-  /* The top dead centres, shifts, coasts and corner freewheels. */
+  /** The top dead centres, shifts, coasts and corner freewheels. */
   instants: IAutoMovieMotionEntityPlan.IInstant[];
 }

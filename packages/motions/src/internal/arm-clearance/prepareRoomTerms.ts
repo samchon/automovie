@@ -17,7 +17,7 @@ import { preparePosedHumanArmClearance } from "./preparePosedHumanArmClearance";
 import { prepareHumanArmObstacles } from "./prepareHumanArmObstacles";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 
-/*
+/**
  * Keep overshoot, its allowance read, tangle and its allowance read in original
  * order.
  */

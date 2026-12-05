@@ -112,17 +112,17 @@ export function humanConicReliefRecentreConvert(props: AutoMovieHumanConicRelief
   return out;
 }
 
-/*
+/**
  * Largest share of a direction along the path for it to count as lying in the section plane.
  */
 const PLANAR: number = 1e-9;
 
-/*
+/**
  * Weight of the second-difference fairness beside the data, relative to the data's own scale: it decides only what no sample sees.
  */
 const FAIR: number = 1e-9;
 
-/*
+/**
  * Whether every net of the first `count` whose window holds the station moves its points within the section plane.
  */
 function planar(nets: readonly IAutoMovieLoftRelief[], count: number, station: number, normal: Readonly<AutoMovieVector3Tuple>): boolean {
@@ -134,7 +134,7 @@ function planar(nets: readonly IAutoMovieLoftRelief[], count: number, station: n
   return true;
 }
 
-/*
+/**
  * A root of `f` by Newton's method on a central difference, from `start`; null when it does not settle.
  *
  * The functions solved here are a smooth skin's offset from a line, read in millimetres over a phase in radians, so a step of 1e-6 rad
@@ -154,7 +154,7 @@ function root(f: (x: number) => number, start: number, step: number): number | n
   return null;
 }
 
-/*
+/**
  * The four weights of a clamped-free uniform cubic B-spline at a parameter of `[0, count - 3]` and the first control they apply to:
  * `AutoMovieEngineLoftRelief`'s own basis, which this module needs as a design matrix and the engine keeps private.
  */
@@ -172,7 +172,7 @@ function weights(x: number, count: number): [number, number[]] {
   ];
 }
 
-/*
+/**
  * The inverse of a net's normal matrix along one direction: `B^T B` over its free controls (all but the three outer rings) for samples
  * at the given parameters, with the second-difference fairness added, as a dense solve of a symmetric positive definite system.
  * Returns: The design matrix, samples by free controls, and a solver of `(B^T B + fairness) x = b`.
@@ -235,7 +235,7 @@ function design(parameters: readonly number[], count: number): IDesignResult {
   return { matrix, solve };
 }
 
-/*
+/**
  * The height along `e` from `q` to the stored skin with net `index`, where the stored point's station is unknown too: Newton's method on
  * the stored address `(station, phase)` for the two components of the offset square to `e`, from the address of `q`'s own station and
  * stored chart angle; null when it does not settle or leaves the wall.

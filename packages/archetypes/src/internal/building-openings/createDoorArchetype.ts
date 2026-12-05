@@ -28,7 +28,7 @@ export function createDoorArchetype(
   const s: number = (params.hinge ?? "right") === "right" ? 1 : -1;
   const variant: AutoMovieArchetypeDoor.Hardware | "sliding" =
     kind === "sliding" ? "sliding" : hardware;
-  /*
+  /**
    * One axis of the door's read sizes, given or picked whole.
    */
   function axis<Name extends string>(
@@ -129,7 +129,7 @@ export function createDoorArchetype(
     height,
   });
 
-  /*
+  /**
    * One face's hardware: the part or parts and the contact a hand takes.
    */
   function face(id: "pull" | "push", z: 1 | -1): void {
@@ -309,7 +309,7 @@ export function createDoorArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * Radius of a lever arm or a pull bar, metres: a 20 to 25 mm bar, the pull's
  * diameter seen only in a listing.
  */

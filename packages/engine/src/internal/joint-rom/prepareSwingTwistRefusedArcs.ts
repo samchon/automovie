@@ -18,7 +18,7 @@ import { AutoMovieEngineSwingTwistRegion } from "../../kinematics/AutoMovieEngin
 import { AutoMovieEngineSwivelArcs } from "../../kinematics/AutoMovieEngineSwivelArcs";
 import { prepareReadsSwingTwistFrame } from "./prepareReadsSwingTwistFrame";
 
-/*
+/**
  * Prepare the arcs of swivels a joint's swing-twist range provably refuses, merged
  * (`AutoMovieEngineSwivelArcs.union`), for a joint whose bone-local rotation is a fixed
  * rotation turned about a fixed axis by the swivel: the twist past its rig
@@ -116,7 +116,7 @@ export function prepareSwingTwistRefusedArcs(
   };
 }
 
-/*
+/**
  * The swivels at which the sinusoid of three readings, at swivels 0, 90 and 180,
  * exceeds the margin.
  */
@@ -129,28 +129,28 @@ function refused(
   );
 }
 
-/*
+/**
  * The rotation's half-angle readings and its rest direction's cosine at one
  * swivel.
  */
 interface ISample {
-  /*
+  /**
    * The quaternion's vector part along the rest direction.
    */
   s: number;
 
-  /*
+  /**
    * The quaternion's scalar part.
    */
   w: number;
 
-  /*
+  /**
    * The rest direction's cosine with its image.
    */
   d: number;
 }
 
-/*
+/**
  * How far past a bound, in sine or cosine units, a reading must lie to be
  * refused: the joints' tolerance (`AutoMovieEngineRomTolerance`) in radians, past the
  * rounding of every step.

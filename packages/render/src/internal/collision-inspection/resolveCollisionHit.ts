@@ -4,7 +4,7 @@ import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { IResolveCollisionHitProps } from "./IResolveCollisionHitProps";
 import type { CollisionHitResolution } from "./CollisionHitResolution";
 
-/*
+/**
  * Resolve one candidate pair of the Engine layer search into evidence.
  *
  * A permitted pair stays permitted. Exact shapes touching within the native
@@ -56,7 +56,7 @@ export function resolveCollisionHit(
   });
 }
 
-/*
+/**
  * The allowed depth of a witness on one part's surface: the tightest named
  * window active now for the pair whose scope admits the joint labelling the
  * witness on each side, or zero when none does. An unlabelled side meets only

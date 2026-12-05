@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanMounted } from "@automovie/interface";
 
-/*
+/**
  * Whether a figure names its supports: a figure that names any is held by
  * those alone, so a foot it does not name leaves its stirrup in the figure's
  * transfer (its window closes where the transfer starts) and hangs; a figure

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The frame a fit of a pose and a goal is solved in, or null when it stays in
  * the world.
  * Parameter pose: The pose before the fit.
@@ -42,7 +42,7 @@ export function HumanLimbFitFrame(
   };
 }
 
-/*
+/**
  * The turn about the world's up.
  */
 const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =

@@ -9,7 +9,7 @@ import type {
 
 import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
 
-/*
+/**
  * Differential inverse kinematics of an arm: the coordinates' step that moves a
  * point the hand carries by a small displacement, by damped least squares
  * (Wampler 1986, "Manipulator inverse kinematic solutions based on vector
@@ -101,7 +101,7 @@ export function prepareSolveHumanArmDifferentialStep(
   };
 }
 
-/*
+/**
  * The six symmetric entries and right-hand side of the same three-by-three
  * Cramer expansion, without temporary matrix rows.
  */
@@ -137,7 +137,7 @@ function solve3(
   ];
 }
 
-/*
+/**
  * The original left-to-right determinant expansion, with scalar entries instead
  * of temporary matrix copies.
  */
@@ -155,7 +155,7 @@ function determinant(
   return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
 }
 
-/*
+/**
  * The coordinate step of the Jacobian's central differences, coordinate units.
  */
 const H: number = 0.05;

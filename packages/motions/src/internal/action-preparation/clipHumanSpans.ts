@@ -1,4 +1,4 @@
-/*
+/**
  * Windows clipped to a window of the same unit, those that nothing is left of
  * dropped.
  */

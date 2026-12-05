@@ -13,7 +13,7 @@ import type {
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanFootRotation } from "../../foot-support/prepareHumanFootRotation";
 
-/*
+/**
  * Prepare a foot's fixed articulation while its sole contact moves in space.
  * Parameter body: The fixed body and sole socket owner.
  * Parameter side: The foot.

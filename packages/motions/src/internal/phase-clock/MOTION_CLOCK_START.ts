@@ -10,7 +10,7 @@
  * `strokeEnd`, `retract`. A family adds its own (`chamber`, `takeoff`,
  * `landing`). `start` and `end` always exist, at 0 and at the clock's end.
  */
-/*
+/**
  * The instant every clock has at 0 seconds.
  */
 export const MOTION_CLOCK_START: string = "start";

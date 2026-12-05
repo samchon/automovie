@@ -43,7 +43,7 @@ import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../action-placement/human-segm
 import type { IContinued as IPrepareContinueHumanFrameContinued } from "../frame-composition/prepare-continue-human-frame/IContinued";
 import type { Samples as PrepareContinueHumanFrameSamples } from "../frame-composition/prepare-continue-human-frame/Samples";
 
-/*
+/**
  * The state an action enters from at a film second: the pose its performer
  * shows there, with the one-sided rates of the motion it leaves, and the
  * posture a following action carries, its goals included, without the native
@@ -176,7 +176,7 @@ export function prepareReadHumanEntry(
   };
 }
 
-/*
+/**
  * The state a body leaves an action in, read from its poses as shown, each
  * sample read once, with the overlays that end at the second handing their
  * channels on there.
@@ -219,7 +219,7 @@ function prepareShown(
   };
 }
 
-/*
+/**
  * The posture an action goes on with, its goals included, under the person's
  * layers but the breath; none for an action without a posture of its own.
  */
@@ -293,7 +293,7 @@ function prepareEntryPosture(
   };
 }
 
-/*
+/**
  * The props in each hand at a second, with their grip sites and uses.
  */
 function prepareHeld(
@@ -328,7 +328,7 @@ type HeldEntry = Pick<
   "holds" | "holdSites" | "uses"
 >;
 
-/*
+/**
  * One foot's place on the pose shown, and its one-sided rates over three
  * frames, newest first.
  */
@@ -379,7 +379,7 @@ function prepareFoot(
   };
 }
 
-/*
+/**
  * The one-sided first difference of three samples, newest first.
  */
 function first(
@@ -395,7 +395,7 @@ function first(
   return { x: rate("x"), y: rate("y"), z: rate("z") };
 }
 
-/*
+/**
  * The one-sided second difference of three samples, newest first.
  */
 function second(
@@ -411,7 +411,7 @@ function second(
   return { x: bend("x"), y: bend("y"), z: bend("z") };
 }
 
-/*
+/**
  * The native breath's layer, which an entry's posture leaves out.
  */
 const BREATH: string = "breath";

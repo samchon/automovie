@@ -7,7 +7,7 @@ import type {
 import { AutoMovieRenderDepthNormalizationRange } from "../../scene/AutoMovieRenderDepthNormalizationRange";
 import { AutoMovieRenderEdgeWidth } from "../../scene/AutoMovieRenderEdgeWidth";
 
-/*
+/**
  * The pixel convention a control channel was drawn with, as the draw page draws
  * it.
  *

@@ -8,7 +8,7 @@ import type { IPocketMount } from "./IPocketMount";
 import type { PocketSite } from "./PocketSite";
 import { POCKET_REGIONS } from "./POCKET_REGIONS";
 
-/*
+/**
  * The mount of a pocket site on a body.
  * Parameter body: The performer's body.
  * Parameter site: The pocket.

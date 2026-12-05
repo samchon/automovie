@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
 
-/*
+/**
  * Whether an entry foot stands on the floor: planted, with its ankle within
  * half a thigh's radius of its standing height. A foot planted on a rest,
  * hanging or in flight does not.

@@ -61,7 +61,7 @@ export function PianoPedalConstruction(builder: Builder, front: number): void {
   });
 }
 
-/*
+/**
  * The upright piano builder that owns the cabinet and its pedal.
  */
 type Builder = AutoMovieArchetypeBuilder<
@@ -69,7 +69,7 @@ type Builder = AutoMovieArchetypeBuilder<
   AutoMovieArchetypeInstrument.Dimension
 >;
 
-/*
+/**
  * Upright damper pedal dimensions in metres. The Yamaha U Series gallery and
  * TransAcoustic owner's manual show the right pedal protruding from the lower
  * front of the case. These dimensions approximate that profile and the visible

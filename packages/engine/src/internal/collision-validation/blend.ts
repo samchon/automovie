@@ -1,4 +1,4 @@
-/*
+/**
  * A candidate-only read with exact endpoint ownership.
  */
 export function blend(a: number, b: number, at: number): number {

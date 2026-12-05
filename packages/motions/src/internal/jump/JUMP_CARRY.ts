@@ -1,4 +1,4 @@
-/*
+/**
  * The shortest carry, seconds, whose carried-rate term is evaluated: a
  * microsecond carry adds nothing a frame shows, and the term divides by its
  * duration.

@@ -116,19 +116,19 @@ export function humanBreastConnectionCreate(
   );
 }
 
-/*
+/**
  * Own footprint coordinates with the actual parent contact interval.
  */
 interface IFootprintContact {
-  /*
+  /**
    * World height, mm.
    */
   y: number;
-  /*
+  /**
    * World across coordinate, mm.
    */
   z: number;
-  /*
+  /**
    * Actual whole-parent interval.
    */
   chord: IAutoMovieHumanGlutealParent.IChord;

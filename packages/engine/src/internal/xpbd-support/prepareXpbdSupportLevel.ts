@@ -18,7 +18,7 @@ export function prepareXpbdSupportLevel(
   equalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[],
   warm: AutoMovieEngineXpbdSupportRows.WarmPlace[],
 ) => number[] | null {
-  /*
+  /**
    * One level: the warm active-set solve, else the interior-point solve; the warm
    * keys become the level's active set, or none after the fallback.
    */

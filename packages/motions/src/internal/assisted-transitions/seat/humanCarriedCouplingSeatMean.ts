@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The mean of points.
  */
 export function humanCarriedCouplingSeatMean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {

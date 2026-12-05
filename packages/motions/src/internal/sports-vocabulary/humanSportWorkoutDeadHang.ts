@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * A dead hang from a bar. Held 10 s after a 1 s entry; provisional
  * (WorkoutHanging.KINDS).
  */

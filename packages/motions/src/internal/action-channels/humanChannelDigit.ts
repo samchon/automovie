@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
 
-/*
+/**
  * The digit that owns a bone's joint, for a finger or thumb bone.
  * Parameter bone: The bone.
  * Returns: Its digit; none for a bone of no digit.

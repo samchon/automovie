@@ -1,4 +1,4 @@
-/*
+/**
  * How far a whip touch flicks the whip hand forward and up, forearm lengths
  * (provisional).
  */

@@ -11,7 +11,7 @@ import {
   prepareHumanPostureCorrectionMarks,
 } from "./prepareHumanPostureCorrectionMarks";
 
-/*
+/**
  * Prepare a balance correction over a window as a trajectory of the changes it
  * makes, solved in preparation on the posture it corrects.
  *
@@ -159,7 +159,7 @@ export function prepareHumanPostureCorrection(
   };
 }
 
-/*
+/**
  * A knot's second and its uncorrected and corrected postures.
  */
 interface IPair {
@@ -168,7 +168,7 @@ interface IPair {
   after: IAutoMovieMotionHumanPosture;
 }
 
-/*
+/**
  * A joint the trajectory traces: its first coordinate, and whether some knot
  * changes it.
  */
@@ -178,7 +178,7 @@ interface ITraced {
   changed: boolean;
 }
 
-/*
+/**
  * The angles of a joint a posture leaves out.
  */
 const ZERO: readonly [number, number, number] = [0, 0, 0];

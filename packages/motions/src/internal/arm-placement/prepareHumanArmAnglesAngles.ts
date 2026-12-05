@@ -14,7 +14,7 @@ import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../internal/arm-clearance/HumanAr
  * AutoMovieMotionHumanArmPlanned), and what AutoMovieMotionHumanArm names.
  */
 
-/*
+/**
  * An arm's joint angles read off a solved pose.
  * Parameter side: The arm.
  * Returns: The angles' reader, at a pose; a joint the pose does not carry reads
@@ -52,7 +52,7 @@ export function prepareHumanArmAnglesAngles(
   };
 }
 
-/*
+/**
  * A joint's angles, zero for a joint the pose does not carry.
  */
 function angles(

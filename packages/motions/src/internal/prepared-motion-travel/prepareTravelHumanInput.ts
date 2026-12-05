@@ -1,7 +1,7 @@
 import type { IHumanInputSpeed } from "../action-preparation/IHumanInputSpeed";
 import type { IHumanTravel } from "./IHumanTravel";
 
-/*
+/**
  * How far a live input can move over a span, by the speed its caller knows.
  */
 export function prepareTravelHumanInput(

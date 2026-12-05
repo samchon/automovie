@@ -8,7 +8,7 @@ import type * as THREE from "three";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 
-/*
+/**
  * Place a paused picture's labels and convert them to CSS pixels of the canvas.
  *
  * The inspection places labels on the subject's raster. Positions and the line
@@ -63,22 +63,22 @@ interface IPlaceInspectorLabelsPropsRaster {
 }
 
 interface IPlaceInspectorLabelsProps {
-  /*
+  /**
    * The inspection applied to the picture.
    */
   inspection: IAutoMovieRenderInspectionHandle;
 
-  /*
+  /**
    * The camera the picture was drawn through.
    */
   camera: THREE.Camera;
 
-  /*
+  /**
    * The subject's raster in pixels.
    */
   raster: IPlaceInspectorLabelsPropsRaster;
 
-  /*
+  /**
    * The canvas as laid out.
    */
   shown: IAutoMovieViewerInspectorSceneHost.ISize;

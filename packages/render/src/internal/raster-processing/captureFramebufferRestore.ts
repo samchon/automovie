@@ -4,7 +4,7 @@ import type { IAutoMovieRenderFramebufferContext } from "../../scene/IAutoMovieR
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 
-/*
+/**
  * Capture the public framebuffer selection and raster rectangle state. A target
  * bind changes effective viewport/scissor. Preserve both configured logical
  * renderer fields and the effective framebuffer's physical rectangle. A

@@ -43,7 +43,7 @@ export function prepareHumanTouchLimbAxis(
   };
 }
 
-/*
+/**
  * One collider shape of a placed segment.
  */
 type Shape = IAutoMovieMotionHumanColliders.IPlaced["shapes"][number];

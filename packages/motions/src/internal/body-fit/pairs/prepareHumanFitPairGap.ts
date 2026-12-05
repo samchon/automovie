@@ -10,7 +10,7 @@ import type {
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 
-/*
+/**
  * A pair's gap at a posture.
  * Parameter pair: The pair.
  * Returns: The reader of the gap and the closest points from the posed bones.

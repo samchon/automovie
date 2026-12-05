@@ -216,7 +216,7 @@ export function humanHeadEarRidgeOf(
   };
 }
 
-/*
+/**
  * Convert actual physical scalar2 into the child's two-pole normalized angle
  * clock.
  */
@@ -239,7 +239,7 @@ function radialJet(
   };
 }
 
-/*
+/**
  * Extend the hidden pole along the same original fork's increasing station
  * direction.
  */

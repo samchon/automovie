@@ -1,4 +1,4 @@
-/*
+/**
  * How long after a tracked person has stopped a walk that waited for them
  * arrives, seconds: a follower's visual-motor delay, the mean optimal delay
  * between a leader's and a follower's acceleration (420 ms; Rio, Rhea and

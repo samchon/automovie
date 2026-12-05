@@ -170,7 +170,7 @@ export function resolveHumanF1NativeRoot(
     },
   );
 
-  /*
+  /**
    * Candidate/final source equality is separate from the discarded-target
    * residual.
    */
@@ -252,7 +252,7 @@ export function resolveHumanF1NativeRoot(
     );
   };
 
-  /*
+  /**
    * Retain an original search line only under unchanged root and material
    * bindings.
    */
@@ -352,27 +352,27 @@ export function resolveHumanF1NativeRoot(
   };
 }
 
-/*
+/**
  * Complete current sources from one invocation, before lofting or any band.
  */
 interface IInput {
-  /*
+  /**
    * Borrowed original control, source and actual-clock calibration.
    */
   original: IAutoMovieHumanF1NativeRoot.ICalibration;
-  /*
+  /**
    * Current complete parent source and its already prepared reader.
    */
   parent: IAutoMovieViewPart;
-  /*
+  /**
    * Independent caliper ratios in the original directional basis.
    */
   scale: readonly [number, number];
-  /*
+  /**
    * Complete current parent, including its source-owned reliefs and shifts.
    */
   reader: IAutoMovieLoftViewFullSource.IReader;
-  /*
+  /**
    * Independently generated complete child root definition.
    */
   candidate: IAutoMovieViewPart;
@@ -383,7 +383,7 @@ type V = AutoMovieVector3Tuple;
 
 const turn: number = 2 * Math.PI;
 
-/*
+/**
  * Actual normal/tangent projection, preserving singular physical-source data.
  */
 function components(
@@ -403,14 +403,14 @@ function components(
   };
 }
 
-/*
+/**
  * Keep the original admission reason without inventing a numeric substitute.
  */
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/*
+/**
  * Add callsite coordinates to the original Point0 refusal, with one reader
  * call.
  */
@@ -428,7 +428,7 @@ function point(
   }
 }
 
-/*
+/**
  * Add physical2 callsite context without evaluating Point0 or another jet.
  */
 function jet(
@@ -445,7 +445,7 @@ function jet(
   }
 }
 
-/*
+/**
  * Keep nonfinite coordinates explicit rather than losing them to JSON null.
  */
 function refusal(

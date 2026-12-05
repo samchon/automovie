@@ -24,7 +24,7 @@ import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-traje
 import type { IMaterial as IHumanArmTrajectoryModelMaterial } from "../human-arm-trajectory-model/IMaterial";
 import type { IPair as IHumanArmTrajectoryPairsPair } from "../human-arm-trajectory-pairs/IPair";
 
-/*
+/**
  * Find an interior hand-material violation on a free transport beside the
  * body's authored support. Both endpoints must admit the same material pair. A
  * chord in the moving obstacle frame selects a possible encounter second. The
@@ -264,54 +264,54 @@ export function prepareHumanArmTrajectoryMaterialSweep(
   };
 }
 
-/*
+/**
  * A shape of the support as a chord reads it.
  */
 interface IObstacle {
-  /*
+  /**
    * The shape.
    */
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
 
-  /*
+  /**
    * A segment's signed distance to it.
    */
   gap: ReturnType<typeof prepareHumanArmShapeGap>;
 
-  /*
+  /**
    * The nearest point of it to a segment.
    */
   nearest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest>;
 
-  /*
+  /**
    * A lower bound on a point's signed distance to it.
    */
   box: ReturnType<typeof prepareHumanArmShapeBoxDistance>;
 
-  /*
+  /**
    * A point at the interval's last waypoint carried into its frame at the
    * first.
    */
   carry: ReturnType<typeof prepareHumanArmSweepHalfStepCarry>;
 }
 
-/*
+/**
  * A relative chord that needs its actual material pose inspected.
  */
 interface IEncounter {
-  /*
+  /**
    * The chord's clearance witness and nearest point.
    */
   sweep: IHumanArmTrajectorySweepSwept;
-  /*
+  /**
    * The instant selected by the chord, seconds.
    */
   time: number;
-  /*
+  /**
    * The probe's radius, metres.
    */
   radius: number;
-  /*
+  /**
    * The material collider's identity at the first frame.
    */
   shape: IAutoMovieMotionHumanArmGeometry.IShape;

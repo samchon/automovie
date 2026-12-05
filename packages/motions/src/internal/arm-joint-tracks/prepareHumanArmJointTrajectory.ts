@@ -21,7 +21,7 @@ import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAng
 import { prepareHumanArmJointCarry } from "../arm-trajectory/prepareHumanArmJointCarry";
 import { writeHumanArms } from "../arm-targeting/writeHumanArms";
 
-/*
+/**
  * The knot trajectory of a joint-space carry (`motionHumanArmJointCarry`):
  * over each stretch the display reads it on, the carry solved once, when the
  * action is prepared, at knots placed adaptively by AutoKnots (Vitenti et al.
@@ -107,32 +107,32 @@ export function prepareHumanArmJointTrajectory(
   };
 }
 
-/*
+/**
  * A stretch a carry is read on, seconds.
  */
 interface IHumanArmJointTrajectoryStretch {
-  /*
+  /**
    * The stretch's first second.
    */
   start: number;
 
-  /*
+  /**
    * Its last second.
    */
   end: number;
 }
 
-/*
+/**
  * One stretch's knots.
  */
 interface IStretch extends IHumanArmJointTrajectoryStretch {
-  /*
+  /**
    * Its adaptive knots and their trajectory.
    */
   knots: IPrepareHumanAdaptiveKnotsKnots;
 }
 
-/*
+/**
  * An arm's three joints among the trajectory's values.
  */
 function armAt(
@@ -146,7 +146,7 @@ function armAt(
   };
 }
 
-/*
+/**
  * The carried arms' nine angles each at a second, side after side: held,
  * arrived or carried between; an arm the carry leaves keeps the posture's own.
  */
@@ -180,16 +180,16 @@ function prepareAngles(
   };
 }
 
-/*
+/**
  * One carried arm's readers.
  */
 interface IArm {
-  /*
+  /**
    * Its angles in a pose.
    */
   angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
 
-  /*
+  /**
    * Its nine angles in a carried posture's joints, else the angles it is held
    * at, else the posture's own.
    */
@@ -199,7 +199,7 @@ interface IArm {
   ) => number[];
 }
 
-/*
+/**
  * A carried arm's readers.
  */
 function prepareArm(side: AutoMovieHumanSide): IArm {
@@ -248,7 +248,7 @@ function prepareArm(side: AutoMovieHumanSide): IArm {
       };
 }
 
-/*
+/**
  * The angles of a joint nothing states.
  */
 const ZERO: readonly [number, number, number] = [0, 0, 0];

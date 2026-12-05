@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHeld as IPrepareInitialPropHoldsHeld } from "./prepare-initial-prop-holds/IHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The props a performer holds from the film's start
  * (`IAutoMovieMotionHumanProp.held`), each resolved once through the grasp of
  * its affordance (`HumanGrasp`, the grasp `AutoMovieMotionHumanGrip.at`
@@ -137,7 +137,7 @@ export function prepareInitialPropHolds(
   return out;
 }
 
-/*
+/**
  * The prop's own frame at the world's origin.
  */
 const ORIGIN: IAutoMovieRigidTransform = {

@@ -6,7 +6,7 @@
  * share it.
  */
 
-/*
+/**
  * How near the floor a risen ball starts to bend its toes back, metres: they
  * lie flat once it is down (provisional).
  */

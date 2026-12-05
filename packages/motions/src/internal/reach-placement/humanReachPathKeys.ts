@@ -3,7 +3,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
 import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
 
-/*
+/**
  * Key the path between its authored rests, including the places it passes
  * inside each span. A closed path can have the same goal at both ends.
  */

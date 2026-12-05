@@ -46,7 +46,7 @@ export function conformQuadrupedAttachments(
   };
 }
 
-/*
+/**
  * Explicit neutral construction in one canonical sagittal barrel section.
  */
 function connect(
@@ -136,7 +136,7 @@ function connect(
   return QuadrupedRestLimb(source, root, source[4]!, distal, fore ? -1 : 1);
 }
 
-/*
+/**
  * Bar's sagittal direction, radians from down toward +Z.
  */
 function direction(from: IAutoMovieVector3, to: IAutoMovieVector3): number {

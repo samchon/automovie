@@ -6,7 +6,7 @@ import {
 
 import type { IPriorActors } from "./IPriorActors";
 
-/*
+/**
  * Carry prior articulation onto the resumed scene's opening frame.
  */
 export function resumePoses(

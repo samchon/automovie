@@ -5,7 +5,7 @@ import { RATE as SALTO_RATE } from "./salto/RATE";
 import { APEX as SALTO_APEX } from "./salto/APEX";
 import { plan as saltoPlan } from "./salto/plan";
 
-/*
+/**
  * A salto: a jump whose flight turns the whole body head over heels about its
  * centre of mass, forward or backward, a whole number of times, and lands on
  * the feet (the salti of floor gymnastics, a diver's and a free-runner's

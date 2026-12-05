@@ -5,7 +5,7 @@ import {
   prepareClimbStairsFlightSurface,
 } from "./prepareClimbStairsFlightSurface";
 
-/*
+/**
  * Prepare the stepped clearance profile a swinging sole point must clear.
  * Parameter stairs: The fixed flight in its starting floor frame.
  * Parameter near: The distance either side of a nosing that receives clearance,
@@ -47,7 +47,7 @@ export function prepareClimbStairsProfile(
   };
 }
 
-/*
+/**
  * A nosing: where it lies along the flight and the height asked over it,
  * metres.
  */

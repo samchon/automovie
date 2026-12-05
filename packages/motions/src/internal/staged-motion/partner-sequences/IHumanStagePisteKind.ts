@@ -23,7 +23,7 @@
  * of the do or the tsuki. Only the epee scores a double touch. The blade
  * actions refuse a target out of reach.
  */
-/*
+/**
  * The weapon of the bout.
  */
 export type IHumanStagePisteKind = "foil" | "epee" | "sabre" | "kendo";

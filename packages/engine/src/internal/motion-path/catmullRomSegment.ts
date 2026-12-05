@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IPathCubic as ICatmullRomSegmentPathCubic } from "./catmull-rom-segment/IPathCubic";
 
-/*
+/**
  * The centripetal Catmull-Rom segment from `b` to `c`, whose neighbours are `a`
  * and `d`: Barry and Goldman's nonuniform knots at the square root of each
  * chord, which neither loop nor cusp within a segment (Yuksel, Schaefer and
@@ -26,14 +26,14 @@ export function catmullRomSegment(
   };
 }
 
-/*
+/**
  * The centripetal knot width between two points.
  */
 function knot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.sqrt(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
 }
 
-/*
+/**
  * One axis' cubic: the nonuniform end tangents scaled to the segment's share.
  */
 function axis(

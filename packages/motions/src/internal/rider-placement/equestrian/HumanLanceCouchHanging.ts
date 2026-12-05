@@ -24,7 +24,7 @@ import { prepareHumanLanceCouchCarriage } from "./prepareHumanLanceCouchCarriage
 import { prepareHumanLanceCouchClear } from "./prepareHumanLanceCouchClear";
 import { HUMAN_LANCE_COUCH_HANGING_AROUND } from "./HUMAN_LANCE_COUCH_HANGING_AROUND";
 
-/*
+/**
  * The carry from the arm's own line: the upper arm out and down from the
  * shoulder (`UPPER`), the forearm at the grasp's angle to the shaft, clear of
  * the horse, turned about the shaft to the place whose hand turns least from

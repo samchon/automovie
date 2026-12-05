@@ -11,7 +11,7 @@ import {
   prepareHumanLinkCertificateSegment,
 } from "./prepareHumanLinkCertificateSegment";
 
-/* Bind the pair's certificate to two prepared segments. */
+/** Bind the pair's certificate to two prepared segments. */
 export function prepareHumanLinkCertificatePair(
   one: ReturnType<typeof prepareHumanLinkCertificateSegment>,
   other: ReturnType<typeof prepareHumanLinkCertificateSegment>,

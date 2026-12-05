@@ -8,7 +8,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import type { IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
 
-/*
+/**
  * The pelvis's path.
  * Parameter stance: The root before the climb and after each step.
  * Parameter moves: The steps in order.
@@ -66,7 +66,7 @@ export function prepareClimbStairsPelvis(
   };
 }
 
-/*
+/**
  * The pelvis's height over a step.
  */
 function prepareHeight(
@@ -77,7 +77,7 @@ function prepareHeight(
   return (t: number): number => from + rise * lift(t);
 }
 
-/*
+/**
  * The pelvis's place over a step.
  */
 function preparePlace(
@@ -91,7 +91,7 @@ function preparePlace(
     position(ease(Math.min(1, Math.max(0, (t - start) / span))));
 }
 
-/*
+/**
  * A step of the pelvis: its height to the tread contact, its place to the
  * middle of this contact and the next.
  */

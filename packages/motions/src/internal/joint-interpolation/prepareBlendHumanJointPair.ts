@@ -9,7 +9,7 @@ import { prepareBlendHumanJointClipped } from "./prepareBlendHumanJointClipped";
 import { prepareBlendHumanJointReadRotation } from "./prepareBlendHumanJointReadRotation";
 import { prepareBlendHumanJointRotationOf } from "./prepareBlendHumanJointRotationOf";
 
-/*
+/**
  * One joint's endpoint pairs' readers, its branch prepared once: a joint with
  * a fixed freedom (no frame) blends its angles linearly; a ball joint on the
  * shorter arc of its two rotations, or inside its swing-twist range where it

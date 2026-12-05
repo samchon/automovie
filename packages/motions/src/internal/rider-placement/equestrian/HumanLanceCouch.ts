@@ -59,7 +59,7 @@ import { prepareHumanLanceCouchCarriage } from "./prepareHumanLanceCouchCarriage
 import { prepareHumanLanceCouchClear } from "./prepareHumanLanceCouchClear";
 import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 
-/*
+/**
  * A lance couched and lowered to a skill-at-arms target from the saddle
  * (`IAutoMovieMotionHumanLanceCouch`): carried on the seat contact, the right
  * hand holds the lance by its grip with the upper arm out and down from the
@@ -85,7 +85,7 @@ export const HumanLanceCouch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHum
     plan: planHumanLanceCouch,
   };
 
-/*
+/**
  * Admit the act, find the strike, lay the stations, then sample.
  */
 function planHumanLanceCouch(
@@ -396,12 +396,12 @@ function planHumanLanceCouch(
   });
 }
 
-/*
+/**
  * And above and below the target's level, in degrees.
  */
 const UPDOWN: number = 10;
 
-/*
+/**
  * A carriage that lays the lance's point on a target, if any: the grip one
  * lance length from the target, within the arm's reach, with an elbow that lays
  * the forearm at the grasp's angle to the line to the target; of those found,
@@ -468,7 +468,7 @@ function prepareStriking(
   };
 }
 
-/*
+/**
  * The law's context.
  */
 type Context =

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { planVehicleDive } from "../human-reaction/vehicle-contact/planVehicleDive";
 
-/*
+/**
  * Dive clear of a moving car. It cancels no other action and leaves no
  * channel to overlays.
  */

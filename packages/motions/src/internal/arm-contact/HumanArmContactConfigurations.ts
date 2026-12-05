@@ -1,4 +1,4 @@
-/*
+/**
  * Read one coordinate vector per arm from their alternatives, in arm order.
  * Each combination is produced only when its caller needs it.
  * Parameter choices: The alternative coordinate vectors for each arm.

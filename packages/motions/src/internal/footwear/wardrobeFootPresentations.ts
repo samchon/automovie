@@ -2,7 +2,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IWardrobeFootPresentation } from "./IWardrobeFootPresentation";
 
-/*
+/**
  * Geometric footings at the studied seated knee flexion (77 plus or minus
  * 9 degrees for the right foot, 78 for the left, Hyodo et al. 2017, tasks
  * 6 and 7, Table 2). The same-side foot can tighten first, and the
@@ -28,13 +28,13 @@ export function wardrobeFootPresentations(
   );
 }
 
-/*
+/**
  * The hip's abduction in the seated reach to the left foot, degrees (Hyodo et
  * al. 2017, task 7, Table 2).
  */
 const ABDUCTION: number = 11;
 
-/*
+/**
  * The standard deviation of `ABDUCTION`, degrees.
  */
 const SPREAD: number = 9;

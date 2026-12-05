@@ -32,45 +32,45 @@ import type { IProblem as IHumanArmTrajectoryProblem } from "./human-arm-traject
  * and goes to the optimiser, whose refusal names the time needed.
  */
 
-/*
+/**
  * What the planner lends the trajectory.
  */
 export interface IHumanArmTrajectoryProps {
-  /*
+  /**
    * The body.
    */
   body: IAutoMovieMotionHumanBody;
 
-  /*
+  /**
    * The span's instants and knots, seconds.
    */
   span: IAutoMovieMotionHumanArmPlanned.ISpan;
 
-  /*
+  /**
    * The current duration divided by the law's original duration, for an
    * explicit replan.
    */
   tempo?: number;
 
-  /*
+  /**
    * Each arm's side, rest, return, the bone of another arm its grip rides and
    * the seed of the law's own fit of its hold's first goal, in the group's
    * order.
    */
   arms: readonly IHumanArmTrajectoryArm[];
 
-  /*
+  /**
    * The posture so far and its pose with the group's arms left out, at an
    * instant.
    */
   at: (t: number) => IHumanArmTrajectoryAt;
 
-  /*
+  /**
    * An arm's goal at an instant, as the plan perceives it.
    */
   aimed: (arm: number) => (t: number) => IAutoMovieHumanLimbGoal;
 
-  /*
+  /**
    * The trajectory problem on given waypoints, the optimiser's own.
    */
   problem: (times: readonly number[]) => IHumanArmTrajectoryProblem;

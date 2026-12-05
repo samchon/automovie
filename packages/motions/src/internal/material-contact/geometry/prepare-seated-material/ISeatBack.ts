@@ -2,11 +2,11 @@ import type { IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture }
 
 /** The `back` of `ISeat`. */
 export interface ISeatBack {
-  /*
+  /**
    * Named receiving backrest.
    */
   support: IAutoMovieMotionHumanContactWindow.ISupport;
-  /*
+  /**
    * Signed upper-back clearance at the entry's backrest.
    */
   bearing(

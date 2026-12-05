@@ -397,7 +397,7 @@ function preparePlace(
   });
 }
 
-/* Read the displayed posture on the action clock before deriving its frame. */
+/** Read the displayed posture on the action clock before deriving its frame. */
 function preparePosedPlace(
   context: IAutoMovieMotionHumanActionContext,
   frame: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform,
@@ -409,7 +409,7 @@ function preparePosedPlace(
   };
 }
 
-/* The shoulder joint follows the upper arm origin while its axes follow the chest. */
+/** The shoulder joint follows the upper arm origin while its axes follow the chest. */
 function prepareShoulder(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
@@ -426,7 +426,7 @@ function prepareShoulder(
   };
 }
 
-/* The pelvis's upper outer support point follows the hips, with chest axes. */
+/** The pelvis's upper outer support point follows the hips, with chest axes. */
 function prepareHipSeat(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
@@ -488,7 +488,7 @@ function prepareHipSeat(
   };
 }
 
-/* Both carry grips and the chest use one posed bone demand. */
+/** Both carry grips and the chest use one posed bone demand. */
 function prepareBoxCarry(
   context: IAutoMovieMotionHumanActionContext,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
@@ -540,7 +540,7 @@ function prepareBoxCarry(
   };
 }
 
-/* A sided body place needs a side. Only a hang accepts a leg. */
+/** A sided body place needs a side. Only a hang accepts a leg. */
 function refuseSide(
   target: IAutoMovieMotionFrameTargetPlace,
 ): AutoMovieMotionHumanRefusal | undefined {
@@ -557,7 +557,7 @@ function refuseSide(
   return undefined;
 }
 
-/* A leg can use only the hanging place. */
+/** A leg can use only the hanging place. */
 function refusePlaceLeg(
   target: IAutoMovieMotionFrameTargetPlace,
 ): AutoMovieMotionHumanRefusal {
@@ -651,7 +651,7 @@ function prepareLimbPlace(
     });
 }
 
-/* Joint settings for a neutral carrying or hanging limb. */
+/** Joint settings for a neutral carrying or hanging limb. */
 function limbPlaceJoints(
   side: AutoMovieHumanSide,
   limb: "arm" | "leg",

@@ -10,7 +10,7 @@ import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
 import { prepareHumanShapeFraming } from "../../pose-clearance/prepareHumanShapeFraming";
 
-/*
+/**
  * The room of a reading's colliders, read by every candidate: the chest, its
  * outward axis, whether the other arm is present and every shape framed
  * (`prepareHumanShapeFraming`). The others' and the rests' shapes are framed once; a
@@ -64,7 +64,7 @@ export function prepareHumanArmOvershootRoom(
   };
 }
 
-/*
+/**
  * A list's shapes framed, in its order.
  */
 function framed(

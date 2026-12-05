@@ -3,7 +3,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { resolveProductionImport } from "./resolveProductionImport";
 
-/* Keep project-local resolution active while executing a source producer. */
+/** Keep project-local resolution active while executing a source producer. */
 export async function withProductionImports<T>(
   root: string,
   load: () => Promise<T>,

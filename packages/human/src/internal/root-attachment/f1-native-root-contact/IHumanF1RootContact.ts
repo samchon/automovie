@@ -9,11 +9,11 @@ import type { IAutoMovieConstructionSeed, IAutoMovieHumanF1NativeRoot } from "@a
  * One emitted seed and detached observations of the input prior's source scope.
  */
 export interface IHumanF1RootContact {
-  /*
+  /**
    * Closed existing engine search/point input, with one mm-to-m conversion.
    */
   seed: IAutoMovieConstructionSeed;
-  /*
+  /**
    * Source-addressed observations, not proof that Newton finds a contact.
    */
   observation: IAutoMovieHumanF1NativeRoot.ISeedTransport;

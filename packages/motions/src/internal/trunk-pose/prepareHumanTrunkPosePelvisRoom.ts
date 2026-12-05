@@ -7,7 +7,7 @@ import type {
 import { prepareHumanTrunkPoseLevel } from "./prepareHumanTrunkPoseLevel";
 import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 
-/*
+/**
  * The most the pelvis may take of a forward inclination from a posture, as
  * `sunk` reads it: `pelvisLimit` over the planted legs' ankles at the root
  * the pelvis would have level; unbounded when the posture holds no leg goals.

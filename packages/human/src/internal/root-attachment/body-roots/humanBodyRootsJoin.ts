@@ -102,12 +102,12 @@ export function humanBodyRootsJoin(
   );
 }
 
-/*
+/**
  * Rings of the strip between its edges, plus one.
  */
 const STEPS: number = 8;
 
-/*
+/**
  * Signed area of a closed polygon `[x, y]`, positive counter-clockwise.
  */
 function polygonArea(loop: readonly [number, number][]): number {
@@ -120,7 +120,7 @@ function polygonArea(loop: readonly [number, number][]): number {
   return a / 2;
 }
 
-/*
+/**
  * Zipper between two loops winding once round a cap pole: both put in
  * rising phase, the outer started at the vertex nearest the inner's first
  * in phase, then merged by the phase each has turned since its start.

@@ -12,7 +12,7 @@ import {
 import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The limb goal that puts a hand surface on its target: the wrist placed for
  * the asked rotation, and the surface declared as the goal's contact so the
  * resolver keeps it on the point when the rotation is out of range.

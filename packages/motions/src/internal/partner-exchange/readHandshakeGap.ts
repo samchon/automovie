@@ -11,7 +11,7 @@ import { handshakeStance } from "./handshakeStance";
 import { readHandshakeForearm } from "./readHandshakeForearm";
 import { readHandshakeOfferShape } from "./readHandshakeOfferShape";
 
-/*
+/**
  * The horizontal sternum-to-sternum gap at which two partners facing each
  * other shake hands, the gap an approach stops at.
  *

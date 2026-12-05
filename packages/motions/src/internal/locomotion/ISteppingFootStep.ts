@@ -10,7 +10,7 @@ import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPi
  * The heel-rise pitch a stepping foot's rule reaches, for a trajectory of it.
  */
 
-/*
+/**
  * A stepping foot on a posture.
  */
 export interface ISteppingFootStep {

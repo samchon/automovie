@@ -9,7 +9,7 @@ import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
 
-/*
+/**
  * A leg whose foot follows a placement.
  * Parameter props: The movement.
  * Returns: The primitive, on the leg's channel.

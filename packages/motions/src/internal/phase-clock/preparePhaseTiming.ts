@@ -16,19 +16,19 @@ import { admitPhaseDuration } from "./admitPhaseDuration";
 import { placePinnedPhaseDurations } from "./placePinnedPhaseDurations";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
 
-/*
+/**
  * A phase whose length depends on the second it opens at: a cycle span, or a
  * phase pinned to end at a second.
  */
 interface IAnchored {
   readonly pin?: IAutoMovieMotionPhasesAt;
 
-  /*
+  /**
    * The phase's seconds when it opens at an action second, never negative.
    */
   measure: (opening: number) => number;
 
-  /*
+  /**
    * Refuses the phase when it cannot open at that action second.
    */
   check: (opening: number) => void;
@@ -109,19 +109,19 @@ export function preparePhaseTiming(
   };
 }
 
-/* A clock and the variation reads its phases made. */
+/** A clock and the variation reads its phases made. */
 interface IPhaseTiming {
   clock: IAutoMovieMotionClock;
   uses: readonly IAutoMovieMotionHumanVariation.IUse[];
 }
 
-/* A phase's seconds and the variation reads they made. */
+/** A phase's seconds and the variation reads they made. */
 interface IMeasured {
   duration: number;
   uses: readonly IAutoMovieMotionHumanVariation.IUse[];
 }
 
-/*
+/**
  * A phase's anchor: a cycle span's or a pinned phase's, none for a length of
  * its own.
  */
@@ -168,7 +168,7 @@ function anchor(
   return undefined;
 }
 
-/*
+/**
  * A length's seconds other than an anchored phase's: as given; the
  * performer's time for an aimed or a free-space movement; or a declared range
  * read at the performer's skill, with every range read. A negative second is
@@ -206,7 +206,7 @@ function measured(
   return { duration: timed.duration, uses: timed.uses };
 }
 
-/*
+/**
  * The cycle a span reads, refused as `participant` when the context reads no
  * entity or the entity publishes no such cycle, and its shares refused when
  * the span does not close after it opens.
@@ -248,7 +248,7 @@ function cycle(
   return found;
 }
 
-/*
+/**
  * A cycle span's seconds from a film second: until the cycle, having reached
  * `start` at or after that second, reaches `end`. The cycle's unwrapped turns
  * (completed cycles plus phase) are inverted by Newton steps on its period,

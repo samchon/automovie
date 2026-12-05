@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { IInspectionFrameRay } from "./IInspectionFrameRay";
 
-/*
+/**
  * The world ray a camera draws through one point of its frame, from the near
  * plane to the far plane.
  *

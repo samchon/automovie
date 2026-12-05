@@ -19,7 +19,7 @@ import { prepareHumanFitBalanceCentre } from "./prepareHumanFitBalanceCentre";
 import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
 import { prepareReadHumanFoot } from "../../foot-support/prepareReadHumanFoot";
 
-/*
+/**
  * The balance of a posed body.
  * Parameter body: The body.
  * Returns: The reader, at its resolved bones, the points that bear, world

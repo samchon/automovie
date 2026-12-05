@@ -1,4 +1,4 @@
-/*
+/**
  * An upper arm's abduction, degrees; 0 where the posture sets none.
  */
 function abduction(

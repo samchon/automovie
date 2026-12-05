@@ -98,7 +98,7 @@ export function supportBalance<P extends IHumanPhysicsBalanced>(
   };
 }
 
-/*
+/**
  * Contacts carried on the lumbar subtree by the whole-body key fit.
  */
 function upper(contact: IAutoMovieMotionHumanContactWindow): boolean {

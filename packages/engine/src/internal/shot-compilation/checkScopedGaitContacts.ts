@@ -1,7 +1,7 @@
 import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../motion-stance/STATIC_SUPPORT_HEIGHT_EPSILON";
 import type { ICheckScopedGaitContactsProps } from "./ICheckScopedGaitContactsProps";
 
-/*
+/**
  * Check full-cycle windows for contact or a ground-aligned locomotion path. The
  * rig supplies ankle pivots, so an unpinned ankle alone cannot diagnose an
  * unsupported sole. In the reference gait the root moves the model's ground

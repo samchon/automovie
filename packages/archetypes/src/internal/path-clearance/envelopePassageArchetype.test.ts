@@ -51,7 +51,7 @@ test("refuses a ride window with no portable extent on the ride", (): void => {
   });
 });
 
-/*
+/**
  * A 2 by 1 by 4 metre box posed at a model-local centre.
  */
 function box(at: IAutoMovieVector3): IAutoMovieModelPart {
@@ -65,7 +65,7 @@ function box(at: IAutoMovieVector3): IAutoMovieModelPart {
   };
 }
 
-/*
+/**
  * A carrier snapshot holding the given parts.
  */
 function snapshot(centre: IAutoMovieVector3, parts: IAutoMovieModelPart[]): AutoMovieArchetype<string, string> {
@@ -96,7 +96,7 @@ function snapshot(centre: IAutoMovieVector3, parts: IAutoMovieModelPart[]): Auto
   });
 }
 
-/*
+/**
  * The carrier runs along +X at 2 m/s and turns a quarter turn in its last second.
  */
 function state(seconds: number): AutoMovieArchetypeTrajectory.IState {
@@ -115,7 +115,7 @@ function state(seconds: number): AutoMovieArchetypeTrajectory.IState {
   };
 }
 
-/*
+/**
  * A ride that shows the first snapshot through 1 s and the last after it.
  */
 function ride(

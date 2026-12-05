@@ -1,6 +1,6 @@
 import { VEHICLE_ROLL_PIECES } from "./VEHICLE_ROLL_PIECES";
 
-/*
+/**
  * The trajectory's knots with each interval cut into `PIECES` equal pieces:
  * the grid every integral and crossing search on a trajectory runs over.
  */

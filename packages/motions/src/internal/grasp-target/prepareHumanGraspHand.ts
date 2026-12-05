@@ -40,7 +40,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  * the bar from its surface and never close inside it.
  */
 
-/*
+/**
  * Prepare a body's hand geometry for wrist goals on changing targets.
  * Parameter body: The body.
  * Parameter side: The hand.
@@ -94,23 +94,23 @@ export function prepareHumanGraspHand(
   };
 }
 
-/*
+/**
  * A hand's body-local grasp geometry.
  */
 interface IHumanGraspHandGeometry {
-  /*
+  /**
    * The flat palm's wrist-local point, metres.
    */
   palm: IAutoMovieVector3;
 
-  /*
+  /**
    * The grip frame's alignment onto world directions.
    */
   align: (
     world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
   ) => IAutoMovieQuaternion;
 
-  /*
+  /**
    * The four fingers' phalanx capsules, straight as a closure starts them:
    * each core segment's ends as offsets from the wrist joint in the rest
    * frame, which a hand's rotation from rest carries into the world.
@@ -118,7 +118,7 @@ interface IHumanGraspHandGeometry {
   phalanges: readonly IHumanGraspHandPhalanx[];
 }
 
-/*
+/**
  * One phalanx's capsule: its core segment's ends from the wrist joint, rest
  * frame, metres, and its radius.
  */
@@ -128,7 +128,7 @@ interface IHumanGraspHandPhalanx {
   radius: number;
 }
 
-/*
+/**
  * Read a hand's flat grip frame, palm point and straight finger phalanges.
  */
 function humanGraspHandGeometry(
@@ -154,7 +154,7 @@ function humanGraspHandGeometry(
   };
 }
 
-/*
+/**
  * The four fingers' phalanx capsules on the rest hand, from its wrist joint.
  * A phalanx whose profile declares no capsule adds none: the closure refuses
  * such a body itself.
@@ -219,7 +219,7 @@ function humanGraspHandPhalanges(
   return out;
 }
 
-/*
+/**
  * The least distance, metres, the hand must move back along the approach so
  * every finger phalanx's capsule clears the bar: the cylinder of half the
  * target's width about its wrapped axis through its point. 0 for a part of no
@@ -289,20 +289,20 @@ function humanGraspHandClearance(
   return back;
 }
 
-/* An open interval of distances. */
+/** An open interval of distances. */
 interface ISpan {
   low: number;
   high: number;
 }
 
-/* Where the moving point lies within `reach` of the segment `a` to `b`. */
+/** Where the moving point lies within `reach` of the segment `a` to `b`. */
 type IInside = (
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
   reach: number,
 ) => ISpan | undefined;
 
-/*
+/**
  * Prepare the open interval of distances `t` at which the point `u t` lies
  * within `reach` of the segment from `a` to `b`, all in one plane; undefined
  * where it never does. Relative to the moving point the segment is fixed, so
@@ -325,7 +325,7 @@ function prepareHumanGraspHandInside(u: IAutoMovieVector3): IInside {
   };
 }
 
-/*
+/**
  * Where |u t - c|^2 < square, with `uu` the square of `u`.
  */
 function crossed(
@@ -342,7 +342,7 @@ function crossed(
   return { low: half - root, high: half + root };
 }
 
-/*
+/**
  * Where the point `u t` projects inside the segment within reach of its line.
  */
 function banded(
@@ -386,7 +386,7 @@ function banded(
   return low < high ? { low, high } : undefined;
 }
 
-/*
+/**
  * The interval over both, or the one there is.
  */
 function united(
@@ -400,7 +400,7 @@ function united(
       : { low: Math.min(a.low, b.low), high: Math.max(a.high, b.high) };
 }
 
-/*
+/**
  * The squared length below which a direction has no component across another.
  */
 const HUMAN_GRASP_HAND_PARALLEL: number = 1e-12;

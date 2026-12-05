@@ -5,7 +5,7 @@ import type {
 
 import { prepareHumanCustodyDemands } from "./prepareHumanCustodyDemands";
 
-/*
+/**
  * What a placement asks of the grip taken earlier, as the look-ahead reads
  * it: a free placement at an authored resting attitude asks the grip to lay
  * the prop at it (`preparePutDownRestingDemand`); a socket mount through the

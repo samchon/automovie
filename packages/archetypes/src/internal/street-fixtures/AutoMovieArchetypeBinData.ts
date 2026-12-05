@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
 
-/*
+/**
  * Each kind's models read, each whole, by name, the default first. The wheeled
  * bins: SULO 240 and 360 litre containers, total height about 1060 and 1100 mm,
  * bin height 990 and 1028, bin depth 660 and 770, total depth 730 and 848,

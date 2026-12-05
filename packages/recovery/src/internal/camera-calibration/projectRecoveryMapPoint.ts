@@ -22,7 +22,7 @@ export function projectRecoveryMapPoint(
   point: Readonly<AutoMovieVector3Tuple>,
   intrinsic: readonly number[],
 ): IAutoMovieRecoveryMapProjection | null {
-  /*
+  /**
    * Project a finite world point and differentiate the calibrated pixel chart.
    * Rotation increments act on R alone on the left, while t has an independent
    * additive camera-frame increment. Point derivatives are in world coordinates.

@@ -15,7 +15,7 @@ import {
   prepareHumanUnseatFlightAt,
 } from "./HumanUnseatFlight";
 
-/*
+/**
  * Refuse a sideways fall whose root would cross the carrier's flank below the
  * seat: inside the half width the rider's feet straddle, lower than the
  * seat.

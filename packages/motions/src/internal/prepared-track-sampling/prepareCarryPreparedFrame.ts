@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/*
+/**
  * A frame carried from its live input into the world; itself when it has none.
  */
 export function prepareCarryPreparedFrame(

@@ -46,7 +46,7 @@ import { AutoMovieMotionHumanHandling } from "../../../handling/AutoMovieMotionH
  * tradition (the Mediterranean draw, the thumb draw of a horse bow) is the
  * composition's choice of hand and anchor, not a law.
  */
-/*
+/**
  * Take an arrow by its shaft.
  */
 export function humanArcheryTakeArrow(

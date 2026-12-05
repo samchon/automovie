@@ -70,7 +70,7 @@ export function createTransitionRackArchetype(
   return builder.build(d.mass);
 }
 
-/*
+/**
  * Frame colour.
  */
 const STEEL: string = "#9aa1a6";

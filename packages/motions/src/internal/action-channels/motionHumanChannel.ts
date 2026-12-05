@@ -4,7 +4,7 @@ import type {
   AutoMovieMotionHumanChannel,
 } from "@automovie/interface";
 
-/*
+/**
  * The channel that owns a bone's joint.
  * Parameter bone: The bone.
  * Returns: Its channel.

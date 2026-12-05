@@ -7,7 +7,7 @@ import { HUMAN_MOUNTED_BANK_TRUNK } from "./HUMAN_MOUNTED_BANK_TRUNK";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 
-/*
+/**
  * A bank seat's key: the descent's sits with the pelvis and the trunk upright
  * in the carrier frame, whatever the entry leant, the seat socket where the
  * entry had it, so the response then keeps the trunk upright in space; the
@@ -39,7 +39,7 @@ export function humanMountedBankKey(
   };
 }
 
-/*
+/**
  * The alternatives of `KeyAttitude`'s site.
  */
 type KeyAttitude = "yaw" | "pitch" | "roll";

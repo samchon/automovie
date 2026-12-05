@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The missing-performer or missing-prop refusal, listing the performance's own
  * performers or props as its alternatives. The caller throws it.
  * Parameter what: Whether a performer or a prop is missing.

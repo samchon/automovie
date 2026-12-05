@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanHandrimStroke } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanHandrimStrokePhasesPhases } from "./IHumanHandrimStrokePhasesPhases";
 
-/*
+/**
  * A handrim stroke's phases: the hand approaches the rim, pushes it to the
  * release and recovers, each a positive span; `catch` cues the rim's grasp and
  * `release` the end of the push.
@@ -42,7 +42,7 @@ export function humanHandrimStrokePhases(
   };
 }
 
-/*
+/**
  * Refuse a phase of no positive seconds.
  */
 function positive(axis: string, value: number): void {

@@ -6,7 +6,7 @@ import {
 } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IJumpFlightFlight } from "./IJumpFlightFlight";
 
-/*
+/**
  * Solve the flight between the centre's take-off and touchdown places.
  * Parameter comT: The centre at take-off, world metres.
  * Parameter asked: The apex asked, metres; the default when absent.
@@ -73,13 +73,13 @@ export function prepareJumpFlightSolve(
   };
 }
 
-/*
+/**
  * The default apex's part independent of the jump's length, hip heights
  * (provisional).
  */
 const APEX_BASE: number = 0.06;
 
-/*
+/**
  * The default apex's rise per metre of the jump's horizontal length, metres per
  * metre (provisional).
  */

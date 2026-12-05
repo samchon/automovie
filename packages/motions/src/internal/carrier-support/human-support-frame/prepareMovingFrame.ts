@@ -4,7 +4,7 @@ import { personContactSupport } from "../../law/personContactSupport";
 
 import type { IAtContext as IHumanSupportFrameAtContext } from "./IAtContext";
 
-/* Place a prop or person support at its film second. */
+/** Place a prop or person support at its film second. */
 export function prepareMovingFrame(
   context: IHumanSupportFrameAtContext,
   support:

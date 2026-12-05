@@ -7,7 +7,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IAdmitCarExitSillInput } from "./IAdmitCarExitSillInput";
 import type { IAdmitCarExitSillAnkles } from "./IAdmitCarExitSillAnkles";
 
-/*
+/**
  * Admit a rear car exit's feet through the doorway: each ankle crosses the sill
  * where its straight trajectory from the seated start to its landing meets the
  * opening's plane, both feet must start inside and land outside, and the

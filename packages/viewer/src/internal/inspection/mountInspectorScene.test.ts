@@ -202,7 +202,7 @@ describe("scene mount lifecycle", () => {
 });
 
 describe("scene mount cameras", () => {
-  /*
+  /**
    * A five-metre eye distance and a 2:1 raster give the origin a horizontal
    * NDC of -seconds / (10 tan(fov / 2)) on the track view.
    */
@@ -312,7 +312,7 @@ describe("scene mount cameras", () => {
 });
 
 describe("scene mount picks", () => {
-  /*
+  /**
    * The camera stands 8 m back on +Z with a 40 degree vertical field at 16:9,
    * so u = 0.3 meets the quads' plane at x = -0.4 * 8 tan 20 deg * 16 / 9,
    * inside the hero's [-3, -1]; u = 0.5 passes between the quads.

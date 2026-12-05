@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionLegged, IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-/*
+/**
  * The lead a leaded gait takes where no cue names one: the inside of the turn
  * the entity is in or comes to, as a horse canters on the inside lead on a
  * circle and is asked for the lead of the coming turn on a straight. Between
@@ -44,7 +44,7 @@ export function prepareLeggedLead(
   };
 }
 
-/*
+/**
  * The trajectory's bending stretches in path order, neighbours of one side
  * merged: a turn bends to the side of its angle, and a clothoid to the side
  * of the larger of its end curvature and the curvature it starts from.
@@ -82,7 +82,7 @@ function bends(plan: IAutoMovieMotionTrajectory.IPlan): IRegion[] {
   return regions;
 }
 
-/* A stretch of the path that bends one way, metres along it. */
+/** A stretch of the path that bends one way, metres along it. */
 interface IRegion {
   from: number;
   to: number;

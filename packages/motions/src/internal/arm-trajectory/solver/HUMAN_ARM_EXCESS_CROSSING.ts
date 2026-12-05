@@ -1,4 +1,4 @@
-/*
+/**
  * The excess bucket of the two arms' pairs, whose both sides move
  * (`IHumanArmExcess`).
  */

@@ -1,7 +1,7 @@
 import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";
 import { CRAWL_PITCH_HALVINGS } from "./CRAWL_PITCH_HALVINGS";
 
-/*
+/**
  * The trunk's pitch at which a reading of the body stops holding, sought
  * between upright and `PITCH`.
  * Parameter short: Whether the shoulders still fall short of their place at a

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
 
-/*
+/**
  * A route stage's posture at a ratio toward its next key: the keys' pitch and
  * roll interpolated and the joints from the prepared blend, the root at the
  * origin, and on a stage with a roll side turned about the body's long axis

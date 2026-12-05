@@ -14,7 +14,7 @@ import { ORIGIN } from "./ORIGIN";
 import { posed } from "./posed";
 import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";
 
-/*
+/**
  * Prepare the reading of a current articulation/root's rotation vector from one
  * inverse origin.
  */

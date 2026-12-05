@@ -1,6 +1,6 @@
 import type { IWorkContractAddress } from "./IWorkContractAddress";
 
-/*
+/**
  * Canonicalizes separator spelling before checking one exact local address.
  * Each claim builder decides which of the recognized families it can own.
  *
@@ -32,7 +32,7 @@ export function workContractAddress(document: string): IWorkContractAddress {
   };
 }
 
-/*
+/**
  * The production-owned work contract families under `docs/contracts/work`.
  */
 const WORK_FAMILIES: readonly Exclude<

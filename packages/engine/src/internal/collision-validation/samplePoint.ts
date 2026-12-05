@@ -4,7 +4,7 @@ import type { IBoundedPoint } from "./IBoundedPoint";
 import { blend } from "./blend";
 import { blendBounds } from "./blendBounds";
 
-/*
+/**
  * Read approximate and bounded values for a world point.
  */
 export function samplePoint(

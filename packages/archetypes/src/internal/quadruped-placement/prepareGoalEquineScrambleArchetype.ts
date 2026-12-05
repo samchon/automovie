@@ -179,7 +179,7 @@ export function prepareGoalEquineScrambleArchetype(
   }
 }
 
-/*
+/**
    * A window's span, with the search of its bounds.
    */
 interface ISpan extends AutoMovieEngineKeyframeSearch.IInterval {

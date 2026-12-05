@@ -204,7 +204,7 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * A knelt limb under a trunk: its middle joint (carpus or hock) on the floor
  * under an upright second bar, the cannon and pastern lying along the floor
  * back (`along` -1, a foreleg) or forward (`along` 1, a hind leg under a
@@ -243,7 +243,7 @@ function kneel<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * The least turn of the tail about its dock, degrees, that rests its tip on
  * the floor once the trunk has moved from one motion to another: the tip
  * circles the dock in the heading's sagittal plane, so its height is a cosine
@@ -288,7 +288,7 @@ function lifted<Id extends string, D extends string>(
   return (least * 180) / Math.PI;
 }
 
-/*
+/**
  * A hind leg tucked under a sit, folded from its chain at the start: the hock
  * on the floor under the hip, the stifle where the femur from the hip meets
  * the tibia from the hock ahead of them (two circles, closed form), the
@@ -381,7 +381,7 @@ function tucked<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * The pose at a share between the start and the target: the trunk turned and
  * moved by the share, each placed hoof on a lifted path with its fold and
  * direction blended, folded limbs tucked by twice the share.
@@ -442,7 +442,7 @@ function prepareBlend<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * The pitch, degrees, that brings a point at an offset from its pivot to a
  * height above the pivot: nose-up when `up`, else nose-down.
  */
@@ -462,7 +462,7 @@ function solvePitch(
   return ((up ? alpha + spread : alpha - spread) * 180) / Math.PI;
 }
 
-/*
+/**
  * A model's part by id.
  */
 function part<Id extends string, D extends string>(
@@ -474,7 +474,7 @@ function part<Id extends string, D extends string>(
   )!;
 }
 
-/*
+/**
  * How far a bar part reaches below its end along a direction: a capsule's
  * radius, a cylinder's rim.
  */
@@ -488,7 +488,7 @@ function drop(
     : radius(part);
 }
 
-/*
+/**
  * A bar part's radius.
  */
 function radius(part: IAutoMovieModelPart): number {
@@ -499,7 +499,7 @@ function radius(part: IAutoMovieModelPart): number {
     : 0;
 }
 
-/*
+/**
  * A bar part's two ends.
  */
 function bar(part: IAutoMovieModelPart): readonly IAutoMovieVector3[] {
@@ -519,7 +519,7 @@ function bar(part: IAutoMovieModelPart): readonly IAutoMovieVector3[] {
   ];
 }
 
-/*
+/**
  * A chain's four bar lengths.
  */
 function segments(chain: readonly IAutoMovieVector3[]): readonly number[] {

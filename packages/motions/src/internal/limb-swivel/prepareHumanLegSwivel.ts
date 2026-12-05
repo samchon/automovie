@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The swivel readers of the leg's hinged chain, prepared once from its fixed
  * rest data: the reader of a root frame's targets and the reader of a posed
  * root's swivel.

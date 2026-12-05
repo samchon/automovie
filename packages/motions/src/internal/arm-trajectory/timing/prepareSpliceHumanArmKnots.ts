@@ -72,12 +72,12 @@ export function prepareSpliceHumanArmKnots(
  * What joining a repair to the original curve adds at one of its frames.
  */
 interface IJoin {
-  /*
+  /**
    * The frame's row in the repair.
    */
   row: number;
 
-  /*
+  /**
    * Each arm's gain of each coordinate.
    */
   gains: readonly (readonly number[])[];

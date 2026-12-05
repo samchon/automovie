@@ -4,7 +4,7 @@ import type { ILeggedTableReading } from "./ILeggedTableReading";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 import { readLeggedTableRange } from "./readLeggedTableRange";
 
-/*
+/**
  * The speed at which a gait is changed into from the one below it in the
  * table's order, by its rule: on the Froude number of the hip height, a
  * reference animal's speed scaled by the mass ratio, a stated speed scaled

@@ -3,7 +3,7 @@ import type { IAutoMovieNormalizedGrammarShot } from "@automovie/interface";
 import type { ScreenSign } from "./ScreenSign";
 import { actionAxisSide } from "./actionAxisSide";
 
-/*
+/**
  * Whether the camera visibly crosses the shot's own axis between boundaries.
  */
 export function crossesActionAxisOnScreen(

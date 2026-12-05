@@ -4,7 +4,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-/*
+/**
  * A pose's record of a bone, clinical zero when it leaves it out.
  */
 export function prepareFindPreparedJoint(

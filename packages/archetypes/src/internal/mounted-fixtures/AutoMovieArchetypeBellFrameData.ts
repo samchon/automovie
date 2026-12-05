@@ -1,4 +1,4 @@
-/*
+/**
  * Visual reference for the flared bell and its raised bands.
  */
 const BELL: string =

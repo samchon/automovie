@@ -4,7 +4,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Admit an unoccupied hand for a hat gesture.
  * Parameter side: The selected hand.
  * Parameter held: Its held prop, if any.

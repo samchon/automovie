@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Admit initial rigid prop mounts before the performance needs any prop frames.
  * Parameter props: The performance's props.
  * An authority conflict, missing carrier or socket,

@@ -9,7 +9,7 @@ import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 
-/*
+/**
  * The body beneath placed at a second.
  */
 export function preparePlaceHumanBeneath(

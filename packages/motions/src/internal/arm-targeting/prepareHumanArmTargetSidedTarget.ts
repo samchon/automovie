@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Emit sided target rows of one body, side, surface and shape, each carrying
  * the surface's hand-local offset read once for all of them.
  */

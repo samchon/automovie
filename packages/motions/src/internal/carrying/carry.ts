@@ -37,7 +37,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { loadedWalkPace } from "./loadedWalkPace";
 
-/*
+/**
  * Walking to a floor point while carrying a load or pushing a wheeled one: a
  * bag in one hand, a box in both hands before the body, a child on the hip, or
  * a cart or stroller pushed by its handle.
@@ -247,7 +247,7 @@ export function carry(
   });
 }
 
-/* Cut into standing, putting down or handing over at the last footfall. */
+/** Cut into standing, putting down or handing over at the last footfall. */
 const INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] =
   AutoMovieMotionHumanCut.table({
     rows: (["stand", "putDown", "handOver"] as const).map(
@@ -259,12 +259,12 @@ const INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] =
     ),
   });
 
-/*
+/**
  * The carry's instants.
  */
 type Instant = "start" | "lift" | "held" | "end";
 
-/*
+/**
  * One loaded hand's hold.
  */
 interface IHold {
@@ -276,7 +276,7 @@ interface IHold {
   tolerance?: IAutoMovieMotionGoal.ITolerance;
 }
 
-/*
+/**
  * The loaded hands' holds. A box's palms, a cart's grips and a child's seat
  * lie in the body's root frame (+X left, +Y up, +Z ahead, its origin on the
  * floor under the body), so a rigid load keeps its width as the body walks; a
@@ -407,7 +407,7 @@ function places(
   }
 }
 
-/*
+/**
  * The loaded hands' holds and the defaults they read.
  */
 interface IPlaces {
@@ -415,7 +415,7 @@ interface IPlaces {
   uses: IAutoMovieMotionHumanDefault.IUse[];
 }
 
-/*
+/**
  * The point midway between two handholds in the body's root frame: where a
  * handle bar held in both hands takes the cart's resistance.
  */
@@ -433,7 +433,7 @@ function between(holds: readonly IHold[]): IAutoMovieMotionFrameTarget {
   };
 }
 
-/*
+/**
  * A hold's place in the body's root frame.
  */
 function rootPosition(hold: IHold): IAutoMovieVector3 {
@@ -442,12 +442,12 @@ function rootPosition(hold: IHold): IAutoMovieVector3 {
     : { x: 0, y: 0, z: 0 };
 }
 
-/*
+/**
  * The sides.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-/*
+/**
  * The identity turn.
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

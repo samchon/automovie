@@ -13,7 +13,7 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
 import { AutoMovieEngineMotionClip } from "../../motion/AutoMovieEngineMotionClip";
 import { prepareActorPointInModelSpace } from "./prepareActorPointInModelSpace";
 
-/*
+/**
  * Synthesize native point, strike and reach arm targets for one actor action.
  * The selected gesture branch already admitted its rig; a reach retains its
  * original missing-rig refusal. Borrowed geometry and clinical mappings remain
@@ -89,22 +89,22 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
       );
 }
 
-/*
+/**
  * Current staged/live target and frame readers borrowed from one actor action.
  */
 interface IContext {
-  /*
+  /**
    * Actual actor identity and resumed context of this action.
    */
   actor: string;
   ctx: IAutoMovieActorContext;
 
-  /*
+  /**
    * The original action's rigid staged frame.
    */
   staticFrame: IAutoMovieActorWorldFrame;
 
-  /*
+  /**
    * Prepares a target among the action's staged nodes for its place at a film
    * second, read at every original sample.
    */
@@ -112,25 +112,25 @@ interface IContext {
     target: IAutoMovieActionTarget,
   ) => (t: number) => IAutoMovieVector3 | null;
 
-  /*
+  /**
    * Rigid actor frame at a film second; read only after a sample's target
    * resolves.
    */
   frame: (t: number) => IAutoMovieActorWorldFrame;
 
-  /*
+  /**
    * This actor's own live frame at a film second, the dynamic-path admission;
    * bones short-circuit it as before.
    */
   actorFrame?: (t: number) => IAutoMovieActorWorldFrame | null;
 }
 
-/*
+/**
  * Gesture duration is read before target resolution; reaches read it afterward.
  */
 type IProps = IGestureProps | IReachProps;
 
-/*
+/**
  * A pointing or striking gesture, whose duration is already read.
  */
 interface IGestureProps extends IContext {
@@ -139,7 +139,7 @@ interface IGestureProps extends IContext {
   duration: number;
 }
 
-/*
+/**
  * A reach, whose duration is read after target resolution.
  */
 interface IReachProps extends IContext {

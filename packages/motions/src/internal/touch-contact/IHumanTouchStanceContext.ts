@@ -6,7 +6,7 @@ export type IHumanTouchStanceContext = Pick<
   TouchStanceContext
 >;
 
-/*
+/**
  * The alternatives of `TouchStanceContext`'s site.
  */
 type TouchStanceContext = "carrier" | "entry";

@@ -6,7 +6,7 @@ import {
 
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 
-/*
+/**
  * The world box of model-frame points placed by one node transform, or null
  * when there are no points.
  *

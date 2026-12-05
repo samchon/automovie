@@ -7,7 +7,7 @@ import { xpbdSupportRegularization } from "./xpbdSupportRegularization";
 export function selectIndependentXpbdSupportRows(
   set: AutoMovieEngineXpbdSupportRows.ISet,
 ): number[] {
-  /*
+  /**
    * The rows whose holds are independent. A row reads its body's velocity change
    * through its own unit impulse, `(r x d, d)`, so the rows of one patch on one
    * rigid body are dependent exactly when those functionals are: four coplanar

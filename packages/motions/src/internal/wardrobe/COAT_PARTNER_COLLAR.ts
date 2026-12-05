@@ -2,7 +2,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The wearer's collar below and before the shoulder line, metres: the
  * `wardrobe` jacket's own collar offset.
  */

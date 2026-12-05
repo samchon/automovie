@@ -81,7 +81,7 @@ export function bookcaseStorageConstruction(builder: StorageConstructionBuilder,
   facesStorageConstruction(builder, width, height, depth);
 }
 
-/*
+/**
  * White laminate.
  */
 const LAMINATE: string = "#efece6";

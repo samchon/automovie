@@ -1,6 +1,6 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 
-/*
+/**
  * The ankle's least roll, degrees: the foot's abduction range's low end
  * (`AutoMovieEngineDefaultHumanoidRom`).
  */

@@ -8,7 +8,7 @@ import {
   HUMAN_SURFACE_DATA_YIELDS,
 } from "./HumanSurfaceData";
 
-/*
+/**
  * Pump a swing from its seat, leaning back on the forward swing and tucking
  * on the backward one.
  */

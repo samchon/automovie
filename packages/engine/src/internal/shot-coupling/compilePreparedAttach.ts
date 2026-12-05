@@ -3,7 +3,7 @@ import { IAutoMovieClip } from "@automovie/interface";
 import { AutoMovieEngineCoupling } from "../../film/AutoMovieEngineCoupling";
 import type { ICoupleContext } from "./ICoupleContext";
 
-/*
+/**
  * Add genuine immutable prerequisites only when the admitted owner explicitly
  * lends their producer.
  */

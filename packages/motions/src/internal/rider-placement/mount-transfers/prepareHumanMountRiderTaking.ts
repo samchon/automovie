@@ -10,7 +10,7 @@ import { prepareHumanMountRiderFreeHands } from "./prepareHumanMountRiderFreeHan
 import { prepareHumanMountRiderHeld } from "./prepareHumanMountRiderHeld";
 import type { IHumanMountRiderFree } from "./IHumanMountRiderFree";
 
-/*
+/**
  * Start both acquiring hands from the same unoccupied posture for one query.
  */
 export function prepareHumanMountRiderTaking(
@@ -45,7 +45,7 @@ export function prepareHumanMountRiderTaking(
   };
 }
 
-/*
+/**
  * Acquire the selected hand using this query's relaxed origin and current
  * grip.
  */
@@ -57,7 +57,7 @@ type IHumanMountRiderTaking = Record<
   ) => IAutoMovieMotionHumanMountRider.IHoldResult
 >;
 
-/*
+/**
  * Both free wrists observed from one unoccupied upper-body fit.
  */
 const BOTH_HANDS: readonly AutoMovieHumanoidBone[] = ["leftHand", "rightHand"];

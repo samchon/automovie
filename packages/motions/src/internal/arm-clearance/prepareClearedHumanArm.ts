@@ -12,7 +12,7 @@ import { armBones } from "./armBones";
 import { prepareHumanArmClearanceRoom } from "./prepareHumanArmClearanceRoom";
 import { NONE } from "./NONE";
 
-/*
+/**
  * An arm turned at the shoulder and the elbow until its room (`room`) is
  * within an allowance: the least turn, along the first direction of a fixed
  * order that clears it (`HumanArmClearing`), not the nearest clear arm in

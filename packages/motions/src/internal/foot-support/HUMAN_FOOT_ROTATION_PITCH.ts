@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * Private unchanged lateral pitch axis; callers supply the original negative
  * pitch.
  */

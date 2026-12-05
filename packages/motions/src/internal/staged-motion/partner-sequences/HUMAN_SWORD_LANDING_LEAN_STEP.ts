@@ -1,4 +1,4 @@
-/*
+/**
  * The refinement step of a blade's lean, a share of the line to the target:
  * the least gap between `LEANS`.
  */

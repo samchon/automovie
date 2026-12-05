@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 
-/*
+/**
  * Only a finite, nonsingular affine world matrix preserves these
  * representations.
  */

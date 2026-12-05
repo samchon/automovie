@@ -11,7 +11,7 @@ import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryHold } from "./IHumanReachTrajectoryHold";
 import { prepareHumanReachTrajectoryBlend } from "./prepareHumanReachTrajectoryBlend";
 
-/*
+/**
  * The trajectory of holds as one goal over the action: each hold's read inside
  * it, the blend of two neighbours' reads between them by the later hold's
  * progress (minimum-jerk where it states none), the first read before the
@@ -52,7 +52,7 @@ export function prepareHumanReachTrajectory(
   };
 }
 
-/*
+/**
  * The move between two holds: the blend of their reads by the later one's
  * progress.
  */
@@ -76,7 +76,7 @@ function prepareMove(
   };
 }
 
-/*
+/**
  * A piece of the trajectory, a hold or the move into one: its end and its
  * read.
  */

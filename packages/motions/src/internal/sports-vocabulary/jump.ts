@@ -7,7 +7,7 @@ import { JUMP_PHYSICAL } from "../../internal/jump/JUMP_PHYSICAL";
 import { JUMP_YIELDS } from "../../internal/jump/JUMP_YIELDS";
 import { planJump } from "../../internal/jump/planJump";
 
-/*
+/**
  * The jump as the action the named rows are rows of: its name, cancel table,
  * balance judgement, yields and plan.
  */

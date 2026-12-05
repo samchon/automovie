@@ -10,7 +10,7 @@ import { prepareHumanMaterialContactFloorBones } from "../geometry/prepareHumanM
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Bind actual Human exterior geometry against a horizontal unbounded floor.
  */
 export function prepareHumanMaterialContactFloor(

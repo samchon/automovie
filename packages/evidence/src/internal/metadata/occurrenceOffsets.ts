@@ -1,4 +1,4 @@
-/*
+/**
  * Locates literal non-overlapping occurrences of a required nonempty token.
  */
 export function occurrenceOffsets(text: string, token: string): number[] {

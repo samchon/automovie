@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 
-/*
+/**
  * Prepare the car exit's ankle path. The ankle lifts inside, crosses above the
  * sill at the supplied minimum clearance height and lowers outside. The
  * highest point of the path, its rises and the windows of its progress are

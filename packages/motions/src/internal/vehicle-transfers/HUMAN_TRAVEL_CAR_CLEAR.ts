@@ -1,4 +1,4 @@
-/*
+/**
  * The least gap kept between the crown and the opening's top, metres
  * (provisional: a hair's thickness and a little more).
  */

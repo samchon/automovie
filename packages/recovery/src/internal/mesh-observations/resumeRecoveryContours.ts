@@ -406,14 +406,14 @@ export function resumeRecoveryContours<
   }
 }
 
-/*
+/**
  * A raw contour's address: its saved coordinate and raw contour ordinal.
  */
 function address(coordinateMm: number, contourIndex: number): string {
   return `${coordinateMm}/${contourIndex}`;
 }
 
-/*
+/**
  * Whether a saved section's frame equals the resumed plane frame exactly.
  */
 function sameFrame(

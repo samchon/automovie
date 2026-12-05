@@ -23,7 +23,7 @@ import { sameMetadata } from "./sameMetadata";
 import { selectFiles } from "./selectFiles";
 import { validateRenderedSample } from "./validateRenderedSample";
 
-/*
+/**
  * Proves that a metadata-only rewrite changed only structural evidence rows.
  *
  * The canonical projection removes only the metadata region explicitly owned by

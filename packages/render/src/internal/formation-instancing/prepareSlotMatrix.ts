@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/*
+/**
  * Prepare the fixed group-local rotation of a slot. The instance writer
  * supplies its live translation from the current spacing or arrangement.
  */

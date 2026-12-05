@@ -6,7 +6,7 @@ import type { ISegment } from "./ISegment";
 import { prepareConveyorFrames } from "./prepareConveyorFrames";
 import { prepareConveyorSegmentLookup } from "./prepareConveyorSegmentLookup";
 
-/*
+/**
  * An escalator profile in the YZ plane, 22 m around: a 1 m lower landing, a
  * 3-4-5 incline, a 1 m upper landing, a 3-4-5 descent and a 10 m return. Each
  * segment carries its own rotation tag.
@@ -120,7 +120,7 @@ function spaced(count: number): readonly number[] {
   return Array.from({ length: count }, (_: unknown, i: number): number => (LENGTH * i) / count);
 }
 
-/* A segment whose rotation tag turns about X by a cosine of `w`. */
+/** A segment whose rotation tag turns about X by a cosine of `w`. */
 function segment(
   start: number,
   span: number,

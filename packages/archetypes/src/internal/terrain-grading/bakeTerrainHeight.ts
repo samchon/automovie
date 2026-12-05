@@ -94,17 +94,17 @@ export function bakeTerrainHeight(
   }
 }
 
-/*
+/**
  * Memory budget for one regularly sampled terrain height record.
  */
 const MAX_SAMPLES: number = 1_000_000;
 
-/*
+/**
  * A stored bilinear terrain lattice.
  */
 type IHeightfield = IAutoMovieHeightRule.IHeightfield;
 
-/*
+/**
  * Conservative maximum linear-interpolation error over all complete lattice
  * cells.
  */

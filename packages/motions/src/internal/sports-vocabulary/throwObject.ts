@@ -5,7 +5,7 @@ import { interrupts as throwObjectInterrupts } from "./throw-object/interrupts";
 import { overlay as throwObjectOverlay } from "./throw-object/overlay";
 import { plan as throwObjectPlan } from "./throw-object/plan";
 
-/*
+/**
  * Throwing a held object to a target: overarm, underarm, or a gentle toss.
  *
  * The goal is a launch: the object, held at the hand's grip, leaves the hand at

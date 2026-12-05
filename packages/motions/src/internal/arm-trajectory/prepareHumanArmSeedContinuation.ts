@@ -14,7 +14,7 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-tr
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import { preparePad as humanArmTrajectoryPairsPreparePad } from "./human-arm-trajectory-pairs/preparePad";
 
-/*
+/**
  * A hold instant's inverse kinematics by continuation, for a solution whose
  * basin is narrower than any restart can reach (`HumanArmSeedRestarts`): the
  * site moved in small steps from where the arm at rest puts the hand to the
@@ -105,7 +105,7 @@ export function prepareHumanArmSeedContinuation(
   };
 }
 
-/*
+/**
  * A site on its way from where the arm at rest puts the hand to its goal.
  */
 function prepareWay(
@@ -133,61 +133,61 @@ function prepareWay(
   });
 }
 
-/*
+/**
  * The share of a coordinate's range a needle solution's basin stays within:
  * no solve started 0.02 of the range from the hat-on-crown hold instant's
  * solution (6 trials) reconverged to it.
  */
 const HUMAN_ARM_SEED_CONTINUATION_NEEDLE: number = 0.02;
 
-/*
+/**
  * A local solve's result.
  */
 interface ISolved {
-  /*
+  /**
    * Each arm's coordinates.
    */
   x: number[][];
-  /*
+  /**
    * Whether it meets every term.
    */
   met: boolean;
 }
 
-/*
+/**
  * An arm's goal site and what its start is read with.
  */
 interface IGoal {
-  /*
+  /**
    * The goal site.
    */
   site: IHumanArmTrajectoryModelSite;
 
-  /*
+  /**
    * The arm placed in the hold's frame, from its coordinates.
    */
   place: ReturnType<ReturnType<typeof preparePlaceHumanArm>>;
 
-  /*
+  /**
    * The contact point on an arm placed.
    */
   pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad>;
 
-  /*
+  /**
    * The site's free turns, applied to an attitude from a hand's.
    */
   held: ReturnType<typeof prepareHumanContactFreedomHeld>;
 }
 
-/*
+/**
  * Where the arm at rest puts a hand.
  */
 interface IStart {
-  /*
+  /**
    * The contact point, world metres.
    */
   point: IAutoMovieVector3;
-  /*
+  /**
    * The hand's attitude.
    */
   rotation: IAutoMovieQuaternion;

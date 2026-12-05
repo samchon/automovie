@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * Burpees, without the jump. Default 3 repetitions of 1.1 s after a 0.8 s
  * entry; provisional (WorkoutFloor.KINDS).
  */

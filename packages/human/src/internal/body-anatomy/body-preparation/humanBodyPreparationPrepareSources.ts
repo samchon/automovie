@@ -27,7 +27,7 @@ export function humanBodyPreparationPrepareSources(
   return original;
 }
 
-/*
+/**
  * A completed trial is not a final parent when the actual trunk source failed publication.
  */
 function completeLeg(context: IAutoMovieHumanBodySources.IOriginal): void {

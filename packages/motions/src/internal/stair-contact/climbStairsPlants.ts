@@ -5,7 +5,7 @@ import type {
 
 import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
 
-/*
+/**
  * A stair climb's plant windows: each foot bears between its swings, from the
  * tread contact that brings it to a print to the next toe-off that leaves it,
  * on the floor at level 0 and on the flight above it, a flight on a named prop
@@ -29,7 +29,7 @@ export function climbStairsPlants(
   ];
 }
 
-/*
+/**
  * One foot's plant windows.
  */
 function footPlants(
@@ -63,26 +63,26 @@ function footPlants(
   );
 }
 
-/*
+/**
  * The flight's heights and owner.
  */
 interface IClimbStairsPlantsFlight {
-  /*
+  /**
    * The flight's floor height, world metres.
    */
   floor: number;
 
-  /*
+  /**
    * One riser, metres.
    */
   riser: number;
 
-  /*
+  /**
    * 1 climbing up, -1 down.
    */
   sign: number;
 
-  /*
+  /**
    * The prop the flight belongs to; none on a fixed flight.
    */
   on?: string;

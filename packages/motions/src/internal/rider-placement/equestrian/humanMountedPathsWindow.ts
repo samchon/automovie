@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import type { IHumanMountedSeatsPart } from "./HumanMountedSeats";
 
-/*
+/**
  * The contact window a figure's supporting part holds on the carrier: a grip
  * for a hand, a plant for a sole (on its stirrup's own frame when one is
  * named), a knee bearing on its region, the right thigh bearing over its

@@ -27,7 +27,7 @@ export function measure(
     collapsedNode,
   };
 
-  /*
+  /**
    * Observe each original norm without applying either public owner's failure
    * policy.
    */
@@ -46,7 +46,7 @@ export function measure(
     return value;
   }
 
-  /*
+  /**
    * Keep local [0,1] cubic arithmetic and accumulation unchanged, including
    * underflow observations.
    */

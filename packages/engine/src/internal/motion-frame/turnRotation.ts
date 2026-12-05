@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 import type { IPreparedTurn } from "./IPreparedTurn";
 
-/* Prepare the line rotation, refusing coincident endpoints. */
+/** Prepare the line rotation, refusing coincident endpoints. */
 export function turnRotation(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,

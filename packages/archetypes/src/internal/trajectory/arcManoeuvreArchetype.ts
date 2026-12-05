@@ -23,7 +23,7 @@ export function arcManoeuvreArchetype(
   );
 }
 
-/*
+/**
  * A floor point at a bearing and distance from a centre.
  */
 function around(

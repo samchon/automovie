@@ -1,6 +1,6 @@
 import { linearChannelToSrgb } from "./linearChannelToSrgb";
 
-/*
+/**
  * One linear component as its two lowercase hexadecimal display digits.
  */
 export function srgbHexChannel(component: number): string {

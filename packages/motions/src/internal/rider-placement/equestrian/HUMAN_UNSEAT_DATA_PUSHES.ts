@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanUnseat } from "@automovie/interface";
 import type { IHumanUnseatDataPush } from "./IHumanUnseatDataPush";
 
-/*
+/**
  * Each fall's push, in the carrier's frame with `+X` toward the falling side
  * (provisional stage readings).
  */

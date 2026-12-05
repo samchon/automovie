@@ -1,6 +1,6 @@
 import { invalid } from "./invalid";
 
-/*
+/**
  * Check an exact set of fields before evaluating their relationships.
  */
 export function properties(

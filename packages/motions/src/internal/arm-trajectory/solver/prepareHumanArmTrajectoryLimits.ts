@@ -22,7 +22,7 @@ import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-t
 import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
 import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
 
-/*
+/**
  * Read each limited point on the actual hand and the site's asked frame.
  * Parameter site: The task and its effector-local point limits.
  * Parameter frame: The posed material colliders of the arm and digits.
@@ -92,32 +92,32 @@ export function prepareHumanArmTrajectoryLimits(
   };
 }
 
-/*
+/**
  * A limited point of the effector.
  */
 interface ILimit {
-  /*
+  /**
    * The point in the effector's frame.
    */
   contact: IAutoMovieVector3;
 
-  /*
+  /**
    * Its point on an arm placed.
    */
   pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad>;
 
-  /*
+  /**
    * The point from the site's contact, in that frame.
    */
   offset: IAutoMovieVector3;
 
-  /*
+  /**
    * How far it may stand off its place, millimetres.
    */
   allowance: number;
 }
 
-/*
+/**
  * The closest material point of the union of hand and digit solids to the
  * requested site.
  */

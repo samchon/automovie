@@ -1,6 +1,6 @@
 
 
-/*
+/**
  * How long the hand stays on the jacket once it rests on the shoulders,
  * seconds: a beat to settle it.
  */

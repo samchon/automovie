@@ -51,7 +51,7 @@ import { declared as humanPhysicsDeclared } from "../../law/human-physics/declar
 /** The balance recommendation for the kneeling plan. */
 const KNEEL_BALANCE_LAW: IHumanPhysicsLaw = { balance: KNEEL_BALANCE };
 
-/*
+/**
  * Plan a kneel.
  * Parameter context: The action's context.
  * Parameter hands: Whether to fit the palms on the thighs.
@@ -399,13 +399,13 @@ export function planKneel(
   );
 }
 
-/*
+/**
  * Seconds over which a lifted foot's toe-down turn eases in from and out to
  * its plants (provisional, as the medium walk's).
  */
 const EASE: number = 0.1;
 
-/*
+/**
  * The record of `IPlanDisplayResult`'s site.
  */
 type IPlanDisplayResult = { name: string; duration: number };

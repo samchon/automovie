@@ -31,7 +31,7 @@ export function humanVariationDrawScalar(
   );
 }
 
-/*
+/**
  * The one normal value of an offset.
  */
 const NORMALS: ReturnType<typeof prepareHumanVariationDrawNormals> =

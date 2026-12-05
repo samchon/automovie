@@ -10,7 +10,7 @@ import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
 import { prepareHumanArmSwing } from "./prepareHumanArmSwing";
 import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
 
-/*
+/**
  * Sample the expensive search over a fixed ground phase. Playback uses the
  * sampled curve as a bracket hint and verifies the current shape's actual
  * clearance before relying on it.

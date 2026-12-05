@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
 
-/*
+/**
  * Thumb wrestling, first pass: the clasp of a handshake held through five
  * small pumps (the thumbs' own play is not staged yet). Five pumps at the
  * handshake's 2.43 Hz, about 2.1 s (Tagne et al. 2016; `handshake`), after
@@ -20,17 +20,17 @@ export const humanSocialThumbWrestle: IAutoMovieMotionHumanMutual<object, ThumbW
     }),
   };
 
-/*
+/**
  * The alternatives of `CastEntryItem4`'s site.
  */
 type CastEntryItem4 = "one" | "other";
 
-/*
+/**
  * The alternatives of `ThumbWrestleRole`'s site.
  */
 type ThumbWrestleRole = "one" | "other";
 
-/*
+/**
  * The alternatives of `ThumbWrestle`'s site.
  */
 type ThumbWrestle = "one" | "other";

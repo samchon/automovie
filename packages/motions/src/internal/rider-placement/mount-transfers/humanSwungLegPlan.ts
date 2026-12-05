@@ -12,7 +12,7 @@ import { humanSwungLegWindow } from "./humanSwungLegWindow";
 import { prepareHumanSwungLegAt } from "./prepareHumanSwungLegAt";
 import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
 
-/*
+/**
  * A plan whose swinging legs are keyed in joint space where their world
  * trajectory leaves the leg's range: over that swing (`window`) each such leg's
  * world goal gives way to the joints `at` reads between its keys, found once
@@ -84,7 +84,7 @@ export function humanSwungLegPlan(
   };
 }
 
-/*
+/**
  * A swinging leg: its keys, the reader of its joints and the limbs without
  * its goal.
  */

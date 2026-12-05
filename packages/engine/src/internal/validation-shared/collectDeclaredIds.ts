@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-/*
+/**
  * Collect the ids a list of records declares, reporting each repeated one.
  *
  * Each record's id is checked at `<path>[<index>].id`: an id already seen

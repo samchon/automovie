@@ -78,7 +78,7 @@ export function prepareHumanBendBound(
   };
 }
 
-/*
+/**
  * Prepare the shoulder's share bounded over a branch's arcs, or 0 where it is
  * not certified.
  */
@@ -119,25 +119,25 @@ function prepareShoulder(
   };
 }
 
-/* A joint's three axes as they read from the swivel. */
+/** A joint's three axes as they read from the swivel. */
 type IReadings = Record<
   AutoMovieEngineSwivelJointReadings.Axis,
   AutoMovieEngineSwivelJointReadings.IRead
 >;
 
-/* A branch's premise, from its rotation and its readings. */
+/** A branch's premise, from its rotation and its readings. */
 type IPremised = (
   upper: (swivel: number) => IAutoMovieQuaternion,
   readings: IReadings,
 ) => boolean;
 
-/* An axis's least share over an arc, or null where it is not certified. */
+/** An axis's least share over an arc, or null where it is not certified. */
 type IArc = (low: number, high: number) => number | null;
 
-/* An axis's share, from the branch's reading of it. */
+/** An axis's share, from the branch's reading of it. */
 type ITerm = (read: AutoMovieEngineSwivelJointReadings.IRead) => IArc;
 
-/*
+/**
  * Prepare one axis's share of the strain: the least over an arc, 0 for an axis
  * that does not move.
  */
@@ -168,19 +168,19 @@ function prepareTerm(
   };
 }
 
-/*
+/**
  * The reader of a branch no bound is certified on: the strain's own floor.
  */
 function NONE(): number {
   return 0;
 }
 
-/*
+/**
  * Degrees per radian.
  */
 const DEGREES: number = 180 / Math.PI;
 
-/*
+/**
  * Prepare the least distance, degrees, from a clinical angle to an axis's
  * readings: the principal interval and the alternate chart's (a half turn for
  * an outer angle, the reflection about the right angle for the middle one),
@@ -202,10 +202,10 @@ function prepareDistance(
   };
 }
 
-/* A rest-relative interval as clinical degrees. */
+/** A rest-relative interval as clinical degrees. */
 type ILifted = (rig: IHumanBendEnclosureInterval) => IHumanBendEnclosureInterval;
 
-/*
+/**
  * Prepare a rest-relative interval as clinical degrees, `sign · rig + neutral`,
  * ordered.
  */
@@ -221,7 +221,7 @@ function prepareLifted(frame: IAutoMovieAxisFrame | undefined): ILifted {
   };
 }
 
-/*
+/**
  * Prepare whether a branch's rotation is the premised sinusoid: the fitted
  * readings give the decomposition's own principal angles at two more swivels,
  * within a hundredth of the slack, wherever both are away from gimbal lock.
@@ -246,7 +246,7 @@ function preparePremised(basis: IAutoMovieJointAxes): IPremised {
   };
 }
 
-/*
+/**
  * Whether an axis's fitted reading gives the decomposition's angle at a swivel.
  */
 function agrees(

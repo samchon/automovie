@@ -9,7 +9,7 @@ import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
 import type { IStagedProp } from "./IStagedProp";
 import { PLACEMENT_EPSILON } from "./PLACEMENT_EPSILON";
 
-/*
+/**
  * Judge every `on-support` relation whose face the record can state.
  *
  * Support needs no logical space: a lamp that only says which table top it

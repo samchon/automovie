@@ -14,7 +14,7 @@ import { prepareHumanGraspSpan } from "../grasp/prepareHumanGraspSpan";
 import { prepareHandshakeArm } from "./prepareHandshakeArm";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * The mutual goal's inputs from both partners as they stand.
  * Parameter exchange: The object's middle's height as a share of the partners'
  * mean sternum height (`HANDOVER_EXCHANGE_HEIGHT_RATIO`).
@@ -112,12 +112,12 @@ export function prepareHandoverGoal(
   };
 }
 
-/*
+/**
  * The alternatives of `GoalInput`'s site.
  */
 type GoalInput = "giver" | "receiver" | "prop" | "frame" | "handle";
 
-/*
+/**
  * What the arm of a partner is prepared from.
  */
 type PersonBody = "body" | "side";

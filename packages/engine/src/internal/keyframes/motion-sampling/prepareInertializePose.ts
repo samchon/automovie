@@ -21,7 +21,7 @@ import { prepareDecay } from "./prepareDecay";
 import { prepareInertialValue } from "./prepareInertialValue";
 import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";
 
-/*
+/**
  * Prepare the decay of a hinge's angle offsets, per angle.
  */
 function prepareHinged(
@@ -51,7 +51,7 @@ function prepareHinged(
   return (t: number): Angles => [flexion(t), abduction(t), twist(t)];
 }
 
-/*
+/**
  * Prepare the decayed rotation-vector exponential, including the original
  * near-zero branch.
  */

@@ -1,4 +1,4 @@
-/*
+/**
  * Two bar glasses read at distributor listings only.
  */
 export const DRINKWARE_BANDS_DATA_GLASS: string =

@@ -1,6 +1,6 @@
 import { HANDSHAKE_OFFER_EXTENDED } from "./HANDSHAKE_OFFER_EXTENDED";
 
-/*
+/**
  * How far a palm lies from its shoulder with the elbow flexed
  * EXTENDED, the farthest the pump may take it.
  * Parameter upper: The upper arm, metres.

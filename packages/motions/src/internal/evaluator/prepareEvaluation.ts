@@ -7,7 +7,7 @@ import type { IHumanEvaluated } from "./IHumanEvaluated";
 import type { IRead } from "./IRead";
 import { projectedSteps } from "./projectedSteps";
 
-/* Bind the tracks and the joint-frame dependencies they use before reading. */
+/** Bind the tracks and the joint-frame dependencies they use before reading. */
 export function prepareEvaluation(
   body: IAutoMovieMotionHumanBody,
   motion: IAutoMovieMotionHumanPrepared,

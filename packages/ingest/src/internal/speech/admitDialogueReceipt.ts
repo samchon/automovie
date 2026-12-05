@@ -128,7 +128,7 @@ export function admitDialogueReceipt(
   };
 }
 
-/*
+/**
  * Parse the receipt bytes and check the type of every field admission reads or
  * the receipt requires.
  */

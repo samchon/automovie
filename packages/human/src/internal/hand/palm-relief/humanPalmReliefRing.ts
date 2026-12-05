@@ -207,7 +207,7 @@ interface IRingValley {
   head: number;
 }
 
-/*
+/**
  * Points of the palmar pad's arc read across the hand.
  */
 const PAD_SAMPLES: number = 65;

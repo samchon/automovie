@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 
-/*
+/**
  * Project the same mass centre and base on the heading without a hull or heel
  * query.
  * Parameter placed: The placed centre and base.

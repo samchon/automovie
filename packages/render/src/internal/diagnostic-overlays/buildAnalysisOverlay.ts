@@ -12,7 +12,7 @@ import type { IBuildAnalysisOverlayObjectProps } from "./IBuildAnalysisOverlayOb
 export function buildAnalysisOverlay(
   props: IBuildAnalysisOverlayObjectProps,
 ): IAutoMovieRenderAnalysisOverlayObject {
-  /*
+  /**
    * Draw one analysis result as a field of coloured points.
    *
    * The overlay consumes the artifact's selected metric samples rather than

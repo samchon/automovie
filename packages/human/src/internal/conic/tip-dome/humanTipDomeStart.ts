@@ -36,7 +36,7 @@ export function humanTipDomeStart(reach: (station: number) => number, pole: numb
   return { from: (low + high) / 2, held: false };
 }
 
-/*
+/**
  * Halvings of the bracket: sixty take a bracket of a hundred millimetres under one unit of a double.
  */
 const HALVINGS: number = 60;

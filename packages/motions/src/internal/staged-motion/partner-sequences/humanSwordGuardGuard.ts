@@ -24,7 +24,7 @@ import {
 import { humanSwordTimingSetting } from "./HumanSwordTiming";
 import { HUMAN_SWORD_GUARD_GUARDS } from "./HUMAN_SWORD_GUARD_GUARDS";
 
-/*
+/**
  * Take a guard and hold it: the hilt reaches the guard's place after the
  * setting time (`stroke`) and stays to the end.
  */

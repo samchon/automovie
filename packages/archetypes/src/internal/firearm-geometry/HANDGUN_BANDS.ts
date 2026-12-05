@@ -7,7 +7,7 @@ import { FIREARM_FLINTLOCK_TIME } from "../stage-mechanisms/FIREARM_FLINTLOCK_TI
 import { HANDGUN_MODELS } from "./HANDGUN_MODELS";
 import { HandgunBandsData } from "./HandgunBandsData";
 
-/*
+/**
  * The band of each free dimension of `createHandgun` a model leaves, by frame,
  * with the sources they are read at: kept apart from the producer, with its
  * models, so each file stays within its size.
@@ -97,7 +97,7 @@ export const HANDGUN_BANDS: Readonly<
   },
 };
 
-/*
+/**
  * A band of a self-loading pistol's lent to a revolver or a flintlock pistol,
  * whose own was not found, with what was searched.
  * Parameter band: The pistols' band.

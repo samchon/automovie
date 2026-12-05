@@ -8,7 +8,7 @@ import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "./HUMAN_TRUNK_POSE_HIP_FLEXION";
 import { prepareHumanTrunkPoseLevel } from "./prepareHumanTrunkPoseLevel";
 import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 
-/*
+/**
  * The hip flexion the legs leave the hinge, degrees: `pelvisLimit` over the
  * leg goals' ankles, less the pelvis's own pitch; the whole margin of the
  * hip's range when the posture holds no leg goals.

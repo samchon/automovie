@@ -73,7 +73,7 @@ export function prepareHumanTouchAction(
   return { ...act(context, duration), interrupts: HUMAN_TOUCH_INTERRUPTS, overlay: HUMAN_TOUCH_OVERLAY };
 }
 
-/*
+/**
  * The touch's act: the phases, the entered base and the touching arms.
  * Parameter context: The action's context.
  * Parameter duration: Each repetition's length, seconds; paced by the
@@ -479,7 +479,7 @@ function act(
   };
 }
 
-/*
+/**
  * One hand's hold of a prop affordance that declares a grip (a rail's bar, a
  * handle): the hand takes it as a grip does, holds it for the touch's `hold`
  * and lets go at `relax`, without carrying the prop
@@ -527,7 +527,7 @@ function gripped(
   };
 }
 
-/*
+/**
  * The first goal, with a hand-dependent site chosen on that hand's shoulder.
  */
 function prepareSitedFrame(
@@ -592,7 +592,7 @@ function prepareSitedFrame(
   return () => placed;
 }
 
-/*
+/**
  * The declared rests of both arms, its side exchanged when the left hand leads,
  * read from the list once.
  */
@@ -616,7 +616,7 @@ function restsOf(
   return carried;
 }
 
-/*
+/**
  * The declared rests of the first hand's arm and of the other's.
  */
 interface ICarried {
@@ -624,7 +624,7 @@ interface ICarried {
   other: IAutoMovieMotionHumanArmCarry.ICarryRest[];
 }
 
-/*
+/**
  * One kind's stroke on the region, in hand lengths: the lift off the region
  * along its normal and the travel along it.
  */
@@ -634,7 +634,7 @@ interface IForm {
   still: boolean;
 }
 
-/*
+/**
  * Each kind's lift and travel, hand lengths (provisional): a tap lifts a
  * quarter of the hand, a pat half; a stroke travels a fifth, a rub a quarter,
  * a scratch 0.08; a press, a squeeze and a hold rest still.
@@ -650,12 +650,12 @@ const FORMS: Readonly<Record<IAutoMovieMotionHumanTouchForm.Kind, IForm>> = {
   scratch: { lift: 0, travel: 0.08, still: false },
 };
 
-/*
+/**
  * No turn.
  */
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
-/*
+/**
  * The touch's instants.
  */
 type TouchInstant =
@@ -666,7 +666,7 @@ type TouchInstant =
   | "relax"
   | "end";
 
-/*
+/**
  * The gripped hold's instants.
  */
 type GripInstant = "start" | "reach" | "strokeStart" | "relax" | "end";

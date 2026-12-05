@@ -72,7 +72,7 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
   );
   return { neutral, read, emit, capture };
 
-  /*
+  /**
    * The trunk's world frame and every bone's rotation relative to its parent.
    */
   function read(
@@ -95,7 +95,7 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
     };
   }
 
-  /*
+  /**
    * Lay a world pose on the source animal under a placement.
    */
   function emit(
@@ -111,7 +111,7 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
     );
   }
 
-  /*
+  /**
    * Bind the two frames at the cut and their one-sided samples. Reading the
    * transition needs only the incoming pose at the requested second.
    */

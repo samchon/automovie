@@ -24,7 +24,7 @@ import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHuman
 import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
 import { trajectoryLimbSwivelsSwivels } from "../limb-swivel/trajectoryLimbSwivelsSwivels";
 
-/*
+/**
  * The arms a display shows as trajectories that start after their action take them
  * over, at one start: each trajectory's rest there. Before its trajectory an arm is the
  * plan's own. Where the plan writes it no goal at the display's last knot
@@ -157,49 +157,49 @@ export function prepareTrajectoryArmGoalShownRests(
   };
 }
 
-/*
+/**
  * One arm that a trajectory takes over.
  */
 interface IArm {
-  /*
+  /**
    * Its limb.
    */
   limb: TrajectoryArmGoalLimb;
 
-  /*
+  /**
    * Its swivel and branch in a pose.
    */
   seed: ReturnType<typeof prepareReadHumanLimbSeed>;
 
-  /*
+  /**
    * Its goal in a posture.
    */
   goal: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieHumanLimbGoal | undefined;
 
-  /*
+  /**
    * A posture's goals without its own.
    */
   without: ReturnType<typeof prepareHumanArmObservationLimbs>;
 
-  /*
+  /**
    * Its angles in a pose.
    */
   angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
 
-  /*
+  /**
    * A pose with the arm at given angles.
    */
   posed: ReturnType<typeof preparePosedHumanArmClearance>;
 
-  /*
+  /**
    * The angles it is entered at.
    */
   rest: () => IAutoMovieMotionHumanArmAngles.IAngles;
 }
 
-/*
+/**
  * An arm and whether the plan writes it a goal before its trajectory.
  */
 interface IState {
@@ -207,7 +207,7 @@ interface IState {
   placed: boolean;
 }
 
-/*
+/**
  * A posture without the given arms' goals.
  */
 function withoutArms(
@@ -226,7 +226,7 @@ function withoutArms(
   };
 }
 
-/*
+/**
  * A limb placed at a seed.
  */
 function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {

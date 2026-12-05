@@ -19,7 +19,7 @@ import { HANDOVER_RECEIVER_ROLE } from "./HANDOVER_RECEIVER_ROLE";
 import { prepareHandoverGoal } from "./prepareHandoverGoal";
 import { prepareHandshakeArm } from "./prepareHandshakeArm";
 
-/*
+/**
  * The meeting kind of a handover.
  * Parameter props: Each partner's acting hand, the prop with its frame at the
  * start and the receiving grip, and the exchange share.
@@ -98,7 +98,7 @@ export function createHandoverMeetingKind(props: IKindProps): IAutoMovieMotionMe
   };
 }
 
-/*
+/**
  * The record of `IKindProps`'s site.
  */
 type IKindProps = {

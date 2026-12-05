@@ -7,7 +7,7 @@ import type {
 
 import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
 
-/*
+/**
  * A trace stroke's path in its frame, closed: its first point repeated at its
  * end unless the path already returns there (a circle does).
  */

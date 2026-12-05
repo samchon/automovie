@@ -4,7 +4,7 @@ import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotT
 import type { IPrepareHumanSampledTrajectoryKnot } from "./IPrepareHumanSampledTrajectoryKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 
-/*
+/**
  * The trajectory through values already solved at their own seconds, each a
  * physical instant the caller names: a knot nearer than `GAP` to the one
  * before is dropped, and a single knot holds its value.

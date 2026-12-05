@@ -1,4 +1,4 @@
-/*
+/**
  * A braced limb.
  */
 export type HangBracedLimb =

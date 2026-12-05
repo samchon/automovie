@@ -17,7 +17,7 @@ import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 
-/* Bind floor anchors to a caller's already resolved pose. */
+/** Bind floor anchors to a caller's already resolved pose. */
 export function prepareHumanMaterialContactFloorBones(
   body: IAutoMovieMotionHumanBody,
   names: readonly AutoMovieHumanoidBone[],
@@ -71,7 +71,7 @@ export function prepareHumanMaterialContactFloorBones(
   };
 }
 
-/* A shape's surface-anchor reader. */
+/** A shape's surface-anchor reader. */
 type IAnchor = ReturnType<
   typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
 >;

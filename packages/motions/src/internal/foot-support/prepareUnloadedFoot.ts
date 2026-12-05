@@ -11,7 +11,7 @@ import {
   HUMAN_MOUNT_PUSH_DORSAL,
 } from "../../internal/rider-placement/mount-transfers/HumanMountPush";
 
-/*
+/**
  * A leg goal whose foot bears nothing, turned toes down about its ankle as far
  * as its ankle would otherwise dorsiflex past what a weightless ankle holds
  * (`HumanMountPush.DORSAL`). The bend is the one `HumanMountPush.bend` reads:

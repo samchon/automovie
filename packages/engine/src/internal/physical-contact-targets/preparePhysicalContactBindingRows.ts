@@ -21,7 +21,7 @@ import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhys
 import { preparePhysicalGeometryProjection } from "../physical-geometry/preparePhysicalGeometryProjection";
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
 
-/*
+/**
  * Compile contact and separation rows against resolved source and receiver
  * placements. Both exact and linearized reads use the same pair of poses.
  */
@@ -179,7 +179,7 @@ export function preparePhysicalContactBindingRows(
   );
 }
 
-/*
+/**
  * Admission owns selector validity; the call-local fitter borrows declared
  * geometry.
  */

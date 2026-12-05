@@ -1,6 +1,6 @@
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
-/*
+/**
  * Evaluate the local polynomial or one of its derivatives in finite binary64.
  */
 export function evaluatePchipPowers(

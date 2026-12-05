@@ -1,4 +1,4 @@
-/*
+/**
  * A maker's 750 ml wine bottle and heavier listings.
  */
 export const DRINKWARE_BANDS_DATA_BORDEAUX: string =

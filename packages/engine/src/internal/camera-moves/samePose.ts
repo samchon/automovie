@@ -3,7 +3,7 @@ import { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { ICameraKey } from "./ICameraKey";
 
-/*
+/**
  * Whether a key already holds a pose: positions within 1e-9 m and rotations
  * within 1e-12 of the same orientation, either quaternion sign.
  */

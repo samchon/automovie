@@ -69,7 +69,7 @@ export function prepareUseToolCycle(
   }
 }
 
-/*
+/**
  * One cycle's angle, radians.
  */
 const CYCLE: number = 2 * Math.PI;

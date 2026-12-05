@@ -29,11 +29,11 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
  * just far enough to bring its origin into the span; a foot beyond the whole
  * chain's reach from the guided links keeps the guides and falls short.
  */
-/* One key: its time and every link's articulation there. */
+/** One key: its time and every link's articulation there. */
 export interface ILeggedArticulationKey {
   time: number;
   rotations: readonly IAutoMovieQuaternion[];
-  /*
+  /**
    * Which side's chord sets the key's angular velocity: the segment before
    * it (a lift-off, ending a stance), after it (a touchdown, starting one) or
    * both, weighted by the three-point rule.

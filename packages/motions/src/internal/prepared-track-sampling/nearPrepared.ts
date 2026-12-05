@@ -6,7 +6,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-/*
+/**
  * The seeds just shown as a planted refit's: an arm's placed, a leg's
  * continued.
  */
@@ -26,7 +26,7 @@ export function nearPrepared(
   return out;
 }
 
-/*
+/**
  * The limbs, an arm's placed at its seed.
  */
 const LIMBS: readonly {

@@ -11,7 +11,7 @@ import type { IHumanMountedPresentationStation } from "./IHumanMountedPresentati
 import { prepareHumanMountedPresentationTurn } from "./prepareHumanMountedPresentationTurn";
 import { humanMountedPresentationBearing } from "./humanMountedPresentationBearing";
 
-/*
+/**
  * Where a seated arm presents toward a target: the trunk turned by `turn`
  * about the seat's vertical through the root, the arm's shoulder on it, and
  * the hand `reach` along the line from that shoulder to the target.

@@ -1,4 +1,4 @@
-/*
+/**
  * The size bands describe plausible set props rather than measured artifacts.
  */
 const SCENIC: string =

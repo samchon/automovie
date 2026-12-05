@@ -82,7 +82,7 @@ export function ArmourTorso(
   }
   return cells;
 
-  /*
+  /**
    * Interval bounds are the shared definition of rendered and physical walls.
    */
   function panel(

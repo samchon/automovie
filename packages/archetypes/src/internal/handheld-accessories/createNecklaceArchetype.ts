@@ -143,7 +143,7 @@ export function createNecklaceArchetype(
   return builder.build(d.mass);
 }
 
-/*
+/**
  * How many straight pieces draw the loop.
  */
 const PIECES: number = 24;

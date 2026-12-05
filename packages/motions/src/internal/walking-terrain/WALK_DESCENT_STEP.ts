@@ -1,4 +1,4 @@
-/*
+/**
  * The share of a swing over which the claim's rate and acceleration are
  * differenced: the second difference's rounding error, the reach solve's
  * nanometre root tolerance over `STEP^2`, stays near 1e-4 m per squared

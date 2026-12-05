@@ -2,7 +2,7 @@ import { BufferAttribute, InterleavedBufferAttribute, Material, Mesh } from "thr
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 
-/*
+/**
  * List the index ranges Three draws for a mesh, each with its visible material.
  *
  * A single-material mesh draws its draw range when the material is visible. A

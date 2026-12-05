@@ -8,7 +8,7 @@ import type {
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
 
-/*
+/**
  * How far a joint's own tracks can turn it over a span, radians: three angles
  * turn it by no more than their sum, at most the square root of three times
  * their vector's length (Cauchy and Schwarz). A weight blends along one arc of
@@ -66,16 +66,16 @@ export function prepareTravelHumanJoint(
   };
 }
 
-/*
+/**
  * A track that turns the joint.
  */
 interface ITurning {
-  /* Its window's first second. */
+  /** Its window's first second. */
   start: number;
 
-  /* Its last. */
+  /** Its last. */
   end: number;
 
-  /* How far it can turn the joint over a span, radians; unbounded when absent. */
+  /** How far it can turn the joint over a span, radians; unbounded when absent. */
   turn: ((start: number, end: number) => number) | undefined;
 }

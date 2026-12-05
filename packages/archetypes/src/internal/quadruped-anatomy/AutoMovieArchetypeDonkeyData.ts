@@ -1,4 +1,4 @@
-/*
+/**
  * The weighed Veracruz donkeys.
  */
 const VERACRUZ: string =

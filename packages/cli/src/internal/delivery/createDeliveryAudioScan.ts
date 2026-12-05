@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoudnessMeter,
 } from "@automovie/interface";
 
-/*
+/**
  * Measures silence at exact sample frame boundaries in f32le PCM. Every channel
  * must be within the amplitude limit. Separate pipe chunks can split a float or
  * an interleaved sample frame. Sample frames from the presented count on are
@@ -139,7 +139,7 @@ export function createDeliveryAudioScan(
   };
 }
 
-/*
+/**
  * A qualifying quiet run in sample frames; a null end runs to the stream end.
  */
 interface ISampleRange {

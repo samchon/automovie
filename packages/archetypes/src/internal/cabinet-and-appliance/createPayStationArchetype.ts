@@ -51,7 +51,7 @@ export function createPayStationArchetype(
   return cabinet.builder.build(cabinet.mass);
 }
 
-/*
+/**
  * A pay station's head on its body, metres: the StradaPAL's 90 mm spacer and
  * its 475 x 226 x 379 mm top.
  */

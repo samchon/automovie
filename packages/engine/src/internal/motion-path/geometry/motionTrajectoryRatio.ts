@@ -25,10 +25,10 @@ export function motionTrajectoryRatio(a: number, b: number, c: number): number {
   return quotient(product([a, b]), product([c, 1]));
 }
 
-/* The least positive normal double. */
+/** The least positive normal double. */
 const NORMAL: number = 2 ** -1022;
 
-/* Where the largest finite binade begins. */
+/** Where the largest finite binade begins. */
 const HIGH: number = 2 ** 1023;
 
 /**

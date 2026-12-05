@@ -2,7 +2,7 @@ import { IAutoMovieVector3 } from "@automovie/interface";
 
 import { TRANSFORM_TOLERANCE } from "./TRANSFORM_TOLERANCE";
 
-/*
+/**
  * Whether two vectors agree on every component within the tolerance.
  */
 export function vectorClose(

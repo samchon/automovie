@@ -33,7 +33,7 @@ export function reportSceneRetirement(
   }
 }
 
-/*
+/**
  * A diagnostic description must not replace an original unprintable cause.
  */
 function describeCause(cause: unknown): string {

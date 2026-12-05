@@ -3,7 +3,7 @@ import type {
   IAutoMoviePlantChain,
 } from "@automovie/interface";
 
-/*
+/**
  * The chain of a limb.
  * Parameter limb: The limb.
  * Returns: Its three bones.

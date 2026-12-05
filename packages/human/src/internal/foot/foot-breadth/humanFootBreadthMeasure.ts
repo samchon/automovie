@@ -173,7 +173,7 @@ export function humanFootBreadthMeasure(
   };
 }
 
-/*
+/**
  * Read only the two horizontal affine projections; the independent height source contributes exactly zero to both directions.
  */
 function affine(

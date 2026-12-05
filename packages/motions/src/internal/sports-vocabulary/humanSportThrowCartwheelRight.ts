@@ -5,7 +5,7 @@ import type {
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { CARTWHEEL_LAW } from "../gymnastics-wheel/CARTWHEEL_LAW";
 
-/*
+/**
  * A cartwheel to the performer's right. Takes 1.6 s by default
  * (`cartwheel.SECONDS`, provisional).
  */

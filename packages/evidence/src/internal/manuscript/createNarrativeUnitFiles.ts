@@ -1,7 +1,7 @@
 import type { AutoMovieEvidenceNarrativeScope } from "../../narrative/AutoMovieEvidenceNarrativeScope";
 import type { NarrativeLayer } from "./NarrativeLayer";
 
-/*
+/**
  * Selects the authored unit files of one narrative layer.
  *
  * `treatments` is flat and carries no release partition, so its population is
@@ -40,12 +40,12 @@ export function createNarrativeUnitFiles(
 }
 
 interface ICreateNarrativeUnitFilesProps {
-  /*
+  /**
    * The narrative layer whose unit files are selected.
    */
   layer: NarrativeLayer;
 
-  /*
+  /**
    * The complete work, or the exact first part a pilot authors.
    */
   scope: AutoMovieEvidenceNarrativeScope;

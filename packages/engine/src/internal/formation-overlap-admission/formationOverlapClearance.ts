@@ -1,6 +1,6 @@
 import type { IFormationOverlapUnit } from "./IFormationOverlapUnit";
 
-/*
+/**
  * For every LOD tier pair, find the widest radius sum whose vertical intervals
  * strictly overlap, then take the tier-pair minimum.
  *

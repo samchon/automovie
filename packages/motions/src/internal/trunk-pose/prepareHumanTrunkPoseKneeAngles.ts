@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanTrunkPoseKneeAngles } from "./IHumanTrunkPoseKneeAngles";
 import { humanTrunkPoseFlexionLimit } from "./humanTrunkPoseFlexionLimit";
 
-/*
+/**
  * A knee crouch's leg angles at its lowest pose: the shank tilts forward by
  * the crouching ankle's dorsiflexion (no more than the ankle's range) plus
  * the heel lift, and the thigh by the rest of the knee flexion, refused where

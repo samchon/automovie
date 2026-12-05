@@ -1,4 +1,4 @@
-/*
+/**
  * Default settings of the master's true-peak limiter, `limitTruePeak`.
  *
  * `ceilingMarginDb` places the limiter's ceiling below the production's maximum
@@ -21,17 +21,17 @@ export const AUTOMOVIE_TRUE_PEAK_LIMITER: Readonly<IAutomovieTruePeakLimiter> =
   };
 
 interface IAutomovieTruePeakLimiter {
-  /*
+  /**
    * Decibels between the maximum true peak and the limiter's ceiling.
    */
   ceilingMarginDb: number;
 
-  /*
+  /**
    * Look-ahead and attack ramp length, in seconds.
    */
   lookAheadSeconds: number;
 
-  /*
+  /**
    * Release time constant, in seconds.
    */
   releaseSeconds: number;

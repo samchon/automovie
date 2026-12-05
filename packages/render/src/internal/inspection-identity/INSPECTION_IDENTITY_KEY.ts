@@ -1,4 +1,4 @@
-/*
+/**
  * The `userData` key under which a built object keeps the stable id its display
  * name replaced.
  *

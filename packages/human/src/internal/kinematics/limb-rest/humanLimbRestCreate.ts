@@ -94,7 +94,7 @@ export function humanLimbRestCreate(
   };
 }
 
-/*
+/**
  * Place one leg from public dimensions and its common frame datum.
  */
 function leg(
@@ -129,7 +129,7 @@ function leg(
   };
 }
 
-/*
+/**
  * Normalize the original observed bind directions.
  */
 function unit(direction: readonly number[]): AutoMovieVector3Tuple {

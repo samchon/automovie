@@ -71,6 +71,6 @@ export interface IStaggerPendulumEntry {
     ReturnType<typeof prepareHumanFootSole>
   >;
 
-  /* Each entry sole placed against the floor in world metres. */
+  /** Each entry sole placed against the floor in world metres. */
   readonly outlines: Readonly<Record<AutoMovieHumanSide, readonly IAutoMovieVector3[]>>;
 }

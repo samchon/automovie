@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Resolve an authored share or named event to seconds from the action start.
  */
 export function prepareReadHumanTime(

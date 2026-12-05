@@ -1,7 +1,7 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 
-/*
+/**
  * The path parameter, its rate and its acceleration at `t` of a timed piece
  * (toppra `ConstAccel::evalParams`): s_i + ṡ_i τ + u_i τ² / 2 on the grid
  * interval reached.
@@ -36,7 +36,7 @@ export function prepareAlongHumanKnotTiming(
   };
 }
 
-/*
+/**
  * A grid interval: the time it starts at, its path parameters, the velocity
  * there and the acceleration over it.
  */

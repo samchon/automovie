@@ -7,7 +7,7 @@ import {
 } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
 
-/* One bone's summed layers, per axis. */
+/** One bone's summed layers, per axis. */
 interface IAxisAccumulator {
   bone: AutoMovieHumanoidBone;
   flexion: IAxisSum;
@@ -16,24 +16,24 @@ interface IAxisAccumulator {
 }
 
 interface IAxisSum {
-  /*
+  /**
    * Summed weight of the layers that set the axis (non-null).
    */
   weight: number;
-  /*
+  /**
    * Summed weight×value of those layers.
    */
   weighted: number;
 }
 
-/* Add one layer's value of an axis to its sum. */
+/** Add one layer's value of an axis to its sum. */
 function accumulate(sum: IAxisSum, weight: number, value: number | null): void {
   if (value === null) return;
   sum.weight += weight;
   sum.weighted += weight * value;
 }
 
-/* The blended value of an axis, null where no layer sets it. */
+/** The blended value of an axis, null where no layer sets it. */
 function accumulated(sum: IAxisSum): number | null {
   return sum.weight > 0 ? sum.weighted / sum.weight : null;
 }

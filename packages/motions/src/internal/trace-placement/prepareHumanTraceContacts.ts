@@ -6,7 +6,7 @@ import type {
 
 import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
 
-/*
+/**
  * The tracing part's contact windows on a site frame's entity, one over
  * each stretch the path lies on the surface (action seconds), no load: a
  * path lies on a surface without bearing the body. A stretch of no length

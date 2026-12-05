@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanTouchPathElbowOf } from "./prepareHumanTouchPathElbowOf";
 
-/*
+/**
  * The direction a hand that continues its forearm onto a place points: from
  * the elbow to the place, as a saluting hand runs straight from the forearm
  * to the brow. Unlike `lay`, the direction is not laid across the region; the

@@ -12,46 +12,46 @@ import type { AutoMovieEngineMotionAirborneTakeoff } from "../../motion/AutoMovi
  * Adaptive Simpson integration of a shooting seed's vector integrand.
  */
 export function airborneTakeoffPrepareQuadrature(props: AutoMovieEngineMotionAirborneTakeoff.IQuadratureProps): number[] {
-  /*
+  /**
    * One leaf's samples, half rules and corrected integral/error vectors.
    */
   interface IPanel extends IAirborneQuadratureAggregateTypesPanel {
-    /*
+    /**
      * End, seconds.
      */
     end: number;
 
-    /*
+    /**
      * Integrand at start.
      */
     fa: readonly number[];
 
-    /*
+    /**
      * Integrand at the midpoint.
      */
     fm: readonly number[];
 
-    /*
+    /**
      * Integrand at the end.
      */
     fb: readonly number[];
 
-    /*
+    /**
      * Integrand at the first quarter.
      */
     fl: readonly number[];
 
-    /*
+    /**
      * Integrand at the third quarter.
      */
     fr: readonly number[];
 
-    /*
+    /**
      * Left half's Simpson integral.
      */
     left: number[];
 
-    /*
+    /**
      * Right half's Simpson integral.
      */
     right: number[];

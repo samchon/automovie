@@ -16,7 +16,7 @@ import { planEnvironmentRecovery } from "../human-reaction/environment/planEnvir
  * times, on the same clock. A trip or a slip on an ordinary walk; a stumble
  * over a kerb, a slip on a wet floor.
  */
-/*
+/**
  * Respond to a staged walking trip or slip. It accepts the perturbation's
  * entries, cancels nothing and leaves no channel to overlays.
  */

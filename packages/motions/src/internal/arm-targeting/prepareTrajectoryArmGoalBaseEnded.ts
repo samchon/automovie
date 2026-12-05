@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * An arm's angles where its trajectory ended, read off the composition's
  * posture there.
  * Parameter side: The arm.

@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 import { pushViolation } from "../validation-shared/pushViolation";
 
-/*
+/**
  * Append camera-intent span, focus and focal-length findings.
  */
 export function appendCameraIntentArtifact(

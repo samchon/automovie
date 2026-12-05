@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * The B-skip in place. Default 6 repetitions of 0.65 s after a 0 s entry;
  * provisional (WorkoutStanding.KINDS).
  */

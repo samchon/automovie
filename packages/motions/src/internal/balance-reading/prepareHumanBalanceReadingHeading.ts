@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * World heading of a yaw, used by the support's directional reads.
  * Returns: The reader of the heading, at the yaw.
  */

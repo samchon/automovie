@@ -30,7 +30,7 @@ import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbow
  * continuing the swivel and the branch the trajectory chose before it.
  */
 
-/*
+/**
  * The posture at a second with its arm goals solved along the trajectory and
  * written as joints.
  *
@@ -319,7 +319,7 @@ export function prepareHumanArmChainContinued(
   };
 }
 
-/*
+/**
  * The times without their repeats, in order of first appearance.
  */
 function distinct(times: readonly number[]): number[] {
@@ -329,7 +329,7 @@ function distinct(times: readonly number[]): number[] {
   return out;
 }
 
-/*
+/**
  * One arm fitted along the trajectory, its readers of the body alone.
  */
 interface IChained {
@@ -339,7 +339,7 @@ interface IChained {
   blend: ReturnType<typeof prepareHumanArmChainBlend>;
 }
 
-/*
+/**
  * One arm's readers of the trajectory.
  */
 interface ITrack {
@@ -349,7 +349,7 @@ interface ITrack {
   intervals: ((u: number) => IAutoMovieMotionHumanArmClearance.IArm)[];
 }
 
-/*
+/**
  * A grid instant of the trajectory: each goaled arm's fitted angles, the seeds
  * that continue them and the sampled inputs it was fitted on. A re-laid arm
  * does not carry the input of the replaced fit.

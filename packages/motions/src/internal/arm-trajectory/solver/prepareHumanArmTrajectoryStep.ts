@@ -4,7 +4,7 @@ import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-ar
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
-/*
+/**
  * The iterate after a step of the convex subproblem: each inner waypoint's free
  * coordinates moved by the step, the others kept, then projected onto the hard
  * ranges (`ranged`), which the subproblem meets only to its linearisation and
@@ -51,7 +51,7 @@ export function prepareHumanArmTrajectoryStep(
     );
 }
 
-/*
+/**
  * The knot and chart data needed to apply a step.
  */
 type StepContext = Pick<

@@ -17,7 +17,7 @@ import { ZERO } from "./ZERO";
 import { prepareSamples } from "./prepareSamples";
 import { reaches } from "./reaches";
 
-/*
+/**
  * The posture with each arm kept within its allowed room.
  */
 function prepareCleared(
@@ -74,7 +74,7 @@ function prepareCleared(
   };
 }
 
-/*
+/**
  * The room each arm of a posture lacks, degrees.
  */
 function prepareRooms(
@@ -96,7 +96,7 @@ function prepareRooms(
   };
 }
 
-/*
+/**
  * Both arms' clinical angles as a resolved pose displays them, in one pass over
  * its joints.
  */
@@ -121,7 +121,7 @@ function armsOf(pose: IAutoMoviePose): IArms {
   return arms;
 }
 
-/* A displayed arm joint's address in the two clinical arm frames. */
+/** A displayed arm joint's address in the two clinical arm frames. */
 type ArmJointAddress = readonly [
   AutoMovieHumanSide,
   keyof IAutoMovieMotionHumanArmClearance.IArm,
@@ -138,7 +138,7 @@ const ARM_JOINTS: Partial<
   rightHand: ["right", "hand"],
 };
 
-/*
+/**
  * Prepare the clearance of one floor law's key-to-key blends.
  *
  * Each blend's two keys and evenly spaced blends between them are read here,
@@ -198,7 +198,7 @@ export function prepareFloorArmClearance(
   );
 }
 
-/*
+/**
  * Both arms' angles.
  */
 interface IArms {
@@ -206,7 +206,7 @@ interface IArms {
   right: IAutoMovieMotionHumanArmClearance.IArm;
 }
 
-/*
+/**
  * Arm rooms by side, degrees.
  */
 interface Rooms {

@@ -125,7 +125,7 @@ export function buildHumanF1Native(
       ): number => p[0] - q[0],
     ),
   );
-  /*
+  /**
    * Retained wall-only datum prior for the ear and original fill datums.
    */
   function skinPoint(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
@@ -150,7 +150,7 @@ export function buildHumanF1Native(
       ),
     );
   }
-  /*
+  /**
    * The same wall-only prior for a datum placed at the person: its material station is the trunk map's preimage of its station on the
    * person's path, and the wall's ratio there scales it in the person's section.
    */
@@ -207,7 +207,7 @@ export function buildHumanF1Native(
       throw new Error("native requested source absent: " + name);
     return result;
   }
-  /*
+  /**
    * The declared bilateral chart map carries source axes and physical2
    * together.
    */
@@ -246,7 +246,7 @@ export function buildHumanF1Native(
       },
     };
   }
-  /*
+  /**
    * Generate one family and register its original physical station map in
    * this invocation.
    */
@@ -285,7 +285,7 @@ export function buildHumanF1Native(
       });
     return result;
   }
-  /*
+  /**
    * Resolve actual complete original root targets with the same fixed feature
    * scope.
    */
@@ -350,7 +350,7 @@ export function buildHumanF1Native(
     "trunk.eyes",
     "trunk.chin",
   ];
-  /*
+  /**
    * Each named trunk feature keeps its declared anatomical field owner.
    */
   function trunkFeature(net: IAutoMovieLoftRelief): AutoMovieVector2Tuple {

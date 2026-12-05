@@ -74,7 +74,7 @@ export function prepareHumanBendSearchStrainOf(
   };
 }
 
-/* Keep a rig chart's refusal at the candidate that first uses it. */
+/** Keep a rig chart's refusal at the candidate that first uses it. */
 function prepareUpper(
   ...props: Parameters<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>
 ): ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation> {

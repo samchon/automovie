@@ -14,7 +14,7 @@ type Vec2 = AutoMovieVector2Tuple;
 type Point = IAutoMovieSolidIntersection.IPoint;
 const TURN: number = 2 * Math.PI;
 
-/* Derive ordinary port controls from a refused merge's retained contact. */
+/** Derive ordinary port controls from a refused merge's retained contact. */
 export function constructionContactPort(
   node: IAutoMovieConstructionJoin,
   curve: IAutoMovieSolidIntersection.ICurve,
@@ -93,7 +93,7 @@ export function constructionContactPort(
   };
 }
 
-/* The largest common inward offset of the chart polygon's edge half-planes. */
+/** The largest common inward offset of the chart polygon's edge half-planes. */
 function chartPole(chart: readonly Vec2[]): Vec2 | null {
   const origin: Vec2 = chart.reduce(
     ([x, y], p): Vec2 => [x + p[0] / chart.length, y + p[1] / chart.length],

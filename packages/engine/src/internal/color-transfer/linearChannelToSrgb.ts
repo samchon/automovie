@@ -1,4 +1,4 @@
-/*
+/**
  * The inverse of srgbChannelToLinear, with the exact `1 / 2.4` exponent
  * rather than the truncated one three.js encodes with.
  */

@@ -10,7 +10,7 @@ import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { prepareAuthoredHumanTrunkPose } from "./prepareAuthoredHumanTrunkPose";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * An arm's shoulder joint on a posture, world metres: the trunk's forward
  * kinematics alone, since the shoulder joint rides only the root and the
  * directly set joints.

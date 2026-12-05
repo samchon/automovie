@@ -13,7 +13,7 @@ import type { IPrepareMountMaterialSeatContext } from "./prepareMountMaterialSea
 import type { IPrepareMountHangResult } from "./IPrepareMountHangResult";
 import { prepareMountHangSwing } from "./prepareMountHangSwing";
 
-/*
+/**
  * Hang each iron where its rider's leg puts it, then fit the seated key in the
  * irons as hung. An iron hangs on its leather (`EquineStirrup`): its tread
  * rides, through the iron's level, a swing hinge where the leather
@@ -122,13 +122,13 @@ export function prepareMountHang(
     : seated;
 }
 
-/*
+/**
  * Halvings of the swing's travel: twelve leave its 35 degrees at under a
  * hundredth of a degree, a few hundredths of a millimetre at the tread.
  */
 const BISECTIONS: number = 12;
 
-/*
+/**
  * The two sides, near first.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

@@ -10,7 +10,7 @@ import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwi
 import { JUMP_ARMS } from "./JUMP_ARMS";
 import { prepareRanged } from "./prepareRanged";
 
-/*
+/**
  * Fit the reaching foot during push-off and clear the arms against the bent
  * legs.
  * Parameter body: The jumping body's limb lengths and collision geometry.

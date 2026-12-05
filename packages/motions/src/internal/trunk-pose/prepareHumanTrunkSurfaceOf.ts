@@ -6,7 +6,7 @@ import type {
 
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
 
-/*
+/**
  * A region's world point and unit normal, placed on its resolved bone by the
  * engine's surface placement.
  */

@@ -1,6 +1,6 @@
 import type { AutoMovieCliCaptureBackend } from "../../capture/AutoMovieCliCaptureBackend";
 
-/*
+/**
  * Read the browser drawing backend shared by capture and render, which default
  * to software drawing.
  */

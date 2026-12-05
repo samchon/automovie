@@ -2,7 +2,7 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 
-/*
+/**
  * The finger angles of a grasp at a share of its transport: from the entry
  * shape to the open pre-shape by the peak share, then closing onto the grasp
  * by the end, each phase on a minimum-jerk profile so the digits start and
@@ -49,7 +49,7 @@ export function preparePrehensionShape(
   };
 }
 
-/*
+/**
  * The alternatives of `ShapesEntryItem`'s site.
  */
 type ShapesEntryItem = "entry" | "open" | "closed";

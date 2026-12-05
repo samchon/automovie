@@ -143,7 +143,7 @@ export function poseArchetypeSpanGrips(
     },
   );
 
-  /*
+  /**
    * The original request identifies an unsupported physical held-line
    * condition.
    */

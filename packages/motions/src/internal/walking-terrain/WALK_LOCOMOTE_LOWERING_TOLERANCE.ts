@@ -12,7 +12,7 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRA
  * then places the stances under the lowered hips with no root search.
  */
 
-/*
+/**
  * The lowering's tolerance, metres: the limb solver's place tolerance
  * (`HUMAN_ARM_TRAJECTORY_TOLERANCE`, a millimetre) the legs reach their
  * plants to.

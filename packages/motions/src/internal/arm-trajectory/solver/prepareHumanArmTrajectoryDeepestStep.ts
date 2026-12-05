@@ -21,7 +21,7 @@ import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArm
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
 
-/*
+/**
  * A part's deepest probe past its allowance over one frame step, as a sweep
  * (`HumanArmTrajectorySweep.links`); none where no probe passes it. The step is
  * TrajOpt's: each probe's chord between the step's two poses, carried into the
@@ -149,17 +149,17 @@ function prepareNearest(
   }
 }
 
-/*
+/**
  * A point carried from a waypoint's frame of the shape to the interval's first.
  */
 type Carry = ReturnType<typeof prepareHumanArmSweepHalfStepCarry>;
 
-/*
+/**
  * A probe's place in the arm placed at a waypoint.
  */
 type Point = ReturnType<typeof prepareHumanArmSweepHalfStepPoint>;
 
-/*
+/**
  * A lower bound on a chord's signed distance from a hull, metres: the greatest,
  * over the hull's faces, of the nearer end's height above the face's plane. A
  * convex hull's signed distance is at least its greatest face height (equal
@@ -206,7 +206,7 @@ function preparePlanes(
   };
 }
 
-/*
+/**
  * Metres taken off the face bound: far more than the rounding of two rotations
  * and a plane's height at points a few metres from the origin (about 1e-15 m),
  * as `HumanArmShapeBox` takes off its own.

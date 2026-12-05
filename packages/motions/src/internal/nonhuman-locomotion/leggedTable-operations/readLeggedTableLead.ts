@@ -5,7 +5,7 @@ import { limb } from "./limb";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 import { wrapLeggedTablePhase } from "./wrapLeggedTablePhase";
 
-/*
+/**
  * Whether a gait is leaded: Hildebrand's asymmetrical gait, whose fore or
  * hind pair does not land half a stride apart.
  */

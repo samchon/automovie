@@ -3,23 +3,23 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Reads a fixed floor polyline by horizontal arc length in metres. */
 export class WalkPath {
-  /*
+  /**
    * The index of the segment that holds an arc length, the earlier one at a
    * shared point.
    */
   private readonly segmentAt: (s: number) => number;
 
-  /*
+  /**
    * Fixed differences and original cumulative-length spans, in point order.
    */
   private readonly segments: readonly ISegment[];
 
-  /*
+  /**
    * Total length, metres.
    */
   public readonly length: number;
 
-  /*
+  /**
    * Parameter points: The fixed floor points in order, world metres; keep them
    * unchanged until this path is released.
    */
@@ -54,7 +54,7 @@ export class WalkPath {
     );
   }
 
-  /*
+  /**
    * The point at an arc length, clamped to the ends.
    * Parameter s: Arc length, metres.
    * Returns: The floor point.
@@ -71,7 +71,7 @@ export class WalkPath {
     };
   }
 
-  /*
+  /**
    * The arc length of the polyline's point nearest a floor point: each
    * segment's closest point, the nearest of them, the first on a tie.
    * Parameter point: The floor point, world metres; `y` is not read.
@@ -106,7 +106,7 @@ export class WalkPath {
     return best;
   }
 
-  /*
+  /**
    * The heading of the chord across an arc length's neighbourhood, degrees
    * about +Y (0 faces +Z).
    * Parameter width: Half the neighbourhood, metres.
@@ -128,37 +128,37 @@ export class WalkPath {
   }
 }
 
-/*
+/**
  * Exact fixed prerequisites for one original floor-path segment.
  */
 interface ISegment {
-  /*
+  /**
    * The segment's first point, world metres.
    */
   from: IAutoMovieVector3;
 
-  /*
+  /**
    * The arc length at the segment's first point, metres.
    */
   start: number;
 
-  /*
+  /**
    * The segment's x extent, metres.
    */
   dx: number;
 
-  /*
+  /**
    * The segment's z extent, metres.
    */
   dz: number;
 
-  /*
+  /**
    * The segment's arc length, metres, as the difference of the cumulative
    * lengths at its ends.
    */
   span: number;
 
-  /*
+  /**
    * The arc length squared, square metres, the projection's denominator.
    */
   squared: number;

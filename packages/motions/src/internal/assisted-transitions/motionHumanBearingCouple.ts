@@ -70,7 +70,7 @@ import { prepareHumanCarriedLeanTipped } from "./prepareHumanCarriedLeanTipped";
 import { prepareHumanChannelMerge } from "../action-channels/prepareHumanChannelMerge";
 import { prepareHumanSettle } from "../posture-curves/quintic/prepareHumanSettle";
 
-/*
+/**
  * One role of a body borne on others, the body of
  * `AutoMovieMotionHumanBearing.couple`.
  *
@@ -206,7 +206,7 @@ export function motionHumanBearingCouple<Instant extends string>(
   );
 }
 
-/*
+/**
  * Prepare how far a bearer's hands are in their hold at a second.
  */
 function prepareWeight(
@@ -231,7 +231,7 @@ function prepareWeight(
           : 1 - giving(t);
 }
 
-/*
+/**
  * Prepare whether a second is the window's, whose end is the action's own last
  * instant where it lasts as long.
  */
@@ -241,7 +241,7 @@ function prepareHeld(at: IWindow, end: number): (t: number) => boolean {
   return (t: number): boolean => start <= t && t < stop;
 }
 
-/*
+/**
  * The borne role's part: the whole body on its bearers over the hold.
  */
 function borne(
@@ -359,7 +359,7 @@ function borne(
   };
 }
 
-/*
+/**
  * The set-down: the body leaves the ride at `to` and settles into its own entry
  * posture, standing on the floor straight below where it rode, in the bearer's
  * root frame, so a bearer still walking puts it down where it has brought it.
@@ -466,7 +466,7 @@ function prepareDown(
   });
 }
 
-/*
+/**
  * The lift: the body settles from its entry onto the ride it holds at `from`,
  * expressed in the first bearer's resting bone and read live, so it meets a
  * moving bearer exactly there. Its root first rises to a point `lift.height`
@@ -548,7 +548,7 @@ function prepareLift(
   };
 }
 
-/*
+/**
  * A posture whose planted feet go with the body: each leg's world goal (its
  * point, bend and rotation) re-expressed in the pelvis's frame as the pose
  * places it (`on: "hips"`), so it lies where it was while the pelvis stays and
@@ -601,7 +601,7 @@ function footloose(
   };
 }
 
-/*
+/**
  * Prepare the places of a bone's own frame.
  */
 function prepareLocal(bone: IAutoMovieResolvedBone): ILocal {
@@ -618,7 +618,7 @@ function prepareLocal(bone: IAutoMovieResolvedBone): ILocal {
   };
 }
 
-/*
+/**
  * A bearer's part: each holding palm on its held region in the anchor bone's
  * frame, the hold's hand shape, and for a lone bearer the key stance tipped by
  * the pair's balance.
@@ -1003,7 +1003,7 @@ function bearer(
   };
 }
 
-/*
+/**
  * The meeting kind of a coupling: its roles and the solve of its key, named by
  * the key so two couplings of one cast never share a record.
  */
@@ -1051,7 +1051,7 @@ function kind(
   };
 }
 
-/*
+/**
  * A key as the solver's input: its row, its described grip then its nearer
  * ones, whether it rests on the floor, and the hands locked under a borne
  * region, on which a hand seat rests.
@@ -1076,7 +1076,7 @@ function keyed(
   };
 }
 
-/*
+/**
  * A key as the coupling's row.
  */
 function row(
@@ -1108,7 +1108,7 @@ function row(
   };
 }
 
-/*
+/**
  * Another role's performer, refused on the role's axis when absent.
  */
 function reader(
@@ -1131,7 +1131,7 @@ function reader(
   }
 }
 
-/*
+/**
  * The solver's refusals on the props' axes: its `carry` (no grip of the key in
  * reach) is the key's holds, its `mass` (a negative or unbalanceable load) the
  * extra load.
@@ -1156,7 +1156,7 @@ function solved<T>(solve: () => T): T {
   }
 }
 
-/*
+/**
  * Refuse a hand clasped on its own bearer, or on another bearer when there is
  * none, and a hand gripping its own wrist.
  */
@@ -1212,7 +1212,7 @@ function clasps(
   );
 }
 
-/*
+/**
  * The borne region a hold grips, or null for a free hand or a clasp on the
  * other bearer.
  */
@@ -1224,7 +1224,7 @@ function borneGrip(
     : null;
 }
 
-/*
+/**
  * Refuse a window whose instants fall out of order.
  */
 function ordered(at: IWindow): void {
@@ -1270,7 +1270,7 @@ function ordered(at: IWindow): void {
       });
 }
 
-/*
+/**
  * Two of the window's instants that must come in order.
  */
 interface IOrder {
@@ -1281,7 +1281,7 @@ interface IOrder {
   equal: boolean;
 }
 
-/*
+/**
  * A window's instant by its authored name.
  */
 interface IInstant {
@@ -1289,7 +1289,7 @@ interface IInstant {
   t: number;
 }
 
-/*
+/**
  * A 32-bit FNV-1a digest of a text as eight lowercase hex digits.
  */
 function digest(text: string): string {
@@ -1301,12 +1301,12 @@ function digest(text: string): string {
   return hash.toString(16).padStart(8, "0");
 }
 
-/*
+/**
  * A body's posture at a second.
  */
 type Posture = (t: number) => IAutoMovieMotionHumanPosture;
 
-/*
+/**
  * The hold's window, action seconds: the hands leave at `reach`, hold from
  * `start` to `end`, and are back at `back`.
  */
@@ -1317,7 +1317,7 @@ interface IWindow {
   back: number;
 }
 
-/*
+/**
  * A role of the cast and the performer who plays it.
  */
 interface ICast {
@@ -1325,7 +1325,7 @@ interface ICast {
   subject: string;
 }
 
-/*
+/**
  * A member of the cast: its body, and how another role reads it.
  */
 interface IMember {
@@ -1333,7 +1333,7 @@ interface IMember {
   reader?: IAutoMovieMotionHumanPerformerReader;
 }
 
-/*
+/**
  * The cast's members.
  */
 interface IMembers {
@@ -1342,12 +1342,12 @@ interface IMembers {
   second: IMember | undefined;
 }
 
-/*
+/**
  * A bearer as the borne body reads it at a film second.
  */
 type Shown = (t: number) => IAutoMovieMotionHumanCarriedCouplingPose.IBearer;
 
-/*
+/**
  * A bone's frame: its turn undone and a world point in it.
  */
 interface ILocal {
@@ -1355,13 +1355,13 @@ interface ILocal {
   local: (point: IAutoMovieVector3) => IAutoMovieVector3;
 }
 
-/*
+/**
  * A region of a body's surfaces.
  */
 type Surface =
   IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion];
 
-/*
+/**
  * A bearer's hand: its hold, the borne region it grips where it grips one,
  * whether the other hand grips none, and what the key says it grips.
  */
@@ -1373,7 +1373,7 @@ interface IHand {
   grip: IAutoMovieMotionHumanBearing.ICoupleGrip | undefined;
 }
 
-/*
+/**
  * The performer a role names.
  */
 function subjectOf(
@@ -1387,7 +1387,7 @@ function subjectOf(
       : partners.second!;
 }
 
-/*
+/**
  * A role's motion and the channels it writes over its base.
  */
 interface ICoupled {
@@ -1395,7 +1395,7 @@ interface ICoupled {
   channels: readonly AutoMovieMotionHumanChannel[];
 }
 
-/*
+/**
  * The borne body's lift and the default it read.
  */
 interface ILift {
@@ -1403,7 +1403,7 @@ interface ILift {
   use: IAutoMovieMotionHumanDefault.IUse;
 }
 
-/*
+/**
  * The channels a lone bearer's stance writes.
  */
 const STANCE: readonly AutoMovieMotionHumanChannel[] = [
@@ -1413,12 +1413,12 @@ const STANCE: readonly AutoMovieMotionHumanChannel[] = [
   "rightLeg",
 ];
 
-/*
+/**
  * A role of the coupling's cast.
  */
 type CastRole = IAutoMovieMotionHumanBearing.CoupleRole;
 
-/*
+/**
  * The coupling's role names for the solver; the floor bears a drag's lowest
  * region.
  */
@@ -1430,7 +1430,7 @@ const ROLES: IHumanCarriedCouplingCoupleRoles = {
   SECOND: "second",
 };
 
-/*
+/**
  * Every channel: the borne body is written whole.
  */
 const ALL: readonly AutoMovieMotionHumanChannel[] = [
@@ -1445,12 +1445,12 @@ const ALL: readonly AutoMovieMotionHumanChannel[] = [
   "rightArm",
 ];
 
-/*
+/**
  * The identity rotation.
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-/*
+/**
  * The hands of a key locked under a borne region: each clasp or own grip that
  * names where it closes.
  */
@@ -1470,7 +1470,7 @@ function seated(
   return [...seat("left", key.holds[0]), ...seat("right", key.holds[1])];
 }
 
-/*
+/**
  * Refuse a key that rests the body on no bearer region and on no locked hand.
  */
 function rested(
@@ -1491,7 +1491,7 @@ function rested(
     });
 }
 
-/*
+/**
  * The bearer region a hand seat's row names, never read.
  */
 const SEAT_ON: AutoMovieHumanoidRegion = "sternum";

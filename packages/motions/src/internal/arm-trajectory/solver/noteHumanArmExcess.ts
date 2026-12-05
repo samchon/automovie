@@ -1,4 +1,4 @@
-/*
+/**
  * A bucket's bound on its pairs' excess after one more pair's.
  * Parameter noted: The bucket's bound before it, millimetres.
  * Parameter value: An upper bound on a pair's excess, millimetres.

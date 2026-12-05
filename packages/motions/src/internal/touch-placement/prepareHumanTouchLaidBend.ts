@@ -25,7 +25,7 @@ import { prepareHumanTouchLaidLie } from "./prepareHumanTouchLaidLie";
  * law that plans one read these once, on the entry posture.
  */
 
-/*
+/**
  * The elbow hint of a touch, solved once on the entry posture for the
  * effector laid on the region there.
  * Parameter body: The body.

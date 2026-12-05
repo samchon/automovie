@@ -13,7 +13,7 @@ import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePutDownSocketTarget } from "./preparePutDownSocketTarget";
 
-/*
+/**
  * The prop's fixed placing frame, or undefined for a free world placement.
  * Parameter context: The authored destination, body, props and entry second.
  * Returns: The placing frame, world metres and a unit quaternion, at the
@@ -47,7 +47,7 @@ export function preparePutDownTarget(
   return (): IAutoMovieRigidTransform => placing;
 }
 
-/*
+/**
  * The supplier of the body's pose at the entry.
  */
 type OfPose = () => IAutoMoviePose;

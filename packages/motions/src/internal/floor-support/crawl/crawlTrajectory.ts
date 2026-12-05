@@ -7,7 +7,7 @@ import {
 } from "@automovie/engine";
 import type { ICrawlSwing } from "./ICrawlSwing";
 
-/*
+/**
  * Prepare every footprint and swing boundary once and return the original
  * minimum-jerk trajectory, with a parabolic vertical lift during the swing.
  */
@@ -39,11 +39,11 @@ export function crawlTrajectory(
   };
 }
 
-/*
+/**
  * A swing's unchanged event seconds.
  */
 interface IInterval extends ICrawlSwing {
-  /*
+  /**
    * The line between the swing's two prints, by the ratio of the swing.
    */
   line: (ratio: number) => IAutoMovieVector3;

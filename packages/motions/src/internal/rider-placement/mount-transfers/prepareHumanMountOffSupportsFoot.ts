@@ -10,7 +10,7 @@ import type { IHumanMountOffFootTarget } from "./IHumanMountOffFootTarget";
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
 import type { IHumanMountOffFootMotion } from "./IHumanMountOffFootMotion";
 
-/*
+/**
  * Follow the held ankle's full rotation with its knee and leave the ball
  * socket and the measured swivel branch in their owning ankle coordinates.
  */

@@ -107,7 +107,7 @@ interface ICreateFoot {
   z: number;
 }
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `leg`, a leg's diameter; `shell`, the seat
  * shell's thickness.

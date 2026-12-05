@@ -1,4 +1,4 @@
-/*
+/**
  * The step width at the shuffle's end, hip heights (provisional: the ordinary
  * walk's 0.1 widened toward a frail walker's wider base).
  */

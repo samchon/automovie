@@ -10,7 +10,7 @@ import type {
 import { humanLimbChain } from "../limb-chain-placement/humanLimbChain";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 
-/*
+/**
  * The trajectory of a limb's swivel and bend branch between two support keys, so
  * the fit between them meets each key as the key holds the limb: near a
  * straight limb its end and its pole leave the swivel all but free, and a fit

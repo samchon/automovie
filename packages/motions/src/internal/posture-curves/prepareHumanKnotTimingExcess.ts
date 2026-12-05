@@ -3,7 +3,7 @@ import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegment
 import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
 
-/*
+/**
  * The method's own bound on how far a TOPP-RA grid interval's acceleration and
  * squared speed pass the larger of their values at its two gridpoints (Pham and
  * Pham 2018; `parametrizeHumanKnots`).
@@ -89,7 +89,7 @@ export function prepareHumanKnotTimingExcess(
   };
 }
 
-/*
+/**
  * A coordinate's fourth derivative's magnitude.
  * Parameter c: Its coefficients.
  * Parameter T: The quintic's duration.
@@ -103,7 +103,7 @@ function prepareSnap(c: readonly number[], T: number): (s: number) => number {
     Math.abs((constant + linear * (s / T)) / fourth);
 }
 
-/*
+/**
  * A coordinate's fourth derivative and its constant fifth's magnitude.
  */
 interface ICoordinate {
@@ -111,7 +111,7 @@ interface ICoordinate {
   fifth: number;
 }
 
-/*
+/**
  * A coordinate's bounds over an interval: the factors of the path's
  * acceleration and squared velocity.
  */

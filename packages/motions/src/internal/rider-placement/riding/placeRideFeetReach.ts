@@ -14,7 +14,7 @@ import { type IAnkleRidePedalFootTurn } from "../../bicycle-transfers/ankleRideP
 import type { IPlaceRideFeetReach } from "./IPlaceRideFeetReach";
 import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";
 
-/*
+/**
  * Refuse a pedal the leg cannot reach, never stretched.
  *
  * The turned ankle never lies beyond the bent reach (`ankleRidePedalFoot`)

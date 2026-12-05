@@ -14,7 +14,7 @@ import { unwrapHumanAngle } from "./unwrapHumanAngle";
 import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";
 import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 
-/*
+/**
  * One limb's frames at key postures, as they are displayed, as a limb track in
  * the world or in the bone its goal is attached to.
  */
@@ -97,7 +97,7 @@ export function prepareHumanGoalLimb(
   };
 }
 
-/*
+/**
  * The limb's goal at a key.
  */
 interface IGoal

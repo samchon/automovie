@@ -1,7 +1,7 @@
 import type { IHumanPoloHandHand } from "./IHumanPoloHandHand";
 import type { IHumanPoloHandPlanar } from "./IHumanPoloHandPlanar";
 
-/*
+/**
  * Where the working point lies against the arm's line, the wrist a distance
  * from the shoulder on it, the hand's fingers in the plane turned from the
  * line by a deviation and the tool behind them.

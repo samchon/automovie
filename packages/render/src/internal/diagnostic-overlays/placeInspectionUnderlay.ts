@@ -2,7 +2,7 @@ import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
 import type { IInspectionUnderlaySize } from "./IInspectionUnderlaySize";
 import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
 
-/*
+/**
  * Place a reference image on the floor from its underlay and the texture's
  * pixel size, in closed form, or throw for a placement that would misread it.
  *
@@ -78,14 +78,14 @@ export function placeInspectionUnderlay(
   };
 }
 
-/*
+/**
  * Largest relative difference between a corner rectangle's aspect ratio and
  * its image's: 1%, far below a visible stretch, yet it catches a swapped or
  * mis-scaled side.
  */
 const ASPECT_TOLERANCE: number = 0.01;
 
-/*
+/**
  * An angle in (-π, π].
  */
 function normalize(angle: number): number {
@@ -97,7 +97,7 @@ function normalize(angle: number): number {
       : wrapped;
 }
 
-/*
+/**
  * A ratio to four significant digits for a message.
  */
 function round(value: number): string {

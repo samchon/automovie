@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A deflected ball's rebound off a palm facing it: the incoming velocity at the
  * touch, read from the ball's flight over the same short span the staged catch
  * samples its approach (`min(contact / 2, 1e-4)` s), comes back as `v - (1 +

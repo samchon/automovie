@@ -7,7 +7,7 @@ import {
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 
-/*
+/**
  * Refuse an arm verb asked of a rig whose elbow cannot bend that arm.
  */
 export function refuseUnbendableArm(

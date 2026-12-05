@@ -189,14 +189,14 @@ export function plan(
     posture: (t: number): IAutoMovieMotionHumanPosture => read(free, t),
   };
 
-  /*
+  /**
    * Socket and leg goals before the finite seat's height correction.
    */
   function raw(t: number): IAutoMovieMotionHumanPosture {
     return placed(t, false);
   }
 
-  /*
+  /**
    * Keep the ankles placed while the hull follows the receiving surface.
    */
   function placed(
@@ -216,7 +216,7 @@ export function plan(
     return { ...entry, root, limbs: legged(root, feet) };
   }
 
-  /*
+  /**
    * Follow the authored socket and observe the current legs at their plants.
    */
   function read(

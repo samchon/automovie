@@ -157,7 +157,7 @@ const BRANCHES: readonly [Hinge, Hinge] = [
   { link: "high", branch: { ...LOW, length: 2.4, stiffness: 6e6 } },
 ];
 
-/*
+/**
  * A tree placed at (3, 1, 2), turned a quarter about +Y, whose fixed trunk
  * holds a low hinge 1 m up and 1 m out and a high hinge tilted 30 degrees,
  * under an 8 m/s wind along +X from 3 s to 7 s.

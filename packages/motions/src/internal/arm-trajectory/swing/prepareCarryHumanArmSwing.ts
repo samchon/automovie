@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * A posture with its arms carried: each named arm without a hand goal has its
  * upper arm's abduction raised by its carriage.
  * Parameter carried: Degrees of abduction per arm (`prepareHumanArmCarriage`).

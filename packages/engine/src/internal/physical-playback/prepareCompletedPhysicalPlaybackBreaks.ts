@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 
-/*
+/**
  * Index the rounded clocks once for playback whose receipts have settled.
  * Live simulation reads its mutable receipt arrays for each interval.
  */

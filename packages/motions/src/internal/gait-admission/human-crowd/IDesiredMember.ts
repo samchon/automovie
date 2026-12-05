@@ -9,7 +9,7 @@ export interface IDesiredMember extends Pick<
   IAutoMovieMotionHumanEnsemble.IMember,
   "index" | "proficiency" | "attributes"
 > {
-  /*
+  /**
    * The member's hip height.
    */
   body: IHumanCrowdDesiredMemberBody;

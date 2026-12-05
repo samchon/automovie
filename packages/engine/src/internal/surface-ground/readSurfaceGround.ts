@@ -9,7 +9,7 @@ import {
 import { AutoMovieEngineEnvelope } from "../../motion/AutoMovieEngineEnvelope";
 
 export namespace readSurfaceGround {
-  /*
+  /**
    * Prepare the canonical surface height at XZ, without checking footprint
    * membership.
    */
@@ -22,7 +22,7 @@ export namespace readSurfaceGround {
       : prepareGroundRule(rule).height;
   }
 
-  /*
+  /**
    * Prepare the height of a world surface at XZ with its upward normal, without
    * checking footprint membership.
    */
@@ -33,7 +33,7 @@ export namespace readSurfaceGround {
   }
 }
 
-/*
+/**
  * The readers of one height rule.
  */
 interface IGroundRule {
@@ -41,7 +41,7 @@ interface IGroundRule {
   sample: (x: number, z: number) => IAutoMovieWorldGroundSample;
 }
 
-/*
+/**
  * Prepare one height rule for its height and its normal.
  */
 function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
@@ -128,7 +128,7 @@ function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
   };
 }
 
-/* The height inside a cell of its four corner heights. */
+/** The height inside a cell of its four corner heights. */
 function bilinearHeight(
   [leftNear, rightNear, leftFar, rightFar]: readonly [
     number,
@@ -144,7 +144,7 @@ function bilinearHeight(
   return mix(near, far, row.fraction);
 }
 
-/*
+/**
  * Prepare a lattice for the represented width of its cells. Extrapolated height
  * is clamped.
  */
@@ -162,7 +162,7 @@ function prepareLatticeWidth(
   };
 }
 
-/* Each bilinear partial is a linear blend of the two parallel edge slopes. */
+/** Each bilinear partial is a linear blend of the two parallel edge slopes. */
 function heightfieldNormal(
   [a, b, c, d]: readonly [number, number, number, number],
   x: number,
@@ -213,12 +213,12 @@ function upwardNormal(
   };
 }
 
-/*
+/**
  * Squared XZ ramp span below this square-metre threshold reads as flat.
  */
 const MIN_RAMP_AXIS: number = 1e-9;
 
-/*
+/**
  * Prepare the two-anchor spelling of a level or single-plane patch.
  */
 function prepareAnchoredHeight(
@@ -239,7 +239,7 @@ function prepareAnchoredHeight(
   };
 }
 
-/*
+/**
  * Prepare a lattice for which of its cells a coordinate falls in, and how far
  * across it.
  *
@@ -294,7 +294,7 @@ function prepareLatticeCell(
   };
 }
 
-/*
+/**
  * Prepare the stored samples, read with indices clamped into the declared grid.
  *
  * A record whose `samples` is shorter than `columns * rows` is refused by
@@ -312,7 +312,7 @@ function prepareHeightfieldSample(
     ] ?? 0;
 }
 
-/*
+/**
  * Read an exact endpoint or interpolate two heights across a clamped fraction.
  */
 function mix(from: number, to: number, fraction: number): number {

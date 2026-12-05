@@ -4,7 +4,7 @@ import type { IPrepareSupportHeldFramesLimb } from "./IPrepareSupportHeldFramesL
 
 const ZERO: readonly [number, number, number] = [0, 0, 0];
 
-/*
+/**
  * The limbs a support can hold, by `ISupportContactPlaced.limb`.
  */
 export const PREPARE_SUPPORT_HELD_FRAMES_LIMBS: readonly IPrepareSupportHeldFramesLimb[] =

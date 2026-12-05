@@ -1,4 +1,4 @@
-/*
+/**
  * The Olympic recurve's maker's chart.
  */
 const HOYT: string =

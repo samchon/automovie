@@ -14,7 +14,7 @@ import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import { prepareHumanBodyFitFit } from "./prepareHumanBodyFitFit";
 import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVariablesVector";
 
-/*
+/**
  * Construct a diagonal support tripod before closing the remaining hand. The
  * intermediate poses only initialize the static solver. The original posed
  * body's complete floor, contact and collision rows admit the returned key.
@@ -113,7 +113,7 @@ export function prepareRaisedKneeSupport(
 
 type Candidate = IAutoMovieMotionHumanPosture | undefined;
 
-/*
+/**
  * The targets of a stance's knee, feet and hands, the first of each.
  */
 interface ITripod {
@@ -129,7 +129,7 @@ interface IKnee {
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget;
 }
 
-/*
+/**
  * A stance's targets by its contacts' parts.
  */
 function tripodOf(
@@ -154,7 +154,7 @@ function tripodOf(
   return out;
 }
 
-/*
+/**
  * Every world-height row changes by the same signed rigid translation. A common
  * vertical placement preserves angles, self-distances and the identity of the
  * lowest support on each part. Check the complete translated pose.

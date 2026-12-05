@@ -11,7 +11,7 @@ import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
 import type { IWalkLegCapsulesRequested } from "./IWalkLegCapsulesRequested";
 import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
 
-/*
+/**
  * The leg's requested posed bones, world frame.
  * Parameter prepared: The body's leg-collider preparation, for the foot-to-toes
  * rest offset.
@@ -44,7 +44,7 @@ export function prepareWalkLegCapsulesBones(
   };
 }
 
-/*
+/**
  * A posed bone's record.
  */
 function resolved(

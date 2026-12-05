@@ -11,26 +11,26 @@ import { type SupportContactPlace } from "./SupportContactPlace";
 import type { SupportFloorLaid } from "./SupportFloorLaid";
 import type { SupportKeySolve } from "./SupportKeySolve";
 
-/*
+/**
  * What every step of a support sequence shares.
  */
 export interface ISupportStepFixed {
-  /*
+  /**
    * The body.
    */
   body: IAutoMovieMotionHumanBody;
 
-  /*
+  /**
    * The plan's contact forms.
    */
   form: SupportContactForm;
 
-  /*
+  /**
    * The plan's key solver.
    */
   solve: SupportKeySolve;
 
-  /*
+  /**
    * The trajectory's level-heel goals of the contacts.
    */
   heels: (
@@ -38,7 +38,7 @@ export interface ISupportStepFixed {
     place: SupportContactPlace,
   ) => IAutoMovieMotionHumanBodyFitTypes.ITarget[];
 
-  /*
+  /**
    * The floor places with a key's newly held contacts laid on it.
    */
   record: (
@@ -47,7 +47,7 @@ export interface ISupportStepFixed {
     contacts: readonly ISupportContactPlaced[],
   ) => SupportFloorLaid;
 
-  /*
+  /**
    * The staged route, if any.
    */
   trajectory: ISupportTrajectoryTrajectory | undefined;

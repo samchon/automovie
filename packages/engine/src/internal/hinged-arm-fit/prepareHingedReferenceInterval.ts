@@ -3,7 +3,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 
-/*
+/**
  * Add the reference pose's geodesic distance bound to an existing hinge branch
  * bound.
  * Parameter reference: The reference upper rotation, or null for a lower-only
@@ -54,17 +54,17 @@ export function prepareHingedReferenceInterval(
     };
 }
 
-/*
+/**
  * Lower bound over a closed swivel interval in degrees.
  */
 type IntervalBound = (low: number, high: number) => number;
 
-/*
+/**
  * The branch's upper orientation at a swivel angle in degrees.
  */
 type UpperRotation = (swivel: number) => IAutoMovieQuaternion;
 
-/*
+/**
  * A missing upper reference gives zero upper reference cost.
  */
 type Reference = IAutoMovieQuaternion | null;

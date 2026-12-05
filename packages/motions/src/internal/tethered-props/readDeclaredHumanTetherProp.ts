@@ -5,7 +5,7 @@ import type {
 
 import { refuseHumanTether as refuse } from "./refuseHumanTether";
 
-/*
+/**
  * The prop of a state a prop's name found, or a refusal.
  */
 function declared(

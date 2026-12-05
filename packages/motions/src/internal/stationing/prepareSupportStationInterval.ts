@@ -26,7 +26,7 @@ import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHum
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * Project a stationary support interval onto the points it keeps. Independent
  * limb fits can leave the shared feasible pelvis and shoulder placements.
  * Solve every retained station together and lay the solved poses on the
@@ -162,7 +162,7 @@ export function prepareSupportStationInterval(
   };
 }
 
-/* A resolved limb can append its fitted joints in a different record order. */
+/** A resolved limb can append its fitted joints in a different record order. */
 function packed(
   bones: readonly AutoMovieHumanoidBone[],
   posture: IAutoMovieMotionHumanPosture,

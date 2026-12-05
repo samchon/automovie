@@ -1,4 +1,4 @@
-/*
+/**
  * The shoulders' flexion at touchdown, degrees, lowering to the stand through
  * the landing (provisional).
  */

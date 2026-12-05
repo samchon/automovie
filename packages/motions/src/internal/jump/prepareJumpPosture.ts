@@ -27,7 +27,7 @@ import type { IPrepareJumpPostureConstruction } from "./IPrepareJumpPostureConst
 import { prepareJumpAirborneTurning } from "./prepareJumpAirborneTurning";
 import { prepareJumpFlight } from "./prepareJumpFlight";
 
-/*
+/**
  * Construct the actual jump phase dispatcher and its free-flight reader. The
  * middle branch owns the copied ballistic coefficients and the genuine
  * immutable foot-curve construction; supplied before/after writers execute
@@ -74,7 +74,7 @@ export function prepareJumpPosture(
   const centre: IAutoMovieVector3 = { ...phase.centre };
   const launch: IAutoMovieVector3 = { ...phase.launch };
   const fall: number = 0.5 * AutoMovieEngineGravity.STANDARD;
-  /*
+  /**
    * The arithmetic of the native COM law: the flight's posture at a time and
    * its solve.
    */
@@ -86,7 +86,7 @@ export function prepareJumpPosture(
       z: centre.z + launch.z * flown,
     });
   }
-  /*
+  /**
    * The posture at a time with the flight's rotation. In flight it is the
    * articulation its placed solve reached, so a reader of the plan evaluates
    * it by forward kinematics alone.
@@ -116,59 +116,59 @@ export function prepareJumpPosture(
  * Numeric facts of the actual owned dispatch and its unchanged plan surface.
  */
 
-/*
+/**
  * Original local clock coefficients of the actual native middle branch.
  */
 interface IPrepareJumpPosturePhase {
-  /*
+  /**
    * Take-off, the push's endpoint, action-local seconds.
    */
   takeoff: number;
-  /*
+  /**
    * Touchdown, action-local seconds.
    */
   touchdown: number;
-  /*
+  /**
    * The action's end, seconds.
    */
   end: number;
-  /*
+  /**
    * The physical flight's end, seconds since take-off.
    */
   flightEnd: number;
 }
 
-/*
+/**
  * The phase with the flight's ballistic start and the landing's end, as the
  * jump hands them over.
  */
 interface IPrepareJumpPostureFlight extends IPrepareJumpPosturePhase {
-  /*
+  /**
    * The centre of mass at take-off, world metres.
    */
   centre: IAutoMovieVector3;
 
-  /*
+  /**
    * The centre's take-off velocity, metres a second.
    */
   launch: IAutoMovieVector3;
 
-  /*
+  /**
    * Where the landing's absorption ends, action-local seconds.
    */
   settled: number;
 }
 
-/*
+/**
  * The ground writers and exact same-instant fit producers for the same jump.
  */
 interface IPrepareJumpPostureGround {
-  /*
+  /**
    * The push's posture at the action's time.
    */
   pushing(t: number): IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The landing's posture at the action's time.
    */
   landed(t: number): IAutoMovieMotionHumanPosture;

@@ -1,4 +1,4 @@
-/*
+/**
  * How far an opening or neck rein carries the hand across, forearm lengths
  * (provisional).
  */

@@ -3,7 +3,7 @@ import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 import type { AutoMovieEngineDistalTwistSwivelRange } from "../../kinematics/AutoMovieEngineDistalTwistSwivelRange";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 
-/*
+/**
  * Prepare the arc of swivels around a given one over which a chain whose mid segment
  * twists distally (an arm) takes a requested end rotation: outside the arcs its
  * end joint's box refuses (`distalEndSwivelArcs`) and where the twist the
@@ -89,7 +89,7 @@ export function prepareDistalEndSwivelAdmitted(
   };
 }
 
-/*
+/**
  * How far past an end a swivel is tested, degrees: `distalEndSwivelNearest`'s
  * step, far above the closed form's rounding and far below the swivel's
  * resolution.

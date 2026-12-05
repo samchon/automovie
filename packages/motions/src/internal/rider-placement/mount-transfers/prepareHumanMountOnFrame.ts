@@ -14,7 +14,7 @@ import {
 } from "./HumanMountOnFrame";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 
-/*
+/**
  * The trajectory's reader.
  * Parameter c: The climb.
  * Returns: The frame at a second of the climb.

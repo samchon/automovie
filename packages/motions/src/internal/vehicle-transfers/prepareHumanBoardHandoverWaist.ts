@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The partner's waist a hand holds, on the partner's displayed body.
  * Parameter partner: The partner held.
  * Parameter region: The side of the pelvis held.

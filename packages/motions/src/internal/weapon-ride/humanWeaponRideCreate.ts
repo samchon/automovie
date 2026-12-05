@@ -50,13 +50,13 @@ import type { IHumanWeaponRideProps } from "./IHumanWeaponRideProps";
  * second, until one falls before its stop and reads nothing back.
  */
 
-/*
+/**
  * Half the lag behind the shown second, seconds: half the 1/120 s step of the
  * performance's contact resolution, so the lag is one resolution step.
  */
 const HUMAN_WEAPON_RIDE_STEP: number = 1 / 240;
 
-/*
+/**
  * Build a ride: the contact at the stop, the met segment's frame there and
  * the law's goal there, each solved once.
  * Parameter props: The stop, the met person and the weapon's axis.
@@ -129,18 +129,18 @@ export function humanWeaponRideCreate(
   };
 }
 
-/*
+/**
  * One limb of a posture's goals.
  */
 interface ILimb {
-  /*
+  /**
    * Its goal.
    */
   goal: (
     limbs: IAutoMovieMotionHumanPosture["limbs"],
   ) => IAutoMovieHumanLimbGoal | undefined;
 
-  /*
+  /**
    * The goals with another of its own.
    */
   moved: (
@@ -149,7 +149,7 @@ interface ILimb {
   ) => IAutoMovieMotionHumanPosture["limbs"];
 }
 
-/*
+/**
  * A limb's field of a posture's goals.
  */
 function prepareLimb(limb: AutoMovieHumanLimb): ILimb {
@@ -177,7 +177,7 @@ function prepareLimb(limb: AutoMovieHumanLimb): ILimb {
   }
 }
 
-/*
+/**
  * How far the met surface pushes the limb out along the contact normal: the
  * contact point carried by the met segment's rigid motion from its frame at
  * the stop to its frame now, read along the normal, less how far the law's
@@ -215,20 +215,20 @@ function prepareHumanWeaponRidePush(
   };
 }
 
-/*
+/**
  * The step of the central differences that read the met surface's normal,
  * metres: 1 mm, well under every collider radius, so both samples lie on the
  * same side of the surface the weapon touches.
  */
 const NORMAL_STEP: number = 0.001;
 
-/*
+/**
  * The intervals the weapon's axis is sampled in for its point nearest the met
  * body.
  */
 const AXIS_SAMPLES: number = 8;
 
-/*
+/**
  * The contact at the stop: the point of the weapon's axis nearest the met
  * body, and the unit normal out of that body toward the weapon, the gradient
  * of the body's signed distance as the axis is translated (central

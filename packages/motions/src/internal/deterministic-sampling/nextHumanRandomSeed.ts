@@ -29,12 +29,12 @@ export function nextHumanRandomSeed(state: IHumanRandomSeedsState): IDrawn {
   return { value: u.value + lower, state: u.state };
 }
 
-/*
+/**
  * The engine's range, 2^24 (`w` = 24 bits).
  */
 const TWO24: number = 16777216;
 
-/*
+/**
  * Libc++'s `__independent_bits_engine` over the engine (its range 2^24) for a
  * 32-bit result of `w` bits: `n` draws of `w0` bits each (the last `n - n0`
  * of `w0 + 1`), each draw rejected above the largest multiple of its width.
@@ -71,7 +71,7 @@ function independentBits(state: IHumanRandomSeedsState, w: number): IDrawn {
   return { value: sp % 2 ** 32, state: at };
 }
 
-/*
+/**
  * The engine's next word below a limit.
  */
 function drawBelow(state: IHumanRandomSeedsState, limit: number): IDrawn {
@@ -80,7 +80,7 @@ function drawBelow(state: IHumanRandomSeedsState, limit: number): IDrawn {
   return u;
 }
 
-/*
+/**
  * The engine's next word (`subtract_with_carry_engine::operator()`), its long
  * lag `r` 24 and short lag `s` 10.
  */
@@ -106,7 +106,7 @@ function draw(state: IHumanRandomSeedsState): IDrawn {
   };
 }
 
-/*
+/**
  * A drawn number, and the generator advanced.
  */
 interface IDrawn {

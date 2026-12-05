@@ -15,7 +15,7 @@ import { planned as gestureHandsPlanned } from "../../gesture-vocabulary/phrases
 import type { IPrior as IGestureHandsPrior } from "../../gesture-vocabulary/phrases/gesture-hands/IPrior";
 import type { BodyAt as BraceBodyBodyAt } from "./brace-body/BodyAt";
 
-/* Prepare the arms rising from entry to the set goals and holding there. */
+/** Prepare the arms rising from entry to the set goals and holding there. */
 export function prepareBraceArms(
   scope: IBraceArms,
 ): ReturnType<typeof gestureHandsPrepareWritten> {
@@ -56,23 +56,23 @@ export function prepareBraceArms(
   return gestureHandsPrepareWritten(["left", "right"], arms);
 }
 
-/* The fixed stages of a brace's arm trajectory. */
+/** The fixed stages of a brace's arm trajectory. */
 interface IBraceArms {
-  /*
+  /**
    * The action's context.
    */
   context: IAutoMovieMotionHumanActionContext;
 
-  /*
+  /**
    * The body.
    */
   body: IAutoMovieMotionHumanBody;
 
-  /* The end and set key on the action's clock. */
+  /** The end and set key on the action's clock. */
   end: number;
   set: number;
 
-  /* The posture before and the targets for the arm fit. */
+  /** The posture before and the targets for the arm fit. */
   bodyAt: BraceBodyBodyAt;
   requests: ReturnType<typeof prepareBraceHandTargets>;
 }

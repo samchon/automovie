@@ -90,37 +90,37 @@ export function prepareHumanTetherPull(
   return { apply };
 }
 
-/*
+/**
  * A line that runs to a prop, as it pulls it.
  */
 interface IHumanPreparedTetherLine {
-  /* The displayed frame of the prop that declares it. */
+  /** The displayed frame of the prop that declares it. */
   frame: (
     t: number,
     own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
     path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
   ) => IAutoMovieRigidTransform;
 
-  /* The articulation travel at a film second, absent for a free line. */
+  /** The articulation travel at a film second, absent for a free line. */
   paid: ((t: number) => number) | undefined;
 
-  /* The line out at a given articulation travel. */
+  /** The line out at a given articulation travel. */
   out: (paid: number) => number;
 
-  /* Its near end in the world, of its owner's frame. */
+  /** Its near end in the world, of its owner's frame. */
   near: HumanTetherPointReader;
 
-  /* Its far end in the world, of the prop's frame. */
+  /** Its far end in the world, of the prop's frame. */
   far: HumanTetherPointReader;
 }
 
-/* A line and the travel that makes it pull now. */
+/** A line and the travel that makes it pull now. */
 interface IHumanPullingTether {
   line: IHumanPreparedTetherLine;
   paid: number | undefined;
 }
 
-/* A prop's prepared tether pull and any missing-driver refusal. */
+/** A prop's prepared tether pull and any missing-driver refusal. */
 interface IHumanPreparedTetherPull {
   apply: (
     t: number,
@@ -131,7 +131,7 @@ interface IHumanPreparedTetherPull {
   refuse?: () => never;
 }
 
-/*
+/**
  * One line that runs to a prop. Its points and its driven prop are refused where
  * they are read.
  */
@@ -159,7 +159,7 @@ function prepareHumanTetherLine(
   };
 }
 
-/*
+/**
  * Whether a hand or a wear carries the prop at a second. A mount a launch
  * leaves is not read: a flight only pays the line out, so a line long enough
  * never pulls it, and one too short stops it.

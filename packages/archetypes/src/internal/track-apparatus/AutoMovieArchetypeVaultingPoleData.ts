@@ -1,4 +1,4 @@
-/*
+/**
  * The rule that leaves the pole's size free.
  */
 const RULE: string =

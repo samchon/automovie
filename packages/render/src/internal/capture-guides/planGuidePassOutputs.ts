@@ -8,7 +8,7 @@ import { AutoMovieRenderMedia } from "../../capture/AutoMovieRenderMedia";
 import { guidePassFramePattern } from "./guidePassFramePattern";
 import { normalizeGuidePasses } from "./normalizeGuidePasses";
 
-/*
+/**
  * Plan where each requested pass writes its frames inside one frame directory:
  * one capture per pass per frame, at pass-tagged paths.
  *

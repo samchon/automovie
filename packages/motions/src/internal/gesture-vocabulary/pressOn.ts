@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_PRESS_ON } from "./phrases/HUMAN_GESTURE_PHRASE_PRESS_ON";
 
-/*
+/**
  * A press: the palm visits the target and holds.
  */
 export const pressOn: IAutoMovieMotionHumanActionLaw<

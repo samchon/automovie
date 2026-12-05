@@ -3,7 +3,7 @@ import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
 import type { IWritingToolProp } from "./IWritingToolProp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Admit a working point rigidly attached to its carried tool.
  */
 export function admitWritingTip(

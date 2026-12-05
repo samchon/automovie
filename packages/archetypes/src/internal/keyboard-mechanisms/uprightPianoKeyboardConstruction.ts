@@ -163,7 +163,7 @@ export function uprightPianoKeyboardConstruction(builder: Builder, d: Drawn): vo
   });
 }
 
-/*
+/**
  * The builder the construction fills.
  */
 type Builder = AutoMovieArchetypeBuilder<
@@ -171,7 +171,7 @@ type Builder = AutoMovieArchetypeBuilder<
   AutoMovieArchetypeInstrument.Dimension
 >;
 
-/*
+/**
  * The drawn dimensions.
  */
 type Drawn = Partial<Record<AutoMovieArchetypeInstrument.Dimension, number>>;

@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 
-/*
+/**
  * Admit actors' optional support windows against the prepared walkable set.
  * Check the opening footprint before preserving the placement. Performance
  * checks the windows against its own duration and the sampled actor path.

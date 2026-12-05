@@ -41,7 +41,7 @@ import { prepareHeld as humanHandAttitudePrepareHeld } from "../body-kinematics/
  * carried, the members `AutoMovieMotionHumanArm` names.
  */
 
-/*
+/**
  * An arm carried toward a goal by a weight: the arm's whole action planned
  * once as one trajectory with the other arms of its group
  * (`humanArmPlannedPlanned`), read off the posture so far the
@@ -473,7 +473,7 @@ export function humanArmCarryCarried(
   }
 }
 
-/*
+/**
  * The posture so far with a planned member's arm and hand as its plan plays
  * them over its span.
  */
@@ -497,7 +497,7 @@ function prepareShown(
   };
 }
 
-/*
+/**
  * A member beside the others: its carry, its place in the group and the span
  * its plan covers, seconds since the action's start.
  */

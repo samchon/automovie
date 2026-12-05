@@ -29,7 +29,7 @@ import { prepareSelectFixedHumanCustody } from "../prop-custody/prepareSelectFix
 import { prepareSelectHumanFlight } from "../prop-custody/prepareSelectHumanFlight";
 import { seatHumanDrivenGrip } from "../object-articulation/seatHumanDrivenGrip";
 
-/*
+/**
  * A prop's world frame in stages, once every action is placed.
  *
  * The film fixes its grips with the offset each keeps and arrives at, its
@@ -314,7 +314,7 @@ export function prepareHumanPropFrame(
   }
 }
 
-/*
+/**
  * One grip's hand and offset at a second of its span.
  */
 function prepareHold(
@@ -418,31 +418,31 @@ interface IHold {
   place: Place;
 }
 
-/*
+/**
  * One flight, read at a film second.
  */
 interface IFlown extends Pick<
   IAutoMovieMotionHumanPropFlight.IFlight,
   "launch" | "supersededAt"
 > {
-  /*
+  /**
    * The prop's frame.
    */
   frame: (t: number) => IAutoMovieRigidTransform;
 }
 
-/*
+/**
  * The hands a custody places the prop on.
  */
 interface IStage {
   place: Place;
 
-  /*
+  /**
    * Whether a grip still holds it.
    */
   carried: boolean;
 
-  /*
+  /**
    * The last second its grip places it at.
    */
   end: number;

@@ -6,7 +6,7 @@
  * the walk's start. The cadence is the gait's own either way.
  */
 
-/*
+/**
  * The share of the forward walking speed a backward walk keeps: the ratio of
  * the backward to the forward walk-to-run transition speeds of the same young
  * adults, 1.58 +/- 0.16 against 1.99 +/- 0.20 m/s (Hreljac et al. 2005, J

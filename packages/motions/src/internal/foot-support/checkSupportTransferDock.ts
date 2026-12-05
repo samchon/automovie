@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Check dock alignment at the transfer's keys: its entry and its trailing
  * touchdown, where the crossing foot's support changes. Admission reads the
  * props' frames at those keys only, as every check of a law runs at its keys
@@ -117,78 +117,78 @@ export function checkSupportTransferDock(
   return { platform, deck };
 }
 
-/* The admitted prop frames at trailing touchdown. */
+/** The admitted prop frames at trailing touchdown. */
 interface ITouchdown {
   platform: IAutoMovieRigidTransform;
   deck: IAutoMovieRigidTransform;
 }
 
-/*
+/**
  * The alternatives of `EndpointAxis`'s site.
  */
 type EndpointAxis = "from" | "to";
 
-/*
+/**
  * A named support rectangle and its owning prop's motion.
  */
 interface Endpoint {
-  /*
+  /**
    * The transfer argument identifying the support.
    */
   axis: EndpointAxis;
-  /*
+  /**
    * Read the owning prop's world frame at a film second.
    */
   frame(seconds: number): IAutoMovieRigidTransform;
-  /*
+  /**
    * The owning prop's world frame at the transfer start.
    */
   propFrame: IAutoMovieRigidTransform;
-  /*
+  /**
    * Whether the prop is proven to stay at this frame through trailing
    * touchdown (`IAutoMovieMotionHumanPropReader.restsThrough`).
    */
   rests: boolean;
-  /*
+  /**
    * The rectangle's world origin at the transfer start, metres.
    */
   origin: IAutoMovieVector3;
-  /*
+  /**
    * The rectangle's world orientation at the transfer start.
    */
   rotation: IAutoMovieQuaternion;
-  /*
+  /**
    * The rectangle's local half-width, metres.
    */
   x: number;
-  /*
+  /**
    * The rectangle's local half-depth, metres.
    */
   z: number;
 }
 
-/*
+/**
  * A support rectangle's world centre and orientation.
  */
 interface IRectangle {
-  /*
+  /**
    * Its centre, world metres.
    */
   origin: IAutoMovieVector3;
-  /*
+  /**
    * Its orientation, world.
    */
   rotation: IAutoMovieQuaternion;
 }
 
-/*
+/**
  * A rectangle at its entry.
  */
 function rectangle(endpoint: Endpoint): IRectangle {
   return { origin: endpoint.origin, rotation: endpoint.rotation };
 }
 
-/*
+/**
  * A rectangle carried by a prop's rigid motion from its entry frame to
  * `frame`.
  * Parameter shape: The rectangle at entry.
@@ -221,7 +221,7 @@ function prepareCarried(
   };
 }
 
-/*
+/**
  * Whether two placements of one rectangle keep its centre and four corners
  * within a planted foot's slip of each other.
  */
@@ -250,7 +250,7 @@ function prepareNear(
     );
 }
 
-/*
+/**
  * Require a unit rotation before quaternion products.
  */
 function checkFrame(
@@ -271,7 +271,7 @@ function checkFrame(
     });
 }
 
-/*
+/**
  * Require the rectangle level: its farthest corner within a rigid contact's
  * press of its centre's height, `hypot(x, z) sin(tilt)`.
  */

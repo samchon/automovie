@@ -90,7 +90,7 @@ export function planStickBall(
   const gap: number =
     shaft.length === undefined ? 0 : Math.min(shaft.length / 3, 0.55 * arm);
   AutoMovieMotionHumanRefusal.Bound.above("grip", gap, 0, "m");
-  /*
+  /**
    * Each hand's grip on the shaft, in the stick's frame.
    */
   function gripOf(hand: AutoMovieHumanSide): IAutoMovieVector3 {
@@ -343,7 +343,7 @@ export function planStickBall(
     impact.position,
     pivot,
   );
-  /*
+  /**
    * The shared rigid frame sampled by both hands.
    */
   function tool(

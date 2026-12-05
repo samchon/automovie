@@ -13,7 +13,7 @@ import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 
-/*
+/**
  * Prepare rigid sole geometry for repeated pitch trials under one fixed
  * heading, toe flexion, roll and default contact. An explicit contact changes
  * only the translation under that same prepared geometry.

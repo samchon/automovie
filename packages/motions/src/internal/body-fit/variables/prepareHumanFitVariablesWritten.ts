@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * The posture the variables write over another.
  * Parameter variables: The variables.
  * Parameter posture: The posture written over.
@@ -59,13 +59,13 @@ export function prepareHumanFitVariablesWritten(
   };
 }
 
-/*
+/**
  * The existing absent-joint clinical zero, borrowed only while constructing a
  * fresh owned tuple.
  */
 const ZERO_JOINT: readonly [number, number, number] = [0, 0, 0];
 
-/*
+/**
  * The axis a variable writes, and the variable's index.
  */
 interface IWritten<Axis> {
@@ -73,7 +73,7 @@ interface IWritten<Axis> {
   i: number;
 }
 
-/*
+/**
  * A joint the variables turn, as the posture had it.
  */
 interface ITurned {

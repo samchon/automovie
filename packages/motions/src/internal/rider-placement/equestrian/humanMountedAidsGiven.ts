@@ -5,7 +5,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanMountedAidsGiven } from "./IHumanMountedAidsGiven";
 
-/*
+/**
  * Every aid given over the performance, and the refusal of a required
  * transition no aid cues.
  * Parameter cue: The performance's cue reader.

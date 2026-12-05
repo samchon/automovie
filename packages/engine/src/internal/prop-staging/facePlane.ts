@@ -6,7 +6,7 @@ import {
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { EDGE_ON_TOLERANCE } from "./EDGE_ON_TOLERANCE";
 
-/*
+/**
  * The plane a transform carries its local XZ plane onto, spelled as the height
  * rule surfaceHeightAt reads, or `null` when that image stands edge-on
  * to the ground.

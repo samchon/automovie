@@ -8,7 +8,7 @@ import {
   prepareAssembleSelectedHumanPosture,
 } from "./prepareAssembleSelectedHumanPosture";
 
-/*
+/**
  * Assemble and clamp a posture's direct canonical joints before limb fitting.
  * Last base records supply unset joints, and clinical zero supplies the rest.
  * Root, heading, direct joints and their range projection do not depend on the

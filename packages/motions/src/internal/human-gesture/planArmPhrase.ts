@@ -46,7 +46,7 @@ import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human-hand/prepareFacing";
 
-/*
+/**
  * Plan the phrase.
  * Parameter context: The action's context.
  * Returns: The plan.
@@ -373,7 +373,7 @@ export const planArmPhrase = function plan(
   };
 };
 
-/*
+/**
  * The record of `IPlanArmsNamed`'s site.
  */
 type IPlanArmsNamed = {
@@ -381,25 +381,25 @@ type IPlanArmsNamed = {
   direction: IAutoMovieVector3;
 };
 
-/*
+/**
  * The record of `IPlanArmsAimed`'s site.
  */
 type IPlanArmsAimed = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
 
-/*
+/**
  * An oscillation's swing when none is given, a share of the arm's length to
  * each side (provisional: a wave's sweep, read from no measured source).
  */
 const SWING: number = 0.1;
 
-/*
+/**
  * The outward share of the upper arm the elbow's hanging hint is widened by
  * (provisional: a tenth, enough to keep the elbow off the flank, read from no
  * measured source).
  */
 const HANG_OUT: number = 0.1;
 
-/*
+/**
  * No offset.
  */
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

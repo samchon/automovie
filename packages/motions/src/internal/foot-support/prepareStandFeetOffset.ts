@@ -7,7 +7,7 @@ import type {
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
 
-/*
+/**
  * Prepare the mean displacement of the ankles from where they settle.
  * Returns: The stage of the feet; its reader gives the displacement at a ratio
  * of their settling, world metres.

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-/*
+/**
  * Whether the context knows an id as a performer.
  */
 export function humanReachPerforms(

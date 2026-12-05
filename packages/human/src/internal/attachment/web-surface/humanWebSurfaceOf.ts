@@ -157,7 +157,7 @@ export function humanWebSurfaceOf(
 
 type IPrepared = AutoMovieHumanWebSurface.IPrepared;
 
-/*
+/**
  * Rows below a crest over which its levels close as the square of the row.
  */
 const CREST_ROWS: number = 2;

@@ -8,7 +8,7 @@ import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMot
 import { airborneInstantFactor } from "./airborneInstantFactor";
 import { solve as airborneTakeoffLinearSolve } from "./airborne-takeoff-linear/solve";
 
-/*
+/**
  * The linearized shooting relation `angle = turning L - lagging` in the
  * take-off frame: `turning = integral I^-1 dt`, `lagging = integral I^-1 h
  * dt`.
@@ -50,22 +50,22 @@ export function AirborneTakeoffLinear(
   into: IAutoMovieQuaternion,
   angularTolerance?: number,
 ): IAirborneTakeoffLinearResult {
-  /*
+  /**
    * A single inverse-inertia sample and its relative-motion rate.
    */
   interface ISample {
-    /*
+    /**
      * Inverse tensor in takeoff axes, 1/(kg m squared).
      */
     inverse: number[][];
 
-    /*
+    /**
      * I inverse times shape momentum, radians/second.
      */
     lag: IAutoMovieVector3;
   }
 
-  /*
+  /**
    * The two completed linear integrals.
    */
   type Relation = { turning: number[][]; lagging: number[] };
@@ -227,12 +227,12 @@ export function AirborneTakeoffLinear(
 }
 
 interface IRequest {
-  /*
+  /**
    * The somersault asked at one end of the continuation, radians.
    */
   somersault: number;
 
-  /*
+  /**
    * The twist asked there, radians.
    */
   twist: number;

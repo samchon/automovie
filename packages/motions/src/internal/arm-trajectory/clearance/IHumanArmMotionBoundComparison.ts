@@ -6,12 +6,12 @@ import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
  * however many readings it is compared with.
  */
 export interface IHumanArmMotionBoundComparison extends IHumanArmMotionBoundState {
-  /*
+  /**
    * Each arm's chain.
    */
   chains: readonly IHumanArmMotionBoundChain[];
 
-  /*
+  /**
    * Whether its coordinate terms keep within `TOLERANCE`.
    */
   ranged: boolean;

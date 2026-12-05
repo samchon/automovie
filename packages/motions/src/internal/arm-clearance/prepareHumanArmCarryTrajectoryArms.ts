@@ -23,7 +23,7 @@ import { prepareSolveHumanArmClearingAt } from "./prepareSolveHumanArmClearingAt
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmChainBlend } from "../arm-trajectory/prepareHumanArmChainBlend";
 
-/*
+/**
  * Build the arm trajectories from the exact goals and plan pose. With fixed input
  * the plans are compiled before return. Otherwise the readers are scoped to
  * one current carry evaluation.
@@ -133,7 +133,7 @@ export function prepareHumanArmCarryTrajectoryArms(
   };
 }
 
-/*
+/**
  * One carried arm's trajectory, its blend kept clear.
  */
 function prepareTrajectory(
@@ -188,7 +188,7 @@ function prepareTrajectory(
     : prepareSolveHumanArmClearingAt({ plain, planned, clear });
 }
 
-/*
+/**
  * A room's blend between a carry's two ends. Beside the arrival a key may keep
  * at least the arrival's own room, so the place's contact is never read as room
  * to clear.
@@ -199,7 +199,7 @@ function beside(from: number, to: number, ratio: number): number {
     : from * (1 - ratio) + to * ratio;
 }
 
-/*
+/**
  * Each carried arm's trajectory; none for an arm not carried.
  */
 interface IHumanArmCarryTrajectoryArms {
@@ -207,7 +207,7 @@ interface IHumanArmCarryTrajectoryArms {
   right: Arm | undefined;
 }
 
-/*
+/**
  * One carried arm's readers of the body alone.
  */
 interface ICarried {
@@ -216,7 +216,7 @@ interface ICarried {
   blend: ReturnType<typeof prepareHumanArmChainBlend>;
 }
 
-/*
+/**
  * One carried arm's two ends, its plain blend between them and the solids its
  * goal clears.
  */
@@ -229,7 +229,7 @@ interface IEnds {
   others: readonly IAutoMovieMotionHumanColliders.IPlaced[];
 }
 
-/*
+/**
  * Another carried arm as a trajectory reads it.
  */
 interface IBeside {
@@ -237,17 +237,17 @@ interface IBeside {
   read: Arm;
 }
 
-/*
+/**
  * An arm's blended joint triples at the carry's ratio.
  */
 type Arm = (ratio: number) => IAutoMovieMotionHumanArmClearance.IArm;
 
-/*
+/**
  * A hand's finger angles at an end of the carry.
  */
 type Fingers = IAutoMovieMotionHumanArmAngles.IAngles["fingers"];
 
-/*
+/**
  * A pose with one hand's fingers at a ratio of their way from the held shape to
  * the arrival's, each angle blended by the ratio as the carry shapes them; the
  * pose unchanged where either shape is not known.
@@ -278,7 +278,7 @@ function prepareFingers(
   };
 }
 
-/*
+/**
  * One finger joint's held angles and their way to the arrival's.
  */
 interface IFinger {
@@ -287,7 +287,7 @@ interface IFinger {
   d: Triple;
 }
 
-/*
+/**
  * One joint's clinical angles, degrees.
  */
 type Triple = readonly [number, number, number];

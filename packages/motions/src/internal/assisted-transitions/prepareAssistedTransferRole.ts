@@ -32,7 +32,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 
-/*
+/**
  * One role of a helped transfer from one seat to another, a chair to a care
  * seat: the helped person rises, pivots on its feet and sits on the second
  * seat while holding the helper's hand; the helper stands facing it and holds
@@ -262,7 +262,7 @@ export function prepareAssistedTransferRole(
   });
 }
 
-/*
+/**
  * A named seat of the transfer: its site, its frame at the action's start,
  * the station along its front edge and into it, its heading change from the
  * entry, its front edge point and the seat record the seated actions read.
@@ -277,7 +277,7 @@ interface ISeat {
   seat: IAutoMovieMotionHumanSeated.ISeat;
 }
 
-/*
+/**
  * Resolve a named seat on the staged prop: a level, bounded seat below 0.4 of
  * the stature, the station `along` its front edge inside its width and a
  * pelvis's depth into it (half the seat's depth, at most a tenth of the
@@ -358,7 +358,7 @@ function seated(
   };
 }
 
-/*
+/**
  * A frame target's world point at the action's start.
  */
 function at(
@@ -368,7 +368,7 @@ function at(
   return AutoMovieMotionHumanFrame.prepareAt(context, { target })(0).position;
 }
 
-/*
+/**
  * A point offset in a site's own frame.
  */
 function offset(
@@ -382,7 +382,7 @@ function offset(
   };
 }
 
-/*
+/**
  * A world point in a frame, level with its origin.
  */
 function local(
@@ -396,7 +396,7 @@ function local(
   return { ...inside, y: 0 };
 }
 
-/*
+/**
  * Refuse a seat the transfer cannot use.
  */
 function refuse(axis: string, value: unknown, reason: string): never {
@@ -409,13 +409,13 @@ function refuse(axis: string, value: unknown, reason: string): never {
   });
 }
 
-/*
+/**
  * The seconds of each contact phase when `duration` is absent, as the
  * transfer's contract states.
  */
 const PHASE: number = 0.55;
 
-/*
+/**
  * The transfer's phases, each opening at its own instant.
  */
 const STEPS: readonly Step[] = [
@@ -428,7 +428,7 @@ const STEPS: readonly Step[] = [
   "release",
 ];
 
-/*
+/**
  * One phase of the transfer.
  */
 type Step =
@@ -440,7 +440,7 @@ type Step =
   | "sit"
   | "release";
 
-/*
+/**
  * The events the transfer's instants carry: each stance's name where it is
  * reached.
  */
@@ -454,7 +454,7 @@ const EVENTS = {
   end: "released",
 } as const;
 
-/*
+/**
  * The transfer's instants, by phase and by event.
  */
 type TransferInstant =
@@ -463,17 +463,17 @@ type TransferInstant =
   | "end"
   | (typeof EVENTS)[keyof typeof EVENTS];
 
-/*
+/**
  * The feet, left first.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-/*
+/**
  * The unturned rotation.
  */
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
-/*
+/**
  * A frame's forward axis.
  */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

@@ -2,7 +2,7 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 import { planDeliveryInput } from "./planDeliveryInput";
 
-/*
+/**
  * Plans a read-only FFmpeg pass over the primary decoded video stream.
  *
  * The native freeze detector starts early so a freeze extending to EOF can

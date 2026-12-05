@@ -23,7 +23,7 @@ import {
 } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { ICrawlChainShape } from "./ICrawlChainShape";
 
-/*
+/**
  * Prepare unchanged body/chain/floor geometry for the inchworm's stance
  * preferences. Each placement still builds four actual limb goals and
  * resolves the complete posture; only frame and sole prerequisites share.

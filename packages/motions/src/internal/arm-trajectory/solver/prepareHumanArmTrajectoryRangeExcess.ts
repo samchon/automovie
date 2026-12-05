@@ -2,7 +2,7 @@ import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
 import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
-/*
+/**
  * How far one arm's coordinates at a frame pass their hard ranges: each bounded
  * free coordinate's excess over its box and the shoulder chart's swing past its
  * disc, the largest, weighted by `HUMAN_ARM_TRAJECTORY_RANGE` into the

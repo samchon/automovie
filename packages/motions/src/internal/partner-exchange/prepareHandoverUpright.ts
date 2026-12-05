@@ -4,7 +4,7 @@ import { chooseHandoverUprightYaw } from "./chooseHandoverUprightYaw";
 import { prepareHandoverPosedYaw } from "./prepareHandoverPosedYaw";
 import { prepareHandoverTip } from "./prepareHandoverTip";
 
-/*
+/**
  * Reuse the transport, digit shape and posture at each search time. Only the
  * acting wrist's turn changes between yaw candidates at that same time.
  */

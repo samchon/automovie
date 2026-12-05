@@ -79,7 +79,7 @@ export function createStageMatchlockArchetype(
   return buildStagePeriodGunConstruction(builder, PROFILE);
 }
 
-/*
+/**
  * Detroit Institute of Arts 53.220, German matchlock gun, late 16th century and
  * later, steel, wood, staghorn and pigment: "Overall: 5 9/16 × 2 13/16 × 44 7/8
  * inches (14.2 × 7.1 × 114 cm) Overall (barrel): 31 15/16 inches (81.1 cm)",

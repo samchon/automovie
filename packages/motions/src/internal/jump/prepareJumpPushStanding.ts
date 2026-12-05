@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The hip a planted leg stands from at an asked pitch: the push's own hip,
  * lowered along gravity as the posture's lowering lowers it to reach that
  * pitch's ankle (`lowerHumanPosture`, the planted leg's least knee bend

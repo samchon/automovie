@@ -84,42 +84,42 @@ export function readMp4DeliveryProbe(
   };
 }
 
-/*
+/**
  * The clocks and edit list every track shares.
  */
 interface ITrackClock {
-  /*
+  /**
    * Track presentation duration in movie ticks (`tkhd`).
    */
   movieDuration: number;
 
-  /*
+  /**
    * Media ticks per second (`mdhd`).
    */
   mediaTimescale: number;
 
-  /*
+  /**
    * Encoded duration in media ticks (`mdhd`).
    */
   mediaDuration: number;
 
-  /*
+  /**
    * The track's edits.
    */
   edits: IAutoMovieProductionVideoProbe["presentation"]["edits"];
 
-  /*
+  /**
    * The `stbl` box.
    */
   table: IMp4Box;
 
-  /*
+  /**
    * The first sample entry in `stsd`.
    */
   entry: IMp4Box;
 }
 
-/*
+/**
  * Read a track's header, media header, edit list and sample description.
  */
 function trackClock(movie: Buffer, track: IMp4Box): ITrackClock {
@@ -163,7 +163,7 @@ function trackClock(movie: Buffer, track: IMp4Box): ITrackClock {
   };
 }
 
-/*
+/**
  * Read the video probe from the one video track.
  */
 function readVideo(
@@ -283,7 +283,7 @@ function readVideo(
   };
 }
 
-/*
+/**
  * Read the audio probe from the one audio track.
  */
 function readAudio(
@@ -347,14 +347,14 @@ function readAudio(
   };
 }
 
-/*
+/**
  * Euclid's greatest common divisor of two non-negative integers.
  */
 function gcd(a: number, b: number): number {
   return b === 0 ? Math.max(a, 1) : gcd(b, a % b);
 }
 
-/*
+/**
  * A 64-bit box value as a number, refusing one beyond the safe integers.
  */
 function safe(value: bigint): number {
@@ -366,7 +366,7 @@ function safe(value: bigint): number {
   return Number(value);
 }
 
-/*
+/**
  * Select the tracks whose media handler is `kind`.
  */
 function byHandler(

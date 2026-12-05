@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A local translation without a change to the unit quaternion.
  */
 export function displaceWardrobeFrame(

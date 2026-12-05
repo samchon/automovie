@@ -23,7 +23,7 @@ import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/hu
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 import type { IArm as IHumanArmTrajectoryArm } from "../arm-trajectory/human-arm-trajectory/IArm";
 
-/*
+/**
  * The trajectory problem of an arms' plan
  * (`AutoMovieMotionHumanArmPlanned.planned`): the optimiser's first waypoints,
  * the reach and the return spaced by the arc their blend covers and the hold at
@@ -281,7 +281,7 @@ export function motionHumanArmPlannedProblem(
   };
 }
 
-/*
+/**
  * An interval cut into pieces, each piece's start.
  */
 function cut(start: number, end: number, pieces: number): number[] {
@@ -291,62 +291,62 @@ function cut(start: number, end: number, pieces: number): number[] {
   return times;
 }
 
-/*
+/**
  * One planned arm's readers.
  */
 interface IArm {
-  /*
+  /**
    * The arm.
    */
   carry: IAutoMovieMotionHumanArmPlanned.IPlanned;
 
-  /*
+  /**
    * Its goal.
    */
   goal: (t: number) => IAutoMovieHumanLimbGoal;
 
-  /*
+  /**
    * Whether it holds.
    */
   held: (t: number) => boolean;
 
-  /*
+  /**
    * Its goal's site.
    */
   site: ReturnType<typeof prepareHumanArmObservationSite>;
 
-  /*
+  /**
    * Its angles in a pose.
    */
   angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
 }
 
-/*
+/**
  * One arm as the problem places it.
  */
 interface IPlaced {
-  /*
+  /**
    * The arm.
    */
   carry: IAutoMovieMotionHumanArmPlanned.IPlanned;
 
-  /*
+  /**
    * Its angles where the trajectory ends on its hold's first goal.
    */
   end: (t: number) => IAutoMovieMotionHumanArmAngles.IAngles | undefined;
 
-  /*
+  /**
    * Its site, on its hold.
    */
   located: (t: number) => IHumanArmTrajectoryModelSite | undefined;
 }
 
-/*
+/**
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
  * (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
 const STEP: number = HUMAN_ARM_PLANNED_STEP;
-/*
+/**
  * The intervals a reach or a return is first cut into at most, by its arc:
  * TrajOpt plans an arm's whole path on eleven timesteps, ten intervals
  * (Schulman et al. 2013, section VI); the solve adds knots where the played

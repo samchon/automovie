@@ -2,7 +2,7 @@ import type { IAutoMovieTextureImageFacts } from "@automovie/interface";
 
 import { ascii } from "./ascii";
 
-/*
+/**
  * Inspect the capped ASCII header for the accepted Radiance signature and -Y/+X
  * resolution line.
  *

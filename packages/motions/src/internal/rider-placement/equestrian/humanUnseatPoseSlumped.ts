@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-/*
+/**
  * The seated posture slumped over the neck by a ratio.
  * Parameter posture: The carried seat.
  * Parameter ratio: 0 upright to 1 slumped.
@@ -29,7 +29,7 @@ export function humanUnseatPoseSlumped(
   return { ...posture, joints };
 }
 
-/*
+/**
  * The slump's trunk and neck flexion, degrees (provisional).
  */
 const HUMAN_UNSEAT_POSE_FLEX: Readonly<Record<FLEXEntryItem, number>> = {
@@ -38,7 +38,7 @@ const HUMAN_UNSEAT_POSE_FLEX: Readonly<Record<FLEXEntryItem, number>> = {
   neck: 30,
 };
 
-/*
+/**
  * The alternatives of `FLEXEntryItem`'s site.
  */
 type FLEXEntryItem = "spine" | "chest" | "neck";

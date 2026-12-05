@@ -19,7 +19,7 @@ import { buildLight } from "../environment-lighting/buildLight";
 import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 
-/*
+/**
  * Build a `three.js` scene from an IAutoMovieScene.
  *
  * `getModelObject` resolves a node's `model` id to a built

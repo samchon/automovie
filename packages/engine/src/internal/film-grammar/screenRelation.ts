@@ -1,6 +1,6 @@
 import type { IScreenRelation } from "./IScreenRelation";
 
-/*
+/**
  * A screen relation in finding prose, such as `screen-left/above`.
  */
 export function screenRelation(direction: IScreenRelation): string {

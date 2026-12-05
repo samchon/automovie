@@ -31,7 +31,7 @@ import {
 } from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallBlend";
 import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 
-/*
+/**
  * The faller's part in an edge rescue, closed form over the shared scene:
  * hanging by both hands from the lip, facing the wall; at release falling
  * freely, the right hand drawn out to the grip as the body drops to it; once
@@ -299,30 +299,30 @@ export function edgeRescueFaller(
   };
 }
 
-/*
+/**
  * Seconds the faller takes to settle from its entry into the hang
  * (provisional).
  */
 const SETTLE: number = 0.3;
 
-/*
+/**
  * How far out from the lip the hanging body's hands sit, metres: the wall's
  * face clear of the knuckles (provisional).
  */
 const CLEAR: number = 0.05;
 
-/*
+/**
  * How far up past the lip the hips clear it as the faller comes over, metres
  * (provisional).
  */
 const OVER: number = 0.15;
 
-/*
+/**
  * Seconds a missed faller takes to collapse on the ground (provisional).
  */
 const COLLAPSE: number = 0.5;
 
-/*
+/**
  * The hang: arms up on the lip, the body hanging straight (provisional angles,
  * degrees).
  */

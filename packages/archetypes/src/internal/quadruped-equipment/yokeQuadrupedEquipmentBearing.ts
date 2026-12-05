@@ -70,7 +70,7 @@ export function yokeQuadrupedEquipmentBearing(
     yokeQuadrupedEquipmentBearing.clearance,
   );
 
-  /*
+  /**
    * An axis station and the shared tangency normal define each endpoint.
    */
   function point(station: number): IAutoMovieVector3 {

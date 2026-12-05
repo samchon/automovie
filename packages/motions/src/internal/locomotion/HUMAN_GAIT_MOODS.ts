@@ -1,4 +1,4 @@
-/*
+/**
  * The trunk's forward lean of each mood's walk, degrees (provisional): a sad
  * walker is more slumped than a neutral one (Michalak et al. 2009, Psychosom
  * Med 71:580, give the direction) and a proud one upright. The rest of a mood
@@ -11,7 +11,7 @@ export const HUMAN_GAIT_MOODS: Readonly<Record<MOODSEntryItem, number>> = {
   proud: 0,
 };
 
-/*
+/**
  * The alternatives of `MOODSEntryItem`'s site.
  */
 type MOODSEntryItem = "sad" | "proud";

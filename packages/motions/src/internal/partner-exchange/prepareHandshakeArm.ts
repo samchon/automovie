@@ -8,7 +8,7 @@ import { HANDSHAKE_AMPLITUDE } from "./HANDSHAKE_AMPLITUDE";
 import { HANDSHAKE_OFFER_ELBOW } from "./HANDSHAKE_OFFER_ELBOW";
 import { readHandshakeForearm } from "./readHandshakeForearm";
 
-/*
+/**
  * One partner's acting arm for the mutual goal: the shoulder, the comfortable
  * reach to the palm at the handshake's elbow flexion, and the straight arm's
  * reach less the pump's amplitude.

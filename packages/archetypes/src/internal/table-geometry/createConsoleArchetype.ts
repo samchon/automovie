@@ -125,7 +125,7 @@ interface ICreateSize {
   >;
 }
 
-/*
+/**
  * The construction size no source read gives, metres, an estimate no act reads
  * and no band declares: `panel`, an end panel's thickness under the work
  * surface.

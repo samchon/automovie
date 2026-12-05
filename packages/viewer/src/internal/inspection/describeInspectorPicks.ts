@@ -6,7 +6,7 @@ import type {
   IAutoMovieInspectionPickPoint,
 } from "@automovie/interface";
 
-/*
+/**
  * Describe the points a request picks for the inspector: where each is marked
  * on the picture and the hits listed under it in the panel.
  *
@@ -44,7 +44,7 @@ export function describeInspectorPicks(
   );
 }
 
-/*
+/**
  * One hit as one line of the panel.
  */
 function describeHit(hit: IAutoMovieInspectionPickHit): string {
@@ -61,7 +61,7 @@ function describeHit(hit: IAutoMovieInspectionPickHit): string {
   ].join(" · ");
 }
 
-/*
+/**
  * A value to the thousandth in its shortest form, so a rounding residue such
  * as -1e-17 reads 0.
  */

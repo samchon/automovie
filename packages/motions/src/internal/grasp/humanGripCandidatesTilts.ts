@@ -6,7 +6,7 @@ import type {
 import { HUMAN_GRIP_CANDIDATES_STEP } from "./HUMAN_GRIP_CANDIDATES_STEP";
 import { humanGraspHandOblique } from "./humanGraspHandOblique";
 
-/*
+/**
  * The tilts a round part is taken at in a power grip, degrees: from the
  * untilted grasp to the palm's diagonal (`oblique`), every `STEP` and the
  * diagonal itself, the untilted first.

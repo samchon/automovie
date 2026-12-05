@@ -2,7 +2,7 @@ import type * as THREE from "three";
 import { INSPECTION_IDENTITY_KEY } from "./INSPECTION_IDENTITY_KEY";
 import type { IInspectionIdentities } from "./IInspectionIdentities";
 
-/*
+/**
  * Read the stable identity path of every object at or beneath `root`.
  *
  * The identity path is the inspection path read with each object's stable id
@@ -50,7 +50,7 @@ export function readInspectionIdentities(
   return { objects, aliases };
 }
 
-/*
+/**
  * A parent's path extended by one segment; the root's empty path adds no `/`.
  */
 function join(parent: string, segment: string): string {

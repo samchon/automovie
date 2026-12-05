@@ -11,7 +11,7 @@ import type {
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 import { prepareHumanBikeGuideStance } from "./prepareHumanBikeGuideStance";
 
-/*
+/**
  * Where a foot is at a second. On its print the ball stays put while, over the
  * second half of the stance, the heel rises about it to `ROCKER` degrees by
  * lift-off (Perry's forefoot rocker); between prints the foot swings from that
@@ -65,20 +65,20 @@ export function prepareHumanBikeGuidePlace(
   };
 }
 
-/*
+/**
  * A print with its stance and the swing it leaves by.
  */
 interface IStand {
   print: IHumanBikeGuidePrint;
   stance: (t: number) => IHumanBikeGuidePrint;
 
-  /* The print after it, absent for the last. */
+  /** The print after it, absent for the last. */
   next?: IHumanBikeGuidePrint;
   ankle?: (u: number) => IAutoMovieVector3;
   rotation?: (u: number) => IAutoMovieQuaternion;
 }
 
-/*
+/**
  * Toe clearance at mid-swing, metres: provisional for a hurried walk.
  */
 const CLEARANCE: number = 0.06;

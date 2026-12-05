@@ -70,7 +70,7 @@ test("refuses cyclic, repeated, missing, non-cylinder and radiusless lines witho
   assert.equal(JSON.stringify(SOURCE.spans), spans);
 });
 
-/*
+/**
  * The two axis endpoints of a laid cylinder, from its own geometry and TRS.
  */
 function ends(parts: readonly IAutoMovieModelPart[], id: string): readonly [IAutoMovieVector3, IAutoMovieVector3] {

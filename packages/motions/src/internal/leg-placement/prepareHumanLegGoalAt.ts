@@ -12,7 +12,7 @@ import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { formHumanLegGoal } from "../limb-chain-placement/formHumanLegGoal";
 
-/*
+/**
  * Original cold heading, current knee and actual bearing-contact admission
  * order.
  */

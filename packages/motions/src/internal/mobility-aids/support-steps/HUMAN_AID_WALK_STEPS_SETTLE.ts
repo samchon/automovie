@@ -1,4 +1,4 @@
-/*
+/**
  * The share of a cane or crutch station's time that its user stands on
  * both feet before stepping, novice and elite (provisional: no study
  * measuring it was located; a novice moves the aid and then the

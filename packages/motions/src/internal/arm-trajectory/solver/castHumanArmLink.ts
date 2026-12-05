@@ -6,7 +6,7 @@ import type {
   IHumanArmTrajectoryLinksStep,
 } from "../kinematics/IHumanArmTrajectoryLinksStep";
 
-/*
+/**
  * Each of a part's solids cast over frames of an interval: the convex hull of
  * its places at those frames, each carried into a shape's frame at the
  * interval's first waypoint (`prepareHumanArmSweepHalfStepCarry`): the cast

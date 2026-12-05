@@ -17,7 +17,7 @@ import { prepareHumanCarriedCouplingPoseRegion } from "../placement/prepareHuman
 import { prepareHumanCarriedCouplingPoseStood } from "../placement/prepareHumanCarriedCouplingPoseStood";
 import { prepareHumanCarriedCouplingSeatReach } from "./prepareHumanCarriedCouplingSeatReach";
 
-/*
+/**
  * The key pose placed on the first bearer's locked hands.
  * Parameter bearer: The first bearer.
  * Parameter borne: The borne body.
@@ -71,7 +71,7 @@ export function prepareReadHumanCarriedCouplingSeat(
   };
 }
 
-/*
+/**
  * The identity rotation.
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

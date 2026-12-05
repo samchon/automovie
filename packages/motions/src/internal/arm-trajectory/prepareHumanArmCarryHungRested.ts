@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
 
-/*
+/**
  * A posture with a carry's rest written on its arm and the arm's goal removed:
  * the arm as the carry holds it at weight 0.
  * Parameter member: The carry.

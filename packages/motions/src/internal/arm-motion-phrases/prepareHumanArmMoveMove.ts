@@ -27,7 +27,7 @@ import { prepareHumanHandFingers } from "../hand-kinematics/prepareHumanHandFing
  * The members are `AutoMovieMotionHumanArm`'s, which names them.
  */
 
-/*
+/**
  * An arm moved between an origin and a target by a weight.
  * Parameter props: The movement.
  * Returns: The primitive, on the arm's and the hand's channels.
@@ -106,7 +106,7 @@ export function prepareHumanArmMoveMove(
   };
 }
 
-/*
+/**
  * A point of a path from one point to another that bows out to the arm's own
  * side: the straight path's point plus a sideways deviation that is greatest
  * at the middle and none at both ends (EMOTE's indirect Space). The side is
@@ -165,7 +165,7 @@ function prepareBowed(
   };
 }
 
-/*
+/**
  * An axis less its part along a direction.
  */
 function across(
@@ -181,13 +181,13 @@ function across(
   );
 }
 
-/*
+/**
  * A move whose fingers may be shaped on a clock of their own.
  */
 type Move = IAutoMovieMotionHumanArmTarget.IMove & {
   /** Fixed finger shape supplied when the target only animates placement. */
   fingerShape?: Pick<IAutoMovieMotionHumanHand.IShape, "shape" | "curl">;
-  /*
+  /**
    * The fingers' own weight, from the relaxed cascade to the target's shape,
    * when the hand is shaped on another clock than it is carried: a catch's
    * hand is formed by its `prepare` instant, before the arm reaches the ball

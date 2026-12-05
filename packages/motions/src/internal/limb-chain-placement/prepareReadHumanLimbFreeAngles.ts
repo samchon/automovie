@@ -10,7 +10,7 @@ import type {
 
 import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
 
-/*
+/**
  * The limb's joint angles at a swivel and branch before the range of motion
  * applies (`AutoMovieEngineMotionKinematics.fitHingedChainAtFree`: Tolani,
  * Goswami and Badler's theta_1 to

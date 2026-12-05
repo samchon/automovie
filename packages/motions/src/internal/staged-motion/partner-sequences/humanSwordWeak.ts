@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_SWORD_THIRDS } from "./HUMAN_SWORD_THIRDS";
 
-/*
+/**
  * Where a held blade's weak lies, `THIRDS[0]` of its length back from its
  * point, for a hand frame.
  */

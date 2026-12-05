@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanGait,
 } from "@automovie/interface";
 
-/*
+/**
  * Whether a route's pace runs; any other pace walks.
  */
 export function runningHumanTravel(

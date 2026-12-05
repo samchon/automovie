@@ -12,7 +12,7 @@ import type {
 } from "./IHumanClearanceObstacleReader";
 import { prepareHumanClearanceSubjectsYawed } from "./prepareHumanClearanceSubjectsYawed";
 
-/*
+/**
  * The scene's obstacles as convex prisms in the world at a film second: each
  * footprint's corners at its bottom and its top, placed by its motion when it
  * moves. An obstacle is a wall, a counter or a parked car: hard all through.

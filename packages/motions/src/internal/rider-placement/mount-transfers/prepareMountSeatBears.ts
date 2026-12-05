@@ -7,7 +7,7 @@ import { seatPrecision } from "./seatPrecision";
 /*
  * Inputs and the prepared seat-domain result.
  */
-/*
+/**
  * Check the deck bearing at one already selected pelvis socket. The
  * opposing features must coincide at the actual deck top and their planar
  * contact patch must contain the socket's projection.

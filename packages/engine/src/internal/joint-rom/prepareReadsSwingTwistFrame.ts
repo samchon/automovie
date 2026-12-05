@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 
-/*
+/**
  * Prepare whether a caller's basis and rest frame are a swing-twist range's own,
  * so that the clinical angles the caller decomposes a rotation into compose back,
  * in the range's frame, to that rotation (`scanJointRom` composes them on the
@@ -50,7 +50,7 @@ export function prepareReadsSwingTwistFrame(
     twist(frame?.twist);
 }
 
-/*
+/**
  * Prepare whether an axis's map is a range's own.
  */
 function prepareSameAxis(

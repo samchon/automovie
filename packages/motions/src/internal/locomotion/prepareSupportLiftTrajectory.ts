@@ -3,7 +3,7 @@ import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepar
 import type { IPrepareSupportLiftTrajectoryTrajectory } from "./IPrepareSupportLiftTrajectoryTrajectory";
 import type { PrepareSupportLiftTrajectoryExact } from "./PrepareSupportLiftTrajectoryExact";
 
-/*
+/**
  * A support interval's root lift over its share, planned once and read by every
  * displayed sample (`prepareSupportInterval`): the lift that clears the held
  * legs of the floor is fitted exactly at knots AutoKnots places over the share

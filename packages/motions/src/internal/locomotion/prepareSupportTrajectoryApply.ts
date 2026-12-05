@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
 
-/*
+/**
  * Apply writers in order.
  * Parameter writes: The writers; none when undefined.
  * Returns: The written posture, by the posture they start from and the

@@ -1,4 +1,4 @@
-/*
+/**
  * The high chair read.
  */
 const ANTILOP: string =

@@ -96,7 +96,7 @@ export function caprioleEquineAirs<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * The capriole's gathering drop before take-off, metres: authored.
  */
 const GATHER: number = 0.06;

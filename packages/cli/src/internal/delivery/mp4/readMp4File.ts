@@ -5,7 +5,7 @@ import type { IMp4Box } from "./IMp4Box";
 import type { IMp4File } from "./IMp4File";
 import { readMp4BoxHeader } from "./readMp4BoxHeader";
 
-/*
+/**
  * Read the payloads of the top-level `ftyp` and `moov` boxes by walking the
  * box headers, never the media data. The `readMp4*` readers then read
  * ISO/IEC 14496-12 (ISO base media) child boxes and their fields inside the
@@ -49,13 +49,13 @@ export async function readMp4File(path: string): Promise<IMp4File> {
   }
 }
 
-/*
+/**
  * Largest top-level box read into memory; a sample table beyond it is
  * refused.
  */
 const MAXIMUM_BOX: number = 64 * 1024 * 1024;
 
-/*
+/**
  * Fill the buffer from a file position, refusing a short file.
  */
 async function readExactly(

@@ -105,7 +105,7 @@ export function factorHumanQuadraticBand(
   return matrices;
 }
 
-/* The same trailing update over consecutive nonzero offsets. */
+/** The same trailing update over consecutive nonzero offsets. */
 function prepareUpdateContiguous(
   system: readonly Float64Array[],
 ): IHumanQuadraticCholeskyUpdate {
@@ -131,7 +131,7 @@ type IHumanQuadraticCholeskyUpdate = (
   end: number,
 ) => void;
 
-/* Inner products for systems with negative zero in the off-diagonal band. */
+/** Inner products for systems with negative zero in the off-diagonal band. */
 function factorWithSignedZeros(
   matrices: IHumanQuadraticWorkspaceFactor,
   dependent: number | undefined,

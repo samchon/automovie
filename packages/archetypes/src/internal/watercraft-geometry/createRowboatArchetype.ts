@@ -22,7 +22,7 @@ export function createRowboatArchetype(
   return BoatConstruction("rowboat", params, seed, outfit);
 }
 
-/*
+/**
  * Record this hull's fixed seats and articulated rowing station.
  */
 function outfit(

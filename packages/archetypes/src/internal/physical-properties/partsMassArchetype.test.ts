@@ -48,7 +48,7 @@ function cube(side: number): IAutoMoviePrimitiveShape {
   return { type: "box", width: side, height: side, depth: side };
 }
 
-/*
+/**
  * A unit cube and a far subnormal-volume box whose implicit weight is exact
  * only for some densities.
  */

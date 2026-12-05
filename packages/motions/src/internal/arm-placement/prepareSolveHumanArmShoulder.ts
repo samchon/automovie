@@ -9,7 +9,7 @@ import type {
 
 import { HUMAN_ARM_CHART_SCALE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
 
-/*
+/**
  * The shoulder's articulation at coordinates. The chart is one to one up to
  * the rest direction's antipode, where a direction has no azimuth, so a place
  * whose swing would reach it is drawn back along its azimuth to a swing the

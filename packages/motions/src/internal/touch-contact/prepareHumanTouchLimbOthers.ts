@@ -58,17 +58,17 @@ export function prepareHumanTouchLimbOthers(
   };
 }
 
-/*
+/**
  * The record of `ISelfTarget`'s site.
  */
 type ISelfTarget = { kind: "self" };
 
-/*
+/**
  * A target on the performer's own body.
  */
 type SelfTarget = Extract<IAutoMovieMotionTarget, ISelfTarget>;
 
-/*
+/**
  * A target a touch lays its hand on: the performer's own region or another's.
  */
 type BodyTarget = SelfTarget | HumanTouchLimbPersonTarget;

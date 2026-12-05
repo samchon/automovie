@@ -7,7 +7,7 @@ import { DRINKWARE_BANDS } from "./DRINKWARE_BANDS";
  * The recipe values AutoMovieArchetypeDrinkware publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/*
+/**
  * A beer bottle's breaking energy, joules, by its fill: "Full bottles broke
  * at 30J impact energy, empty bottles at 40J", standard half-litre beer
  * bottles in a drop tower (Bolliger et al., Are full or empty beer bottles
@@ -18,7 +18,7 @@ import { DRINKWARE_BANDS } from "./DRINKWARE_BANDS";
  */
 const BREAKING: Readonly<Record<number, number>> = { 0: 40, 1: 30 };
 
-/* Every kind, for a caller that reads one at run time. */
+/** Every kind, for a caller that reads one at run time. */
 const KINDS: readonly AutoMovieArchetypeDrinkware.Kind[] = [
   "mug",
   "cup",
@@ -29,7 +29,7 @@ const KINDS: readonly AutoMovieArchetypeDrinkware.Kind[] = [
   "wineBottle",
 ];
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeDrinkware.Dimension,
@@ -48,7 +48,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Each kind's models whole, the default first, height, body diameter and
  * mass: O-I's 30416 222.9 x 60.9 mm and 205 g, 30242 222.4 x 60.4 mm and 285
  * g, 30001 209 x 61.3 mm and 210 g (O-I Beer and Cider Bottle Selection 2017,
@@ -73,7 +73,7 @@ const MODELS: Readonly<{
   },
 };
 
-/* The band of each free dimension, by kind. */
+/** The band of each free dimension, by kind. */
 const BANDS: Readonly<
   Record<
     AutoMovieArchetypeDrinkware.Kind,

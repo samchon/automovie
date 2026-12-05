@@ -8,7 +8,7 @@ import * as path from "node:path";
 import { readErrorCode } from "../file/readErrorCode";
 import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
 
-/*
+/**
  * The source digest of a drawn capture's resume identity: what the draw reads
  * that neither the plan nor the revision proves.
  *
@@ -76,14 +76,14 @@ export async function digestCaptureSource(
   );
 }
 
-/* An installed package as the digest states it. */
+/** An installed package as the digest states it. */
 type InstalledPackage = [
   name: string,
   version: string,
   entries: [file: string, sha256: string | null][],
 ];
 
-/* The manifest fields that decide what a package is and where it starts. */
+/** The manifest fields that decide what a package is and where it starts. */
 interface IPackageManifest {
   name: string;
   version: string;
@@ -98,17 +98,17 @@ interface IPackageManifest {
   peerDependencies?: Record<string, string>;
 }
 
-/* A manifest's `exports`: a path, conditions or subpaths, fallbacks, or null. */
+/** A manifest's `exports`: a path, conditions or subpaths, fallbacks, or null. */
 type ExportTarget =
   | string
   | null
   | ExportTarget[]
   | { [key: string]: ExportTarget };
 
-/* The package scope the digest covers. */
+/** The package scope the digest covers. */
 const SCOPE: string = "@automovie";
 
-/*
+/**
  * Every `@automovie/*` package the production resolves, found as
  * `loadProductionModule` finds one: the scope folders on the production's
  * `node_modules` lookup paths, then each found package's own `@automovie/*`
@@ -173,14 +173,14 @@ async function readInstalledPackages(
     .map(([, row]: [string, InstalledPackage]): InstalledPackage => row);
 }
 
-/* The `node_modules` folders Node searches from `from`, nearest first. */
+/** The `node_modules` folders Node searches from `from`, nearest first. */
 function lookupPaths(from: string): string[] {
   return (
     createRequire(path.join(from, "package.json")).resolve.paths(SCOPE) ?? []
   );
 }
 
-/* The real folder of the package `name` resolves to from `from`, or null. */
+/** The real folder of the package `name` resolves to from `from`, or null. */
 async function locate(from: string, name: string): Promise<string | null> {
   for (const directory of lookupPaths(from)) {
     const folder: string = path.join(directory, ...name.split("/"));
@@ -194,7 +194,7 @@ async function locate(from: string, name: string): Promise<string | null> {
   return null;
 }
 
-/*
+/**
  * The files a manifest names as entries: `main`, `module`, `types`,
  * `typings`, a string `browser` and every `exports` target, relative to the
  * package and sorted. A subpath pattern such as `./lib/*.js` names no single
@@ -224,7 +224,7 @@ function entryFiles(manifest: IPackageManifest): string[] {
   ].sort(AutoMovieEngineText.compareCodeUnits);
 }
 
-/* The names in a folder, or none when it does not exist. */
+/** The names in a folder, or none when it does not exist. */
 async function listFolder(folder: string): Promise<string[]> {
   try {
     return await fs.readdir(folder);
@@ -234,7 +234,7 @@ async function listFolder(folder: string): Promise<string[]> {
   }
 }
 
-/* The paths git prints, NUL-separated and relative to `root`. */
+/** The paths git prints, NUL-separated and relative to `root`. */
 function git(root: string, args: string[]): string[] {
   return execFileSync("git", ["-C", root, ...args], {
     encoding: "utf8",

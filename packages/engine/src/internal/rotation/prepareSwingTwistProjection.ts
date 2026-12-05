@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * Prepare the twist of `prepareSplitSwingTwist` alone, for a reader that discards the swing (a
  * swing-twist range reads the swing from where the axis goes): the same
  * projection and renormalisation, or null where the projection vanishes and

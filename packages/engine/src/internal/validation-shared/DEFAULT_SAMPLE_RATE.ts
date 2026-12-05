@@ -1,4 +1,4 @@
-/*
+/**
  * Default validation sampling rate, in samples per second, when a check names
  * none.
  */

@@ -4,7 +4,7 @@
  * stride-averaged path while the performance is out of the saddle, and which
  * feet must swing over the carrier on their way to the next figure.
  */
-/*
+/**
  * How far above the higher end of its way a foot that must swing over the
  * carrier passes, thigh lengths (provisional).
  */

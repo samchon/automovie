@@ -11,7 +11,7 @@ import type {
 import type { ReadOverheadHandGapTarget } from "./ReadOverheadHandGapTarget";
 import type { IOverheadPartnerHandGapProps } from "./IOverheadPartnerHandGapProps";
 
-/*
+/**
  * The grip witnesses on the dresser and the recipient's authored frame.
  */
 export interface IOverheadHandGapProps {

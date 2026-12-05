@@ -14,7 +14,7 @@ import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
 import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
 import { prepareTrajectoryArmGoalBaseEnded } from "./prepareTrajectoryArmGoalBaseEnded";
 
-/*
+/**
  * The base a traced plan is composed on (`trajectoryArmGoal`): the plan with each
  * traced arm's goal left out over its span, the plan's own arm before it, and
  * after it the angles its trajectory ended with or the arm the trajectory returns it
@@ -187,47 +187,47 @@ export function trajectoryArmGoalBase(
   };
 }
 
-/*
+/**
  * One traced arm.
  */
 interface IArm {
-  /*
+  /**
    * Its limb.
    */
   limb: TrajectoryArmGoalLimb;
 
-  /*
+  /**
    * Whether it follows a live goal on its hold.
    */
   tracked: boolean;
 
-  /*
+  /**
    * The second its trajectory starts.
    */
   start: number;
 
-  /*
+  /**
    * The second its trajectory ends.
    */
   end: number;
 
-  /*
+  /**
    * A posture's goals without its own.
    */
   without: ReturnType<typeof prepareHumanArmObservationLimbs>;
 
-  /*
+  /**
    * Its joints in a posture.
    */
   ended: ReturnType<typeof prepareTrajectoryArmGoalBaseEnded>;
 
-  /*
+  /**
    * Its angles where its trajectory is to end, before the composition is laid.
    */
   returned: IAutoMovieMotionHumanPosture["joints"];
 }
 
-/*
+/**
  * Every channel but the given arms.
  */
 function without(

@@ -1,6 +1,6 @@
 import type { IHumanPolygonTopology } from "./IHumanPolygonTopology";
 
-/*
+/**
  * Read one existing indexed vertex in the caller's unchanged units.
  */
 export function readHumanPolygonPosition(

@@ -13,32 +13,32 @@ import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
  * elevations.
  */
 export interface IBuildLiftEnvironmentProps {
-  /*
+  /**
    * The upright module instance layout and ownership.
    */
   context: IAutoMovieEnvironmentModule.IContext;
 
-  /*
+  /**
    * The chosen car and its resolved aperture affordances.
    */
   car: ReturnType<typeof AutoMovieArchetypeElevator.create>;
 
-  /*
+  /**
    * Clear sill gap, metres.
    */
   gap: number;
 
-  /*
+  /**
    * Fixed landing depth beyond the gap, metres.
    */
   landingDepth: number;
 
-  /*
+  /**
    * Local stop names and strictly increasing sill elevations.
    */
   stops: readonly ILiftStopHeightsStop[];
 
-  /*
+  /**
    * Door and cab state at film second zero.
    */
   first: AutoMovieArchetypeEnvironment.ILiftKey;

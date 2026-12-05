@@ -11,7 +11,7 @@ import { HUMAN_POSTURE_LIMBS } from "../../body-kinematics/HUMAN_POSTURE_LIMBS";
 import { humanLimbChain } from "../../limb-chain-placement/humanLimbChain";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Each transfer's limb hand-offs: a limb a goal moves at one end of a transfer
  * and its joints at the other has the goal's end fitted once
  * (`resolveHumanPosture`), so the transfer blends joints to joints instead of
@@ -66,7 +66,7 @@ export function HumanMountedHandoffs(
   );
 }
 
-/*
+/**
  * A limb's joints by bone, clinical degrees `[flexion, abduction, twist]`.
  */
 type Joints = IAutoMovieMotionHumanPosture["joints"];

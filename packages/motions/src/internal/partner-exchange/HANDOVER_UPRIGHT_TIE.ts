@@ -1,4 +1,4 @@
-/*
+/**
  * Cost differences below this are ties, kept by the earlier, nearer turn:
  * degrees, far below a fit's resolution.
  */

@@ -9,7 +9,7 @@ import type {
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 
-/*
+/**
  * Where on a straight transport a hand that starts low over a surface may begin
  * to turn: once the path has lifted its tracked point off the surface by the
  * hand's own extent below that point, so the curled digits, which a turn swings

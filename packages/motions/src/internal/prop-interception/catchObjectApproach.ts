@@ -90,7 +90,7 @@ export function catchObjectApproach(
   };
 }
 
-/*
+/**
  * The ball's centre along the launch's path, at seconds of the catch.
  */
 function prepareCentre(

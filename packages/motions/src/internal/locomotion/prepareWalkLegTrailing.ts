@@ -5,7 +5,7 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 import type { IWalkLegLegs } from "./IWalkLegLegs";
 import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
 
-/*
+/**
  * Prepare how far a leg's thigh trails behind vertical in a pelvis's sagittal
  * plane: the hip-to-ankle line's angle less the knee's.
  * Parameter body: The unchanged body's measured leg lengths.

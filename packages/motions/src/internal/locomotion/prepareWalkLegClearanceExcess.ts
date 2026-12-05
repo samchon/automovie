@@ -31,7 +31,7 @@ import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
  * the audit would find them run through each other.
  */
 
-/*
+/**
  * How far two legs pass into each other beyond what the body's reference
  * postures already share: the deepest probe of a segment of either in a
  * segment of the other less its reference depth there, as the tangle audit
@@ -237,7 +237,7 @@ export function prepareWalkLegClearanceExcess(
   };
 }
 
-/*
+/**
  * A segment's capsule axis as posed, with the segment's place in its leg.
  */
 interface IAxis {
@@ -247,7 +247,7 @@ interface IAxis {
   to: IAutoMovieVector3;
 }
 
-/*
+/**
  * A segment of one leg near one of the other, with the probes read between
  * them: the first's in the second's where `forward`, the second's in the
  * first's where not.
@@ -259,7 +259,7 @@ interface IMeeting {
   readable: IWalkLegCapsulesReadable;
 }
 
-/*
+/**
  * A placed segment and its shapes' depths.
  */
 interface IPlaced {

@@ -1,4 +1,4 @@
-/*
+/**
  * How far the arm turns on past the contact in the follow-through, degrees
  * (provisional).
  */

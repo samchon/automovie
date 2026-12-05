@@ -1,4 +1,4 @@
-/*
+/**
  * The norm that sizes a gymnastics horizontal bar.
  */
 const FIG: string =

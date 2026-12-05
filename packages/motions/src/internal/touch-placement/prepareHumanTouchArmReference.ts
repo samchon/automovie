@@ -13,7 +13,7 @@ import { prepareHumanTouchArmReferenceBoundedReference } from "./prepareHumanTou
 /*
  * The joint reference for a hand laid on a region, from an actual arm fit.
  */
-/*
+/**
  * The reference of an arm goal: the arm the posture resolver solves for it on
  * a posture, its forearm twist kept `MARGIN` degrees inside the forearm's
  * range. `laid` reads it for the arm laid on a region, and a touch that keeps

@@ -14,7 +14,7 @@ import { prepare as operateStatePrepare } from "./operate-state/prepare";
 import type { Bend as OperateHandBend } from "./operate-hand/Bend";
 import { bend as operateHandBend } from "./operate-hand-2/bend";
 
-/*
+/**
  * Prepare an operation's original hand geometry for its actual arm targets and
  * the lean's wrist-only reach observations.
  * Parameter context: The unchanged operation, canonical body and actual film start.
@@ -275,12 +275,12 @@ export function operateHand(
   };
 }
 
-/* A flat button reads the actual heading for its forward direction. */
+/** A flat button reads the actual heading for its forward direction. */
 function flatButton(normal: IAutoMovieVector3): boolean {
   return Math.hypot(normal.x, normal.z) < 1e-9;
 }
 
-/*
+/**
  * The record of `IOperateHandFrame`'s site.
  */
 type IOperateHandFrame = {
@@ -288,7 +288,7 @@ type IOperateHandFrame = {
   forward: IAutoMovieVector3;
 };
 
-/*
+/**
  * The record of `IOperateHandFramePlace`'s site.
  */
 type IOperateHandFramePlace = {
@@ -296,7 +296,7 @@ type IOperateHandFramePlace = {
   normal: IAutoMovieVector3;
 };
 
-/*
+/**
  * The record of `IOperateHandResult`'s site.
  */
 type IOperateHandResult = {
@@ -316,7 +316,7 @@ type IOperateHandResult = {
   };
 };
 
-/*
+/**
  * The record of `IOperateHandProps`'s site.
  */
 type IOperateHandProps = {

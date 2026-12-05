@@ -46,7 +46,7 @@ export function createProjectileShapeCollider(
   shape: IAutoMoviePhysicalShape,
   pose: IAutoMovieProjectileFirstContact.IShapePoseInput,
 ): IAutoMovieProjectileFirstContact.ICollider {
-  /*
+  /**
    * An admitted convex collider placed by a fixed frame or by a reading on the
    * supplied flight clock. A fixed frame certifies an explicitly resolved
    * departure by the shape's supporting plane at the contact
@@ -176,7 +176,7 @@ export function createProjectileShapeCollider(
   return collider;
 }
 
-/*
+/**
  * Admit the earlier untagged spellings once at the boundary; the tagged modes
  * pass through. An untagged reader function is the opaque sampled mode, as on
  * master. An untagged continuous pose is recognized by its `at` reader rather

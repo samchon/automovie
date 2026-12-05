@@ -13,13 +13,13 @@ import { frameViewerSubject } from "./frameViewerSubject";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IViewCameras } from "./IViewCameras";
 
-/*
+/**
  * Smallest half extent a fitted view frames, metres, the framing owner's floor
  * for a box without size.
  */
 const FLOOR: number = 0.5;
 
-/*
+/**
  * The picture-up a viewpoint documents: `-Z` from the top, `+Z` from the
  * bottom, `+Y` otherwise.
  */
@@ -30,7 +30,7 @@ function upOf(viewpoint: IAutoMovieRenderViewerViewpoint): IAutoMovieVector3 {
   return { x: -sign * Math.sin(azimuth), y: 0, z: -sign * Math.cos(azimuth) };
 }
 
-/*
+/**
  * Place an unparented camera and bring its matrices up to date.
  */
 function aim(
@@ -45,7 +45,7 @@ function aim(
   camera.updateMatrixWorld(true);
 }
 
-/* Set the complete perspective frustum of this inspection picture. */
+/** Set the complete perspective frustum of this inspection picture. */
 function perspectiveViewCamera(
   cameras: IViewCameras,
   fov: number,
@@ -63,7 +63,7 @@ function perspectiveViewCamera(
   return camera;
 }
 
-/*
+/**
  * The record of a placed camera, its target one metre ahead when the camera was
  * not aimed here.
  */
@@ -108,7 +108,7 @@ function resolveInspectionViewRecord(
   };
 }
 
-/* Use the applied camera matrices so window offsets and zoom survive the summary. */
+/** Use the applied camera matrices so window offsets and zoom survive the summary. */
 function observedProjection(
   camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
   {

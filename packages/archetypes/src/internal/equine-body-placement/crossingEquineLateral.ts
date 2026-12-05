@@ -54,7 +54,7 @@ export function crossingEquineLateral(
   const holding: (t: number) => IEquineLateralSpan | undefined =
     AutoMovieEngineKeyframeSearch.prepareFirstContaining(spansOfEquineLateral(crossed));
 
-  /*
+  /**
    * The pastern radius, metres, of one limb.
    */
   function radius(limb: AutoMovieArchetypeQuadrupedBody.Limb): number {
@@ -100,15 +100,15 @@ export function crossingEquineLateral(
   };
 }
 
-/*
+/**
  * One pair's neutral track width and largest pastern radius, metres.
  */
 interface IPair {
-  /*
+  /**
    * Lateral distance between the pair's neutral hoof endpoints.
    */
   width: number;
-  /*
+  /**
    * The larger pastern radius of the pair.
    */
   radius: number;

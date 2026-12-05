@@ -27,7 +27,7 @@ import type { IOverheadStops } from "./IOverheadStops";
 import { clearsOverheadSweep } from "./clearsOverheadSweep";
 import { wornItemPoint } from "../../worn-prop/wornItemPoint";
 
-/*
+/**
  * Bind the loop to the partner's fixed receiving frames before adding the
  * presentation and the hand clearances. As in Godot's skeleton binding,
  * the reference geometry is resolved before the varying transforms.
@@ -304,7 +304,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
   }
 }
 
-/*
+/**
  * The terminal angle at or below the material's fall that leaves both hands
  * the audit skin's distance from the partner. Probe upward from the preferred
  * angle, then refine the first crossing bracket.
@@ -333,7 +333,7 @@ function settledFall(
   return off;
 }
 
-/*
+/**
  * Arc length of the loop's front as it falls about the side-to-side axis
  * through the nape.
  * Parameter front: The front point in the loop's frame.
@@ -354,22 +354,22 @@ interface ICourse {
   released: boolean;
 }
 
-/*
+/**
  * One key frame and the loop point it pivots on into the next.
  */
 interface IKey {
-  /*
+  /**
    * The loop's world frame.
    */
   frame: IAutoMovieRigidTransform;
 
-  /*
+  /**
    * The loop point, in its own frame, the segment from this key pivots on.
    */
   pivot: IAutoMovieVector3;
 }
 
-/*
+/**
  * Check a translation of the pivot combined with the shortest rotation.
  */
 function clear(a: IKey, b: IKey, sweep: IOverheadSweep): boolean {
@@ -386,7 +386,7 @@ function clear(a: IKey, b: IKey, sweep: IOverheadSweep): boolean {
   );
 }
 
-/*
+/**
  * Descend from the preferred fall to the first certified seating span.
  */
 function admittedFall(
@@ -404,7 +404,7 @@ function admittedFall(
   }
 }
 
-/*
+/**
  * The same uniform motion is used by the certificate and the path.
  */
 function prepareBetween(
@@ -425,34 +425,34 @@ function prepareBetween(
   return (u: number): IAutoMovieRigidTransform => aligned(turn(u), slide(u));
 }
 
-/*
+/**
  * How far above the crown the loop's plane passes, metres (provisional: clear
  * of the hair).
  */
 const CLEAR: number = 0.06;
 
-/*
+/**
  * How far off the chest the loop's front rests beyond the holding hands'
  * clearance (`IOverheadPathProps.clearance`), metres: half a pendant's thickness.
  */
 const REST: number = 0.003;
 
-/*
+/**
  * How finely the front's fall is searched, degrees.
  */
 const STEP: number = 1;
 
-/*
+/**
  * The model's up, along which a loop's normal lies.
  */
 const NORMAL: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * The model's forward, from a loop's back toward its front.
  */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-/*
+/**
  * Put a loop's local pivot on the world anchor under the chosen rotation.
  */
 function prepareAligned(
@@ -473,7 +473,7 @@ function prepareAligned(
   });
 }
 
-/*
+/**
  * A loop point's world place on a frame.
  */
 function preparePivot(

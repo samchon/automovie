@@ -10,7 +10,7 @@ import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEng
 import { localPosition } from "./localPosition";
 import { validateFrame } from "./validateFrame";
 
-/*
+/**
  * Measure a support sample: express the observed point in the support's rigid
  * frame, then compare its local Y offset from the anchor with the gap limit and
  * its XZ offset with the slip limit, both in metres.

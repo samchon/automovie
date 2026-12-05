@@ -20,7 +20,7 @@ import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
 import { nearPrepared } from "./nearPrepared";
 import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 
-/*
+/**
  * Clamp a posture into the body's range and place its planted limbs again at
  * the fit just shown, the last stage of an animation system's foot placement
  * (ozz-animation 744eb9d, samples/foot_ik/sample_foot_ik.cc), so neither the
@@ -143,27 +143,27 @@ export function preparePlantPreparedPosture(
   };
 }
 
-/*
+/**
  * A posture planted.
  */
 interface IPlanted {
-  /* The posture. */
+  /** The posture. */
   posture: IAutoMovieMotionHumanPosture;
 
-  /* The fits its planted limbs show. */
+  /** The fits its planted limbs show. */
   seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
 }
 
-/*
+/**
  * One joint, by its place in the skeleton.
  */
 interface IJoint {
-  /* The limb it moves, if any. */
+  /** The limb it moves, if any. */
   limb: AutoMovieHumanLimb | undefined;
 
-  /* Whether the clamp gives a record it issued back. */
+  /** Whether the clamp gives a record it issued back. */
   settled: boolean;
 
-  /* Its writer. */
+  /** Its writer. */
   write: ReturnType<typeof prepareMixPreparedJoint>;
 }

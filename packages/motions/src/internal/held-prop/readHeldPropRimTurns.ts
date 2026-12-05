@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 import { HUMAN_HELD_PROP_SIDES } from "./HUMAN_HELD_PROP_SIDES";
 
-/*
+/**
  * The rim's sides in the order a hand tries them: `SIDES` for the right hand
  * and their mirror for the left. A turn is measured in the hand's own frame
  * from its facing toward `normal x facing`, and a left hand's frame is the

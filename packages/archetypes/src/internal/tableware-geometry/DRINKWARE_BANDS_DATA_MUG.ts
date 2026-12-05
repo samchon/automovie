@@ -1,4 +1,4 @@
-/*
+/**
  * A diner mug read at a dealer; IKEA's 365+ mug page gives the mug's height but
  * the package's diameter, so it is not built.
  */

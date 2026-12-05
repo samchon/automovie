@@ -48,7 +48,7 @@ import { CRAWL_CHAIN_RESOLUTION } from "./CRAWL_CHAIN_RESOLUTION";
 import { prepareCrawlTrunkPosture } from "./prepareCrawlTrunkPosture";
 import { findCrawlWristOffsets } from "./findCrawlWristOffsets";
 
-/*
+/**
  * Build the chain for a body.
  * Parameter body: The body.
  * Parameter standing: The standing posture the walk starts from.
@@ -135,24 +135,24 @@ export function prepareCrawlChain(
     origin: { x: 0, y: 0, z: 0 },
     yaw,
   });
-  /*
+  /**
    * Fixed foot and leg offsets for one exact elevation, before current
    * translation.
    */
   interface IGeometry {
-    /*
+    /**
      * Degrees of heel lift.
      */
     heel: number;
-    /*
+    /**
      * Current native pivot's ankle offset, heading-local metres.
      */
     ankle: IAutoMovieVector3;
-    /*
+    /**
      * Hip offset forward from the ankle, metres.
      */
     along: number;
-    /*
+    /**
      * Hip offset above the ankle, metres.
      */
     up: number;
@@ -334,17 +334,17 @@ export function prepareCrawlChain(
   };
 }
 
-/*
+/**
  * The record of `IOfDescendNearest`'s site.
  */
 type IOfDescendNearest = { lam: number; residual: number };
 
-/*
+/**
  * The trunk's segments a folding thigh meets: the abdomen's and the chest's.
  */
 const TRUNK: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 
-/*
+/**
  * The hip flexion, degrees from the upright posture, at which one thigh turned
  * forward about its hip joint meets the abdomen: the deepest its collider
  * reaches into the trunk's (`TRUNK`) is the skin's give

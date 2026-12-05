@@ -19,7 +19,7 @@ import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdapt
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
 import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
 
-/*
+/**
  * The knots of a free-leg curve (`prepareHumanFreeCurve`) from its origin
  * toward one end, solved when the curve is prepared: placed by AutoKnots
  * (Vitenti et al. 2024, arXiv:2412.13423; `prepareHumanSeededKnots`)
@@ -134,7 +134,7 @@ type Seeds = IHumanFreeCurveFitAnchor["seeds"];
 
 type Seed = Seeds[AutoMovieHumanLimb];
 
-/*
+/**
  * A named limb's seed among a fit's.
  */
 function seedAt(limb: string): (seeds: Seeds) => Seed {
@@ -150,7 +150,7 @@ function seedAt(limb: string): (seeds: Seeds) => Seed {
   }
 }
 
-/*
+/**
  * A validated previous foot and a current orientation goal bound an interval
  * before IK. An accepted foot lies within AutoMovieEngineRomTolerance of its goal and within
  * STEP of the previous achieved orientation. A second ROM tolerance is reserved

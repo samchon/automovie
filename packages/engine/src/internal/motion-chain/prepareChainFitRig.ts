@@ -15,7 +15,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 
-/*
+/**
  * Own lazy rig preparation for every target of one unchanged source chain. Axes
  * must already use skeleton-declared precedence, and a nonnull geometry must
  * belong to the same source root, ancestors, intermediate pose and rig. Every
@@ -95,7 +95,7 @@ export function prepareChainFitRig(
   };
 }
 
-/*
+/**
  * Query-local first-record reference and weight; neither belongs to the fixed
  * source rig.
  */
@@ -132,7 +132,7 @@ function prepareReferences(
   };
 }
 
-/*
+/**
  * The reference pose's first record of a chain bone, composed; null where it has
  * none.
  */

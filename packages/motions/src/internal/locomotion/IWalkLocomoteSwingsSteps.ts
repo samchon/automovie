@@ -12,7 +12,7 @@ import type { IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanR
  * swing.
  */
 export interface IWalkLocomoteSwingsSteps {
-  /*
+  /**
    * The stances of both feet, in order.
    */
   stances: readonly Pick<
@@ -20,7 +20,7 @@ export interface IWalkLocomoteSwingsSteps {
     "side" | "start" | "end"
   >[];
 
-  /*
+  /**
    * A foot's swing at a second, absent while it stands.
    */
   foot: IWalkStepsPlanResult["foot"];

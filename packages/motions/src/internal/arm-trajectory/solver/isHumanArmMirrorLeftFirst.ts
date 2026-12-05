@@ -1,7 +1,7 @@
 
 import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 
-/*
+/**
  * An arms' trajectory problem (`HumanArmTrajectory.IProblem`) read in the
  * mirror image of its world, so that of a problem and its mirror image one is
  * solved and the other is its mirror to the bit.

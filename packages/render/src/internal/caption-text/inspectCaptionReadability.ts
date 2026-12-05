@@ -83,7 +83,7 @@ export function inspectCaptionReadability(
   };
 }
 
-/*
+/**
  * Number of items an iterable yields, without materializing them.
  */
 function countItems(items: Iterable<unknown>): number {

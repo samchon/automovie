@@ -21,7 +21,7 @@ import { HUMAN_STAGE_PISTE_DOUBLE } from "./HUMAN_STAGE_PISTE_DOUBLE";
 import type { IHumanStagePisteKind } from "./IHumanStagePisteKind";
 import type { IHumanStagePisteActor } from "./IHumanStagePisteActor";
 
-/*
+/**
  * Check the take against the weapon's rules, then close each performer's
  * approach in equal advances of at most `ADVANCE`, both stepping on each
  * advance's one clock, and append the exchange the result calls for. The
@@ -148,7 +148,7 @@ export function humanStagePisteCompose(take: IHumanStagePisteTake): IHumanStageP
   };
 }
 
-/*
+/**
  * The advance a cut is carried by: the sabre's lunge, kendo's stepping
  * strike.
  */
@@ -158,7 +158,7 @@ function humanStagePisteCarryOf(
   return kind === "sabre" ? "lunge" : kind === "kendo" ? "step" : undefined;
 }
 
-/*
+/**
  * Each advance shifts both performers on one clock, each its share of its
  * approach.
  */
@@ -184,7 +184,7 @@ function humanStagePisteShift(
   };
 }
 
-/*
+/**
  * The anchors of the deciding actions of a take.
  */
 function humanStagePisteDeciding(take: IHumanStagePisteTake): IHumanStagePisteAnchors {
@@ -203,7 +203,7 @@ function humanStagePisteDeciding(take: IHumanStagePisteTake): IHumanStagePisteAn
   }
 }
 
-/*
+/**
  * The exchange after the shift, as the result calls for it.
  */
 function humanStagePisteBout(take: IHumanStagePisteTake): IAutoMovieChain {
@@ -280,7 +280,7 @@ function humanStagePisteBout(take: IHumanStagePisteTake): IAutoMovieChain {
   );
 }
 
-/*
+/**
  * Read a placed action's decisive instant while it lies within its span.
  */
 function prepareHumanStagePisteDecisive(
@@ -300,16 +300,16 @@ function prepareHumanStagePisteDecisive(
   };
 }
 
-/*
+/**
  * The anchors whose decisive instants decide the result.
  */
 interface IHumanStagePisteAnchors {
-  /*
+  /**
    * The action that scores or closes the exchange.
    */
   decides: string;
 
-  /*
+  /**
    * The second touch of a double touch.
    */
   with?: string;

@@ -28,7 +28,7 @@ import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets
 import { prepareHumanMaterialContactIntervals } from "../material-contact/timing/prepareHumanMaterialContactIntervals";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Ride a seesaw seat: the seated ride with the hands on the handles
  * (`HumanRide`), and the feet planted on the ground while the seat is so low
  * that the soles, hanging below it as the seated entry holds them, would meet
@@ -222,7 +222,7 @@ export function HumanSeesawRide(
   };
 }
 
-/*
+/**
  * Feet and toes needed to read the displayed soles.
  */
 const SOLES: readonly AutoMovieHumanoidBone[] = [
@@ -232,59 +232,59 @@ const SOLES: readonly AutoMovieHumanoidBone[] = [
   "rightToes",
 ];
 
-/*
+/**
  * Seconds a foot takes to reach the ground or leave it (provisional staging).
  */
 const PLACE: number = 0.25;
 
-/*
+/**
  * How high a foot arcs over the ground as it is placed or lifted, metres
  * (provisional staging).
  */
 const LIFT: number = 0.05;
 
-/*
+/**
  * One foot's planted interval, in ride seconds.
  */
 interface ILow {
-  /*
+  /**
    * The free sole first reaches the floor.
    */
   start: number;
 
-  /*
+  /**
    * The free sole leaves the floor, out of the interval.
    */
   end: number;
 
-  /*
+  /**
    * The sole point kept still throughout.
    */
   socket: IAutoMovieMotionHumanFoot.ISocket;
 
-  /*
+  /**
    * The level foot's ankle and heading for that sole point.
    */
   planted: IAutoMovieMotionHumanFoot.IPlacement;
 
-  /*
+  /**
    * The fixed sole offset from the planted ankle, in the foot's frame.
    */
   offset: IAutoMovieVector3;
 
-  /*
+  /**
    * The knee's place over the planted ankle, a thigh ahead along the foot's
    * heading, before the seat's height lifts it.
    */
   knee: IAutoMovieVector3;
 
-  /*
+  /**
    * The lowest the knee goes, a shank over the planted ankle.
    */
   bottom: number;
 }
 
-/*
+/**
  * One foot's ground contacts: the part and limb it plants, the seat's socket
  * side, its planted intervals, and the readers of the interval it holds and of
  * the one it is about to take or has just left.

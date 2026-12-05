@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The arm an effector belongs to: a hand's own, or the hand holding a held
  * prop at the entry.
  */

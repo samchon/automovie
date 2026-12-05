@@ -16,34 +16,34 @@ import type { Frame } from "./Frame";
 import type { IWorkingSeatRidePlanWritten } from "./IWorkingSeatRidePlanWritten";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../arm-trajectory/human-arm-trajectory-model/IEvaluation";
 
-/*
+/**
  * The native working-seat ride. It proposes torso articulation only when
  * keeping the original feet requires it. A complete actual pair judgement and
  * both actual sole positions admit a candidate.
  */
 export class WorkingSeatRidePlan implements IWorkingSeatRidePlanPlan {
-  /*
+  /**
    * Duration of the original ride.
    */
   readonly end: IAutoMovieMotionHumanActionPlan["end"];
-  /*
+  /**
    * The carrier law's named events.
    */
   readonly events: IAutoMovieMotionHumanActionPlan["events"];
-  /*
+  /**
    * The original ride's declared support and grip windows.
    */
   readonly contacts: IAutoMovieMotionHumanActionPlan["contacts"];
   readonly holds?: IAutoMovieMotionHumanActionPlan["holds"];
-  /*
+  /**
    * The original seat on which the ride ends.
    */
   readonly base?: IAutoMovieMotionHumanActionPlan["base"];
-  /*
+  /**
    * The native ride reader; a direct observation owns a fresh, mutable posture.
    */
   readonly posture: Reader;
-  /*
+  /**
    * The same selected posture and carrier frame for a composed ride action.
    */
   readonly postureWithFrame: Frame;
@@ -84,7 +84,7 @@ export class WorkingSeatRidePlan implements IWorkingSeatRidePlanPlan {
   }
 }
 
-/* Select the working-seat variant for one set of raw, live goals. */
+/** Select the working-seat variant for one set of raw, live goals. */
 function prepareSelect(
   body: IAutoMovieMotionHumanBody,
   design: Design,

@@ -5,7 +5,7 @@ import type {
   IAutoMoviePlanPhysicalContactTargets,
 } from "@automovie/interface";
 
-/*
+/**
  * Select the original actuator chains, or hold every joint for self avoidance.
  */
 export function preparePhysicalContactTargetBones(

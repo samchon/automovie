@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-/*
+/**
  * A carried hand's planted goal on its frame bone.
  */
 export function humanCarriedGoal(

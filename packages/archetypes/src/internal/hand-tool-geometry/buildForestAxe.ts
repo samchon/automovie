@@ -68,7 +68,7 @@ export function buildForestAxe(builder: Builder, d: Drawn): void {
   });
 }
 
-/*
+/**
  * A long tool under construction.
  */
 type Builder = AutoMovieArchetypeBuilder<
@@ -76,7 +76,7 @@ type Builder = AutoMovieArchetypeBuilder<
   AutoMovieArchetypeLongTool.Dimension
 >;
 
-/*
+/**
  * A long tool's drawn dimensions.
  */
 type Drawn = Readonly<

@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 
-/*
+/**
  * Restore the complete solver and causal prefix selected by sampled-input
  * equivalence.
  *

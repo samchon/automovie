@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-/*
+/**
  * How far a reached hand rotation tips what an asked upright rotation holds:
  * the angle the reached rotation's error from the asked one turns the world's
  * up through.

@@ -31,7 +31,7 @@ import { prepareHumanShapeFramingSphere } from "../../pose-clearance/prepareHuma
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 
-/*
+/**
  * The frame of a base: what an arm is read against at one instant
  * (`IAutoMovieMotionHumanArmGeometry.IFrame`), built from a base: the shoulder's parent, the
  * fingertip, the shapes of the body and of another body in the arm's way, and
@@ -476,7 +476,7 @@ export function prepareHumanArmFrame(
   };
 }
 
-/*
+/**
  * A segment's farthest read point from its joint, metres.
  */
 function segmentReach(carrier: ICarrier): number {
@@ -486,98 +486,98 @@ function segmentReach(carrier: ICarrier): number {
   return far;
 }
 
-/*
+/**
  * A segment of the arm as a base poses it.
  */
 interface ICarrier {
-  /*
+  /**
    * The segment.
    */
   segment: HumanArmSegment;
 
-  /*
+  /**
    * Its posed bone.
    */
   frame: IAutoMovieResolvedBone;
 
-  /*
+  /**
    * The inverse of that bone's world rotation.
    */
   inverse: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The probes it carries, in its frame, metres.
    */
   points: IAutoMovieVector3[];
 
-  /*
+  /**
    * The farthest reach of its colliders' spheres from its joint, metres.
    */
   far: number;
 }
 
-/*
+/**
  * One of the body's parts as every base's frame reads it.
  */
 interface IOwnPart {
-  /*
+  /**
    * The arm's segment that carries it, upper, lower then hand; none for an
    * obstacle.
    */
   owner: 0 | 1 | 2 | undefined;
 
-  /*
+  /**
    * Whether it is of the other arm, solved too, and left out.
    */
   left: boolean;
 
-  /*
+  /**
    * Its shapes at its segment's pose.
    */
   bounded: readonly ReadBoundedHumanArmShape[];
 
-  /*
+  /**
    * The bounding sphere of each of its shapes, from its pose.
    */
   spheres: readonly ReturnType<typeof prepareHumanShapeFramingSphere>[];
 
-  /*
+  /**
    * The audit's part.
    */
   part: Part;
 }
 
-/*
+/**
  * The other arm's bones.
  */
 interface IOtherArm {
-  /*
+  /**
    * The upper arm.
    */
   upper: AutoMovieHumanoidBone;
 
-  /*
+  /**
    * The forearm.
    */
   lower: AutoMovieHumanoidBone;
 
-  /*
+  /**
    * The hand, the group its digits are of.
    */
   hand: AutoMovieHumanoidBone;
 }
 
-/*
+/**
  * A part of the tangle audit's model.
  */
 type Part = IAutoMovieMotionHumanAuditTangleModel.IModel["parts"][number];
 
-/*
+/**
  * A collider's shape.
  */
 type Shape = IAutoMovieMotionHumanColliders.IPlaced["shapes"][number];
 
-/*
+/**
  * The slack a segment's sphere test keeps over the corner filter, metres: far
  * below any probe's spacing, far above the rounding of a rotated probe's
  * length, so the test leaves out only segments none of whose corners the filter
@@ -585,7 +585,7 @@ type Shape = IAutoMovieMotionHumanColliders.IPlaced["shapes"][number];
  */
 const MARGIN: number = 1e-9;
 
-/*
+/**
  * Whether two records place one segment: equal bones, poses and shapes. Two
  * readings of one segment may carry equal shape lists that are not one record
  * (a mirrored side's, reflected per reading).
@@ -607,7 +607,7 @@ function sameSegment(
   );
 }
 
-/*
+/**
  * Whether two shapes have one kind, transform and dimensions or hull points.
  */
 function sameShape(first: Shape, second: Shape): boolean {
@@ -648,7 +648,7 @@ function sameShape(first: Shape, second: Shape): boolean {
   }
 }
 
-/*
+/**
  * Whether two points have equal coordinates.
  */
 function samePoint(
@@ -662,7 +662,7 @@ function samePoint(
   );
 }
 
-/*
+/**
  * Whether two numbers read the same, two that are no number included.
  */
 function same(first: number, second: number): boolean {
@@ -671,7 +671,7 @@ function same(first: number, second: number): boolean {
   );
 }
 
-/*
+/**
  * Whether two rotations have equal components.
  */
 function sameTurn(
@@ -686,7 +686,7 @@ function sameTurn(
   );
 }
 
-/*
+/**
  * A sphere about points: their mean and the farthest one's distance.
  */
 function sphere(points: readonly IAutoMovieVector3[]): IHumanBall {

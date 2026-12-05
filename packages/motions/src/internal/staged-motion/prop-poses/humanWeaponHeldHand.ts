@@ -14,7 +14,7 @@ import type {
  * the piece ("the left hand at the swell", the 1764 Manual Exercise); the arm's
  * fit then holds it within its own range.
  */
-/*
+/**
  * The hand a weapon action holds the weapon in: the right when the parameters
  * name none.
  */

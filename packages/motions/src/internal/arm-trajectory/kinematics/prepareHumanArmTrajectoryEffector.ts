@@ -25,7 +25,7 @@ import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import { prepareSolveHumanArmShoulder } from "../../arm-placement/prepareSolveHumanArmShoulder";
 
-/*
+/**
  * Prepare a straight wrist path in the shoulder parent's moving frame. A hand
  * on an attitude turns from its start to its end attitude over the path's
  * progress, starting once a hand low over a surface has lifted clear of it
@@ -237,44 +237,44 @@ export function prepareHumanArmTrajectoryEffector(
   };
 }
 
-/*
+/**
  * Inner product of unit quaternions or their half-angle coefficients.
  */
 function dot(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
   return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
 }
 
-/*
+/**
  * A hinge root that reaches the wrist, read against the reference shoulder.
  */
 interface IReached {
-  /*
+  /**
    * The root's hinge flexion, radians.
    */
   theta: number;
 
-  /*
+  /**
    * Its shoulder swivel harmonic.
    */
   turn: IAutoMovieHingedArmSwivel.IHarmonic;
 
-  /*
+  /**
    * The reference shoulder's dot with the harmonic's cosine coefficient.
    */
   cos: number;
 
-  /*
+  /**
    * The reference shoulder's dot with the harmonic's sine coefficient.
    */
   sin: number;
 
-  /*
+  /**
    * How near the reference the root's best swivel comes: the two dots' norm.
    */
   match: number;
 }
 
-/*
+/**
  * The geometry of an arm before placing any collision probes.
  */
 type Chain = ReturnType<ReturnType<ReturnType<typeof prepareResolveHumanArmChain>>>;

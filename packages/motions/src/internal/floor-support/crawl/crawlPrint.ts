@@ -5,7 +5,7 @@ import {
 } from "../../reference-frames/prepareHumanFramePoint";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-/*
+/**
  * A limb's print on the floor frame: its nominal place moved along the heading
  * by the stride's share at its placement, the landed share for the first.
  *

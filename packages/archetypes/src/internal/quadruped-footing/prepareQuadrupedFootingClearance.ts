@@ -106,12 +106,12 @@ interface IPlane {
   frame: IAutoMovieTransform;
 }
 
-/*
+/**
  * World up.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * Turns that bring world -X, +X, -Z and +Z to world down, so a part's lowest
  * surface in each gives its horizontal extent.
  */

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type { JSX } from "react";
 
-/* Read the selected trail at the exact second of the painted picture. */
+/** Read the selected trail at the exact second of the painted picture. */
 export function InspectorMotionTrailPanel(props: IInspectorMotionTrailPanelProps): JSX.Element | null {
   const rows: JSX.Element[] = [];
   for (const trail of props.trails) {

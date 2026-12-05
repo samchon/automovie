@@ -2,7 +2,7 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
-/*
+/**
  * The weight a range's excess, degrees or chart units, takes against the other
  * terms' millimetres: `HUMAN_ARM_TRAJECTORY_TOLERANCE` per the ranges' own
  * resolution (`AutoMovieEngineRomTolerance`, the resolution a posture's resolve

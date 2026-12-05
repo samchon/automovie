@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import type { ILeggedSwingFoldBound } from "./ILeggedSwingFoldBound";
 
-/*
+/**
  * A fold on a chain of four or five freely turning links at its next-to-last
  * link with a flexion axis; none otherwise.
  */

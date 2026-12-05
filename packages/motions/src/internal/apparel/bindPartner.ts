@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { planDressPartner } from "./planDressPartner";
 import { partner as admitHumanBindingPartner } from "../law/admit-human-binding/partner";
 
-/*
+/**
  * Bind another performer with a held restraint: handcuffs closed on a wrist and
  * linked to the other wrist, a rope round the ankles, a wrist tied to a
  * chair's back rail. The binder carries the restraint to the partner's region

@@ -11,7 +11,7 @@ import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { prepareHumanFitBalanceVelocities } from "./prepareHumanFitBalanceVelocities";
 import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 
-/*
+/**
  * Each edge's row slope: how fast each variable moves the centre inside that
  * edge, metres per the variable's unit.
  * Parameter body: The body.

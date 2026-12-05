@@ -405,7 +405,7 @@ export function createRailCarriageArchetype(
   return builder.build(65_000 * AutoMovieArchetypeUnits.POUND);
 }
 
-/*
+/**
    * Unit shared by the seat-height input, band and record.
    */
 const UNITS: Readonly<
@@ -417,7 +417,7 @@ const UNITS: Readonly<
   seatHeight: "m",
 };
 
-/*
+/**
    * Rail transfer-seat guidance gives the scenic seat contact height above the
    * finished floor.
    */
@@ -431,7 +431,7 @@ const BANDS: Readonly<
   ),
 };
 
-/*
+/**
    * Provisional thicknesses and interior staging dimensions in metres.
    */
 const ESTIMATES: Readonly<IEstimates> = {
@@ -444,7 +444,7 @@ const ESTIMATES: Readonly<IEstimates> = {
   seatBack: 0.48,
 };
 
-/*
+/**
    * Neutral stainless finish for the carriage shell and grab rails.
    */
 const STEEL: AutoMovieArchetypeBuilder.IOptions = {
@@ -452,12 +452,12 @@ const STEEL: AutoMovieArchetypeBuilder.IOptions = {
   surface: "steel",
 };
 
-/*
+/**
    * Low-reflectance floor and underframe silhouette.
    */
 const DARK: AutoMovieArchetypeBuilder.IOptions = { color: "#363d46" };
 
-/*
+/**
    * Tinted fixed sash represented by a thin panel.
    */
 const GLASS: AutoMovieArchetypeBuilder.IOptions = {
@@ -465,7 +465,7 @@ const GLASS: AutoMovieArchetypeBuilder.IOptions = {
   density: 0.4,
 };
 
-/*
+/**
    * Colored upholstery distinguishes the passenger supports from the shell.
    */
 const SEAT: AutoMovieArchetypeBuilder.IOptions = { color: "#326878" };

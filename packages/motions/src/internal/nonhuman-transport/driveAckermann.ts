@@ -27,7 +27,7 @@ import {
 } from "./vehicleRide";
 import { type IPreparedVehicleWheels, prepareVehicleWheels } from "./vehicleWheels";
 
-/*
+/**
  * A car on a trajectory: its steered column and knuckles, rolling wheels, a body
  * fitted on its tyres and sprung under its acceleration, and pedals pressed by
  * the acceleration the driver asks for.
@@ -200,7 +200,7 @@ export function driveAckermann<Link extends string>(
   };
 }
 
-/*
+/**
  * The road load's deceleration at a speed: `g · rolling + drag · v²` while the
  * vehicle moves (SAE J1263's coast-down model), none at rest or without a
  * stated load.
@@ -217,7 +217,7 @@ function prepareLoad<Link extends string>(
     speed === 0 ? 0 : rolling + resistance.drag * speed * speed;
 }
 
-/*
+/**
  * A pedal's value for the acceleration it answers: in proportion up to full,
  * or its hold while the vehicle stands still.
  */
@@ -232,7 +232,7 @@ function preparePress<Link extends string>(
   };
 }
 
-/*
+/**
  * A wheel: its place of contact at rest, the knuckle the lock leaves to its
  * own angle (its link and the vehicle's side) and the strut that takes its
  * residual.
@@ -243,7 +243,7 @@ interface IAxle<Link extends string> {
   strut: Link | undefined;
 }
 
-/* A pedal's link and its value for an acceleration. */
+/** A pedal's link and its value for an acceleration. */
 interface IPedal<Link extends string> {
   link: Link;
   press: (acceleration: number, standing: boolean) => number;

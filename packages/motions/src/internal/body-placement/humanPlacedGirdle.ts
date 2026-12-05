@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The resting midpoint of the two shoulder joints, in the resting body's
  * frame.
  * Parameter body: The body.

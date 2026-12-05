@@ -36,7 +36,7 @@
  * planned. The recoil's size and times are provisional: no recoil-recovery
  * study was read (listed as research to do).
  */
-/*
+/**
  * The widest angle between the heading and the target the arms present to
  * without a turn of the feet, degrees (provisional).
  */

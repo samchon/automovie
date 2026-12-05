@@ -11,7 +11,7 @@ import { readTrueTypeGlyphOutline } from "./readTrueTypeGlyphOutline";
 import { readTrueTypeKerning } from "./readTrueTypeKerning";
 import { readTrueTypeNames } from "./readTrueTypeNames";
 
-/*
+/**
  * Tables every admitted font must carry.
  */
 const REQUIRED: readonly string[] = [

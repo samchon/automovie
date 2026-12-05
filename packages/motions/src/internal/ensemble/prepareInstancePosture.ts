@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IInput as IPrepareInstancePostureInput } from "./prepare-instance-posture/IInput";
 import type { Reader as PrepareInstancePostureReader } from "./prepare-instance-posture/Reader";
 
-/*
+/**
  * Prepare one member as a phase-shifted rigid copy of its template.
  * Parameter props: The template reader, admitted clock and entering frame.
  * Returns: A read of the instance at an action second.
@@ -132,7 +132,7 @@ export function prepareInstancePosture<Body extends object>(
   };
 }
 
-/*
+/**
  * Limbs whose world goals follow a rigid instance.
  */
 const LIMBS: readonly AutoMovieHumanLimb[] = [

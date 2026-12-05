@@ -5,12 +5,12 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { planHandshake } from "./planHandshake";
 
-/*
+/**
  * The action's name.
  */
 const HANDSHAKE_ACTION_NAME: AutoMovieMotionHumanActionName = "handshake";
 
-/*
+/**
  * Cancel table: withdrawn before the hands meet, or ended once they start
  * back. Every outcome publishes `ready` and `relax`, a shake's `clasp` and
  * `release` at the same instants.

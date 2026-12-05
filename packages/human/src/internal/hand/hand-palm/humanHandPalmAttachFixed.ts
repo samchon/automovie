@@ -50,7 +50,7 @@ export function humanHandPalmAttachFixed(
     ): IAutoMovieContourLoft64.ISection => {
       const curve: IAutoMovieCubicBezierCurve64 = row.loops[0]!.curve;
 
-      /*
+      /**
        * Express this source cubic in the numerical chart of its own plane.
        */
       function read(
@@ -173,7 +173,7 @@ export function humanHandPalmAttachFixed(
   return `ordinary ${sections.length}-section span shares ${count} existing oriented edges. ${terminal === undefined ? "Distal end remains open" : "Closed at the unique observed terminal"}`;
 }
 
-/*
+/**
  * Signed orientation of a closed ring as seen from its section normal.
  */
 function orientation(
@@ -194,7 +194,7 @@ function orientation(
   );
 }
 
-/*
+/**
  * A polygonal edge represented by exact linear cubic spans.
  */
 function linearRing(
@@ -222,7 +222,7 @@ function linearRing(
   };
 }
 
-/*
+/**
  * Retile both observed palm collar spans in world millimetres without
  * changing any rim vertex.
  */
@@ -240,7 +240,7 @@ function worldCollar(
   return indices;
 }
 
-/*
+/**
  * Replace one collar strip while retaining its exact indexed rims and
  * winding.
  */
@@ -330,7 +330,7 @@ function worldCollarStrip(
     },
   );
 
-  /*
+  /**
    * Compare indexed rim winding independently from the physical curve order.
    */
   function boundary(faces: readonly number[]): Map<string, number> {

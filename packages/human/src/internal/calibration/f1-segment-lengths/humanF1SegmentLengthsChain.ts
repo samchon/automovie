@@ -109,7 +109,7 @@ export function humanF1SegmentLengthsChain(
   );
 }
 
-/*
+/**
  * The digits' later joints: a finger's middle and distal, the thumb's proximal and distal, by bone index.
  */
 function bone(name: string): [string, number] | null {

@@ -1,4 +1,4 @@
-/*
+/**
  * The rapier's average figures, from a secondary source.
  */
 export const SWORD_BANDS_DATA_RAPIER: string =

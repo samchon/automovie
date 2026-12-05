@@ -27,7 +27,7 @@ import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
  * height (Alexander 1984); each swing takes `stairs.swingShare` of a step.
  */
 
-/*
+/**
  * The steps a flight takes and their period at the body's stair cadence.
  * Parameter body: The body.
  * Parameter props: The tread count and the pattern.
@@ -50,7 +50,7 @@ export function climbStairsStepTiming(
   };
 }
 
-/*
+/**
  * Steps a minute at the reference hip height (Mian et al. 2007).
  */
 const CLIMB_STAIRS_STEP_CADENCE: number = 90;

@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_RIDE_TAKE } from "../rider-placement/riding/HumanRide";
 
-/*
+/**
  * A bicycle effort's timeline: the rider rises off the seat no sooner than the
  * ride's take (`HumanRide.TAKE`), stands up after it, lowers no sooner than
  * standing, and sits again between lowering and the end; the rise lifts the

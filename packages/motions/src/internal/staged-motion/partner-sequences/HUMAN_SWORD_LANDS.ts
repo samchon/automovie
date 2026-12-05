@@ -1,6 +1,6 @@
 import { HUMAN_SWORD_THIRDS } from "./HUMAN_SWORD_THIRDS";
 
-/*
+/**
  * Where a cut lands, as a share of the held thing's edge from its end by the
  * hand (`IAutoMovieMotionHumanStrikingHeld.ITool.span`): the centre of percussion of a uniform bar
  * swung about that end, two thirds of it, where the blow leaves no shock in
@@ -14,7 +14,7 @@ export const HUMAN_SWORD_LANDS: Readonly<Record<LANDSEntryItem, number>> = {
   parry: HUMAN_SWORD_THIRDS[0],
 };
 
-/*
+/**
  * The alternatives of `LANDSEntryItem`'s site.
  */
 type LANDSEntryItem = "cut" | "parry";

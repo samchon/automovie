@@ -7,7 +7,7 @@ import type {
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { preparePoseBones } from "./preparePoseBones";
 
-/*
+/**
  * Admit a whole pose in order.
  * Parameter body: The performer's body.
  * Returns: The admission of a whole pose.
@@ -23,7 +23,7 @@ export function prepareAdmitHumanLimbPose(
   };
 }
 
-/*
+/**
  * No bone demanded: forward kinematics then admits every record and composes no
  * frame.
  */

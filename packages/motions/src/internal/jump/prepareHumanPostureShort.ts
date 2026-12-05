@@ -6,7 +6,7 @@ import type {
 import { prepareDropHumanPostureReach } from "../body-kinematics/prepareDropHumanPostureReach";
 import { prepareSolveHumanPostureReach } from "../body-kinematics/prepareSolveHumanPostureReach";
 
-/*
+/**
  * How far a hip joint stands above the height from which its leg reaches an
  * ankle with `knee` degrees of knee flexion: the lowering that leg asks of
  * the root, by Pythagoras on the leg's length at that flexion and the ankle's

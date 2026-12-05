@@ -12,7 +12,7 @@ import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimb
 import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
 import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
 
-/*
+/**
  * The frame a displayed pose holds a limb's end in, in the world or in a bone's
  * frame, with its swivel and twist.
  */

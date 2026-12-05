@@ -49,7 +49,7 @@ import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
 export async function compareRounds(
   props: IAutoMovieCaptureComparisonProps,
 ): Promise<IAutoMovieCaptureComparison> {
-  /*
+  /**
    * Compare the cells a capture just wrote against an earlier round's, write a
    * difference image for every changed pair, and lay every pair on comparison
    * sheets.
@@ -244,42 +244,42 @@ export async function compareRounds(
   };
 }
 
-/*
+/**
  * The sides shown on one comparison row and any reason they could not pair.
  */
 interface IRowPair {
-  /*
+  /**
    * The earlier still, if this entry represents one.
    */
   earlier: IAutoMovieCaptureCellRecord | null;
 
-  /*
+  /**
    * This capture's still, if this entry represents one.
    */
   current: IAutoMovieCaptureCellRecord | null;
 
-  /*
+  /**
    * Why a row with no counterpart stayed unmatched, if known.
    */
   cause?: string;
 }
 
-/*
+/**
  * Every row from both captures at one matching key.
  */
 interface IRowGroup {
-  /*
+  /**
    * The earlier capture rows, in plan order.
    */
   earlier: IAutoMovieCaptureCellRecord[];
 
-  /*
+  /**
    * The current capture rows, in plan order.
    */
   current: IAutoMovieCaptureCellRecord[];
 }
 
-/*
+/**
  * Index every occurrence of a row key, keeping the two captures distinct.
  */
 function groupRows(
@@ -300,7 +300,7 @@ function groupRows(
   return groups;
 }
 
-/*
+/**
  * The exact sample clock. Cell matching also requires the native index.
  */
 function clockAddress(
@@ -315,7 +315,7 @@ function clockAddress(
   ]);
 }
 
-/*
+/**
  * Pair uniquely comparable rows and keep every other row in its plan order.
  */
 function pairRows(
@@ -353,7 +353,7 @@ function pairRows(
   > = new Map();
   const causes: Map<IAutoMovieCaptureCellRecord, string> = new Map();
 
-  /*
+  /**
    * A repeated key has no one-to-one match until another known field
    * distinguishes it.
    */
@@ -420,7 +420,7 @@ function pairRows(
   ];
 }
 
-/*
+/**
  * Whether two rows pair, and in which mode, before any pixel is read.
  */
 function decide(
@@ -478,7 +478,7 @@ function sameResolvedCamera(earlier: string, current: string): boolean {
   return settings !== null && settings === inspectionCameraSettings(current);
 }
 
-/*
+/**
  * The settings that decide a recorded camera's picture, without the view text
  * that named it, or null when the text is not a recorded camera.
  */

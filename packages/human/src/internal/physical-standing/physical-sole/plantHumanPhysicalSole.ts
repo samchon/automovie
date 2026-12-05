@@ -73,12 +73,12 @@ export function plantHumanPhysicalSole(
   };
 }
 
-/*
+/**
  * The widest foot turn searched when planting the hull soles, degrees.
  */
 const PLANT_RANGE: number = 45;
 
-/*
+/**
  * The planting turn's resolution, degrees.
  */
 const PLANT_RESOLUTION: number = 1e-9;

@@ -63,7 +63,7 @@ export function prepareArchetypeContactReader(
   };
 }
 
-/* Compare the anchor origin and the rigid frame a held span reads. */
+/** Compare the anchor origin and the rigid frame a held span reads. */
 function sameCarrierFrame(
   left: IAutoMovieTransform,
   right: IAutoMovieTransform,

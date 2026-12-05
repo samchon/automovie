@@ -7,7 +7,7 @@ import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFin
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 import { type IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
 
-/*
+/**
  * The holds the walk keeps: each carried prop stays in its hands with the
  * fingers they entered with, from the walk's start, so an action cut into the
  * walk at any second (a vault out of its run) enters with the prop held, as a

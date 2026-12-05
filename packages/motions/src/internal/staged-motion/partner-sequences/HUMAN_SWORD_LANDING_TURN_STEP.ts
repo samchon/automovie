@@ -1,4 +1,4 @@
-/*
+/**
  * The refinement step of a blade's turn about its travel, degrees: the gap
  * between `TURNS`.
  */

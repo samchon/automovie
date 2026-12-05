@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * Half a turn about a frame's own +Z: the turn that opposes an effector's +Y
  * to a target's while keeping its +Z.
  */

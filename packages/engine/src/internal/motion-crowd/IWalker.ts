@@ -10,12 +10,12 @@ export interface IWalker {
   start: number;
   herding: number;
 
-  /*
+  /**
    * Its speed cap, metres per second.
    */
   top: number;
 
-  /*
+  /**
    * Its desired heading and speed at a place.
    */
   follow: (
@@ -26,12 +26,12 @@ export interface IWalker {
   /** Goal following at the contact interval's desired speed. */
   contactFollow: IWalker["follow"];
 
-  /*
+  /**
    * The share of a velocity change it can take.
    */
   capacity: (vx: number, vz: number, ux: number, uz: number) => number;
 
-  /*
+  /**
    * Its first contact with a corner.
    */
   cap: ISteerAutoMovieCrowdGeometryDiscs;

@@ -256,72 +256,72 @@ export function planProneOpening(
   };
 }
 
-/*
+/**
  * How far beyond the solid the crawl ends, statures (provisional: the feet
  * clear of the far side).
  */
 const BEYOND: number = 0.7;
 
-/*
+/**
  * The root's advance per palm stroke, forearm lengths (provisional).
  */
 const STROKE: number = 0.65;
 
-/*
+/**
  * Seconds per stroke for a body of hip height STROKE_HIP, scaled by the square
  * root of the hip height (provisional; Froude-similar timing).
  */
 const STROKE_SECONDS: number = 0.48;
 
-/*
+/**
  * The hip height at which a stroke takes STROKE_SECONDS, metres (provisional:
  * an average adult).
  */
 const STROKE_HIP: number = 0.93;
 
-/*
+/**
  * The share of each stroke its palm bears, centred on the stroke (provisional).
  */
 const BEAR: number = 0.5;
 
-/*
+/**
  * How far into its stroke's advance the palm is placed ahead of the shoulder,
  * strokes (provisional: ahead of the pull's middle).
  */
 const REACH: number = 0.72;
 
-/*
+/**
  * The palm's lift between strokes, metres (provisional).
  */
 const LIFT: number = 0.035;
 
-/*
+/**
  * The least downward component of the trunk's forward axis for a prone entry
  * (provisional: about 45 degrees face down).
  */
 const PRONE: number = 0.7;
-/*
+/**
  * One palm stroke: its hand and wrist goal.
  */
 interface IPalmPlacement {
-  /*
+  /**
    * The bearing hand.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * The hand's fixed values.
    */
   hand: ISupport;
 
-  /*
+  /**
    * Its wrist goal with the palm flat on the floor.
    */
   wrist: IAutoMovieMotionHumanHand.IWrist;
   rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp>;
 }
 
-/*
+/**
  * One hand finger joint: its entry angles and its turn to the flat shape.
  */
 interface IFinger {
@@ -330,22 +330,22 @@ interface IFinger {
   delta: readonly [number, number, number];
 }
 
-/*
+/**
  * One hand's values fixed by its entry.
  */
 interface ISupport {
-  /* The finger joints, from the entry to the flat shape. */
+  /** The finger joints, from the entry to the flat shape. */
   fingers: readonly IFinger[];
 
-  /* The palm's frame under the flat shape. */
+  /** The palm's frame under the flat shape. */
   palm: IAutoMovieMotionHumanHand.IFrame;
 
-  /* The wrist that lays the palm on a world frame. */
+  /** The wrist that lays the palm on a world frame. */
   reach: (
     target: IAutoMovieMotionHumanHand.IFrame,
   ) => IAutoMovieMotionHumanHand.IWrist;
 
-  /* The upper arm, the forearm and the hand as the entry rests them. */
+  /** The upper arm, the forearm and the hand as the entry rests them. */
   shoulder: IAutoMovieResolvedBone;
   forearm: IAutoMovieResolvedBone;
   hand: IAutoMovieResolvedBone;

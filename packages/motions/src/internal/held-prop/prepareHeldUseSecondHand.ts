@@ -35,7 +35,7 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The other hand on a held tool's other handle: its reach, hold and return
  * planned as one trajectory over the span the act's own weight states
  * (`motionHumanArmStated`), from its entry angles to the grasp of

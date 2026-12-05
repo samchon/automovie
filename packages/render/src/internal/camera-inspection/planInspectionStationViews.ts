@@ -103,22 +103,22 @@ export function planInspectionStationViews(
   );
 }
 
-/*
+/**
  * One station's view and the building that owes it.
  */
 interface IStationView {
-  /*
+  /**
    * The building whose space owes the station.
    */
   building: string;
 
-  /*
+  /**
    * The station's eye and target.
    */
   view: IAutoMovieRenderDrawView;
 }
 
-/*
+/**
  * The world box of one staged piece: its model's rest extent with all eight
  * corners carried through its staged transform.
  */
@@ -146,7 +146,7 @@ function stagedBox(
   return { min, max };
 }
 
-/*
+/**
  * Whether a key reads back as the bare named view it spells, so a capture
  * request can name it. The inspection view grammar owns what a name may hold.
  */

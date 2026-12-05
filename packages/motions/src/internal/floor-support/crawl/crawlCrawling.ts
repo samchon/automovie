@@ -1,7 +1,7 @@
 import type { IPreparedCrawlCrawling } from "./IPreparedCrawlCrawling";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-/*
+/**
  * The crawl's posture once down: the hips travelling at a constant speed
  * through the cycles, each limb at its trajectory's place, the trunk at the crawl's
  * full lean.

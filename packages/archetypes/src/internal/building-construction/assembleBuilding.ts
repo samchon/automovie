@@ -141,42 +141,42 @@ export function assembleBuilding(
   };
 }
 
-/*
+/**
  * Root element and root space share this identity in their independent tables.
  */
 const ROOT: string = "structure";
 
-/*
+/**
  * The one panel id of a stock door's opening operation.
  */
 const DOOR_PANEL: string = "leaf";
 
-/*
+/**
  * Optional scene records assembled from the checked source geometry.
  */
 interface IAssembly {
-  /*
+  /**
    * One building graph and its visible model inventory.
    */
   environment: IAutoMovieBuiltEnvironment;
 
-  /*
+  /**
    * Module-local names of world-space attachment frames.
    */
   anchors: Record<string, IAutoMovieTransform>;
 
-  /*
+  /**
    * Live leaf placements, whose model and node identities agree.
    */
   props: IAutoMoviePropSpec[];
 
-  /*
+  /**
    * Scene-node rotation clips for the leaf's authored motion.
    */
   clips: IAutoMovieClip[];
 }
 
-/*
+/**
  * Record one shared or exterior wall and pass its owned apertures to the mesh
  * kernel. Its boundary spans the whole segment, while its solid stops where a
  * joint at either end takes over (`planWallJoints`), so no two solids of the
@@ -261,7 +261,7 @@ function addWall(
   );
 }
 
-/*
+/**
  * Resolve a single wall cut into an aperture, named sill, and optional moving
  * leaf.
  */
@@ -416,7 +416,7 @@ function addOpening(
     );
 }
 
-/*
+/**
  * Let the opening's own clear footprint bridge the wall's depth at sill
  * elevation, and join an indoor room pair through it by a passage connector.
  * Both open at `availableFrom` when it is given.
@@ -484,7 +484,7 @@ function addThreshold(
   }
 }
 
-/*
+/**
  * How far each wall's solid stops short of its segment's ends, metres.
  */
 interface IWallTrim {
@@ -492,7 +492,7 @@ interface IWallTrim {
   to: number;
 }
 
-/*
+/**
  * The walls' junctions on one storey: each wall's trim and each junction's
  * outline in plan.
  */
@@ -501,7 +501,7 @@ interface IWallJoints {
   hulls: { key: string; hull: IAutoMovieVector3[] }[];
 }
 
-/*
+/**
  * Plan a beveled wall junction only where noncollinear edge caps meet.
  *
  * At a junction each wall's solid stops where every other wall's slab there
@@ -601,7 +601,7 @@ function planWallJoints(
   return { trims, hulls };
 }
 
-/*
+/**
  * One wall's end at a junction: the point, and the wall's direction away from
  * it in plan.
  */
@@ -612,7 +612,7 @@ interface IWallEnd {
   along: IAutoMovieVector3;
 }
 
-/*
+/**
  * Build each planned wall junction.
  */
 function addWallJoints(
@@ -647,7 +647,7 @@ function addWallJoints(
   }
 }
 
-/*
+/**
  * Add a scoped geometry model and place it as one owned building element.
  */
 function addElement(
@@ -669,7 +669,7 @@ function addElement(
   });
 }
 
-/*
+/**
  * Store the corners of a rectangular face in its local plane.
  */
 function rectangle(
@@ -686,7 +686,7 @@ function rectangle(
   ];
 }
 
-/*
+/**
  * Orient geometry authored in XY so the planar y becomes the building Z.
  */
 function horizontalPlate(y: number): IAutoMovieTransform {
@@ -698,7 +698,7 @@ function horizontalPlate(y: number): IAutoMovieTransform {
   );
 }
 
-/*
+/**
  * Rigid unit-scale frame at an explicit origin.
  */
 function frame(

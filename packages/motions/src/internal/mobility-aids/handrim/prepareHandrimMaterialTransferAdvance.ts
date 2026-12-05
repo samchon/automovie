@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Continue the angular tangent briefly through approach or recovery.
  * Parameter radius: The radius of the declared rim in metres.
  * Parameter rate: The boundary angular rate in radians per second.

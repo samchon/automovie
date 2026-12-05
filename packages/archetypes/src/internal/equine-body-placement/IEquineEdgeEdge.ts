@@ -10,23 +10,23 @@
  * One edge between two legs' grades.
  */
 export interface IEquineEdgeEdge {
-  /*
+  /**
    * The edge's trajectory distance, metres.
    */
   at: number;
-  /*
+  /**
    * The trajectory's pitch before the edge, degrees, positive nose-down.
    */
   before: number;
-  /*
+  /**
    * The trajectory's pitch after the edge, degrees, positive nose-down.
    */
   after: number;
-  /*
+  /**
    * How far ahead of the root the fore hooves stand, metres.
    */
   ahead: number;
-  /*
+  /**
    * How far behind the root the hind hooves stand, metres.
    */
   behind: number;

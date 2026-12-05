@@ -18,7 +18,7 @@ import type {
 import { prepareHumanLegGeometry } from "../limb-chain-placement/prepareHumanLegGeometry";
 import { prepareHumanLegSwivel } from "./prepareHumanLegSwivel";
 
-/*
+/**
  * The branch and swivel of a leg as shown.
  * Parameter body: The body.
  * Parameter side: The leg.

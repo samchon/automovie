@@ -1,4 +1,4 @@
-/*
+/**
  * How far below the shoulders the loop is presented, metres (provisional: at
  * the chest).
  */

@@ -136,7 +136,7 @@ export function humanCanonicalBodyPrepare(
   };
 }
 
-/*
+/**
  * One bind joint in Human's frame, metres.
  */
 interface IBind {
@@ -148,7 +148,7 @@ interface IBind {
   heel?: IAutoMovieVector3;
 }
 
-/*
+/**
  * Reflect bind joints into the canonical frame, straighten them into the T-pose, floor them and build the rig and profile.
  */
 function canonical(
@@ -446,14 +446,14 @@ function canonical(
   };
 }
 
-/*
+/**
  * The reflection `(x, y, z) -> (z, y, x)` from Human's frame to the canonical one.
  */
 function reflect(v: IAutoMovieVector3): IAutoMovieVector3 {
   return { x: v.z, y: v.y, z: v.x };
 }
 
-/*
+/**
  * Every humanoid bone id, telling Human's own joints apart.
  */
 const HUMANOID: ReadonlySet<string> = new Set<string>([
@@ -488,7 +488,7 @@ const HUMANOID: ReadonlySet<string> = new Set<string>([
   ),
 ]);
 
-/*
+/**
  * The side of a toe joint, or null for any other joint.
  */
 function toeSide(bone: string): string | null {

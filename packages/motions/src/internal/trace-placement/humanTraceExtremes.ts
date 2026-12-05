@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
 import { prepareHumanTraceScaled } from "./prepareHumanTraceScaled";
 
-/*
+/**
  * The path's points at each extreme size a pass can be drawn at, `count`
  * per size, so point `k` is the path's point `k % count`.
  */

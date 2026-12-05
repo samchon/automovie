@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanCustodyWorn } from "./IHumanCustodyWorn";
 
-/*
+/**
  * The records a placement leaves from the ratio it lands at: a wear on its
  * bone (with its tie), a mount on its socket; a rest leaves the prop where it
  * was laid, so it leaves none.
@@ -62,7 +62,7 @@ export function prepareHumanCustodyPlaced(
   }
 }
 
-/*
+/**
  * The wearer and bone a worn prop rides: a link or a point along a link
  * names its bone, a site names a touch region, whose bone the wearer's body
  * surfaces give.
@@ -96,7 +96,7 @@ function humanCustodyWorn(
   return { wearer, bone: found.bone };
 }
 
-/*
+/**
  * A slack tie from a worn prop, as the performance keeps it: to the
  * wearer's bone (a link target), to a prop's site (a chair's back rail) or
  * to a world point.

@@ -5,12 +5,12 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
  * current rotations by.
  */
 export interface IEquineHeadReachTurn {
-  /*
+  /**
    * The neck bar's delta, about the neck's root.
    */
   neck: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The head bar's delta, about the moved poll.
    */
   head: IAutoMovieQuaternion;

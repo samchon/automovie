@@ -70,7 +70,7 @@ export function prepareReadHumanEntryPosture(
   };
 }
 
-/* One joint's placed window and prepared write into the open posture. */
+/** One joint's placed window and prepared write into the open posture. */
 interface IWriter {
   active: ReturnType<typeof prepareReadsPreparedTrack>;
   write: ReturnType<typeof prepareWritePreparedJoint>;

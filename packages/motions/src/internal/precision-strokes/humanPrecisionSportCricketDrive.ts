@@ -5,7 +5,7 @@ import type {
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { createPrecisionSportStroke } from "./createPrecisionSportStroke";
 
-/*
+/**
  * A two-handed cricket drive through the post-bounce ball, from an authored
  * front-foot stance.
  */

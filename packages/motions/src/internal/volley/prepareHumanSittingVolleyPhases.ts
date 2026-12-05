@@ -5,7 +5,7 @@ import { HUMAN_SITTING_VOLLEY_PHASES_RECEIVE as RECEIVE } from "./HUMAN_SITTING_
 import { HUMAN_SITTING_VOLLEY_PHASES_RELEASE as RELEASE } from "./HUMAN_SITTING_VOLLEY_PHASES_RELEASE";
 import type { IHumanSittingVolleyPhasesPhases } from "./IHumanSittingVolleyPhasesPhases";
 
-/*
+/**
  * A sitting-volleyball shift's phases over its ratio (World ParaVolley Rule
  * 9.4.1, the pelvis kept on the court): the palm reaches to its plant by
  * `PLANT`, the seat scoots on it from `PLANT` to `RELEASE`, the palm lifts and

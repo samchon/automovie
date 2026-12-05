@@ -1,4 +1,4 @@
-/*
+/**
  * The most the right shank turns out from hanging plumb to clear the carrier,
  * degrees (provisional).
  */

@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
 
-/*
+/**
  * Pack a complete cache once on a build machine; checkpoints remain with the
  * producer.
  *
@@ -137,7 +137,7 @@ export async function encodePhysicalPlayback(
   return bytes;
 }
 
-/*
+/**
  * A record's 13 Float64 fields in stored order.
  */
 function values(state: IAutoMoviePhysicalSegmentState): number[] {
@@ -167,7 +167,7 @@ function admitRecord(record: readonly number[]): void {
     throw new Error("Invalid physical playback rotation");
 }
 
-/*
+/**
  * Whether two records carry the same bits; a signed zero differs from zero,
  * so a held record decodes to the bits it was given.
  */

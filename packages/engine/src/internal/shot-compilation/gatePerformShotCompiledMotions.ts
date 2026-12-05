@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
 
-/*
+/**
  * Report what the compiled performance would lose or break: every channel a
  * region mask drops, and every clip that fails `validateMotion` against its
  * rig.
@@ -54,7 +54,7 @@ export function gatePerformShotCompiledMotions(
   }
 }
 
-/*
+/**
  * What a masked clip authored that its region drops, in words.
  */
 function maskedContent(drop: IAutoMovieMaskedContent): string {

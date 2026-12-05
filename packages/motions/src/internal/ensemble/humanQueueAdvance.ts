@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanG
 import { humanQueueMarks } from "./humanQueueMarks";
 import { chains as humanEnsembleChains } from "./human-ensemble/chains";
 
-/*
+/**
  * Advance a stationary single-file service queue by one position. Order the
  * ensemble head first and place it on one level, straight line. The head walks
  * toward the exit on the named release. Every follower walks to the mark

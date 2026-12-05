@@ -30,7 +30,7 @@ import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
 import { resolvePickUpLift } from "./resolvePickUpLift";
 
-/*
+/**
  * Reaching for a prop's grip, grasping it, lifting it clear and bringing it in
  * to carry.
  *

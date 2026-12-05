@@ -46,7 +46,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * scales every phase and its extent and curvature reach the phrase
  * (`motionManner`). Events: the phrase's instants.
  */
-/*
+/**
  * Select the acting hands and admit each requested held prop and site.
  */
 export const selectArmPhraseHands = function selectHands(

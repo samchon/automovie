@@ -1,4 +1,4 @@
-/*
+/**
  * How far inside the forearm's twist range a laid arm's reference keeps it,
  * degrees (provisional).
  */

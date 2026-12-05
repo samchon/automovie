@@ -4,7 +4,7 @@ import * as path from "node:path";
 
 import { readErrorCode } from "../../file/readErrorCode";
 
-/*
+/**
  * Publish the latest receipt and preserve the first failure when requested.
  */
 export async function writeProductionCheckReceipt(
@@ -22,7 +22,7 @@ export async function writeProductionCheckReceipt(
   await publish(file, contents, false);
 }
 
-/*
+/**
  * Stage complete receipt bytes before exclusive creation or replacement.
  */
 async function publish(

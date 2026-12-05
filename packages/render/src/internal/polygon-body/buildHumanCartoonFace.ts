@@ -31,7 +31,7 @@ export function buildHumanCartoonFace(
   expression?: AutoMovieRenderHumanCartoon.IExpression,
   pose?: AutoMovieRenderHumanCartoon.IHeadPose,
 ): IBuildHumanCartoonFaceResult {
-  /*
+  /**
    * Build a deliberately exaggerated cartoon face for a posed polygon head. The
    * caller adds the returned object to the already posed head group once. Bounds
    * use that group's metres, +X forward, +Y up and +Z anatomical left. Eyes,
@@ -80,7 +80,7 @@ export function buildHumanCartoonFace(
     "eyesClosed",
   ]);
 
-  /*
+  /**
    * Admit one sided action and preserve explicit unsupported reporting.
    *
    * Principled implementation: Enforces [0,1] intensity and unique
@@ -141,7 +141,7 @@ export function buildHumanCartoonFace(
       flatShading: true,
     });
 
-  /*
+  /**
    * Release the original face's geometry and three shared materials.
    *
    * Principled implementation: Disposes every recorded geometry and the
@@ -165,7 +165,7 @@ export function buildHumanCartoonFace(
     noseMaterial.dispose();
   }
 
-  /*
+  /**
    * Read an admitted sided action, with omitted units neutral.
    *
    * Principled implementation: Reads the existing bilateral pair or zero,
@@ -181,7 +181,7 @@ export function buildHumanCartoonFace(
     return actions.get(unit)?.[side] ?? 0;
   }
 
-  /*
+  /**
    * Record one original face mark and its owned geometry.
    *
    * Principled implementation: Creates a mesh over the supplied original
@@ -208,7 +208,7 @@ export function buildHumanCartoonFace(
     return part;
   }
 
-  /*
+  /**
    * Preserve the original Catmull-Rom tubular brow/lip stroke.
    *
    * Principled implementation: Uses the original curve, at least eight
@@ -354,7 +354,7 @@ export function buildHumanCartoonFace(
         0.07 * au("lipStretcher", side)),
   );
 
-  /*
+  /**
    * Preserve the sided quadratic mouth-corner displacement.
    *
    * Principled implementation: Uses the original head-height-scaled
@@ -378,7 +378,7 @@ export function buildHumanCartoonFace(
     );
   }
 
-  /*
+  /**
    * Preserve one original local mouth mark point before front mounting.
    *
    * Principled implementation: Combines the original front offset, sided

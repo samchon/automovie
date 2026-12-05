@@ -15,7 +15,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A path's via points in its frame for an action, metres: a circle's radius
  * read from its site's aperture when it names one, and a `near` circle
  * started at the rim point nearest the performer as the action is entered.
@@ -95,7 +95,7 @@ export function humanTracePathLayout(
  * slows every rate in proportion (Hollerbach 1984, ASME J Dyn Syst Meas
  * Control 106:102), so the path stays within its limits.
  */
-/*
+/**
  * How many via points a circle is drawn through, its start repeated at its
  * end: 24 points place each within 1.2 % of the radius of the arc between
  * its neighbours (sagitta `r (1 - cos(pi / 24))`), below a millimetre for
@@ -103,7 +103,7 @@ export function humanTracePathLayout(
  */
 const HUMAN_TRACE_PATH_CIRCLE: number = 24;
 
-/*
+/**
  * A path's via points in its frame, metres.
  * Parameter path: The path.
  * Parameter radius: A circle's radius, metres, resolved by the caller.
@@ -130,7 +130,7 @@ function humanTracePathPoints(
   return out;
 }
 
-/*
+/**
  * The index of the first point that repeats the one before it, or -1.
  * Parameter points: The via points.
  * Returns: The index.
@@ -144,7 +144,7 @@ function humanTracePathRepeated(points: readonly IAutoMovieVector3[]): number {
   return -1;
 }
 
-/*
+/**
  * A site's affordance aperture, metres.
  */
 function aperture(
@@ -170,7 +170,7 @@ function aperture(
   return found.aperture;
 }
 
-/*
+/**
  * The angle in the frame's XZ plane, radians from +X toward +Z, of the
  * performer's root as the action is entered: where a `near` circle starts.
  */

@@ -3,12 +3,12 @@ import type { IOverheadSweep } from "./IOverheadSweep";
 
 /** The `sweeps` of `IOverheadHandGap`. */
 export interface IOverheadHandGapSweeps {
-  /*
+  /**
    * Passage around the head, when both hands hold the loop.
    */
   assisted: IOverheadSweep;
 
-  /*
+  /**
    * Final placement by the carrier alone.
    */
   carried: IOverheadSweep;

@@ -4,7 +4,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDisplaced";
 import type { IHumanArmReachJointsPast } from "./IHumanArmReachJointsPast";
 
-/*
+/**
  * The joint axis farthest past the rig's range, named on the arm's own side
  * (a left arm is solved as its mirror image's right); null when every one is
  * within the range tolerance (`AutoMovieEngineRomTolerance`).

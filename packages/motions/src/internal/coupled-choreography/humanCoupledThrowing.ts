@@ -6,7 +6,7 @@ import type {
 import { HUMAN_COUPLED_FULCRUMS } from "./HUMAN_COUPLED_FULCRUMS";
 import { HUMAN_COUPLED_ON } from "./HUMAN_COUPLED_ON";
 
-/*
+/**
  * One person throws another: the thrower grips (`clinch`), the thrown answers
  * the pull (`perturb`). Timing is the clinch's and the force input's
  * (`clinch`, `AutoMovieMotionHumanForce`); no timing of its own
@@ -48,17 +48,17 @@ export const humanCoupledThrowing: IAutoMovieMotionHumanMutual<
   },
 };
 
-/*
+/**
  * The alternatives of `CastEntryItem3`'s site.
  */
 type CastEntryItem3 = "thrower" | "thrown";
 
-/*
+/**
  * The alternatives of `ThrowingRole`'s site.
  */
 type ThrowingRole = "thrower" | "thrown";
 
-/*
+/**
  * The alternatives of `Throwing`'s site.
  */
 type Throwing = "thrower" | "thrown";

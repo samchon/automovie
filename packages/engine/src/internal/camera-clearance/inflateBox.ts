@@ -1,6 +1,6 @@
 import type { IAutoMovieEvaluateCameraClearanceBox } from "@automovie/interface";
 
-/*
+/**
  * Grow a box by a radius on every side, the box a sphere centre must enter to
  * touch it; this over-covers the rounded corners, which keeps it conservative.
  */

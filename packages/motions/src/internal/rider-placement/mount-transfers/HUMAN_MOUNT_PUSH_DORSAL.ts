@@ -8,7 +8,7 @@ import { AutoMovieEngineAnkleDorsiflexion } from "@automovie/engine";
  * pole, the plane the limb fit bends the knee in, so the ankle the verdicts
  * read stays within what it holds.
  */
-/*
+/**
  * How far an ankle may dorsiflex off the floor before its foot turns,
  * degrees: a weightless ankle's range less a margin, so the foot stays within
  * it (`AutoMovieEngineAnkleDorsiflexion.unloaded`, provisional margin).

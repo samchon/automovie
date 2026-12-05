@@ -108,7 +108,7 @@ export function prepareHumanObstacle(
   };
 }
 
-/*
+/**
  * The alternatives of `OfContext`'s site.
  */
 type OfContext = "prop" | "offset";

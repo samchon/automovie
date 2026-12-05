@@ -118,43 +118,43 @@ export function buildInspectionMarks(
   };
 }
 
-/*
+/**
  * One anchor's built marks: the marks, their vertex buffers and the objects
  * drawing them.
  */
 interface IBuilt {
-  /*
+  /**
    * The anchor, or null for world space.
    */
   anchor: THREE.Object3D | null;
 
-  /*
+  /**
    * The marks, in build order.
    */
   marks: IAutoMovieMark[];
 
-  /*
+  /**
    * Two xyz vertices per line segment, shared with the line geometry.
    */
   lines: Float32Array;
 
-  /*
+  /**
    * One xyz vertex per dot, shared with the points geometry.
    */
   dots: Float32Array;
 
-  /*
+  /**
    * The line object, absent when no mark draws a line.
    */
   strokes: LineSegments2 | null;
 
-  /*
+  /**
    * The points object, absent when no mark draws a dot.
    */
   points: THREE.Points | null;
 }
 
-/*
+/**
  * The line segments and dots a mark draws, after refusing a malformed mark.
  */
 function admit(mark: IAutoMovieMark): IAdmitResult {
@@ -190,7 +190,7 @@ function admit(mark: IAutoMovieMark): IAdmitResult {
   return { segments: n * 5, points: 0 };
 }
 
-/*
+/**
  * Rewrite one anchor's vertex buffers from its marks' current coordinates.
  */
 function write(entry: IBuilt): void {
@@ -233,7 +233,7 @@ function write(entry: IBuilt): void {
     if (object !== null) markChanged(object.geometry);
 }
 
-/*
+/**
  * The shaft and four head lines of one arrow, as ten xyz points taken in pairs.
  */
 function arrowLines(
@@ -275,7 +275,7 @@ function arrowLines(
   return out;
 }
 
-/*
+/**
  * Tell three.js that a geometry's positions were rewritten in place, and bound
  * the new positions: the geometry measured its bounds when it was made, before
  * the first write, so they would otherwise stay those of the zero buffer.
@@ -292,7 +292,7 @@ function markChanged(geometry: THREE.BufferGeometry): void {
   geometry.computeBoundingSphere();
 }
 
-/*
+/**
  * Give a drawn object its anchor's world placement, or world space when it has
  * none.
  */

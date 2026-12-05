@@ -9,7 +9,7 @@ import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
 import { prepareMotionClockWave } from "../phase-clock/prepareMotionClockWave";
 
-/*
+/**
  * An oscillation: the hand is brought to a pose by `ready`, moves back and
  * forth about it from `strokeStart` to `strokeEnd` and is back at `end` (a
  * wave, a pump, a rub).

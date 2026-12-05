@@ -10,16 +10,16 @@ import type {
  * bearer's stance and the borne legs and registers each trial here.
  */
 
-/*
+/**
  * A registration and the borne key pose's bones it was read on.
  */
 export interface IHumanCarriedCouplingRigidRead {
-  /*
+  /**
    * The rigid placement about the resting contact.
    */
   fit: IAutoMovieMotionHumanCarriedCouplingFit.IFit;
 
-  /*
+  /**
    * The borne key pose's resolved bones, at the origin before the placement.
    */
   bones: IAutoMovieResolvedBones;

@@ -17,7 +17,7 @@ import type { IHumanGripCandidatesOf } from "./IHumanGripCandidatesOf";
 import { humanGripCandidatesTilts } from "./humanGripCandidatesTilts";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 
-/*
+/**
  * The candidate family of a grasp (see the namespace).
  * Parameter body: The body.
  * Parameter props: The target, the hand, the grip kind, the symmetry and the start.

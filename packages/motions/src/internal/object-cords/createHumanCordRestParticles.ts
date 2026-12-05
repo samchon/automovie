@@ -62,7 +62,7 @@ export function createHumanCordRestParticles(
   return out;
 }
 
-/*
+/**
  * Use projected gravity, or the least parallel basis axis when it vanishes.
  */
 function sagDirection(

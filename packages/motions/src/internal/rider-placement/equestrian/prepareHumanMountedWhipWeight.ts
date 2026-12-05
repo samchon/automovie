@@ -3,7 +3,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import type { IHumanMountedWhipStroke } from "./IHumanMountedWhipStroke";
 import { HUMAN_MOUNTED_WHIP_REACH } from "./HUMAN_MOUNTED_WHIP_REACH";
 
-/*
+/**
  * How far a hand is into a stroke at a second: 0 on its rein, 1 at the
  * contact, eased by minimum jerk both ways.
  * Parameter strokes: The strokes.

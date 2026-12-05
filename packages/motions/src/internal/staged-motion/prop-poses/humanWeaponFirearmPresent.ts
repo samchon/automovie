@@ -27,7 +27,7 @@ import { humanWeaponPresentPresent } from "./HumanWeaponPresent";
  * what the first pass leaves out are `HumanWeaponPresent`'s, whose laws these
  * are.
  */
-/*
+/**
  * Present a firearm: `HumanWeaponPresent.present` under its firearm name.
  */
 export const humanWeaponFirearmPresent: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWeaponPresent.IPresent> =

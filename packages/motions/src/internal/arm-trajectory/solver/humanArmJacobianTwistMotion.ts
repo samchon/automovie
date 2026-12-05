@@ -5,7 +5,7 @@ import type {
   IHumanArmTrajectoryJacobiansMotion,
 } from "./IHumanArmTrajectoryJacobiansMotion";
 
-/*
+/**
  * A current segment twist in the convex subproblem's millimetres, borrowing
  * only its angular vector.
  */

@@ -1,4 +1,4 @@
-/*
+/**
  * `\x89PNG\r\n\x1a\n`, then a 25-byte IHDR whose first two fields are the size.
  */
 export const PNG_SIGNATURE: number[] = [

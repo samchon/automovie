@@ -39,7 +39,7 @@ import {
 } from "./HumanMountedStirrups";
 import type { IHumanMountedKeysKeys } from "./IHumanMountedKeysKeys";
 
-/*
+/**
  * A mounted performance's keys, solved once in the carrier contact's frame as
  * it stands at the start: each figure's key posture (`HumanMountedSeats`,
  * `HumanMountedStirrups`), its trunk leant forward as far as brings its holding

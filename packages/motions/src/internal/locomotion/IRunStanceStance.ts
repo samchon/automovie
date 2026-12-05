@@ -19,17 +19,17 @@
  * push and no shallower than its held heel.
  */
 
-/*
+/**
  * A cruising stance's oscillation and push.
  */
 export interface IRunStanceStance {
-  /*
+  /**
    * The pelvis's oscillation about standing, hip heights: its mean and its
    * amplitude, lowest at mid-stance.
    */
   bob: IStanceBob;
 
-  /*
+  /**
    * The toe-off pitch, degrees toes-down.
    */
   push: number;

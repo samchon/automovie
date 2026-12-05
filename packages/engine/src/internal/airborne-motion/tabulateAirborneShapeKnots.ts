@@ -2,7 +2,7 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { IKnots as ITabulateAirborneShapeKnotsKnots } from "./tabulate-airborne-shape-knots/IKnots";
 
-/*
+/**
  * Sample increasing knot seconds and their posed mass parts over a flight.
  * Parameter grid: Flight endpoints and an already validated uniform interval
  * count. The turn in radians is a shortest-arc bound on the sampled frames.
@@ -68,7 +68,7 @@ export function tabulateAirborneShapeKnots(
   return { times, knots };
 }
 
-/*
+/**
  * Uniform starting grid and the measured endpoint angle bound in radians.
  */
 interface IGrid {
@@ -78,7 +78,7 @@ interface IGrid {
   readonly turn: number;
 }
 
-/*
+/**
  * A posed shape at one representable second.
  */
 interface IKnot {
@@ -86,7 +86,7 @@ interface IKnot {
   readonly pose: AutoMovieEngineKinematics.IPosedBody;
 }
 
-/*
+/**
  * Greatest shortest-arc angle in radians among matching principal frames.
  */
 function maximumTurn(

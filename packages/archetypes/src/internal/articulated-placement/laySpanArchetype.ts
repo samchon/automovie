@@ -15,7 +15,7 @@ export function laySpanArchetype(
   return resolve(archetype, spans, parts, affordances).parts;
 }
 
-/*
+/**
    * Endpoint semantics stay with this namespace while graph/geometry work has
    * one shared owner.
    */

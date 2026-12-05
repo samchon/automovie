@@ -11,7 +11,7 @@ import type { ICameraOcclusionDrawRange } from "./ICameraOcclusionDrawRange";
 import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
 import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 
-/*
+/**
  * Measure target-only and composited pixel occupancy for an admitted Draw
  * frame.
  *
@@ -234,7 +234,7 @@ export function measureCameraOcclusionPixels(
   );
 }
 
-/*
+/**
  * Bounds the native samples the subject's projected box can reach, widened by
  * the same two-sample guard as the blocker overlap test and aligned outward to
  * whole delivered pixels. Undefined when the box misses the raster.
@@ -275,7 +275,7 @@ function subjectRegion(
     : { x: x[0], y: y[0], width: x[1] - x[0], height: y[1] - y[0] };
 }
 
-/*
+/**
  * Checks the native callbacks that could otherwise change either mask draw.
  */
 function nativeRenderCallbacks(object: THREE.Object3D): boolean {
@@ -285,7 +285,7 @@ function nativeRenderCallbacks(object: THREE.Object3D): boolean {
   );
 }
 
-/*
+/**
  * Admits only built-in rigid surface coverage reproduced by the binary mask.
  */
 function nativeOpaqueMaterial(material: THREE.Material): boolean {
@@ -332,7 +332,7 @@ function nativeOpaqueMaterial(material: THREE.Material): boolean {
   );
 }
 
-/*
+/**
  * Projects the enclosing box only where the homogeneous divide is continuous.
  */
 function projectRange(
@@ -356,7 +356,7 @@ function projectRange(
   return { min, max };
 }
 
-/*
+/**
  * Clip a box crossing the eye against the WebGL near plane z + w = 0.
  * Each projected coordinate is a ratio with positive denominator on the
  * surviving box. Its extrema are at surviving corners or clipped edge ends.
@@ -404,41 +404,41 @@ function projectNearClippedRange(
   return { min, max };
 }
 
-/*
+/**
  * One full audit of an original placed Draw frame.
  */
 interface IProps {
-  /*
+  /**
    * Native Draw renderer, with the default framebuffer selected.
    */
   renderer: THREE.WebGLRenderer;
 
-  /*
+  /**
    * Original scene before inspection, with its source semantic binding.
    */
   scene: THREE.Scene;
 
-  /*
+  /**
    * Original delivery camera with the delivery aspect and crop realized.
    */
   camera: THREE.PerspectiveCamera;
 
-  /*
+  /**
    * Source-resolved root of the current subject requirement.
    */
   target: THREE.Object3D;
 
-  /*
+  /**
    * Delivered raster width in pixels.
    */
   width: number;
 
-  /*
+  /**
    * Delivered raster height in pixels.
    */
   height: number;
 
-  /*
+  /**
    * Native Draw samples along a side of each delivered pixel.
    */
   factor: 1 | 2;

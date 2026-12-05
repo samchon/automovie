@@ -236,7 +236,7 @@ interface IOfRest {
   ip: number;
 }
 
-/*
+/**
  * The four fingers, in radial-to-ulnar packing order.
  */
 const NAMES: readonly IAutoMovieHumanHandBones.Finger[] = [
@@ -246,24 +246,24 @@ const NAMES: readonly IAutoMovieHumanHandBones.Finger[] = [
   "Little",
 ];
 
-/*
+/**
  * Reddy 2024 total metacarpal lengths over the third, thumb first.
  */
 const METACARPALS: readonly number[] = [0.711, 1.039, 1, 0.883, 0.797];
 
-/*
+/**
  * Retained third-MC/reach convention across de Leva/Reddy datums; exact
  * aggregation unrecovered.
  */
 const THIRD: number = 0.774;
 
-/*
+/**
  * De Leva Table 4 WJC-to-MET3 / WJC-to-DAC3, a bony-landmark proxy for MCP3,
  * women and men.
  */
 const MET3: readonly number[] = [78 / 170.1, 86.2 / 187.9];
 
-/*
+/**
  * Buryanov 2010 Table III, each web's height above its MCP over web-to-tip
  * length.
  */

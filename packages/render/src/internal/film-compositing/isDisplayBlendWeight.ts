@@ -1,4 +1,4 @@
-/*
+/**
  * Whether a display blend supplies a usable coefficient for both sources.
  */
 export function isDisplayBlendWeight(weight: number): boolean {

@@ -7,7 +7,7 @@ import {
   humanPostureHeadingAngles,
 } from "../body-kinematics/humanPostureHeadingAngles";
 
-/*
+/**
  * The posture the entry displays, written by its joint angles alone: its
  * root, its heading read off the root's rotation and every joint's clinical
  * angles, so it resolves to the displayed pose itself.
@@ -28,7 +28,7 @@ export function readFloorEntryPosture(
   return { ...displayedFrame(context), joints, limbs: {} };
 }
 
-/*
+/**
  * Read the original displayed root/heading without copying unrelated joints
  * for a reference-only observation.
  */

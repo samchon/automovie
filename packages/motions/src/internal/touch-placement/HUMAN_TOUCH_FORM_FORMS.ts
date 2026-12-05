@@ -12,7 +12,7 @@ import type { IAutoMovieMotionHumanTouchForm } from "@automovie/interface";
  * provisional shares of the hand's length.
  */
 
-/*
+/**
  * The forms (provisional apart from the stroke's speed): a tap lifts a
  * quarter hand in 0.3 s, a pat half a hand in 0.4 s, a rub travels a quarter
  * hand each way in 0.5 s, a scratch 8 % of a hand in 0.2 s with curled

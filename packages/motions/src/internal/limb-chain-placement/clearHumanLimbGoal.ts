@@ -7,7 +7,7 @@ import {
   prepareClearedHumanLimbGoals as grownSet,
 } from "./prepareClearedHumanLimbGoals";
 
-/*
+/**
  * The colliders a limb goal keeps the arm clear of, grown by the goal's
  * `clearance` (`IAutoMovieHumanLimbGoal.clearance`), so the planner's own gap
  * holds that much farther out without its gap logic changing.

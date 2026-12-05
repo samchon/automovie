@@ -109,7 +109,7 @@ export function createWeaponLoopArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The wall of the loop or the sleeve round its opening, metres: an estimate.
  */
 const WALL: number = 0.008;

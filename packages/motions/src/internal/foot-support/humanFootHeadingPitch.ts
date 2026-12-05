@@ -8,7 +8,7 @@ import type { IHumanFootHeadingPitch } from "./IHumanFootHeadingPitch";
 import { humanFootHeading } from "./humanFootHeading";
 import { humanFootPitchAt } from "./humanFootPitchAt";
 
-/*
+/**
  * Read heading and toes-up pitch from the same foot rotation, sharing the
  * lateral-axis heading needed by both values.
  * Parameter rotation: The foot's world rotation.

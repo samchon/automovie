@@ -15,7 +15,7 @@ import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "./prepareHipJoints";
 import { HUMAN_MOUNT_HANG } from "../mount-transfers/HumanMount";
 
-/*
+/**
  * A leg that has lost its stirrup on a seat sat astride: the thigh dropped and
  * spread in `HumanMount.HANG.astride`'s direction from its hip joint, the shank
  * hanging plumb under the knee, the foot level and bearing on nothing, as a

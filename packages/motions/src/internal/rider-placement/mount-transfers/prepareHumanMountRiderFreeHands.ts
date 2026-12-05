@@ -13,7 +13,7 @@ import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolve
 import type { IHumanMountRiderFree } from "./HumanMountRider";
 import { prepareHumanMountedPathsWithout } from "../equestrian/HumanMountedPaths";
 
-/*
+/**
  * The wrists as the posture shows them, before either grip is assigned: an arm
  * the posture already places, such as a hand resting on a thigh, starts from
  * there. A hand whose arm goal the posture gives in the world, turned, is where
@@ -111,7 +111,7 @@ export function prepareHumanMountRiderFreeHands(
   };
 }
 
-/*
+/**
  * A requested wrist: its bone, its side, its index and its elbow's bone.
  */
 interface IWrist {

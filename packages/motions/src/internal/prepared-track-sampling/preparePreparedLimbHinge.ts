@@ -4,7 +4,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-/*
+/**
  * The turn about a limb's hinge that a clinical flexion makes, radians.
  */
 export function preparePreparedLimbHinge(

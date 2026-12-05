@@ -34,7 +34,7 @@ import { prepareHumanGripPhalanges } from "../../internal/body-kinematics/prepar
 import { prepareHumanGripRestOverlap } from "../../internal/grasp/prepareHumanGripRestOverlap";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Close a hand's digits on an object. On a box thinner than the digits'
  * phalanges (a phone's case), a palm grip's digits close behind its face away
  * from the palm (`prepareFarFaces`). A thumb that would close from inside the
@@ -169,7 +169,7 @@ export function prepareCloseHumanGrip(
   };
 }
 
-/*
+/**
  * The digits of a grip kind in the order they curl: the closing ones first, then
  * the tucked ones, whose gaps are no grip's. A grip kind leaves the tucked digits
  * idle, curled after the closing digits until each phalanx meets the object or
@@ -252,7 +252,7 @@ function prepareRows(
   });
 }
 
-/*
+/**
  * The finger beside a finger toward the thumb, none for the index and the thumb.
  */
 function neighbourOf(
@@ -271,7 +271,7 @@ function neighbourOf(
   }
 }
 
-/*
+/**
  * One digit's curl from given digit angles against given colliders.
  */
 function prepareCurl(
@@ -315,7 +315,7 @@ function prepareCurl(
     );
 }
 
-/*
+/**
  * Digit angles with a pose's written over them.
  */
 function written(
@@ -337,7 +337,7 @@ function written(
   };
 }
 
-/*
+/**
  * The stops beyond each thin slab's far face that the closing digits curl
  * against (`prepareCloseHumanGrip`). A digit wrapping the side of a box thinner
  * than its own phalanx lies with that phalanx's capsule straddling the box's
@@ -444,7 +444,7 @@ function prepareFarFaces(
     );
 }
 
-/* A hook starts with the least change in knuckle abduction that permits
+/** A hook starts with the least change in knuckle abduction that permits
  * closure against the same contacts. Its trial spacing matches the curl's
  * one-degree flexion scan, including both ROM endpoints.
  */
@@ -488,7 +488,7 @@ function prepareSpreadHook(
   };
 }
 
-/*
+/**
  * A power grip's start: the angles wrapped about the bar the palm lies on
  * (`prepareWrapped`), the given ones where it lies on none.
  */
@@ -568,7 +568,7 @@ function prepareBarLine(
   };
 }
 
-/*
+/**
  * The start a power grip closes from on a bar: each finger's knuckle abducted
  * so the finger flexes in the plane square to the bar's line across the palm,
  * as the fingers of a hand wrapping a handle laid diagonally across its palm
@@ -641,7 +641,7 @@ function prepareWrapped(
   };
 }
 
-/*
+/**
  * A direction laid on the palm, unit.
  */
 function prepareOnPalm(
@@ -657,7 +657,7 @@ function prepareOnPalm(
     );
 }
 
-/*
+/**
  * One finger's knuckle abducted until the finger lies square to the bar.
  */
 function prepareKnuckle(
@@ -752,7 +752,7 @@ function prepareKnuckle(
   };
 }
 
-/*
+/**
  * A thumb's closure from its base opened (`prepareClearThumb`).
  */
 function prepareOpened(
@@ -771,7 +771,7 @@ function prepareOpened(
   ): IAutoMovieCurlChainUntilContact.IResult => curl(clear(joints), colliders);
 }
 
-/*
+/**
  * A closure's start with the thumb's base opened: its carpometacarpal joint
  * at the end of its range that carries the thumb back from the palm
  * (retroposition, the low end of its flexion), so a thumb whose start lies
@@ -821,7 +821,7 @@ function prepareClearThumb(
       });
 }
 
-/*
+/**
  * The fingers a power grip wraps a bar with, whose knuckles `prepareWrapped`
  * turns.
  */
@@ -832,7 +832,7 @@ const WRAPPING: readonly IAutoMovieMotionHumanGrip.Digit[] = [
   "Little",
 ];
 
-/*
+/**
  * A digit of the grip with its phalanges and its chain.
  */
 interface IChained {
@@ -841,7 +841,7 @@ interface IChained {
   chain: IAutoMovieCurlChainUntilContact.IChain;
 }
 
-/*
+/**
  * A digit in closing order: its chain, whether its gap is the grip's, and its
  * closure from the angles so far against the colliders of the object, the stops
  * and the other hand.
@@ -853,7 +853,7 @@ interface IRow {
   close: Curl;
 }
 
-/*
+/**
  * A joint axis's range, degrees.
  */
 interface IRange {
@@ -861,7 +861,7 @@ interface IRange {
   max: number;
 }
 
-/*
+/**
  * One digit's curl from given angles against given colliders.
  */
 type Curl = (
@@ -869,7 +869,7 @@ type Curl = (
   colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
 ) => IAutoMovieCurlChainUntilContact.IResult;
 
-/*
+/**
  * A digit's closure after a curl that started inside an obstacle.
  */
 type Missed = (
@@ -879,7 +879,7 @@ type Missed = (
   curl: Curl,
 ) => IAutoMovieCurlChainUntilContact.IResult;
 
-/*
+/**
  * One finger's knuckle angles at the bar's perpendicular on the palm.
  */
 type Knuckle = (

@@ -69,7 +69,7 @@ export function prepareHumanObstacleObject(
   };
 }
 
-/*
+/**
  * Adds the corners of the regular polygon whose edges touch a ball's disc on
  * the floor plan, with enough sides that they stand within `ROUND` of it.
  */
@@ -93,7 +93,7 @@ function createHumanObstacleDisc(
   }
 }
 
-/*
+/**
  * The convex hull of points on the floor plan, its corners in order with none
  * on a straight run (Andrew's monotone chain); `y` is 0.
  */
@@ -111,7 +111,7 @@ function createHumanObstacleHull(
   );
 }
 
-/*
+/**
  * The record of `IObjectBounds`'s site.
  */
 type IObjectBounds = { min: IAutoMovieVector3; max: IAutoMovieVector3 };

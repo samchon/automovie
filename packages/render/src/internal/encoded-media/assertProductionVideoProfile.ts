@@ -6,7 +6,7 @@ import type {
   IAutoMovieProductionVideoProfile,
 } from "@automovie/interface";
 
-/*
+/**
  * Refuse every presentation, timing or color fact of a probed H.264-in-MP4
  * video that differs from its delivery profile.
  *
@@ -166,7 +166,7 @@ export function assertProductionVideoProfile(
     );
 }
 
-/*
+/**
  * Whether a sample-clock term is a positive safe integer.
  */
 function positiveClock(value: number): boolean {

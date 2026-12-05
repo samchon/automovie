@@ -11,7 +11,7 @@ import { localSegmentMeetsPerspectiveFrustum } from "./localSegmentMeetsPerspect
 import { prepareCameraLocal } from "./prepareCameraLocal";
 import { segmentMeetsBox } from "./segmentMeetsBox";
 
-/*
+/**
  * Clip both sets of edges, visiting the box's viewing depths before clipping
  * when the caller needs them. The same camera-local corners serve both reads.
  */

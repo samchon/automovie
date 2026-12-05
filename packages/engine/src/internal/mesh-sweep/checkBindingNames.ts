@@ -1,4 +1,4 @@
-/*
+/**
  * Refuse a binding record that names something its network lacks.
  */
 export function checkBindingNames(

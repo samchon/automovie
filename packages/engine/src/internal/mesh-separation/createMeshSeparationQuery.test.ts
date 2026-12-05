@@ -9,7 +9,7 @@ import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { createMeshSeparationQuery } from "./createMeshSeparationQuery";
 
-/* The resident right triangle with legs of 2 m in z = 0, and its copy 1 m above. */
+/** The resident right triangle with legs of 2 m in z = 0, and its copy 1 m above. */
 const ABOVE: readonly IAutoMovieVector3[] = [p(0, 0, 1), p(2, 0, 1), p(0, 2, 1)];
 
 describe("createMeshSeparationQuery", () => {

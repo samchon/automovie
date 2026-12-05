@@ -8,7 +8,7 @@ import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-h
  * A glove a catching hand wears, as a catch reads it: where its `pocket` stands
  * from the palm (`createGlove`'s contacts).
  */
-/*
+/**
  * Where a glove's pocket stands from the palm of the hand that wears it, in
  * the hand's own axes, read at the action's entry: the glove rides the hand
  * rigidly, so the offset holds through the catch.
@@ -84,7 +84,7 @@ export function prepareCatchGlovePocket(
   );
 }
 
-/*
+/**
  * The alternatives of `PocketContext`'s site.
  */
 type PocketContext = "body" | "entry" | "offset" | "prop" | "subject";

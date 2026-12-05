@@ -32,7 +32,7 @@ export function preparePracticalPropMotion(
   };
 }
 
-/*
+/**
  * Prepare the overlay of the canonical started object channels independently
  * on staged TRS.
  */

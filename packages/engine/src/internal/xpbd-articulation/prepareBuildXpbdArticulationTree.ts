@@ -56,7 +56,7 @@ interface IPreparedEdge {
   readAxes: (origin: IAutoMovieVector3) => AutoMovieEngineXpbdArticulation.IAxis[];
 }
 
-/*
+/**
  * A node waiting in the depth-first walk with its state's index.
  */
 interface IVisit {
@@ -64,7 +64,7 @@ interface IVisit {
   state: number;
 }
 
-/*
+/**
  * An edge's free axes: columns, motors and present relative velocities.
  */
 function prepareAxes(

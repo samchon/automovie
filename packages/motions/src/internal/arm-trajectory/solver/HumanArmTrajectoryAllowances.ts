@@ -17,7 +17,7 @@ import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-tra
 import { reference as autoMovieMotionHumanAuditTangleModelReference } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/reference";
 import type { IRest as IHumanArmTrajectoryModelRest } from "../human-arm-trajectory-model/IRest";
 
-/*
+/**
  * The pair readers of an arms' trajectory context
  * (`HumanArmTrajectoryModel.IContext`): each probe's and corner's allowance
  * against each shape, the declared rests and the grasp both hands share, read
@@ -488,7 +488,7 @@ export function HumanArmTrajectoryAllowances(
   return { rested, allowed, between, lying, inside, grasped };
 }
 
-/*
+/**
  * Whether an arm rests a segment on a bone, as its declared rests say.
  */
 function prepareRests(
@@ -508,7 +508,7 @@ function prepareRests(
     );
 }
 
-/*
+/**
  * Whether a frame's hand rests on a part.
  */
 function restsOn(
@@ -518,7 +518,7 @@ function restsOn(
   return frame.resting.some((resting: number): boolean => resting === part);
 }
 
-/* The inputs to a body's corner reference depths, in table order. */
+/** The inputs to a body's corner reference depths, in table order. */
 function sameInsideLayout(
   prior: IAutoMovieMotionHumanArmGeometry.IFrame,
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
@@ -545,7 +545,7 @@ function sameInsideLayout(
   );
 }
 
-/*
+/**
  * The arm's three segments, in the order the tables index them.
  */
 const SEGMENTS: readonly HumanArmTrajectoryModelSegment[] = [
@@ -554,26 +554,26 @@ const SEGMENTS: readonly HumanArmTrajectoryModelSegment[] = [
   "hand",
 ];
 
-/*
+/**
  * A segment's index in `SEGMENTS`.
  */
 function segmentIndex(segment: HumanArmTrajectoryModelSegment): number {
   return segment === "upperArm" ? 0 : segment === "lowerArm" ? 1 : 2;
 }
 
-/*
+/**
  * An arm segment's bone on a side.
  */
 function boneOf(side: string, segment: HumanArmTrajectoryModelSegment): string {
   return `${side}${segment === "upperArm" ? "UpperArm" : segment === "lowerArm" ? "LowerArm" : "Hand"}`;
 }
 
-/*
+/**
  * One arm of the problem.
  */
 type Arm = IHumanArmTrajectoryContextProblem["arms"][number];
 
-/*
+/**
  * One collider of an arm's frame.
  */
 type Collider = IAutoMovieMotionHumanArmGeometry.IFrame["colliders"][number];

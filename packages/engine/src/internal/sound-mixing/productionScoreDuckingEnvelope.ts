@@ -8,7 +8,7 @@ import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction"
 import { roundProductionGridTick } from "../production-clock/roundProductionGridTick";
 import { assertProductionScoreDucking } from "./assertProductionScoreDucking";
 
-/*
+/**
  * Build a music-only sample gain curve for adopted dialogue on the film clock.
  */
 export function productionScoreDuckingEnvelope(

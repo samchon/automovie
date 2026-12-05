@@ -6,7 +6,7 @@ import {
 
 import type { IInspectorBeautyDrawProps } from "./IInspectorBeautyDrawProps";
 
-/*
+/**
  * The inspector's beauty picture: a subject's optics and indirect shading
  * through the stages the draw page delivers one sample with.
  *
@@ -22,19 +22,19 @@ import type { IInspectorBeautyDrawProps } from "./IInspectorBeautyDrawProps";
  * releases them.
  */
 export class AutoMovieInspectorBeauty {
-  /*
+  /**
    * The stage giving a subject's optics their response.
    */
   private readonly response_: AutoMovieRenderFilmResponseStage =
     new AutoMovieRenderFilmResponseStage();
 
-  /*
+  /**
    * The stage measuring a subject's indirect shading around the draw.
    */
   private readonly indirect_: AutoMovieRenderFilmIndirectStage =
     new AutoMovieRenderFilmIndirectStage();
 
-  /*
+  /**
    * Draw the placed subject's beauty picture at `seconds` onto the canvas.
    */
   public draw(props: IInspectorBeautyDrawProps): void {
@@ -68,7 +68,7 @@ export class AutoMovieInspectorBeauty {
     );
   }
 
-  /*
+  /**
    * Release both stages.
    */
   public dispose(): void {

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGrip } from "@automovie/interface";
 
-/*
+/**
  * The digits whose phalanges and tips a held tool's hand keeps out of the
  * body.
  */

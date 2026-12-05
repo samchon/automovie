@@ -14,7 +14,7 @@ import type {
 
 import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
 
-/*
+/**
  * The tip of a chain's last bone: its children's origins' centroid (the
  * knuckles of a hand), or for a leaf the point along its own long axis as far
  * as its offset from its parent.

@@ -13,12 +13,12 @@ export function humanFootToeRootFlarePrepareFactor(length: number): (s: number) 
   return (s: number): number => 1 + FLARE * (1 - smooth(s / fade));
 }
 
-/*
+/**
  * The root's flare over the shaft's breadth. Convention, awaiting a published value.
  */
 const FLARE: number = 0.3;
 
-/*
+/**
  * The share of the toe's line, from its metatarsal head, the flare fades over. Convention.
  */
 const FADE: number = 0.45;

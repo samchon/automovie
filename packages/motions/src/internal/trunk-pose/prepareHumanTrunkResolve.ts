@@ -10,7 +10,7 @@ import type {
 
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 
-/*
+/**
  * Prepare fixed raw trunk-bone demand for changing authored postures.
  * Parameter body: The unchanged canonical body.
  * Parameter requested: Actual names to snapshot; inspect goal-independent frames

@@ -8,7 +8,7 @@ import type {
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 import { HUMAN_ARM_PLAYED_FINGERS } from "./HUMAN_ARM_PLAYED_FINGERS";
 
-/*
+/**
  * The finger state played over the plan's instants: linear in each joint
  * between neighbouring instants, held at the first before them and at the
  * last after them.
@@ -65,32 +65,32 @@ export function prepareHumanArmPlayed(
   };
 }
 
-/*
+/**
  * One digit bone's angles at the two ends of a piece.
  */
 interface IDigit {
-  /*
+  /**
    * The bone.
    */
   bone: AutoMovieHumanoidBone;
 
-  /*
+  /**
    * Its angles at the piece's start, degrees.
    */
   from: readonly [number, number, number];
 
-  /*
+  /**
    * Its angles at the piece's end, degrees.
    */
   to: readonly [number, number, number];
 }
 
-/*
+/**
  * The two hands.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-/*
+/**
  * Both hands' digit bones, each finger's chain in order.
  */
 const DIGIT_BONES: readonly AutoMovieHumanoidBone[] = SIDES.flatMap(

@@ -42,7 +42,7 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "../arm-traject
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 import { prepareHeld as humanArmSeedPrepareHeld } from "../arm-trajectory/clearance/human-arm-seed/prepareHeld";
 
-/*
+/**
  * Arms solved as one trajectory problem over their span
  * (`HumanArmTrajectory`), against the posture so far with every one of them
  * left out: a carry's, and a whole-body law's that writes its arms itself (a
@@ -403,7 +403,7 @@ export function humanArmPlannedPlanned(
   decision?.transport?.remember?.(played);
   return played;
 
-  /*
+  /**
    * The plan solved on a reading and its laid trajectory, naming the group in a
    * record where the solve refuses.
    */
@@ -449,40 +449,40 @@ export function humanArmPlannedPlanned(
   }
 }
 
-/*
+/**
  * A plan's readings and problem at one choice of its goals' families.
  */
 interface IChosen {
   /** The candidate each arm will retain if this trial is taken. */
   choices: readonly (IAutoMovieHumanLimbGoal.Choice | undefined)[];
 
-  /*
+  /**
    * The readings.
    */
   reads: IHumanArmPlannedReads;
 
-  /*
+  /**
    * The problem's readers on them.
    */
   readers: IHumanArmPlannedProblemReaders;
 }
 
-/*
+/**
  * A choice's readings and the trajectory laid on them, or the refusal laying it
  * gave.
  */
 interface ITrial {
-  /*
+  /**
    * The readings.
    */
   chosen: IChosen;
 
-  /*
+  /**
    * The trajectory, none where none was laid.
    */
   laid: ReturnType<typeof prepareHumanArmTrajectoryTrajectory>;
 
-  /*
+  /**
    * The refusal laying the trajectory gave, if any.
    */
   refused?: AutoMovieMotionHumanRefusal;

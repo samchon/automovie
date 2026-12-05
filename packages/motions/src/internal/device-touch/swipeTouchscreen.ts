@@ -38,7 +38,7 @@ import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-h
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-hand/preparePlace";
 
-/*
+/**
  * One fingertip reaches a named touchscreen, swipes in its local X direction
  * and withdraws. `strokeStart` is touch-in, `strokeEnd` (also `relax`) is
  * touch-out. The hand returns to its entry pose at full duration. The stroke
@@ -59,7 +59,7 @@ export const swipeTouchscreen: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHu
     plan: planSwipeTouchscreen,
   };
 
-/*
+/**
  * Resolve the screen and compose an index fingertip stroke over the held entry
  * stance.
  * Parameter context: Entry posture, prop reader and normalized screen endpoints.

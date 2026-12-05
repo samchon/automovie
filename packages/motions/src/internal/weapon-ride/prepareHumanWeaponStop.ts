@@ -7,7 +7,7 @@ import type { IHumanWeaponRide } from "./IHumanWeaponRide";
 import type { IHumanWeaponStop } from "./IHumanWeaponStop";
 import { humanWeaponFirst } from "../weapon-contact/humanWeaponFirst";
 
-/*
+/**
  * A strike's committed stop and the stopped limb's ride on the body it met
  * (`HumanWeaponRide`): the performance commits the first contact the weapon made
  * (`IAutoMovieMotionHumanActionPlan.stop`), and the ride is solved on it; on a

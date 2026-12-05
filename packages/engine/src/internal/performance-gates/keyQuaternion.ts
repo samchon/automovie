@@ -1,6 +1,6 @@
 import { IAutoMovieQuaternion, IAutoMovieTrack } from "@automovie/interface";
 
-/*
+/**
  * Read an admitted linear rotation key in glTF x/y/z/w order.
  */
 export function keyQuaternion(

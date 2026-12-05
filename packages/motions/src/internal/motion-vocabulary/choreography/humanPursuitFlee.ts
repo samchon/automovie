@@ -12,7 +12,7 @@ import { planRun } from "../../gait-admission/planRun";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PURSUIT_FLIGHT } from "./HUMAN_PURSUIT_FLIGHT";
 
-/*
+/**
  * Run straight away from a person: a run to the point `metres` from where the
  * performer stands, on the line from the person through the performer.
  * Glances back are a look performed over it.

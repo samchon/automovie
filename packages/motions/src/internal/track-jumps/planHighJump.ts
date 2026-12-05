@@ -120,7 +120,7 @@ export function planHighJump(
     p.takeoffFoot,
   );
   if (approach !== undefined) admitHighJumpApproach(cross, approach);
-  /*
+  /**
    * Bound the requested apex against the observed takeoff centre.
    */
   function riseFrom(height: number): number {

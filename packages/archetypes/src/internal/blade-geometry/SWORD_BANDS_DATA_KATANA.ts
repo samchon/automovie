@@ -1,4 +1,4 @@
-/*
+/**
  * The katana's defining blade length, from a secondary source.
  */
 export const SWORD_BANDS_DATA_KATANA: string =

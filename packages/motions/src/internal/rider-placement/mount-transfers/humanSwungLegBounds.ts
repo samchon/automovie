@@ -8,7 +8,7 @@ import type {
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { HUMAN_SWUNG_LEG_AXES } from "./HUMAN_SWUNG_LEG_AXES";
 
-/*
+/**
  * A joint axis's range, degrees: the range table's, zero for an immobile
  * axis, open for an unconstrained one.
  */

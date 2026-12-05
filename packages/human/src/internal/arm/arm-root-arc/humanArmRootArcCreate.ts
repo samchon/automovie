@@ -85,12 +85,12 @@ export function humanArmRootArcCreate(
   };
 }
 
-/*
+/**
  * The largest lateral share a crossing takes: the quadrant's slope runs to infinity at the widest point.
  */
 const LIMIT: number = 0.985;
 
-/*
+/**
  * The lateral share of a torso quadrant at a forward place: the share at
  * which the quadrant passes through it, kept clear of the widest point.
  * Parameter s: The section.
@@ -117,7 +117,7 @@ function share(
   return Math.min(LIMIT, (1 - xi ** n) ** (1 / n));
 }
 
-/*
+/**
  * Distance between two section points.
  * Parameter a: One point `[x, z]`.
  * Parameter b: The other.
@@ -127,7 +127,7 @@ function chord(a: readonly number[], b: readonly number[]): number {
   return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
 }
 
-/*
+/**
  * One sector between two of the arc's guides.
  * Parameter a: The first guide's jet.
  * Parameter b: The second guide's jet.

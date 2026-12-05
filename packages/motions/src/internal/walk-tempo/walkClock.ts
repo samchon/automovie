@@ -70,7 +70,7 @@ export function walkClock(
  * Companions of walkClock.
  */
 
-/*
+/**
  * Each step's own draw of its time, by the step's index.
  */
 function prepareUnevenness(

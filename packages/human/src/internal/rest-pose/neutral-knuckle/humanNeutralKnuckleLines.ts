@@ -104,7 +104,7 @@ export function humanNeutralKnuckleLines(
   return out;
 }
 
-/*
+/**
  * A finger's radius at a depth: its shaft ring nearest that depth.
  */
 function radiusAt(
@@ -119,7 +119,7 @@ function radiusAt(
   return finger.radii[best] ?? 0;
 }
 
-/*
+/**
  * One finger's skin: its knuckle and its shaft rings' depths and radii, or
  * null without its chain.
  */

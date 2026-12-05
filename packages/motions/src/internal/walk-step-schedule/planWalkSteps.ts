@@ -505,7 +505,7 @@ function prepareTimedProgress(
   };
 }
 
-/*
+/**
  * The stride's phase, a quarter at the first left heel strike.
  */
 function preparePhase(
@@ -515,7 +515,7 @@ function preparePhase(
   return (t: number): number => (t - firstLeft) / stride + 0.25;
 }
 
-/*
+/**
  * The equivalent of an angle nearest a reference heading, so the headings
  * read along the path never jump by a full turn between footprints.
  */
@@ -523,7 +523,7 @@ function unwrap(angle: number, near: number): number {
   return near + AutoMovieEngineMath.wrapDegrees(angle - near);
 }
 
-/*
+/**
  * The path's heading at a distance, nearest the starting heading.
  */
 function prepareAlong(
@@ -533,7 +533,7 @@ function prepareAlong(
   return (s: number): number => unwrap(headingAt(s), heading);
 }
 
-/*
+/**
  * The heading faced at a floor point, nearest the starting heading.
  */
 function prepareFaced(

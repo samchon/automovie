@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 
-/*
+/**
  * Admit the displayed bearing site at the placement keys.
  *
  * The fixed site-in-hand transform carries the prop from the displayed

@@ -13,7 +13,7 @@ export function approximateRecoveryConicsAhn(
   curve: IAutoMoviePlanarCurveSource,
   options: IAutoMovieConicApproximation.IOptions,
 ): IAutoMovieConicApproximation.IResult {
-  /*
+  /**
    * Construct G1 bitangent conics using Ahn's control-triangle subdivision
    * scheme.
    *
@@ -56,7 +56,7 @@ export function approximateRecoveryConicsAhn(
   let unresolved: number = 0;
   const reasons: Map<string, number> = new Map();
 
-  /*
+  /**
    * Assemble evidence without retaining callback closures or observed samples.
    */
   function result(
@@ -92,7 +92,7 @@ export function approximateRecoveryConicsAhn(
     "Numerical adaptation: Ahn's full characterization theorem/error function was unavailable; radial-correspondence samples do not certify Hausdorff distance or global minimality.",
   );
 
-  /*
+  /**
    * Reject corrupt observations rather than creating substitute coordinates.
    */
   function observe(
@@ -110,7 +110,7 @@ export function approximateRecoveryConicsAhn(
     return [p[0], p[1]];
   }
 
-  /*
+  /**
    * Source-minus-origin vectors keep determinants translation invariant.
    */
   function minus(
@@ -120,7 +120,7 @@ export function approximateRecoveryConicsAhn(
     return [a[0] - b[0], a[1] - b[1]];
   }
 
-  /*
+  /**
    * A work item retains only source interval, subdivision depth and its cause.
    */
   interface Interval {
@@ -129,7 +129,7 @@ export function approximateRecoveryConicsAhn(
     depth: number;
   }
 
-  /*
+  /**
    * A radial correspondence needs no nearest-point solve during weight search.
    */
   interface Radial {
@@ -139,7 +139,7 @@ export function approximateRecoveryConicsAhn(
     idealWeight: number;
   }
 
-  /*
+  /**
    * Attempt one admissible triangle. Undefined requests source subdivision;
    * callback failures throw and are reported at the operation boundary.
    */
@@ -338,7 +338,7 @@ export function approximateRecoveryConicsAhn(
       });
     }
 
-    /*
+    /**
      * Signed distance along a fixed apex ray is monotone in positive weight.
      */
     function residual(sample: Radial, weight: number): number {

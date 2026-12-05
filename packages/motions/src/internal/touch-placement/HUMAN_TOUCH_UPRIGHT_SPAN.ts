@@ -15,7 +15,7 @@
  * `AutoMovieMotionHumanTouchDrink`'s.
  */
 
-/*
+/**
  * The turn either way of head on a held vessel's facing is sought within,
  * degrees (provisional: past it the palm faces away from the region).
  */

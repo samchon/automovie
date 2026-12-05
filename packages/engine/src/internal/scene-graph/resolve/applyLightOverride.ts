@@ -54,7 +54,7 @@ export function applyLightOverride(
   }
 }
 
-/*
+/**
  * The light's placement at this instant: the staged transform with whichever of
  * its translation and rotation a track wrote.
  *

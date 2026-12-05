@@ -11,7 +11,7 @@ import {
   projectHumanHandAlignment as projected,
 } from "./projectHumanHandAlignment";
 
-/*
+/**
  * Complete the original projected normal/forward basis, retaining its parallel
  * refusal.
  */

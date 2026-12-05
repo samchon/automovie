@@ -1,4 +1,4 @@
-/*
+/**
  * The starts a hold instant's inverse kinematics is attempted from, in turn:
  * the caller's configuration, then the law's goal arms where every arm has one,
  * then the rest. MoveIt's KDL inverse kinematics makes its first attempt from

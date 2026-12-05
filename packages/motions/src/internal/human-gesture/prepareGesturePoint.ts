@@ -29,7 +29,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  *   upper arm; `pushGlasses` slides it 12 mm up the nose bridge; `scratchHead`
  *   rubs it 15 mm on the head's side four times a second (provisional).
  */
-/*
+/**
  * The pointing goal: the fingertip on the eye-to-target line at the arm's
  * reach.
  * Parameter body: The body supplying rig, measure and contact geometry.
@@ -96,7 +96,7 @@ export function prepareGesturePoint(
   };
 }
 
-/*
+/**
  * A pointing hand reads its eye and shoulder, without evaluating other limbs.
  */
 const POINT_FRAMES: Readonly<
@@ -106,7 +106,7 @@ const POINT_FRAMES: Readonly<
   right: ["rightEye", "rightUpperArm"],
 };
 
-/*
+/**
  * A hand's eye bone, by the side.
  */
 const EYE: Readonly<Record<AutoMovieHumanSide, number>> = {
@@ -114,7 +114,7 @@ const EYE: Readonly<Record<AutoMovieHumanSide, number>> = {
   right: AutoMovieEngineBoneIndex.rightEye,
 };
 
-/*
+/**
  * A hand's shoulder bone, by the side.
  */
 const SHOULDER: Readonly<Record<AutoMovieHumanSide, number>> = {
@@ -122,7 +122,7 @@ const SHOULDER: Readonly<Record<AutoMovieHumanSide, number>> = {
   right: AutoMovieEngineBoneIndex.rightUpperArm,
 };
 
-/*
+/**
  * The pointing reach from the shoulder to the fingertip: `POINT_REACH` of the
  * arm plus the point shape's index-tip offset from the wrist.
  */
@@ -136,7 +136,7 @@ function pointingReach(
   return POINT_REACH * (body.measure.upperArm + body.measure.forearm) + tip;
 }
 
-/*
+/**
  * The share of the arm (upper arm and forearm) a pointing arm extends to:
  * nearly straight, as people point at a distant target with an almost fully
  * extended arm (Herbort and Kunde 2016, J Exp Psychol Hum Percept Perform
@@ -145,7 +145,7 @@ function pointingReach(
  */
 const POINT_REACH: number = 0.95;
 
-/*
+/**
  * The vertical component of a pointing line past which palm down has no meaning
  * and the palm turns back or forward instead (provisional: about 64 degrees
  * from the horizontal).

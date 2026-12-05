@@ -165,21 +165,21 @@ type Body = IAutoMoviePhysicalSimulationInput.IBody;
 
 type Target = IAutoMoviePhysicalSimulationInput.ITarget;
 
-/*
+/**
  * A body's admitted group at one output step.
  */
 interface ICoupledTargetSlot {
   group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup;
-  /*
+  /**
    * The group's position in the step's schedule.
    */
   position: number;
   time: number;
-  /*
+  /**
    * Its members and their readers in group order.
    */
   members: readonly ICoupledTargetStepMember[];
-  /*
+  /**
    * The fit of the group, prepared for its interval.
    */
   fit: ReturnType<typeof prepareFitPhysicalCoupledTargetGroup>;
@@ -190,20 +190,20 @@ interface ICoupledTargetStepMember extends IPhysicalContactTrackingBody {
 }
 
 interface ITrackPhysicalCoupledTargetsMoment {
-  /*
+  /**
    * The body's sampled target for this substep.
    */
   readonly target: Target;
   readonly step: number;
-  /*
+  /**
    * Native substep time, film seconds.
    */
   readonly t: number;
-  /*
+  /**
    * That member's balance revision.
    */
   readonly revision: number;
-  /*
+  /**
    * Simultaneous world poses of every scene body.
    */
   readonly scene: Readonly<Record<string, IAutoMoviePoses>>;

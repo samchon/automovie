@@ -18,7 +18,7 @@ import { compilePracticalLightClip } from "./compilePracticalLightClip";
 import type { IPracticalPropMotion } from "./IPracticalPropMotion";
 import { preparePracticalPropMotion } from "./preparePracticalPropMotion";
 
-/*
+/**
  * Resolve practical bindings against the staged scene and models and bake them
  * after the shot's object clips are assembled. Generated clips are appended
  * after authored light clips in binding order. The ordinary light gate checks

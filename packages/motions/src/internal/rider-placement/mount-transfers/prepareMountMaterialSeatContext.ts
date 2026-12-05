@@ -11,7 +11,7 @@ import type { IBound } from "./IBound";
 import { bind } from "./bind";
 import type { IPrepareMountMaterialSeatSite } from "./IPrepareMountMaterialSeatSite";
 
-/*
+/**
  * Prepare one shared seated material observation for the coupled leg fit.
  * Parameter source: The body and its prop reader.
  * Parameter seat: The authored seat and its named treads.

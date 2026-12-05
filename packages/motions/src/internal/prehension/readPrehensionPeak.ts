@@ -1,6 +1,6 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-/*
+/**
  * Where in the transport the aperture peaks: a seeded share in Jeannerod's 60
  * to 70 % band.
  * Parameter random: The draw stream.

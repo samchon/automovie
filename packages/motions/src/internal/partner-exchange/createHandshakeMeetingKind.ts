@@ -16,7 +16,7 @@ import { meetHumanSeatedReachGoal } from "../seated-reach/meetHumanSeatedReachGo
 import { HANDSHAKE_MEETING_ROLE } from "./HANDSHAKE_MEETING_ROLE";
 import { prepareHandshakeOfferPoint } from "./prepareHandshakeOfferPoint";
 
-/*
+/**
  * The meeting kind of a handshake.
  * Parameter props: The shaking hand, the pump's amplitude, the shake's seconds
  * and the acting arm of a partner for the mutual goal.
@@ -74,7 +74,7 @@ export function createHandshakeMeetingKind(props: IKindProps): IAutoMovieMotionM
   };
 }
 
-/*
+/**
  * The record of `IKindProps`'s site.
  */
 type IKindProps = {

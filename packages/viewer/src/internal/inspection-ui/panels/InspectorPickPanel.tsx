@@ -2,7 +2,7 @@ import type { JSX } from "react";
 
 import type { IInspectorPickEntry } from "../../inspection/IInspectorPickEntry";
 
-/*
+/**
  * List each point the request picks, by the number its marker shows on the
  * picture, with the surfaces under it nearest first and the meshes the pick
  * could not read. A point no pick answers yet, as while playing, says so.
@@ -51,7 +51,7 @@ export function InspectorPickPanel(
 }
 
 interface IInspectorPickPanelProps {
-  /*
+  /**
    * The described points, in the request's order.
    */
   readonly entries: readonly IInspectorPickEntry[];

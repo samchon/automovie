@@ -27,7 +27,7 @@ import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-traject
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
 import { UNIT as HUMAN_ARM_TRAJECTORY_MODEL_UNIT } from "../human-arm-trajectory-model/UNIT";
 
-/*
+/**
  * One transport of a laid trajectory between two waypoints already laid
  * (`prepareAdmittedHumanArmTrajectory`), on the blend of its ends and the detours
  * laid on it (`prepareHumanArmTrajectoryDetour`): the arcs are read on the base of its
@@ -229,69 +229,69 @@ export function prepareHumanArmTrajectoryLay(
   };
 }
 
-/*
+/**
  * What every lay of a transport reads of one arm.
  */
 interface IArm {
-  /*
+  /**
    * Its setup.
    */
   setup: IAutoMovieMotionHumanArmGeometry.ISetup;
 
-  /*
+  /**
    * Its frame at the transport's first waypoint.
    */
   start: IAutoMovieMotionHumanArmGeometry.IFrame;
 
-  /*
+  /**
    * Its frame at the last.
    */
   end: IAutoMovieMotionHumanArmGeometry.IFrame;
 
-  /*
+  /**
    * Its coordinates projected onto their ranges.
    */
   ranged: ReturnType<typeof humanArmTrajectoryModelPrepareRanged>;
 
-  /*
+  /**
    * Its coordinates placed in its frame at the first waypoint.
    */
   placing: ReturnType<ReturnType<typeof preparePlaceHumanArm>>;
 
-  /*
+  /**
    * Its straight wrist paths.
    */
   effector: ReturnType<typeof prepareHumanArmTrajectoryEffector>;
 
-  /*
+  /**
    * The contact of the site an end holds with an attitude; none without one.
    */
   contact: IAutoMovieVector3 | undefined;
 }
 
-/*
+/**
  * A detour as the path takes it.
  */
 interface IBump {
-  /*
+  /**
    * Its weight at a ratio of the path.
    */
   weight: ReturnType<typeof prepareHumanArmDetourWeight>;
 
-  /*
+  /**
    * Each arm's change.
    */
   delta: readonly (readonly number[])[];
 }
 
-/*
+/**
  * A blend of two coordinate lists by a weight.
  */
 function mix(p: readonly number[], q: readonly number[], w: number): number[] {
   return p.map((v: number, d: number): number => v + (q[d]! - v) * w);
 }
 
-/*
+/**
  * The samples a laid transport's arc is read on (provisional: under a degree of
  * any joint's travel apiece on a daily reach).
  */

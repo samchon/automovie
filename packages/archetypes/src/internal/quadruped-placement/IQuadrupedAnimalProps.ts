@@ -11,30 +11,30 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
  * One producer's complete construction input.
  */
 export interface IQuadrupedAnimalProps<Id extends string> {
-  /*
+  /**
    * The kind, whose gaits and carriage the animal publishes as its species.
    */
   kind: Exclude<
     AutoMovieArchetypeQuadruped.Kind,
     "horse" | "pony" | "donkey" | "mule"
   >;
-  /*
+  /**
    * Optional instance id.
    */
   id?: string;
-  /*
+  /**
    * Human-readable prototype name.
    */
   name: string;
-  /*
+  /**
    * Already admitted metres, kilograms and dimensionless tempo.
    */
   draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension>;
-  /*
+  /**
    * Coarse proportions, with any unknown physical fields left absent.
    */
   body: AutoMovieArchetypeQuadrupedBody.IBody;
-  /*
+  /**
    * Add the species' identifying parts and authored tack to this model.
    */
   add?: (

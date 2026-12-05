@@ -1,4 +1,4 @@
-/*
+/**
  * The shares of each freedom's step a refinement takes in turn, halving: the
  * last is an eighth of the first.
  */

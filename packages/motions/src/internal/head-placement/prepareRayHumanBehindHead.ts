@@ -8,7 +8,7 @@ import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
 import { squareHumanFrameVector } from "../reference-frames/squareHumanFrameVector";
 
-/*
+/**
  * The ray that finds a palm's place behind the head: from outside the head
  * toward its centre, turned from straight behind toward the side about the
  * head's vertical.

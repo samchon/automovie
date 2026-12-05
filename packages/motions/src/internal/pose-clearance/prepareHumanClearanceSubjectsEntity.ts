@@ -20,7 +20,7 @@ import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid"
 import { humanClearanceSubjectsPerformerOf } from "./humanClearanceSubjectsPerformerOf";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 
-/*
+/**
  * Bind another entity's collider profile on first demand. Only its pose or
  * externally posed material is read at a film second.
  */

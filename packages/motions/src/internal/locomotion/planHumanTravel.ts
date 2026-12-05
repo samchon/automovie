@@ -96,7 +96,7 @@ export function planHumanTravel<Instant extends string>(
   };
 }
 
-/*
+/**
  * A travel that stands on a frame at an instant (`ITravel.pass`): the entry
  * held until `from`, the first leg's walk, its arrival held still until
  * `pass.at`, the second leg's walk from there, and a quiet stand from its
@@ -255,7 +255,7 @@ interface ITravelStage {
   held?: IAutoMovieMotionHumanPosture;
 }
 
-/*
+/**
  * Keep every stage's local clock when selecting its full or projected reader.
  */
 function prepareTravelPosture(
@@ -293,7 +293,7 @@ function prepareTravelPosture(
   return { posture: prepareRead(), preparePosture: prepareRead };
 }
 
-/*
+/**
  * The entry a travel's walk leaves at its arrival, for the stand that follows
  * it: the walk's last posture and its solved pose, each foot planted where
  * the walk put it down, and nothing moving, since a walk ends at rest.

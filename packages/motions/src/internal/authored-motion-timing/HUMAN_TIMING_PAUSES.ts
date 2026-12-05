@@ -1,6 +1,6 @@
 import type { AutoMovieMotionHumanTimingPause } from "@automovie/interface";
 
-/*
+/**
  * The seconds of each pause (provisional): `none` is no time, `brief` 0.15
  * (an interrupt's smooth blend), `beat` 0.4 (one swing of the `wave` gesture
  * and the flinch's return), `long` 0.8 (the hold of a posture gesture such as

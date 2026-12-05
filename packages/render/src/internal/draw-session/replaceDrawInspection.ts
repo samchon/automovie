@@ -4,7 +4,7 @@ import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderReplaceDrawInspectionProps } from "../../draw/IAutoMovieRenderReplaceDrawInspectionProps";
 
-/*
+/**
  * End the old inspection before placement and bind a new one to its actual
  * objects.
  * Parameter props: The previous handle, actual scene and request, optional renderer

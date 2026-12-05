@@ -50,7 +50,7 @@ export function createIceHockeyStickArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The retained ice hockey blade thickness, metres. A shape estimate.
  */
 const BLADE: number = 0.015;

@@ -15,7 +15,7 @@ import { SURFACE_SWIM_CYCLE_CLEAR } from "./SURFACE_SWIM_CYCLE_CLEAR";
 import { planSurfaceSwimCycle } from "./planSurfaceSwimCycle";
 import { plan as swimStrokePlan } from "./swim-stroke/plan";
 
-/*
+/**
  * Prepare the surface stroke from the displayed entry and water plane. The
  * surface action and pool race use their authored travel. The in-place base
  * supplies its already admitted cycle count instead.

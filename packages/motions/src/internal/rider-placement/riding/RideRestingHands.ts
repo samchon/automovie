@@ -19,7 +19,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IRideRestingHandsRests } from "./IRideRestingHandsRests";
 import type { IRideRestingHandsRest } from "./IRideRestingHandsRest";
 
-/*
+/**
  * Read the resting hands where the ride is entered.
  * Parameter body: The body.
  * Parameter seated: The seated posture the ride is entered with.

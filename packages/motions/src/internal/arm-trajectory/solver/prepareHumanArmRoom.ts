@@ -19,7 +19,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { readHumanArmObstacleBones } from "../../arm-clearance/obstacles/readHumanArmObstacleBones";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 
-/*
+/**
  * One arm's room (`HumanArmClearance.room`) read for many joint angles of that
  * arm in one pose: a search that turns only the arm (a swing's added abduction)
  * reads the same number for each candidate as `room` does, while the rest of
@@ -170,7 +170,7 @@ export function prepareHumanArmRoom(
   };
 }
 
-/*
+/**
  * A joint's record at an arm's angles.
  */
 function record(
@@ -185,7 +185,7 @@ function record(
   };
 }
 
-/*
+/**
  * Whether writing an arm back (`HumanArmClearance.posed`) leaves every record
  * of its three joints with the values it holds.
  */
@@ -214,7 +214,7 @@ function prepareMatchesHumanArmRoom(
   };
 }
 
-/*
+/**
  * Whether a record holds an arm's angles.
  */
 function holds(

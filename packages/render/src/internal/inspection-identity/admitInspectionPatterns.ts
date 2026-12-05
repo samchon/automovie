@@ -10,7 +10,7 @@ import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieR
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import { matchInspectionPath } from "./matchInspectionPath";
 
-/*
+/**
  * Check kind patterns before measuring scene geometry. Return the remaining
  * path and colour check for the drawn paths, measured marks and selected
  * supplied kinds. Both checks throw with the unmatched patterns before the

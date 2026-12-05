@@ -19,7 +19,7 @@ import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanC
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 
-/*
+/**
  * A site on a segment of another arm of the group, in that segment's own
  * frame where the base holds it: the point, the touched collider's outward
  * normal there and the hand's rotation.

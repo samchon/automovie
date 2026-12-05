@@ -9,7 +9,7 @@ import {
   prepareHumanTrunkPoseHingeRanges,
 } from "./prepareHumanTrunkPoseHingeRanges";
 
-/*
+/**
  * The least hinge about the hip joints' axis that brings every wrist within
  * its reach of its shoulder on a posture, in the closed form `least`
  * describes.

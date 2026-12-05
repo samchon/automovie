@@ -382,7 +382,7 @@ export function prepareHumanLegTouch(
   };
 }
 
-/*
+/**
  * Prepare the posture with the root shifted over the standing ankle and the
  * moving leg's goal set.
  * Parameter side: The moving leg's side.

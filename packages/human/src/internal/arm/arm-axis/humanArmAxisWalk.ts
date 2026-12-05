@@ -121,17 +121,17 @@ export function humanArmAxisWalk(
   };
 }
 
-/*
+/**
  * Spacing of the turn's samples, mm.
  */
 const STEP: number = 0.25;
 
-/*
+/**
  * Passes placing the turn's middle; each leaves a fraction of the last miss.
  */
 const PASSES: number = 4;
 
-/*
+/**
  * Where, along the humerus' line from the shoulder centre, it passes closest to
  * the forearm's line through a point.
  */

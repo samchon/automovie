@@ -54,7 +54,7 @@ import {
 } from "../rider-placement/equestrian/HumanUnseatPose";
 import { prepareHumanBoardHandoverStill } from "./prepareHumanBoardHandoverStill";
 
-/*
+/**
  * Board a moving carrier's seat (`IAutoMovieMotionHumanBoard`): in the seat
  * contact's moving frame the root travels from where it takes off to its seated
  * place on the seat by a minimum-jerk share, so it leaves and lands with the
@@ -74,7 +74,7 @@ export const HumanBoard: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBoa
     plan: planHumanBoard,
   };
 
-/*
+/**
  * Admit the boarding, solve the seated key in the seat's frame, then sample.
  */
 function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
@@ -408,7 +408,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   );
 }
 
-/*
+/**
  * The limbs with one arm's goal changed.
  */
 function armGoal(
@@ -421,7 +421,7 @@ function armGoal(
     : { ...limbs, rightArm: { ...limbs.rightArm!, ...change } };
 }
 
-/*
+/**
  * The law's context.
  */
 type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBoard>;

@@ -77,22 +77,22 @@ export function doorsCarCabin(
   });
 }
 
-/*
+/**
  * A door's colour.
  */
 const DOOR: string = "#355c7a";
 
-/*
+/**
  * Glass's colour.
  */
 const GLASS: string = "#a9c4d6";
 
-/*
+/**
  * The body's colour.
  */
 const BODY: string = "#3f6c8f";
 
-/*
+/**
  * Add one hinged door: its leaf, handle and middle pillar, its hinge, handle
  * and opening, and its sliding window with the window's opening.
  * Parameter builder: The car under construction.
@@ -250,7 +250,7 @@ function door(
   });
 }
 
-/*
+/**
  * Each door's name in part ids, as the front doors' were before the rear doors
  * came.
  */

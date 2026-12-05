@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
-/*
+/**
  * The contact window's part a support part bears through: a knee through its
  * shin, the lower leg's window; the trunk's window named by the back for
  * every lying position, the front's too, as the lying law names it

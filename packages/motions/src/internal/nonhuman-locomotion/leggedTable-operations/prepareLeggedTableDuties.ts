@@ -4,7 +4,7 @@ import type { IDuties } from "./IDuties";
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 
-/*
+/**
  * A gait's duty factors by named pair: each row's stance over its
  * stride time, interpolated linearly at the equivalent reference speed and
  * held beyond the first and last rows. Duty factors are ratios, unchanged by

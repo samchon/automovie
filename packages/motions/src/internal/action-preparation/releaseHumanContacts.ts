@@ -8,7 +8,7 @@ import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import { cutHumanContact } from "./cutHumanContact";
 import { findHumanContactLimb } from "./findHumanContactLimb";
 
-/*
+/**
  * A base's contact windows, each that pins a limb giving way over the seconds
  * a track closes that limb. A grip travels with its hand and a strike is the
  * movement's own, so those stay whole.
@@ -69,13 +69,13 @@ function groupClosingSpans(
   return spansByLimb;
 }
 
-/*
+/**
  * A limb closed by a track over a span of the motion.
  */
 interface IClosing {
-  /* The limb's channel. */
+  /** The limb's channel. */
   channel: AutoMovieHumanLimb;
 
-  /* The span, ratios of the motion's end. */
+  /** The span, ratios of the motion's end. */
   span: { start: number; end: number };
 }

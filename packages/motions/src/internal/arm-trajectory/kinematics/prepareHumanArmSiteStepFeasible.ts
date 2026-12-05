@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-/*
+/**
  * Whether a linearized site constraint can meet one trust box. A linear form
  * takes its extrema on a box by choosing each coordinate's endpoint from the
  * sign of its coefficient. This is a necessary condition for this subproblem
@@ -32,7 +32,7 @@ export function prepareHumanArmSiteStepFeasible(
   };
 }
 
-/*
+/**
  * A row's bounds before equilibration.
  */
 type Interval = Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, "l" | "u">;

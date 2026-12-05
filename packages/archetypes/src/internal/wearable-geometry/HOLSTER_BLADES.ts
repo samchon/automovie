@@ -4,7 +4,7 @@ import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { madeToHolsterBladesData } from "./madeToHolsterBladesData";
 import { madeForHolsterBladesData } from "./madeForHolsterBladesData";
 
-/*
+/**
  * The blades of `createHolster` by kind, the default first, each made with
  * Wulflund's fit: a read sword's figures whole, or a kind's blade bands moved
  * out, provisional where the blade's are.

@@ -1,7 +1,7 @@
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { readCatchSpherePalm } from "./readCatchSpherePalm";
 
-/*
+/**
  * Whether the palm's bone carries a collider.
  */
 export function hasCatchSpherePalmCollider(

@@ -1,4 +1,4 @@
-/*
+/**
  * What a competition kettlebell is commonly stated to measure.
  */
 const BELL: string =

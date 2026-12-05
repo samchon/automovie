@@ -94,7 +94,7 @@ export function prepareHumanReachIntercept(
       );
 }
 
-/*
+/**
  * The part of one launch the solve reads: its action-local span, the prop's
  * contact point on it and the prop's width across the hand.
  */
@@ -106,7 +106,7 @@ interface IFlight {
   point(t: number): IAutoMovieVector3;
 }
 
-/*
+/**
  * One hand that may meet the prop, read at a second.
  */
 interface IArm {
@@ -114,7 +114,7 @@ interface IArm {
   read(t: number): IReading;
 }
 
-/*
+/**
  * A hand's reach of the prop at a second: the room to spare (negative beyond
  * reach), the palm's travel from its entry place to the prop's near surface,
  * the aimed movement's time over it and the skill ranges that time read.
@@ -126,7 +126,7 @@ interface IReading {
   uses: readonly IAutoMovieMotionHumanVariation.IUse[];
 }
 
-/*
+/**
  * One hand's meeting: its second and the hand's reading there.
  */
 interface ICandidate {
@@ -301,7 +301,7 @@ function sameWindow(
   );
 }
 
-/*
+/**
  * The launch the solve reads: the throwing action's one launch of the prop.
  */
 function launched(
@@ -327,7 +327,7 @@ function launched(
   return launches[0]!;
 }
 
-/*
+/**
  * A hand read through the reach owner: the palm measured to the prop's centre
  * within the margin (`AutoMovieMotionHumanReach.measure`), half the prop's
  * width added to the slack and taken off the travel, since the palm meets the
@@ -391,14 +391,14 @@ function prepareArm(
   };
 }
 
-/*
+/**
  * Whether a hand meets the prop by its reading at a second.
  */
 function meets(reading: IReading, t: number): boolean {
   return reading.slack >= 0 && t >= reading.needed;
 }
 
-/*
+/**
  * A hand's first meeting between two seconds: the first grid second it meets
  * the prop at, its boundary closed by bisection.
  */
@@ -561,7 +561,7 @@ function meeting(
   };
 }
 
-/*
+/**
  * The seconds of the flight at which some hand could meet the prop, on the
  * bracketing grid; none when no second can.
  */
@@ -584,23 +584,23 @@ function span(
     : { kind: "range", minimum: opening, maximum: closing, unit: "s" };
 }
 
-/*
+/**
  * Both hands, in the order a tie is broken by.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];
 
-/*
+/**
  * The bracketing grid, seconds: 240 Hz, finer than a ball crossing a hand's
  * reach at court or field speeds (a 30 m/s ball travels 0.125 m per step).
  */
 const STEP: number = 1 / 240;
 
-/*
+/**
  * The width, seconds, the meeting's boundary is closed to.
  */
 const TOLERANCE: number = 1e-6;
 
-/*
+/**
  * The half-width of the central difference read for the incoming velocity,
  * seconds.
  */

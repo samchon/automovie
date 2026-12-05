@@ -202,7 +202,7 @@ export function laySiegeArm(
   });
   laySiegeStructure(builder, d, SIEGE_ARM_ESTIMATES, counterweight, radius);
 
-  /*
+  /**
    * Admit the whole solid; the ground remains model Y zero.
    */
   function floor(id: string, minimum: number): void {
@@ -215,7 +215,7 @@ interface ILayWood {
   color: string;
 }
 
-/*
+/**
  * A siege engine under construction.
  */
 type Builder = AutoMovieArchetypeBuilder<

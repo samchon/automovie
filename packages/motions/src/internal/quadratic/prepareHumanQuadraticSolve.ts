@@ -28,7 +28,7 @@ import {
   prepareHumanQuadraticSubstitute,
 } from "./prepareHumanQuadraticSubstitute";
 
-/*
+/**
  * Run the existing OSQP iteration on admitted, equilibrated numeric data.
  * Public one-shot solves and fixed-matrix models share this numeric owner.
  * Parameter s: Admitted equilibrated matrices; its intervals are not read.
@@ -262,7 +262,7 @@ export function prepareHumanQuadraticSolve(
   };
 }
 
-/*
+/**
  * The rows' step sizes and what they set.
  * Parameter bounds: The scaled intervals and weights.
  * Returns: The reader at a base step size.
@@ -289,7 +289,7 @@ function prepareSteps({ lo, hi, weight }: Bounds): (base: number) => ISteps {
   };
 }
 
-/*
+/**
  * Each row's step size, its soft threshold and the soft cuts past its ends.
  */
 interface ISteps {
@@ -299,74 +299,74 @@ interface ISteps {
   softLower: Float64Array;
 }
 
-/*
+/**
  * The scaled intervals and weights of one solve.
  */
 type Bounds = Pick<IHumanQuadraticBandScaled, "lo" | "hi" | "weight">;
 
 type IHumanQuadraticSolveResidual = { primal: number; dual: number };
 
-/*
+/**
  * The step size the solve starts from (OSQP's default).
  */
 const RHO0: number = 0.1;
 
-/*
+/**
  * The least and the greatest step size (OSQP's bounds).
  */
 const RHO_MIN: number = 1e-6;
 
 const RHO_MAX: number = 1e6;
 
-/*
+/**
  * An equality row's step size as a multiple of the others' (OSQP's).
  */
 const EQUALITY: number = 1e3;
 
-/*
+/**
  * The factor the estimated step size must leave the current one by before the
  * system is factored again (OSQP's adaptive tolerance).
  */
 const ADAPT: number = 5;
 
-/*
+/**
  * The proximal term that keeps the step's system definite (OSQP's σ).
  */
 const SIGMA: number = 1e-6;
 
-/*
+/**
  * Over-relaxation (OSQP's α).
  */
 const ALPHA: number = 1.6;
 
-/*
+/**
  * ADMM iterations per solve at most, a guard behind the residual test (OSQP's
  * default).
  */
 const ITERATIONS: number = 4000;
 
-/*
+/**
  * Iterations between two residual tests (OSQP's default).
  */
 const CHECK: number = 25;
 
-/*
+/**
  * The residual tests' absolute tolerance (OSQP's default); the public owner
  * supplies its unchanged relative tolerance.
  */
 const ABSOLUTE: number = 1e-3;
 
-/*
+/**
  * The primal infeasibility certificate's tolerance (OSQP's default).
  */
 const INFEASIBLE: number = 1e-4;
 
-/*
+/**
  * The polishing system's regularisation (OSQP's δ).
  */
 const DELTA: number = 1e-6;
 
-/*
+/**
  * Iterative refinement steps of the polishing solve (OSQP's default).
  */
 const REFINE: number = 3;

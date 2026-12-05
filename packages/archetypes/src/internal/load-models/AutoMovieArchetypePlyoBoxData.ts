@@ -1,4 +1,4 @@
-/*
+/**
  * What a plyometric box commonly measures.
  */
 const BOX: string =

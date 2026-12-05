@@ -4,7 +4,7 @@ import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRende
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
 import { readFormationCycleMatrix } from "./readFormationCycleMatrix";
 
-/*
+/**
  * Read and linearly mix two neighboring canonical baked samples into a CPU
  * rest-to-posed matrix, closing the last sample back into the first. Valid
  * finite position, positive sample count and complete selected take are

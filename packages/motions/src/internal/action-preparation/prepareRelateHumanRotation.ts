@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The rotation vector from one quaternion to another in the first one's own
  * frame, both `x, y, z, w`: what a rotation segment holds of its reads.
  */

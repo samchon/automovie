@@ -6,7 +6,7 @@ import type { IPreparedVehicleRollGrid } from "./IPreparedVehicleRollGrid";
 import type { IVehicleRollSample } from "./IVehicleRollSample";
 import { sampleVehicleRollGrid } from "./sampleVehicleRollGrid";
 
-/* Prepare the fixed quadrature points before deriving any wheel tracks. */
+/** Prepare the fixed quadrature points before deriving any wheel tracks. */
 export function prepareVehicleRollGrid(
   trajectory: IAutoMovieMotionTrajectory.IPlan,
   knots: readonly number[] = trajectory.knots,
@@ -69,7 +69,7 @@ export function prepareVehicleRollGrid(
   };
 }
 
-/*
+/**
  * The 5-point Gauss–Legendre nodes on [−1, 1] and their weights.
  */
 const GAUSS: readonly (readonly [number, number])[] = [

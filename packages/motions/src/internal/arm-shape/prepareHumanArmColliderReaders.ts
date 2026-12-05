@@ -5,7 +5,7 @@ import type {
 import { prepareBoundedHumanArmShape } from "./prepareBoundedHumanArmShape";
 import { prepareHumanArmColliderPose } from "./prepareHumanArmColliderPose";
 
-/*
+/**
  * The arm's own colliders placed where coordinates put it, as shapes another
  * arm is read against.
  * Parameter at: The frame.
@@ -51,7 +51,7 @@ export function prepareHumanArmColliderReaders<Shape>(
   };
 }
 
-/*
+/**
  * A collider of the arm as its placements read it.
  */
 type IHumanArmShapesShapePlacement<Shape> = (

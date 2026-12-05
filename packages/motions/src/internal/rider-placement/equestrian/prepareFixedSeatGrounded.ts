@@ -18,7 +18,7 @@ import { HUMAN_BONES_FEET } from "../../body-kinematics/HUMAN_BONES_FEET";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
-/* Check the actual ankle and material sole at the rig's angular resolution. */
+/** Check the actual ankle and material sole at the rig's angular resolution. */
 export function prepareFixedSeatGrounded(
   body: IAutoMovieMotionHumanBody,
 ): (limbs: IAutoMovieMotionHumanPosture["limbs"], pose: IAutoMoviePose) => boolean {
@@ -66,7 +66,7 @@ export function prepareFixedSeatGrounded(
   };
 }
 
-/*
+/**
  * One foot and the goal of its leg.
  */
 interface IStand {

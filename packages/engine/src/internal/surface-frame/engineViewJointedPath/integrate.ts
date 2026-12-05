@@ -24,7 +24,7 @@ export function integrate(
   return sum;
 }
 
-/*
+/**
  * Original ten-point Gauss-Legendre nodes and weights on [-1,1].
  */
 const GAUSS: readonly (readonly [number, number])[] = [
@@ -40,7 +40,7 @@ const GAUSS: readonly (readonly [number, number])[] = [
   [0.9739065285171717, 0.0666713443086881],
 ];
 
-/*
+/**
  * Original fixed number of displacement quadrature panels.
  */
 const PANELS: number = 8;

@@ -1,4 +1,4 @@
-/*
+/**
  * The distinct times, ascending.
  */
 export function ascending(times: readonly number[]): number[] {

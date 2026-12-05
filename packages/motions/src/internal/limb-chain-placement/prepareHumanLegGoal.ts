@@ -10,7 +10,7 @@ import type {
 
 import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
 
-/*
+/**
  * Prepare an unchanged foot placement for current root-dependent leg goals.
  * Parameter body: The unchanged body supplying the knee and toe rest geometry.
  * Parameter side: The leg.

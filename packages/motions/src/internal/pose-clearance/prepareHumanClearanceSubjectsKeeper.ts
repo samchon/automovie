@@ -9,7 +9,7 @@ import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReade
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import { prepareHumanClearanceSubjectsLay } from "./prepareHumanClearanceSubjectsLay";
 
-/*
+/**
  * An arm's kept subjects laid on its goals (`IAutoMovieMotionHumanReach.IArm`'s
  * `keep`): the goal read at a second gains the subjects' performer segments
  * in its `clear`, their other shapes in its `clearExternal` and the kept

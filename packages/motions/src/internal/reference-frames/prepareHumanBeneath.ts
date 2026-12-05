@@ -61,7 +61,7 @@ export function prepareHumanBeneath(
     );
 }
 
-/* An input's frame and how many seconds behind it is read. */
+/** An input's frame and how many seconds behind it is read. */
 interface IBeneathInput {
   sample: IHumanFrameReader["sample"];
   delay: number;

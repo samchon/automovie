@@ -5,7 +5,7 @@ import {
 
 import { clipAxisAlignedInterval } from "../segment-geometry/clipAxisAlignedInterval";
 
-/*
+/**
  * Inclusive segment/box slab test. Equality is collision: a camera body that
  * merely touches a wall or support has no physical clearance.
  */

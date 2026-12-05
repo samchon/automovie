@@ -74,7 +74,7 @@ export function preparePhysicalShapeBoundsFromFrame(
   throw new Error("Unknown physical shape kind");
 }
 
-/*
+/**
  * A sphere's six original centre-plus/minus-radius expressions need no
  * orientation.
  */
@@ -87,7 +87,7 @@ function prepareSphereBounds(
   });
 }
 
-/*
+/**
  * The bounds of an extent either side of a centre.
  */
 function about(

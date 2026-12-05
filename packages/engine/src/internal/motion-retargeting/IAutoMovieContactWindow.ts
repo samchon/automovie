@@ -7,7 +7,7 @@ import type { IWindow as IIAutoMovieContactWindowWindow } from "../motion-valida
 export interface IAutoMovieContactWindow {
   chain: IAutoMoviePlantChain;
 
-  /*
+  /**
    * `null` detects stance against the ground; a span declares it.
    */
   window: IIAutoMovieContactWindowWindow | null;

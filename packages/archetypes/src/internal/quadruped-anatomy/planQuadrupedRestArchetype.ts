@@ -192,7 +192,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     sample,
   };
 
-  /*
+  /**
    * Evaluate the complete independently posed sample from its finite clock.
    */
   function sample(
@@ -352,7 +352,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     };
   }
 
-  /*
+  /**
    * Require the source's bar rather than rebuilding a species profile: the
    * barrel its producer published, or a round bar.
    */
@@ -376,7 +376,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
   }
 }
 
-/*
+/**
  * Admit a positive transition clock without supplying a biological duration.
  */
 function positive(value: number, name: string): number {
@@ -384,7 +384,7 @@ function positive(value: number, name: string): number {
   return value;
 }
 
-/*
+/**
  * Copy one normalized movement window; zero-duration movement is not admitted.
  */
 function window(
@@ -397,7 +397,7 @@ function window(
   return { startShare: start, endShare: end };
 }
 
-/*
+/**
  * Copy degree carriage as radians in a single-turn chart; terminal bars point
  * down.
  */
@@ -413,7 +413,7 @@ function directions(
   return [(a * Math.PI) / 180, (b * Math.PI) / 180];
 }
 
-/*
+/**
  * A window holds either endpoint outside its movement and follows minimum jerk
  * inside.
  */

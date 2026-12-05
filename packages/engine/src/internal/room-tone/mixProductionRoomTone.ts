@@ -8,7 +8,7 @@ import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction"
 import { AutoMovieEngineRandom } from "../../random";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 
-/*
+/**
  * Generate every room-tone bed of a plan and add it, equally to both channels,
  * to an interleaved stereo mix.
  *
@@ -129,39 +129,39 @@ export function mixProductionRoomTone(
   });
 }
 
-/*
+/**
  * One band: a band-pass section in direct form I run twice in cascade, with its
  * normalized coefficients, its linear gain and both stages' state.
  */
 interface IBand {
-  /*
+  /**
    * Linear gain of the band.
    */
   gain: number;
 
-  /*
+  /**
    * Numerator b0 (b1 is 0 and b2 is −b0).
    */
   b0: number;
 
-  /*
+  /**
    * Denominator a1.
    */
   a1: number;
 
-  /*
+  /**
    * Denominator a2.
    */
   a2: number;
 
-  /*
+  /**
    * Each stage's last two inputs and outputs, `[x1, x2, y1, y2]` of the first
    * stage, then of the second.
    */
   state: number[];
 }
 
-/*
+/**
  * Build the octave bank for a tilt: cookbook band-pass sections with constant 0
  * dB peak gain and band gains in dB per octave from 1 kHz, then fitted so the
  * bank's own octave-band energies slope by the tilt.
@@ -207,14 +207,14 @@ function createBank(tilt: number, rate: number): IBand[] {
   return bank;
 }
 
-/*
+/**
  * Passes of the octave-energy fit: each pass corrects most of the leakage that
  * remains, and eight leave the bank's octave slopes within hundredths of a dB
  * of the tilt over the tilts a room tone takes.
  */
 const FIT_PASSES: number = 8;
 
-/*
+/**
  * The bank's response energy over each band's octave, `[f / √2, f √2)`, on the
  * same midpoint grid bankPower uses, in the bank's order.
  */
@@ -235,7 +235,7 @@ function octaveEnergies(bank: readonly IBand[], rate: number): number[] {
   return energies;
 }
 
-/*
+/**
  * The bank's summed response at one angular frequency, as `[re, im]`.
  */
 function response(bank: readonly IBand[], omega: number): [number, number] {
@@ -261,12 +261,12 @@ function response(bank: readonly IBand[], omega: number): [number, number] {
   return [re, im];
 }
 
-/*
+/**
  * One-octave bandwidth of each section as its Q: 1 / (2 sinh(ln 2 / 2)).
  */
 const Q: number = 1 / (2 * Math.sinh(Math.LN2 / 2));
 
-/*
+/**
  * Run one sample through a band's two stages.
  */
 function filter(band: IBand, x: number): number {
@@ -287,7 +287,7 @@ function filter(band: IBand, x: number): number {
   return input;
 }
 
-/*
+/**
  * The bank's power gain for white input: the mean over ω in (0, π) of |Σ g_k
  * H_k(e^jω)|², on a midpoint grid of 8192 frequencies, which equals the output
  * variance over the input variance.

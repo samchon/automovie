@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds over which a jump's cut into a walk inertializes (provisional: half
  * the walk's `BLEND`; no measured value was read).
  */

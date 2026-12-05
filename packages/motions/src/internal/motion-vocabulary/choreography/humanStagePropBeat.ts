@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanStageProp } from "@automovie/interface";
 import type { IHumanStagePropBeatBeat } from "./IHumanStagePropBeatBeat";
 import type { IHumanStagePropBeatPose } from "./IHumanStagePropBeatPose";
 
-/*
+/**
  * A stage prop beat's own blocking: its fallback mark, its duration,
  * its trunk turn, whether the stance steps, and its silhouette sampled over the
  * beat's normalized span.
@@ -32,7 +32,7 @@ export function humanStagePropBeat(
   }
 }
 
-/*
+/**
  * A common carrier pose path for the rigid and linked prop comparison.
  */
 function sampleOffsetDisplay(ratio: number): IHumanStagePropBeatPose {
@@ -44,7 +44,7 @@ function sampleOffsetDisplay(ratio: number): IHumanStagePropBeatPose {
   };
 }
 
-/*
+/**
  * Presets for virtual screen blocking. Qiangshu's continuous circular
  * silhouettes and mobile footing inform the two display flourishes
  * (International Wushu Federation, Taolu). All coordinates and times are

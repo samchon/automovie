@@ -16,7 +16,7 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 import { prepareHumanTrunkPoseIncline } from "./prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 
-/*
+/**
  * A posture sunk into its knees: the hips lowered and moved back along the
  * heading, and the trunk inclined forward over them by the lumbopelvic rhythm
  * (`incline`), the pelvis taking no more than the planted legs' hip flexion

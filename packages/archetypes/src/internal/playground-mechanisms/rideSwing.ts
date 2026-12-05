@@ -100,12 +100,12 @@ export function rideSwing(
   };
 }
 
-/*
+/**
  * A unit scale: the rides move rigid frames.
  */
 const ONE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 
-/*
+/**
  * The pivot axis: the swing turns about the beam, `+X`.
  */
 const AXIS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

@@ -175,7 +175,7 @@ export function createHoseLineArchetype(
   return builder.build(SIZE.mass);
 }
 
-/*
+/**
  * A charged 1 3/4 in (44 mm) attack line with a fog nozzle, the hand line a
  * two-member team advances. The hose's bore is its trade size; its outer
  * diameter, the nozzle's proportions, the members' spacing, the bail's swing

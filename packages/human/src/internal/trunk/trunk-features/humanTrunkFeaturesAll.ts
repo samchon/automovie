@@ -45,7 +45,7 @@ export function humanTrunkFeaturesAll(
   ];
 }
 
-/*
+/**
  * Construction level of an additive piece (`construction-levels.md`, Levels).
  */
 const ADDITIVE: number = 3;

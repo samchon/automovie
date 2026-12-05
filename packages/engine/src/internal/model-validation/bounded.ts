@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-/*
+/**
  * Delegate a finite inclusive scalar interval to collector.range.
  *
  * The field owner supplies restitution's interval and this wrapper preserves

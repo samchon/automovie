@@ -9,7 +9,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import { readXpbdJointAxisUnit } from "./readXpbdJointAxisUnit";
 
-/*
+/**
  * The directions of a joint's motion subspace at a relative rotation, in its
  * parent's anchor frame: each free axis's, in the joint's axis order, as the
  * articulated solve moves it (the chart's axes at the configuration,
@@ -57,7 +57,7 @@ export function prepareReadXpbdJointDirections(
   };
 }
 
-/*
+/**
  * The free directions and the locked ones that complete them to a basis.
  */
 function complete(
@@ -85,7 +85,7 @@ function complete(
   return [...free, ...locked];
 }
 
-/*
+/**
  * The joint frame's axes, in name order.
  */
 const AXES: readonly IAutoMoviePhysicalJointAxis["axis"][] = ["x", "y", "z"];

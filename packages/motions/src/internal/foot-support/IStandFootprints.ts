@@ -34,21 +34,21 @@ import type {
  * every seed, its statistics unchanged.
  */
 
-/*
+/**
  * The stand's two ends as a climb reads them (`footprints`).
  */
 export interface IStandFootprints {
-  /*
+  /**
    * The stand's first instant: the entry the climb continues.
    */
   standing: IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * Each foot where the entry put it, world metres.
    */
   entered: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
 
-  /*
+  /**
    * Each foot flat in the settled quiet stance, world metres.
    */
   settled: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;

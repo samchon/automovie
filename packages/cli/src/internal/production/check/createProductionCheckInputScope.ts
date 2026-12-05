@@ -10,7 +10,7 @@ import * as path from "node:path";
 import { AutoMovieCliFile } from "../../../file/AutoMovieCliFile";
 import { isProductionCheckPathWithin } from "../imports/isProductionCheckPathWithin";
 
-/*
+/**
  * Resolve explicitly named verification inputs to files in the production or
  * its Git checkout. Check the named path and the actual destination so a link
  * cannot redirect the verifier beyond those boundaries. Discover the checkout
@@ -64,7 +64,7 @@ export function createProductionCheckInputScope(
         if (current !== loaded) throw changedSource(relative);
       }
     },
-    /*
+    /**
      * Hash a check definition and the exact named inputs without walking the
      * project.
      */
@@ -114,7 +114,7 @@ function changedSource(relative: string): Error {
   );
 }
 
-/*
+/**
  * Locate the owning Git worktree without scanning its working files.
  */
 async function findCheckout(project: string): Promise<string | null> {
@@ -137,15 +137,15 @@ async function findCheckout(project: string): Promise<string | null> {
 }
 
 interface ICreateProductionCheckInputScopeResult {
-  /*
+  /**
    * Canonical production directory.
    */
   readonly project: () => Promise<string>;
-  /*
+  /**
    * Canonical Git worktree containing the project, when there is one.
    */
   readonly checkout: () => Promise<string | null>;
-  /*
+  /**
    * The normalized input name and its admitted filesystem location.
    */
   readonly verifySources: (

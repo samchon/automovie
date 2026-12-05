@@ -3,7 +3,7 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanRidePostingRising, IHumanRidePostingPosting } from "./humanRidePosting";
 
-/*
+/**
  * A rising trot's posting: the seat lifts off the saddle along the mount's own
  * up by `post · sin²(π s)` over each stride's progress `s` and comes back once
  * a stride, the stride read from a stride time or between the instants of a cue
@@ -69,7 +69,7 @@ export function prepareHumanRidePosting(
   };
 }
 
-/*
+/**
  * One stride's window of film seconds.
  */
 interface IWindow {

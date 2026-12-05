@@ -1,9 +1,9 @@
-/*
+/**
  * A meeting missed, and by which bound.
  */
 export type IHandshakeReachMiss = IMiss2 | IMiss3 | IMiss4 | IMiss5 | IMiss6;
 
-/*
+/**
  * The record of `IMiss6`'s site.
  */
 interface IMiss6 {
@@ -15,12 +15,12 @@ interface IMiss6 {
   flexed: number;
 }
 
-/*
+/**
  * The alternatives of `MissPartner`'s site.
  */
 type MissPartner = 0 | 1;
 
-/*
+/**
  * The record of `IMiss5`'s site.
  */
 interface IMiss5 {
@@ -30,7 +30,7 @@ interface IMiss5 {
   forearms: number;
 }
 
-/*
+/**
  * The record of `IMiss4`'s site.
  */
 interface IMiss4 {
@@ -39,7 +39,7 @@ interface IMiss4 {
   chests: number;
 }
 
-/*
+/**
  * The record of `IMiss3`'s site.
  */
 interface IMiss3 {
@@ -47,7 +47,7 @@ interface IMiss3 {
   gap: number;
 }
 
-/*
+/**
  * The record of `IMiss2`'s site.
  */
 interface IMiss2 {

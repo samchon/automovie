@@ -20,7 +20,7 @@ import { stageCatchHands } from "./stageCatchHands";
 import type { IPlaced as IHumanBallPlaced } from "../ballStrike/human-ball/IPlaced";
 import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-ball/preparePlaced";
 
-/* The staged plan and the source prop and launch it admitted. */
+/** The staged plan and the source prop and launch it admitted. */
 export function prepareStageCatch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>,
 ): {

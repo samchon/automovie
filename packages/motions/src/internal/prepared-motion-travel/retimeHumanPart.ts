@@ -22,7 +22,7 @@ import { retimeHumanLaunch } from "./retimeHumanLaunch";
 import { retimeHumanSpan } from "./retimeHumanSpan";
 import { retimeHumanTrack } from "./retimeHumanTrack";
 
-/*
+/**
  * A part moved and scaled in time by its data alone: every second `t` of it
  * becomes `offset + scale t`, each curve and each weapon's speed reads its
  * rates divided by `scale`, and ratios of `sourceEnd` become ratios of

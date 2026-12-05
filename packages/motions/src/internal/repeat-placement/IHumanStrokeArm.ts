@@ -6,7 +6,7 @@ import type {
 
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 
-/*
+/**
  * What an arm stroke needs: the stroke, its point, the window, the events
  * prefix and envelope, the read the trajectory holds before it, and the read
  * of a still effector goal (the trajectory's per-goal reader).

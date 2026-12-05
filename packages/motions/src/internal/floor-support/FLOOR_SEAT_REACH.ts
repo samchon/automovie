@@ -1,4 +1,4 @@
-/*
+/**
  * The share of the arm's length, shoulder to wrist, at which the supporting
  * hand of side sitting is set down: nearly straight, as an arm leant on is
  * (provisional).

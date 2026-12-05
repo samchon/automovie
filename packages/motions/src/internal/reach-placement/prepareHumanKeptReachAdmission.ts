@@ -15,7 +15,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareEnteringFrame } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringFrame";
 import { prepareEnteringReadings } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringReadings";
 
-/* Read the arm's actual displayed interpolant against both partners' probes. */
+/** Read the arm's actual displayed interpolant against both partners' probes. */
 export function prepareHumanKeptReachAdmission(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,

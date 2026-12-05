@@ -34,7 +34,7 @@ export function stretchOverheadPlace(
   const toward: ReturnType<typeof prepareHumanFramePoint> =
     prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw });
   return (side: AutoMovieHumanSide): Place => {
-    /*
+    /**
      * The overhead point in the standing body's grid.
      */
     const overhead: ReturnType<typeof prepareHumanPlacedGrid> =
@@ -43,7 +43,7 @@ export function stretchOverheadPlace(
         lateral: "inside",
         distance: "close",
       });
-    /*
+    /**
      * A second point one unit across toward the other hand.
      */
     function acrossFrom(point: IAutoMovieVector3): IAutoMovieVector3 {

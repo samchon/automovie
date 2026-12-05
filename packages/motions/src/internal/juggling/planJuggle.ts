@@ -327,17 +327,17 @@ export function planJuggle(
  * One ball held in a hand.
  */
 interface IHeld {
-  /*
+  /**
    * The ball's scene id.
    */
   ball: string;
 
-  /*
+  /**
    * From when, action seconds.
    */
   start: number;
 
-  /*
+  /**
    * Until when.
    */
   end: number;
@@ -352,12 +352,12 @@ type Moment = "catch" | "throw" | "rest";
  * A hand's catch or throw.
  */
 interface IEvent {
-  /*
+  /**
    * When, action seconds.
    */
   time: number;
 
-  /*
+  /**
    * What happens.
    */
   kind: Moment;

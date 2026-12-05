@@ -9,7 +9,7 @@ import type {
 import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
 import { AutoMovieEngineSound } from "../../sound/AutoMovieEngineSound";
 
-/*
+/**
  * Analyze the exact limited stereo master and measure mixed peaks near expected
  * event times.
  *

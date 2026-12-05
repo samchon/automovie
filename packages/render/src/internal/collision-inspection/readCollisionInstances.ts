@@ -22,7 +22,7 @@ import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
 import { readRigidDisplayedBox } from "../displayed-geometry/readRigidDisplayedBox";
 import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
 
-/*
+/**
  * Read each drawn instance of a batch, named by the generator's slot when it
  * recorded one.
  *
@@ -146,7 +146,7 @@ interface IInstanceSurface {
   readonly local: THREE.Box3 | null;
 }
 
-/*
+/**
  * Admit stock surfaces drawn by the default program, or by the formation cycle
  * program when the batch has a cycle: the cycle's patch alone, since the
  * envelope follows only the cycle's vertex law and another patch would move the
@@ -168,7 +168,7 @@ function admits(mesh: THREE.InstancedMesh, cyclic: boolean): boolean {
   );
 }
 
-/*
+/**
  * The vertex stage's law for one member: fract(phase + advance + radius *
  * turn), with the radius read from the instance translation in the unit's XZ
  * plane, then the part's mixed baked matrix and the member's placement.
@@ -215,7 +215,7 @@ function cyclePose(
   };
 }
 
-/*
+/**
  * Linear mixes of two samples keep each point inside their segment, so the
  * samples bound every phase.
  */

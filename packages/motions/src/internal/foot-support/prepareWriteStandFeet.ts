@@ -11,7 +11,7 @@ import { type IStandFootPlacement } from "./IStandFootPlacement";
 import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
 import { prepareStandingLegs } from "./prepareStandingLegs";
 
-/*
+/**
  * Prepare a stance's feet on a body.
  * Returns: The stage of the feet; its reader gives a posture with the stance's
  * feet and toes at a ratio of their settling, carried by the support they stand
@@ -73,7 +73,7 @@ export function prepareWriteStandFeet(
   };
 }
 
-/*
+/**
  * A foot's rotation, turned with the support that carries it.
  */
 function turned(

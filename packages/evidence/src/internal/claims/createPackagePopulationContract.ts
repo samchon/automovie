@@ -13,7 +13,7 @@ import { createEvidenceFiles } from "../manuscript/createEvidenceFiles";
 import { createUnitFiles } from "../manuscript/createUnitFiles";
 import { workContractAddress } from "./workContractAddress";
 
-/*
+/**
  * Creates one population obligation claim per selected layer.
  *
  * The layer's own documents answer each duty once, at file level, through

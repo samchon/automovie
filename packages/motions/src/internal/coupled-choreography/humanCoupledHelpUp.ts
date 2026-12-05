@@ -7,7 +7,7 @@ import type {
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import { supportAssistStep } from "../locomotion/supportAssistStep";
 
-/*
+/**
  * Help someone up from the floor: both perform `support`. The helper, from
  * the squat, grips the helped person's wrist where it lies; the helped person
  * rises through sitting and squatting to standing with that hand gripping the

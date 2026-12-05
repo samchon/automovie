@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds one glance back at a pursuer lasts before the eyes return ahead
  * (provisional: no study of fleeing gaze was read).
  */

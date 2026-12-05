@@ -2,7 +2,7 @@ import type { IPreparedCrawlPose } from "./IPreparedCrawlPose";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { prepareCrawlTrunkPosture } from "./prepareCrawlTrunkPosture";
 
-/*
+/**
  * The crawl's frame posture (`crawlFrame.preparePosed`) at a ratio of its pitch
  * and a turn of `degrees`, its hips hiked by `hike`, under the body's own
  * heading.

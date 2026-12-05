@@ -276,7 +276,7 @@ export class QuadrupedEquipmentPlan {
   }
 }
 
-/*
+/**
  * An admitted cylindrical bar, kept outside the builder until the plan fits.
  */
 interface IRodPart {
@@ -288,7 +288,7 @@ interface IRodPart {
   color: string;
 }
 
-/*
+/**
  * An admitted box, kept outside the builder until the plan fits.
  */
 interface IBoxPart {

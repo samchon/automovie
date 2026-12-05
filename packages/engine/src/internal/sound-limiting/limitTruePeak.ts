@@ -64,7 +64,7 @@ export function limitTruePeak(props: ILimitTruePeakProps): ILimitTruePeakResult 
   }
 }
 
-/*
+/**
  * Write each frame's peak over both channels, the sample and the interpolants
  * toward the next frame, into `peaks`, and return the largest.
  *
@@ -99,7 +99,7 @@ function framePeaks(pcm: Float32Array, peaks: Float32Array): number {
   return largest;
 }
 
-/*
+/**
  * Turn per-frame required gains into the applied gain and multiply the master
  * by it; return the smallest gain applied.
  *
@@ -168,27 +168,27 @@ function applyGain(
 }
 
 interface ILimitTruePeakProps {
-  /*
+  /**
    * Interleaved stereo samples, changed in place.
    */
   pcm: Float32Array;
 
-  /*
+  /**
    * Sample rate in Hz.
    */
   sampleRate: number;
 
-  /*
+  /**
    * Largest true peak the output may reach, in dBTP.
    */
   ceilingDbtp: number;
 
-  /*
+  /**
    * Look-ahead and attack length, in seconds.
    */
   lookAheadSeconds: number;
 
-  /*
+  /**
    * Release time constant, in seconds.
    */
   releaseSeconds: number;

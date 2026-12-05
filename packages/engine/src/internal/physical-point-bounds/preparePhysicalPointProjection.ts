@@ -24,7 +24,7 @@ export function preparePhysicalPointProjection(
   >,
   poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
 ) => number {
-  /*
+  /**
    * Evaluate one scalar relationship with coherent same-body motion and an actual
    * external reference. The shape direction is converted from world to bone-local
    * coordinates.

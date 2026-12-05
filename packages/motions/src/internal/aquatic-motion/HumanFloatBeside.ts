@@ -58,7 +58,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { prepareFloat as humanWaterPrepareFloat } from "./human-water/prepareFloat";
 import { translate as aquaticPostureTranslate } from "../aquatic-support/aquatic-posture/translate";
 
-/*
+/**
  * Slide off a swimming horse to its upstream side and float beside it, one hand
  * on its mane.
  *
@@ -84,7 +84,7 @@ export const HumanFloatBeside: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHu
     plan: planHumanFloatBeside,
   };
 
-/*
+/**
  * Place the floating body beside the horse's moving held part and verify the
  * displayed hand on it.
  */
@@ -286,7 +286,7 @@ function planHumanFloatBeside(
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
-  /*
+  /**
    * The float placed beside the held part at a film second, its legs at a share
    * of their flutter.
    */

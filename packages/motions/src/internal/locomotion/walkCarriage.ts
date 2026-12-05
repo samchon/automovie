@@ -65,7 +65,7 @@ export function walkCarriage(
   );
 }
 
-/*
+/**
  * A named instant of the take, seconds.
  */
 interface IPlanEvent {

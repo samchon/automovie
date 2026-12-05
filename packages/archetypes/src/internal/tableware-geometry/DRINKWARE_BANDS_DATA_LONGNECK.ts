@@ -1,4 +1,4 @@
-/*
+/**
  * Two makers' 330 ml longneck beer bottles.
  */
 export const DRINKWARE_BANDS_DATA_LONGNECK: string =

@@ -6,7 +6,7 @@ import type { IHumanMountOnFrameFrame } from "./HumanMountOnFrame";
 import type { MountContext } from "./MountContext";
 import { bind } from "./bind";
 
-/*
+/**
  * Prepare the seat goal of an astride mount whose two actual stirrup treads
  * and seat are declared on one carrier. Bind the real seat slab by the four
  * corners of its declared top face, so a coincident bounding box, a rail or

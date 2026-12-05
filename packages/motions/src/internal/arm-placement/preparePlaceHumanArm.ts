@@ -5,7 +5,7 @@ import type {
 import { preparePlaceHumanArmGeometry } from "./preparePlaceHumanArmGeometry";
 import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 
-/*
+/**
  * The arm placed in a frame.
  * Parameter setup: The arm.
  * Parameter surface: Whether to place the collider probes too.

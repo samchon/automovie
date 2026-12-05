@@ -183,12 +183,12 @@ export function bakeFilmLightProbes(
   };
 }
 
-/*
+/**
  * Texels along each side of a probe's cube face.
  */
 const FACE: number = 32;
 
-/*
+/**
  * The six cube faces: view direction and up, a right-handed set covering every
  * direction once.
  */
@@ -201,16 +201,16 @@ const FACES: readonly IFace[] = [
   { forward: [0, 0, -1], up: [0, 1, 0] },
 ];
 
-/*
+/**
  * One cube face's view direction and up direction.
  */
 interface IFace {
-  /*
+  /**
    * World direction the face looks along.
    */
   forward: [number, number, number];
 
-  /*
+  /**
    * World direction of the face's up.
    */
   up: [number, number, number];

@@ -14,7 +14,7 @@ import type {
 
 import { turnHumanPosture } from "./turnHumanPosture";
 
-/* Assemble the root, turned goals and only the joints a track writes. */
+/** Assemble the root, turned goals and only the joints a track writes. */
 export function prepareAssembleSelectedHumanPosture(
   body: IAutoMovieMotionHumanBody,
   selected: readonly IAutoMovieBone[],
@@ -69,11 +69,11 @@ interface ISelected extends Omit<
   IAutoMovieMotionHumanPosture.IAssembled,
   "pose"
 > {
-  /* The root and clamped direct joints of the selected bones. */
+  /** The root and clamped direct joints of the selected bones. */
   pose: IAutoMoviePose;
 }
 
-/*
+/**
  * A bone of the body and its index.
  */
 interface IDirect {

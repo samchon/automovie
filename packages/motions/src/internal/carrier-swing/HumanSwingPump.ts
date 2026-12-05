@@ -16,7 +16,7 @@ import { TUCKED as HUMAN_SWING_PUMP_DATA_TUCKED } from "./human-swing-pump-data/
 import { SLIP as HUMAN_SWING_PUMP_DATA_SLIP } from "./human-swing-pump-data/SLIP";
 import { TURN as HUMAN_SWING_PUMP_DATA_TURN } from "./human-swing-pump-data/TURN";
 
-/*
+/**
  * Pump a swing from the seat: the seated ride with the hands on the chains
  * (`HumanRide`), leaning back with the legs extended while the seat swings
  * forward along the rider's facing and sitting up with the knees bent while it
@@ -188,7 +188,7 @@ export function HumanSwingPump(
   return { ...ride, posture: pumping };
 }
 
-/*
+/**
  * How far the rider leans back at a second: 1 leaning back with the legs
  * extended, 0 sitting up tucked, each turning point changing it over `TURN`
  * seconds centred on it.
@@ -217,7 +217,7 @@ function preparePumped(
   };
 }
 
-/*
+/**
  * One arm's chain grip: its side, the goal of its hand at full lean and its
  * shoulder's bone.
  */

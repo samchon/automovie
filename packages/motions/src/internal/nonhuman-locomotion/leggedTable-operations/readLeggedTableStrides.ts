@@ -2,7 +2,7 @@ import type { IAutoMovieGaitTable, IAutoMovieMotionCycle } from "@automovie/inte
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 
-/*
+/**
  * A gait's stride-length rows at the body: each row's speed and stride time
  * scaled by the body's height, the stride time moved through its spread by
  * the body's tempo, and their product the stride length.

@@ -13,7 +13,7 @@ import type {
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * One bone's world frame in a posture whose limbs' joints are written: its own
  * ancestors composed in closed form, so no other bone is placed.
  *
@@ -78,13 +78,13 @@ export function preparePlacePreparedBone(
   };
 }
 
-/*
+/**
  * A bone of the chain placed.
  */
 interface IOwn {
-  /* The bone. */
+  /** The bone. */
   bone: AutoMovieHumanoidBone;
 
-  /* Its rest under its parent. */
+  /** Its rest under its parent. */
   rest: IAutoMovieBone["rest"];
 }

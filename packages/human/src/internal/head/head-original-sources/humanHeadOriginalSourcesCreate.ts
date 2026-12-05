@@ -45,7 +45,7 @@ export function humanHeadOriginalSourcesCreate(
   let lowerInner: IAutoMovieHumanHeadFeatures.IFeature[] | undefined;
   let lowerStudies: IAutoMovieViewPart[] | undefined;
 
-  /*
+  /**
    * Prepare only the canonical host and the five factory closures at explicit
    * regional demand.
    */
@@ -58,7 +58,7 @@ export function humanHeadOriginalSourcesCreate(
     return top;
   }
 
-  /*
+  /**
    * Publish only requested actual originals on their host; raw remains an
    * explicit request on these sources.
    */
@@ -129,7 +129,7 @@ export function humanHeadOriginalSourcesCreate(
     };
   }
 
-  /*
+  /**
    * Author exactly the requested tape-invariant originals on the pre-closure
    * host, without the closure.
    */
@@ -185,7 +185,7 @@ export function humanHeadOriginalSourcesCreate(
     );
   }
 
-  /*
+  /**
    * The closed host's mass and records, at its explicit demand.
    */
   function closedHost(): IHost {
@@ -263,27 +263,27 @@ export function humanHeadOriginalSourcesCreate(
   };
 }
 
-/*
+/**
  * One host's mass, its attempt and loft records, and whether it is the closed
  * member.
  */
 interface IHost {
-  /*
+  /**
    * The mass the requested originals attach to.
    */
   part: IAutoMovieViewPart;
 
-  /*
+  /**
    * Dome attempts authored on this host.
    */
   attempts: IAutoMovieHumanHeadDome.IAttempt[];
 
-  /*
+  /**
    * Raw results already requested on this host.
    */
   lofts: Map<string, IAutoMovieViewLoft.IResult>;
 
-  /*
+  /**
    * True for the closed member, the only one lofted as the head.
    */
   closed: boolean;

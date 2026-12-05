@@ -9,7 +9,7 @@ import { coverPeek } from "./coverPeek";
 import { coverSidle } from "./coverSidle";
 import { coverWindow } from "./coverWindow";
 
-/*
+/**
  * Prepare a cover move by its kind: a peek past a wall's end, a sidle along its
  * face, a crouched pass under a window, or a breach of a door. A peek composes
  * a stationary act, and the sidle and window passage use the travelling base.

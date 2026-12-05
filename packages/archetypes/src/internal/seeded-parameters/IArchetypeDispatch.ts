@@ -1,4 +1,4 @@
-/*
+/**
  * One saved variant's producer as a dispatcher calls it.
  *
  * A saved record spans every variant of a producer family, so its parameters
@@ -8,7 +8,7 @@
  * fits the family's wider record without a cast.
  */
 export interface IArchetypeDispatch<Params, Built> {
-  /*
+  /**
    * Build the variant.
    * Parameter params: The saved parameters.
    * Parameter seed: The seed that draws the omitted settings.

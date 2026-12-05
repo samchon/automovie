@@ -18,7 +18,7 @@ import type {
  * squares; no stance or leg is fitted, and both bearers stand upright.
  */
 
-/*
+/**
  * One lock of a bearer's hand under the borne body: the hand, and the borne
  * region it carries.
  */

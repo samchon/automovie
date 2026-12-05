@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-/*
+/**
  * Ankle-equivalent mass of one leg as a fraction of total body mass. The
  * segmental first moment about the hip determines how much moving an ankle
  * translates the whole centre in the straight-leg approximation.

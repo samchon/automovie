@@ -6,11 +6,11 @@ import { prepareReachesHumanArmCluster } from "../kinematics/prepareReachesHuman
  */
 export interface IReverseFrame {
   clusters: readonly IHumanArmTrajectoryClustersCluster[];
-  /*
+  /**
    * Whether a segment's sphere reaches each cluster, by the cluster.
    */
   reaches: readonly ReturnType<typeof prepareReachesHumanArmCluster>[];
-  /*
+  /**
    * How far each segment's shapes reach past its screening sphere
    * (`IFrame.bounds`, a sphere about its probes), metres, in the order of
    * `OWNERS`; zero where every shape lies inside. A reading's margin

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
-/*
+/**
  * A kiss on the cheek. The lips stay 0.6 s (`kiss.HOLD`, provisional);
  * greeting, affection.
  */

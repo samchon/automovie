@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanoidRegion,
 } from "@automovie/interface";
 
-/*
+/**
  * The region a row names for a hand (`handToFace`): the right hand's region,
  * mirrored for the left.
  * Parameter region: The right hand's region.

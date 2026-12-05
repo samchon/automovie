@@ -9,7 +9,7 @@ import { CRAWL_DOWN } from "./CRAWL_DOWN";
 import type { ICrawlDescentInput } from "./ICrawlDescentInput";
 import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
 
-/*
+/**
  * The crawl's one primitive over every channel: the way down (`crawlDown`)
  * until the body is down, its hips weighted from the physics window when the
  * hips own it, then the crawl's cycles; entered from the floor, the floor
@@ -61,7 +61,7 @@ export function crawlWhole(
   };
 }
 
-/* The standing entry's descent and stride, with hip balance on its window. */
+/** The standing entry's descent and stride, with hip balance on its window. */
 function prepareDescent(
   down: ICrawlDescentInput,
   downAt: number,

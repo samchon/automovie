@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-/*
+/**
  * Compose the supports for a grounded step vault through `AutoMovieMotionHumanChain.support`.
  * The palm plants first. The opposite foot joins it on the obstacle, the other
  * foot passes between them, and the supporting foot follows to settle on the
@@ -26,7 +26,7 @@ export function stepVaultSupport(
 ): IAutoMovieMotionHumanSupport.IParams {
   const through: AutoMovieHumanSide = route.hand;
   const step: AutoMovieHumanSide = through === "left" ? "right" : "left";
-  /*
+  /**
    * Build a bearing foot contact at the authored point.
    */
   function foot(

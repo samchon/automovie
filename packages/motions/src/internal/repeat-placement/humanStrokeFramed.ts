@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
 
-/*
+/**
  * An effector's frame target: a held prop's site as an offset on the held
  * prop, a hand surface's socket.
  */

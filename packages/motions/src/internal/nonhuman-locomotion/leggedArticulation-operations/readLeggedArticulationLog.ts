@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-/* The rotation vector of a unit quaternion, radians, the short way round. */
+/** The rotation vector of a unit quaternion, radians, the short way round. */
 export function readLeggedArticulationLog(q: IAutoMovieQuaternion): IAutoMovieVector3 {
   const sign: number = q.w < 0 ? -1 : 1;
   const x: number = sign * q.x;

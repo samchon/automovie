@@ -9,7 +9,7 @@ import {
   placeHumanHandSurfaceOnBone as placed,
 } from "./placeHumanHandSurfaceOnBone";
 
-/*
+/**
  * Prepare an immutable surface offset and world rotation.
  *
  * Inputs are the fixed local metre offset and original world quaternion;

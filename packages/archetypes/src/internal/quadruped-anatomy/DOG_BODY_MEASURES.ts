@@ -1,7 +1,7 @@
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { DogCohort } from "./DogCohort";
 
-/*
+/**
  * Table 1 cohort means, without the standard deviations being treated as
  * independent trait bands.
  */

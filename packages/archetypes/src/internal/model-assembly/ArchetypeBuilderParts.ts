@@ -12,38 +12,38 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import type { IArchetypeBuilderTypesOptions } from "./IArchetypeBuilderTypesOptions";
 
-/*
+/**
  * One builder's parts and the shared material/mass records they use.
  */
 export class ArchetypeBuilderParts {
-  /*
+  /**
    * The existing default optical swatch, shared by the public builder alias.
    */
   public static readonly NEUTRAL: string = "#9a9a9a";
-  /*
+  /**
    * Local parts, handed to the built archetype.
    */
   public readonly parts: IAutoMovieModelPart[] = [];
-  /*
+  /**
    * One optical material per normalized colour.
    */
   public readonly materials: Map<string, IAutoMovieMaterial> = new Map();
-  /*
+  /**
    * Authored relative densities by part id.
    */
   public readonly density: Record<string, number> = {};
-  /*
+  /**
    * Authored mass weights by part id.
    */
   public readonly shares: Record<string, number> = {};
-  /*
+  /**
    * Declared physical surfaces by part id.
    */
   public readonly surfaces: Record<
     string,
     AutoMovieArchetypeFriction.Material
   > = {};
-  /*
+  /**
    * Explicit convex cells; primitive parts need no extra record.
    */
   public readonly cells: Map<string, AutoMovieArchetypeConvexCell.ICell> =

@@ -29,7 +29,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  * Whether the hand holds the prop is the entry state's fact
  * (`IHumanEntryState.holds`), never a judgment from how near it lies.
  */
-/*
+/**
  * A prop in the grip frame of a hand that has not taken it yet: a grasp's
  * candidate wrist, the prop where it lies, the offset the grip would keep
  * once it closed there.

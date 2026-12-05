@@ -181,17 +181,17 @@ export async function runVideo(
   });
 }
 
-/*
+/**
  * The view name a file's cells are drawn through: the file itself.
  */
 const FILE_VIEW: string = "file";
 
-/*
+/**
  * The report the scene-cut detection writes, deleted once read.
  */
 const REPORT: string = "scenecut.txt";
 
-/*
+/**
  * The renderer a file's still is recorded as coming from: FFmpeg decoded it.
  */
 const BACKEND: string = "ffmpeg";

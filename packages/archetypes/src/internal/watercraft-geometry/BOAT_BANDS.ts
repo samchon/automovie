@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
 import { BoatBandsData } from "./BoatBandsData";
 
-/*
+/**
  * The band of each free dimension of a boat, by kind, with the source it was
  * read at; `AutoMovieArchetypeBoat.BANDS` is this table. A rowboat's and a
  * canoe's hull and mass are their read model's (`BOAT_MODELS`), not bands.

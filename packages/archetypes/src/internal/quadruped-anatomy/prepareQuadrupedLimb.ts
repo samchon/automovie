@@ -75,7 +75,7 @@ export function prepareQuadrupedLimb(
   const slope: number = angles[3]! - angles[2]!;
   const branch: -1 | 1 = fore ? -1 : 1;
 
-  /*
+  /**
    * Preserve neutral relative fold; an oriented terminal is removed from the
    * lower resultant.
    */
@@ -96,7 +96,7 @@ export function prepareQuadrupedLimb(
     return { bend, lower, offset: Math.atan2(z, -y), minimum, maximum };
   }
 
-  /*
+  /**
    * Accept binary64 sagittal noise without projecting an input point.
    */
   function admit(point: IAutoMovieVector3): void {
@@ -112,7 +112,7 @@ export function prepareQuadrupedLimb(
       );
   }
 
-  /*
+  /**
    * One strict triangle owner fits either the terminal or the oriented ankle
    * target.
    */
@@ -190,7 +190,7 @@ export function prepareQuadrupedLimb(
     return [{ ...root }, elbow, wrist, ankle];
   }
 
-  /*
+  /**
    * Refuse a solved representation that cannot retain the four positive
    * lengths.
    */
@@ -258,7 +258,7 @@ export function prepareQuadrupedLimb(
         z: d * axis.z,
       };
 
-      /*
+      /**
        * Move from the exact terminal endpoint to the constrained proximal
        * target.
        */
@@ -292,19 +292,19 @@ export function prepareQuadrupedLimb(
   };
 }
 
-/*
+/**
  * Fold-dependent lower-carriage vector in the second bar's neutral frame.
  */
 interface IPiece extends IQuadrupedLimbRange {
-  /*
+  /**
    * Third-bar angle relative to the second, radians.
    */
   bend: number;
-  /*
+  /**
    * Resultant lower-carriage length, metres.
    */
   lower: number;
-  /*
+  /**
    * Resultant angle from the second bar, radians.
    */
   offset: number;

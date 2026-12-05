@@ -1,6 +1,6 @@
 import { IAutoMovieTransform } from "@automovie/interface";
 
-/*
+/**
  * Rotation of a placement whose orientation is never read.
  */
 export const IDENTITY_ROTATION: IAutoMovieTransform["rotation"] = {

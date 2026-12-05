@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_SCRATCH_ON } from "./phrases/HUMAN_GESTURE_PHRASE_SCRATCH_ON";
 
-/*
+/**
  * A scratch: the fingertips oscillate in short strokes on the target.
  */
 export const scratchOn: IAutoMovieMotionHumanActionLaw<

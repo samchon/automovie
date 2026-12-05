@@ -1,7 +1,7 @@
 import type { IMp4Box } from "./IMp4Box";
 import { readMp4BoxHeader } from "./readMp4BoxHeader";
 
-/*
+/**
  * List the child boxes inside a payload range.
  */
 export function readMp4Children(

@@ -1,6 +1,6 @@
 import type { IHumanRetiming } from "../action-admission/IHumanRetiming";
 
-/*
+/**
  * A datum with a window in seconds, moved in time.
  */
 export function retimeHumanSpan<Span extends { start: number; end: number }>(

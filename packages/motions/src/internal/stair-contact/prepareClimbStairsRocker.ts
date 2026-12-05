@@ -24,7 +24,7 @@ import type { IClimbStairsRockerFoot } from "./IClimbStairsRockerFoot";
 import type { IClimbStairsRockerRocked } from "./IClimbStairsRockerRocked";
 import type { ReadClimbStairsRocker } from "./ReadClimbStairsRocker";
 
-/*
+/**
  * Bind rigid stair rocker geometry to each material footprint.
  * Parameter body: The unchanged occupant and its sole sockets.
  * Parameter prints: Each foot's fixed placements at tread contacts.
@@ -42,7 +42,7 @@ export function prepareClimbStairsRocker(
   };
 }
 
-/*
+/**
  * One foot's rockers.
  */
 function prepareFoot(
@@ -57,7 +57,7 @@ function prepareFoot(
     prepareWalkLegHeelRise(body, side);
   const pivotOf: ReturnType<typeof prepareHumanFootPivot> =
     prepareHumanFootPivot(body, side, "mtp");
-  /*
+  /**
    * The rigid forefoot and rocker geometry of one placement.
    */
   function prepareAt(

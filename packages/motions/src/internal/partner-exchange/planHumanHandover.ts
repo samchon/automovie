@@ -68,7 +68,7 @@ import { prepareHandoverGoal } from "./prepareHandoverGoal";
  * A drop needs the physics layer to carry the falling object and is not
  * offered.
  */
-/*
+/**
  * Plan a handover.
  * Parameter input: Both people, the prop and the outcome.
  * Returns: The plan.
@@ -219,7 +219,7 @@ export function planHumanHandover(
   };
 }
 
-/*
+/**
  * The alternatives of `PlanHandB`'s site.
  */
 type PlanHandB = "worldPosition" | "worldRotation";

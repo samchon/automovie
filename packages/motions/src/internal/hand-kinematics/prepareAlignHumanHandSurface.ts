@@ -16,7 +16,7 @@ import {
   projectHumanHandAlignment as projected,
 } from "./projectHumanHandAlignment";
 
-/*
+/**
  * Align the surface's normal exactly and its forward across that normal.
  * World-frame admission precedes rest-frame admission, as in HumanHand.align.
  * Parameter rest: The surface in the hand's rest frame.

@@ -1,4 +1,4 @@
-/*
+/**
  * The refinement step of the line's further lean inside the cone, degrees
  * (search resolution, provisional): the cone grid of `readStrikingRollHandGrid`.
  */

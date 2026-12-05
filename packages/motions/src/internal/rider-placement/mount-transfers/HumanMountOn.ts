@@ -47,7 +47,7 @@
  * pelvis does not turn toward the seat while a leg swings over, and the hands
  * do not hold the seat, a pommel or a bar.
  */
-/*
+/**
  * HumanMountOnPlan, read through this namespace.
  */
 export { HumanMountOnPlan as planMountOn } from "./HumanMountOnPlan";

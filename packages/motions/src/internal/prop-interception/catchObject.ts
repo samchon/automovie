@@ -87,7 +87,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  * running catch (McLeod and Dienes 1996), a fumble, the catch against the
  * chest, and a held prop handed from the throw.
  */
-/*
+/**
  * Place the catch phases around the flight's contact, on the action clock.
  * Scale the moving spans by the effective tempo. Keep the anticipatory
  * lead and final hold in seconds.
@@ -119,12 +119,12 @@ function prepareCatchClock(
   ]);
 }
 
-/*
+/**
  * The action's name.
  */
 const actionName: AutoMovieMotionHumanActionName = "catchObject";
 
-/*
+/**
  * Cancel table: a secured catch is thrown back, stood with, or walked with.
  */
 const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
@@ -162,30 +162,30 @@ const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
   ],
 };
 
-/*
+/**
  * May be performed over a carrier, such as seated or while another action
  * carries the body: it claims only the parts it moves.
  */
 const overlay: boolean = true;
 
-/*
+/**
  * How far ahead of the root the object is met, arm lengths
  * (`CATCH_APPROACH_REACH`).
  */
 const REACH: number = CATCH_APPROACH_REACH;
 
-/*
+/**
  * The height a self-tossed object is caught at on its way down
  * (`CATCH_TOSS_HEIGHT`).
  */
 const TOSS: number = CATCH_TOSS_HEIGHT;
 
-/*
+/**
  * How far the hands give with the object after contact, metres (provisional).
  */
 const GIVE: number = 0.1;
 
-/*
+/**
  * The turns of the fingers about the palm's normal tried on the ball, degrees
  * from upward: the whole way round in steps of 30.
  */
@@ -193,7 +193,7 @@ const ROLLS: readonly number[] = [
   0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180,
 ];
 
-/*
+/**
  * How long the give takes, seconds (provisional).
  */
 const GIVE_TIME: number = 0.15;
@@ -1121,17 +1121,17 @@ export const catchObject = {
   plan: planCatchObject,
 };
 
-/*
+/**
  * The origin of a heading's directions.
  */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/*
+/**
  * The performer's left.
  */
 const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
-/*
+/**
  * The body the carrier moves, at a second of the action, before the contact as
  * after it: its root's place and heading (`AutoMovieMotionHumanFrame`), turned
  * about the vertical only, so a turning walker turns the ball it gives with
@@ -1158,7 +1158,7 @@ function prepareBodyAt(
   };
 }
 
-/*
+/**
  * A point stated on the body at the contact, carried to where the body the
  * carrier moves holds it at a second: the same place on the body, translated
  * and turned with it. The point itself without a carrier.
@@ -1213,7 +1213,7 @@ function prepareCarried(
   };
 }
 
-/*
+/**
  * The angle between two unit directions, degrees.
  */
 function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
@@ -1226,7 +1226,7 @@ function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   );
 }
 
-/*
+/**
  * How much of the give is done at `u` of it: the cubic from the meeting speed
  * to rest (Hermite: s(0) = 0, s'(0) = meeting, s(1) = GIVE, s'(1) = 0), the
  * constant deceleration 2u - u² when the meeting speed is the give's own.
@@ -1237,7 +1237,7 @@ function prepareGave(lead: number): (u: number) => number {
   return (u: number): number => lead * u + square * u * u + cube * u * u * u;
 }
 
-/*
+/**
  * The hand on the ball: its palm's target, or with a glove the palm's turn
  * moved so the pocket meets the ball.
  */
@@ -1259,7 +1259,7 @@ function preparePocketPoint(
     );
 }
 
-/*
+/**
  * Where the ball is carried to, at the sternum's height: where the holding
  * forearms lie level ahead of upper arms hanging beside the trunk. Its palms
  * are then the forearm and half a hand ahead of the shoulder joints, which sit
@@ -1296,7 +1296,7 @@ function prepareChestward(
   };
 }
 
-/*
+/**
  * The ball as a sphere at its centre.
  */
 function prepareBall(
@@ -1325,7 +1325,7 @@ function prepareBall(
   });
 }
 
-/*
+/**
  * An arm's goal among a posture's limbs.
  */
 interface IArm {
@@ -1348,7 +1348,7 @@ const RIGHT_ARM: IArm = {
   write: (limbs, rightArm) => ({ ...limbs, rightArm }),
 };
 
-/*
+/**
  * One hand's grip on the ball at a contact angle: the palm's outward direction
  * from the ball's centre, the palm surface's distance from that centre, the
  * target it is placed by, a pocketed catch's correction, and the attitude it
@@ -1362,7 +1362,7 @@ interface IGrip {
   meeting0: IAutoMovieQuaternion;
 }
 
-/*
+/**
  * The preferred palm point and the remaining turn within its optical cap.
  *
  * Recentring leaves only the portion of the swing band whose full cone lies
@@ -1373,7 +1373,7 @@ interface IPreferredPalm extends IHumanPalmOnSpherePlace {
   incomingBand?: number;
 }
 
-/*
+/**
  * One arm's preferred material contact and its finger orientation reader.
  */
 interface IReceivePalm {

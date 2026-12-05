@@ -6,7 +6,7 @@ import type {
   IHumanArmTrajectoryClustersCluster,
 } from "../solver/IHumanArmTrajectoryClustersCluster";
 
-/*
+/**
  * Whether any corner of a cluster can lie within the reach of a segment's
  * sphere (`HumanArmTrajectoryOverlap.embedded`'s per-corner screen), with a
  * slack far above the rounding of the distances.
@@ -24,7 +24,7 @@ export function prepareReachesHumanArmCluster(
     HUMAN_ARM_TRAJECTORY_REACH + MARGIN;
 }
 
-/*
+/**
  * The slack of a cluster's screen over its corners', metres: far below the
  * pairs' reach, far above the rounding of a distance in metres.
  */

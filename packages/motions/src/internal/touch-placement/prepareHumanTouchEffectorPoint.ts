@@ -13,7 +13,7 @@ import type {
 
 import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
 
-/*
+/**
  * Where an effector is on a displayed pose, world metres.
  * Parameter body: The body.
  * Parameter side: The hand.

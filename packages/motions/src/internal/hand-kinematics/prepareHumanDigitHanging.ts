@@ -24,7 +24,7 @@ import type { IHumanBall } from "../ball-play/IHumanBall";
 import { prepareHumanShapeFramingSphere } from "../pose-clearance/prepareHumanShapeFramingSphere";
 import { prepareReadHumanDigitPhalanges } from "./prepareReadHumanDigitPhalanges";
 
-/*
+/**
  * Prepare the digit/body penetration predicate for a stance whose two
  * complete arms rotate rigidly about their shoulders. Digit capsule endpoints
  * and each hull stay in their original frames. Only the relative transform
@@ -143,7 +143,7 @@ export function prepareHumanDigitHanging(
   };
 }
 
-/*
+/**
  * A hand of a standing posture; none where the arm does not carry the whole
  * hand.
  */
@@ -238,7 +238,7 @@ type HangingArm = (
   placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
 ) => IHangingHand;
 
-/*
+/**
  * A hand and its original posed digit capsules under the standing shoulder: the
  * shoulder's place in the posed list, its point, the inverse of its turn and
  * its distance from the world's origin, and the displacement the original
@@ -255,7 +255,7 @@ interface IHangingHand {
   shapes: IHangingShape[];
 }
 
-/*
+/**
  * World-metre centres of successive phalanges and each phalanx's capsule
  * radius, by the segment it starts.
  */
@@ -264,7 +264,7 @@ interface IHangingDigit {
   radii: readonly number[];
 }
 
-/*
+/**
  * A body's placed shape and its carrying shoulder index, or -1 for the fixed
  * trunk.
  */
@@ -276,7 +276,7 @@ interface IHangingShape {
   carrier: number;
 }
 
-/*
+/**
  * Rotate a world point about an unchanged world origin.
  */
 function prepareAbout(

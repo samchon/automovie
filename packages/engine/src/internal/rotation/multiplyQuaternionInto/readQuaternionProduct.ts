@@ -3,7 +3,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 /*
  * Fixed support metadata for actual OnBasis private inner/outer products.
  */
-/*
+/**
  * Read all four completed raw Hamilton components without an output record.
  */
 export function readQuaternionProduct<Result, Context>(

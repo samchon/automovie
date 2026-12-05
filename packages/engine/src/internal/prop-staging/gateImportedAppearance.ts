@@ -8,7 +8,7 @@ import type { IImportedAsset } from "./IImportedAsset";
 import type { IImportedClosure } from "./IImportedClosure";
 import type { IImportedLod } from "./IImportedLod";
 
-/*
+/**
  * The escape hatch to an external asset, opened exactly as far as the record
  * can be checked.
  *

@@ -45,7 +45,7 @@ import { contact as humanSupportFrameContact } from "../carrier-support/human-su
  * followed by the existing sit-to-stand law.
  * https://pure.coventry.ac.uk/ws/portalfiles/portal/4013131/shippen2comb.pdf
  */
-/*
+/**
  * Turn and move to the bench edge, pass each foot over the sill, then rise on
  * the exterior floor. Refuses loss of seat support, an opening too narrow or
  * low at seat-off, or a final stance inside. The author supplies the opening
@@ -510,7 +510,7 @@ export const humanTravelCarExitGetOut: IAutoMovieMotionHumanActionLaw<IAutoMovie
     },
   };
 
-/*
+/**
  * A foot's fixed place in the exit: whether it is the left, its window of the
  * turn, its start, its landing and its sill, with the readers of its ankle, its
  * bend and its turn.
@@ -530,22 +530,22 @@ interface IExitFoot {
   turnAt: (flight: number) => IAutoMovieQuaternion;
 }
 
-/*
+/**
  * A quiet placement of both feet.
  */
 type Feet = IAutoMovieMotionHumanEntryState["feet"];
 
-/*
+/**
  * The two ankle goal points used by the shared standing stance.
  */
 type Ankles = Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
-/*
+/**
  * The alternatives of `GetOutPart`'s site.
  */
 type GetOutPart = "leftFoot" | "rightFoot";
 
-/*
+/**
  * The record of `IGetOutFrame`'s site.
  */
 type IGetOutFrame = { origin: IAutoMovieVector3; yaw: number };

@@ -14,7 +14,7 @@ import { DRINKWARE_BANDS_DATA_MUG } from "./DRINKWARE_BANDS_DATA_MUG";
 import { DRINKWARE_BANDS_DATA_PET } from "./DRINKWARE_BANDS_DATA_PET";
 import { kgDrinkwareBandsData } from "./kgDrinkwareBandsData";
 
-/*
+/**
  * The band of each free dimension of createDrinkware, by kind, with the
  * sources they are read at: kept apart from the producer so each file stays
  * within its size. One cited band per dimension per kind, in metres and

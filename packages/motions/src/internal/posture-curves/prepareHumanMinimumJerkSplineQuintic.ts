@@ -1,4 +1,4 @@
-/*
+/**
  * The quintic Hermite between two via points at a share of their interval.
  * Parameter p0: The first point.
  * Parameter p1: The second point.

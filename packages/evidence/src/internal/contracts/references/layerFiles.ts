@@ -1,7 +1,7 @@
 import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
 import { isCanonLayer } from "../../manuscript/isCanonLayer";
 
-/*
+/**
  * Names the layer-scoped documents one layer answers, narrowest last.
  *
  * Placement is decided by who can truthfully answer an item, so the axis is the

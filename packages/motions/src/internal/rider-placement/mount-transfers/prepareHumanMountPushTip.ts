@@ -12,7 +12,7 @@ import type { IHumanMountPushBend } from "./IHumanMountPushBend";
 import { HUMAN_MOUNT_PUSH_DORSAL } from "./HUMAN_MOUNT_PUSH_DORSAL";
 import type { IHumanMountPushPitch } from "./IHumanMountPushPitch";
 
-/*
+/**
  * A foot that bears nothing, or is only taking weight, with its toes turned
  * down about its ball where its shank, bent in the knee's own plane about the
  * goal's pole, would bend its ankle past `DORSAL`, until the ankle, the knee

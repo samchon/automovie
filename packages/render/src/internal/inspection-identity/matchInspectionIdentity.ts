@@ -1,6 +1,6 @@
 import { matchInspectionPath } from "./matchInspectionPath";
 
-/*
+/**
  * Decide whether a path pattern selects an object by its inspection path or by
  * its identity path.
  *

@@ -11,7 +11,7 @@ export interface IPairArm {
   side: AutoMovieHumanSide;
   other: AutoMovieHumanSide;
 
-  /*
+  /**
    * Whether a bone is one of its own chain.
    */
   chain: (bone: AutoMovieHumanoidBone) => boolean;
@@ -21,7 +21,7 @@ export interface IPairArm {
   posed: ReturnType<typeof preparePosedHumanArmClearance>;
   read: (pose: IAutoMoviePose) => IAutoMovieMotionHumanArmClearance.IArm;
 
-  /*
+  /**
    * Whether its forearm meets the other arm's segments.
    */
   meets: (bones: IAutoMovieResolvedBones) => boolean;

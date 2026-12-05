@@ -6,7 +6,7 @@ import type {
 
 import { placeHumanRoot } from "../body-placement/placeHumanRoot";
 
-/*
+/**
  * The body displaced by an offset that varies with time.
  * Parameter props: The window and the offset.
  * Returns: The primitive, on the root.

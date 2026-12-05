@@ -7,22 +7,22 @@ import type { Feet as DiveFeet } from "../../body-kinematics/dive/Feet";
  * What `dive.plan` prepared for its `crouched`.
  */
 export interface IPrepared {
-  /*
+  /**
    * The `crouch` `dive.plan` prepared.
    */
   crouch: number;
 
-  /*
+  /**
    * The `toeOff` `dive.plan` prepared.
    */
   toeOff: number;
 
-  /*
+  /**
    * The `lift` `dive.plan` prepared.
    */
   lift: DiveLift;
 
-  /*
+  /**
    * The `crouchedOn` `dive.plan` prepared.
    */
   crouchedOn: (
@@ -30,7 +30,7 @@ export interface IPrepared {
     on?: DiveFeet,
   ) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The `rolled` `dive.plan` prepared.
    */
   rolled: (lift: DiveLift) => DiveFeet;

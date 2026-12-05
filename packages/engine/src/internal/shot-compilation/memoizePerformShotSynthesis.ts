@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotion,
 } from "@automovie/interface";
 
-/*
+/**
  * Wrap a shot's synthesizer so it runs once per action object and actor, with
  * the prior beat state bound, and every stage that needs a clip shares one.
  *

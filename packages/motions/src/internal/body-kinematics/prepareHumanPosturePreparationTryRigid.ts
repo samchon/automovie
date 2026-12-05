@@ -6,7 +6,7 @@ import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationS
 import { prepareHumanPosturePreparationPlacedAt } from "./prepareHumanPosturePreparationPlacedAt";
 import { prepareHumanPostureRawTranslated } from "./prepareHumanPostureRawTranslated";
 
-/*
+/**
  * Construct the same rigid shape, declining a source that is not placeable or
  * has limb goals.
  */

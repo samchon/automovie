@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A digit's phalanges as the points of its joints and its tip, world metres, on
  * posed bones.
  */

@@ -36,7 +36,7 @@ import { prepareReaches as pickUpPosturePrepareReaches } from "./pick-up-posture
 import { TIPS as PICK_UP_SEARCH_DATA_TIPS } from "./pick-up-search-data/TIPS";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The grasp the arm reaches best from a stance's posture, the lifted pose and
  * any use's pose its keys (`humanGraspReachable`).
  * Parameter context: The pick up's context.

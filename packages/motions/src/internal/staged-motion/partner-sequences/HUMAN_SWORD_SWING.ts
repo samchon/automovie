@@ -1,4 +1,4 @@
-/*
+/**
  * The blade's turn from its chamber to the cut's contact, degrees
  * (provisional).
  */

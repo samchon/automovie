@@ -23,7 +23,7 @@ import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
 import { prepareHumanAidWalkGripPalm } from "./prepareHumanAidWalkGripPalm";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Select a sustainable approach and close the fingers over the model solid.
  */
 export function humanAidWalkGripFit(
@@ -158,7 +158,7 @@ type ShapeDistance = ReturnType<
   typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
 >;
 
-/*
+/**
  * One station of the walk and the distance of its frame to the grip rod.
  */
 interface IWalk {
@@ -166,27 +166,27 @@ interface IWalk {
   distance: ReturnType<ShapeDistance>;
 }
 
-/*
+/**
  * One admitted grip approach and the largest palm-to-rod miss over its walk.
  */
 interface IChoice {
-  /*
+  /**
    * Distance along the grip rod from its centre, metres.
    */
   offset: number;
 
-  /*
+  /**
    * Hand approach about the grip axis, degrees.
    */
   angle: number;
 
-  /*
+  /**
    * Largest palm-to-rod distance over the sampled stations, metres.
    */
   worst: number;
 }
 
-/*
+/**
  * Palm-to-rod stage admission in world metres.
  */
 const GRIP_GAP: number = 0.01;

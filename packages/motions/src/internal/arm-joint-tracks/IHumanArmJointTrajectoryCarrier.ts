@@ -3,11 +3,11 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 
-/*
+/**
  * A plan's joint-space carrier (`carrier`).
  */
 export interface IHumanArmJointTrajectoryCarrier {
-  /*
+  /**
    * The carried posture at an instant no knot trajectory is solved for: the
    * joint-space carry of its inputs.
    * Parameter input: The carry's inputs there.
@@ -15,7 +15,7 @@ export interface IHumanArmJointTrajectoryCarrier {
    */
   carry: (input: IHumanArmJointTrajectoryInput) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * Solve the knot trajectory from the plan's own carry inputs over the
    * stretches it carries on.
    * Parameter stretches: The stretches, each its start and end, ascending and

@@ -117,7 +117,7 @@ export function measureRenderInventory(
     IAutoMovieMaterial
   >();
   let defaultMaterials: number = 0;
-  /*
+  /**
    * Count the material one simulated drawable binds.
    *
    * A named material is the same object a model part would bind, so it joins

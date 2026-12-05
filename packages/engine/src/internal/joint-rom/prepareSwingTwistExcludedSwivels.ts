@@ -10,7 +10,7 @@ import type {
 import { AutoMovieEngineSwivelArcs } from "../../kinematics/AutoMovieEngineSwivelArcs";
 import { prepareSwingTwistRefusedArcs } from "./prepareSwingTwistRefusedArcs";
 
-/*
+/**
  * Prepare the swivels a joint's swing-twist range provably refuses: for a joint whose
  * bone-local rotation is a fixed rotation turned about a fixed axis by the
  * swivel (the chain root of `hingedArmSwivel.pose`), a test of whether every
@@ -70,24 +70,24 @@ export function prepareSwingTwistExcludedSwivels(
 }
 
 interface ISwingTwistExcludedSwivelsProps {
-  /*
+  /**
    * The basis the caller decomposes the rotation on, admitted and normalized
    * (`normalizeJointAxes`).
    */
   basis: IAutoMovieJointAxes;
 
-  /*
+  /**
    * The rest frame the caller lifts its angles by; omitted, they are clinical.
    */
   frame?: IAutoMovieRestFrame | undefined;
 
-  /*
+  /**
    * The joint's resolved range of motion; one without a swing-twist gate
    * refuses nothing.
    */
   constraint: IAutoMovieJointConstraint | null;
 
-  /*
+  /**
    * The frame the range reads the joint in (`scanJointRom`'s: the caller's
    * rig's, or `swingTwistRange.of`'s).
    */

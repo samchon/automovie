@@ -1,4 +1,4 @@
-/*
+/**
  * UNHCR's family tent, read in its specification.
  */
 const UNHCR: string =

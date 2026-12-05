@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A target's signed bearing off a heading on the floor.
  * Parameter heading: The heading, degrees about `+Y` from `+Z`, positive toward
  * `+X`.

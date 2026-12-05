@@ -7,7 +7,7 @@ import { prepareHumanGaitSneaking } from "./prepareHumanGaitSneaking";
 import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 import { HUMAN_GAIT_TIPTOE } from "./HUMAN_GAIT_TIPTOE";
 
-/*
+/**
  * A tiptoe: the sneak's slow short steps on the balls of the feet, the heels
  * never set down.
  */

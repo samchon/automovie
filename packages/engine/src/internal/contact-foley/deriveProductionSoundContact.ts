@@ -14,7 +14,7 @@ import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
 import { AUTOMOVIE_CONTACT_MODES } from "./AUTOMOVIE_CONTACT_MODES";
 
-/*
+/**
  * The physical quantities of one contact event: each subject's acoustic class
  * and size, and the closing speed at the event's second.
  *
@@ -108,13 +108,13 @@ export function deriveProductionSoundContact(
   };
 }
 
-/*
+/**
  * One millisecond: short against any authored approach, long against the
  * binary64 rounding of shot-local seconds.
  */
 const VELOCITY_STEP_SECONDS: number = 0.001;
 
-/*
+/**
  * The shot's interaction event that records this contact's impact: one with a
  * velocity, inside the contract window, whose striker or struck body is a
  * subject, nearest the sampled second and first in shot order on a tie.
@@ -149,7 +149,7 @@ function recordedImpact(
   return best;
 }
 
-/*
+/**
  * The largest speed of one participant relative to another, or a lone
  * participant's speed against the still world.
  */

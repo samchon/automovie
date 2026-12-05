@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanTargetGrid } from "@automovie/interface";
 
-/*
+/**
  * The share of the half shoulder width each lateral name is, toward the
  * acting hand's side: `centre` on the midline
  * (`HUMAN_TARGET_DEFAULTS`), `inside` at 0.6 (`stopPalm`),

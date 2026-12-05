@@ -30,7 +30,7 @@ interface IFootFrame {
   rotation: IAutoMovieQuaternion;
 }
 
-/*
+/**
  * A trained m-average performer stands at the origin facing +Z; the act runs
  * `lead` 0.3 s, `on` 1.2 s and `off` 0.3 s over its standing base.
  */

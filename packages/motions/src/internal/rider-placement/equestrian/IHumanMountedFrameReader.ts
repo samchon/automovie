@@ -8,7 +8,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
  * and bob as well as the horse's trajectory, so a posture carried by this frame
  * stays on the saddle or the pad the contact belongs to.
  */
-/*
+/**
  * A carrier frame at a film second.
  */
 export type IHumanMountedFrameReader = (t: number) => IAutoMovieRigidTransform;

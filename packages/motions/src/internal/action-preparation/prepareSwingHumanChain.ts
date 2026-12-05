@@ -12,7 +12,7 @@ import type {
 
 import { prepareClampPreparedJoint } from "../prepared-track-sampling/prepareClampPreparedJoint";
 
-/*
+/**
  * A chain's joints that display its swing on the driver: each bone's world
  * rotation is its swing applied to its carried rest, read in its parent's frame
  * with its own rest undone and clamped into its range.
@@ -60,16 +60,16 @@ export function prepareSwingHumanChain(
   };
 }
 
-/*
+/**
  * A bone of the chain.
  */
 interface ILink {
-  /* Its rest rotation in the driver's frame, as the window opens. */
+  /** Its rest rotation in the driver's frame, as the window opens. */
   carried: IAutoMovieQuaternion;
 
-  /* Its own rest under its parent. */
+  /** Its own rest under its parent. */
   rest: IAutoMovieQuaternion;
 
-  /* Its record at a rotation, clamped into its range. */
+  /** Its record at a rotation, clamped into its range. */
   clamp: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose;
 }

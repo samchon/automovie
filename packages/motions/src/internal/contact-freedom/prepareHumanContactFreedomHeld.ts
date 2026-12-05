@@ -14,7 +14,7 @@ import { humanContactFreedomUnresolved } from "../../internal/contact-freedom/hu
 import { prepareHumanContactFreedomCone } from "../../internal/contact-freedom/prepareHumanContactFreedomCone";
 import { prepareHumanContactFreedomTwisted } from "../../internal/contact-freedom/prepareHumanContactFreedomTwisted";
 
-/*
+/**
  * The asked rotation turned by the hand's free turns: what the hand's swing
  * is read against. A free twist about an axis is the hand's turn off the
  * asked rotation, `conj(asked) hand`, projected on the axis with its scalar
@@ -104,7 +104,7 @@ export function prepareHumanContactFreedomHeld(
   }
 }
 
-/*
+/**
  * A rotation read at the site's asked rotation and the hand's.
  */
 type Turned = (
@@ -112,7 +112,7 @@ type Turned = (
   hand: IAutoMovieQuaternion,
 ) => IAutoMovieQuaternion;
 
-/*
+/**
  * The asked rotation swung, on the shortest arc, so its view of a hand-frame
  * direction turns toward the hand's, no further than a bound, degrees.
  */
@@ -145,7 +145,7 @@ function prepareSwung(direction: IAutoMovieVector3, bound: number): Turned {
   };
 }
 
-/*
+/**
  * A ring's rim tangent in the hand's frame: across the axis and the
  * direction to the centre.
  */
@@ -157,7 +157,7 @@ function tangent(
   );
 }
 
-/*
+/**
  * The asked rotation swung on the shortest arc so its view of a hand-frame
  * line turns toward the hand's, the angle between the swung and the asked
  * view brought within [from, to] degrees. Where the hand's view coincides

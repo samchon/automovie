@@ -4,19 +4,19 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 
-/*
+/**
  * Window sizes, for which no standard was read.
  */
 const SIZE: string = "window opening size, not read at a source";
 
-/*
+/**
  * The sill band between the residential and the commercial fall-protection
  * triggers.
  */
 const SILL: string =
   "sill below the 36 in (914 mm) at which IBC 2021 1015.8 requires fall protection (https://up.codes/s/window-openings) and above the 24 in of IRC R312.2.1, which was not read";
 
-/*
+/**
  * The bands every window shares.
  */
 const SHARED: Readonly<
@@ -39,7 +39,7 @@ const SHARED: Readonly<
   ),
 };
 
-/*
+/**
  * The band of a handle that stands at a height of its own, on a stile.
  */
 const HANDLE: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(

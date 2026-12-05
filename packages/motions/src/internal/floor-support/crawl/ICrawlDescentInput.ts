@@ -28,11 +28,11 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
  * it is given and the other stretches go at its pace, each in proportion to how
  * far the limbs' joints travel over it.
  */
-/*
+/**
  * The way down built.
  */
 export interface ICrawlDescentInput {
-  /*
+  /**
    * The posture over a base at a second before the way down ends.
    */
   write(
@@ -41,18 +41,18 @@ export interface ICrawlDescentInput {
     weight?: number,
   ): IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The second the knees land, or come to where a bear crawl holds them over
    * the floor.
    */
   kneesTime: number;
 
-  /*
+  /**
    * The second the hands land.
    */
   handsTime: number;
 
-  /*
+  /**
    * The end of the way down in action seconds.
    */
   end: number;

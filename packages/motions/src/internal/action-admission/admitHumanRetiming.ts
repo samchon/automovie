@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanRetiming } from "./IHumanRetiming";
 
-/*
+/**
  * Refuse to retime data that reads time itself: a launched or caught prop under
  * a scale, since its flight falls under gravity, and a force read by a function
  * of seconds under any move, since its seconds would no longer be the motion's.

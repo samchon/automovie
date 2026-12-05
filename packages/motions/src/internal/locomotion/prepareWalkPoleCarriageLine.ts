@@ -5,7 +5,7 @@ import type {
 
 import { walkPoleCarriageRadians as radians } from "./walkPoleCarriageRadians";
 
-/*
+/**
  * The unit line at an elevation, leaning `across` degrees from ahead toward
  * the trunk's middle from the carrying side, in the heading's frame.
  */

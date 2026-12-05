@@ -164,7 +164,7 @@ function localShape(
   }
 }
 
-/*
+/**
  * The points of a circle about the local Y axis.
  * Parameter radius: The circle's radius, metres.
  * Parameter y: Its height on the local Y axis, metres.

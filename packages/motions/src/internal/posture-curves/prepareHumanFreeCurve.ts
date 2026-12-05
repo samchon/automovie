@@ -30,7 +30,7 @@ import { prepareHumanFreeCurveFit } from "./prepareHumanFreeCurveFit";
 import { prepareHumanFreeCurveIntervals } from "./prepareHumanFreeCurveIntervals";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 
-/*
+/**
  * Prepare a free-leg curve: the legs' continuation knots solved once, in order,
  * and a pure reader that fits each requested phase from them.
  *
@@ -123,43 +123,43 @@ export function prepareHumanFreeCurve(
   };
 }
 
-/*
+/**
  * A curve's prepared knots and the swivel trajectory through them.
  */
 interface IPrepared {
-  /*
+  /**
    * The origin's phase, 0 or 0.5.
    */
   pivot: number;
 
-  /*
+  /**
    * Each knot's ratio, ascending, the origin among them.
    */
   ratios: readonly number[];
 
-  /*
+  /**
    * Each knot's anchor.
    */
   anchors: readonly IHumanFreeCurveFitAnchor[];
 
-  /*
+  /**
    * The legs whose swivels are traced, in the trajectory's coordinate order.
    */
   limbs: readonly AutoMovieHumanLimb[];
 
-  /*
+  /**
    * Each knot's unwrapped swivels less its own, degrees: the whole turns the
    * trajectory adds to each leg's swivel there.
    */
   turns: readonly (readonly number[])[];
 
-  /*
+  /**
    * The minimum-jerk trajectory of the unwrapped swivels in phase.
    */
   trajectory: IPrepareHumanKnotTrajectoryTrajectory;
 }
 
-/*
+/**
  * The origin and the knots toward each end, solved with the native FK source,
  * and the swivel trajectory through them; none where no origin is observable.
  */
@@ -271,7 +271,7 @@ function prepareKnots(
   };
 }
 
-/*
+/**
  * The prior a phase inside the knots is corrected from: the knot nearer the
  * origin of the phase's knot interval, its legs' swivels moved to the trajectory's
  * at the phase, in that knot's own turn.

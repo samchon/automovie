@@ -7,7 +7,7 @@ import type {
 
 import { humanMotionChannels } from "../action-channels/humanMotionChannels";
 
-/*
+/**
  * Whether a prepared motion drives a hand: it has a contact window on it or
  * drives its arm or its digits.
  */

@@ -2,7 +2,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 
-/*
+/**
  * Take a stowed prop out of its pocket into a hand.
  * Parameter chain: The performer's chain.
  * Parameter prop: The stowed prop.

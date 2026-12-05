@@ -6,7 +6,7 @@ import type {
 
 import { createWardrobeRefusal } from "./createWardrobeRefusal";
 
-/*
+/**
  * Local affordance lookup with one actionable createWardrobeRefusal for absent or
  * incompatible sockets.
  */

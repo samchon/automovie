@@ -10,7 +10,7 @@ import {
 import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 
-/*
+/**
  * The FORGE consumer: accept the stand-in rigs the forge stage built for the
  * script's `modelRef: null` cast members, keyed by cast node, or every
  * violation of the two contracts below at once.
@@ -131,16 +131,16 @@ export function admitForgedCastEntries(
   return { success: true, models };
 }
 
-/*
+/**
  * A cast member with the index it was first declared at.
  */
 interface IDeclaredMember {
-  /*
+  /**
    * The script's first declaration of the node.
    */
   member: IAutoMovieCastMember;
 
-  /*
+  /**
    * Its index in `script.cast`, for duplicate reports.
    */
   index: number;

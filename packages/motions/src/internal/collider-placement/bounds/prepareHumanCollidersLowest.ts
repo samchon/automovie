@@ -5,7 +5,7 @@ import type {
 
 import { prepareLowestHumanColliders } from "./prepareLowestHumanColliders";
 
-/*
+/**
  * The lowest world height any of a posed body's colliders reaches, metres:
  * the least over the placed shapes of their exact world axis bounds
  * (`physicalShapeBounds`). This is what a body lying or falling rests on, and

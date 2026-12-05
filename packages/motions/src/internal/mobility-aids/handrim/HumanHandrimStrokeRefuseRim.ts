@@ -2,7 +2,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse a wheel selection without a usable circumferential material point.
  */
 export function HumanHandrimStrokeRefuseRim(

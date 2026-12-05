@@ -1,6 +1,6 @@
 import type { AutoMovieHumanLimb } from "@automovie/interface";
 
-/*
+/**
  * The limbs, legs then arms, each with the names of its bones.
  */
 const OWNERS: readonly { limb: AutoMovieHumanLimb; bones: RegExp }[] = [

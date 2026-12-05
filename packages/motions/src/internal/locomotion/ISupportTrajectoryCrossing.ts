@@ -6,17 +6,17 @@ import { type ISupportContactPlaced } from "../support-contacts/ISupportContactP
  * One stepping limb's move with the waypoints its trajectory gives.
  */
 export interface ISupportTrajectoryCrossing {
-  /*
+  /**
    * The contact the limb steps to.
    */
   contact: ISupportContactPlaced;
 
-  /*
+  /**
    * The contact it leaves.
    */
   previous: ISupportContactPlaced;
 
-  /*
+  /**
    * World points, metres, its toe joint passes over in order; empty for the
    * ordinary swing.
    */

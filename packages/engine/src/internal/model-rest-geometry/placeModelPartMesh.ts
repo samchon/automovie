@@ -3,7 +3,7 @@ import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 
-/*
+/**
  * Carry one part's realized mesh into its model's frame.
  *
  * The matrix is the part's entry from `modelPartMatrices`: its own

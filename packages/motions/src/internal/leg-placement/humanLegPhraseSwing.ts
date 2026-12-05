@@ -16,7 +16,7 @@ import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { prepareHumanLegPhraseBetween } from "./prepareHumanLegPhraseBetween";
 import { prepareMotionClockThrough } from "../authored-motion-timing/prepareMotionClockThrough";
 
-/*
+/**
  * A swing: the foot is drawn to a chamber by `ready`, extends from
  * `strokeStart` and passes its target at `stroke` at speed. With a follow
  * phase it travels on past the target and slows to rest at `strokeEnd` (a
@@ -86,7 +86,7 @@ export function humanLegPhraseSwing(
   };
 }
 
-/*
+/**
  * A placement scaled about another by the phrase's extent; unchanged when the
  * phrase states a contact, since a manner never moves a goal on a solid
  * place.
@@ -110,7 +110,7 @@ function prepareExtended(
         prepareHumanLegPhraseBetween(about, target)(extent);
 }
 
-/*
+/**
  * The lowest sole point's height of a placement.
  */
 function prepareLowest(
@@ -122,14 +122,14 @@ function prepareLowest(
     Math.min(heel(foot).y, ball(foot).y, toe(foot).y);
 }
 
-/*
+/**
  * The lowest sole point's least height over the floor in mid-swing, metres:
  * the minimum toe clearance of normal gait, 12.9 mm (Winter 1992, Can J Sport
  * Sci 17(1):1-6).
  */
 const TOE_CLEARANCE: number = 0.0129;
 
-/*
+/**
  * The share of the stance blend, by the clock's minimum-jerk envelope, under
  * which a foot moves only vertically: the last third of its transit, terminal
  * swing in Perry and Burnfield's phases (Gait Analysis, 2nd ed.), in which
@@ -139,7 +139,7 @@ const TOE_CLEARANCE: number = 0.0129;
 const TERMINAL: number =
   AutoMovieEngineMotionSampling.prepareMinimumJerk().share(1 / 3);
 
-/*
+/**
  * A foot in transit between its stance and a moving placement at a weight of
  * the stance blend: it lifts off before it travels and is over its landing
  * place before it sets down (`TERMINAL`), its sole clears the floor its

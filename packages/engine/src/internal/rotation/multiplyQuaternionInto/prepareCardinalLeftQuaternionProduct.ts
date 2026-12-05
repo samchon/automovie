@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Read a cardinal-left product on private own-data records. Exactly two
  * products remain per component, in their original relative order/sign. A
  * nonzero finite result is unchanged by omitted signed zeros; zero results

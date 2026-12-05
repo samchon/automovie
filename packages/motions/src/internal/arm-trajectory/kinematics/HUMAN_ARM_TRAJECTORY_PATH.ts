@@ -1,7 +1,7 @@
 import { HUMAN_ARM_ELBOW_PROBE } from "../../arm-contact/surface/HUMAN_ARM_ELBOW_PROBE";
 import { HUMAN_ARM_WRIST_PROBE } from "../../arm-contact/surface/HUMAN_ARM_WRIST_PROBE";
 
-/*
+/**
  * The probes whose Cartesian steps the objective sums: the elbow and the
  * wrist.
  */

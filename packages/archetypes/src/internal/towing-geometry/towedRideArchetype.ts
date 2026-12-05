@@ -111,7 +111,7 @@ export function towedRideArchetype<
     if (!lines.has(line.id)) lines.set(line.id, line);
   }
 
-  /*
+  /**
    * The span owner resolves the posed endpoint before world placement.
    */
   function world(
@@ -129,7 +129,7 @@ export function towedRideArchetype<
       ),
     );
   }
-  /*
+  /**
    * Solve the current support once. Only a demanded frame or line lays its
    * geometry.
    */
@@ -251,14 +251,14 @@ export function towedRideArchetype<
   };
 }
 
-/* The posed model a line end is found on: the leader's or the trailer's. */
+/** The posed model a line end is found on: the leader's or the trailer's. */
 interface ITowedWorldModel {
-  /* The model's archetype name, which a refusal names. */
+  /** The model's archetype name, which a refusal names. */
   archetype: string;
 
-  /* The model's parts in its current pose. */
+  /** The model's parts in its current pose. */
   parts: readonly IAutoMovieModelPart[];
 
-  /* The model's contacts in its current pose. */
+  /** The model's contacts in its current pose. */
   affordances: readonly IAutoMovieAffordance[];
 }

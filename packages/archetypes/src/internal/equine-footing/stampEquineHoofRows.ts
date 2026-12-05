@@ -73,7 +73,7 @@ export function stampEquineHoofRows<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * A stamp's lift, metres: authored.
  */
 const STAMP: number = 0.12;

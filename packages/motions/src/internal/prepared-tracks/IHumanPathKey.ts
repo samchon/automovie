@@ -3,19 +3,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * One key of a rigid path.
  */
 export interface IHumanPathKey {
-  /* Whether the path rests here or passes through. */
+  /** Whether the path rests here or passes through. */
   type: "stop" | "pass";
 
-  /* Action seconds. */
+  /** Action seconds. */
   time: number;
 
-  /* The place, metres. */
+  /** The place, metres. */
   point: IAutoMovieVector3;
 
-  /* The rotation. */
+  /** The rotation. */
   rotation: IAutoMovieQuaternion;
 }

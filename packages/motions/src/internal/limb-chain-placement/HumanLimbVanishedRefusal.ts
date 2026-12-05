@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The refusal of a goal whose continued arm lost every swivel connected to its
  * seed that takes the hand's asked turn while another elbow path still takes
  * it (`IAutoMovieSwivelSeed.vanished`), told apart from every other refusal by
@@ -20,7 +20,7 @@ export class HumanLimbVanishedRefusal extends AutoMovieMotionHumanRefusal {
     });
   }
 
-  /*
+  /**
    * Carry the reported arm through one mirror. Other errors pass unchanged.
    */
   public static reflected(error: unknown): unknown {

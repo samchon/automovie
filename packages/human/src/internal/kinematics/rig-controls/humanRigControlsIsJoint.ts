@@ -11,7 +11,7 @@ export function humanRigControlsIsJoint(value: string): value is AutoMovieHumanJ
   return JOINTS.has(value);
 }
 
-/*
+/**
  * Exact expanded joint names from the same canonical source, with no body cache.
  */
 const JOINTS: ReadonlySet<string> = new Set(

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A target with its point scaled about another point by the phrase's extent;
  * unchanged when the phrase states a contact, since a manner never moves a
  * goal on a solid place.

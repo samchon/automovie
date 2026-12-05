@@ -2,13 +2,13 @@ import type { IHumanBikeGuidePath } from "./IHumanBikeGuidePath";
 import type { IHumanBikeGuideStep } from "./IHumanBikeGuideStep";
 import { prepareBikeGuideIndexAt } from "./prepareBikeGuideIndexAt";
 
-/*
+/**
  * Step length over stature at a normal walk (Murray, Drought and Kory 1964;
  * Grieve and Gear 1966).
  */
 const STEP: number = 0.41;
 
-/*
+/**
  * Running cadence, steps per second: about 170 steps a minute at a
  * recreational run (Heiderscheit et al. 2011, Med Sci Sports Exerc 43:296).
  */
@@ -45,7 +45,7 @@ export function planBikeGuideSteps(
   return steps;
 }
 
-/*
+/**
  * The action second at which the path first covers a distance, interpolated
  * between samples.
  */

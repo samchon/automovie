@@ -18,7 +18,7 @@ import type {
  * such bounds (`AutoMovieMotionHumanDrinkingSwivel`).
  */
 
-/*
+/**
  * Whether an arm can place its wrist with the elbow inside half-plane bounds:
  * the wrist within the arm's reach, and some swivel on the circle it leaves
  * the elbow outside every bound's refused arc. An exact necessary condition
@@ -96,7 +96,7 @@ export function prepareHumanSwivelBoundAdmits(
   };
 }
 
-/*
+/**
  * How far past a bound an elbow lies, from its offset from the shoulder,
  * refused where positive.
  */

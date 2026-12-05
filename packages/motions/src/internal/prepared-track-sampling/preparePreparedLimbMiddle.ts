@@ -6,7 +6,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-/*
+/**
  * The mid bone's world rotation below the limb's root, whose own rotation is
  * left out of `root`.
  */

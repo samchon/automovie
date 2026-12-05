@@ -15,7 +15,7 @@ import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadin
 import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
 
-/*
+/**
  * A posture's balance, read on one solve of it.
  * Parameter body: The body.
  * Parameter frames: The prepared bone frames, when the caller reads a fixed
@@ -69,7 +69,7 @@ export function prepareHumanBalanceReading(
   };
 }
 
-/*
+/**
  * Whether a foot's heel socket bears beside its other sole sockets.
  */
 function bearing(

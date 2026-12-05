@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanSharedCarry } from "@automovie/interface";
 
 import type { IHumanCustody } from "../prop-custody/IHumanCustody";
 
-/*
+/**
  * The shared carry that guides a prop at a film second, of its episodes in film
  * order. The first closure itself still reads the preceding carrier. After
  * release, a later ordinary custody operation supersedes the settled shared

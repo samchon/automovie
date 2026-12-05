@@ -7,7 +7,7 @@ import type {
 
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 
-/*
+/**
  * Prepare the three canonical joint blends of one arm's intervals.
  */
 export function prepareHumanArmChainBlend(

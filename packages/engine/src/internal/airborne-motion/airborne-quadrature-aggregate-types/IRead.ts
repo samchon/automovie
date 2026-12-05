@@ -10,12 +10,12 @@
  * error.
  */
 export interface IRead {
-  /*
+  /**
    * Fresh snapshot of the current pairwise integral sum, read-only for
    * callbacks.
    */
   value: readonly number[];
-  /*
+  /**
    * Outward bound on new aggregate-addition roundoff, in the same units.
    */
   roundoff: readonly number[];

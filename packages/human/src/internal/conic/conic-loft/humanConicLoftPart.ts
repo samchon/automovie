@@ -444,7 +444,7 @@ export function humanConicLoftPart(
   return humanConicLoftSampled(family, made, stations);
 }
 
-/*
+/**
  * A closed end's cap read from its next sections: the end, its length, the
  * section one and two millimetres inward (two absent where a covered end
  * does not own its read), the end section's size, and the taper and bend

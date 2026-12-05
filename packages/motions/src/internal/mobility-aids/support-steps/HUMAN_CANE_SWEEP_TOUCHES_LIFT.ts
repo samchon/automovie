@@ -1,4 +1,4 @@
-/*
+/**
  * The most the tip rises between touches, metres: no more than an inch above
  * the ground (APH, Orientation and mobility, the two-point touch).
  */

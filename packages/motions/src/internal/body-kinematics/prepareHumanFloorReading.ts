@@ -24,7 +24,7 @@ import {
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * The reading of a posture.
  * Parameter body: The body.
  * Parameter bearing: Each bearing part, as the bones it bears through.
@@ -165,24 +165,24 @@ export function prepareHumanFloorReading(
   };
 }
 
-/*
+/**
  * A body's floor reading: each bearing part's shapes and the reader of a
  * posture.
  */
 interface IHumanFloorReader {
-  /*
+  /**
    * Each bearing part's shapes, by their order among the shapes of the bones
    * the body has.
    */
   members: number[][];
 
-  /*
+  /**
    * The reading of a posture.
    */
   read: (posture: IAutoMovieMotionHumanPosture) => IHumanFloorReadingReading;
 }
 
-/*
+/**
  * A collider segment: its bone's index, the bearing parts that bear through it
  * and each of its shapes' support candidates, none for a hull.
  */
@@ -198,7 +198,7 @@ interface IShape {
   candidates: ReturnType<typeof prepareCandidates> | undefined;
 }
 
-/*
+/**
  * A point read: its bone's index and the point in its frame, its origin when
  * absent.
  */
@@ -207,7 +207,7 @@ interface ITarget {
   point: IAutoMovieVector3 | undefined;
 }
 
-/*
+/**
  * Prepare a collider's support candidates: the points its lowest point is
  * the least of, each with how far below it the collider reaches. A collider's
  * lowest height is the least of theirs, so each is a smooth function of the
@@ -276,16 +276,16 @@ interface IOfTargetsItem {
   point?: IAutoMovieVector3;
 }
 
-/*
+/**
  * A smooth support point and the downward radius extending beneath it.
  */
 interface ICandidate {
-  /*
+  /**
    * Actual world point on the shape's rigid frame.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * Metres below that point; zero for a corner or hull vertex.
    */
   lift: number;

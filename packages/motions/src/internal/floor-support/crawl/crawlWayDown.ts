@@ -5,7 +5,7 @@ import { KNEEL_PHASE_SECONDS } from "../kneeling/KNEEL_PHASE_SECONDS";
 import { CRAWL_CYCLE } from "./CRAWL_CYCLE";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-/*
+/**
  * The way down from standing onto all fours (`crawlDown`), or none when the
  * crawl is entered from the floor: the supports take the body in turn, each
  * foot rolling onto its tucked place, and the sit lowers the hips onto the

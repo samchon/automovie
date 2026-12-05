@@ -6,7 +6,7 @@ import { AutoMovieCliProduction } from "../../../production/AutoMovieCliProducti
 import { loadProductionCheckModule } from "../imports/loadProductionCheckModule";
 import { readCheckOptions } from "./readCheckOptions";
 
-/*
+/**
  * Load the production's authored check definitions with its installed Node
  * runtime and print the selected observations. The module is editable trusted
  * production code, loaded without building unrelated sources. Status does not
@@ -64,22 +64,22 @@ export async function check(props: ICheckProps): Promise<number> {
 }
 
 interface ICheckProps {
-  /*
+  /**
    * Tokens after the `check` command.
    */
   readonly args: readonly string[];
 
-  /*
+  /**
    * The production's working directory.
    */
   readonly root: string;
 
-  /*
+  /**
    * Environment passed to any expressly refreshed capture.
    */
   readonly env: Readonly<Record<string, string | undefined>>;
 
-  /*
+  /**
    * Output sink, default standard output.
    */
   readonly write?: (text: string) => void;

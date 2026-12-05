@@ -10,7 +10,7 @@ export interface ISoftBodySkinProjection {
     project: ISoftBodySkinParticleProjection["project"];
   }[];
 
-  /* Place the free particles' back stops once for all passes on this step. */
+  /** Place the free particles' back stops once for all passes on this step. */
   placeBackStops(
     inverseMass: Float64Array<ArrayBufferLike>,
     target: Float64Array<ArrayBufferLike>,

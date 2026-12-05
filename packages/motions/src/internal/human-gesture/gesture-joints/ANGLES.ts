@@ -25,17 +25,17 @@ import { prepareHumanRangeDegrees } from "../../reach-range/prepareHumanRangeDeg
  * happens).
  */
 export const ANGLES = {
-  /*
+  /**
    * The head's flexion in a nod.
    */
   nod: prepareHumanRangeDegrees("head", "flexion")("light"),
 
-  /*
+  /**
    * The head's turn either way in a shake.
    */
   shake: prepareHumanRangeDegrees("head", "external")("light"),
 
-  /*
+  /**
    * The girdles' rise in a shrug.
    */
   shrug: prepareHumanRangeDegrees("leftShoulder", "abduction")({
@@ -43,12 +43,12 @@ export const ANGLES = {
     scale: 1.2,
   }),
 
-  /*
+  /**
    * The head's tilt in a shrug.
    */
   shrugHead: prepareHumanRangeDegrees("head", "abduction")("slight"),
 
-  /*
+  /**
    * The head's extension in a chin lift.
    */
   chinLift: prepareHumanRangeDegrees("head", "extension")({
@@ -56,7 +56,7 @@ export const ANGLES = {
     scale: 1.2,
   }),
 
-  /*
+  /**
    * The girdles' retraction in squared shoulders.
    */
   square: prepareHumanRangeDegrees("leftShoulder", "extension")({
@@ -64,7 +64,7 @@ export const ANGLES = {
     scale: 0.9,
   }),
 
-  /*
+  /**
    * The chest's extension in squared shoulders.
    */
   squareChest: prepareHumanRangeDegrees("chest", "extension")({
@@ -72,7 +72,7 @@ export const ANGLES = {
     scale: 0.8,
   }),
 
-  /*
+  /**
    * The chest's flexion in a slump.
    */
   slumpChest: prepareHumanRangeDegrees("chest", "flexion")({
@@ -80,7 +80,7 @@ export const ANGLES = {
     scale: 1.2,
   }),
 
-  /*
+  /**
    * The spine's flexion in a slump.
    */
   slumpSpine: prepareHumanRangeDegrees("spine", "flexion")({
@@ -88,7 +88,7 @@ export const ANGLES = {
     scale: 0.75,
   }),
 
-  /*
+  /**
    * The head's flexion in a slump.
    */
   slumpHead: prepareHumanRangeDegrees("head", "flexion")({
@@ -96,7 +96,7 @@ export const ANGLES = {
     scale: 0.9,
   }),
 
-  /*
+  /**
    * The girdles' protraction in a slump.
    */
   slumpGirdle: prepareHumanRangeDegrees("leftShoulder", "flexion")({
@@ -104,7 +104,7 @@ export const ANGLES = {
     scale: 1.3,
   }),
 
-  /*
+  /**
    * The fingers' curl in a beckon.
    */
   beckon: prepareHumanRangeDegrees("leftIndexProximal", "flexion")("deep"),

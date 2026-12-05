@@ -5,7 +5,7 @@ import { CAR_BANDS_DATA_J1100 } from "./CAR_BANDS_DATA_J1100";
 import { degCarBandsData } from "./degCarBandsData";
 import { CAR_BANDS_DATA_PACKAGE } from "./CAR_BANDS_DATA_PACKAGE";
 
-/*
+/**
  * The bands every class shares.
  */
 export const CAR_BANDS_DATA_SHARED: Readonly<

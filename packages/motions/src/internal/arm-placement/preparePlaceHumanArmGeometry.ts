@@ -9,7 +9,7 @@ import type {
 
 import { placeHumanArmSurfaceProbe } from "../../internal/arm-contact/surface/placeHumanArmSurfaceProbe";
 
-/*
+/**
  * Attach the existing axis and optional collider probes to a completed arm
  * chain. The chain must be the actual FK of this setup and instant's frame.
  * Parameter setup: The unchanged rig metadata and body measurements.

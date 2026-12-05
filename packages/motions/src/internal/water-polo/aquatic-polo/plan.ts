@@ -61,7 +61,7 @@ export function plan(
   const mouthHeight: number = water + 0.055 - mouth;
   const phaseOffset: number = params.ratio ?? 0;
 
-  /*
+  /**
    * One leg's researched cycle topology, with provisional angle ranges in
    * clinical degrees.
    */

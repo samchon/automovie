@@ -1,7 +1,7 @@
 import type { IWritingToolProp } from "./IWritingToolProp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Admit a carried tool distinct from the stationary writing surface.
  */
 export function admitWritingSurface(

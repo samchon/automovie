@@ -6,7 +6,7 @@ import type {
 import { HUMAN_ARM_SURFACE_PROBE } from "../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import type { HumanArmSegment } from "./HumanArmSegment";
 
-/*
+/**
  * The frame's shapes some placement of the arm can bring a probe or a
  * segment's bounding sphere within a reach of, whatever its coordinates, so
  * no reading of the arm reads another.
@@ -85,7 +85,7 @@ export function prepareReachableHumanArmShapes(
   };
 }
 
-/*
+/**
  * What `reachable` keeps a shape by beyond its bound, metres: a nanometre, far
  * above the rounding of distances of a metre in doubles (about 1e-16 m) and far
  * below any reach asked, so rounding never drops a shape a screen would

@@ -7,7 +7,7 @@ import type {
 import type { IWalkLegLeanGeometry as IGeometry } from "./IWalkLegLeanGeometry";
 import { prepareWalkLegLeanGeometry as prepareGeometry } from "./prepareWalkLegLeanGeometry";
 
-/*
+/**
  * Prepare the measured two-bone geometry of a stepping shank.
  * Parameter body: The fixed body's thigh and shank lengths, metres.
  * Returns: By the fixed heading toward which its knee bends, degrees, the

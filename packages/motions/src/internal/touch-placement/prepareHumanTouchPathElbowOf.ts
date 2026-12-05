@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
-/*
+/**
  * Where the elbow is read for a hand's lay: hanging under the shoulder, or out
  * to the side at the shoulder's height for an arm held level.
  */

@@ -18,7 +18,7 @@ import { preparePhysicalContactBindingRows } from "./preparePhysicalContactBindi
 import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
 
-/*
+/**
  * Prepare one body's geometry constraints against either its local pose map or
  * a common scene candidate.
  */
@@ -323,7 +323,7 @@ interface IPreparePhysicalContactTargetRowsShape {
 /**
  * Named shapes of `IPrepared`.
  */
-/*
+/**
  * One bounded point's id and its linearized rows.
  */
 interface IPreparedContactPoint {

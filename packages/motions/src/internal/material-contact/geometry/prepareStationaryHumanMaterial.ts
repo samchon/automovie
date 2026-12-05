@@ -16,7 +16,7 @@ import { prepareHumanMaterialContactPair } from "./prepareHumanMaterialContactPa
 import type { ReadStationaryHumanDisplay as ReadDisplay } from "../../human-performance-reading/ReadStationaryHumanDisplay";
 import { prepareStationaryHumanDisplay } from "../../human-performance-reading/display/prepareStationaryHumanDisplay";
 
-/*
+/**
  * Resolve all material witnesses on two stationary performers with one bone
  * read each. Every site's pair must meet within the given gap in metres, and
  * each witness must be on its named region or within that tolerance of its
@@ -93,13 +93,13 @@ export function prepareStationaryHumanMaterial(
   };
 }
 
-/* The finite receiving surfaces for one contact between two performers. */
+/** The finite receiving surfaces for one contact between two performers. */
 interface IStationaryMaterialSites {
   first: IAutoMovieHumanoidSurfaces.IFrame;
   second: IAutoMovieHumanoidSurfaces.IFrame;
 }
 
-/* The two material points and clearance at a certified resting pose. */
+/** The two material points and clearance at a certified resting pose. */
 type Material = (
   first: IAutoMovieResolvedBones,
   second: IAutoMovieResolvedBones,

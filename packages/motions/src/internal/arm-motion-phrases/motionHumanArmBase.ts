@@ -11,7 +11,7 @@ import {
 import type { IMotionHumanArmBaseArm } from "./IMotionHumanArmBaseArm";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 
-/*
+/**
  * What the arms are read against at an instant: the pose with the planned
  * arms in it, the segments their goals keep clear of or lay the hands on
  * (another body's), what no human body carries, and, on an arm's hold, the
@@ -90,7 +90,7 @@ export function motionHumanArmBase(
   };
 }
 
-/*
+/**
  * One arm's rests at an instant: another body's segments and its own.
  */
 interface IArmRests {
@@ -99,7 +99,7 @@ interface IArmRests {
   own: IAutoMovieHumanLimbGoal.OwnRests;
 }
 
-/*
+/**
  * Another body's segments an arm's hand rests on, on its hold.
  */
 function rested(
@@ -108,7 +108,7 @@ function rested(
   return arm.holding ? (arm.goal.rests ?? []) : [];
 }
 
-/*
+/**
  * The performer's own segments an arm's hand rests on, on its hold.
  */
 function owned(arm: IMotionHumanArmBaseArm): IAutoMovieHumanLimbGoal.OwnRests {

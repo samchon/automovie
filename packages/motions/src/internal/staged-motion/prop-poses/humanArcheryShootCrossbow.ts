@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { stagedPropFireLaw } from "./HumanWeaponPresent";
 import { prepareHumanArcheryCue } from "./prepareHumanArcheryCue";
 
-/*
+/**
  * Play the crossbow cue and transfer the named bolt to its continuation.
  */
 export const humanArcheryShootCrossbow: IAutoMovieMotionHumanActionLaw<

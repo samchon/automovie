@@ -15,7 +15,7 @@ import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
 
-/*
+/**
  * Correct over the specified bearing soles, or in the sagittal plane over both
  * feet for a two-footed reach.
  */

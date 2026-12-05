@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * A turn about world +Y, degrees.
  */
 export function prepareHumanClearanceSubjectsYawed(): (

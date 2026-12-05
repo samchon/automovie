@@ -9,7 +9,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { readHandoverUprightAngle } from "./readHandoverUprightAngle";
 
-/*
+/**
  * How far a posture tips what its hand holds upright: the angle the hand's
  * asked rotation, as the arm reaches it, turns the world's up through.
  * Parameter body: The body.

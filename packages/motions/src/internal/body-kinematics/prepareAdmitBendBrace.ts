@@ -18,7 +18,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * Admit a bend's bracing palm on its thigh at the deepest second. A point-only
  * wrist fit may turn its palm away when the wrist's preferred rotation is
  * beyond range. A thigh can bear the body only on the palm and between the ends
@@ -82,7 +82,7 @@ export function prepareAdmitBendBrace(
   };
 }
 
-/*
+/**
  * The bracing side's knee bone, by the side.
  */
 const KNEE: Readonly<Record<AutoMovieHumanSide, number>> = {
@@ -90,7 +90,7 @@ const KNEE: Readonly<Record<AutoMovieHumanSide, number>> = {
   right: AutoMovieEngineBoneIndex.rightLowerLeg,
 };
 
-/*
+/**
  * The bracing side's thigh bone, by the side.
  */
 const THIGH: Readonly<Record<AutoMovieHumanSide, number>> = {

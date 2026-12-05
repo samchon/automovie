@@ -100,7 +100,7 @@ export function createChopsticksArchetype(
   return builder.build(SIZE.mass);
 }
 
-/*
+/**
  * An adult's pair of chopsticks: 0.24 m long, the length Hsu and Wu found best
  * for adults, and 6 mm across, the diameter Chan (1999, Int J Ind Ergon) found
  * best for food-pinching efficiency, both as the 2017 MATEC Web of Conferences

@@ -8,7 +8,7 @@ import type {
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 
-/*
+/**
  * A posture with its hips carried over the floor and its root lowered until
  * both planted legs reach their feet: the end of every lean that keeps the
  * feet where they are.

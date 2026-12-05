@@ -6,7 +6,7 @@ import type { IProductionConfigProps } from "./IProductionConfigProps";
 import { constructionStage } from "../manuscript/constructionStage";
 import { productionLayers } from "../manuscript/productionLayers";
 
-/*
+/**
  * Checks supported narrative routes and stage option shapes before graph
  * creation.
  */

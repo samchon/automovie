@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 import { AutoMovieViewerInspectorPage } from "../../inspector/AutoMovieViewerInspectorPage";
 
-/*
+/**
  * Mount the inspector as a whole page in one call: render `AutoMovieViewerInspectorPage` into `root` under StrictMode, opening on the request `location`'s query names and keeping that query equal to the request through `history`.
  *
  * `location` and `history` are the host's, passed in rather than read from `window`, so the page's address is the only global state the inspector writes and a host decides which. The returned `unmount` disposes the scene and its renderer through the component's effect cleanup.
@@ -38,7 +38,7 @@ export function mountInspectorPage(
 }
 
 interface IMountInspectorPageResult {
-  /*
+  /**
    * Unmount the page and release everything it holds.
    */
   unmount: () => void;

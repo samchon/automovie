@@ -12,7 +12,7 @@ export function humanF1NativeCalibrationTranslated(
 ): IAutoMovieViewAxis.IAxis {
   if (delta.every((value: number): boolean => value === 0)) return axis;
 
-  /*
+  /**
    * Translate only frame origins; the original differential vectors remain
    * untouched.
    */

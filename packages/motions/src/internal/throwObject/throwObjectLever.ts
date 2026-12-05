@@ -9,7 +9,7 @@ import { readStrikingHeldTool } from "../striking-held/readStrikingHeldTool";
 import type { ILever as IThrowObjectLeverLever } from "./throw-object-lever/ILever";
 import { prepareAimed as throwObjectLaunchPrepareAimed } from "../throwing/throw-object-launch/prepareAimed";
 
-/*
+/**
  * Read the lever of a throw.
  * Parameter props: The context, the throwing hand, the standing shoulder, the
  * hand's grip at the release, the hand's rotation there, the target, the
@@ -88,7 +88,7 @@ export function throwObjectLever(
   };
 }
 
-/*
+/**
  * The hand's rotation as the lever turns it, at seconds from the release.
  */
 function prepareRotation(
@@ -104,7 +104,7 @@ function prepareRotation(
     );
 }
 
-/*
+/**
  * The record of `IOfProps`'s site.
  */
 type IOfProps = {
@@ -119,7 +119,7 @@ type IOfProps = {
   prop?: string;
 };
 
-/*
+/**
  * The alternatives of `OfPropsContext`'s site.
  */
 type OfPropsContext = "body" | "entry" | "prop" | "subject";

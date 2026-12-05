@@ -1,4 +1,4 @@
-/*
+/**
  * Absolute one-millimetre sinking policy; smaller discrepancies are not
  * reported by this gate.
  */

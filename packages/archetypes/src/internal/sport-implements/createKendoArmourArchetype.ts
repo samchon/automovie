@@ -248,11 +248,11 @@ export function createKendoArmourArchetype(
   return builder.build(d.mass);
 }
 
-/*
+/**
  * A part's display colour.
  */
 interface IPaint {
-  /*
+  /**
    * CSS hex colour.
    */
   color: string;

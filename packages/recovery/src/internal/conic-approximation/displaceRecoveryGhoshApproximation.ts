@@ -5,7 +5,7 @@ export function displaceRecoveryGhoshApproximation(
   coordinate: IAutoMovieGhoshConicApproximationDisplacement.ICoordinate,
   rho: number,
 ): number | undefined {
-  /*
+  /**
    * Intersect a Euclidean unit normal with a compactified bitangent conic family.
    * The barycentric point and normal use the endpoint tangent triangle; normal
    * coordinates have inverse-millimetre units. For rho=w/(1+w), the implicit

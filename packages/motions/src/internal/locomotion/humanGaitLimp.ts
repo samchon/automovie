@@ -7,7 +7,7 @@ import type {
 import { prepareHumanGaitLimping } from "./prepareHumanGaitLimping";
 import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 
-/*
+/**
  * A limp: an antalgic gait, the spared leg stood on briefly.
  */
 export const humanGaitLimp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =

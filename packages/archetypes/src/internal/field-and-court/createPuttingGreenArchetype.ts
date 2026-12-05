@@ -96,7 +96,7 @@ export function createPuttingGreenArchetype(
   return builder.build(1000);
 }
 
-/*
+/**
  * Turf sectors around the cup; each spans 22.5 degrees, so square corners fall
  * on sector edges.
  */

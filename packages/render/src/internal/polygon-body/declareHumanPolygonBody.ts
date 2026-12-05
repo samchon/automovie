@@ -10,7 +10,7 @@ import type * as THREE from "three";
 
 import { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 
-/*
+/**
  * Declare the polygon man as one jointed body for the placed-scene collision
  * check (`AutoMovieRenderCollisionSource.bindJointedBody`): its parts, the pairs
  * of them its contact profile never lets collide, and the human skin's give

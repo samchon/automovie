@@ -68,7 +68,7 @@ export function prepareArticulatedMotion<Bone extends string>(
   });
 }
 
-/* A joint that adds no motion. */
+/** A joint that adds no motion. */
 const STILL_JOINT: IArticulatedMotion = {
   translation: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },

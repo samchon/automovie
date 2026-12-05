@@ -92,7 +92,7 @@ function kernelWeight(distance: number): number {
   return KERNEL[entry]! + (at - entry) * (KERNEL[entry + 1]! - KERNEL[entry]!);
 }
 
-/*
+/**
  * Zero crossings of the sinc on each side of the centre. With `ROLLOFF` and the
  * Kaiser window below, the filter spans `2 × 32 / 0.9 ≈ 71` input samples when
  * upsampling, which gives a transition band of about 0.44 rad per input sample
@@ -101,25 +101,25 @@ function kernelWeight(distance: number): number {
  */
 const ZERO_CROSSINGS: number = 32;
 
-/*
+/**
  * Cutoff as a fraction of the lower Nyquist frequency. At 0.9 the transition
  * band of a 24 kHz source runs from about 9.95 to 11.65 kHz, so speech up to 10
  * kHz passes and the first image of any passband tone lies in the stopband.
  */
 const ROLLOFF: number = 0.9;
 
-/*
+/**
  * Kaiser window stopband attenuation in dB, the design target `A`.
  */
 const STOPBAND_DB: number = 80;
 
-/*
+/**
  * Kernel table entries per zero crossing; Smith and Gossett interpolate
  * linearly between them.
  */
 const TABLE_DENSITY: number = 512;
 
-/*
+/**
  * The windowed sinc `sinc(u) × I0(β √(1 − (u/Z)²)) / I0(β)` at `u = i /
  * TABLE_DENSITY`, for `u` from 0 to `ZERO_CROSSINGS`, followed by one zero so
  * the last interpolation step ends at the window's edge. `β = 0.1102 (A − 8.7)`

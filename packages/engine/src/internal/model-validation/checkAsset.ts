@@ -8,7 +8,7 @@ import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineMaxTextureEdge } from "../../validation/AutoMovieEngineMaxTextureEdge";
 import type { ICheckAssetProps } from "./ICheckAssetProps";
 
-/*
+/**
  * Check registration, exact production/consumer authorization, allowed header
  * media and positive bounded pixel edges.
  *

@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanMountRider } from "@automovie/interface";
 /*
  * A local transfer between a rim's material trajectory and a released hand.
  */
-/*
+/**
  * Recover the signed angular rate from inward samples at a contact boundary.
  * Parameter anchor: The grip at the boundary, with its admitted tangent.
  * Parameter displaced: The inward material sample transformed into the anchor's

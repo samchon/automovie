@@ -1,4 +1,4 @@
-/*
+/**
  * Maximum free scoot, in thigh lengths, and maximum trunk inclination, in
  * degrees.
  */

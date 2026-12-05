@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import type { IHumanPostureReach } from "./IHumanPostureReach";
 
-/*
+/**
  * The leg's reach at `knee` degrees, with the soft band a hip moving `step`
  * metres a frame asks.
  *

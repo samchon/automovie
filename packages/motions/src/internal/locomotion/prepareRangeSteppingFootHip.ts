@@ -10,7 +10,7 @@ import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints
 import type { ISteppingFootSide as ISide } from "./ISteppingFootSide";
 import { prepareRangeSteppingFootSide as prepareSide } from "./prepareRangeSteppingFootSide";
 
-/*
+/**
  * The stepping leg's hip joint on a posture, world metres.
  */
 export function prepareRangeSteppingFootHip(

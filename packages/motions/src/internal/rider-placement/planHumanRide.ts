@@ -29,7 +29,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 
-/*
+/**
  * A carried base's plan: the entry's root in the carrying site's frame, leaning
  * with the site's acceleration and back against its tilt.
  */
@@ -126,7 +126,7 @@ export function planHumanRide(
   };
 }
 
-/*
+/**
  * The turn that leaves every direction where it is.
  */
 const IDENTITY_TURN: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -172,7 +172,7 @@ function prepareRideSample(
   };
 }
 
-/*
+/**
  * Prepare the world frame a carried base rides at a film second: the site, the
  * midpoint frame of two foot sites, or either averaged over one period of the
  * carrier's cycle centred on the second. The average is a fixed eight-point
@@ -219,7 +219,7 @@ function prepareRideFrame(
   };
 }
 
-/*
+/**
  * Prepare the world frame of the ridden site, or the midpoint frame of two foot
  * sites, at a film second.
  */
@@ -245,7 +245,7 @@ function prepareRideSite(
   return (t: number): IAutoMovieRigidTransform => mean([left(t), right(t)]);
 }
 
-/*
+/**
  * The mean of rigid frames: positions averaged, rotations summed on the first
  * one's hemisphere and normalised (adequate for frames within a quarter turn
  * of each other, as a stride's sway is).
@@ -277,7 +277,7 @@ function mean(
   };
 }
 
-/*
+/**
  * The tilt part of a turn: the shortest rotation carrying the world's up to
  * where the turn takes it, its heading left out.
  */
@@ -298,7 +298,7 @@ function upTilt(turn: IAutoMovieQuaternion): IAutoMovieQuaternion {
   );
 }
 
-/*
+/**
  * A carried base's contact windows over the whole act: the seat, the seat and
  * both thighs, both feet on the site or each on its own, or none.
  */

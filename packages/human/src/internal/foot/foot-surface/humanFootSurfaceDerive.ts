@@ -35,17 +35,17 @@ export function humanFootSurfaceDerive(
   return freeze(output);
 }
 
-/*
+/**
  * Exact source chain and material address used before a display ring exists.
  */
 type IAddress = IAutoMovieHumanFootPath.IAddress;
 
-/*
+/**
  * A bounded phase search result on one actual source path.
  */
 type IMinimum = IAutoMovieHumanFootPath.IMinimum;
 
-/*
+/**
  * Prepare rising source stations; each ball is the closest retained plantar
  * sample below its own MTP.
  */
@@ -276,7 +276,7 @@ function side(
   };
 }
 
-/*
+/**
  * First source-axis crossing from heel toward toes; no surface is moved.
  */
 function crossing(
@@ -303,7 +303,7 @@ function crossing(
 
 
 
-/*
+/**
  * Refuse a collapsed anatomical axis rather than inventing a direction.
  */
 function unit(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
@@ -313,7 +313,7 @@ function unit(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [vector[0] / length, vector[1] / length, vector[2] / length];
 }
 
-/*
+/**
  * Freeze the small source descriptor once so every FK result may borrow it
  * safely.
  */

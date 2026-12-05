@@ -1,4 +1,4 @@
-/*
+/**
  * Newborn proportions read from a growth chart are not yet applied.
  */
 const STAGED: string =

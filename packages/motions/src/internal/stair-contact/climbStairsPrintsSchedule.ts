@@ -5,7 +5,7 @@ import type {
 
 import type { IClimbStairsPrintsStep } from "./IClimbStairsPrintsStep";
 
-/*
+/**
  * The step schedule: one foot per tread alternating from the lead, then the
  * trailing foot joins it on the last; or both feet on each tread, lead
  * first.

@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 
-/*
+/**
  * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,
  * as the kind the performance's meeting resolves (`motionMeeting`).
  *
@@ -276,72 +276,72 @@ export function motionHumanMeetingKind(
   };
 }
 
-/*
+/**
  * A contact's pivot and its reach about it.
  */
 interface IPivot {
-  /*
+  /**
    * The pivot, world metres: the acting shoulder, or the hips for a site.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * The contact's distance from the pivot at full reach, metres.
    */
   radius: number;
 }
 
-/*
+/**
  * What the kind declares of one role, as readers of the role where it stands.
  */
 interface IDeclared {
-  /*
+  /**
    * The role's name.
    */
   name: string;
 
-  /*
+  /**
    * Whether its contact is a site of its body.
    */
   site: boolean;
 
-  /*
+  /**
    * Its contact's pivot.
    */
   pivot: (role: IAutoMovieMotionMeetingRole) => IPivot;
 
-  /*
+  /**
    * Its hand's band height, world metres; none for a site.
    */
   band: (role: IAutoMovieMotionMeetingRole) => number | null;
 
-  /*
+  /**
    * Where its contact starts: its hand at rest, or its site.
    */
   rest: (role: IAutoMovieMotionMeetingRole) => IAutoMovieVector3;
 
-  /*
+  /**
    * Its contact's outward normal, at the floor direction to its partner.
    */
   facing: (forward: IAutoMovieVector3) => IAutoMovieVector3;
 }
 
-/*
+/**
  * A role and what the kind declares of it.
  */
 interface IMet {
-  /*
+  /**
    * The role.
    */
   role: IAutoMovieMotionMeetingRole;
 
-  /*
+  /**
    * What the kind declares of it.
    */
   declared: IDeclared;
 }
 
-/*
+/**
  * The readers of one declared role.
  */
 function prepareDeclared(
@@ -390,7 +390,7 @@ function prepareDeclared(
   };
 }
 
-/*
+/**
  * A hand contact's outward normal at the floor direction to its partner.
  */
 function prepareFacing(
@@ -412,7 +412,7 @@ function prepareFacing(
   };
 }
 
-/*
+/**
  * The outward normal of a role's contact, its partner's pivot giving the floor
  * direction it faces.
  */
@@ -435,7 +435,7 @@ function normal(own: IMet, partner: IMet): IAutoMovieVector3 {
   );
 }
 
-/*
+/**
  * Refuse a contact out of a role's reach.
  */
 function refuse(
@@ -455,7 +455,7 @@ function refuse(
   });
 }
 
-/*
+/**
  * The floor distance from a pivot at which a contact `dy` above it lies at the
  * pivot's full reach; none for a band beyond the reach.
  */
@@ -463,7 +463,7 @@ function edge(radius: number, dy: number): number {
   return Math.sqrt(Math.max(0, radius * radius - dy * dy));
 }
 
-/*
+/**
  * A site role's region at rest, world metres.
  */
 function site(

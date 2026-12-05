@@ -5,7 +5,7 @@ import type {
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { run } from "../locomotion/run";
 
-/*
+/**
  * Strides: a run at an easy fast pace to the place the composition gives.
  */
 export const humanSportWorkoutStrides: IAutoMovieMotionHumanActionLaw<

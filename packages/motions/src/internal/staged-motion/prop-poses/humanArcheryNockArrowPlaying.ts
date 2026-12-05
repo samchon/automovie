@@ -5,7 +5,7 @@ import type {
 import { AutoMovieMotionHumanHandling } from "../../../handling/AutoMovieMotionHumanHandling";
 import { byNock } from "./byNock";
 
-/* The preceding pickup is weighed against the same socket as the placement. */
+/** The preceding pickup is weighed against the same socket as the placement. */
 export function humanArcheryNockArrowPlaying(
   params: IAutoMovieMotionHumanLexiconParams["archery"]["nockArrow"],
 ): IAutoMovieMotionHumanPlaying<

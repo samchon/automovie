@@ -243,12 +243,12 @@ export function solveEmbraceFromBehind(
   return { ...best, miss, chest: chest.bone as AutoMovieHumanoidBone };
 }
 
-/*
+/**
  * The lean's forward range, degrees: the kiss's own.
  */
 const EMBRACE_FROM_BEHIND_PITCH: readonly [number, number] = [-10, 45];
 
-/*
+/**
  * How far the body may sink on bent knees to bring the chin down, metres
  * (provisional: a slight knee bend).
  */

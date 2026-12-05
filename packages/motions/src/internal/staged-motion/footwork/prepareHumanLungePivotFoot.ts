@@ -7,7 +7,7 @@ import type { IHumanLungePivotSchedule } from "./IHumanLungePivotSchedule";
 import type { IHumanLungePivotFoot } from "./IHumanLungePivotFoot";
 import type { IHumanLungePivotStep } from "./IHumanLungePivotStep";
 
-/*
+/**
  * A foot's heading at a second.
  * Parameter schedule: The steps.
  * Parameter side: The foot.

@@ -20,7 +20,7 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRende
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
 
-/*
+/**
  * Requires an unsuppressed chain all the way to the supplied beauty scene.
  */
 function isDisplayed(scene: Scene, target: Object3D): boolean {
@@ -35,7 +35,7 @@ function isDisplayed(scene: Scene, target: Object3D): boolean {
   return false;
 }
 
-/* Keep overridden geometry and skin queries on the live surface path. */
+/** Keep overridden geometry and skin queries on the live surface path. */
 function hasStockCameraBounds(mesh: Mesh): boolean {
   const skin: AutoMovieRenderSkinnedMesh | undefined =
     AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
@@ -61,7 +61,7 @@ function hasStockCameraBounds(mesh: Mesh): boolean {
         [position, skinIndex, skinWeight].every(hasStockCameraAttribute);
 }
 
-/* The bounds and skin readers can sample these attributes without user hooks. */
+/** The bounds and skin readers can sample these attributes without user hooks. */
 function hasStockCameraAttribute(
   attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined,
 ): boolean {
@@ -75,7 +75,7 @@ function hasStockCameraAttribute(
   );
 }
 
-/*
+/**
  * Tests the most inward corner with slack scaled to distance arithmetic.
  */
 function outsidePlane(box: Box3, plane: Plane): boolean {
@@ -90,7 +90,7 @@ function outsidePlane(box: Box3, plane: Plane): boolean {
   return xx + yy + zz + plane.constant < -tolerance;
 }
 
-/* Grade one subject and retain settled geometry when no sparse ray will run. */
+/** Grade one subject and retain settled geometry when no sparse ray will run. */
 export function observeCameraSubject(
   props: AutoMovieRenderInspectionCamera.IObserveProps,
   prepared?: IPreparedCameraSubject,

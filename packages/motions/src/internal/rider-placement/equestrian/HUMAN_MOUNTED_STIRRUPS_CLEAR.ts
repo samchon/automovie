@@ -1,4 +1,4 @@
-/*
+/**
  * The least the seat socket clears the saddle by in any out-of-saddle seat,
  * metres (provisional).
  */

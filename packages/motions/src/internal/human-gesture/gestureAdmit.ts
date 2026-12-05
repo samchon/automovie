@@ -7,13 +7,13 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { gestureStrokeTables } from "./gestureStrokeTables";
 import type { IAdmittedGesture } from "./IAdmittedGesture";
 
-/* Ordinary bow depth among the conventional 15, 30 and 45 degree bows. */
+/** Ordinary bow depth among the conventional 15, 30 and 45 degree bows. */
 const BOW: number = 30;
 
-/* Two standard deviations past the mean of 33 standing bows (Kawabata et al. 2009, Table 1). */
+/** Two standard deviations past the mean of 33 standing bows (Kawabata et al. 2009, Table 1). */
 const DEEPEST_BOW: number = 60 + 2 * 11.1;
 
-/*
+/**
  * A gesture's admitted counts and the hands it moves: its stroke count (the
  * parameter or the kind's rhythm), its hold, its bow depth within
  * `DEEPEST_BOW`, a point's target and an aimed digit's shape, then the
@@ -72,7 +72,7 @@ export function gestureAdmit(
   return { cycles, hold, depth, sides };
 }
 
-/*
+/**
  * The alternatives of `PlanSidesWhich`'s site.
  */
 type PlanSidesWhich = "one" | "both" | "none";

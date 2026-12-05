@@ -1,4 +1,4 @@
-/*
+/**
  * World Gymnastics Apparatus Norms, WAG 3, balance beam measurements.
  */
 const NORMS: string =

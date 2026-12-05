@@ -1,4 +1,4 @@
-/*
+/**
  * A path freedom reaching a planner: the command that writes a goal resolves
  * every path, each `t`, into a cylinder with a slide
  * (`motionHumanContactFreedom`) before any goal is planned, so this is an

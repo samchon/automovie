@@ -8,7 +8,7 @@ import { humanCarriedActBearing } from "./HumanCarriedAct";
 import { HUMAN_CARRIED_CARRIES } from "./HUMAN_CARRIED_CARRIES";
 import { HUMAN_CARRIED_TAKE } from "./HUMAN_CARRIED_TAKE";
 
-/*
+/**
  * Hold a person in a named carry: the bearer's hands reach the carry's holds
  * on the person named by `of` over the lift, hold them, and let go over the
  * set-down, with the same parameters as that person's `borne`. Performed over

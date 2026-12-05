@@ -21,7 +21,7 @@ import type {
  * deep trunk gets the hilt before it, and a guard no stand admits is refused
  * as its trajectory is.
  */
-/*
+/**
  * Each guard: the hilt's place from the blade hand's shoulder in arm lengths,
  * the way the blade points and the way its true edge faces. All provisional,
  * after the figures of Ringeck's gloss of Liechtenauer (vom Tag at the
@@ -68,7 +68,7 @@ export const HUMAN_SWORD_GUARD_GUARDS: Readonly<
   },
 };
 
-/*
+/**
  * The record of `IGUARDSEntryItem`'s site.
  */
 type IGUARDSEntryItem = {

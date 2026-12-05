@@ -1,4 +1,4 @@
-/*
+/**
  * Published dimensions and per-unit mass of the adult half-cuff model.
  */
 const SOURCE: string =

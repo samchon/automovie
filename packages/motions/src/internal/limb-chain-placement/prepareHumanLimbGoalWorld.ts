@@ -19,7 +19,7 @@ import type {
 import { humanLimbChain } from "./humanLimbChain";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * A limb goal in world terms: unchanged when it has no `on` bone, otherwise
  * its point and bend carried from the bone's posed frame to the world
  * (`p_world = P + R p`) and its rotation composed after the bone's (`R q`),
@@ -104,7 +104,7 @@ function worldPoint(point: IAutoMovieVector3): IAutoMovieVector3 {
   return point;
 }
 
-/*
+/**
  * A point of a bone's frame in the world.
  */
 function preparePlace(
@@ -117,7 +117,7 @@ function preparePlace(
     );
 }
 
-/*
+/**
  * A collider of a bone's frame in the world.
  */
 function clearanceOnReader(

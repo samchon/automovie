@@ -40,7 +40,7 @@ export function prepareAxisAngle(
   };
 }
 
-/*
+/**
  * Length of an axis already scaled to keep its squares representable.
  */
 function axisLength(axis: IAutoMovieVector3): number {

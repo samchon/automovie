@@ -6,7 +6,7 @@ import {
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
+/**
  * Append shared welded edge-incidence, winding and optional boundary findings.
  */
 export function appendMeshTopology(

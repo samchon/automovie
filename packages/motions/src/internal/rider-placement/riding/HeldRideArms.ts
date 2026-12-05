@@ -20,7 +20,7 @@ import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArm
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IHeldRideArmsKept } from "./IHeldRideArmsKept";
 
-/*
+/**
  * Keep each hand that holds a prop and takes none of the ride's grips.
  * Parameter context: The ride's context.
  * Returns: The posture and the records that keep the props held.

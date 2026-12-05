@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A path freedom as the cylinder it is at one `t`, in closed form: the
  * run is the line through the frame's origin along its +X, `length` long and
  * centred there; the contact's nearest point on it (its projection, clamped

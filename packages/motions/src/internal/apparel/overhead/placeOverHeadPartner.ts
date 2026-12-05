@@ -10,7 +10,7 @@ import type {
 import { prepareHumanPartnerClearOnto } from "../../partner-contact/prepareHumanPartnerClearOnto";
 import { prepareTouchPartnerRest } from "../../partner-contact/prepareTouchPartnerRest";
 
-/*
+/**
  * A place-over-head plan whose arms keep clear of the partner they dress: the
  * partner's body, over which the hands carry the loop and down to whose
  * shoulders they lower it, is both arms' obstacle at every second the trajectory is

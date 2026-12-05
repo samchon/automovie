@@ -8,7 +8,7 @@ import {
   HUMAN_SURFACE_DATA_YIELDS,
 } from "./HumanSurfaceData";
 
-/*
+/**
  * Step from one support onto another, either of which may move.
  */
 export const humanSurfaceSupportStep: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSurface.ISupportStepParams> =

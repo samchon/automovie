@@ -1,4 +1,4 @@
-/*
+/**
  * The share of the unloaded walking speed a person walks at while carrying a
  * load of a share of the body's mass: self-selected overground walking speed is
  * unchanged at a fifth of the body's mass (4.75 km/h with none and with 20 %)

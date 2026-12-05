@@ -14,7 +14,7 @@ import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 
-/*
+/**
  * Solve once and prepare only the common mass-centre and support geometry.
  * Parameter body: The body.
  * Parameter frames: The prepared bone frames; every bone when absent.

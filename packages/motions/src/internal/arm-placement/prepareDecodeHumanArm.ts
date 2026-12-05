@@ -11,7 +11,7 @@ import type {
 import type { IHumanClinicalAngles } from "../../internal/body-kinematics/IHumanClinicalAngles";
 import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
 
-/*
+/**
  * An arm's clinical triples at coordinates.
  * Parameter setup: The arm.
  * Returns: The reader of the triples, at the coordinates and the shoulder's

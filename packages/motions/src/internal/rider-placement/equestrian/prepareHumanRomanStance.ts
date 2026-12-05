@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A Roman ride's stance, one foot on each of two seats: the hips a hip height
  * above the seats' middle, heading along the seats' mean forward, each ankle an
  * ankle height above its seat and planted, each knee bending toward a point a

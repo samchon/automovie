@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_WIPE_ACROSS } from "./phrases/HUMAN_GESTURE_PHRASE_WIPE_ACROSS";
 
-/*
+/**
  * Wiping a surface: the flat palm oscillates across the target.
  */
 export const wipeAcross: IAutoMovieMotionHumanActionLaw<

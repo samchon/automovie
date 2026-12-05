@@ -19,31 +19,31 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Arthroplasty 26:319; up to 157 +- 6 in deep postures, Hemmerich et al. 2006,
  * J Orthop Res 24:770).
  */
-/*
+/**
  * A foot's place on the floor.
  */
 export interface IKneelFootKey {
-  /*
+  /**
    * The toes' joint, world metres.
    */
   at: IAutoMovieVector3;
 
-  /*
+  /**
    * Degrees about +Y.
    */
   heading: number;
 
-  /*
+  /**
    * Degrees; negative with the heel up.
    */
   pitch: number;
 
-  /*
+  /**
    * The toes' extension, degrees.
    */
   toes: number;
 
-  /*
+  /**
    * Whether the foot bears on the floor.
    */
   planted: boolean;

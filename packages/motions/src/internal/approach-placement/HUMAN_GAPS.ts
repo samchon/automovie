@@ -33,7 +33,7 @@ import type { IAutoMovieMotionHumanProxemics } from "@automovie/interface";
  * or a free point.
  */
 
-/*
+/**
  * Fixed named gaps, metres.
  */
 export const HUMAN_GAPS: Readonly<

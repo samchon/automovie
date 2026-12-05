@@ -176,7 +176,7 @@ interface IToStop {
   yaw: number;
 }
 
-/*
+/**
  * The turn from one heading to another, degrees in [-180, 180), so a heading
  * crossing ±180 is not read as a whole turn.
  */
@@ -184,7 +184,7 @@ function turnBetween(from: number, to: number): number {
   return AutoMovieEngineMath.wrapDegrees(to - from);
 }
 
-/*
+/**
  * Plan the walk to the stop place of a target given where it is: the stop,
  * the waypoints, the walk and its one arrival correction.
  */

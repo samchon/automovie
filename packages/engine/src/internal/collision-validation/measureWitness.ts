@@ -14,7 +14,7 @@ import { down } from "./down";
 import { pointAlong } from "./pointAlong";
 import { up } from "./up";
 
-/*
+/**
  * Verify a candidate using two genuine axis points and a distance upper bound.
  * Candidate fractions are reconstructed and clamped, so errors in the nearest
  * point search can only weaken this proof, never create a violating point.

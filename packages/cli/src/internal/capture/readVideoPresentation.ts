@@ -1,6 +1,6 @@
 import type { IAutoMovieCaptureVideoSource } from "@automovie/interface";
 
-/* Read source ticks from the showinfo filter after the selection, in PNG order. */
+/** Read source ticks from the showinfo filter after the selection, in PNG order. */
 export function readVideoPresentation(
   log: string,
   streamIndex: number,

@@ -7,7 +7,7 @@ import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { createDeliveryAudioLog } from "./createDeliveryAudioLog";
 import { createDeliveryAudioScan } from "./createDeliveryAudioScan";
 
-/*
+/**
  * Runs one FFmpeg audio decode that writes f32le PCM to stdout and an
  * `ashowinfo` frame log to stderr, and feeds both to the frame log and the
  * silence scan, which also feeds the presented PCM to the loudness meter.
@@ -91,7 +91,7 @@ export async function decodeDeliveryAudio(
   return audioLog.finish(streamIndex, state.scan.finish(), presented);
 }
 
-/*
+/**
  * Caps PCM received before the first matching frame log reaches the other pipe.
  */
 const MAXIMUM_PENDING_PCM = 1024 * 1024;

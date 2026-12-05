@@ -22,7 +22,7 @@ import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrac
 import { preparePlaceHumanBeneath } from "./preparePlaceHumanBeneath";
 import { prepareSwingHumanChain } from "./prepareSwingHumanChain";
 
-/*
+/**
  * A chain of the body following its driver bone with damped motion, as joint
  * tracks (`AutoMovieMotionHumanSecondary.follow`).
  *

@@ -270,7 +270,7 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
   return admit(planEquineHobbleRows, cue.strap, apart);
 }
 
-/*
+/**
  * Refuse a plan whose fores stand wider at the cuffs than the strap at the
  * start or any key.
  */
@@ -312,29 +312,29 @@ interface IForeHop {
   right: (share: number) => IAutoMovieVector3;
 }
 
-/*
+/**
  * The trunk's nose-up pitch about the hind hooves at the top of a hop, degrees:
  * authored, enough to unload the forehand.
  */
 const PITCH: number = 6;
 
-/*
+/**
  * A hopping or stepping hoof's peak lift, metres: authored, the stance's step.
  */
 const LIFT: number = 0.08;
 
-/*
+/**
  * The share of a hind's step spent moving the weight before it lifts: authored,
  * the stance's step.
  */
 const LOAD: number = 0.35;
 
-/*
+/**
  * The pieces of one hop: the fores together, then each hind.
  */
 const PIECES: number = 3;
 
-/*
+/**
  * The hinds in the order they step up.
  */
 const HINDS: readonly AutoMovieArchetypeQuadrupedBody.Limb[] = [

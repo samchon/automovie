@@ -212,7 +212,7 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
   };
 }
 
-/*
+/**
    * The free clock's breath: the rest rate raised by the active recovery, its
    * phase the closed-form integral of the rate.
    */
@@ -274,7 +274,7 @@ interface IRecovery {
   integral: number;
 }
 
-/*
+/**
    * A round part, a nostril, with its radius grown by a fraction.
    */
 function widened(
@@ -298,7 +298,7 @@ function widened(
   return part;
 }
 
-/*
+/**
    * Admit the efforts.
    */
 function admit(
@@ -333,51 +333,51 @@ function admit(
   return sorted;
 }
 
-/*
+/**
  * A resting adult horse's breathing rate, breaths per minute: the middle of the
  * 8 to 16 the MSD Veterinary Manual gives as normal at rest.
  */
 const REST_RATE: number = 12;
 
-/*
+/**
  * The barrel's girth swing at rest, metres of radius: authored.
  */
 const REST_DEPTH: number = 0.004;
 
-/*
+/**
  * The barrel's girth swing in a stride-locked breath, metres of radius:
  * authored.
  */
 const STRIDE_DEPTH: number = 0.012;
 
-/*
+/**
  * The rate at which the nostrils flare fully on each breath, breaths per
  * minute, and how much a full flare widens them, a fraction of their radius:
  * authored.
  */
 const FLARE: Readonly<IFlare> = { rate: 90, widen: 0.6 };
 
-/*
+/**
  * The nostrils' part ids.
  */
 const NOSTRILS: readonly string[] = ["leftNostril", "rightNostril"];
 
-/*
+/**
  * The nostril flare's authored shape.
  */
 interface IFlare {
-  /*
+  /**
    * Breaths per minute at which a breath flares the nostrils fully.
    */
   rate: number;
 
-  /*
+  /**
    * The widening of a full flare, a fraction of the nostril's radius.
    */
   widen: number;
 }
 
-/*
+/**
  * A named instant of a ride.
  */
 type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];

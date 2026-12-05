@@ -18,7 +18,7 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 
-/*
+/**
  * Apply a IAutoMoviePose to a built model by running the engine's
  * forward kinematics and writing each bone's local rotation onto the
  * corresponding `THREE.Bone`. The pose's root transform (if any) is applied to

@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
  * whose roles share a stated instant or a meeting. Register the rows a film
  * uses.
  */
-/*
+/**
  * The incoming runner of a relay pass, performed over its run: the baton worn
  * in the hand pushed into the outgoing hand at the stated `at`. The
  * composition gives the partner, `at` and the baton. It has no timing of its

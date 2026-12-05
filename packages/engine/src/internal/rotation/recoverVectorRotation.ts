@@ -5,14 +5,14 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * For quaternion components bounded by one, the first cross terms are at
  * most 4 times the largest vector component. The final sum is bounded by
  * 1 + 4 + 8 times that component. Sixteen is the first power of two above it.
  */
 const RESCALE: number = 16;
 
-/*
+/**
  * Reapply the homogeneous vector formula with enough range for its maximum
  * intermediate. Keep the subnormal remainder displaced by downscaling so an
  * axis unaffected by a large component retains its own small value.

@@ -23,7 +23,7 @@ export function prepareProjectileContactStep(
   projectile: IAutoMovieProjectile,
   options: IAutoMovieProjectileFirstContact.IOptions,
 ): (span: IAutoMovieProjectileFirstContact.ISpan) => number {
-  /*
+  /**
    * The sweep's step: `thickness` over the largest speed any point of the
    * projectile reaches in the span, so it moves less than the thinnest collider
    * in one step. A drag-free flight's squared speed is convex in time, so its

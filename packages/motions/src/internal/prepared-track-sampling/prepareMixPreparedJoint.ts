@@ -6,7 +6,7 @@ import type {
 
 import { prepareBlendHumanJoint } from "../joint-interpolation/prepareBlendHumanJoint";
 
-/*
+/**
  * A joint's angles part of the way from the angles beneath it, as the joint moves
  * and in the body's range; all the way at a weight of 1, the only weight of a
  * joint that is never mixed.

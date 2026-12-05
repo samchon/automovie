@@ -90,7 +90,7 @@ export function prepareSwingEquineFlightClock(
   };
 }
 
-/*
+/**
  * A goal's support plane: its own, else the model floor under it.
  */
 function floor(end: IEquineFlightClockAim): AutoMovieArchetypeQuadrupedFooting.ISurface {

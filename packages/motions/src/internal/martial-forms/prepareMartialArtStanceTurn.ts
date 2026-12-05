@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 import type { IForm as IMartialArtStanceFormsForm } from "./martial-art-stance-forms/IForm";
 
-/*
+/**
  * Prepare a stance form's pelvis turn from the entry heading, degrees: the
  * opening offset as the form opens and the further turn over the back
  * transfer, both away from the lead (clockwise seen from above for a left

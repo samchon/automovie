@@ -20,7 +20,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRate";
 import { humanArmObservationArcSamples } from "./humanArmObservationArcSamples";
 
-/*
+/**
  * The elbow's, the wrist's and the middle fingertip's arcs on the joint-space
  * blend from one arm to another, metres, on an actual solved base
  * (`reachingPose`, `longest`), and, when the blend is timed by the
@@ -135,7 +135,7 @@ export function prepareHumanArmObservationArcs(
   };
 }
 
-/*
+/**
  * The three probes' places at one weight of the blend.
  */
 interface IPoints {

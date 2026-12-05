@@ -24,7 +24,7 @@ import type { ICoverFace } from "./ICoverFace";
 import { readCoverWall } from "./readCoverWall";
 import { refuseCoverWall } from "./refuseCoverWall";
 
-/*
+/**
  * A quick peek past a wall's end: from the standing entry the body above the
  * hips tilts over the planted feet until the head crosses the plane through
  * the face's end by the exposure, the head turned along the hidden side; it
@@ -182,7 +182,7 @@ export function coverPeek(
   });
 }
 
-/*
+/**
  * A value the law states or the defaults table gives, with the use it records.
  */
 interface IGiven {
@@ -190,12 +190,12 @@ interface IGiven {
   use?: IAutoMovieMotionHumanDefault.IUse;
 }
 
-/*
+/**
  * The peek's instants.
  */
 type Instant = "start" | "out" | "peekOut" | "peekBack" | "end";
 
-/*
+/**
  * A fixed world frame at a point.
  */
 function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
@@ -205,7 +205,7 @@ function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
   };
 }
 
-/*
+/**
  * How far behind the face the gaze is aimed, metres: any point on the hidden
  * side's line gives the same head turn, so one metre is a direction only.
  */

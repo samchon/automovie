@@ -10,7 +10,7 @@ import type { TrajectoryHumanLegsSeeded } from "../rider-placement/mount-transfe
 import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
 import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivelsSwivels";
 
-/*
+/**
  * A law's leg goals traced once over its action, so every reader of its
  * posture places the legs at one configuration
  * (`IAutoMovieHumanLimbGoal.seed`): the legs' swivel-and-branch trajectory on the
@@ -78,12 +78,12 @@ export function trajectoryHumanLegs(
   };
 }
 
-/*
+/**
  * The legs a trajectory fits.
  */
 const LEGS: readonly AutoMovieHumanLimb[] = ["leftLeg", "rightLeg"];
 
-/*
+/**
  * A posture's leg goals alone.
  */
 function legsOf(

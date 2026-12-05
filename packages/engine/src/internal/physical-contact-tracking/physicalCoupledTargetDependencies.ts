@@ -5,7 +5,7 @@ import type {
   IAutoMoviePlanPhysicalContactTargets,
 } from "@automovie/interface";
 
-/*
+/**
  * Check that one group forms a reciprocal dependency through receivers that
  * actually have adjustable ancestry.
  */
@@ -53,7 +53,7 @@ type Member = {
   readonly plan: Pick<IAutoMoviePlanPhysicalContactTargets.IInput, "bindings">;
 };
 
-/*
+/**
  * Determine whether a probe can change the receiver's displayed placement.
  */
 function prepareAdjustableAncestry(member: Member): (bone: string) => boolean {

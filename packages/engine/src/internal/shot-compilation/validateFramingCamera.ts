@@ -5,7 +5,7 @@ import {
 
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 
-/*
+/**
  * Refuse a camera the framing solve cannot compile a move from.
  */
 export function validateFramingCamera(

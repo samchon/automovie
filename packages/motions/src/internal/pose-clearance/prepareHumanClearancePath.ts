@@ -20,7 +20,7 @@ import type { IHumanClearancePath } from "./IHumanClearancePath";
  * radius at a corner; the caller's clearance carries that.
  */
 
-/*
+/**
  * The clearing path between two points.
  * Parameter from: Where the path starts.
  * Parameter to: Where it ends; farther along the step than `from`.
@@ -139,18 +139,18 @@ export function prepareHumanClearancePath(
   );
 }
 
-/*
+/**
  * The most a corner of the path is cut back along each of its sides, metres
  * (provisional).
  */
 const HUMAN_CLEARANCE_RADIUS: number = 0.04;
 
-/*
+/**
  * The spacing at which the required height is sampled along the step, metres.
  */
 const HUMAN_CLEARANCE_SPACING: number = 0.001;
 
-/*
+/**
  * A piece of the rounded polyline: the arc length it starts at and runs, the
  * heights of its two ends above the path's start, and its point.
  */
@@ -162,12 +162,12 @@ interface IPiece {
   point: (u: number) => IAutoMovieMotionHumanClearance.IPoint;
 }
 
-/*
+/**
  * Segments of a corner's arc.
  */
 const ARC: number = 8;
 
-/*
+/**
  * A point a ratio of the way from one point to another.
  */
 function prepareToward(

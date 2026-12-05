@@ -6,7 +6,7 @@ import { prepareHumanMountedPathsWithout } from "./HumanMountedPaths";
 import type { IHumanMountedSeatsContext } from "./IHumanMountedSeatsContext";
 import { HUMAN_MOUNTED_SEATS_ABDUCTION } from "./HUMAN_MOUNTED_SEATS_ABDUCTION";
 
-/*
+/**
  * The vaulter's basic seat: the entered seat astride, its arms stretched to
  * the sides with the fingertips at eye level.
  * Parameter context: The seat's context.

@@ -34,9 +34,9 @@ export interface ILeggedStride<Gait extends string> {
   gait: Gait;
   lead: IAutoMovieMotionLegged.Lead;
   cycle: IAutoMovieMotionCycle.IPlannedDistance;
-  /* The clock's turns at the stride's start. */
+  /** The clock's turns at the stride's start. */
   base: number;
-  /*
+  /**
    * The clock's turns the stride lasts: 1, or 1 + σ before a change, or what
    * it turned before a pause it halts in.
    */
@@ -44,7 +44,7 @@ export interface ILeggedStride<Gait extends string> {
   slots: ILeggedTableSlot[];
   settled: number;
   speed: number;
-  /*
+  /**
    * Whether the stride starts from a square stand: the plan's start from a
    * stand, or a departure after a pause, where every foot is down.
    */

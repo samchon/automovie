@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-/*
+/**
  * A root's circular path about a pivot from one place to another, as the hips
  * turn about the knees when the body sits back on its heels.
  * Parameter pivot: The pivot, world metres.

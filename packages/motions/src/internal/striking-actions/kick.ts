@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 
-/*
+/**
  * A kick (`IAutoMovieMotionHumanKick`): the round kick's lower shin or the
  * push kick's ball of the foot driven onto the target through a chamber, the
  * knee raised before the hips, and recoiled to the replant
@@ -47,20 +47,20 @@ export function kick(
   return AutoMovieMotionHumanAuthoring.prepare(context, planKick(context));
 }
 
-/*
+/**
  * The chamber's share of the delivery: the preparation and the chamber over
  * the preparation, the chamber and the extension (Gavagan and Sayers 2017).
  */
 const CHAMBER: number = (0.074 + 0.14 * 1.02) / (0.074 + 0.25 * 1.02);
 
-/*
+/**
  * The round kick's striking point, a share of the shin from the knee; the
  * push kick's contact speed share (provisional, missing: a measured teep).
  */
 const SHIN: number = 0.7;
 const PUSH: number = 0.8;
 
-/*
+/**
  * The shortest delivery a redirect leaves a kick, seconds.
  */
 const SHORTEST: number = 0.12;
@@ -186,7 +186,7 @@ function planKick(
   };
 }
 
-/*
+/**
  * The delivery, launch to contact: a redirect's (entered from a round kick
  * before its chamber) is what is left of that kick's delivery, never under
  * `SHORTEST`; else the round kick's measured delivery at the skill.

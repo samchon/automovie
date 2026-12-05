@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-/*
+/**
  * The counts size the sample lattice and its loops, so they must be integers.
  */
 export function dimension(

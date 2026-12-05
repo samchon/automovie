@@ -15,7 +15,7 @@ import { LONG_GUN_BANDS_DATA_PULLS } from "./LONG_GUN_BANDS_DATA_PULLS";
 import { LONG_GUN_BANDS_DATA_SHOTGUN } from "./LONG_GUN_BANDS_DATA_SHOTGUN";
 import { LONG_GUN_BANDS_DATA_UNPUBLISHED } from "./LONG_GUN_BANDS_DATA_UNPUBLISHED";
 
-/*
+/**
  * The band of each free dimension of `createLongGun` a model leaves, by kind,
  * with the sources they are read at: kept apart from the producer, with its
  * models, so each file stays within its size.

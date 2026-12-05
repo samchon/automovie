@@ -1,6 +1,6 @@
 import { prepareAttemptHumanTouchStance } from "./prepareAttemptHumanTouchStance";
 
-/*
+/**
  * Whether one candidate passes Algorithm 1's try (Vahrenkamp et al. 2013,
  * §V), for a law whose own search asks a yes or no of each place it tries.
  * Parameter reach: The check of one candidate.

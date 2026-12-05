@@ -5,7 +5,7 @@ import type {
 
 import { prepareHumanFloorRest } from "../body-kinematics/prepareHumanFloorRest";
 
-/*
+/**
  * Prepare one unchanged body's reader of the root height that rests a
  * posture's trunk and limbs, as their joint angles hold them, on a level
  * support at zero: its limb goals are dropped, so a reach or a plant the

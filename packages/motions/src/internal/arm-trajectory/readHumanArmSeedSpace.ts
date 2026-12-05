@@ -4,7 +4,7 @@ import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { IDisc as IHumanArmConnectDisc } from "./solver/human-arm-connect/IDisc";
 
-/*
+/**
  * The arms' coordinate space of a seed (`HumanArmSeed`): OMPL's bounds of each
  * coordinate the sampling planner draws within, the arms' coordinates split
  * from a concatenation, and a path read at a share of its time coordinate.

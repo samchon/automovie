@@ -23,7 +23,7 @@ import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanL
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * The least shoulder abduction that keeps a carrying arm's forearm clear of
  * the trunk, degrees: the arm hung with its elbow flexed by the carry's angle
  * on the body's quiet stance (`stand`), its forearm's colliders at least the

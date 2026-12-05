@@ -33,12 +33,12 @@ export function prepareHumanObjectPoint(
   return { rest, articulated };
 }
 
-/*
+/**
  * The record of `IPointResult`'s site.
  */
 type IHumanObjectPointResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
 
-/* A declared point and its optional articulation reader. */
+/** A declared point and its optional articulation reader. */
 interface IHumanObjectPointReader {
   rest: IHumanObjectPointResult;
   articulated: ((travel: Readonly<Record<string, number>>) => IHumanObjectPointResult) | undefined;

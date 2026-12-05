@@ -11,7 +11,7 @@ import type {
 
 import { prepareClampHumanArmJoint } from "./prepareClampHumanArmJoint";
 
-/*
+/**
  * A joint's articulation from its clinical triple, clamped to the skeleton's
  * range (`AutoMovieEngineKinematics.clampJointToSkeleton`), using the same
  * clinical articulation as the

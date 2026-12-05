@@ -25,7 +25,7 @@ import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { prepareHumanGripChain } from "../grasp/prepareHumanGripChain";
 import { pickUpDigitProjection } from "./pickUpDigitProjection";
 
-/*
+/**
  * Prepare changes to an embedded stationary power pickup. The arm keeps its admitted trajectory.
  */
 export function preparePickUpDigitTrajectory(
@@ -472,7 +472,7 @@ const END_OPENING = 0.0035;
 const PEAK_MIN = 0.6;
 
 const PEAK_MAX = 0.7;
-/*
+/**
  * How far the planned peak's opening may fall short of the start's or the
  * closure's before the aperture reads as re-opening, metres: a millimetre,
  * below what the camera reads of a hand's opening.

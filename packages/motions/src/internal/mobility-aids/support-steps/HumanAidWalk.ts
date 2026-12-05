@@ -36,7 +36,7 @@ import {
 import { prepareHumanAidWalkSteps } from "./prepareHumanAidWalkSteps";
 import type { IAdvancePause } from "./IAdvancePause";
 
-/*
+/**
  * A floor-aid gait with an explicit prop curve and body fitting on the same
  * clock.
  *
@@ -377,22 +377,22 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
   },
 };
 
-/*
+/**
  * The prop's visible lift for authored film clearance, metres.
  */
 const LIFT: number = 0.04;
 
-/*
+/**
  * Support alignment of the aid to the floor, in metres.
  */
 const FLOOR: number = 0.01;
 
-/*
+/**
  * Fixed world vertical for floor, pivot and grip reads.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * Name the aid or route setting that prevents motion.
  */
 function refuse(axis: string, value: unknown, reason: string): never {
@@ -405,7 +405,7 @@ function refuse(axis: string, value: unknown, reason: string): never {
   });
 }
 
-/*
+/**
  * Keep the named planted foot when its other foot makes the next step.
  */
 function foot(
@@ -419,7 +419,7 @@ function foot(
   };
 }
 
-/*
+/**
  * Resolve the same lift, touchdown and stationary windows for prop and body.
  */
 function trajectory(
@@ -484,7 +484,7 @@ function trajectory(
   return { ready, moves };
 }
 
-/*
+/**
  * Read the supported prop pose or its single minimum-jerk swing between
  * placements.
  */
@@ -531,44 +531,44 @@ function prepareFrameAt(
   };
 }
 
-/*
+/**
  * One prop advance and the floor poses it joins, in film seconds and world
  * metres.
  */
 interface IAdvance {
-  /*
+  /**
    * Lift begins.
    */
   start: number;
 
-  /*
+  /**
    * The next tip becomes planted.
    */
   end: number;
 
-  /*
+  /**
    * Start and finish floor poses.
    */
   floor: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
 
-  /*
+  /**
    * The optional hold after both feet reach this station.
    */
   pause: IAdvancePause | undefined;
 }
 
-/*
+/**
  * The aid's trajectory: when the body is ready and each advance after it.
  */
 interface ITrajectory {
-  /*
+  /**
    * Seconds from the action's start of the opening stance that settles the
    * grip, a quarter of the first station's time; the first advance begins
    * then.
    */
   ready: number;
 
-  /*
+  /**
    * Each aid advance in order.
    */
   moves: readonly IAdvance[];

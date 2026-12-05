@@ -1,4 +1,4 @@
-/*
+/**
  * The share of the thigh and shank a leg may span from hip to ankle, keeping
  * the knee off its lock (provisional, as `addressPrecisionStroke`'s planted
  * leg).

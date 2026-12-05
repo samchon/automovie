@@ -84,25 +84,25 @@ export function beamSeesawArchetype(
   return builder.build(mass);
 }
 
-/*
+/**
  * Seat height above the beam's axis, metres (provisional construction
  * estimate).
  */
 const SEAT: number = 0.08;
 
-/*
+/**
  * A handle's distance inboard of its seat, metres (provisional construction
  * estimate).
  */
 const HANDLE: number = 0.3;
 
-/*
+/**
  * A handle's height above its seat, metres: above a seated rider's thighs, so
  * the forearms reach it clear of them (provisional construction estimate).
  */
 const RISE: number = 0.45;
 
-/*
+/**
  * The handle id at one end of the beam for one of its rider's hands.
  */
 function handleId(
@@ -113,12 +113,12 @@ function handleId(
   return hand === "Left" ? "rearLeftHandle" : "rearRightHandle";
 }
 
-/*
+/**
  * The beam's front end, at `+z`, or its rear end.
  */
 type BeamEnd = 1 | -1;
 
-/*
+/**
  * A rider's hand, capitalised as it appears in a handle id.
  */
 type HandSide = "Left" | "Right";

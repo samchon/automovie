@@ -1,7 +1,7 @@
 import { AutoMovieEngineLoftTopology } from "@automovie/engine";
 import type { IHumanPolygonTopology } from "./IHumanPolygonTopology";
 
-/*
+/**
  * Close an existing ring with the original oriented crown fan.
  */
 export function capHumanPolygonRing(

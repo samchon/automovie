@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import type { IHumanLegKeys } from "../prepared-tracks/IHumanLegKeys";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 
-/*
+/**
  * A leg's angle kept as it entered, or brought to 0 by the settling second.
  */
 export function settleHumanLegAngle(

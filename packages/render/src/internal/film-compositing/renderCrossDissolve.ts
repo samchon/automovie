@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { AutoMovieDisplayCompositor } from "./AutoMovieDisplayCompositor";
 import { renderCrossDissolveFrames } from "./renderCrossDissolveFrames";
 
-/*
+/**
  * Cross-dissolve two beauty poses of one scene through a caller-owned
  * compositor, optionally wrapping each draw.
  */

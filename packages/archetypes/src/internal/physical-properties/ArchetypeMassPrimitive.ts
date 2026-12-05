@@ -35,28 +35,28 @@ export function ArchetypeMassPrimitive(
   return result;
 }
 
-/*
+/**
  * A primitive in its own axes: volume, centroid and central principal inertia
  * per unit mass.
  */
 interface ILocal {
-  /*
+  /**
    * Volume, cubic metres.
    */
   volume: number;
 
-  /*
+  /**
    * Centroid in the primitive's coordinates, metres.
    */
   centroid: IAutoMovieVector3;
 
-  /*
+  /**
    * Central moments about the primitive's axes per unit mass, square metres.
    */
   unit: IAutoMovieVector3;
 }
 
-/*
+/**
  * Uniform-solid formulas in the primitive's axes.
  */
 function evaluate(shape: IAutoMoviePrimitiveShape): ILocal | null {
@@ -173,7 +173,7 @@ function evaluate(shape: IAutoMoviePrimitiveShape): ILocal | null {
   }
 }
 
-/*
+/**
  * Preserve the ordinary box rule; rescue only its overflowing square sum.
  */
 function transverse(a: number, b: number): number {

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Pitch projected along the same lateral-axis heading, in clinical degrees.
  */
 export function humanFootPitchAt(toes: IAutoMovieVector3, angle: number): number {

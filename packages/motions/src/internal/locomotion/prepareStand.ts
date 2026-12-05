@@ -68,7 +68,7 @@ export function prepareStand(
   };
 }
 
-/* Standing geometry and the posture reader bound to its action clock. */
+/** Standing geometry and the posture reader bound to its action clock. */
 function prepareStandReading(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
   side: AutoMovieHumanSide,
@@ -123,7 +123,7 @@ function prepareStandReading(
   };
 }
 
-/* Bind the indexed sway streams before the hold duration is known. */
+/** Bind the indexed sway streams before the hold duration is known. */
 function prepareStandDisplacement(
   context: IAutoMovieMotionHumanActionContext,
   stand: IHumanStandSettle,

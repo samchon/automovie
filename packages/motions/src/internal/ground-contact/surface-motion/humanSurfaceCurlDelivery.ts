@@ -8,7 +8,7 @@ import {
   HUMAN_SURFACE_DATA_YIELDS,
 } from "./HumanSurfaceData";
 
-/*
+/**
  * Slide on a flat leading shoe with a trailing forefoot for a curling
  * delivery.
  */

@@ -7,7 +7,7 @@ import type {
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { prepareStandPosture } from "./prepareStandPosture";
 
-/*
+/**
  * How far the front of the chest stands ahead of the ankles' midpoint in the
  * standing posture, metres: the sternum region's forward offset with the
  * body's upright alignment and lean.

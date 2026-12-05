@@ -164,7 +164,7 @@ export function stageEquineEncounterArchetype<Id extends string, D extends strin
   return [stagedOf(0), stagedOf(1)];
 }
 
-/*
+/**
    * A ride followed by its retreat from the retreat's start second.
    */
 function retreated<Id extends string, D extends string>(
@@ -201,7 +201,7 @@ function retreated<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
    * Where a hoof's endpoint goes to touch a region of the other horse, and the
    * surface's outward normal, both in the attacker's halted base model space.
    */
@@ -228,7 +228,7 @@ function hoof<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
    * Where a bite's muzzle goes on a region so the head meets the surface
    * end-on.
    *
@@ -281,7 +281,7 @@ function bitten<Id extends string, D extends string>(
   return target;
 }
 
-/*
+/**
    * A region's surface point facing a world point, on a sample's bar: at the
    * region's share along the bar, or, when `facing`, at the foot of the
    * perpendicular from the point onto the bar (kept within its middle), so an
@@ -348,7 +348,7 @@ function surface<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
    * A part's world centre in a sample.
    */
 function center<Id extends string, D extends string>(
@@ -362,7 +362,7 @@ function center<Id extends string, D extends string>(
   );
 }
 
-/*
+/**
    * A bar part's ends and section in model space: the barrel's oval, or a
    * round bar's circle.
    */
@@ -410,12 +410,12 @@ function bar<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * How long a struck horse's response lasts, seconds, and its ease: authored.
  */
 const RESPONSE: Readonly<IResponse> = { duration: 1.2, ease: 0.2 };
 
-/*
+/**
  * Each region's bar and the share along it, from the bar's start, of its aimed
  * point.
  */
@@ -429,83 +429,83 @@ const REGIONS: Readonly<
   hindquarters: { bar: "hindquarters", along: 0.5 },
 };
 
-/*
+/**
  * Closed-form passes refining a bite's target and the poll the reach will put
  * above it: authored.
  */
 const REFINE: number = 4;
 
-/*
+/**
  * A struck horse's authored response.
  */
 interface IResponse {
-  /*
+  /**
    * Seconds it lasts.
    */
   duration: number;
 
-  /*
+  /**
    * Seconds of its ease in and out.
    */
   ease: number;
 }
 
-/*
+/**
  * Where a region is on the body.
  */
 interface IRegion {
-  /*
+  /**
    * The bar it lies on.
    */
   bar: AutoMovieArchetypeQuadrupedBody.Bone;
 
-  /*
+  /**
    * The share along the bar, from its start.
    */
   along: number;
 }
 
-/*
+/**
  * A point on a body's surface and its outward normal.
  */
 interface ISurface {
-  /*
+  /**
    * The point, world metres.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * The unit outward normal.
    */
   normal: IAutoMovieVector3;
 }
 
-/*
+/**
  * A bar's ends and section.
  */
 interface IBar {
-  /*
+  /**
    * Its start.
    */
   from: IAutoMovieVector3;
 
-  /*
+  /**
    * Its end.
    */
   to: IAutoMovieVector3;
 
-  /*
+  /**
    * Its section; a round bar's semi-axes are both its radius.
    */
   section: IQuadrupedBarrelSection;
 
-  /*
+  /**
    * Its unit lateral direction, model space.
    */
   lateral: IAutoMovieVector3;
 }
 
-/*
+/**
  * A named instant of a ride.
  */
 type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];

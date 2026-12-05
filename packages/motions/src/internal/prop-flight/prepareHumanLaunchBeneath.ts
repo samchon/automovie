@@ -6,7 +6,7 @@ import type {
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 
-/*
+/**
  * A launch closes the inherited hold at the takeover, but its grip window
  * does not author any joints. Keep that displayed grasp beneath the new
  * tracks until another track writes it. This does not carry an arm goal or

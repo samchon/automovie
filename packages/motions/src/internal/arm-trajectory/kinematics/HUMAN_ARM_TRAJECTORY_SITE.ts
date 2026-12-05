@@ -1,4 +1,4 @@
-/*
+/**
  * Weight of a squared millimetre the contact lands from its site along the
  * surface.
  */

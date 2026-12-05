@@ -8,7 +8,7 @@ import type {
 import { humanLimbOrderOwner as owner } from "./humanLimbOrderOwner";
 import { orderHumanLimbs } from "./orderHumanLimbs";
 
-/*
+/**
  * Prepare the fixed humanoid attachment groups before fitting current goals.
  */
 export function prepareOrderHumanLimbs(): (

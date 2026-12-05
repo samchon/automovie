@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
 
-/*
+/**
  * A crosstie's read sizes, metres: its section as laid, depth by face, and its
  * length, each from the University of Kentucky's FOR-108 lists, Producing and
  * Inspecting Railroad Crossties

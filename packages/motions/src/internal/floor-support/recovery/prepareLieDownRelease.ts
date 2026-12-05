@@ -26,7 +26,7 @@ import { HUMAN_FOOT_SOCKETS } from "../../foot-support/HUMAN_FOOT_SOCKETS";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { prepareFreeze as gymnasticsFlightPrepareFreeze } from "../../airborne-motion/gymnastics-flight/prepareFreeze";
 
-/*
+/**
  * The release from a standing entry's first phase into the second
  * (`floorEntry.prepareBetween`): from the frozen posture placed at the
  * first phase's end to the posture placed at the second's. From a seat,
@@ -97,7 +97,7 @@ export function prepareLieDownRelease(
   };
 }
 
-/*
+/**
  * Allocate each part of the foot path by its distance. In the bearing band
  * the sole only rises or settles. Its turn and travel run above the band,
  * measured at the actual sole sockets.

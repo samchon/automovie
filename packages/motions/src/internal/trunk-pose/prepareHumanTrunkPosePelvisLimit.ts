@@ -7,7 +7,7 @@ import type {
 
 import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "./HUMAN_TRUNK_POSE_HIP_FLEXION";
 
-/*
+/**
  * The most the pelvis may tilt forward before a planted leg's hip flexion
  * passes `HIP_FLEXION`: each thigh's angle from vertical, with the knee
  * bending forward, from the law of cosines on the hip-to-ankle distance,

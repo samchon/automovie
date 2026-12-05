@@ -59,7 +59,7 @@ export function afterEquineComfortArchetype<Id extends string, D extends string>
   );
 }
 
-/*
+/**
    * Expand one act into stance rows and expression cues.
    */
 function expand(

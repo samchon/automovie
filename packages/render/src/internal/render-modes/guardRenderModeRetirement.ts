@@ -47,27 +47,27 @@ export function guardRenderModeRetirement(
   if (attempt.primary !== undefined) throw attempt.primary.error;
 }
 
-/*
+/**
  * The scene userData key of its active or failed restoration record, which
  * retains the original restoration population.
  */
 const RETIRING: string = "automovieRenderModeRetirement";
 
-/*
+/**
  * One active or failed installation's restoration record.
  */
 interface IRetirement {
-  /*
+  /**
    * The restoration of the installation's swaps and created materials.
    */
   run: () => void;
 
-  /*
+  /**
    * Whether the restoration is still running.
    */
   active: boolean;
 
-  /*
+  /**
    * The refusal a later pass receives.
    */
   error: unknown;

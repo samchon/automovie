@@ -9,12 +9,12 @@ import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
  * The standing-to-floor law's authored posture keys, in clinical degrees.
  */
 
-/*
+/**
  * Relative hip adduction of parallel legs in side lying, degrees.
  */
 const STACKED: number = 0;
 
-/*
+/**
  * The floor postures (provisional angles).
  */
 export const LIE_DOWN_POSES: Readonly<
@@ -75,37 +75,37 @@ export const LIE_DOWN_POSES: Readonly<
   ),
 };
 
-/*
+/**
  * Joint angles of one symmetric floor posture, in clinical degrees.
  */
 interface IShape {
-  /*
+  /**
    * Hip flexion.
    */
   hip: number;
-  /*
+  /**
    * Knee flexion.
    */
   knee: number;
-  /*
+  /**
    * Shoulder flexion.
    */
   shoulder: number;
-  /*
+  /**
    * Elbow flexion.
    */
   elbow: number;
-  /*
+  /**
    * Neck flexion, defaulting to clinical zero.
    */
   neck?: number;
-  /*
+  /**
    * Ankle flexion, defaulting to clinical zero.
    */
   ankle?: number;
 }
 
-/*
+/**
  * The intermediate and terminal keys in a floor route.
  */
 type Key =
@@ -114,7 +114,7 @@ type Key =
   | "quadruped"
   | IAutoMovieMotionHumanLieDown.Position;
 
-/*
+/**
  * A floor posture with its trunk bent to the side at the spine and the chest,
  * degrees of abduction: about the forward axis, so a negative bend tips the
  * trunk to the body's left (`AutoMovieEngineHumanoidJointAxes`' default basis). The pelvis
@@ -140,7 +140,7 @@ function bent(
   };
 }
 
-/*
+/**
  * A floor posture from its whole-body tilt and symmetric limb angles. Lying
  * on a side, no limb spreads away from the trunk into the floor: the arms and
  * both flexed legs remain parallel at the separation of the hips.

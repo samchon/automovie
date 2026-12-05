@@ -1,4 +1,4 @@
-/*
+/**
  * Settings of the envelope jaw, `dialogueEnvelopeJaw`, which opens a
  * speaker's jaw from a line's frame level when the line has no phoneme chunks.
  *
@@ -20,17 +20,17 @@ export const AUTOMOVIE_DIALOGUE_ENVELOPE_JAW: Readonly<IAutomovieDialogueEnvelop
   };
 
 interface IAutomovieDialogueEnvelopeJaw {
-  /*
+  /**
    * Frame level at or below which the jaw stays closed, in dBFS.
    */
   floorDbfs: number;
 
-  /*
+  /**
    * Frame level at or above which the jaw opens fully, in dBFS.
    */
   fullDbfs: number;
 
-  /*
+  /**
    * The full speech opening, in millimetres at the incisors.
    */
   maximumOpeningMm: number;

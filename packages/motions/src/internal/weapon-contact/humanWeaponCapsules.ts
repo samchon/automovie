@@ -5,7 +5,7 @@ import type {
 
 import type { IHumanWeaponChain } from "../weapon-trajectory/IHumanWeaponChain";
 
-/*
+/**
  * A limb's capsules as weapons.
  * Parameter chain: The capsules.
  * Returns: One weapon per id.
@@ -40,7 +40,7 @@ export function humanWeaponCapsules(chain: IHumanWeaponChain): IAutoMovieMotionW
   });
 }
 
-/*
+/**
  * A capsule's radius members as a weapon carries them: a tail radius only
  * where the capsule tapers.
  */
@@ -52,7 +52,7 @@ function radius(
     : { radius: radii[0], tailRadius: radii[1] };
 }
 
-/*
+/**
  * A capsule's radii at its two axis ends, metres.
  */
 type RadiusRadii = readonly [number, number];

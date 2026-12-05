@@ -266,18 +266,18 @@ export function preparePlaceHumanIntent(
   };
 }
 
-/*
+/**
  * The blend of a cut that states none, seconds.
  */
 const BLEND: number = 0.25;
 
-/* A paced placement and its settled context stage. */
+/** A paced placement and its settled context stage. */
 interface IPreparedPlacement extends IPreparePaceHumanMotionPaced {
   rebase: IPrepareHumanContextResult["rebase"];
   settle: IPrepareHumanContextResult["settle"];
 }
 
-/*
+/**
  * The action an intent follows, or rides, with its admission of a start and
  * the state it is left in.
  */
@@ -287,7 +287,7 @@ interface ICarrier {
   entry: ReturnType<typeof prepareReadHumanEntry>;
 }
 
-/*
+/**
  * An intent follows its performer's last placed action whenever it starts,
  * which ends where the schedule ended it; one performed over an action rides
  * the one that carries the body at its start.
@@ -330,7 +330,7 @@ function prepareCarrier(
   return (): ICarrier => followed;
 }
 
-/*
+/**
  * A placed motion whose refusal at a read names its act: its posture tracks,
  * and the readers they give once a contact stops them, located where the intent
  * is placed.
@@ -410,7 +410,7 @@ function prepareLocate(
 
 type Read = IAutoMovieMotionHumanPreparedPosture["read"];
 
-/*
+/**
  * A placed action's motion prepared again in its own context on the placed
  * film, its timing as it was placed.
  */
@@ -444,7 +444,7 @@ function prepareAgain(
     return motion;
   };
 }
-/*
+/**
  * The action an intent performed over one rides at its start.
  */
 function carrier(
@@ -465,7 +465,7 @@ function carrier(
   return found;
 }
 
-/*
+/**
  * An action starts within the film and no earlier than the one before it.
  */
 function prepareAdmitStart(

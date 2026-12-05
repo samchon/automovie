@@ -26,7 +26,7 @@ import type { IOverheadStanceChoice } from "./IOverheadStanceChoice";
 import type { IOverheadStanceScope } from "./IOverheadStanceScope";
 import type { IStance as IPickUpPostureStance } from "../../pickup/pick-up-posture/IStance";
 
-/*
+/**
  * A neck-loop dresser's stance (`placeOverHead`): the first of standing where
  * it entered and one adjustment step toward the hands' place at the crown from
  * which both hands clear the crown, each shoulder within its arm of the hand's
@@ -175,7 +175,7 @@ export function placeOverHeadStance(
   return { on, stance };
 }
 
-/*
+/**
  * A hand at the path's apex: its shoulder's bone, its target's point and the
  * wrist that lays it there.
  */
@@ -185,7 +185,7 @@ interface IHand {
   wrist: IHumanTrunkPoseWrist;
 }
 
-/*
+/**
  * Prepare a hand's place at the path's apex.
  */
 function prepareHand(
@@ -207,11 +207,11 @@ function prepareHand(
   };
 }
 
-/*
+/**
  * The dresser's chosen stance (`IOverheadStance`).
  */
 type IStance = IOverheadStance;
-/*
+/**
  * The stances a dresser is placed in, in the law's order.
  */
 type Stance = "standing" | "stepped";

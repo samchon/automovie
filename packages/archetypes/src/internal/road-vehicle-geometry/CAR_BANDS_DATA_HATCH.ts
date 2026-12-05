@@ -1,4 +1,4 @@
-/*
+/**
  * Two hatchbacks read at their maker's specification pages.
  */
 export const CAR_BANDS_DATA_HATCH: string =

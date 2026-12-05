@@ -5,12 +5,12 @@ import type { IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanPosture } fro
  * fingers' joints.
  */
 export interface IHandRead {
-  /*
+  /**
    * The hand's request on the stroke's goal.
    */
   request: IAutoMovieMotionHumanArmTarget.ISided;
 
-  /*
+  /**
    * The fingers' clinical angles, degrees.
    */
   fingers: IAutoMovieMotionHumanPosture["joints"];

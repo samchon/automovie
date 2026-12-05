@@ -20,7 +20,7 @@ import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRende
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
 import { encodeDrawPixels } from "../raster-processing/encodeDrawPixels";
 
-/*
+/**
  * Read the drawn picture back and assemble the draw page's result: the pixels
  * read from the renderer's canvas in the same task, flipped to rows from the
  * top and averaged down from the supersampled raster by
@@ -111,72 +111,72 @@ export function readDrawResult(
 }
 
 interface IReadDrawResultProps {
-  /*
+  /**
    * The page's renderer, whose canvas holds the picture.
    */
   renderer: THREE.WebGLRenderer;
 
-  /*
+  /**
    * The draw call.
    */
   call: IAutoMovieDrawCall;
 
-  /*
+  /**
    * Drawn raster width, the call's times `factor`.
    */
   width: number;
 
-  /*
+  /**
    * Drawn raster height, the call's times `factor`.
    */
   height: number;
 
-  /*
+  /**
    * Supersampling side the picture is averaged down by.
    */
   factor: number;
 
-  /*
+  /**
    * The inspection the picture was drawn under.
    */
   handle: IAutoMovieRenderInspectionHandle;
 
-  /*
+  /**
    * The witness legend of the picture.
    */
   diagnosticLegend: readonly IAutoMovieInspectionLegendEntry[];
 
-  /*
+  /**
    * The drawn scene.
    */
   scene: THREE.Scene;
 
-  /*
+  /**
    * The view resolved at the drawn second.
    */
   resolved: AutoMovieRenderInspectionCamera.IResolveViewResult;
 
-  /*
+  /**
    * The call's shade.
    */
   shade: IAutoMovieDrawCall["request"]["shade"];
 
-  /*
+  /**
    * The diagnostics observed at the placement, if any.
    */
   diagnostics: IAutoMovieInspectionDiagnostics | undefined;
 
-  /*
+  /**
    * What lies under the request's picked points, if it picks any.
    */
   picks: readonly IAutoMovieInspectionPick[] | undefined;
 
-  /*
+  /**
    * The source-backed trails sampled for this placed picture, if any.
    */
   motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
 
-  /*
+  /**
    * The mouths read for the drawn second, if the subject speaks.
    */
   mouths: IAutoMovieDrawnMouth[] | undefined;

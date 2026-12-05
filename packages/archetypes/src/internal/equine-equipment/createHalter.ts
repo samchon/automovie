@@ -99,7 +99,7 @@ export function createHalter(
   return builder.build(MASS);
 }
 
-/*
+/**
  * A halter strap's width and thickness, metres: authored, the halter listings
  * read give strap lengths only.
  */
@@ -108,13 +108,13 @@ const STRAP: Readonly<IStrap> = {
   thickness: 0.006,
 };
 
-/*
+/**
  * The noseband's place along the head from the poll, a fraction of the head's
  * length: authored.
  */
 const NOSEBAND: number = 0.7;
 
-/*
+/**
  * A halter's mass, kilograms: authored, no listing read gives it.
  */
 const MASS: number = 0.4;

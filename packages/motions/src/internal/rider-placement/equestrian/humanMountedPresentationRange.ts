@@ -3,7 +3,7 @@ import type { IAutoMovieAngleRange } from "@automovie/interface";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../trunk-pose/HUMAN_TRUNK_POSE_CHEST";
 import type { IHumanMountedPresentationRange } from "./IHumanMountedPresentationRange";
 
-/*
+/**
  * The trunk turn the chest's and the spine's axial ranges allow to each side.
  * Returns: Each side's largest turn.
  * When the range-of-motion table gives the chest or the spine
@@ -19,7 +19,7 @@ export function humanMountedPresentationRange(): IHumanMountedPresentationRange 
   };
 }
 
-/*
+/**
  * A trunk joint's axial range from the range-of-motion table.
  */
 function humanMountedPresentationTwist(bone: TwistBone): IAutoMovieAngleRange {
@@ -30,7 +30,7 @@ function humanMountedPresentationTwist(bone: TwistBone): IAutoMovieAngleRange {
   return range;
 }
 
-/*
+/**
  * The alternatives of `TwistBone`'s site.
  */
 type TwistBone = "chest" | "spine";

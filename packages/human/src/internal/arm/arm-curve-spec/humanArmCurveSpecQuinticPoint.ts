@@ -33,7 +33,7 @@ export function humanArmCurveSpecQuinticPoint(
   ) as AutoMovieVector3Tuple;
 }
 
-/*
+/**
  * Binomial coefficients C(5, j).
  */
 const BINOMIAL5: number[] = [1, 5, 10, 10, 5, 1];

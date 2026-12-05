@@ -1,4 +1,4 @@
-/*
+/**
  * Count whole frames on the encoded grid by rounding the requested duration to
  * the nearest frame. A nonpositive rate or duration produces zero frames and a
  * count beyond the safe integer range throws.

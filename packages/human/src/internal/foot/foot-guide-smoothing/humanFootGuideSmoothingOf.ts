@@ -55,7 +55,7 @@ export function humanFootGuideSmoothingOf(t: readonly number[], y: readonly (rea
   return solve(h, y, Math.exp(0.5 * (lo + hi)));
 }
 
-/*
+/**
  * The smoothing spline's values for one weight.
  * Parameter h: The station steps.
  * Parameter y: The knots' places.
@@ -120,7 +120,7 @@ function solve(h: readonly number[], y: readonly (readonly number[])[], alpha: n
   );
 }
 
-/*
+/**
  * Gaussian elimination with partial pivoting of a symmetric positive
  * definite system with several right sides.
  * Parameter A: The matrix, copied.
@@ -154,12 +154,12 @@ function gauss(A: readonly (readonly number[])[], B: readonly (readonly number[]
   return x;
 }
 
-/*
+/**
  * The median absolute deviation's factor to a normal standard deviation.
  */
 const MAD: number = 1.4826;
 
-/*
+/**
  * The weight's bracket over the cube of the stations' span: the bending
  * energy's weight has units of length cubed; at a billionth of the span
  * cubed the spline interpolates the knots and at a thousand times it the
@@ -168,12 +168,12 @@ const MAD: number = 1.4826;
  */
 const WEIGHT_LEAST: number = 1e-9;
 
-/*
+/**
  * The upper end of the weight's bracket over the stations' span cubed.
  */
 const WEIGHT_MOST: number = 1e3;
 
-/*
+/**
  * Bisections of the weight's logarithm.
  */
 const BISECTIONS: number = 48;

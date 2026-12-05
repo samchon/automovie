@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A path point scaled in the frame's XZ plane about a pivot, its height kept.
  */
 export function prepareHumanTraceScaled(

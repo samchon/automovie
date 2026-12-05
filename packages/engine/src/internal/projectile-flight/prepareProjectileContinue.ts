@@ -20,7 +20,7 @@ const WIND_CLOCK: unique symbol = Symbol(
   "projectile continuation wind clock",
 );
 
-/*
+/**
  * What a projectile does after a contact, by the outcome the caller decided:
  *
  * - `stick`: it stops at the contact, its point carried `depth` on along its
@@ -265,7 +265,7 @@ interface IWindClock {
 
 type IPlacedWind = Wind & { readonly [WIND_CLOCK]?: IWindClock };
 
-/*
+/**
  * A projectile's state; an invalid projectile's refusal comes where its state
  * is first read.
  */
@@ -281,7 +281,7 @@ function prepareState(
   }
 }
 
-/*
+/**
  * Refuse a declared number outside its range.
  */
 function admit(name: string, value: number, maximum?: number): void {
@@ -294,12 +294,12 @@ function admit(name: string, value: number, maximum?: number): void {
   }
 }
 
-/*
+/**
  * A surface at rest and a ball that does not turn.
  */
 const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/*
+/**
  * The projectile launched on again from a new state: its launch fields replaced
  * and, when it has drag, its flight built afresh from them, so no reader finds
  * the flight of the earlier launch.

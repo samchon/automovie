@@ -185,7 +185,7 @@ export function prepareCollectXpbdSupportRows(
   };
 }
 
-/*
+/**
  * Two unit tangents completing a unit normal to a right-handed basis.
  */
 function tangents(n: IAutoMovieVector3): IAutoMovieVector3[] {

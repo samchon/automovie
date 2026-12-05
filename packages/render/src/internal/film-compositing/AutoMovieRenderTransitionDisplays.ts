@@ -40,12 +40,12 @@ export class AutoMovieRenderTransitionDisplays {
    */
   public readonly overlay: THREE.Scene = new THREE.Scene();
 
-  /*
+  /**
    * The held copies, by slot.
    */
   private readonly copies_: (THREE.FramebufferTexture | undefined)[] = [];
 
-  /*
+  /**
    * The raw copy program a replay draws.
    */
   private readonly material_: THREE.RawShaderMaterial =
@@ -59,7 +59,7 @@ export class AutoMovieRenderTransitionDisplays {
       blending: THREE.NoBlending,
     });
 
-  /*
+  /**
    * The full-frame quad the replay draws.
    */
   private readonly quad_: THREE.Mesh<
@@ -67,24 +67,24 @@ export class AutoMovieRenderTransitionDisplays {
     THREE.RawShaderMaterial
   > = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material_);
 
-  /*
+  /**
    * The scene holding only the quad.
    */
   private readonly frame_: THREE.Scene = new THREE.Scene();
 
-  /*
+  /**
    * A camera the quad's clip-space vertices ignore; `render` needs one.
    */
   private readonly camera_: THREE.OrthographicCamera =
     new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  /*
+  /**
    * The fade compositor; its copies are sized at the first composite.
    */
   private readonly fade_: AutoMovieDisplayCompositor =
     new AutoMovieDisplayCompositor(1, 1);
 
-  /*
+  /**
    * The dissolve compositor; its copies are sized at the first composite.
    */
   private readonly dissolve_: AutoMovieDisplayCompositor =
@@ -208,7 +208,7 @@ export class AutoMovieRenderTransitionDisplays {
     ];
   }
 
-  /*
+  /**
    * Draw slot `slot`'s held bytes onto the canvas unchanged.
    */
   private replay(renderer: THREE.WebGLRenderer, slot: number): void {

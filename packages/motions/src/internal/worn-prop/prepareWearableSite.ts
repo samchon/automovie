@@ -12,7 +12,7 @@ import type {
 
 import { prepareWearablePlacement } from "./prepareWearablePlacement";
 
-/*
+/**
  * A wearable's site on a posture, read once and tried at many turns.
  * Parameter body: The body.
  * Parameter prop: The wearable.
@@ -39,7 +39,7 @@ export function prepareWearableSite(
   };
 }
 
-/*
+/**
  * The record of `IPrepareSiteResult`'s site.
  */
 type IPrepareSiteResult = {

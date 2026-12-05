@@ -1,6 +1,6 @@
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 
-/*
+/**
  * This module's own tagged record on a drawn object.
  */
 export type IRecord = ICollisionSourceInstances | ICollisionSourceCord;

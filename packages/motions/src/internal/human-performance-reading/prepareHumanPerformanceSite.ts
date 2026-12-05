@@ -19,7 +19,7 @@ import {
 } from "../action-placement";
 import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
 
-/*
+/**
  * A named point of a prop as a world frame at a film second: where the prop
  * itself places a part it moves (`IAutoMovieMotionHumanProp.point`, a pedal on
  * its crank, a stirrup on a trotting horse), with the performance's

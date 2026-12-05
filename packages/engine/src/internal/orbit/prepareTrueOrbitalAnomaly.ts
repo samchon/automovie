@@ -20,7 +20,7 @@ export function prepareTrueOrbitalAnomaly(ecc: number): (m: number) => number {
   return (m: number): number => turned(hyperbolic(m));
 }
 
-/*
+/**
  * The eccentric anomaly of an ellipse by Markley's equations (5), (9), (10),
  * (14), (15), (20), (22) and (26), in `markley_coe`'s order, with the mean
  * anomaly first brought into [−π, π).
@@ -63,7 +63,7 @@ function prepareMarkley(ecc: number): (mean: number) => number {
   };
 }
 
-/*
+/**
  * The hyperbolic anomaly by `M_to_F`: Newton's method on `e sinh F − F − M`
  * from `asinh(M / e)`, stopping under poliastro's step of 1.48e-8 or after its
  * 100 steps.

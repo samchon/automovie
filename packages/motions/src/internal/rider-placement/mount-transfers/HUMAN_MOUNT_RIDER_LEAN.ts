@@ -1,4 +1,4 @@
-/*
+/**
  * The most a rider's spine flexes forward to reach what the hands hold,
  * degrees (provisional, inside the spine's 80 of flexion).
  */

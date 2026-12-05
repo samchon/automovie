@@ -1,4 +1,4 @@
-/*
+/**
  * A file-system-safe stem for a render target's default frame directory and
  * output video name, always exactly one path component.
  *
@@ -20,7 +20,7 @@ export function renderPathStem(target: string): string {
   return WINDOWS_RESERVED_NAMES.has(base) ? `_${cleaned}` : cleaned;
 }
 
-/*
+/**
  * Windows reserved device names, matched case-insensitively against a stem's
  * first dot-separated segment, because Windows reserves them with any
  * extension.

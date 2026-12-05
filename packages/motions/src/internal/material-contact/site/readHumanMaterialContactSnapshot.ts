@@ -13,7 +13,7 @@ import type {
   IHumanMaterialContactSnapshot,
 } from "./IHumanMaterialContactSnapshot";
 
-/* One opening sample shared by the material outline and its displayed frame. */
+/** One opening sample shared by the material outline and its displayed frame. */
 export function readHumanMaterialContactSnapshot(
   reader: IHumanPerformancePropMaterialReader,
   t: number,

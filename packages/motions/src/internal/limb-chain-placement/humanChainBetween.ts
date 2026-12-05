@@ -24,7 +24,7 @@ import type {
  * other posture is read by forward kinematics of its set joints alone.
  */
 
-/*
+/**
  * The bones from `root` down to `tip`, root first, each the parent of the
  * next, or null when `tip` does not descend from `root`.
  */

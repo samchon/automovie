@@ -7,7 +7,7 @@ import type {
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { eventTimeKey } from "../actor-performance/eventTimeKey";
 
-/*
+/**
  * One footfall per world-space stance run that recorded a touchdown, ordered by
  * time, then id.
  *

@@ -47,7 +47,7 @@ import type { IStance as IPickUpPostureStance } from "../pickup/pick-up-posture/
 import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
 import { preparePlants as pickUpAdjustPreparePlants } from "../pickup/pick-up-adjust/preparePlants";
 
-/*
+/**
  * Draw a gripped object out of its carrier along a straight line, the inverse
  * of aperture placement (`putDownAperture`): a sword drawn from its scabbard.
  * Register it with `AutoMovieMotionHumanChain.extend({ drawFromCarrier })` or by name, and
@@ -111,7 +111,7 @@ export const drawFromCarrier: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHum
     plan,
   };
 
-/*
+/**
  * Read the line on the carrier and move the gripped object along it.
  * Parameter context: The entry with the object gripped and seated.
  * Returns: The draw.
@@ -489,7 +489,7 @@ function plan(
       });
 }
 
-/*
+/**
  * How far the gripped object's frame may sit from the seat when the draw
  * starts, metres: aperture placement's 15 mm seat tolerance.
  */

@@ -10,7 +10,7 @@ import { prepareRangeSteppingFootHip as prepareHip } from "./prepareRangeSteppin
 import { prepareRangeSteppingFootStep as prepareStep } from "./prepareRangeSteppingFootStep";
 import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
 
-/*
+/**
  * The pitch the stepping foot's heel rises to under its hip on a posture
  * (`walkLeg.heelRise`, a search): what a trajectory solved at knots keeps, so a
  * read passes it to `rangeSteppingFoot` and searches nothing.

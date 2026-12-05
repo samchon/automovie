@@ -1,4 +1,4 @@
-/*
+/**
  * The fingers a cup's or a mug's handle loop admits: the population hand table
  * `@automovie/engine`'s `AutoMovieEngineHandAnthropometry` holds.
  */

@@ -24,7 +24,7 @@ import type { ISeat as IPrepareSeatedMaterialSeat } from "./prepare-seated-mater
 import { SEATED as PREPARE_SEATED_MATERIAL_DATA_SEATED } from "../posture/prepare-seated-material-data/SEATED";
 import { refusal as prepareSeatedMaterialRefusal } from "./prepare-seated-material/refusal";
 
-/*
+/**
  * Bind an ordinary seat's actual receiving face and proximal body geometry.
  */
 export function prepareSeatedMaterial(

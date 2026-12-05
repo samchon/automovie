@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanMounted } from "@automovie/interface";
 import type { IHumanMountedSeatsPart } from "./IHumanMountedSeatsPart";
 
-/*
+/**
  * The supports each seat kind requires, and those it may name besides.
  * Parameter seat: The seat kind.
  * Returns: The required and the optional supporting parts.

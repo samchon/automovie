@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderDrawActivity } from "../../draw/IAutoMovieRenderDrawActivity";
 
-/* Emit the completion only after the host operation settles successfully. */
+/** Emit the completion only after the host operation settles successfully. */
 export function observeDrawActivity<T>(
   observe: ((activity: IAutoMovieRenderDrawActivity) => void) | undefined,
   operation: IAutoMovieRenderDrawActivity.IOperation,

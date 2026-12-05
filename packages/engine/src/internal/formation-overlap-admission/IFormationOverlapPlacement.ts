@@ -2,7 +2,7 @@ import { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IFormationOverlapUnit } from "./IFormationOverlapUnit";
 
-/*
+/**
  * Pair one sampled member world point with its unit and slot identity.
  *
  * The row lets the grid recover the same tier-aware unit pair.
@@ -19,17 +19,17 @@ import type { IFormationOverlapUnit } from "./IFormationOverlapUnit";
  * retained.
  */
 export interface IFormationOverlapPlacement {
-  /*
+  /**
    * Unit this member stands in.
    */
   unit: IFormationOverlapUnit;
 
-  /*
+  /**
    * Zero-based slot it is.
    */
   slot: number;
 
-  /*
+  /**
    * Where it stands at the sampled time.
    */
   point: IAutoMovieVector3;

@@ -17,7 +17,7 @@ import { humanChannelClaims } from "./humanChannelClaims";
 import { humanChannelDigit } from "./humanChannelDigit";
 import { motionHumanChannel } from "./motionHumanChannel";
 
-/*
+/**
  * Prepare the immutable claim decisions of repeated posture merges. Actual
  * joint triples, goals, roots and optional fields remain inputs of every
  * call, and the returned records keep merge's original ownership.
@@ -104,7 +104,7 @@ export function prepareHumanChannelMerge(
   };
 }
 
-/* The limbs a claim owns. */
+/** The limbs a claim owns. */
 interface ILimbs {
   leftArm: boolean;
   rightArm: boolean;
@@ -112,7 +112,7 @@ interface ILimbs {
   rightLeg: boolean;
 }
 
-/* A hand's claim: the whole hand, and each digit, named or of a whole hand. */
+/** A hand's claim: the whole hand, and each digit, named or of a whole hand. */
 interface IHand {
   hand: boolean;
   thumb: boolean;
@@ -122,10 +122,10 @@ interface IHand {
   little: boolean;
 }
 
-/* Whether the claims cover a bone's joint. */
+/** Whether the claims cover a bone's joint. */
 type ICovers = (bone: AutoMovieHumanoidBone) => boolean;
 
-/*
+/**
  * Prepare a hand's claim.
  */
 function prepareHand(
@@ -142,7 +142,7 @@ function prepareHand(
   };
 }
 
-/*
+/**
  * Prepare whether the claims cover a bone's joint: its channel's claim, the
  * trunk turn's bones, or its digit's claim; a claimed whole hand covers every
  * finger of it.
@@ -207,7 +207,7 @@ function prepareCovers(claims: {
   };
 }
 
-/*
+/**
  * The limb goals of a merge, each present one with its limb's claim.
  */
 function limbed(
@@ -235,7 +235,7 @@ function limbed(
   };
 }
 
-/*
+/**
  * The digit goals of a merge, each present one with its digit's claim; none
  * where no digit has a goal.
  */
@@ -283,5 +283,5 @@ function digited(
   };
 }
 
-/* A digit's goal, when it has one. */
+/** A digit's goal, when it has one. */
 type IDigit = IAutoMovieHumanDigitGoal | undefined;

@@ -4,7 +4,7 @@ import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
 import type { IStagedProp } from "./IStagedProp";
 import { pairKey } from "./pairKey";
 
-/*
+/**
  * Refuse two placed props sharing interior volume without a declared contact.
  */
 export function validateOverlaps(

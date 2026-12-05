@@ -8,7 +8,7 @@ import type { IRouted as IOperateInsertRouteRouted } from "./operate-insert-rout
 import { tool as operateInsertTool } from "../../striking-held/operate-insert/tool";
 import { BREADTH as OPERATE_LONG_INSERT_BREADTH } from "./operate-long-insert/BREADTH";
 
-/*
+/**
  * Route an operation: an insertion's depth resolved from its socket when not
  * given (`IAutoMovieAffordance.depth`), and planned by `operateLongInsert` when
  * the holding hand grips the tool on its working line (within its half breadth,

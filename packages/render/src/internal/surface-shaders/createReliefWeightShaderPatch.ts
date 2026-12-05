@@ -2,7 +2,7 @@ import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovi
 import { reliefWeightFragment } from "./reliefWeightFragment";
 import { reliefWeightVertex } from "./reliefWeightVertex";
 
-/*
+/**
  * One relief-weight operation for the material compile hook. The callback
  * changes only the vertex and fragment source; uniforms and the native program
  * configuration remain with the caller and other registered operations.
@@ -23,12 +23,12 @@ export function createReliefWeightShaderPatch(): ICreateReliefWeightShaderPatchR
 }
 
 interface ICreateReliefWeightShaderPatchResult {
-  /*
+  /**
    * Stable program-cache contribution for this operation.
    */
   key: string;
 
-  /*
+  /**
    * Adds relief interpolation and base-normal modulation to shader source.
    */
   apply: (

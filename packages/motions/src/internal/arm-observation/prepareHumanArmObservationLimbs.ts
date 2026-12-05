@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * A posture's limb goals without one arm's.
  * Parameter side: The arm.
  * Returns: The reader, at the goals.

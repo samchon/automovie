@@ -15,7 +15,7 @@ import { isInspectionTriangleDrawn } from "../collision-inspection/isInspectionT
 import { isOpaqueInspectionMaterial } from "../collision-inspection/isOpaqueInspectionMaterial";
 import type { IPickInspectionProps } from "./IPickInspectionProps";
 
-/*
+/**
  * Report every drawn surface under one point of a camera's frame, nearest
  * first.
  *
@@ -118,7 +118,7 @@ export function pickInspection(
   };
 }
 
-/*
+/**
  * The dominant bone at a hit on a skinned mesh, or null for a mesh without a
  * skin.
  */
@@ -159,7 +159,7 @@ function boneAt(
   };
 }
 
-/*
+/**
  * Barycentric coordinates of a point on a triangle of a snapshot, by the
  * projection onto the triangle's plane. A triangle with no area gives its
  * first corner the whole weight.
@@ -198,16 +198,16 @@ function barycentric(
   return [1 - v - w, v, w];
 }
 
-/*
+/**
  * A hit with the triangle that breaks ties.
  */
 interface IPickInspectionOrdered {
-  /*
+  /**
    * Triangle ordinal within its surface.
    */
   triangle: number;
 
-  /*
+  /**
    * The reported hit.
    */
   hit: IAutoMovieInspectionPickHit;

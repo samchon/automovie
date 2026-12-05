@@ -98,27 +98,27 @@ export function prepareHumanCurve(
   };
 }
 
-/*
+/**
  * A key of any channel.
  */
 interface IKey {
-  /* Whether it is a stop, a pass or a velocity key. */
+  /** Whether it is a stop, a pass or a velocity key. */
   type: string;
 
-  /* Its second. */
+  /** Its second. */
   time: number;
 }
 
-/*
+/**
  * A segment between two keys, or the one key's own.
  */
 interface ISegment {
-  /* Its first second. */
+  /** Its first second. */
   start: number;
 
-  /* How long it lasts, seconds. */
+  /** How long it lasts, seconds. */
   span: number;
 
-  /* Its own degree. */
+  /** Its own degree. */
   degree: 0 | 3 | 5;
 }

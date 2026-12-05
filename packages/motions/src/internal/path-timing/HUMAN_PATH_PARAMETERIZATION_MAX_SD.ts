@@ -1,4 +1,4 @@
-/*
+/**
  * The greatest path velocity a TOPP-RA velocity constraint admits
  * (`m_maxsd`).
  */

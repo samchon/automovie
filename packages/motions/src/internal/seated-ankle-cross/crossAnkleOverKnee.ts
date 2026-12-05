@@ -22,7 +22,7 @@ import { TRAVEL as CROSS_ANKLE_OVER_KNEE_DATA_TRAVEL } from "./cross-ankle-over-
 import { FIT_GAP as CROSS_ANKLE_OVER_KNEE_DATA_FIT_GAP } from "./cross-ankle-over-knee-data/FIT_GAP";
 import { continueContact } from "./cross-ankle-over-knee-data/continueContact";
 
-/*
+/**
  * Cross one ankle over the other knee while seated, hold, and put the foot
  * back. Register under `crossAnkleOverKnee` and perform after a completed chair
  * `sit`. The same seat, carrying leg and other active supports continue through
@@ -68,7 +68,7 @@ export const crossAnkleOverKnee: IAutoMovieMotionHumanActionLaw<IAutoMovieMotion
     },
     plan: planCrossAnkleOverKnee,
   };
-/*
+/**
  * Cross one ankle over the other knee while seated, hold, and put the foot
  * back. Register under `crossAnkleOverKnee` and perform after a completed chair
  * `sit`. The same seat, carrying leg and other active supports continue through
@@ -225,17 +225,17 @@ function planCrossAnkleOverKnee(
   };
 }
 
-/*
+/**
  * The alternatives of `PlanCrossAnkleOverKneeKnee`'s site.
  */
 type PlanCrossAnkleOverKneeKnee = "leftLowerLeg" | "rightLowerLeg";
 
-/*
+/**
  * The alternatives of `PlanCrossAnkleOverKneeSwing`'s site.
  */
 type PlanCrossAnkleOverKneeSwing = "leftLeg" | "rightLeg";
 
-/*
+/**
  * The alternatives of `PlanCrossAnkleOverKneeLifted`'s site.
  */
 type PlanCrossAnkleOverKneeLifted = "leftFoot" | "rightFoot";

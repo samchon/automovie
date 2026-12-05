@@ -54,7 +54,7 @@ export function bindProfile(
   return { limits, drivers };
 }
 
-/*
+/**
  * Remap every node reference one driver carries, exhaustively by type.
  */
 function mapDriver(

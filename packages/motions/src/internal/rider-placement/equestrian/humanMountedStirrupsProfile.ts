@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanMounted } from "@automovie/interface";
 import type { IHumanMountedStirrupsProfile } from "./IHumanMountedStirrupsProfile";
 
-/*
+/**
  * The profile of an out-of-saddle seat (all provisional): the two-point
  * seat's socket 0.12 thighs over the saddle with the pelvis inclined 40
  * degrees, the crouch's 0.2 thighs with the pelvis inclined 55 degrees,

@@ -3,7 +3,7 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-/*
+/**
  * Report every link that closes a cycle in a graph of declared ids.
  *
  * Nodes are visited depth first in declaration order, following each node's

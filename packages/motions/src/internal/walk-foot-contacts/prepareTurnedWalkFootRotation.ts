@@ -5,7 +5,7 @@ import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
 import { WALK_FOOT_PITCH_ROTATION as PITCH } from "./WALK_FOOT_PITCH_ROTATION";
 import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
 
-/*
+/**
  * Rock about the print's own lateral axis. The flat gait keeps its existing
  * rotation arithmetic where the print has no separate support frame.
  */

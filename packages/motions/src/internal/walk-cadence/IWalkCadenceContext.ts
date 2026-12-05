@@ -22,7 +22,7 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
  * track's last beat the steps keep the plan's own times.
  */
 
-/*
+/**
  * The action-clock inputs needed by sensorimotor phase correction.
  */
 export type IWalkCadenceContext = Pick<

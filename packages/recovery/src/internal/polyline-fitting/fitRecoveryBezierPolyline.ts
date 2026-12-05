@@ -231,7 +231,7 @@ export function fitRecoveryBezierPolyline(
   };
 }
 
-/*
+/**
  * Solve arclength-weighted two-handle normal equations in the physical chart,
  * following Schneider's tangent-constrained adaptive fit. The local weighted
  * solve and the Bernstein chord estimate govern this implementation.
@@ -306,7 +306,7 @@ function solve(
   };
 }
 
-/*
+/**
  * Restrict each matched chord interval and bound its elevated polynomial
  * difference.
  */
@@ -351,14 +351,14 @@ function error(
   return { sample, bound, split };
 }
 
-/*
+/**
  * Dot product for the physical least-squares and Newton equations.
  */
 function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-/*
+/**
  * Euclidean point distance in millimetres.
  */
 function distance(
@@ -368,7 +368,7 @@ function distance(
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
-/*
+/**
  * Normalize a measurable tangent without inventing a direction at degeneracy.
  */
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {

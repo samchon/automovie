@@ -5,7 +5,7 @@ import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
 import { preferHumanArmPlannedAxis } from "./preferHumanArmPlannedAxis";
 import { searchHumanArmPlannedAxis } from "./searchHumanArmPlannedAxis";
 
-/*
+/**
  * The values an arms' plan reads its goals' families at
  * (`IAutoMovieHumanLimbGoal.IFamily`), chosen by the plan's own admission of
  * its trajectory and by nothing else: every family at its axes' preferred ends
@@ -74,7 +74,7 @@ export function motionHumanArmPlannedChoice<Trial>(
   return { values: choice, trial: undefined, lays };
 }
 
-/*
+/**
  * A choice with one axis of one family at another value.
  */
 function prepareChoiceAt(

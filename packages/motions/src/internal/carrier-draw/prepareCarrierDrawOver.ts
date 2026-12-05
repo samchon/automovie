@@ -21,7 +21,7 @@ import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * The draw over a carrier: a seated rider drawing from a carrier worn on its
  * body. The carrier action keeps the body; the draw claims only its hands and
  * arms, and their goals ride the bone the carrier is worn on, so the hands

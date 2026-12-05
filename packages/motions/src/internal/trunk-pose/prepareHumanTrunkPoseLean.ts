@@ -19,7 +19,7 @@ import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
  * The hip hinge that brings work within the arms
  * ---------------------------------------------------------------------- */
 
-/*
+/**
  * A posture hinged forward about its hip joints' axis by an angle: a hip
  * hinge, the whole body above the legs pitched about the hip joints' axis,
  * with the thighs, knees and shins (or the seat) kept as the support, so the

@@ -14,7 +14,7 @@ import type { IHumanFirearmReadyReady } from "./IHumanFirearmReadyReady";
 import { HUMAN_FIREARM_READY_READY } from "./HUMAN_FIREARM_READY_READY";
 import { HUMAN_FIREARM_READY_ROLLS } from "./HUMAN_FIREARM_READY_ROLLS";
 
-/*
+/**
  * The hand frame of a ready position.
  * Parameter context: The action's context.
  * Parameter props: The weapon, the arm, the chest, the shoulder, the line and the

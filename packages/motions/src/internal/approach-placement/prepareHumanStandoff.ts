@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Where to stop: the floor point for the feet's midpoint so the front of the
  * chest is `gap` short of the target along the line from the start.
  * Parameter gap: The gap, metres.

@@ -127,7 +127,7 @@ export function createValve(
   return builder.build(d.mass, { rests: "steel" });
 }
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `run`, the pipe stub's length either side of the
  * valve as a share of the height; `rim`, the handwheel rim's thickness; `body`,

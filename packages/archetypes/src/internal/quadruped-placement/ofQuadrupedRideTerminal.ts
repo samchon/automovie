@@ -61,7 +61,7 @@ export function ofQuadrupedRideTerminal(
           normal,
         );
 
-  /*
+  /**
    * Bind the exact support of the current terminal bar in model space.
    */
   function support(

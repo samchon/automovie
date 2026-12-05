@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
 
-/*
+/**
  * The joints of a digit, proximal to distal.
  * Parameter side: The hand.
  * Parameter name: The digit, capitalised as the rig spells it.

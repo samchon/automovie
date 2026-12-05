@@ -76,12 +76,12 @@ export function claimFurnishingRect(
   blocked.set(label, placed.rect);
 }
 
-/*
+/**
  * A metre range for a refusal's `feasible` field.
  */
 type IRange = AutoMovieArchetypeRefusal.IRange;
 
-/*
+/**
  * The inclusive metre range from `minimum` to `maximum`.
  */
 function range(minimum: number, maximum: number): IRange {

@@ -26,7 +26,7 @@ import { preparePoseBones } from "./preparePoseBones";
  * Parameter socket: The rest hand's flat palm point, same frame.
  * Returns: The line, or none.
  */
-/*
+/**
  * The named phalanges as colliders on the rest hand under a hand's angles:
  * each bone's own capsules from the body's profile, at the bone's resolved
  * frame.
@@ -107,7 +107,7 @@ export function prepareHumanGripPhalanges(
   };
 }
 
-/*
+/**
  * A capsule of a named phalanx: its bone's index, its shape and the overlap it
  * rests with.
  */

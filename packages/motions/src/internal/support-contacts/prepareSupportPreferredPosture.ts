@@ -22,7 +22,7 @@ import type { SupportContactPlace } from "./SupportContactPlace";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 
-/*
+/**
  * The posture a support stance prefers over a key: its stated shape placed
  * above the key's current contact targets and root, or the entry's joints when
  * the stance states none.
@@ -116,7 +116,7 @@ export function prepareSupportPreferredPosture(
   };
 }
 
-/*
+/**
  * A stance's contact and its form.
  */
 interface IForm {
@@ -124,7 +124,7 @@ interface IForm {
   form: ReturnType<SupportContactForm>;
 }
 
-/*
+/**
  * A form and where its contact is placed on a key, null for an unnamed place.
  */
 interface IPlaced {

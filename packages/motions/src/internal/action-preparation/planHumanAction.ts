@@ -92,7 +92,7 @@ export function planHumanAction(
   };
 }
 
-/* The full and channel-specific readers of the same prepared result. */
+/** The full and channel-specific readers of the same prepared result. */
 function readPlan(
   plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanPreparedPosture.IReads {

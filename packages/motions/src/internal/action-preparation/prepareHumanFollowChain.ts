@@ -17,7 +17,7 @@ import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanFollow } from "./IHumanFollow";
 import { prepareReadHumanChainTip } from "./prepareReadHumanChainTip";
 
-/*
+/**
  * A driven chain, its joints in the driver's frame as the window opens, its
  * driver read at knots as close as a body's motion resolves.
  */

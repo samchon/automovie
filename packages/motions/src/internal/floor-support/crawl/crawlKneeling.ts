@@ -15,7 +15,7 @@ import type { ICrawlTuckedFoot } from "./ICrawlTuckedFoot";
 import { prepareHumanFootAt } from "./prepareHumanFootAt";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-/*
+/**
  * The posture on hands and knees with each limb at a place and the hips' middle
  * `level` metres along, each hip joint a thigh from its knee
  * (`crawlFrame.prepareOver`): on the way down the hips sit `back` behind and the trunk
@@ -96,7 +96,7 @@ export function crawlKneeling(
   };
 }
 
-/* A tucked foot travels with its knee and keeps its contact geometry. */
+/** A tucked foot travels with its knee and keeps its contact geometry. */
 function prepareLeg(
   tuck: ICrawlTuckedFoot,
   place: ReturnType<ReturnType<typeof prepareHumanFootAt>>,

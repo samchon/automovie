@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Where a line along a unit axis from an offset meets the sphere the target
  * turns on about a joint, both from that joint: the vector that, turned onto the
  * target, aims the line at it. A line that misses the sphere aims along its

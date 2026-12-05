@@ -10,7 +10,7 @@ import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints
 import type { IWalkReachPelvis } from "../locomotion/IWalkReachPelvis";
 import { walkReachTurn } from "../locomotion/walkReachTurn";
 
-/*
+/**
  * Turn the pelvis toward its stances: no further than `TWIST` from each
  * claiming foot, a foot with its heel up taking the rest as a pivot turn;
  * feet turned further apart than that, in a stepping turn, hold it between

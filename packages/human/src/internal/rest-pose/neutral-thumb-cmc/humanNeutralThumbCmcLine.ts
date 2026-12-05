@@ -72,7 +72,7 @@ export function humanNeutralThumbCmcLine(
   );
 }
 
-/*
+/**
  * A chain's rings as point lists.
  */
 function ringsOf(
@@ -90,7 +90,7 @@ function ringsOf(
   );
 }
 
-/*
+/**
  * The mean of points.
  */
 function centroid(
@@ -108,39 +108,39 @@ function centroid(
   );
 }
 
-/*
+/**
  * One ring of a chain's skin as a slab: its centroid, its plane's normal
  * (along the line through its neighbours' centroids), the slab's half
  * thickness (half the gap to the neighbours either side) and its outline in
  * its own plane.
  */
 interface ISlab {
-  /*
+  /**
    * The ring's centroid.
    */
   centre: AutoMovieVector3Tuple;
 
-  /*
+  /**
    * Unit normal of the ring's plane.
    */
   normal: AutoMovieVector3Tuple;
 
-  /*
+  /**
    * Half thickness of the slab the ring stands for, mm.
    */
   half: number;
 
-  /*
+  /**
    * First in-plane axis.
    */
   e1: AutoMovieVector3Tuple;
 
-  /*
+  /**
    * Second in-plane axis.
    */
   e2: AutoMovieVector3Tuple;
 
-  /*
+  /**
    * The ring in its plane, `[along e1, along e2]`.
    */
   outline: [number, number][];
@@ -177,7 +177,7 @@ function slabs(rings: readonly AutoMovieVector3Tuple[][]): ISlab[] {
   });
 }
 
-/*
+/**
  * Whether a point lies inside a chain's skin: within the slab of the ring
  * whose plane it is nearest, and inside that ring's outline in its plane
  * (crossing number).

@@ -1,4 +1,4 @@
-/*
+/**
  * The amateur boxing body's ring guide, read.
  */
 const AIBA: string =

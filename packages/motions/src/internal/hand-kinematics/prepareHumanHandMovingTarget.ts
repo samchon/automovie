@@ -28,7 +28,7 @@ import {
 import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Prepare one fixed surface for changing world places and headings. The
  * target reader retains the original actual preset/default Bend and lazy
  * wrist admission; the wrist reader computes only actual alignment and rigid
@@ -119,17 +119,17 @@ export function prepareHumanHandMovingTarget(
   };
 }
 
-/*
+/**
  * The alternatives of `HumanHandTargetPrepareMovingPlace2`'s site.
  */
 type HumanHandTargetPrepareMovingPlace2 = "point" | "normal";
 
-/*
+/**
  * The alternatives of `HumanHandTargetPrepareMovingPlace`'s site.
  */
 type HumanHandTargetPrepareMovingPlace = "point" | "normal";
 
-/*
+/**
  * The record of `IHumanHandTargetPrepareMovingResult`'s site.
  */
 type IHumanHandTargetPrepareMovingResult = {
@@ -156,17 +156,17 @@ type IHumanHandTargetPrepareMovingResult = {
   ) => IAutoMovieMotionHumanHand.IWrist;
 };
 
-/*
+/**
  * The alternatives of `HumanHandTargetPrepareMovingWristPlaceResult`'s site.
  */
 type HumanHandTargetPrepareMovingWristPlaceResult = "point" | "normal";
 
-/*
+/**
  * The alternatives of `HumanHandTargetPrepareMovingTargetPlaceResult`'s site.
  */
 type HumanHandTargetPrepareMovingTargetPlaceResult = "point" | "normal";
 
-/*
+/**
  * The record of `IHumanHandTargetPrepareMovingFrameResult`'s site.
  */
 type IHumanHandTargetPrepareMovingFrameResult = {

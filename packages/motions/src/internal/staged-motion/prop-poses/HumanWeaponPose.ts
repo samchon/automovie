@@ -39,7 +39,7 @@ import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
 import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * A presentation's stance and pose with the weapon as a setup holds it.
  * Parameter context: The presentation's parameters, body and aiming.
  * Parameter entry: The posture the presentation begins from.
@@ -502,14 +502,14 @@ export function HumanWeaponPose(
  */
 
 
-/*
+/**
  * The most passes a held frame is stepped back along the line to bring the
  * wrist within the arm's length; each re-chooses the frame's roll
  * (provisional).
  */
 const PASSES: number = 3;
 
-/*
+/**
  * The alternatives of `OfContext`'s site.
  */
 type OfContext = "params" | "body" | "prepareAim";

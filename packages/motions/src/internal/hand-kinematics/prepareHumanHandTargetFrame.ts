@@ -18,7 +18,7 @@ import {
 import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Prepare only the existing hand orientation and lazy wrist placement. Body
  * geometry, side, normal and options stay unchanged; a frame reads its
  * current heading when forward is absent and returns fresh rotation data plus
@@ -86,7 +86,7 @@ export function prepareHumanHandTargetFrame(
   };
 }
 
-/*
+/**
  * The record of `IHumanHandTargetPrepareFrameResult`'s site.
  */
 type IHumanHandTargetPrepareFrameResult = {
@@ -96,7 +96,7 @@ type IHumanHandTargetPrepareFrameResult = {
   place: (point: IAutoMovieVector3) => IAutoMovieMotionHumanHand.IWrist;
 };
 
-/*
+/**
  * The alternatives of `HumanHandTargetPrepareFrameOptions`'s site.
  */
 type HumanHandTargetPrepareFrameOptions = "surface" | "shape" | "forward";

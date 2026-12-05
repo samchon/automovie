@@ -8,7 +8,7 @@ import type { Bound as HumanPhysicsActionSecondBound } from "./human-physics-act
 import { instant as humanPhysicsInstant } from "./human-physics/instant";
 import type { ITiming as IHumanPhysicsTiming } from "./human-physics/ITiming";
 
-/*
+/**
  * Resolve a bound or request its local clock's named events.
  */
 export function HumanPhysicsActionSecond(
@@ -58,7 +58,7 @@ export function HumanPhysicsActionSecond(
   };
 }
 
-/*
+/**
  * The action clock's numeric extent.
  */
 type Timing = Pick<IHumanPhysicsTiming, "end">;

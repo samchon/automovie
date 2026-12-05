@@ -167,7 +167,7 @@ export function createCohortQuadruped<Cohort extends string>(
     },
   });
 
-  /*
+  /**
    * Keep both source figures and complete authored mass inside their physical
    * numeric domain.
    */
@@ -190,7 +190,7 @@ export function createCohortQuadruped<Cohort extends string>(
   }
 }
 
-/*
+/**
  * Coordinate of the table's declared spread; no unreported animal SD is
  * inferred.
  */
@@ -201,19 +201,19 @@ const TEMPO: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.of(
   "authored coordinate of the species table's declared timing spread; deterministic point rows have zero authored spread without claiming a measured standard deviation",
 );
 
-/*
+/**
  * One admitted profile and its fixed-size physical addition plans.
  */
 interface PreparedReference {
-  /*
+  /**
    * The same profile is reused by selected model construction.
    */
   body: AutoMovieArchetypeQuadrupedBody.IBody;
-  /*
+  /**
    * Non-emitting collar/lead plan, absent when none was requested.
    */
   lead: QuadrupedLeadPlan | undefined;
-  /*
+  /**
    * Non-emitting species/equipment preparation, absent when no extra parts
    * exist.
    */

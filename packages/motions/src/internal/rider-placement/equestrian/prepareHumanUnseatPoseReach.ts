@@ -13,7 +13,7 @@ import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanUnseatPoseHang } from "./prepareHumanUnseatPoseHang";
 import { lay } from "./lay";
 
-/*
+/**
  * A hand reaching for a point by a ratio: its arm goal moves from where the
  * hand hangs to the point.
  * Parameter side: The hand.

@@ -66,7 +66,7 @@ export function reposeArchetype<
   };
 }
 
-/*
+/**
  * Derive undeclared contact updates by the same rigid motion as their part.
  */
 function materialSites<I extends string, D extends string>(
@@ -119,7 +119,7 @@ function materialSites<I extends string, D extends string>(
   );
 }
 
-/*
+/**
  * Model origin for geometry with no explicit part transform.
  */
 const IDENTITY: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({

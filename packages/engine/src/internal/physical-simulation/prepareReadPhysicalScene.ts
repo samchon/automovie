@@ -4,7 +4,7 @@ import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
 
-/*
+/**
  * Prepare a bound world's scenes: one simultaneous native scene per controller
  * tick. A later ownership write refreshes only its body's changed transforms,
  * preserving snapshots already retained by fitted plans.

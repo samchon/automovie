@@ -117,7 +117,7 @@ function transitionSpans(
   );
 }
 
-/*
+/**
  * Resolve every output frame in one forward sweep. Frame times come from
  * frameTimes (`i / fps`, strictly increasing), so a single
  * playbackCursor walks the timeline once, O(frames + entries) instead of

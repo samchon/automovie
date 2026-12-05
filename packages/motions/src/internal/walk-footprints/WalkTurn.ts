@@ -10,22 +10,22 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
  * constant wherever the knots are, so a straight walk keeps its heading.
  */
 export class WalkTurn {
-  /*
+  /**
    * The spans between the knots, in order.
    */
   private readonly spans: readonly ISpan[];
 
-  /*
+  /**
    * The index of the span that holds a second, the later one at a shared knot.
    */
   private readonly spanAt: (t: number) => number;
 
-  /*
+  /**
    * The first and the last knot, between which the heading follows the curve.
    */
   private readonly ends: { readonly start: IKnot; readonly end: IKnot };
 
-  /*
+  /**
    * Parameter knots: The headings in degrees at ascending seconds, unwrapped so
    * neighbours never differ by a full turn; at least one.
    */
@@ -69,7 +69,7 @@ export class WalkTurn {
     this.ends = { start: knots[0]!, end: knots.at(-1)! };
   }
 
-  /*
+  /**
    * The heading at an instant, held at the first and last knots outside them.
    * Parameter t: The instant.
    * Returns: Degrees.
@@ -95,7 +95,7 @@ export class WalkTurn {
   }
 }
 
-/*
+/**
  * A heading of the curve at an instant, degrees.
  */
 interface IKnot {
@@ -103,7 +103,7 @@ interface IKnot {
   yaw: number;
 }
 
-/*
+/**
  * The curve between two knots: its length in seconds and its rates at both
  * ends, degrees per second.
  */

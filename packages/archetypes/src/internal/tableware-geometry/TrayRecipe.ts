@@ -8,19 +8,19 @@ import { AutoMovieArchetypeTrayData } from "./AutoMovieArchetypeTrayData";
  * The recipe values AutoMovieArchetypeTray publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* The floor's and the walls' thickness, metres: an estimate. */
+/** The floor's and the walls' thickness, metres: an estimate. */
 const WALL: number = 0.012;
 
-/* A basket handle's diameter, metres: an estimate. */
+/** A basket handle's diameter, metres: an estimate. */
 const GRIP: number = 0.025;
 
-/*
+/**
  * A basket handle's height above the rim, metres: a hand's clearance, an
  * estimate.
  */
 const CLEARANCE: number = 0.12;
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<AutoMovieArchetypeTray.Dimension, AutoMovieArchetypeDrawSession.Unit>
 > = {
@@ -30,7 +30,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Each kind's models whole, the default first, width x depth x height:
  * SMÖRLING 36 x 20 x 3, GRILLTIDER 40 x 30 x 2 and SMULA 52 x 35 x 3 cm
  * (https://www.ikea.com/gb/en/p/smoerling-serving-tray-set-of-2-beech-10570660/,
@@ -59,7 +59,7 @@ const MODELS: Readonly<{
   },
 };
 
-/* The band of each free dimension, by kind. */
+/** The band of each free dimension, by kind. */
 const BANDS: Readonly<
   Record<
     AutoMovieArchetypeTray.Kind,

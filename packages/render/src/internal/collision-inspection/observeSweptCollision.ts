@@ -3,7 +3,7 @@ import type { IAutoMovieSceneCollision, IAutoMovieSweptCapsuleCollision } from "
 import { createCollisionFinding } from "./createCollisionFinding";
 import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps";
 
-/*
+/**
  * Check a layer's source-certified motion cells between placed frames.
  *
  * Each cell takes its allowed depth from the layer's whole-part named windows
@@ -155,7 +155,7 @@ export function observeSweptCollision(
   }
 }
 
-/*
+/**
  * The tightest whole-part named allowance active over a whole closed motion
  * cell, zero when none names the pair, or "split" when a window starts or ends
  * inside it. Joint-scoped windows cannot attribute a capsule cell.

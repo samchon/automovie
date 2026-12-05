@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
+/**
  * Outside the first chart, only an exact zero cross admits an axial rate. The
  * existing determinant owner sums products of the input doubles exactly when
  * cancellation is uncertain. For these finite matrices its only throw is an

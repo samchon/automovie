@@ -55,7 +55,7 @@ export function prepareTouchPartnerRest(
   };
 }
 
-/*
+/**
  * Which of a partner's segments a hand laid on one of their regions rests on:
  * the region's segment, and a segment jointed to it (its skeleton parent or
  * child) where the hand can reach it from the region, some shape of it within a

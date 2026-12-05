@@ -34,7 +34,7 @@ import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
 
-/*
+/**
  * A leg goal's read: the ankle goal that lays the foot's named sole point on
  * the effector frame, the knee bent toward its hint ahead of the knee along
  * the posture's heading (`AutoMovieMotionHumanBend.prepareKnee`) or toward the
@@ -134,7 +134,7 @@ export function prepareHumanReachTrajectoryLeg(
   };
 }
 
-/*
+/**
  * The knee's hint at a second: the pole's origin, or the place ahead of the
  * knee along the posture's heading.
  */
@@ -156,14 +156,14 @@ function prepareKnee(
     framed((): IAutoMovieMotionHumanPosture => posture).at(t).position;
 }
 
-/*
+/**
  * Where a shin strikes when its effector names no share: seven tenths of the
  * way from the knee to the ankle, the round kick's lower shin
  * (`IAutoMovieMotionHumanEffectorShin.at`).
  */
 const SHIN: number = 0.7;
 
-/*
+/**
  * A foot's sole socket by its point name.
  */
 function soleSocket(
@@ -175,7 +175,7 @@ function soleSocket(
   return context.body.surfaces.sockets[name];
 }
 
-/*
+/**
  * A sole socket's point relative to the ankle, in the foot's rest frame: on
  * the foot as given, on the toes carried by the toes' joint's rest offset from
  * the ankle (the canonical rig rests unrotated).

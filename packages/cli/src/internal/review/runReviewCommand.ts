@@ -10,7 +10,7 @@ import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
 export async function runReviewCommand(
   props: AutoMovieCliReviewTypes.ReviewProps,
 ): Promise<number> {
-  /*
+  /**
    * Run `automovie review` in a production, recording Inspector playback or
    * marking and reopening a file-bound observation.
    *

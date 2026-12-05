@@ -26,7 +26,7 @@ export function humanRigControlsBlend(
   return pose;
 }
 
-/*
+/**
  * Write an already canonical numeric leaf without exposing an untyped authoring API.
  */
 function assign(

@@ -14,7 +14,7 @@ export function humanArmRowsRow(
   return { s, channels: [...ROWS[station]] };
 }
 
-/*
+/**
  * The channels at each landmark station: the four lines' three numbers each, then the four sectors' one.
  */
 const ROWS: Readonly<Record<AutoMovieHumanArmStation, readonly number[]>> = {

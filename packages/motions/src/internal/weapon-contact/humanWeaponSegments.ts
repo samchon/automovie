@@ -15,7 +15,7 @@ import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
 import { humanWeaponGirthArmRadii } from "./humanWeaponGirthArmRadii";
 import { humanWeaponGirthLegRadii } from "./humanWeaponGirthLegRadii";
 
-/*
+/**
  * A striking limb's three tapered capsules as prepared weapons, each on its own
  * bone: an arm's upper arm, forearm and fist, its axis ending one forearm
  * radius behind the knuckles, or a leg's thigh, shin and foot, to the ball.
@@ -105,7 +105,7 @@ export function humanWeaponSegments(
   }
 }
 
-/*
+/**
  * Where a bone rests in its parent's frame.
  */
 function rest(
@@ -115,7 +115,7 @@ function rest(
   return body.bones[AutoMovieEngineBoneIndex[bone]]!.rest.translation;
 }
 
-/*
+/**
  * A fist's axis end in the hand's frame: one forearm radius behind the knuckles.
  */
 function fist(

@@ -8,7 +8,7 @@ import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderMod
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
-/*
+/**
  * Swap every mesh material for `make`'s, restoring the originals and disposing
  * the created overrides.
  *

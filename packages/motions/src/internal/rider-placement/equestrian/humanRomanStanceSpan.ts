@@ -3,7 +3,7 @@ import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 /*
  * The Roman ride's stance.
  */
-/*
+/**
  * The seats' spacing the legs can stand across: at least the hips' own width,
  * at most both legs spread 30 degrees from the vertical beside it.
  * Parameter measure: The body's legs and hips.

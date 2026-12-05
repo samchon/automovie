@@ -9,7 +9,7 @@ import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/pr
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "./prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
 import { prepareResolvePreparedChainLower } from "../motion-chain/resolve-prepared-chain-lower/prepareResolvePreparedChainLower";
 
-/*
+/**
  * A reader that evaluates and admits the actual hinged candidate of a prepared two-bone fit.
  * This owns the same hinge gate, scoring, ROM clamp and post-clamp endpoint
  * check for ordinary cold search and explicit continuous-curve continuation. An

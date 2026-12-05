@@ -29,7 +29,7 @@ import { prepareBoxAcquisitions } from "./prepareBoxAcquisitions";
 import { refuseAcquisition } from "./refuseAcquisition";
 import { preshape } from "./preshape";
 
-/* Static pickup owns a verified material receipt before taking custody. */
+/** Static pickup owns a verified material receipt before taking custody. */
 export function planGrip<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,

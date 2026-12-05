@@ -34,7 +34,7 @@ export function humanBodyLawLimbInputs(
   };
 }
 
-/*
+/**
  * Height of the crotch by the inseam's definition (ISO 8559-1 5.7.6),
  * calibration mm.
  */
@@ -58,7 +58,7 @@ function crotch(
   });
 }
 
-/*
+/**
  * One hand's given measures, or none.
  */
 type HandGiven = IAutoMovieHumanExtremityDimensions["hands"] extends infer P
@@ -67,7 +67,7 @@ type HandGiven = IAutoMovieHumanExtremityDimensions["hands"] extends infer P
     : never
   : never;
 
-/*
+/**
  * The person's arm lengths, tapes and hand measures in calibration millimetres.
  * A side without measures takes what the body expects.
  */

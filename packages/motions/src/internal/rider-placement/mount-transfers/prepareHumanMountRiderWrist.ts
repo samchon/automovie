@@ -14,7 +14,7 @@ import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
 import { HUMAN_MOUNT_RIDER_PALM } from "./HUMAN_MOUNT_RIDER_PALM";
 import { HUMAN_MOUNT_RIDER_CENTRE } from "./HUMAN_MOUNT_RIDER_CENTRE";
 
-/*
+/**
  * Place the wrist by the grip's displayed palm normal and crossbar.
  */
 export function prepareHumanMountRiderWrist(
@@ -72,7 +72,7 @@ export function prepareHumanMountRiderWrist(
   };
 }
 
-/*
+/**
  * The rider's forward direction when the grip has yet to establish its finger
  * side.
  */

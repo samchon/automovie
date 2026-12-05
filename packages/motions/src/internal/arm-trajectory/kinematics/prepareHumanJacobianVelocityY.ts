@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The world-Y component of velocity for a caller that needs height alone. It
  * uses the same affected-bone membership and cross/add grouping as velocity,
  * without forming its unused X/Z components or vector records.

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The roll of a foot's rotation about its forward axis, degrees, as
  * `rotation` takes it: the rise of its lateral axis.
  * Parameter rotation: The foot's rotation.

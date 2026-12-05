@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { readRecoveryFullParentControls } from "./readRecoveryFullParentControls";
 
-/*
+/**
  * Derive oriented occurrence controls directly from their sole native curve.
  * Optional native endpoint evaluation preserves the compiler's declared
  * boundary policy while every interior control uses the same original-curve

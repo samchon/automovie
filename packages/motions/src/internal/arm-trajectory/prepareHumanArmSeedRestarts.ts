@@ -4,7 +4,7 @@ import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
 import { splitHumanArmCoordinates } from "./kinematics/splitHumanArmCoordinates";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 
-/*
+/**
  * The restarts of a hold instant's inverse kinematics, tried after the caller's
  * own starts (`HumanArmSeedStarts`): TRAC-IK's remedy for a local solver caught
  * in a local minimum, restarting it from configurations spread over the joints'
@@ -77,47 +77,47 @@ export function prepareHumanArmSeedRestarts(
   };
 }
 
-/*
+/**
  * A coordinate of the space as the restarts draw it.
  */
 interface IDrawn {
-  /*
+  /**
    * Its least value.
    */
   low: number;
 
-  /*
+  /**
    * Its range.
    */
   span: number;
 
-  /*
+  /**
    * The radical inverse in its prime.
    */
   radical: (index: number) => number;
 }
 
-/*
+/**
  * A disc of the space as the restarts draw it.
  */
 interface IDrawnDisc {
-  /*
+  /**
    * The disc.
    */
   disc: IHumanArmSeedSpace["discs"][number];
 
-  /*
+  /**
    * The radical inverse its radius is drawn by.
    */
   reach: (index: number) => number;
 
-  /*
+  /**
    * The radical inverse its angle is drawn by.
    */
   turn: (index: number) => number;
 }
 
-/*
+/**
  * The first primes: each arm its own, one base per coordinate and two for its
  * disc.
  */
@@ -126,7 +126,7 @@ const PRIMES: readonly number[] = [
   73, 79,
 ];
 
-/*
+/**
  * The radical inverse of an index in a base: its digits mirrored about the
  * point.
  */

@@ -1,4 +1,4 @@
-/*
+/**
  * The segments of a leg a reading requests.
  */
 export interface IWalkLegCapsulesRequested {

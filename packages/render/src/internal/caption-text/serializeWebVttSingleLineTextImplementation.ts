@@ -1,6 +1,6 @@
 import { escapeWebVttText } from "./escapeWebVttText";
 
-/*
+/**
  * Serialize annotation text, such as a `<v>` speaker name, that must stay on
  * one WebVTT line.
  *

@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 import type { IHumanLungeChangeTimeline } from "./IHumanLungeChangeTimeline";
 
-/*
+/**
  * Whether a hand's line window is open at a second.
  * Parameter timeline: The hands' timeline.
  * Parameter side: The hand.

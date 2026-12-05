@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/* Bind the sphere once while retaining radius refusal at the first segment. */
+/** Bind the sphere once while retaining radius refusal at the first segment. */
 export function prepareProjectileSegmentSphere(
   centre: IAutoMovieVector3,
   radius: number,

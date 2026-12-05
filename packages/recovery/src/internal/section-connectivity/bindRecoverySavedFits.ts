@@ -132,7 +132,7 @@ export function bindRecoverySavedFits(
         if (!orientations.has(sign))
           orientations.set(sign, findRecoverySourceOrientation(prepared.mesh, sign));
 
-        /*
+        /**
          * Current section callback record, not evidence of historical
          * parameters.
          */
@@ -300,7 +300,7 @@ export function bindRecoverySavedFits(
   );
 }
 
-/*
+/**
  * Serialize the numeric cubic geometry compared by saved-fit binding. Names are
  * checked against publication before this helper and are excluded here; type,
  * units, closure, actual physical widths and every span remain. JSON equality

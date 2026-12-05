@@ -1,6 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
-/*
+/**
  * The last index i at most `last` whose value is at or below x, over ascending
  * values.
  * Parameter values: The ascending values.

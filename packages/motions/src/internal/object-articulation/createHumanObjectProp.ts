@@ -120,7 +120,7 @@ export function createHumanObjectProp(
   );
 }
 
-/*
+/**
  * Read the posed affordances, colliders and span endpoints in model space.
  */
 function readHumanObjectPosedModel(

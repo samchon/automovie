@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanRangeExplicit } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuses explicit degrees that are unsourced, negative or past a limit.
  */
 export function prepareHumanRangeChecked(

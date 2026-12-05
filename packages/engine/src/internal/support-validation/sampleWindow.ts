@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import type { ITimedPosition } from "./ITimedPosition";
 
-/*
+/**
  * Sample one admitted contact window through its motion and rig's prepared
  * pose reader. The contact's rig position has already been resolved.
  */

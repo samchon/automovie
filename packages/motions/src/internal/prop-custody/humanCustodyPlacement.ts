@@ -5,7 +5,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/*
+/**
  * The placement a custody destination names, as the look-ahead reads it: a
  * world rest at its frame, a bone a prop is worn on, a socket it is mounted
  * on through its own `via` socket; none for a rest on any other frame, which
@@ -52,7 +52,7 @@ export function humanCustodyPlacement(
   }
 }
 
-/*
+/**
  * A worn prop's frame on its bone when the destination states none.
  */
 const IDENTITY: IAutoMovieRigidTransform = {

@@ -34,7 +34,7 @@ export function applyProceduralSurfaceShading(
   material: THREE.MeshStandardMaterial,
   surface: IAutoMovieProceduralSurface,
 ): void {
-  /*
+  /**
    * Shade a material from an admitted procedural surface, evaluating the engine's
    * `AutoMovieEngineMaterial.sampleProceduralSurface` per fragment through one
    * material shader patch.

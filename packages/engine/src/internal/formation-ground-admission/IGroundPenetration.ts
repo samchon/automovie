@@ -1,4 +1,4 @@
-/*
+/**
  * Carry an endpoint's surface height, admitted ground threshold and signed
  * depth.
  *

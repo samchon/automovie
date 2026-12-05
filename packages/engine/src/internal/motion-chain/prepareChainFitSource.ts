@@ -6,7 +6,7 @@ import type {
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import { prepareChainFit } from "./prepareChainFit";
 
-/*
+/**
  * Prepare one unchanged source for a synchronous search whose goals may change
  * bend, rotation, reference, obstruction, strain or near mode
  * (`bindChainFitOptions`). The rig is admitted and the source placed once,

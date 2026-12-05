@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse a weapon named as an earlier one of the motion.
  */
 export function admitHumanWeapons(

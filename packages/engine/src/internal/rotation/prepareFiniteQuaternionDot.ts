@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * Prepare left-to-right quaternion dots against one unchanged coefficient.
  * Every target must already have finite components; this operation admits no
  * input and adds no normalization. The projector supplies targets only after
@@ -44,7 +44,7 @@ export function prepareFiniteQuaternionDot(
   };
   return full;
 
-  /*
+  /**
    * The complete dot in its original summation order.
    */
   function full(target: IAutoMovieQuaternion): number {

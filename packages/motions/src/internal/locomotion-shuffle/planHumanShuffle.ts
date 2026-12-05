@@ -11,7 +11,7 @@ import { chooseHumanShuffleFirst } from "./chooseHumanShuffleFirst";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 
-/*
+/**
  * The steps a command asks for, as choices and seconds, admitted before any
  * foot is placed.
  */

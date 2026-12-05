@@ -2,7 +2,7 @@ import type { IFloatInterval } from "./IFloatInterval";
 import { down } from "./down";
 import { up } from "./up";
 
-/*
+/**
  * Round every coefficient, multiplication and addition outward.
  */
 export function blendBounds(a: IFloatInterval, b: IFloatInterval, at: number): IFloatInterval {

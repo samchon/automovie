@@ -7,7 +7,7 @@ export async function encodeRasterPng(
   raster: IAutoMovieRasterImage,
   options?: IEncodeRasterPngImplementationOptions,
 ): Promise<Uint8Array> {
-  /*
+  /**
    * Encode a picture, such as a drawn still, a contact sheet or a difference
    * image, as a lossless 8-bit RGB PNG, or with `alpha` as an 8-bit RGBA PNG.
    *
@@ -82,7 +82,7 @@ export async function encodeRasterPng(
   return file;
 }
 
-/*
+/**
  * One PNG chunk: length, type, data and CRC-32 of type and data.
  */
 function chunk(type: string, data: Uint8Array): Uint8Array {
@@ -100,7 +100,7 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
 }
 
 interface IEncodeRasterPngImplementationOptions {
-  /*
+  /**
    * Keep the raster's straight alpha as an RGBA PNG; absent or false writes
    * RGB.
    */

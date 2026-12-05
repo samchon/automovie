@@ -7,13 +7,13 @@ import type { AutoMovieArchetypeStilt } from "../../gym/AutoMovieArchetypeStilt"
  * The recipe values AutoMovieArchetypeStilt publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* The pole's radius, metres. An estimate, not read at a source. */
+/** The pole's radius, metres. An estimate, not read at a source. */
 const POLE: number = 0.025;
 
-/* The platform's thickness, metres. An estimate. */
+/** The platform's thickness, metres. An estimate. */
 const PLATFORM: number = 0.03;
 
-/* Each dimension's unit. */
+/** Each dimension's unit. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeStilt.Dimension,
@@ -25,7 +25,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each free dimension. */
+/** The band of each free dimension. */
 const BANDS: Readonly<
   Record<AutoMovieArchetypeStilt.Dimension, IAutoMovieArchetypeBand>
 > = {

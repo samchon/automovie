@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
 
-/*
+/**
  * The eyes and the head brought toward a target by a weight: the gaze
  * primitive, on the head channel only.
  *

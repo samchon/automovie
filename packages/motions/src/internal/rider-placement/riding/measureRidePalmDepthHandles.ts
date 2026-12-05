@@ -10,7 +10,7 @@ import { measureRidePalmDepth } from "./measureRidePalmDepth";
 /*
  * The ride's handles' palm depths (`measureRidePalmDepth`).
  */
-/*
+/**
  * Measure, once, the palm depth of every holding hand whose handle is a round
  * riding handle on a fixed seat and declares no depth of its own.
  * Parameter body: The body.

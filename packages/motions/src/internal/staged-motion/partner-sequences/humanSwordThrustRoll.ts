@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
-/*
+/**
  * The blade's turn about the stroke's line a thrust admits, degrees: from
  * the least-strained roll either way to half a turn, resolved to the turn
  * that moves a fingertip, a hand's length out, the model's millimetre

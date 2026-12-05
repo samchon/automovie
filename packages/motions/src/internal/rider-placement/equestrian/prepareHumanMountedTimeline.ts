@@ -14,7 +14,7 @@ import {
 } from "./HumanMountedMembers";
 import type { HumanMountedTimeline } from "./HumanMountedTimeline";
 
-/*
+/**
  * The clock of a mounted performance (`HumanMounted`): when each figure's
  * transfer begins and arrives and when its hold ends, how far each hand has
  * taken its contact at a second, and the contact windows each support holds
@@ -174,7 +174,7 @@ export function prepareHumanMountedTimeline(
   };
 }
 
-/*
+/**
  * A support a figure holds and the share it is held from.
  */
 interface IOpen {

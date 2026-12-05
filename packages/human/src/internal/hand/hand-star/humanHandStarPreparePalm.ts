@@ -40,7 +40,7 @@ export function humanHandStarPreparePalm(field: IAutoMovieHumanHandStarField): I
   return { span, skin, point };
 }
 
-/*
+/**
  * Skin drawn in toward a web through the hand, in a valley that deepens up to it.
  */
 function webbed(

@@ -13,7 +13,7 @@ import {
 import { assembleHumanArmTarget } from "./assembleHumanArmTarget";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Prepare a fixed local hand surface while world placement keeps varying.
  */
 export function prepareHumanArmTargetSurfaceGoal(

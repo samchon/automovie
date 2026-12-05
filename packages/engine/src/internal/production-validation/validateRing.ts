@@ -8,7 +8,7 @@ import { AutoMovieEnginePlanarGeometry } from "../../architecture/AutoMovieEngin
 import { AutoMovieEngineSpace } from "../../space";
 import { MIN_RING_DOUBLE_AREA } from "./MIN_RING_DOUBLE_AREA";
 
-/*
+/**
  * Check at least three points, absolute double area
  * above1e-9 and polygon simplicity.
  *

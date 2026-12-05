@@ -6,17 +6,17 @@ import type {
 
 /** A planted foot's world pose, with position in metres and yaw in degrees. */
 export interface IHumanWalkPrint {
-  /*
+  /**
    * The foot.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * Its ankle, world metres.
    */
   ankle: IAutoMovieVector3;
 
-  /*
+  /**
    * Its heading, degrees about +Y.
    */
   yaw: number;

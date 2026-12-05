@@ -1,4 +1,4 @@
-/*
+/**
  * Mirrors selected manuscript files under detached construction evidence.
  */
 export function createEvidenceFiles(

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 
-/*
+/**
  * A span's frame grid, seconds: the span's four instants and its knots
  * (`ISpan.knots`) inside it are instants of the grid, and each interval
  * between two of them is cut into equal pieces no longer than `STEP`, so a

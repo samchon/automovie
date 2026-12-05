@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_RUB_ON } from "./phrases/HUMAN_GESTURE_PHRASE_RUB_ON";
 
-/*
+/**
  * A rub: the palm oscillates across the target.
  */
 export const rubOn: IAutoMovieMotionHumanActionLaw<

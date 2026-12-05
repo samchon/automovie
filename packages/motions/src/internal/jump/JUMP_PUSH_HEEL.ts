@@ -7,7 +7,7 @@
  * with, each rate for no longer than its room affords (`jump` states the law).
  */
 
-/*
+/**
  * The heel rise the push asks of the take-off foot about its ball, degrees
  * (provisional); the ankle's reach rule may steepen it.
  */

@@ -152,7 +152,7 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
   const free: boolean =
     support?.kind === "singleAxle" || pitchId !== undefined;
 
-  /*
+  /**
    * One lever gives both the heading projection and the exact supported pose.
    */
   function height(hitch: number, ground: number): IPrepareHeightResult {
@@ -187,7 +187,7 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
       Math.atan2(qy, qz) - Math.atan2(vertical, forward * reach);
     return { reach, pitch: Math.atan2(Math.sin(angle), Math.cos(angle)) };
   }
-  /*
+  /**
    * The datum that seats the wheel on the authored plane under the solved
    * axle.
    */
@@ -308,7 +308,7 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
     },
   };
 
-  /*
+  /**
    * Coordinate contradictions are refused, rather than choosing one input
    * silently.
    */
@@ -327,7 +327,7 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
     );
   }
 
-  /*
+  /**
    * A missing declared freedom is an actionable model/support refusal.
    */
   function refuse(axis: string, reason: string): never {
@@ -335,29 +335,29 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
   }
 }
 
-/* What `height` solves: the reach back to the pivot and the body's pitch. */
+/** What `height` solves: the reach back to the pivot and the body's pitch. */
 interface IPrepareHeightResult {
-  /* The horizontal distance from the hitch back to the pivot, metres. */
+  /** The horizontal distance from the hitch back to the pivot, metres. */
   reach: number;
 
-  /* The body's pitch about the model's `X` axis, radians. */
+  /** The body's pitch about the model's `X` axis, radians. */
   pitch: number;
 }
 
-/* What `pose` returns: the trailer's placement and its tow travels. */
+/** What `pose` returns: the trailer's placement and its tow travels. */
 interface IPreparePoseResult<Id extends string> {
-  /* The trailer root's world placement. */
+  /** The trailer root's world placement. */
   placement: IAutoMovieTransform;
 
-  /* The steering and drawbar-hinge travels, degrees, keyed by contact id. */
+  /** The steering and drawbar-hinge travels, degrees, keyed by contact id. */
   travels: Partial<Record<Id, number>>;
 }
 
-/* The reach and pitch `pose` reads from `height`. */
+/** The reach and pitch `pose` reads from `height`. */
 interface IPrepareSolved {
-  /* The horizontal distance from the hitch back to the pivot, metres. */
+  /** The horizontal distance from the hitch back to the pivot, metres. */
   reach: number;
 
-  /* The body's pitch about the model's `X` axis, radians. */
+  /** The body's pitch about the model's `X` axis, radians. */
   pitch: number;
 }

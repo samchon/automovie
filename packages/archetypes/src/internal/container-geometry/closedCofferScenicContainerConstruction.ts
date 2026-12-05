@@ -29,7 +29,7 @@ export function closedCofferScenicContainerConstruction(
   return builder.build(mass);
 }
 
-/*
+/**
  * An overhanging plank lid and three differently toned planks define the closed
  * wooden chest.
  */
@@ -59,7 +59,7 @@ function coffer(
   surfaceScenicContainerConstruction(builder, "top", height, width, depth);
 }
 
-/*
+/**
  * The builder methods coffer uses to add its parts and contacts.
  */
 type CofferWriter = "box" | "affordance";

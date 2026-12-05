@@ -1,6 +1,6 @@
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
-/*
+/**
  * The turn, degrees, that moves a contact on a sphere the model's
  * millimetre.
  * Parameter radius: The sphere's radius, metres.

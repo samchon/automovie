@@ -7,7 +7,7 @@ import { createNarrativeUnitFiles } from "../../manuscript/createNarrativeUnitFi
 import { createSettingReferences } from "../../contracts/references/createSettingReferences";
 import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
 
-/*
+/**
  * Connects treatment H2s to settings, or short screenplay H2s to the brief.
  *
  * Edges stay on the concrete consumers: a narrative H2 cites the canon H2 it

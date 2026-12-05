@@ -8,7 +8,7 @@ import type {
 import { drawHumanVariationDisc } from "../seeded-variation/drawHumanVariationDisc";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Lay a vector into the surface whose normal is given.
  */
 function lay(v: IAutoMovieVector3, n: IAutoMovieVector3): IAutoMovieVector3 {
@@ -18,7 +18,7 @@ function lay(v: IAutoMovieVector3, n: IAutoMovieVector3): IAutoMovieVector3 {
   );
 }
 
-/*
+/**
  * The surface's world-up and its right, laid into the surface of the normal.
  */
 function layAxes(n: IAutoMovieVector3): {

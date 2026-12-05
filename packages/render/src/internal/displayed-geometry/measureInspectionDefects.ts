@@ -66,7 +66,7 @@ export function measureInspectionDefects(
   return { anchor: mesh, marks, refresh };
 }
 
-/*
+/**
  * Measure one geometry's defects on its stored positions, naming the mesh's
  * path when the engine refuses the buffers.
  */

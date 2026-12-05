@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * Mountain climbers. Default 8 repetitions of 0.6 s after a 1.5 s entry;
  * provisional (WorkoutFloor.KINDS).
  */

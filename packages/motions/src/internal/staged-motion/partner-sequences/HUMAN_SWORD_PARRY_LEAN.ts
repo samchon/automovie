@@ -1,4 +1,4 @@
-/*
+/**
  * How far a parrying blade may lean from the line square to the attacker's,
  * degrees, and it turns freely about its own line, so the hand that holds it
  * as it took it can close the parry: the friction angle of steel sliding on

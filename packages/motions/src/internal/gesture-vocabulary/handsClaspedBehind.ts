@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_HANDS_CLASPED_BEHIND } from "./phrases/HUMAN_GESTURE_PHRASE_HANDS_CLASPED_BEHIND";
 
-/*
+/**
  * Hands clasped behind: both palms meet behind the lower back and stay.
  */
 export const handsClaspedBehind: IAutoMovieMotionHumanActionLaw<

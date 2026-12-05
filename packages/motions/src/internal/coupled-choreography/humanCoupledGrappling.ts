@@ -43,7 +43,7 @@ import type {
  * loser's trunk turn the winner's torque gives is not planned. A tug of war has
  * no law.
  */
-/*
+/**
  * Place both roles of an authored grappling scene on the same clock. The
  * performance registers the `grapple` law for both roles.
  *

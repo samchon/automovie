@@ -60,7 +60,7 @@ export function humanDigitStationsOf(
   );
 }
 
-/*
+/**
  * Where the first tip rings stand before the cap, mm: the cap's last 1.2, 0.3 and 0.
  */
 const TIP_RINGS: readonly number[] = [1.2, 0.3, 0];

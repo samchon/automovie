@@ -9,7 +9,7 @@ import {
 } from "../action-placement";
 import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
 
-/*
+/**
  * Prove that a prop stays as placed until a film second
  * (`IAutoMovieMotionHumanPropReader.restsThrough`): its frame and every site
  * give the same values at every second up to and including it.

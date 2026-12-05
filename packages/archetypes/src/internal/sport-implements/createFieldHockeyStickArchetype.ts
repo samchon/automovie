@@ -68,7 +68,7 @@ export function createFieldHockeyStickArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The retained field hockey toe length along X, metres. A shape estimate.
  */
 const TOE: number = 0.1;

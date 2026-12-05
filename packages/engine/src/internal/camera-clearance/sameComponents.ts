@@ -1,4 +1,4 @@
-/*
+/**
  * Whether two component vectors are exactly identical.
  */
 export function sameComponents(

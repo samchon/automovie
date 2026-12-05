@@ -37,7 +37,7 @@ export function prepareHumanTouchPerceived(
   };
 }
 
-/*
+/**
  * The record of `IPerceivedResult`'s site.
  */
 type IPerceivedResult = {

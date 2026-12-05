@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
 import { throwObject } from "./throwObject";
 import { HUMAN_THROWCATCH_SOFTBALL_WINDMILL } from "./presets/HUMAN_THROWCATCH_SOFTBALL_WINDMILL";
 
-/*
+/**
  * A fastpitch softball delivery with an underhand windmill. Release 2 degrees
  * after a 0.64 s windup. A farther target is a faster throw.
  */

@@ -4,7 +4,7 @@ import { jacobianPolynomialTransform } from "./jacobianPolynomialTransform";
 import { rotationAxesCommuting } from "./rotationAxesCommuting";
 import { rotationAxesParallel } from "./rotationAxesParallel";
 
-/*
+/**
  * Apply Jr(r)^-1 to a body rate within the first nonsingular chart.
  * See applyRotationVectorJacobian for the source equations.
  */

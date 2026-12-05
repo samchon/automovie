@@ -75,7 +75,7 @@ export function StageTokenConstruction(
   return build(builder, d, model.name);
 }
 
-/*
+/**
  * The readable name of each kind.
  */
 const NAMES: Readonly<Record<AutoMovieArchetypeProjectile.Kind, string>> = {

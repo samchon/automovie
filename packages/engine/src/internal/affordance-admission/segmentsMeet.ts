@@ -1,6 +1,6 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Whether the closed XZ segments `ab` and `cd` share a point.
  */
 export function segmentsMeet(

@@ -36,7 +36,7 @@ export function humanHeadVaultVaultPower(
   return (lo + hi) / 2;
 }
 
-/*
+/**
  * A point of a section.
  */
 type P2 = [number, number];

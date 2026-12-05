@@ -1,4 +1,4 @@
-/*
+/**
  * List a sheet's dihedral bends: every lattice edge two triangles share, as a
  * quadruple `[x0, x1, x2, x3]` of particle indices, `x0`–`x1` the shared edge
  * and `x2` and `x3` the vertices opposite it, the layout of Jolt Physics' (MIT)

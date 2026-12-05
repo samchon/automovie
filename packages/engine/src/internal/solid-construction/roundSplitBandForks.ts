@@ -126,7 +126,7 @@ type Coefficients = [
   vv: number,
 ];
 
-/* The Hermite rounding minus the positive power, differentiated in station and clock. */
+/** The Hermite rounding minus the positive power, differentiated in station and clock. */
 function correction(
   power: 1 | 2,
   t: number,

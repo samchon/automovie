@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
 import type { Taken } from "./Taken";
 
-/*
+/**
  * The borne region each bearer hand holds, left hand then right, from the
  * carries' common descriptions: piggyback, under the thighs; cradle, under
  * the back and the knees; over the shoulder, the borne right wrist;
@@ -51,7 +51,7 @@ export const HUMAN_CARRIED_COUPLING_HOLDS: Readonly<
   ankleDrag: ["calfRight", "calfLeft"],
 };
 
-/*
+/**
  * What a bearer's left and right hands take; null for a free hand.
  */
 type Held = readonly [Taken | null, Taken | null];

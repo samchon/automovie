@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse a window that does not close after it opens, on its axis.
  */
 export function admitHumanWindow(

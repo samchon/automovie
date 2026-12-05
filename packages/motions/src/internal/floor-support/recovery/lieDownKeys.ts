@@ -5,7 +5,7 @@ import type {
 
 import type { IFloorEntryStart } from "../IFloorEntryStart";
 
-/*
+/**
  * The route's keys: the entry's own tilt and joints (the frozen stand, or the
  * posture the entry displays), then each route key's authored pose.
  *
@@ -33,21 +33,21 @@ export function lieDownKeys(
  * The `keys` of `lieDown.plan`, built from what that plan prepared.
  */
 
-/*
+/**
  * What `lieDown.plan` prepared for its `keys`.
  */
 interface ILieDownKeysPrepared {
-  /*
+  /**
    * The `entered` `lieDown.plan` prepared.
    */
   entered: IFloorEntryStart["entered"];
 
-  /*
+  /**
    * The `stoodPose` `lieDown.plan` prepared.
    */
   stoodPose: IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The authored pose of each of the route's stages.
    */
   route: readonly IAutoMovieMotionHumanLieDown.IPose[];

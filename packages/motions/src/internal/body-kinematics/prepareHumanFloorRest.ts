@@ -13,7 +13,7 @@ import { prepareLowestHumanColliders } from "../collider-placement/bounds/prepar
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * Prepare one unchanged body's reader of how a posture rests on a level
  * support: the root height that puts its lowest collider at zero, and the
  * named bone's place relative to the root.

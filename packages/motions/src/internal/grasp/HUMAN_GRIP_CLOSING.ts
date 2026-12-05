@@ -42,7 +42,7 @@ import type {
  * inside the bar starts from its base opened (`clearThumb`).
  */
 
-/*
+/**
  * The digits that close for each grip kind, in closing order.
  */
 export const HUMAN_GRIP_CLOSING: Readonly<

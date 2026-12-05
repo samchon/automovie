@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeCookingPot } from "../../props/AutoMovieArchetyp
  * The recipe values AutoMovieArchetypeCookingPot publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* The two cooking-pot shapes in saucepan then stockpot order. */
+/** The two cooking-pot shapes in saucepan then stockpot order. */
 const KINDS: readonly AutoMovieArchetypeCookingPot.IParams["kind"][] =
   ["saucepan", "stockpot"];
 

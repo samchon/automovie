@@ -5,7 +5,7 @@ import type {
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { salto } from "../gymnastics/salto";
 
-/*
+/**
  * A backward salto to the place the composition gives.
  */
 export const humanSportThrowBackSalto: IAutoMovieMotionHumanActionLaw<

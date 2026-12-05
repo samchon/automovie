@@ -12,7 +12,7 @@ import { BOUNDARY_EPSILON } from "./BOUNDARY_EPSILON";
 import type { IClipEnvelope } from "./IClipEnvelope";
 import type { IWeightedPose } from "./IWeightedPose";
 
-/*
+/**
  * Sample each region clip at the union of its keyframe and boundary times, then
  * blend set axes with equal weights. Disjoint axes form a union; overlapping
  * axes take an arithmetic mean. A face clip supplies expression.
@@ -113,7 +113,7 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
   };
 }
 
-/* Replay admission errors when the envelope first contributes to a key. */
+/** Replay admission errors when the envelope first contributes to a key. */
 function prepareSample(clip: IAutoMovieMotion): (t: number) => IAutoMovieMotionSample {
   try {
     return AutoMovieEngineMotionSampling.prepareSampleMotion(clip);

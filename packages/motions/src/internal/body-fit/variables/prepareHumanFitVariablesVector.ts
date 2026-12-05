@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * A posture's variables.
  * Parameter variables: The variables.
  * Returns: The reader of each variable's value, in its own unit, from the

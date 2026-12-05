@@ -7,7 +7,7 @@ import { BED_BANDS } from "./BED_BANDS";
  * The recipe values AutoMovieArchetypeBed publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Metres for bed geometry and kilograms for empty model mass. */
+/** Metres for bed geometry and kilograms for empty model mass. */
 const UNITS: Readonly<
   Record<AutoMovieArchetypeBed.Dimension, AutoMovieArchetypeDrawSession.Unit>
 > = {
@@ -24,7 +24,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Band dimensions by saved kind. The loose-mattress catalogue owns its width and length.
  */
 const BANDS: Readonly<

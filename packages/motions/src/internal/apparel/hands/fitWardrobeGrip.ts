@@ -12,7 +12,7 @@ import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 import { WARDROBE_GRIP_MISS } from "./WARDROBE_GRIP_MISS";
 import { createWardrobeRefusal } from "./createWardrobeRefusal";
 
-/*
+/**
  * Choose a hand roll that reaches both endpoints of a fully defined path.
  */
 export function fitWardrobeGrip(

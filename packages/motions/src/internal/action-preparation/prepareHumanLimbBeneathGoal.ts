@@ -13,7 +13,7 @@ import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "../reach-placement/IHumanLimbBeneathGoal";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 
-/*
+/**
  * The goal a part beneath holds a limb at: a limb track's curves read at the
  * second, and its input's frame read as the evaluator reads it, its delay
  * behind; for a posture's goal, where the parts beneath place the limb's end.

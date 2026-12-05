@@ -5,7 +5,7 @@ import type {
 import type { IHumanLungeChangeTimeline } from "./IHumanLungeChangeTimeline";
 import type { IHumanLungeChangeWindows } from "./IHumanLungeChangeWindows";
 
-/*
+/**
  * The line and whip grip windows and the whip's hold after the action.
  * Parameter timeline: The hands' timeline.
  * Parameter on: The horse prop.

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse two parts that record different tools, since an act wields one.
  */
 export function admitHumanTools(

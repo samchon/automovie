@@ -1,16 +1,16 @@
-/*
+/**
  * The vending machines read.
  */
 const MERCHANT: string =
   "Crane Merchant brochure: Merchant 4 1830 mm high, 813 mm deep, 895 mm wide; Merchant 6 1830 mm high, 813 mm deep, 1180 mm wide (https://vendtrade.co.uk/wp-content/uploads/2024/08/Crane_Merchant_Brochure.pdf)";
 
-/*
+/**
  * The pay station read.
  */
 const STRADA: string =
   "Parkeon/Flowbird StradaPAL installation manual, p. 11: body 290 mm wide, 328 mm deep, 1488 mm high, on it a 90 mm spacer and a 226 mm top 475 mm wide and 379 mm deep (https://us.support.flowbird.group/hc/en-us/article_attachments/13368519985939)";
 
-/*
+/**
  * The ATM read.
  */
 const NCR: string =

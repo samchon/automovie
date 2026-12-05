@@ -5,7 +5,7 @@ import { framed } from "./carry-human-holds/framed";
 import { CARRIED } from "./carry-human-holds/CARRIED";
 import { captured } from "./carry-human-holds/captured";
 
-/*
+/**
  * The holds a person's actions left, each with its holding arm in the moving
  * frame the action that took hold left it in once that action is placed, which
  * later actions carry; a prop held from the film's start keeps the standing

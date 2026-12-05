@@ -9,7 +9,7 @@ import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
 import type { HumanArmSwingEntered } from "./HumanArmSwingEntered";
 import { prepareHumanArmSwingEntry } from "./prepareHumanArmSwingEntry";
 
-/*
+/**
  * A posture whose arms, written by joint angles with no hand goal (a gait's
  * swing), are kept clear of the body: a swinging arm passing the thigh is let
  * out at the shoulder, so each named arm takes the least added abduction, up to

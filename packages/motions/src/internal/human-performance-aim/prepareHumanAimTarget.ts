@@ -96,7 +96,7 @@ export function prepareHumanAimTarget(
   }
 }
 
-/*
+/**
  * The aim at another performer's region, or at one's own.
  */
 function preparePersonAim(
@@ -169,7 +169,7 @@ function preparePersonAim(
   };
 }
 
-/*
+/**
  * The aim at the performer's own region.
  */
 function prepareSelfAim(
@@ -213,7 +213,7 @@ function prepareSelfAim(
   };
 }
 
-/*
+/**
  * The aim at a prop's point.
  */
 function preparePropAim(
@@ -293,7 +293,7 @@ function preparePropAim(
   };
 }
 
-/*
+/**
  * The aim at a point of the world or of the performer's frame.
  */
 function preparePointAim(
@@ -340,7 +340,7 @@ function preparePointAim(
   };
 }
 
-/*
+/**
  * A performer-frame vector in the world: x left, y up, z forward.
  */
 function turned(
@@ -358,7 +358,7 @@ function turned(
   );
 }
 
-/*
+/**
  * The +Z forward direction at a heading in degrees about world +Y.
  */
 function heading(degrees: number): IAutoMovieVector3 {

@@ -1,4 +1,4 @@
-/*
+/**
  * Degrees the near shoulder sits behind the held part's lateral line:
  * provisional, the body trailing along the horse.
  */

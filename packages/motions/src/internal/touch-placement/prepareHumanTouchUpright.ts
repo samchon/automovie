@@ -13,7 +13,7 @@ import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
 import { prepareHumanTouchUprightFacings } from "./prepareHumanTouchUprightFacings";
 import { prepareHumanTouchUprightTilt } from "./prepareHumanTouchUprightTilt";
 
-/*
+/**
  * The facing an upright vessel's arm reaches best, with its tilt: of the
  * candidate facings, the one whose reached hand keeps the vessel's axis
  * nearest the world's up, the nearest to head on on a tie: two tilts within

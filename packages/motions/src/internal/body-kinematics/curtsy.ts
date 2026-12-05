@@ -46,7 +46,7 @@ import { contact as humanSupportFrameContact } from "../carrier-support/human-su
 import { FIT as CURTSY_DATA_FIT } from "../curtsy/curtsy-data/FIT";
 import type { ICross as ICurtsyCrossCross } from "../curtsy/curtsy-cross/ICross";
 
-/*
+/**
  * A small ceremonial curtsy. The Royal Household describes a small curtsy as a
  * traditional optional greeting
  * (https://www.royal.uk/encyclopedia/greeting-the-king-and-queen). Canadian
@@ -88,7 +88,7 @@ export const curtsy: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCurtsy>
     plan,
   };
 
-/*
+/**
  * Plan a single curtsy and reject key poses that fail the displayed foot fit.
  */
 function plan(
@@ -420,7 +420,7 @@ function plan(
   return planned;
 }
 
-/*
+/**
  * Read the same named sole sockets and outline corners from a displayed foot.
  */
 function prepareSolePoints(
@@ -452,7 +452,7 @@ function prepareSolePoints(
   ];
 }
 
-/*
+/**
  * Check corresponding footprint points for rotation and translation errors as
  * well as clearance.
  */

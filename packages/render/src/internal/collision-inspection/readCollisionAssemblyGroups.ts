@@ -57,7 +57,7 @@ export function readCollisionAssemblyGroups(
   );
 }
 
-/*
+/**
  * The parts of an assembly that made one rigid motion since build, and that
  * motion, column-major.
  */

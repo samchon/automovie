@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 
-/*
+/**
  * The unit vector a heading faces along the floor, world.
  * Parameter yaw: Degrees about +Y.
  * Returns: `(sin yaw, 0, cos yaw)`.

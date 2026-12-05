@@ -33,12 +33,12 @@ export function prepareWorkoutBlends(
  * One existing workout interval's immutable authored endpoint keys.
  */
 interface IPair {
-  /*
+  /**
    * The interval's starting key.
    */
   a: IAutoMovieMotionHumanExerciseKey.IKey;
 
-  /*
+  /**
    * The interval's destination key.
    */
   b: IAutoMovieMotionHumanExerciseKey.IKey;

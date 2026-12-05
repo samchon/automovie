@@ -31,7 +31,7 @@ export function pointsQuadrupedBarrel(
   return result;
 }
 
-/*
+/**
  * One point of a ring.
  */
 function ring(
@@ -48,7 +48,7 @@ function ring(
   };
 }
 
-/*
+/**
  * Rings on each half-ellipsoid end, the cylinder's rim included; the pole
  * closes it.
  */

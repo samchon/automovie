@@ -1,6 +1,6 @@
 import { HUMAN_ARM_FRAME_STEP } from "../kinematics/HUMAN_ARM_FRAME_STEP";
 
-/*
+/**
  * Close a retimed span on the next admission-frame duration. The new phase
  * grid can land nearer the path's true peak than the old grid did. Give it
  * one frame of time to resample without changing the speed limit.

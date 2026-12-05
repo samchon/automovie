@@ -10,7 +10,7 @@ import { prepareHumanTrunkBones } from "../body-kinematics/prepareHumanTrunkBone
 import { prepareHumanTrunkSurfaceOf } from "../trunk-pose/prepareHumanTrunkSurfaceOf";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 
-/*
+/**
  * The handshake's standing shoulder and sternum offsets from one actual trunk.
  * Parameter body: The body whose stand posture fixes the approach geometry.
  * Parameter side: The shaking hand.

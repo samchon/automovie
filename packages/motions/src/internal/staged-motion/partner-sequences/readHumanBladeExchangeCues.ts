@@ -4,7 +4,7 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-/*
+/**
  * Read a staged blade exchange's editing cues from a resolved film schedule.
  * The `opening` cue is the opening's decisive instant, `block` is the
  * responder's stroke event and `reply` is the optional follow-through's start.

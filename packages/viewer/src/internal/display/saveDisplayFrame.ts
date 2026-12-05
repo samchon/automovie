@@ -26,7 +26,7 @@ interface ICreateViewerDisplaySaveCompleted {
 export function saveDisplayFrame(
   props: AutoMovieViewerDisplay.ISaveRequest,
 ): AutoMovieViewerDisplay.IPublication {
-  /*
+  /**
    * Copy a completed display before asynchronously encoding and saving it. The
    * caller owns completion, facts and commitment. One encoder/upload and one
    * latest pending bitmap bound work; failed snapshots retain the previous

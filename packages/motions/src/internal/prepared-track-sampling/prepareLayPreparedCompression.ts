@@ -14,7 +14,7 @@ import { preparePlacePreparedBone } from "./preparePlacePreparedBone";
 import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 
-/*
+/**
  * Press the chest wall of the posture read by the track's depth, or by how far
  * the pressing input has passed the site inward when there is one, from what
  * lies beneath by the track's weight.

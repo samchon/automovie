@@ -1,4 +1,4 @@
-/*
+/**
  * Relative residual tolerance, OSQP's eps_rel; it does not bound each
  * variable's error independently of conditioning.
  *

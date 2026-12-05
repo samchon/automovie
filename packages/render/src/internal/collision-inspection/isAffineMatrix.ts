@@ -1,6 +1,6 @@
 import type { Matrix4 } from "three";
 
-/*
+/**
  * Whether a matrix is finite and affine, with bottom row (0, 0, 0, 1).
  * Parameter matrix: The matrix to check.
  * Returns: True when every element is finite and the bottom row is affine.

@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanRitual } from "@automovie/interface";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 
-/*
+/**
  * Append a kneeling prayer: both knees down with the palms together before the
  * chest for the hold, then the rise.
  *

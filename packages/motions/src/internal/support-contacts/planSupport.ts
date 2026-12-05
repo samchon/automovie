@@ -41,7 +41,7 @@ import { supportContactPlacements } from "./supportContactPlacements";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
 import { supportPlan } from "../locomotion/supportPlan";
 
-/*
+/**
  * Plan a support sequence.
  * Parameter context: The action's context.
  * Parameter trajectory: A staged route's waypoints, level feet and window reader; the
@@ -425,7 +425,7 @@ export function planSupport(
     : { ...plan, events: eventsOf!(plan.events, events) };
 }
 
-/*
+/**
  * A support point in world metres, or an unnamed floor place.
  */
 type Point = IAutoMovieVector3 | null;

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmCarry } from "@automovie/interface";
 
-/*
+/**
  * The law's own speed bound over a group of carries: at each time the
  * fastest any of them declares (`ICarry.pace`); none where no carry declares
  * one, and the planner reads its reach pace.

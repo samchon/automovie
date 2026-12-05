@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanRepeat } from "@automovie/interface";
 
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 
-/*
+/**
  * Each cycle's decisive instant, seconds: a strike's landing at the cycle's
  * end for a pivot, the turn for every other stroke.
  */

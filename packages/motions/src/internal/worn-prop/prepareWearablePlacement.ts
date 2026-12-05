@@ -40,7 +40,7 @@ interface IPreparedWearablePlacement {
   trunk: ReturnType<typeof prepareHumanTrunkRegion>;
 }
 
-/*
+/**
  * The wearable's `wear` socket, or the refusal naming the contacts it does
  * declare.
  */
@@ -64,7 +64,7 @@ function socketOf(prop: IAutoMovieMotionHumanProp): IAutoMovieAffordance {
   return wear;
 }
 
-/*
+/**
  * The rotation that lays the wear socket on a region: the socket's `+Y` onto
  * the region's inward normal, and the wearable's front onto the body's forward.
  * A socket whose `+Y` runs within about 26 degrees of the wearable's `Z` (|z| >
@@ -107,7 +107,7 @@ function alignment(
     });
 }
 
-/*
+/**
  * The wearable's frame at a turn about the region's normal, its socket on the
  * region's point.
  */

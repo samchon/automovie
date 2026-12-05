@@ -8,7 +8,7 @@ import {
 
 import { MAX_ANGULAR_SPEED_DEG_PER_S } from "./MAX_ANGULAR_SPEED_DEG_PER_S";
 
-/*
+/**
  * Index prior joints by bone and flag shared axes whose degree delta divided by
  * positive dt exceeds900deg/s.
  *

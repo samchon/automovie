@@ -16,7 +16,7 @@ import type {
 import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBones";
 import type { IHumanCarriedCouplingLoadStanding } from "./IHumanCarriedCouplingLoadStanding";
 
-/*
+/**
  * The bearer standing still with its share of the coupled load, read once for
  * the lean and the capacity: the stance it is read in, and the reader from its
  * bones there. The load presses at the mass centre given, or else at the

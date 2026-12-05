@@ -31,7 +31,7 @@ import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate"
 import type { Span } from "./Span";
 import type { IPrepareMountTreadPlate } from "./IPrepareMountTreadPlate";
 
-/*
+/**
  * Prepare supported placements of a posed foot within a named stirrup. Carry
  * its actual foot and toe shapes about its anatomical ball; their relative
  * articulation stays as displayed. Keep the requested rotation and fixed
@@ -245,17 +245,17 @@ export function prepareMountTread(
   });
 }
 
-/*
+/**
  * Translation across the named tread.
  */
 const ACROSS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
-/*
+/**
  * From the riding foot towards the plate.
  */
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
-/*
+/**
  * Exact placed pairs, with native GJK separating the easy ones first.
  */
 function clearsPlaced(
@@ -299,7 +299,7 @@ function clearsPlaced(
   return true;
 }
 
-/*
+/**
  * The paired witness nearest the ball in this cell's positive top patch.
  */
 function onPlate(
@@ -341,16 +341,16 @@ function onPlate(
     : undefined;
 }
 
-/*
+/**
  * A placed profile cell and its actual axis projections.
  */
 interface ICell extends IPrepareMountSeatSolid {
-  /*
+  /**
    * The bone the actual cell follows.
    */
   bone: AutoMovieHumanoidBone;
 
-  /*
+  /**
    * Its bounds in the tread's own frame.
    */
   bounds: IAutoMoviePhysicalShapeBounds.IResult;

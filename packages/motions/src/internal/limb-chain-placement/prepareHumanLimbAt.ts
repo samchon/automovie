@@ -16,7 +16,7 @@ import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
 import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
 import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
 
-/*
+/**
  * One limb of one pose placed toward any point of one goal at a prescribed
  * swivel and bend branch, with no search, score or continuation. The records
  * the chain reads, their mirror image for a left limb and the engine's chain
@@ -69,7 +69,7 @@ export function prepareHumanLimbAt(
   };
 }
 
-/*
+/**
  * A chain posed on the limb's read records merged back into the pose: the
  * chain is posed on the records it reads (`HumanLimbView`), a left limb's in
  * their mirror image, and the posed records are merged back.

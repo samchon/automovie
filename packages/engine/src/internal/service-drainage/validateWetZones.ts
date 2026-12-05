@@ -226,7 +226,7 @@ export function validateWetZones(
   return out.toValidation();
 }
 
-/*
+/**
  * How much water each grade expects, as the order a handover is measured in.
  *
  * The numbers are ordinal only: they say a shower is wetter than a lobby, which
@@ -239,12 +239,12 @@ const GRADE_ORDER: Map<string, number> = new Map<string, number>([
   ["immersed", 3],
 ]);
 
-/*
+/**
  * Grades whose full waterproofing obligations apply.
  */
 const TANKED: readonly AutoMovieWetGrade[] = ["wet", "immersed"];
 
-/*
+/**
  * Resolve cited boundary ids, reporting unknown, duplicated and foreign ones.
  */
 function citedBoundaries(props: ICitedBoundariesProps): Set<string> {

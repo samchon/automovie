@@ -52,7 +52,7 @@ export function humanFootGuideAt(
   );
 }
 
-/*
+/**
  * A guide beyond its first or last knot: the end's tangent line.
  */
 function tangent(

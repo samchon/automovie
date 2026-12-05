@@ -53,7 +53,7 @@ export function readOriginalHumanF1RootLevels(
   return { metric, levels, derivatives, unavailable };
 }
 
-/*
+/**
  * The explicitly supplied original bare calipers and their material site.
  */
 type Metric = NonNullable<IAutoMovieHumanF1NativeRoot.IOriginal["metric"]>;

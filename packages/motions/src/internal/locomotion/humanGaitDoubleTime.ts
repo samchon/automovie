@@ -12,7 +12,7 @@ import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 import { HUMAN_GAIT_DOUBLE } from "./HUMAN_GAIT_DOUBLE";
 import { HUMAN_GAIT_MARCH } from "./HUMAN_GAIT_MARCH";
 
-/*
+/**
  * Double time: the drill step at 180 a minute, run as a jog that keeps the
  * count.
  */

@@ -12,7 +12,7 @@ import { AutoMovieEngineTypography } from "../../typography/AutoMovieEngineTypog
 import { appendPracticalSurfacesArtifact } from "../shot-artifacts/appendPracticalSurfacesArtifact";
 import { appendSurfaceGraphicsArtifact } from "../shot-artifacts/appendSurfaceGraphicsArtifact";
 
-/*
+/**
  * Admit a shot's authored prop surfaces against the staged nodes and the
  * registered models, and return detached copies for the shot artifact.
  *
@@ -107,12 +107,12 @@ export function admitPerformShotSurfaces(
 }
 
 interface IAdmitPerformShotSurfacesCameras {
-  /*
+  /**
    * Ids of the staged cameras.
    */
   ids: ReadonlySet<string>;
 
-  /*
+  /**
    * The live camera, when the camera gate chose one.
    */
   shot?: string;

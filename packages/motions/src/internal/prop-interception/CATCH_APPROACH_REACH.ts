@@ -3,7 +3,7 @@
  * first comes within `REACH` arm lengths ahead of the catcher, or the catcher's
  * own toss met as it falls to the chest (`TOSS`).
  */
-/*
+/**
  * How far ahead of the root another's throw is met, arm lengths
  * (provisional).
  */

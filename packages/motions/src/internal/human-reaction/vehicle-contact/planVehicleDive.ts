@@ -204,7 +204,7 @@ export function planVehicleDive(
   return prepareDelayed(leap);
 }
 
-/*
+/**
  * Prepare the body's clearance of the car's width over the dive.
  * Parameter body: The body.
  * Parameter leap: The dive's plan.
@@ -262,7 +262,7 @@ function prepareClear(
   };
 }
 
-/*
+/**
  * Prepare the dive's shares on the delayed plan.
  * Parameter delay: The dive's start after the action's start, seconds.
  * Parameter length: The dive's own duration, seconds.

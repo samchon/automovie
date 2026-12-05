@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-/*
+/**
  * The forward tilt of the pelvis that keeps the legs inside the hips'
  * extension range while a foot stands far behind: people lean the trunk
  * forward as they step back into a lunge, because the hip extends only about
@@ -76,13 +76,13 @@ export function prepareKneelLean(
   };
 }
 
-/*
+/**
  * How far short of the hip's extension range a thigh reaching behind is kept,
  * degrees (provisional).
  */
 const SPARE: number = 5;
 
-/*
+/**
  * The width over which `lean`'s corner at zero is rounded, degrees
  * (provisional).
  */

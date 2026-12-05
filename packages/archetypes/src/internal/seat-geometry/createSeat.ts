@@ -285,7 +285,7 @@ export function createSeat(
   return builder.build(d.mass! * places);
 }
 
-/*
+/**
  * The readable name of each kind.
  */
 const NAMES: Readonly<Record<AutoMovieArchetypeSeat.Kind, string>> = {
@@ -298,43 +298,43 @@ const NAMES: Readonly<Record<AutoMovieArchetypeSeat.Kind, string>> = {
   sofa: "sofa",
 };
 
-/*
+/**
  * Thickness of the seat slab, metres: picture only.
  */
 const SLAB: number = 0.04;
 
-/*
+/**
  * Thickness of a back panel, metres: also the width a hand grips along its top.
  */
 const PANEL: number = 0.03;
 
-/*
+/**
  * Radius of a leg, metres: picture only.
  */
 const LEG: number = 0.02;
 
-/*
+/**
  * Width of an armrest pad, metres: the 50 mm minimum of EN 1335-1:2020 Table 2.
  */
 const ARM: number = 0.05;
 
-/*
+/**
  * Reach of an office chair's five-star base from its column, metres: inside the
  * 415 mm underframe limit of EN 1335-1:2020 Table 2.
  */
 const BASE_RADIUS: number = 0.3;
 
-/*
+/**
  * Flat colours, sRGB.
  */
 const WOOD: string = "#a9825a";
 
-/*
+/**
  * The colour of upholstery.
  */
 const CLOTH: string = "#6f7f93";
 
-/*
+/**
  * The colour of metal parts.
  */
 const METAL: string = "#5b5f66";

@@ -6,7 +6,7 @@ import type {
 
 import { frameHumanLimbPoint } from "./frameHumanLimbPoint";
 
-/*
+/**
  * A pose in the frame: its root moved and turned; its joints as they are.
  * Parameter frame: The frame.
  * Parameter pose: The pose, with a root.

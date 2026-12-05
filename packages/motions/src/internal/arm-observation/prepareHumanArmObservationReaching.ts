@@ -16,7 +16,7 @@ import { prepareHumanArmObservationReachingPose } from "./prepareHumanArmObserva
  * duration, perceived goals and rigid contact sites on the actual body.
  */
 
-/*
+/**
  * The time a reach on the joint-space blend from one arm to another takes:
  * its wrist's arc timed as a reach-to-grasp to a point by the two-factor
  * movement-time model (McIntosh, Mon-Williams and Tresilian 2018,

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanOperate } from "@automovie/interface";
 
-/*
+/**
  * The width of each part a hand aims at, metres (provisional).
  */
 export const HUMAN_OPERATE_WIDTH: Readonly<

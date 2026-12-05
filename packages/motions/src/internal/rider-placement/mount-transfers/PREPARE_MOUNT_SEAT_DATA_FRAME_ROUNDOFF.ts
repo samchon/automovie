@@ -1,4 +1,4 @@
-/*
+/**
  * Roundoff for frame transforms, their support-plane witnesses, and their
  * pairwise differences. It scales with the deck and pelvis coordinates.
  */

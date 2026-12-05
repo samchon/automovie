@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanContactWindowSocketSelection,
 } from "@automovie/interface";
 
-/*
+/**
  * The tagged socket of a planted contact. A sole name is the named shorthand
  * and an ankle-local vector predates the tag; the vector declares no tag, so
  * the tag's absence marks it.

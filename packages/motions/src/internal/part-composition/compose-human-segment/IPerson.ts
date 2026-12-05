@@ -8,6 +8,6 @@ export interface IPerson
     IAutoMovieMotionHumanSegment.IPerson,
     "performer" | "overlays" | "holds" | "layers"
   > {
-  /* The placed actions. */
+  /** The placed actions. */
   segments: readonly IComposeHumanSegmentSegment[];
 }

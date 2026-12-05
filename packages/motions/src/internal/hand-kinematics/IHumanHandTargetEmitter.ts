@@ -2,7 +2,7 @@ import {
   prepareHumanArmTargetTarget,
 } from "../arm-targeting/prepareHumanArmTargetTarget";
 
-/*
+/**
  * Existing raw-row producer, retaining only genuine fixed local-surface
  * geometry.
  */

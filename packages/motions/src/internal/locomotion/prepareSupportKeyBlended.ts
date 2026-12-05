@@ -10,7 +10,7 @@ import { prepareBlendHumanJoint } from "../joint-interpolation/prepareBlendHuman
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import type { ISupportKeyBlendPair } from "./ISupportKeyBlendPair";
 
-/*
+/**
  * Prepare interpolation between two joint-space support keys the caller holds
  * unchanged: each joint on its own range (`blendHumanJoint`), the root
  * linearly and the heading the shorter way. Reads take the share unclipped;
@@ -61,12 +61,12 @@ export function prepareSupportKeyBlended(
   };
 }
 
-/*
+/**
  * A joint's clinical angles, degrees.
  */
 type JointAngles = readonly [number, number, number];
 
-/*
+/**
  * A posture's joint and its angles.
  */
 type Joint = [AutoMovieHumanoidBone, JointAngles | undefined];

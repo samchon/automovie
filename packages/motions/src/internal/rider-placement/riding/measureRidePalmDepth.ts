@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_MOUNT_RIDER_CENTRE } from "../mount-transfers/HumanMountRider";
 
-/*
+/**
  * How deep a hand's palm skin lies below its palm socket at the station a
  * holding hand closes on: `HumanMountRider.CENTRE` hand lengths along the
  * fingers from the palm socket, measured along the palm's normal to the body's

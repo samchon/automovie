@@ -7,7 +7,7 @@ import type {
 import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
 import { prepareHumanArmPlayedDigits } from "./prepareHumanArmPlayedDigits";
 
-/*
+/**
  * A posture with a planned arm written as joints and its hand's fingers as
  * the plan plays them; the arm's limb goal and the hand's digit goals are
  * removed, so no fit after the plan moves either.

@@ -253,7 +253,7 @@ function prepareUnloopedPlayback<T>(
   };
 }
 
-/* Locate the slot by its projected instant, even if the quotient rounded. */
+/** Locate the slot by its projected instant, even if the quotient rounded. */
 function preparePlaybackSlot(
   base: number,
   step: number,
@@ -272,7 +272,7 @@ function preparePlaybackSlot(
   };
 }
 
-/*
+/**
  * Godot 7c97c297 Animation::track_get_key_indices_in_range separates the
  * closing and opening ranges at a wrap. Blender 93044e11
  * nlastrip_get_frame_actionclip reads the closing leg at the final whole repeat.

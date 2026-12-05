@@ -2,7 +2,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieResolvedBone } from "@automovie/interface";
 import * as humanFrameScope from "../reference-frames/humanFrameScope";
 
-/* The hand's wrist point and rotation on the entry pose. */
+/** The hand's wrist point and rotation on the entry pose. */
 export function entryHand(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,

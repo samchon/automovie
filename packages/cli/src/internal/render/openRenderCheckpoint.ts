@@ -14,7 +14,7 @@ import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
 
-/* One render owns the checkpoint directory until its session closes. */
+/** One render owns the checkpoint directory until its session closes. */
 export async function openRenderCheckpoint(
   props: AutoMovieCliRender.IRenderVideoInput,
   input: AutoMovieCliRender.ICheckpoint,
@@ -244,7 +244,7 @@ interface IReceipt {
   retainedFrames: number[];
 }
 
-/* The digest covers the metadata, its length and every channel's RGBA bytes. */
+/** The digest covers the metadata, its length and every channel's RGBA bytes. */
 function pack(metadata: object, pixels: readonly Uint8Array[] = []): Buffer {
   const json: Buffer = Buffer.from(JSON.stringify(metadata));
   const length: Buffer = Buffer.alloc(4);

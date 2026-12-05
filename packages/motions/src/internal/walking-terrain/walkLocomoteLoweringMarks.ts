@@ -1,6 +1,6 @@
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 
-/*
+/**
  * The contact events of a walk's swings: every toe-off and heel strike.
  * Parameter swings: The swings.
  * Returns: Their toe-offs and heel strikes.

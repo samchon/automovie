@@ -30,7 +30,7 @@ import {
 } from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallLowest";
 import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 
-/*
+/**
  * The rescuer's part in an edge rescue on the shared support law: from
  * standing, down onto the knees and hands at the lip, then prone with the right
  * arm hanging straight down over the lip to the grip by the release; holding
@@ -343,7 +343,7 @@ export function edgeRescueRescuer(
   return { ...plan, posture, contacts, base: { kind: "kneeling" } };
 }
 
-/*
+/**
  * A support contact and the staged point it names.
  */
 interface IPlace {
@@ -351,35 +351,35 @@ interface IPlace {
   staged: IStaged;
 }
 
-/*
+/**
  * A support stance whose contacts still carry their staged points.
  */
 type IPlacedStance = Omit<IAutoMovieMotionHumanSupport.IStance, "contacts"> & {
   contacts: IPlace[];
 };
 
-/*
+/**
  * A staged point on the ledge's top: its world point and its normal.
  */
 interface IStaged {
   key: string;
-  /*
+  /**
    * World metres.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * Outward normal.
    */
   normal: IAutoMovieVector3;
 }
 
-/*
+/**
  * The knees' half spacing across the edge, metres (provisional).
  */
 const KNEES: number = 0.12;
 
-/*
+/**
  * Lying prone reaching over the lip: the right arm hanging straight down to the
  * grip, the elbow nearly straight, the left arm resting along the body, out
  * clear of the hips (provisional angles, degrees).
@@ -394,7 +394,7 @@ const REACHING: IAutoMovieMotionHumanLieDown.IPose = {
   },
 };
 
-/*
+/**
  * The free hand's place along the edge from the grip, metres (provisional: a
  * shoulder's width).
  */

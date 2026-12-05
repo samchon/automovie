@@ -6,7 +6,7 @@ import {
 import type { ITargetContext } from "./ITargetContext";
 import { validateBoneTarget } from "./validateBoneTarget";
 
-/*
+/**
  * Check the ids a target carries, answering whether resolution may read it.
  */
 export function validateTargetIds(

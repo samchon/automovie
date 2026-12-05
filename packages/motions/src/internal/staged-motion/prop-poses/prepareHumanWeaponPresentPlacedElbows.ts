@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 
-/* Aim both elbows outward and slightly down, lead arm first. */
+/** Aim both elbows outward and slightly down, lead arm first. */
 export function prepareHumanWeaponPresentPlacedElbows(
   body: IAutoMovieMotionHumanBody,
   plan: IAutoMovieMotionHumanActionPlan,

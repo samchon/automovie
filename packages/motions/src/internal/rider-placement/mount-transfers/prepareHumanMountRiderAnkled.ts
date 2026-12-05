@@ -9,7 +9,7 @@ import { prepareAnkleRidePedalFoot } from "../../bicycle-transfers/prepareAnkleR
 import { HUMAN_MOUNT_RIDER_KNEE } from "./HUMAN_MOUNT_RIDER_KNEE";
 import { HUMAN_MOUNT_RIDER_ANKLING } from "./HUMAN_MOUNT_RIDER_ANKLING";
 
-/*
+/**
  * A foot goal turned toes-down about its contact until its ankle is within
  * the leg's reach of the hip with the knee `KNEE` bent, no further than
  * `ANKLING`: a cyclist's ankle through the bottom of the stroke.

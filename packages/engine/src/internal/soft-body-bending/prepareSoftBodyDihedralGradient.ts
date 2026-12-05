@@ -1,4 +1,4 @@
-/*
+/**
  * Prepare the gradients of one dihedral bend's angle with respect to its four
  * particles, three components each in `[x0, x1, x2, x3]` order, or null when
  * the bend is not well formed.

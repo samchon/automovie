@@ -63,12 +63,12 @@ export function prepareLongToolStroke(
   throw new Error(`no long-tool stroke ${String(unknown)}`);
 }
 
-/*
+/**
  * The world up.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * Seconds of one stroke of each kind: provisional until a measured swing, dig
  * or rake is read.
  */
@@ -81,17 +81,17 @@ const PERIODS: Readonly<Record<IAutoMovieMotionHumanLongTool.Stroke, number>> =
     rake: 1.6,
   };
 
-/*
+/**
  * The share of a swung stroke spent bringing the face down, from the top to the
  * contact: provisional, a fast downswing after a slower raise.
  */
 const DOWN: number = 0.35;
-/*
+/**
  * A dug blade's depth below the ground, metres: provisional, a spade's blade
  * driven to about half its height.
  */
 const DEPTH: number = 0.15;
-/*
+/**
  * A rake's pull either side of its work point, and how high its tines lift on
  * the return, metres: provisional.
  */
@@ -99,7 +99,7 @@ const PULL: number = 0.25;
 
 const LIFT: number = 0.1;
 
-/*
+/**
  * A swung stroke: the line turned in one plane from the top to the contact and
  * back.
  */
@@ -193,7 +193,7 @@ function swing(
   };
 }
 
-/*
+/**
  * A dig's keys: poised, in, driven, levered, lifted, thrown, poised again.
  */
 function dig(props: ILongToolStrokeProps): IKey[] {
@@ -293,7 +293,7 @@ function dig(props: ILongToolStrokeProps): IKey[] {
   ];
 }
 
-/*
+/**
  * A rake's keys: the tines lowered ahead, pulled along the ground, lifted,
  * carried back.
  */
@@ -329,7 +329,7 @@ function rake(props: ILongToolStrokeProps): IKey[] {
   ];
 }
 
-/*
+/**
  * The trailing grip of a key.
  */
 function grip(key: IKey, length: number): IAutoMovieVector3 {
@@ -339,7 +339,7 @@ function grip(key: IKey, length: number): IAutoMovieVector3 {
   );
 }
 
-/*
+/**
  * A keyed stroke's pose: eased between its keys, the face facing `ref` square
  * to the line.
  */
@@ -403,7 +403,7 @@ function keyed(
   };
 }
 
-/*
+/**
  * A key and the key after it: the share, the slide and the reach between them,
  * and the lines between their lines and between their faces by the ratio of the
  * segment.
@@ -417,32 +417,32 @@ interface ISegment {
   face: (ratio: number) => IAutoMovieVector3;
 }
 
-/*
+/**
  * One key of a keyed stroke: the face, the line, the slide and the reach at a
  * share.
  */
 interface IKey {
-  /*
+  /**
    * Its share.
    */
   share: number;
 
-  /*
+  /**
    * The face, world metres.
    */
   face: IAutoMovieVector3;
 
-  /*
+  /**
    * The line from the grip toward the face.
    */
   line: IAutoMovieVector3;
 
-  /*
+  /**
    * The lead hand's slide, metres.
    */
   slide: number;
 
-  /*
+  /**
    * The reach toward the work.
    */
   reach: number;

@@ -1,6 +1,6 @@
 import type { IAutoMovieProductionRenderTier } from "@automovie/interface";
 
-/*
+/**
  * Return a copy of the declared render tier, or the final tier when none is
  * declared, refusing any other shape.
  *
@@ -30,7 +30,7 @@ export function normalizeRenderTier(
   return structuredClone(value);
 }
 
-/*
+/**
  * The tier an omitted declaration means: exact final output.
  */
 const FINAL_TIER: Readonly<IAutoMovieProductionRenderTier> = {

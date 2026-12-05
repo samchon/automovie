@@ -1,4 +1,4 @@
-/*
+/**
  * Concept2's published RowErg figures, read.
  */
 const CONCEPT2: string =

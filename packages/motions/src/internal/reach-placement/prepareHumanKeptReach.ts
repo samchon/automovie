@@ -24,7 +24,7 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";
 import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
 
-/* Plan clearance over the swept arm, then play the joints that were checked. */
+/** Plan clearance over the swept arm, then play the joints that were checked. */
 export function prepareHumanKeptReach(
   context: IAutoMovieMotionHumanActionContext,
   props: IKeptReach,

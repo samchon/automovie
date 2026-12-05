@@ -134,7 +134,7 @@ export function humanWalkPartSource(
   };
 }
 
-/*
+/**
  * Station adapter: the station of the point a share along a bone, on the
  * engine's jointed path (`AutoMovieEngineViewAxis.runs`). On the bone's straight
  * run it is the run's own station; inside a turn, where the path cuts the
@@ -179,7 +179,7 @@ function station(
   return run.start + (x - run.from);
 }
 
-/*
+/**
  * Side adapter: a box given in the walk's chart (`v = t x u`, the laws'
  * and `AutoMovieHumanSegmentChart`'s) as the engine's (`v = u x t`, so its
  * stations advance along `v x u = t`): the side pair swaps and changes sign.
@@ -192,7 +192,7 @@ function engine(
   return [e[0], -e[3], e[2], -e[1]];
 }
 
-/*
+/**
  * Carry derivatives of the same signed edges through the side-pair reflection; their normalized parameter is unchanged.
  */
 function engineJets(
@@ -209,7 +209,7 @@ function engineJets(
   return [jets[0], neg(jets[3]), jets[2], neg(jets[1])];
 }
 
-/*
+/**
  * Negating a side edge exchanges its scalar bounds as well as their signs.
  */
 function engineRanges(
@@ -226,7 +226,7 @@ function engineRanges(
   return [ranges[0], neg(ranges[3]), ranges[2], neg(ranges[1])];
 }
 
-/*
+/**
  * The walk's closing domes: at the first centre (station 0) for a base
  * inside its host, at the tip past the last centre, or both.
  * Parameter input: The walk.

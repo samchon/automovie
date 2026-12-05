@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse two limits that overlap in time and leave a joint's axis no range.
  */
 export function admitHumanLimits(

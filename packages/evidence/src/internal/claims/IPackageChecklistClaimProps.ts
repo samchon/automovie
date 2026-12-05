@@ -2,7 +2,7 @@ import type { EvidenceMarkdownSymbol } from "@wrtnlabs/evidence";
 
 import type { AutoMovieEvidenceProductionStage } from "../../narrative/AutoMovieEvidenceProductionStage";
 
-/*
+/**
  * Describes one work-local contract claim.
  *
  * A work owns contracts the shared config cannot state for it: a scale target,
@@ -11,12 +11,12 @@ import type { AutoMovieEvidenceProductionStage } from "../../narrative/AutoMovie
  * — only the document, the hosts, and when the claim is off differ.
  */
 export interface IPackageChecklistClaimProps {
-  /*
+  /**
    * Names the claim in diagnostics. State what the hosts must reach.
    */
   name: string;
 
-  /*
+  /**
    * Locates the contract inside the production's `docs/contracts`.
    *
    * Give the path as hosts cite it, such as
@@ -26,19 +26,19 @@ export interface IPackageChecklistClaimProps {
    */
   document: string | string[];
 
-  /*
+  /**
    * Selects the host files this checklist binds, relative to `docs/body`.
    *
    * The hosts answer in detached construction evidence.
    */
   files: string[];
 
-  /*
+  /**
    * Sets the stage of the layer that owns the hosts.
    */
   stage: AutoMovieEvidenceProductionStage;
 
-  /*
+  /**
    * Selects which Markdown units are hosts.
    *
    * State it. This is the per-unit-or-per-population choice, and a default
@@ -49,7 +49,7 @@ export interface IPackageChecklistClaimProps {
    */
   symbol: EvidenceMarkdownSymbol | EvidenceMarkdownSymbol[];
 
-  /*
+  /**
    * Whether every selected host answers every item of the document.
    *
    * A checklist is answered by each host for itself, so a strong sibling never
@@ -58,7 +58,7 @@ export interface IPackageChecklistClaimProps {
    */
   checklist?: boolean;
 
-  /*
+  /**
    * Turns the claim off for a reason beyond its stage.
    *
    * A scale target the current population cannot reach belongs here. A duty a

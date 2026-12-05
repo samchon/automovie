@@ -5,7 +5,7 @@ import type {
 
 import { prepareHumanTrajectorySolver } from "./prepareHumanTrajectorySolver";
 
-/*
+/**
  * Solve a trajectory.
  * Parameter props: The posture builder, the target and the span.
  * Parameter last: Last observable second on the same clock; defaults to the

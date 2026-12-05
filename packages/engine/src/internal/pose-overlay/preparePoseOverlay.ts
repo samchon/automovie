@@ -19,7 +19,7 @@ import { preparePoseDemand } from "../kinematics/forward-kinematics/preparePoseD
 import type { IPoseFrameReaders } from "../kinematics/forward-kinematics/IPoseFrameReaders";
 import { prepareReadPoseFrameBones } from "../kinematics/forward-kinematics/prepareReadPoseFrameBones";
 
-/*
+/**
  * Admit the fixed source once and recompose edited subtrees under their fixed
  * parents, as in ozz-animation 744eb9d `LocalToModelJob::Run` (MIT).
  */

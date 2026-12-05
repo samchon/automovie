@@ -21,7 +21,7 @@ import {
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 
-/*
+/**
  * A prepared weapon as the engine's contact search sweeps it: its capsule on
  * the frame of the bone or the prop that carries it, over the part of its
  * window the placed action plays, bounded by the speed it declares.
@@ -81,7 +81,7 @@ export function prepareSweepHumanWeapon(
   };
 }
 
-/*
+/**
  * A displayed bone's frame.
  */
 function prepareCarried(
@@ -99,7 +99,7 @@ function prepareCarried(
     AutoMovieEngineRigidTransform.bone(posed(frame(t).pose)[index]!);
 }
 
-/*
+/**
  * A displayed prop's frame.
  */
 function preparePropped(
@@ -109,7 +109,7 @@ function preparePropped(
   return prepareHumanPerformanceProp(self, prop);
 }
 
-/*
+/**
  * Where a weapon stands outside its window: beyond every body.
  */
 const FAR: IAutoMovieVector3 = { x: 1e6, y: 1e6, z: 1e6 };

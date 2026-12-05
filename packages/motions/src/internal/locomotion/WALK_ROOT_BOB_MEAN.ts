@@ -1,6 +1,6 @@
 import { WALK_ROOT_BOB } from "./WALK_ROOT_BOB";
 
-/*
+/**
  * How far the walking pelvis's mean lies under its standing height at full
  * gait at the reference hip, metres: one `BOB` down, so the pelvis rises to
  * its standing height at mid-stance, where the stance leg stands straight

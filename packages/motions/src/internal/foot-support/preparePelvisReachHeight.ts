@@ -14,7 +14,7 @@ import { PELVIS_REACH_STRAIGHT } from "./PELVIS_REACH_STRAIGHT";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 
-/*
+/**
  * The highest the hips may ride over a set of ankles: at most the asked height,
  * and low enough that every ankle lies within a near-straight leg's reach of
  * its own hip joint. A body whose feet stand a stride apart cannot keep its
@@ -62,7 +62,7 @@ export function preparePelvisReachHeight(
   };
 }
 
-/*
+/**
  * How far a leg lowers the hips at least, after the drop already asked.
  */
 function prepareDrop(

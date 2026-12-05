@@ -91,7 +91,7 @@ export function planEquineJump(
   return best.flight;
 }
 
-/*
+/**
  * The takeoff stride's moved landings and event phases, when its order
  * permits a flight.
  */

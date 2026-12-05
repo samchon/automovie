@@ -14,7 +14,7 @@ import type {
 
 import { readHumanArmObstacleBones } from "../arm-clearance/obstacles/readHumanArmObstacleBones";
 
-/*
+/**
  * What each limb's fit reads of a pose, read once off the rig: per limb and per
  * whether the other arm is already placed (an arm's obstacles include it then),
  * the bones whose records a fit's reduced pose keeps (`prepareHumanLimbView`: the
@@ -125,7 +125,7 @@ export function humanLimbReads(
   };
 }
 
-/*
+/**
  * Whether a bone stands where its name first does.
  */
 function first(

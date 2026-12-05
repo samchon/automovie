@@ -6,7 +6,7 @@ import type {
   IAutoMovieShotEventContract,
 } from "@automovie/interface";
 
-/*
+/**
  * Resolve adopted source trims against already retained picture events.
  */
 export function resolveProductionSoundEventCues(

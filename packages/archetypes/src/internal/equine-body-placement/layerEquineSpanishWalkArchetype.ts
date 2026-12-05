@@ -160,7 +160,7 @@ function prepareLandings<Id extends string, D extends string>(
   return limbs;
 }
 
-/*
+/**
    * The world forward coordinate of a sample's terminal bar end, metres: the
    * footprint a swing is measured between, since the body moves a stride
    * between two landings.
@@ -176,7 +176,7 @@ function landing(
   return AutoMovieArchetypeFrame.point(placement, end(part)).z;
 }
 
-/*
+/**
    * A bar's half length along its local +Y.
    */
 function half(part: IAutoMovieModelPart): IAutoMovieVector3 {
@@ -193,7 +193,7 @@ function half(part: IAutoMovieModelPart): IAutoMovieVector3 {
   });
 }
 
-/*
+/**
    * A bar's start, model space.
    */
 function start(part: IAutoMovieModelPart): IAutoMovieVector3 {
@@ -203,14 +203,14 @@ function start(part: IAutoMovieModelPart): IAutoMovieVector3 {
   );
 }
 
-/*
+/**
    * A bar's end, model space.
    */
 function end(part: IAutoMovieModelPart): IAutoMovieVector3 {
   return AutoMovieEngineVector3.add(part.transform!.translation, half(part));
 }
 
-/*
+/**
    * A terminal cylinder's lowest point above the floor under a placement,
    * metres.
    */
@@ -238,34 +238,34 @@ function sole(
   return Math.min(top.y, bottom.y) - radius * Math.hypot(axis.x, axis.z);
 }
 
-/*
+/**
  * The forelimb's peak forward swing about the shoulder at mid-swing, degrees:
  * authored.
  */
 const RAISE: number = 60;
 
-/*
+/**
  * The fore limbs.
  */
 const FORES: readonly Fore[] = ["leftFore", "rightFore"];
 
-/*
+/**
  * A sole this far above the floor, metres, is in its swing; below it the hoof
  * bears on the floor.
  */
 const OFF: number = 1e-6;
 
-/*
+/**
  * A fore limb.
  */
 type Fore = Extract<AutoMovieArchetypeQuadrupedBody.Limb, `${string}Fore`>;
 
-/*
+/**
  * A named instant of a ride.
  */
 type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];
 
-/*
+/**
  * A forelimb's bones and prepared landing positions.
  */
 interface ILimb {

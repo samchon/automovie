@@ -7,13 +7,13 @@ import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
  * The recipe values AutoMovieArchetypeBag publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/*
+/**
  * An open tote's wall and bottom thickness, metres (provisional: a stiff
  * canvas or leather panel).
  */
 const WALL: number = 0.006;
 
-/* Every kind, for a caller that reads one at run time. */
+/** Every kind, for a caller that reads one at run time. */
 const KINDS: readonly AutoMovieArchetypeBag.Kind[] = [
   "tote",
   "backpack",
@@ -24,7 +24,7 @@ const KINDS: readonly AutoMovieArchetypeBag.Kind[] = [
   "duffel",
 ];
 
-/*
+/**
  * The Revised NIOSH Lifting Equation's optimal handle's length and clearance,
  * metres, applied to a suitcase's, a briefcase's, a toolbox's, a duffel's and
  * a handbag's handle (Applications Manual, NIOSH 94-110, Table 6 note 1, p.
@@ -36,7 +36,7 @@ const HANDLE: Readonly<AutoMovieArchetypeBag.IHandle> = {
   clearance: 0.05,
 };
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<AutoMovieArchetypeBag.Dimension, AutoMovieArchetypeDrawSession.Unit>
 > = {
@@ -50,7 +50,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Each kind's models whole, the default first: a suitcase's height x width x
  * depth, Lufthansa's carry-on limit 55 x 40 x 23 cm
  * (https://www.lufthansa.com/us/en/carry-on-baggage) and IATA's 56 x 45 x 25
@@ -73,7 +73,7 @@ const MODELS: Readonly<
   },
 };
 
-/*
+/**
  * Each kind's pull heights, the default first: 100 and 110 cm, tested in
  * Industrial Health 45(6):756-765, 2007
  * (https://www.jstage.jst.go.jp/article/indhealth/45/6/45_6_756/_article).
@@ -94,7 +94,7 @@ const PULLS: Readonly<
   },
 };
 
-/* The band of each free dimension, by kind. */
+/** The band of each free dimension, by kind. */
 const BANDS: Readonly<
   Record<
     AutoMovieArchetypeBag.Kind,

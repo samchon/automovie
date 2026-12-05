@@ -7,7 +7,7 @@ import { prepareMotionMannerSpanFactor } from "./prepareMotionMannerSpanFactor";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { motionClockStretch } from "./motionClockStretch";
 
-/*
+/**
  * A clock performed in a manner: the holds stretched by the hold factor, the
  * fixed spans left as they are and every other span stretched by the tempo.
  * Parameter clock: The action's clock at its natural timing.

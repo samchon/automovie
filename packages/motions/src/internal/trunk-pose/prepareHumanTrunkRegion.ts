@@ -9,7 +9,7 @@ import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
 import { prepareHumanTrunkBones } from "../body-kinematics/prepareHumanTrunkBones";
 import { prepareHumanTrunkSurfaceOf } from "./prepareHumanTrunkSurfaceOf";
 
-/*
+/**
  * One region's world point and unit outward normal on a posture's trunk. Use
  * `prepareHumanTrunkReading` for several regions or rays of one posture.
  */

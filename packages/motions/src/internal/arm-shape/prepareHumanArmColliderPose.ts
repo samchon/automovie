@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Place the collider in its carrying segment's world frame.
  * Parameter collider: The collider in segment-local coordinates.
  * Returns: The reader of the collider's world pose at the arm placed.

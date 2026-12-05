@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
-/*
+/**
  * Seated upright on a surface: the hip and the knee at a right angle, the
  * seated reference posture (ANSI/HFES 100-2007), the arms left to hang as the
  * body's relaxed arms, which the support planner lays under every stated

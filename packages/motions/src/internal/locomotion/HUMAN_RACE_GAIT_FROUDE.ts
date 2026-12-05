@@ -13,7 +13,7 @@
  * a stance knee locked straight by its own rule rather than by the walk's
  * contact flexion.
  */
-/*
+/**
  * The race walk's Froude number (provisional, a club walker's speed).
  */
 export const HUMAN_RACE_GAIT_FROUDE: number = 0.9;

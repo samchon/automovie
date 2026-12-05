@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 import { prepareHumanArmShapeNormal } from "./prepareHumanArmShapeNormal";
 
-/*
+/**
  * The outward normals of some of a frame's shapes (`prepareNormal`).
  * Parameter at: The frame.
  * Parameter among: The shapes' indices.

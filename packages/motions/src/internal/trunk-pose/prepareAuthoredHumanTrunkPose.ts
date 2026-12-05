@@ -10,7 +10,7 @@ import type {
 
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 
-/*
+/**
  * The pose of a posture's directly set joints and root, for forward kinematics
  * of its trunk without solving its limbs.
  * Parameter body: The body supplying its skeleton id.

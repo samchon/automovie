@@ -40,7 +40,7 @@ export function humanHeadEyePartsOf(plan: IAutoMovieHumanHeadLayout): IAutoMovie
         (_: unknown, i: number): number =>
           -r[0] * k * Math.cos((Math.PI * i) / INTERVALS),
       );
-      /*
+      /**
        * One exact ellipse at its sites, interpolated by the engine in its
        * declared pole parameter.
        */
@@ -96,7 +96,7 @@ export function humanHeadEyePartsOf(plan: IAutoMovieHumanHeadLayout): IAutoMovie
   ];
 }
 
-/*
+/**
  * External radii [AP, superior-inferior, lateral], world mm, from Bekerman
  * 2014 Table 1: axial Group II and sclera-to-sclera rows. The small observed
  * side difference is not a significant population rule.
@@ -108,13 +108,13 @@ const RADII: Readonly<
   right: [23.422 / 2, 23.799 / 2, 24.156 / 2],
 };
 
-/*
+/**
  * Angular intervals of each ellipse; the engine owns the C2 interpolation
  * between these sites.
  */
 const INTERVALS: number = 12;
 
-/*
+/**
  * Source fissure volumes, for curve inspection before any lid trim is wired.
  * Shin's upper cubic is mapped by its chord residual; the lower parabola is
  * an explicit construction convention. Rana 2023's MRD1:MRD2 3.5:5.2 sets the
@@ -296,7 +296,7 @@ function openings(
   );
 }
 
-/*
+/**
  * Evaluate authored controls only to publish source values; the engine owns
  * every actual interpolated curve.
  */
@@ -309,7 +309,7 @@ function bernstein(p: ICubic, t: number): number {
   );
 }
 
-/*
+/**
  * The common angle parameter normalizes to the original Bezier t. Its
  * millimetre domain spans the public 3D chord length; it is neither world Z
  * nor arc length. Changing that domain never changes a world control.
@@ -322,7 +322,7 @@ function station(t: number, length: number): number {
       : length * Math.sin((Math.PI * t) / 2) ** 2;
 }
 
-/*
+/**
  * Declare the cubic exactly with values and normalized first/second jets. A
  * common explicit angle parameter prevents radial pole admission from
  * changing the polynomial's parameter. The pupil knot is a named site, not a
@@ -357,12 +357,12 @@ function curve(
   };
 }
 
-/*
+/**
  * Four source Bernstein controls, scalar values in calibration mm.
  */
 type ICubic = readonly [number, number, number, number];
 
-/*
+/**
  * Fixed chart-coordinate records accepted by the engine source-axis owner.
  */
 type IOrigin = Parameters<typeof AutoMovieHumanHeadSourceAxis.of>[0];

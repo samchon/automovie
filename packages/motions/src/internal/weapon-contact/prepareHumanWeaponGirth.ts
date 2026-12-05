@@ -1,6 +1,6 @@
 import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
 
-/*
+/**
  * A chain capsule's radius along its axis from its first end.
  * Parameter radii: The capsule's two end radii, equal for one radius.
  * Returns: The reader of metres, at a share of the axis, 0 at the first end and 1

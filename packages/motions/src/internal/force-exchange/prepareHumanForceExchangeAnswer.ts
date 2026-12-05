@@ -27,7 +27,7 @@ import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStan
 import { prepareHumanTrunkPoseAbout } from "../trunk-pose/prepareHumanTrunkPoseAbout";
 import { prepareAt as humanForcePrepareAt } from "./human-force/prepareAt";
 
-/*
+/**
  * The pulled body's answer from `start` seconds since the action's start.
  *
  * Refuses with `parameter` on `outcome` when no sustained pull acts on the
@@ -298,7 +298,7 @@ export function prepareHumanForceExchangeAnswer(
   };
 }
 
-/*
+/**
  * Whether a force is a sustained one.
  */
 function sustained(

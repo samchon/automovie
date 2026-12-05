@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 
-/*
+/**
  * The hold the prop is left in when the action ends, with the fingers the
  * hand had closed on it at the entry and the use that grip was chosen for,
  * since the grip is the same one.

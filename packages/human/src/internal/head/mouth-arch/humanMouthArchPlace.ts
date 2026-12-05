@@ -68,7 +68,7 @@ export function humanMouthArchPlace(
   return out;
 }
 
-/*
+/**
  * A vector scaled to unit length; the zero vector stays zero.
  */
 function unit(v: [number, number, number]): [number, number, number] {

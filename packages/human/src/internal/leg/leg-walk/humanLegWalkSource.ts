@@ -134,7 +134,7 @@ interface ISourcePlacedItem {
   law: IAutoMovieHumanLegWalk.ISiteLaw;
 }
 
-/*
+/**
  * A calibration-mm point or a unit path direction.
  */
 type Vec3 = AutoMovieVector3Tuple;

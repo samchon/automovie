@@ -1,6 +1,6 @@
 import { AUTOMOVIE_TRUE_PEAK_PHASES } from "./AUTOMOVIE_TRUE_PEAK_PHASES";
 
-/*
+/**
  * The largest absolute value of the three 4× interpolants between two
  * neighbouring samples of one channel (ITU-R BS.1770-5 Annex 2).
  *
@@ -33,17 +33,17 @@ export function truePeakBetween(
   return Math.max(Math.abs(quarter), Math.abs(half), Math.abs(threeQuarters));
 }
 
-/*
+/**
  * The quarter-sample phase.
  */
 const QUARTER: Float64Array = AUTOMOVIE_TRUE_PEAK_PHASES[0]!;
 
-/*
+/**
  * The half-sample phase.
  */
 const HALF: Float64Array = AUTOMOVIE_TRUE_PEAK_PHASES[1]!;
 
-/*
+/**
  * The three-quarter-sample phase.
  */
 const THREE_QUARTERS: Float64Array = AUTOMOVIE_TRUE_PEAK_PHASES[2]!;

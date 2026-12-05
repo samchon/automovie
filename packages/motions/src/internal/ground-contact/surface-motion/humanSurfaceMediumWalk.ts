@@ -8,7 +8,7 @@ import {
   HUMAN_SURFACE_DATA_YIELDS,
 } from "./HumanSurfaceData";
 
-/*
+/**
  * Walk through water, snow, sand or mud, or into a steady wind.
  */
 export const humanSurfaceMediumWalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanMedium.IWalkParams> =

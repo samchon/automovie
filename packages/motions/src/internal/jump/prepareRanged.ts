@@ -5,7 +5,7 @@ import type {
 
 import { prepareRangeSteppingFoot } from "../locomotion/prepareRangeSteppingFoot";
 
-/*
+/**
  * A ground posture with its reaching foot in range; a landing has none.
  */
 export function prepareRanged(

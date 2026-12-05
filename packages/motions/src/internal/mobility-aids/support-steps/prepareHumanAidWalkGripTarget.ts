@@ -12,7 +12,7 @@ import type {
 import type { IHumanRideHandsMaterialGrip } from "../../rider-placement/riding/IHumanRideHandsMaterialGrip";
 import { preparePlaceRideReinPalm } from "../../rider-placement/equestrian/preparePlaceRideReinPalm";
 
-/*
+/**
  * Prepare the conversion of a model grip into the world grip role the native
  * holding solver expects, for a grip offset and approach.
  */

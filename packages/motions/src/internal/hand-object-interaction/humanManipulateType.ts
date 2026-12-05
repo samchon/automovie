@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
  * Register the separate write law to trace an authored planar stroke with a
  * held tool.
  */
-/*
+/**
  * Touch typing: a text on a keyboard, both hands, each letter by the digit
  * the home-row chart assigns; one letter every 0.5 s at novice skill to 0.15
  * s at elite (manipulate, Salthouse 1986).

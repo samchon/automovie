@@ -10,7 +10,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 
-/*
+/**
  * A change's moves and turns of the root, where any key has one past the film's
  * refinement.
  */

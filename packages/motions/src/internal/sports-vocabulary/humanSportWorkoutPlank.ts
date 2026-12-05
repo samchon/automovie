@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * A plank on the straight arms. Held 30 s after a 1.5 s entry; provisional
  * (WorkoutFloor.KINDS).
  */

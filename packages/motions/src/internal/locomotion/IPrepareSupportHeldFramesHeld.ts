@@ -7,17 +7,17 @@ import type { ISupportContactPlaced } from "../support-contacts/ISupportContactP
  * A limb retained between two support keys.
  */
 export interface IPrepareSupportHeldFramesHeld {
-  /*
+  /**
    * The limb.
    */
   limb: IPrepareSupportHeldFramesLimb;
 
-  /*
+  /**
    * The shared contact supplying the end-effector datum.
    */
   contact: ISupportContactPlaced;
 
-  /*
+  /**
    * The contact's place, world metres; null for an unnamed floor place.
    */
   at: IAutoMovieVector3 | null;

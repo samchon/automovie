@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { Context as AquaticPostureContext } from "../aquatic-support/aquatic-posture/Context";
 import type { IEdge as IAquaticEdgeEdge } from "./aquatic-edge/IEdge";
 
-/*
+/**
  * The performance's named pool edge at the action's start.
  * When no support is named, or it declares no edge.
  */

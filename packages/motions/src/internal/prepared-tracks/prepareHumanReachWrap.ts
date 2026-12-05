@@ -343,7 +343,7 @@ export function prepareHumanReachWrap<Instant extends string>(
   });
 }
 
-/* Resolve the distinct participant through the occurrence's prepared reader. */
+/** Resolve the distinct participant through the occurrence's prepared reader. */
 function readPartner(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
@@ -363,7 +363,7 @@ function readPartner(
   });
 }
 
-/* Report the specific input that falls outside the prepared wrap. */
+/** Report the specific input that falls outside the prepared wrap. */
 function unsupported(axis: string, value: unknown, reason: string, fix: string): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
     kind: "parameter",
@@ -374,7 +374,7 @@ function unsupported(axis: string, value: unknown, reason: string, fix: string):
   });
 }
 
-/* Locate a failed flank or palm fit at the partner the caller can move. */
+/** Locate a failed flank or palm fit at the partner the caller can move. */
 function unreachable(partner: string, value: unknown, reason: string, maximum?: number): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
     kind: "reach",

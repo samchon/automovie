@@ -582,7 +582,7 @@ interface IReading {
   order: number;
 }
 
-/*
+/**
  * The record of `IUpperSurfaceResult`'s site.
  */
 type IUpperSurfaceResult = { y: number; normal: IAutoMovieVector3 };

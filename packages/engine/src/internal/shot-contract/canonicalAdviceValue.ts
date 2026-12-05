@@ -1,6 +1,6 @@
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 
-/*
+/**
  * Deep-copy response data with object keys in code-unit order.
  */
 export function canonicalAdviceValue(value: unknown): unknown {

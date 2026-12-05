@@ -1,6 +1,6 @@
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 
-/*
+/**
  * Each via point's velocity and acceleration on the periodic minimum-jerk
  * path: the same jerk and snap continuity at every point, the last joined to
  * the first across the period, a block-cyclic system solved by Gaussian
@@ -99,7 +99,7 @@ export function humanMinimumJerkSplineCyclic(
   );
 }
 
-/*
+/**
  * A row of zeros with each point's block added in turn.
  */
 function blocked(
@@ -119,12 +119,12 @@ function blocked(
   );
 }
 
-/*
+/**
  * A pair of numbers: one block row.
  */
 type Pair = [number, number];
 
-/*
+/**
  * One equation, its right side by coordinate.
  */
 interface IRow {

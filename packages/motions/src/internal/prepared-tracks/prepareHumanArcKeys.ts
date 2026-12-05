@@ -13,7 +13,7 @@ import type { IHumanArc } from "../action-preparation/IHumanArc";
 import type { IHumanPathKey } from "./IHumanPathKey";
 import { prepareHumanPathKeys } from "./prepareHumanPathKeys";
 
-/*
+/**
  * The keys of an arc between two goals, its goal turned about the axis on
  * a minimum-jerk curve (Flash and Hogan 1985) and keyed as closely as the
  * evaluator's curves need to stay on it.

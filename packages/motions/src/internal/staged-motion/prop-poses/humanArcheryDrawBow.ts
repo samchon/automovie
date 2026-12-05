@@ -23,7 +23,7 @@ import { motionHumanHeld } from "../../compose/motionHumanHeld";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Draw the string back to the anchor, over `presentBow`: the string is read
  * where the bow arm carries the bow (`onBowArm`).
  */
@@ -40,7 +40,7 @@ export function humanArcheryDrawBow(
   };
 }
 
-/*
+/**
  * The draw's context with the string drawn to the anchor: the archer draws to
  * the face, never to the bow's own limit, the string to the chin with the index
  * finger under the jaw (the under-chin anchor of target archery), so the
@@ -112,7 +112,7 @@ function prepareToAnchor(
   };
 }
 
-/*
+/**
  * The string's world point at a travel from its rest, found in the affordances
  * articulated at that travel, whose order the prop's author may change.
  * Parameter articulate: The prop's articulation.
@@ -146,13 +146,13 @@ function prepareStringAt(
   };
 }
 
-/*
+/**
  * The finger curl over the relaxed shape the drawing hand holds the string in,
  * degrees: the slider grip `operate` takes a slider with (`operateHand`).
  */
 const DRAW_CURL: number = 40;
 
-/*
+/**
  * The draw's context with the bow read off the bow arm, never off the bow's
  * displayed frame. The bow is rigid in the other hand's grip frame
  * (`motionHumanHeld`, read at the entry), so the string the drawing

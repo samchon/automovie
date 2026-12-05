@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { VEHICLE_FORWARD } from "./VEHICLE_FORWARD";
 
-/*
+/**
  * The root's closed-form derivatives on a level trajectory: velocity along the
  * travel, the yaw rate `v κ` about `+Y`, and the tangential gain plus the
  * centripetal `v² κ` toward the travel's left.

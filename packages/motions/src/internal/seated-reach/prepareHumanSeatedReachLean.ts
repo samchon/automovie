@@ -58,7 +58,7 @@ export function prepareHumanSeatedReachLean(
   };
 }
 
-/*
+/**
  * The alternatives of `PrepareLeanRole`'s site.
  */
 type PrepareLeanRole = "bones" | "posture";

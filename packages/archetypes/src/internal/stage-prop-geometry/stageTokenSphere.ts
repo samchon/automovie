@@ -59,7 +59,7 @@ export function stageTokenSphere(
   });
 }
 
-/*
+/**
  * The values stageTokenSphere accepts at this place in its signature.
  */
 type StageTokenSphereKind = "ball" | "roundShot" | "grenade" | "stone";

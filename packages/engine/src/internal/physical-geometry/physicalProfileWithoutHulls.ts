@@ -4,7 +4,7 @@ import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
-/*
+/**
  * A profile as authored: the hull a hull shape carries is derived from its
  * points, so it takes no part in a digest or a comparison of inputs.
  * Parameter profile: The profile, its hull shapes possibly carrying their hulls.

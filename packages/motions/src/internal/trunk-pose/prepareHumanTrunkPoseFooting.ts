@@ -12,7 +12,7 @@ import { HUMAN_BONES_FEET } from "../body-kinematics/HUMAN_BONES_FEET";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Where a posture puts each foot: its ankle and its rotation as the posture
  * resolves, whether its legs are goals or joint angles alone.
  * Parameter body: The body.

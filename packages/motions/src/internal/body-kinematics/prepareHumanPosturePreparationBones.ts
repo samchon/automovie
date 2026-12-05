@@ -7,7 +7,7 @@ import type {
 import type { IHumanPosturePreparationPrepared } from "../posture-curves/IHumanPosturePreparationPrepared";
 import { preparePoseBones } from "./preparePoseBones";
 
-/*
+/**
  * Observe a preparation's solve through FK without exposing its pose.
  * Parameter body: The body the preparations are solved on.
  * Parameter requested: The bones observed; every bone when absent.

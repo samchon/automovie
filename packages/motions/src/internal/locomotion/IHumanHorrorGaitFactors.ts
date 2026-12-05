@@ -9,34 +9,34 @@
  * walk's seeded tempo, so a crowd of them falls out of step. Every factor is a
  * provisional stage reading.
  */
-/*
+/**
  * The factors of the three gaits (provisional stage readings): each gait's
  * Froude number, its step as a share of the walking step, its trunk lean in
  * degrees, its pelvis drop in hip heights and its arms' swing as a share of a
  * walk's.
  */
 export interface IHumanHorrorGaitFactors {
-  /*
+  /**
    * The gait's Froude number.
    */
   froude: number;
 
-  /*
+  /**
    * The step, a share of the walking step at that Froude number.
    */
   step: number;
 
-  /*
+  /**
    * The trunk's forward lean, degrees.
    */
   lean: number;
 
-  /*
+  /**
    * How far the pelvis rides below a walk's, hip heights.
    */
   drop: number;
 
-  /*
+  /**
    * The arms' swing, a share of a walk's.
    */
   swing: number;

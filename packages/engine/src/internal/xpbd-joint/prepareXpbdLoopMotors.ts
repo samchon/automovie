@@ -88,7 +88,7 @@ export function prepareXpbdLoopMotors(
   };
 }
 
-/*
+/**
  * The two bodies of a joint with their anchors' world arms.
  */
 interface IPair {
@@ -98,7 +98,7 @@ interface IPair {
   armC: IAutoMovieVector3;
 }
 
-/*
+/**
  * The anchors' relative velocity (child minus parent) and each axis's
  * relative angular velocity.
  */
@@ -125,7 +125,7 @@ function measure(pair: IPair, rows: readonly IXpbdLoopMotorRow[]): number[] {
   ];
 }
 
-/*
+/**
  * A block solution's impulses on the child: the attachment's at its anchor
  * and the motors' summed angular one.
  */
@@ -134,7 +134,7 @@ interface IImpulse {
   angular: IAutoMovieVector3;
 }
 
-/*
+/**
  * Read the attachment impulse and the summed motor angular impulse from
  * unknowns `x`.
  */
@@ -152,7 +152,7 @@ function impulses(
   return { point: { x: x[0]!, y: x[1]!, z: x[2]! }, angular };
 }
 
-/*
+/**
  * The change of the measured velocities under unknowns `x`: the attachment
  * impulse on the child at its anchor, opposite on the parent, then one
  * angular impulse per axis.
@@ -183,7 +183,7 @@ function respond(
   ];
 }
 
-/*
+/**
  * The velocity change of one body's anchor point and its rotation.
  */
 interface IChange {
@@ -191,7 +191,7 @@ interface IChange {
   angular: IAutoMovieVector3;
 }
 
-/*
+/**
  * One body's anchor velocity and angular velocity change under the impulses,
  * taken with `sign`.
  */
@@ -221,7 +221,7 @@ function change(
   };
 }
 
-/*
+/**
  * Prepare the joint's block: attachment rows `du = -u`, free motor rows `dv_i +
  * mu_i / (h c_i) = s_i - v_i`, held motor rows `mu_i = fixed`.
  */

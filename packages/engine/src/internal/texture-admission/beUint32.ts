@@ -1,4 +1,4 @@
-/*
+/**
  * Combine four big-endian bytes into an unsigned numeric header field.
  *
  * Byte-order arithmetic is shared by PNG dimension reads.

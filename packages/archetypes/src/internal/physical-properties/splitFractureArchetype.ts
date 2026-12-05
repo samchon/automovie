@@ -125,7 +125,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
   const broken: Set<string> = new Set(
     rest.fractures.flatMap((s: AutoMovieArchetypeFracture.ISet): readonly string[] => s.parts),
   );
-  /*
+  /**
    * One declared fragment's identity and independently built rest record.
    */
   type FragmentRecord = {
@@ -222,7 +222,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
   };
 }
 
-/*
+/**
    * Refuse unsupported mass before the shared mass-property arithmetic sees it.
    */
 function massRefusal(
@@ -241,7 +241,7 @@ function massRefusal(
   });
 }
 
-/*
+/**
    * Contacts not transferred to fragments, retaining only surviving part
    * bindings and detaching ride/follow references outside the remainder.
    * Parameter rest: The archetype's rest record.
@@ -285,7 +285,7 @@ function remaining<Id extends string, Dimension extends string>(
     );
 }
 
-/*
+/**
    * Keep declared static contacts and wholly departing articulations, then
    * their riding contacts.
    */

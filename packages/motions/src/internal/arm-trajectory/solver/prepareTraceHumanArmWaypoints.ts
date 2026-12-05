@@ -3,7 +3,7 @@ import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
 
-/*
+/**
  * A trajectory's arms at a context's waypoints as coordinates, its first and
  * returned last waypoint the context's rest and back.
  * Parameter c: The context.

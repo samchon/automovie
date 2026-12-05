@@ -9,7 +9,7 @@ import type {
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * A posture whose joints are all written, as a pose.
  */
 export function preparePosedHumanFrame({

@@ -1,6 +1,6 @@
 import type { ITextLocation } from "./ITextLocation";
 
-/*
+/**
  * Maps a byte offset to a one-based line and Unicode text column.
  */
 export function locate(bytes: Buffer, offset: number): ITextLocation {

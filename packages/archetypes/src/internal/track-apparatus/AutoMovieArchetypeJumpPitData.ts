@@ -1,4 +1,4 @@
-/*
+/**
  * The rules the pit's figures come from.
  */
 const RULES: string =

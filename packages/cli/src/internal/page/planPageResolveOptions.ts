@@ -3,7 +3,7 @@ import * as path from "node:path";
 
 import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovieCliProductionPageTypes";
 
-/*
+/**
  * Linked SDK packages and the production must use the same Three prototypes.
  * Vite 5.4 resolves deduplicated packages from the page root and walks its
  * ancestor node_modules folders (`tryNodeResolve` and `resolvePackageData`).

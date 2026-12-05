@@ -9,7 +9,7 @@ import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * The heading a posture turns a foot to, degrees: its posed foot's.
  * Parameter body: The canonical motion body.
  * Parameter foot: Which foot.

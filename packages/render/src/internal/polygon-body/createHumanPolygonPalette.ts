@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
 import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
 
-/*
+/**
  * Own the optional part-colour materials beside an existing polygon drawing.
  *
  * Geometry and the default clay belong to the caller. Each replacement builds
@@ -27,7 +27,7 @@ export function createHumanPolygonPalette(
   let colorFailure: ICreateHumanPolygonPaletteColorFailure | undefined;
   const uncertainMaterials: Set<THREE.MeshStandardMaterial> = new Set();
 
-  /*
+  /**
    * Preserve complete palette replacement before retiring the previous pool.
    *
    * Principled implementation: Admits RGB values, builds all assignments with
@@ -129,22 +129,22 @@ interface ICreateHumanPolygonPaletteColorFailure {
 }
 
 interface ICreateHumanPolygonPaletteResult {
-  /*
+  /**
    * Validate and replace colours; undefined restores the borrowed clay.
    */
   setPartColors: (colors?: Readonly<Record<string, number>>) => void;
 
-  /*
+  /**
    * Original sticky replacement cause for the drawing's outer collector.
    */
   readonly failure: ICreateHumanPolygonPaletteResultFailure | undefined;
 
-  /*
+  /**
    * Attempt current materials once under the caller's sticky disposal guard.
    */
   dispose: () => void;
 
-  /*
+  /**
    * Drop pool references only after the whole drawing retired successfully.
    */
   completeRetirement: () => void;

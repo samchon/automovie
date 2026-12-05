@@ -29,7 +29,7 @@ import {
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 
-/*
+/**
  * The contexts of one body's arms' problems: each arm's setup, frames and
  * bounds are prepared once for the body and the arms.
  * Parameter body: The body.
@@ -181,7 +181,7 @@ export function prepareHumanArmTrajectoryContext(
       },
     );
 
-    /*
+    /**
      * One of the waypoints' fields by arm, then by waypoint.
      */
     function columns<T>(
@@ -287,13 +287,13 @@ export function prepareHumanArmTrajectoryContext(
   };
 }
 
-/* Bones of the exact owned base reused by a static pair. */
+/** Bones of the exact owned base reused by a static pair. */
 interface IStaticArmBase {
   readonly base: IHumanArmBase;
   readonly bones: IAutoMovieResolvedBones;
 }
 
-/*
+/**
  * Each coordinate's hard bounds, every QP's box constraints as in TrajOpt: the
  * twist interval and the elbow's and wrist's ranges of the skeleton, not
  * widened, so no iterate leaves the range forward kinematics clamps to; the

@@ -73,7 +73,7 @@ const INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] = {
   rest: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
 };
 
-/*
+/**
  * Places that hold both hands together, so both hands must name them.
  */
 const PAIRED: readonly IAutoMovieMotionHumanRest.Place[] = [
@@ -83,7 +83,7 @@ const PAIRED: readonly IAutoMovieMotionHumanRest.Place[] = [
   "behindHead",
 ];
 
-/*
+/**
  * A rest's act: the hands' reach to their places and the hold, over a stand or
  * over the carried body.
  * Parameter context: The authored places and hold.
@@ -358,12 +358,12 @@ export function rest(
   });
 }
 
-/*
+/**
  * A place a hand moves to.
  */
 type Moved = Exclude<IAutoMovieMotionHumanRest.Place, "side">;
 
-/*
+/**
  * One hand that moves: its side, its place and its goal.
  */
 interface IMove {
@@ -372,7 +372,7 @@ interface IMove {
   goal: IAutoMovieMotionHumanEffectorGoal;
 }
 
-/*
+/**
  * The wrist lifts outside its own elbow and halfway along a forward forearm.
  * The hand that folds over takes another handbreadth forward so its palm
  * passes in front of the other hand's knuckles as the wrists cross. The
@@ -425,7 +425,7 @@ function crossingPort(
   };
 }
 
-/*
+/**
  * The elbow's bend preset by place (`AutoMovieMotionHumanBend`); crossed arms
  * bend toward the elbows `restCrossedArms` sets with their palms instead.
  */
@@ -450,7 +450,7 @@ function elbowOf(
   }
 }
 
-/*
+/**
  * The hand's shape by place, carried with the arm (`Reach.arm`'s `shape`):
  * open on a flat place and when stacking the hands behind the back, closed
  * under the chin and relaxed under an elbow. A crossed hand takes no shape of
@@ -474,7 +474,7 @@ function shapeOf(
   }
 }
 
-/*
+/**
  * Refuse places that cannot be held together.
  * Parameter places: Both hands' places.
  * When a paired place names one hand only, or `elbowSupport` lacks the other
@@ -507,7 +507,7 @@ function admit(
     });
 }
 
-/*
+/**
  * The rest's instants.
  */
 type RestInstant = "start" | "reach" | "lifted" | "placed" | "wrapped" | "end";

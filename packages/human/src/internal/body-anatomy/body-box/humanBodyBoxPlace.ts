@@ -57,7 +57,7 @@ export function humanBodyBoxPlace(
   return { breadth: w, depth: d, girth: g };
 }
 
-/*
+/**
  * A default side of a box held so that a girth lies in the box with the
  * other, supplied side; unchanged when no side can (the supplied side is
  * more than half the girth).

@@ -66,7 +66,7 @@ import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-h
  * outgoing palm at `at`, lies beyond its arm's length from its shoulder, so the
  * baton never changes hands where the hands do not meet.
  */
-/*
+/**
  * Plan one role of a baton pass.
  * Parameter context: The action's context.
  * Returns: The plan.

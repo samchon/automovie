@@ -47,7 +47,7 @@ export function humanDigitSpanShape(
   };
 }
 
-/*
+/**
  * The knot index at each phalanx's start.
  */
 const START: Record<IAutoMovieHumanDigitSpan.Phalanx, number> = {

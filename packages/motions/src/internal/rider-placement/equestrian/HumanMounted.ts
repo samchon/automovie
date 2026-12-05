@@ -70,7 +70,7 @@ import { admitHumanMountedFigure } from "./admitHumanMountedFigure";
 import { prepareHumanMountedTimeline } from "./prepareHumanMountedTimeline";
 import { prepareHumanMountedTransfer } from "./prepareHumanMountedTransfer";
 
-/*
+/**
  * Plan a mounted performance on a moving carrier
  * (`IAutoMovieMotionHumanMounted`): seat figures in a carrier contact's frame,
  * joined by transfers that keep a support held through them, with each named
@@ -86,17 +86,17 @@ export const HumanMounted: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanM
     plan: planHumanMounted,
   };
 
-/*
+/**
  * The mounted law's context.
  */
 type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMounted>;
 
-/*
+/**
  * A limb's joints by bone, clinical degrees `[flexion, abduction, twist]`.
  */
 type Joints = IAutoMovieMotionHumanPosture["joints"];
 
-/*
+/**
  * A holding hand's readers: how far it has taken its contact, how its rein is
  * moved by the aids, and how it holds.
  */
@@ -107,7 +107,7 @@ interface IFingers {
   hold: ReturnType<typeof prepareHumanMountRiderHold>;
 }
 
-/*
+/**
  * Admit the figures, solve each seat once in the carrier contact's frame, then
  * sample the carried key postures and the hands' holds.
  */

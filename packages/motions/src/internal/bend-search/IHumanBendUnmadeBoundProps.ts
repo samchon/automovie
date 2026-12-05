@@ -56,43 +56,43 @@ import type {
 
 /** Inputs for bounding the unmade hand turn over a swivel interval. */
 export interface IHumanBendUnmadeBoundProps {
-  /*
+  /**
    * The shoulder's parent world rotation, the chain's upper world rotation.
    */
   parent: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The lower arm's rest rotation in the upper arm's frame.
    */
   rest: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The hand's world rotation the goal asks.
    */
   rotation: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The forearm's twist axis, as the strain reads it.
    */
   axis: IAutoMovieVector3;
 
-  /*
+  /**
    * The forearm's twist range, degrees; absent, the twist has no excess.
    */
   range: IAutoMovieAngleRange | null | undefined;
 
-  /*
+  /**
    * The hand's clinical axes, as the strain decomposes the swing on them;
    * absent, the wrist has no excess.
    */
   handAxes: IAutoMovieJointAxes | undefined;
 
-  /*
+  /**
    * The hand's rest frame.
    */
   handFrame: IAutoMovieRestFrame | undefined;
 
-  /*
+  /**
    * The hand's range; null, the wrist has no excess.
    */
   handRange: IAutoMovieJointConstraint | null;

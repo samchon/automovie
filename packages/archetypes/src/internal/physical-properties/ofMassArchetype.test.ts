@@ -174,7 +174,7 @@ test("weights separated convex cells by their own volumes", (): void => {
   });
 });
 
-/*
+/**
  * A part showing an admitted convex cell, turned by `rotation` and moved to `at`.
  */
 function cellPart(
@@ -201,7 +201,7 @@ function cubes(sideA: number, sideB: number, offset: IAutoMovieVector3, reverse:
   return reverse ? pair.reverse() : pair;
 }
 
-/*
+/**
  * A unit cube and a far subnormal-volume box whose implicit weight is exact
  * only for some densities.
  */

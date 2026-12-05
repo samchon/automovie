@@ -17,7 +17,7 @@ import { humanFrameHeading } from "../../reference-frames/humanFrameHeading";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCouplingPoseRegion";
 
-/*
+/**
  * A borne body pitched forward over its supports. The key's rigid registration
  * turns the borne body until its held regions point at the bearer's hands, and
  * a straddling ride on the shoulders came out leaning back about 20 degrees,

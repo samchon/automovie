@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
 import { admitPhysicalPlaybackMetadata } from "./admitPhysicalPlaybackMetadata";
 
-/*
+/**
  * Admit one downloaded/archive byte sequence against the current authored input
  * identity.
  */

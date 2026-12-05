@@ -309,7 +309,7 @@ export async function run(
   });
 }
 
-/*
+/**
  * Write the sheet when this cell filled it or was the plan's last, and hand
  * back the sheet still being filled.
  */

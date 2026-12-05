@@ -9,7 +9,7 @@ import { prepareHumanTrunkPoseCrouchBack } from "./prepareHumanTrunkPoseCrouchBa
 import { prepareHumanTrunkPoseFooting } from "./prepareHumanTrunkPoseFooting";
 import { fixed as humanPhysicsFixed } from "../law/human-physics/fixed";
 
-/*
+/**
  * Prepare one crouch's planted feet and full-depth balance shift so repeated
  * clock windows can apply the same geometry with their own share. The body,
  * standing posture and dimensional inputs remain unchanged for the returned

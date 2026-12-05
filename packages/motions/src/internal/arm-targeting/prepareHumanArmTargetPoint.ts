@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
-/*
+/**
  * An origin's surface point in the world on a posture.
  * Parameter from: The origin.
  * Returns: The world point's reader, metres, at the posture whose root and

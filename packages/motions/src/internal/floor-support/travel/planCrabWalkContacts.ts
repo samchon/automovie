@@ -1,16 +1,16 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import type { ICrabWalkClock } from "./ICrabWalkClock";
 
-/*
+/**
  * One end of the crawl as the clock reads it.
  */
 interface IEnd {
-  /*
+  /**
    * The contact part at the end.
    */
   part: IAutoMovieMotionHumanContactWindow["part"];
 
-  /*
+  /**
    * Its phase in the stride cycle: 0 for the right hand and the left foot,
    * one half for the other pair, the diagonal sequence of a quadrupedal walk
    * (Hildebrand 1965).
@@ -18,7 +18,7 @@ interface IEnd {
   phase: number;
 }
 
-/*
+/**
  * Each end's plant windows: it bears from the settle to its first swing,
  * between its swings, and from its last landing to the end.
  * Parameter clock: The crawl's clock.

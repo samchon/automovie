@@ -7,7 +7,7 @@ import type {
 
 import { readHumanBone } from "./readHumanBone";
 
-/*
+/**
  * Read actual joint ROM overshoot of a body's bone, whose constraint is read
  * once.
  * Parameter body: The body with unchanged skeleton.

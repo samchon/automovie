@@ -1,4 +1,4 @@
-/*
+/**
  * The resolution a balance search solves a shift or a travel to, metres: half
  * a millimetre, under the millimetre the margins are reported in.
  */

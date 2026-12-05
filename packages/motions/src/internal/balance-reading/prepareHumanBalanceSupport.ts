@@ -8,7 +8,7 @@ import type {
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
 
-/*
+/**
  * The engine's whole-body centre of mass of a posture and the support points
  * of its feet (the bearing outline of each, `readHumanFoot`), world metres.
  * Parameter body: The body.

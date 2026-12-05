@@ -1,6 +1,6 @@
 import type { Box3, Plane } from "three";
 
-/*
+/**
  * Whether a box reaches past a frustum plane: its corner farthest along the
  * plane's outward side, the one with the least signed distance, lies outside by
  * more than 32 ulps of the arithmetic that places it.

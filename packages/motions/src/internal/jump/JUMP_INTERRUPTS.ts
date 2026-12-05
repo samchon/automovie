@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
 
 import { JUMP_BLEND } from "./JUMP_BLEND";
 
-/*
+/**
  * Cancel table: once landed and settled, a jump gives way to standing or
  * walking.
  */

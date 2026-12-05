@@ -12,7 +12,7 @@ import { prepareHumanMaterialContactBody } from "../geometry/prepareHumanMateria
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Bind the shaped face and the body's collider demand before posing them.
  */
 export function prepareHumanMaterialContactPosture(

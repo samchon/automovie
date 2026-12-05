@@ -7,7 +7,7 @@ import type {
 
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 
-/*
+/**
  * A reach's end-joint path, with its entry attitude when the goal leaves the
  * attitude free.
  */

@@ -22,7 +22,7 @@ import type {
 import type { SupportHelperFollow } from "./SupportHelperFollow";
 import type { SupportHelperRead } from "./SupportHelperRead";
 
-/*
+/**
  * Keep a helper's palm on the rising person's displayed palm throughout a
  * closed grip. The rising person's planted trajectory is evaluated first, so their
  * limb never asks the helper for the same instant in return.
@@ -107,7 +107,7 @@ export function prepareSupportHelperGrip(
       : (posture) => posture;
 }
 
-/*
+/**
  * The gripping arm's goal in a posture and its writing.
  */
 interface IArm {

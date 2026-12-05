@@ -22,7 +22,7 @@ import {
   prepareHumanShapeFramingSphere,
 } from "../pose-clearance/prepareHumanShapeFramingSphere";
 
-/* The digit query's prepared geometry follows its segment through placement. */
+/** The digit query's prepared geometry follows its segment through placement. */
 export function prepareHumanDigitColliders(
   body: IAutoMovieMotionHumanBody,
 ): (requested?: readonly AutoMovieHumanoidBone[]) => PlaceHumanDigitColliders {

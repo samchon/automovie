@@ -6,7 +6,7 @@ import type { IWaveClock } from "./IWaveClock";
 import type { IWaveResult } from "./IWaveResult";
 import type { ISerpenoidLink } from "./ISerpenoidLink";
 
-/* Hirose and Yamada (2009), DOI 10.1109/MRA.2009.932130, eq. 8, give
+/** Hirose and Yamada (2009), DOI 10.1109/MRA.2009.932130, eq. 8, give
  * sinusoidal curvature. Sample the equivalent phase-shifted tangent field
  * at link midpoints using Rezapour et al. (2014), DOI 10.1186/s40638-014-0003-6,
  * eqs. 43–44. Use eqs. 2–5 from Rezapour for the rigid-link sums.

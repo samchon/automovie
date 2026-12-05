@@ -171,7 +171,7 @@ function resolveLayout(
   return { input, guides };
 }
 
-/*
+/**
  * Largest share of the way to a box corner that a guide's touch offset may take.
  */
 const CORNER: number = 0.92;

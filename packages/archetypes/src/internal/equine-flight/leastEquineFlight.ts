@@ -201,7 +201,7 @@ export function leastEquineFlight(
     : undefined;
 }
 
-/*
+/**
  * Rotations whose lowest Y reads a part's least X, greatest X, least Z and
  * greatest Z.
  */
@@ -212,28 +212,28 @@ const SIDES: readonly IAutoMovieQuaternion[] = [
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
 ];
 
-/*
+/**
  * One part's clearance over one obstacle: its need, its lowest point from the
  * centre of mass and its window after takeoff.
  */
 interface ILimit {
-  /*
+  /**
    * Metres the part's lowest point must rise.
    */
   need: number;
-  /*
+  /**
    * Height of that point above the centre of mass, metres.
    */
   up: number;
-  /*
+  /**
    * Fore-aft position of the part ahead of the centre of mass, metres.
    */
   ahead: number;
-  /*
+  /**
    * Seconds after takeoff the part reaches the obstacle.
    */
   first: number;
-  /*
+  /**
    * Seconds after takeoff the part leaves it.
    */
   last: number;

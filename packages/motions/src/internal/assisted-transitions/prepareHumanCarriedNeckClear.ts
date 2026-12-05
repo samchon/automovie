@@ -16,7 +16,7 @@ import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IHumanCarriedCouplingFitRead } from "./placement/IHumanCarriedCouplingFitRead";
 
-/*
+/**
  * A carried body's pelvis set back off the bearer's neck. A seat on the yoke
  * rests the borne seat socket, under the sitting bones, on the top of the back
  * behind the neck, and the pelvis reaches forward of that socket by about its
@@ -159,7 +159,7 @@ export function prepareHumanCarriedNeckClear(
   };
 }
 
-/*
+/**
  * One shape of the pelvis against one of the neck: their poses and the
  * prepared distance between them.
  */

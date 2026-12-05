@@ -9,7 +9,7 @@ import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";
  * The recipe values AutoMovieArchetypeHandgun publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Every frame, for a caller that reads one at run time. */
+/** Every frame, for a caller that reads one at run time. */
 const FRAMES: readonly AutoMovieArchetypeHandgun.Frame[] = [
   "fullSize",
   "compact",
@@ -17,7 +17,7 @@ const FRAMES: readonly AutoMovieArchetypeHandgun.Frame[] = [
   "flintlock",
 ];
 
-/* Each frame's model name. */
+/** Each frame's model name. */
 const NAMES: Readonly<
   Record<AutoMovieArchetypeHandgun.Frame, string>
 > = {
@@ -27,7 +27,7 @@ const NAMES: Readonly<
   flintlock: "flintlock pistol",
 };
 
-/*
+/**
  * What a load adds, kilograms: a full magazine, the loaded mass less the mass
  * with an empty magazine, GLOCK G17 Gen5 (945 less 708 g) and G19 Gen5 (855
  * less 670 g); a revolver's five rounds, Gun Tests' Single Action Army loaded
@@ -43,10 +43,10 @@ const AMMUNITION: Readonly<
   flintlock: 0.01445 + 0.005,
 };
 
-/* How far the slide is drawn back, metres: an estimate, not published. */
+/** How far the slide is drawn back, metres: an estimate, not published. */
 const RACK: number = 0.04;
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeHandgun.Dimension,
@@ -67,7 +67,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Each frame's pistols whole, the default first, each from its own maker's
  * table:
  *
@@ -106,7 +106,7 @@ const MODELS: Readonly<{
   >;
 }> = HANDGUN_MODELS;
 
-/*
+/**
  * A GLOCK's sight radius by its sights, the maker's tables: G17 Gen5 165, 164
  * and 163 mm, G19 Gen5 153, 152 and 151 mm for polymer, steel and GNS. A SIG
  * SAUER's is its model's.
@@ -138,7 +138,7 @@ const SIGHTS: Readonly<
   },
 };
 
-/* The band of each free dimension a model leaves, by frame. */
+/** The band of each free dimension a model leaves, by frame. */
 const BANDS: Readonly<
   Record<
     AutoMovieArchetypeHandgun.Frame,

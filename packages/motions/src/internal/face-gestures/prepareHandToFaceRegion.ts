@@ -26,7 +26,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePlace as handToFaceSheetPreparePlace } from "./hand-to-face-sheet/preparePlace";
 
-/*
+/**
  * The place a hand-to-face task aims a hand at, as a reader of the posture and
  * the action's second: the face region the row names, read on the performer's
  * own body, or the sheet held before the eyes when the row names no region.
@@ -125,7 +125,7 @@ export function prepareHandToFaceRegion(
   };
 }
 
-/*
+/**
  * The normal a flat face rests on at the region: the region's own turned onto
  * the nearest supporting plane of its collider there
  * (`AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal`). A plane rests
@@ -187,7 +187,7 @@ function prepareSeated(
   };
 }
 
-/*
+/**
  * The normal a flat face rests on at a place, on the first placed segment of the
  * region's bone; the place's own, normalized, where none is placed.
  */
@@ -201,7 +201,7 @@ function seat(
   return part === undefined ? normal : part.prepared(place, part.pose, normal);
 }
 
-/*
+/**
  * What a segment prepared: the normal on its pose, from the place and the
  * place's normalized normal.
  */
@@ -211,7 +211,7 @@ type ISeat = (
   normal: IAutoMovieVector3,
 ) => IAutoMovieVector3;
 
-/*
+/**
  * The bones of the midline, which no side owns.
  */
 const MIDLINE: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
@@ -224,7 +224,7 @@ const MIDLINE: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
   jaw: true,
 };
 
-/*
+/**
  * The rounding a supporting plane is read within, metres: the held phone's
  * displayed check's own (`handToFaceHeldPhone`).
  */

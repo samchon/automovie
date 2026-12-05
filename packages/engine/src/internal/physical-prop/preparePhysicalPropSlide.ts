@@ -330,7 +330,7 @@ function prepareSlideRate(
   };
 }
 
-/*
+/**
  * Prepare an offset for the three packed components from it.
  */
 function prepareVector(
@@ -343,13 +343,13 @@ function prepareVector(
   });
 }
 
-/*
+/**
  * The place of a packed place and velocity.
  */
 const place: (values: readonly number[]) => IAutoMovieVector3 =
   prepareVector(0);
 
-/*
+/**
  * Its velocity.
  */
 const motion: (values: readonly number[]) => IAutoMovieVector3 =

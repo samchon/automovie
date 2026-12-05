@@ -9,7 +9,7 @@ import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 
-/*
+/**
  * Prepare the ankle of a foot pivoting about a sole point fixed in the world,
  * for a search that reads many pitches and keeps none of them.
  * Parameter body: The body owning the sole socket.

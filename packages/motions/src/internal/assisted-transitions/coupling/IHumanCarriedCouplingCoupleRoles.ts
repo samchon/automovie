@@ -6,26 +6,26 @@
  * solver holds no table of named carries.
  */
 
-/*
+/**
  * The role names of the coupling.
  */
 export interface IHumanCarriedCouplingCoupleRoles {
-  /*
+  /**
    * The first bearer's role name.
    */
   readonly BEARER: string;
 
-  /*
+  /**
    * The borne person's role name.
    */
   readonly BORNE: string;
 
-  /*
+  /**
    * The floor's role name, for a borne region resting on it.
    */
   readonly GROUND: string;
 
-  /*
+  /**
    * The optional second helper's role name.
    */
   readonly SECOND: string;

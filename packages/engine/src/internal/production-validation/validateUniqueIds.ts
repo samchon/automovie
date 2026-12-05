@@ -2,7 +2,7 @@ import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 
-/*
+/**
  * Map record ids to element paths before validateUniqueBy checks duplicates.
  */
 export function validateUniqueIds(

@@ -8,7 +8,7 @@ import type {
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { prepareHumanContactFreedom } from "../contact-freedom/prepareHumanContactFreedom";
 
-/*
+/**
  * The goal's freedom as the planners read it at a second: a path resolved
  * into the cylinder it is then (`prepareHumanContactFreedom`), any other as
  * authored, none when the goal states none.

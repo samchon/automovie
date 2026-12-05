@@ -9,7 +9,7 @@ import { createUnitFiles } from "../../manuscript/createUnitFiles";
 import { hasStoryContract } from "../../contracts/hasStoryContract";
 import { validateSettingsOutline } from "../../manuscript/validateSettingsOutline";
 
-/*
+/**
  * Selects the outline's own respondents and the canon-to-entry bijection.
  *
  * The two installed outline contracts opt a package into this topology. A

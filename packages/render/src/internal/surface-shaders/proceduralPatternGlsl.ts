@@ -1,6 +1,6 @@
 import type { IAutoMovieProceduralSurface } from "@automovie/interface";
 
-/*
+/**
  * The GLSL function `float proceduralPatternImplementation( vec3 p )` of one
  * procedural kind, reading the uniforms `applyProceduralSurface` binds: the
  * seed `uProceduralSeed`, the feature size `uProceduralScale` and the axis
@@ -27,7 +27,7 @@ export function proceduralPatternGlsl(
   ].join("\n");
 }
 
-/*
+/**
  * The function body of each kind.
  */
 const BODIES: Record<IAutoMovieProceduralSurface["kind"], string> = {

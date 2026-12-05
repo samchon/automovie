@@ -151,7 +151,7 @@ export function buildQuadrupedStridePlan(
   };
 }
 
-/*
+/**
  * The turn of the landing pattern at a change of gait or lead: the shift, in
  * strides, added to every landing from the new stride on.
  *

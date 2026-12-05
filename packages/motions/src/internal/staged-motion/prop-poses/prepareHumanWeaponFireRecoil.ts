@@ -9,7 +9,7 @@ import type {
 
 import type { IHumanWeaponFireRecoilRecoil } from "./humanWeaponFireRecoil";
 
-/*
+/**
  * A shot's muzzle rise: the held hand turns about the horizontal axis square to
  * the bore (`bore × up`, carrying the muzzle up), or about the tool's own side
  * (`axis × edge` in the hand) when the bore stands vertical, by `rise` degrees

@@ -2,7 +2,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IHumanHandAxes } from "./IHumanHandAxes";
 
-/*
+/**
  * The six local unit axes of a hand, mirrored about the performer's
  * centreline by its side: a left hand's `out` is +X, a right hand's -X.
  */

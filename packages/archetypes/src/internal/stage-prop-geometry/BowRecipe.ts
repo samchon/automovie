@@ -12,7 +12,7 @@ import { AutoMovieArchetypeBowData } from "./AutoMovieArchetypeBowData";
  * The recipe values AutoMovieArchetypeBow publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/*
+/**
  * A braced longbow's brace height, belly to string, as a share of its length
  * nock to nock: one twelfth, the brace rule (Glasgow Archers, Brace Height,
  * https://glasgowarchers1948.co.uk/2024/08/23/brace-height/), which gives
@@ -22,13 +22,13 @@ import { AutoMovieArchetypeBowData } from "./AutoMovieArchetypeBowData";
  */
 const BRACE: number = 1 / 12;
 
-/*
+/**
  * The string's radius, metres: half the Mary Rose arrow nocks' median 3 mm
  * width, the slot the string fills.
  */
 const STRING: number = 0.0015;
 
-/*
+/**
  * The draw length each kind's draw force is stated at, metres, from the grip
  * to the drawn nock: the longbow approximations' read 30 in, the recurve
  * maker's 28 in rating draw, the horse bows' read 31 in.
@@ -41,7 +41,7 @@ const DRAW_LENGTH: Readonly<
   horseBow: 31 * AutoMovieArchetypeUnits.INCH,
 };
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<AutoMovieArchetypeBow.Dimension, AutoMovieArchetypeDrawSession.Unit>
 > = {
@@ -53,7 +53,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Each kind's models whole, the default first: the longbow approximations'
  * mass and draw at 30 in (Aston and Spencer, pp. 25-26, 29), the recurves'
  * bow lengths (Hoyt, p. 5) and the horse bows' length and mass (Bogentandler,
@@ -95,7 +95,7 @@ const MODELS: Readonly<{
   crossbow: {},
 };
 
-/*
+/**
  * A recurve model's brace band, the maker's for its length on a 25 in Grand
  * Prix riser (Hoyt, p. 15).
  */
@@ -127,7 +127,7 @@ const BRACES: Readonly<
   },
 };
 
-/*
+/**
  * A horse bow's draw weights as forces at 31 in, both makers' pages: "15 to
  * 60 lbs in 5 lb steps"; a longbow's draw is its model's.
  */
@@ -188,7 +188,7 @@ const WEIGHTS: Readonly<
   },
 };
 
-/*
+/**
  * The band of each free dimension a kind's model and draw weight leave, by
  * kind; a recurve's brace is its model's (`BRACES`).
  */
@@ -203,7 +203,7 @@ const BANDS: Readonly<
   >
 > = BOW_BANDS;
 
-/*
+/**
  * The crossbow's places along its stock and its spanning gear, metres,
  * degrees and ratios, each Payne-Gallwey's (The Crossbow, 1903) unless marked
  * provisional: `stock`, its "Extreme length ... 3 ft." and `fore`, its depth
@@ -246,7 +246,7 @@ const CROSSBOW: Readonly<AutoMovieArchetypeBow.ICrossbow> = {
   thickness: 0.5 * AutoMovieArchetypeUnits.INCH,
 };
 
-/*
+/**
  * Reference numbers for the provisional launch model (Kooi, On the Mechanics
  * of the Bow and Arrow, 1983,
  * https://www.bio.vu.nl/thb/users/kooi/thesis.pdf): straight-end KL q=0.407

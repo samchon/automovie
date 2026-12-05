@@ -19,7 +19,7 @@ import type { IAutoMoviePlacedObligation } from "./IAutoMoviePlacedObligation";
 import { isAffineMatrix } from "./isAffineMatrix";
 import { readNativeRigidFrame } from "./readNativeRigidFrame";
 
-/*
+/**
  * Measure one placed obligation with Engine's canonical predicates.
  *
  * A raw track reports its prepared clip findings. A native support or grip
@@ -56,7 +56,7 @@ export function measurePlacedObligation(
 
 type IInput = IAutoMovieRenderObservePlacedSceneCheck["input"];
 
-/*
+/**
  * A checked outcome without a witness.
  */
 function checked(
@@ -65,7 +65,7 @@ function checked(
   return { success: true, violations, witness: {} };
 }
 
-/*
+/**
  * The canonical contact request of a native support or grip, with its sample
  * only when every referenced node has a displayed rigid placement.
  */
@@ -126,7 +126,7 @@ function nativeContact(
     : { ...request, sample: { hand, prop, expected: sample.expected } };
 }
 
-/*
+/**
  * The displayed world matrix of a node beneath `scene`, as the host settled it,
  * or undefined when the node is elsewhere or its matrix is not affine.
  */
@@ -148,7 +148,7 @@ function placedMatrix(
   return matrix;
 }
 
-/*
+/**
  * Measure a support or grip and witness it with the observed point and each
  * measure against its limit.
  */
@@ -204,7 +204,7 @@ function measureContact(
   };
 }
 
-/*
+/**
  * Measure a transform, step or custody rule, witnessing a failed continuous
  * step with its incoming point, film interval and measured motion.
  */

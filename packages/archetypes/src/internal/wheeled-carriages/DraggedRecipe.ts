@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetyp
  * The recipe values AutoMovieArchetypeDragged publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Every dimension, in declaration order. */
+/** Every dimension, in declaration order. */
 const DIMENSIONS: readonly AutoMovieArchetypeDragged.Dimension[] = [
   "length",
   "width",
@@ -15,7 +15,7 @@ const DIMENSIONS: readonly AutoMovieArchetypeDragged.Dimension[] = [
   "mass",
 ];
 
-/* Each dimension's unit. */
+/** Each dimension's unit. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeDragged.Dimension,
@@ -30,7 +30,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Construction estimates per kind, none read from a maker: a walking plough
  * about 2.4 m over its handles with a 0.25 m share and 1.15 m high grips 0.45
  * m apart, about a walker's waist when the share is in the ground; a 1.2 by

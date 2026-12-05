@@ -136,7 +136,7 @@ interface ICreateStrap {
   >;
 }
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `run`, the overhead rail's length a strap hangs
  * from; `tape`, a strap's tape width and thickness.

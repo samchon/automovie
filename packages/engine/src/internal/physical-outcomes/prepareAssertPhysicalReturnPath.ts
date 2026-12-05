@@ -21,7 +21,7 @@ import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhys
 import { preparePhysicalGeometryMinimumY } from "../physical-geometry/preparePhysicalGeometryMinimumY";
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
 
-/*
+/**
  * Reject an obstructed C1 return before advancing native bodies. This checks
  * the complete next kinematic articulation against current dynamic receivers,
  * the floor, admitted self pairs and fixed pivots. It is a discrete path
@@ -262,28 +262,28 @@ interface IReturnReceiver {
   contact: ReturnType<typeof preparePhysicalGeometryContact>;
 }
 
-/*
+/**
  * A shape of a film's bodies and its fixed values.
  */
 interface IReturnShape {
-  /*
+  /**
    * Its body's index in the film.
    */
   body: number;
 
-  /*
+  /**
    * Its segment's index in the body.
    */
   segment: number;
 
-  /*
+  /**
    * Its prepared geometry, without a pose.
    */
   geometry: ReturnType<typeof preparePhysicalGeometryShape>;
 
   minimumY: ReturnType<typeof preparePhysicalGeometryMinimumY>;
 
-  /*
+  /**
    * Its material's maximum compression, metres.
    */
   compression: number;

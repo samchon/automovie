@@ -102,17 +102,17 @@ export function prepareSmoothHumanArmPath(
  * What a pass of the simplifier gives.
  */
 interface IShortened {
-  /*
+  /**
    * The path's states.
    */
   states: number[][];
 
-  /*
+  /**
    * Whether the pass shortened it.
    */
   shortened: boolean;
 
-  /*
+  /**
    * The generator advanced past the pass's draws.
    */
   state: IHumanMersenneTwisterState;
@@ -259,12 +259,12 @@ function prepareCollapseCloseVertices(
  * A vertex of a path and its distances to the others.
  */
 interface IVertex {
-  /*
+  /**
    * The state.
    */
   state: number[];
 
-  /*
+  /**
    * Its distance to each vertex of the path, by the vertex's place.
    */
   distances: readonly number[];

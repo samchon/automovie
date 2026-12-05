@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanTabletopPut } from "./humanTabletopPut";
 import { humanTabletopPick } from "./humanTabletopPick";
 
-/*
+/**
  * Deal cards from the top of the deck round the seats, face down.
  * Parameter chain: The chain the deal continues.
  * Parameter params: The cards in dealing order, the seats and the hand.

@@ -1,6 +1,6 @@
 import { isDeclaration } from "./isDeclaration";
 
-/*
+/**
  * Recognizes one complete one-line comment and returns its declaration.
  */
 export function singleLineDeclaration(line: string): string | undefined {

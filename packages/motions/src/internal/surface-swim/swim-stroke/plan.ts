@@ -139,7 +139,7 @@ export function plan(
       reached.length,
       (index: number): number => reached[index]!,
     );
-  /*
+  /**
    * The actual time determines both the cyclic shape and the moving pin.
    */
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (

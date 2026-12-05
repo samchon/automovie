@@ -1,6 +1,6 @@
 import type { IClimbStairsPrintsRun } from "./IClimbStairsPrintsRun";
 
-/*
+/**
  * Centre a fitting sole or place its overhang on the permitted nosing.
  * Returns: Where the heel stands along the flight on a tread, metres.
  */

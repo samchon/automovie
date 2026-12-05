@@ -1,4 +1,4 @@
-/*
+/**
  * Swing time of one foot, seconds: provisional, about 40 % of a one-second
  * stride.
  */

@@ -3,7 +3,7 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { BOX_AXES } from "./BOX_AXES";
 
-/*
+/**
  * Prove the twelve drawn triangles form one closed local box.
  */
 export function readDisplayedBox(

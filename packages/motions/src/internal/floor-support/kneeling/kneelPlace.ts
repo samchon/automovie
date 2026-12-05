@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Where the kneeling hip joint comes to rest over the knee: behind the front
  * ankle by what the thigh's length leaves after the height difference, the
  * reverse lunge, or straight over a named floor point the knee comes down on,

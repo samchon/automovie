@@ -7,7 +7,7 @@ import type {
 import { humanContactFreedomAcross } from "./humanContactFreedomAcross";
 import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
 
-/*
+/**
  * The hand-frame directions a rotation residual off `held` is linearised
  * along: the turns that are not free. A residual is in the hand's frame,
  * where a free axis is the freedom's own, so a turn about it is no residual

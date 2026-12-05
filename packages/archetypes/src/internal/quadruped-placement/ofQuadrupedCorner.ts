@@ -87,12 +87,12 @@ export function ofQuadrupedCorner(
   };
 }
 
-/*
+/**
  * Both axes, in the order a foothold is cleared along them.
  */
 const AXES: readonly Axis[] = ["x", "z"];
 
-/*
+/**
  * The two horizontal axes a plane bounds.
  */
 type Axis = "x" | "z";

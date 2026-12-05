@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { prepareInertialValue } from "./prepareInertialValue";
 
-/*
+/**
  * Prepare the decay of a vector's offset, per axis.
  */
 export function prepareDecay(

@@ -55,13 +55,13 @@ export function facingManoeuvreArchetype(
   return windows;
 }
 
-/*
+/**
  * Halvings that place a window's end: forty shrink a one-step bracket below a
  * picosecond.
  */
 const REFINE: number = 40;
 
-/*
+/**
  * The inside end of a bracket between an outside second and an inside one, by
  * bisection.
  */

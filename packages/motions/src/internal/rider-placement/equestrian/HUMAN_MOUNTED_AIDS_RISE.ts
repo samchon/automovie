@@ -8,7 +8,7 @@
  * the seat tips the pelvis; a voice aid is an event only. Every amplitude is
  * provisional.
  */
-/*
+/**
  * Seconds an aid takes to rise from its onset (provisional).
  */
 export const HUMAN_MOUNTED_AIDS_RISE: number = 0.2;

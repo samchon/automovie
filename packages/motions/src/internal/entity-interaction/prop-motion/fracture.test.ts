@@ -104,7 +104,7 @@ const ENTITY: IAutoMovieEntity<Link> = {
   effectors: [],
 };
 
-/*
+/**
  * A quarter-turned unit cube sliding along +X at 2 m/s from (3, 2, -4) over
  * 3 s to 5 s, split by two sites at 4.25 s. The source counts its pose reads.
  */

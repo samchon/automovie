@@ -6,7 +6,7 @@ import type {
 
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 
-/*
+/**
  * A prop affordance as a target at a film time, from its displayed frame. The
  * subject and the affordance are resolved to their records here, once.
  * Parameter context: The action's context.

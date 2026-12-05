@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSharedCarry, IAutoMovieRigidTransform } from "@automovie/interface";
 import { refuseHumanSharedCarry } from "../../assisted-transitions/refuseHumanSharedCarry";
 
-/* A fresh reader result cannot change the stored settled frame. */
+/** A fresh reader result cannot change the stored settled frame. */
 export function prepareCopySharedFrame(
   episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
 ): (t: number) => IAutoMovieRigidTransform {

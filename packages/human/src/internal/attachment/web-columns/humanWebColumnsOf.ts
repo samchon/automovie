@@ -461,18 +461,18 @@ export function humanWebColumnsOf(
   return { children, rows, crestRow };
 }
 
-/*
+/**
  * Phases of a child's section read for its angles.
  */
 const TABLE: number = 2048;
 
-/*
+/**
  * A cell's side about a crest in margin radii: the dihedral across it is about
  * as many radians at the saddle's own radius.
  */
 const CELL: number = 0.35;
 
-/*
+/**
  * An angle brought into (-pi, pi].
  */
 function wrapPi(a: number): number {
@@ -486,7 +486,7 @@ interface IOfSequenceItem {
 
 type Vec3 = AutoMovieVector3Tuple;
 
-/*
+/**
  * A column away from the pinches.
  */
 type Plain = IAutoMovieHumanWebColumnPlain;

@@ -2,7 +2,7 @@ import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { prepareHumanMersenneTwisterUniformReal } from "./prepareHumanMersenneTwisterUniformReal";
 
-/*
+/**
  * An integer on [lower, upper] (`RNG::uniformInt`): the floor of a real draw
  * on [lower, upper + 1), the upper bound where it rounds above it.
  * Parameter lower: The least value.

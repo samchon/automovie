@@ -1,4 +1,4 @@
-/*
+/**
  * The arms' swing about the shoulder, degrees either way (Perry and
  * Burnfield, normal gait kinematics: about 15°).
  */

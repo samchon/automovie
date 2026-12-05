@@ -1,4 +1,4 @@
-/*
+/**
  * The read-only input arguments every delivery decode starts with: no banner,
  * no stdin, no progress, fail on the first decoding error, keep the input's own
  * timestamps, then the input itself.

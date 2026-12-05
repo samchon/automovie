@@ -5,7 +5,7 @@ import { AutoMovieCliDelivery } from "../../delivery/AutoMovieCliDelivery";
 import type { IAutoMovieCliDeliveryProbe } from "../../delivery/IAutoMovieCliDeliveryProbe";
 import type { IAutoMovieDeliveryProfileFinding } from "./IAutoMovieDeliveryProfileFinding";
 
-/*
+/**
  * Check an encoded delivery file against the profiles it must carry, before it
  * is published.
  *
@@ -111,7 +111,7 @@ interface IAuditDeliveryProfileInput {
   audio: boolean;
 }
 
-/*
+/**
  * The documented refusal form of both profile asserters.
  */
 const REFUSAL: RegExp =

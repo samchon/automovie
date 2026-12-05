@@ -25,7 +25,7 @@ import type {
  * bears on the floor as a contact (`HumanCarriedCoupling`) without being laid
  * on it by a contact solve.
  */
-/*
+/**
  * The drags.
  */
 export const HUMAN_CARRIED_DRAG_CARRIES: Readonly<

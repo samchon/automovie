@@ -10,13 +10,13 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
  * the seated joints coming in with it, and the hanging arms open out while the
  * legs climb.
  */
-/*
+/**
  * Where the pelvis is at an instant of getting on: the root, the heading, the
  * pelvis pitch and the set joints.
  */
 export type IHumanMountOnFrameFrame = Pick<IAutoMovieMotionHumanPosture, Frame2>;
 
-/*
+/**
  * The alternatives of `Frame2`'s site.
  */
 type Frame2 = "root" | "yaw" | "pitch" | "roll" | "joints";

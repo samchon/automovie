@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPropReader } from "@automovie/interface";
 import type { IHumanMaterialContactFace } from "../geometry/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../geometry/IHumanMaterialContactSite";
 
-/*
+/**
  * A prepared site read once while its prop is proven at rest
  * (`IAutoMovieMotionHumanPropReader.restsThrough`): every `t` up to the
  * proven one gives the face read at the prepared `t`, which a rest

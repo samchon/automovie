@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-/*
+/**
  * A stepping sole rises on linear time, and travels at rest at both ends of
  * the airborne window. The bearing height bounds that window within the rise.
  */

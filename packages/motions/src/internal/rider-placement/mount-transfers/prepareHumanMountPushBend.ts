@@ -11,7 +11,7 @@ import { HumanMountPushSquare } from "./HumanMountPushSquare";
 import type { IHumanMountPushBend } from "./IHumanMountPushBend";
 import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
 
-/*
+/**
  * A leg's ankle bend in closed form. The knee of the two-link leg from the
  * hip to the ankle lies in the plane of the pole: with the axis `u = (ankle -
  * hip) / d`, the pole's direction square to it `w`, the thigh `a` and the

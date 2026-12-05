@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-/*
+/**
  * Minimum-jerk progress, held at its ends outside [0, 1].
  */
 export function prepareHumanRegripShape(): (ratio: number) => number {

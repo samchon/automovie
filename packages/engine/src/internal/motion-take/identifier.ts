@@ -1,6 +1,6 @@
 import { invalid } from "./invalid";
 
-/*
+/**
  * Check a stable textual address without coercing or trimming it.
  */
 export function identifier(value: unknown, path: string): string {

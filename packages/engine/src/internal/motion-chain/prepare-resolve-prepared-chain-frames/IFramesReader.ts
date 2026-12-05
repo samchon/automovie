@@ -8,12 +8,12 @@ import type { IFrames as IPrepareResolvePreparedChainFramesFrames } from "./IFra
  * record of each bone wins as in resolvePose.
  */
 export interface IFramesReader {
-  /*
+  /**
    * The mid and effector frames.
    */
   frames: (joints: readonly IAutoMovieJointPose[]) => IPrepareResolvePreparedChainFramesFrames;
 
-  /*
+  /**
    * Read only the lower frame after admitting every chain record, including
    * overwritten or otherwise unused end records, in authored order. The
    * preparation, root, non-chain pose and clinical mapping premises of the
@@ -21,7 +21,7 @@ export interface IFramesReader {
    */
   lower: (joints: readonly IAutoMovieJointPose[]) => IAutoMovieChainBone;
 
-  /*
+  /**
    * Read only the actual effector world rotation after the identical complete
    * chain admission and lower prefix. The same stable prepared-input premises
    * apply; no effector world position or full-frame adapter is assembled.

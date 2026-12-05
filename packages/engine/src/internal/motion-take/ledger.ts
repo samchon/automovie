@@ -1,6 +1,6 @@
 import { equal } from "./equal";
 
-/*
+/**
  * Match an independently measured ledger by stable key and compare values.
  */
 export function ledger<Key extends string, Value extends string>(

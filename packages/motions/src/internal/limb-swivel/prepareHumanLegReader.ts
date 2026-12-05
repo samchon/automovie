@@ -18,7 +18,7 @@ import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { formHumanLegGoal } from "../limb-chain-placement/formHumanLegGoal";
 
-/*
+/**
  * Prepare the fixed foot heading, knee rest point and bearing offset. A
  * different foot rotation keeps the ordinary knee goal on the current body.
  */

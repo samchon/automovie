@@ -20,7 +20,7 @@ import { preparePlacePreparedBone } from "./preparePlacePreparedBone";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 import { prepareTurnPreparedJoint } from "./prepareTurnPreparedJoint";
 
-/*
+/**
  * Turn a chain of the posture read toward its live input, from its root to its
  * last bone, each bone by its weight of the turn that remains (ozz-animation
  * `744eb9d`, `samples/look_at/sample_look_at.cc`).
@@ -88,19 +88,19 @@ export function prepareLayPreparedAim(
   };
 }
 
-/*
+/**
  * One bone of the chain aimed.
  */
 interface IBone {
-  /* The bone. */
+  /** The bone. */
   bone: AutoMovieHumanoidBone;
 
-  /* Its world frame in a posture. */
+  /** Its world frame in a posture. */
   place: ReturnType<typeof preparePlacePreparedBone>;
 
-  /* Its turn from the angles beneath it. */
+  /** Its turn from the angles beneath it. */
   turn: ReturnType<typeof prepareTurnPreparedJoint>;
 
-  /* Its weight of the turn that remains. */
+  /** Its weight of the turn that remains. */
   weight: number;
 }

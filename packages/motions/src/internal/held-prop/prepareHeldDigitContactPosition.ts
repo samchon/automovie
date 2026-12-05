@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-/*
+/**
  * Where a contact riding an articulation lies at a travel, in its prop's
  * frame: turned about a turning joint's `+Y` through its pivot by the travel
  * in degrees (a hinge, a wheel, a knob, a crank), or slid along a slider's

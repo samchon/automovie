@@ -4,7 +4,7 @@ import type { IAutoMovieVector3, IAutoMovieMotionHumanBase } from "@automovie/in
  * The frame offsets of one rope line.
  */
 export interface IOn {
-  /*
+  /**
    * A hold on the line at a point, its normal (world, unit) the direction
    * the contact presses from.
    */

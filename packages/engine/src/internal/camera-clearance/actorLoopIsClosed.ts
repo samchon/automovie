@@ -3,7 +3,7 @@ import { IAutoMovieMotion } from "@automovie/interface";
 import { maximumScale } from "./maximumScale";
 import { sameComponents } from "./sameComponents";
 
-/*
+/**
  * Whether a looping actor returns its root translation and radius to the seam.
  */
 export function actorLoopIsClosed(motion: IAutoMovieMotion): boolean {

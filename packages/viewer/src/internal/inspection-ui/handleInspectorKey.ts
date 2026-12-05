@@ -2,7 +2,7 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 
-/*
+/**
  * The elements that take a key themselves: fields, buttons, disclosure
  * summaries, links, editable text and the widgets that answer Space or arrows
  * by their role.
@@ -22,7 +22,7 @@ const INTERACTIVE: string = [
   "[role=switch]",
 ].join(", ");
 
-/* Apply editor preview shortcuts outside interactive controls. */
+/** Apply editor preview shortcuts outside interactive controls. */
 export function handleInspectorKey(
   event: AutoMovieViewerInspector.IHandleKeyEvent,
   playhead: AutoMovieViewerInspectorPlayhead,

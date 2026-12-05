@@ -7,7 +7,7 @@ import type {
 import { HUMAN_LIMB_ORDER_OWNERS as OWNERS } from "./HUMAN_LIMB_ORDER_OWNERS";
 import { humanLimbOrderOwner as owner } from "./humanLimbOrderOwner";
 
-/*
+/**
  * The order to fit a posture's limbs in: legs then arms, so an arm is chosen
  * beside thighs that already stand where the posture puts them
  * (`HumanArmClearance`), each limb after any limb whose bones its goal is
@@ -47,7 +47,7 @@ export function orderHumanLimbs(
   ).map((k: number): AutoMovieHumanLimb => OWNERS[k]!.limb);
 }
 
-/*
+/**
  * The order with a limb placed after the limb its goal rides.
  */
 function visited(

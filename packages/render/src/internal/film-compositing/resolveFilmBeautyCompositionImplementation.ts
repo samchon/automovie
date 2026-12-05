@@ -5,7 +5,7 @@ import type {
 
 import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
 
-/*
+/**
  * Resolve a builder-sampled beauty layer list into one explicit compositor.
  *
  * One fractional layer means color over black, while two complementary layers

@@ -5,7 +5,7 @@ import type {
 
 import { RUN_GAITS } from "./RUN_GAITS";
 
-/*
+/**
  * A pace's running gait.
  */
 export function runGait(

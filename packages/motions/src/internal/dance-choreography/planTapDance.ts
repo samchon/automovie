@@ -260,12 +260,12 @@ export function planTapDance(
  * set.
  */
 interface IFlat {
-  /*
+  /**
    * Action seconds it lands.
    */
   at: number;
 
-  /*
+  /**
    * Its ankle, world metres.
    */
   ankle: IAutoMovieVector3;

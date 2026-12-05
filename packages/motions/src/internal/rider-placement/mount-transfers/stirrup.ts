@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-/*
+/**
  * A named stirrup with an explicit two-dimensional tread.
  */
 export function stirrup(

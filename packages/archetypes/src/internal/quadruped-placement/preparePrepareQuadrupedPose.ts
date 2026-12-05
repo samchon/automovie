@@ -193,7 +193,7 @@ export function preparePrepareQuadrupedPose<Id extends string, Dimension extends
   if (ride === undefined) return { read, bodyFloor, sample };
   return { read, bodyFloor, sample, position };
 
-  /*
+  /**
    * Preview current parent frames with the same source and axial lowering as
    * sampling.
    */
@@ -204,7 +204,7 @@ export function preparePrepareQuadrupedPose<Id extends string, Dimension extends
     return lower(root, undefined, axial);
   }
 
-  /*
+  /**
    * Exact current body/accessory support reuses TRS and span owners, never
    * another model sample.
    */
@@ -258,7 +258,7 @@ export function preparePrepareQuadrupedPose<Id extends string, Dimension extends
     return lowest;
   }
 
-  /*
+  /**
    * Emit the admitted limbs and root as a fresh archetype.
    */
   function sample(
@@ -272,7 +272,7 @@ export function preparePrepareQuadrupedPose<Id extends string, Dimension extends
     return { animal: posed.emit(), joints: posed.joints, frames: posed.frames };
   }
 
-  /*
+  /**
    * Complete FK must realize every supplied chain before model emission.
    */
   function position(

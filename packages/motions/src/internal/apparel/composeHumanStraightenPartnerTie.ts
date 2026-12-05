@@ -5,7 +5,7 @@ import type {
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
-/*
+/**
  * Stage straightening a partner's tie, facing them: the flat palm of one hand
  * smooths the tie's front blade along the partner's sternum with one short
  * sweep, as `composeHumanStraightenTie` does on one's own with the fingertips;

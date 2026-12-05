@@ -4,7 +4,7 @@ import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
 import { humanSupportContactsOn, HUMAN_SUPPORT_CONTACTS_FEET } from "./HumanSupportContacts";
 import { HUMAN_SUPPORT_SLIDE_OFF_DATA_SEATED } from "./HumanSupportSlideOffData";
 
-/*
+/**
  * The slide-off preset: seated upright on a table's edge with the seat and the
  * hands beside it half a forearm and hand's length back from the edge, the feet
  * down to the floor, standing. Each of its 3 stances takes the planner's

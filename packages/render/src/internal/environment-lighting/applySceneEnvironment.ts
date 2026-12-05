@@ -38,7 +38,7 @@ export function applySceneEnvironment(
   scene.backgroundRotation.copy(scene.environmentRotation);
 }
 
-/*
+/**
  * Choose the environment color-space convention from decoded texture storage.
  *
  * Unsigned-byte textures are treated as sRGB; all other component types are

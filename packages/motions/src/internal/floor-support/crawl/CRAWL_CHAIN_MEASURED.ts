@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-/*
+/**
  * Upright lengths and lateral places read by this chain's preparation, and
  * the trunk's segments the fold's thighs meet.
  */

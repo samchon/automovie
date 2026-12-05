@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 import type { IHumanLungeChangeTimeline } from "./IHumanLungeChangeTimeline";
 
-/*
+/**
  * How far a hand's fingers have closed on the line at a second.
  * Parameter timeline: The hands' timeline.
  * Parameter side: The hand.

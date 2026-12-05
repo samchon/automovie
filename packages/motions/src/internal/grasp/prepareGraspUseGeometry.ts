@@ -24,7 +24,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { placeGraspUse } from "./placeGraspUse";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The tool line's rise above the level line when presented, degrees, by use.
  */
 const GRASP_USE_RISE: Readonly<
@@ -38,7 +38,7 @@ const GRASP_USE_RISE: Readonly<
   worn: 0,
 };
 
-/*
+/**
  * Read the use's contacts, lines, region and the turn that lays a hand's tool
  * onto the asked line. None of it depends on the candidate wrist, so one setup
  * serves every candidate grasp of a pickup.
@@ -225,7 +225,7 @@ export function prepareGraspUseGeometry(
   };
 }
 
-/*
+/**
  * The record of `IOfPlaced`'s site.
  */
 type IOfPlaced = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };

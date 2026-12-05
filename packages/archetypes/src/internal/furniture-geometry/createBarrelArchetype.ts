@@ -92,12 +92,12 @@ export function createBarrelArchetype(
   return builder.build(d.mass!, { rests: "steel" });
 }
 
-/*
+/**
  * How many sides the top's outline has.
  */
 const SIDES: number = 16;
 
-/*
+/**
  * The readable name of each kind.
  */
 const NAMES: Readonly<Record<AutoMovieArchetypeBarrel.Kind, string>> = {

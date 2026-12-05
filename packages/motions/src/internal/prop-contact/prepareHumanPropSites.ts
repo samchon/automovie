@@ -5,7 +5,7 @@ import type {
 
 import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
 
-/* The named site readers of a resolved prop, using its displayed frame. */
+/** The named site readers of a resolved prop, using its displayed frame. */
 export function prepareHumanPropSites(
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
   frame: IAutoMovieMotionHumanPropReader["frame"],

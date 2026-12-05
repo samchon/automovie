@@ -1,4 +1,4 @@
-/*
+/**
  * The share of a swing over which its foot's claim on the pelvis fades out
  * after toe-off and in before heel strike (provisional).
  */

@@ -205,7 +205,7 @@ export function humanWebMeshOf(
   return { rings, construction };
 }
 
-/*
+/**
  * Margin radii from a pinch over which a column leaves the saddle's chart.
  */
 const FADE: number = 3;

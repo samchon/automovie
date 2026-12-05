@@ -12,7 +12,7 @@ import {
   humanMountedSeatsSits,
 } from "./HumanMountedSeats";
 
-/*
+/**
  * Admit one figure of a mounted performance (`HumanMounted`): its transfer and
  * hold seconds, its supports against what its seat kind reads and the carrier
  * declares, each hand keeping one contact through the whole performance, and

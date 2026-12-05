@@ -24,7 +24,7 @@ export function humanBodyTreeSources(
   }
 }
 
-/*
+/**
  * Resolve the original leaves without changing unchanged operator or head subtree identities.
  */
 function sourceNode(

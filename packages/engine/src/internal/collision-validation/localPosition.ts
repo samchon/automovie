@@ -6,7 +6,7 @@ import {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * A world point expressed in the frame at `origin` whose inverse orientation is
  * given.
  */

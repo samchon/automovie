@@ -133,13 +133,13 @@ export function humanHeadComposerCompose(
     neck: base.neck,
     parts,
     studies,
-    /*
+    /**
      * Only explicit raw demand invokes the identical definition's supplier.
      */
     get mass(): IAutoMovieViewLoft.IResult {
       return definition.loft(massPart.name);
     },
-    /*
+    /**
      * Reading diagnostics enumerates performed admissions, never unrequested
      * geometry.
      */

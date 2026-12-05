@@ -13,7 +13,7 @@ import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
  * stage, so a path traced either way lies, times and varies the same.
  */
 
-/*
+/**
  * The hand's rate limits the path is timed under, for this occurrence, and
  * their uses.
  */

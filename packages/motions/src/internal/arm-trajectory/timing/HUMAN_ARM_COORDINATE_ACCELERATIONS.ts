@@ -1,4 +1,4 @@
-/*
+/**
  * Symmetric timing limits in coordinate units per second squared. The limits
  * take the largest absolute acceleration in Perry (2006), Table 2.1, across the
  * five reported activities. These pilot measurements set the authored timing

@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-/*
+/**
  * The minimum-jerk progress over a window at a second, held at both ends.
  */
 export function prepareHumanStanceProgress({

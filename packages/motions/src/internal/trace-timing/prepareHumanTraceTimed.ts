@@ -25,7 +25,7 @@ import { prepareHumanTraceDefaulted } from "../trace-placement/prepareHumanTrace
 import { prepareHumanTraceScaled } from "../trace-placement/prepareHumanTraceScaled";
 import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 
-/*
+/**
  * A path laid out (`humanTracePathLayout`), timed under the hand's rate
  * limits and stretched uniformly over the window from `start` to `end`, its
  * pass's size drawn, with the uses of the defaults read. Refuses as the layout
@@ -145,7 +145,7 @@ export function prepareHumanTraceTimed(
   };
 }
 
-/*
+/**
  * The pass's size: a draw of `AMPLITUDE`, its spread shrunk until the largest
  * scale the truncated draw can give fits the window. A path scaled by `s`
  * keeps the window's stretched timing within the rate limits while

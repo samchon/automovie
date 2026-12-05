@@ -8,7 +8,7 @@ import {
   prepareHumanSampledTrajectoryLay as lay,
 } from "./prepareHumanSampledTrajectoryLay";
 
-/*
+/**
  * Prepare a value solved in preparation as a knot trajectory over an interval, its
  * knots placed by AutoKnots (Vitenti et al. 2024, arXiv:2412.13423;
  * `prepareHumanAdaptiveKnots`) to the call site's own requirement, so no knot

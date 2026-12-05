@@ -8,7 +8,7 @@ import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 import { planDeliveryAudioDecode } from "./planDeliveryAudioDecode";
 import { readDeliveryAudioTrack } from "./readDeliveryAudioTrack";
 
-/*
+/**
  * Audits audio from the same encoded artifact as the video decode. Uses
  * streamed PCM for content, the decoder's native sample clock for coverage and
  * the container's presented duration to separate codec padding.

@@ -286,7 +286,7 @@ export function prepareSitWorkingFeet(
 
 type Feet = Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
-/*
+/**
  * One step of the walk onto the working stance: the foot that swings, with its
  * prepared swing.
  */
@@ -295,7 +295,7 @@ interface IStep {
   swing: ReturnType<typeof prepareWalkFootSwing>;
 }
 
-/*
+/**
  * Inclusive bounds of a sagittal ankle displacement in metres.
  */
 type AutoMovieFootShift = readonly [number, number];

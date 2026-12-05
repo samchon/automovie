@@ -1,4 +1,4 @@
-/*
+/**
  * What an author can change when a target is out of reach.
  */
 export const HUMAN_SWORD_FIX: string =

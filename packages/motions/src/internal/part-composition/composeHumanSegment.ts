@@ -79,7 +79,7 @@ import type { IPerson as IComposeHumanSegmentPerson } from "./compose-human-segm
 import type { ISegment as IComposeHumanSegmentSegment } from "./compose-human-segment/ISegment";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
 
-/*
+/**
  * A placed action as its film span shows it. Its own tracks and the person's
  * layers are the one motion the evaluator reads; the overlays that run are
  * written over it and faded joint by joint, the hands that carry a prop keep
@@ -175,7 +175,7 @@ export function composeHumanSegment(
   };
 }
 
-/*
+/**
  * The action's and the layers' motion with the overlays used written over it.
  */
 function joinedMotion(
@@ -191,7 +191,7 @@ function joinedMotion(
   };
 }
 
-/*
+/**
  * An action's tracks and inputs on film seconds, its inputs and postures named
  * apart from every other action's. Tracks that run to its end hold there.
  */
@@ -235,7 +235,7 @@ function placed(
   });
 }
 
-/*
+/**
  * The bodies an action is fitted on, by the action second each starts at: its
  * own, and while joint limits cover a second the body whose rig carries those
  * ranges, so every fit and the clamp honour them while they fit. Limits that
@@ -291,7 +291,7 @@ function limited(
     });
 }
 
-/*
+/**
  * Two ranges of one axis at once: their intersection.
  */
 function both(
@@ -304,7 +304,7 @@ function both(
   };
 }
 
-/*
+/**
  * The display of an action on one body.
  */
 function prepareDisplay(
@@ -591,7 +591,7 @@ function prepareDisplay(
   };
 }
 
-/*
+/**
  * The pose with the overlays from one on written over it, each coming in or
  * going out blended joint by joint against the body without it, so neither end
  * steps.
@@ -624,7 +624,7 @@ function prepareBuild(
   return current.build(over, without);
 }
 
-/*
+/**
  * Append joint writers in the same order as the joined evaluator. Prepare
  * each writer once. A fade still reads its original branches, carrying the
  * selected writers, fits and anchors through each read independently.
@@ -656,7 +656,7 @@ function prepareIndependentBuild(props: IDisplay): Build | undefined {
   return build;
 }
 
-/*
+/**
  * An appended writer can use the carrier's already prepared evaluator if it
  * has no fit, frame or hold of its own, writes only its disjoint claim, and
  * stays after every earlier track in the evaluator's ranked order. Live frame
@@ -713,7 +713,7 @@ function independentTracks({
   return independent;
 }
 
-/* Prepare the same writers as the evaluator, with no intermediate goals. */
+/** Prepare the same writers as the evaluator, with no intermediate goals. */
 function prepareOverlayWrite(
   body: IAutoMovieMotionHumanBody,
   tracks: readonly OverlayTrack[],
@@ -740,7 +740,7 @@ function prepareOverlayWrite(
   };
 }
 
-/* Apply a read's selected, already bound writers in their placement order. */
+/** Apply a read's selected, already bound writers in their placement order. */
 function writeOverlays(
   path: IOverlayPath | undefined,
   t: number,
@@ -751,7 +751,7 @@ function writeOverlays(
     : path.write(t, writeOverlays(path.previous, t, posture));
 }
 
-/* Bind the same overlay controls for every branch that includes it. */
+/** Bind the same overlay controls for every branch that includes it. */
 function prepareOverlay(
   person: IComposeHumanSegmentPerson,
   body: IAutoMovieMotionHumanBody,
@@ -891,7 +891,7 @@ function prepareOverlay(
   };
 }
 
-/*
+/**
  * The pose under every overlay: the motion with the overlays used written over
  * it, and the hands none of them drives on what they carry.
  *
@@ -1003,7 +1003,7 @@ function prepareLeaf(props: IDisplay, used: readonly IDisplayOverlay[]): Build {
   };
 }
 
-/*
+/**
  * The evaluation of an action's motion with overlays written over it. A live
  * frame of the body itself is read on what the tracks that read no such frame
  * make of it, so it forms no cycle.
@@ -1112,7 +1112,7 @@ function prepareEvaluation(
   };
 }
 
-/* The evaluator's frame record for a track that reads a pose only. */
+/** The evaluator's frame record for a track that reads a pose only. */
 function poseInput(
   transform: IAutoMovieRigidTransform,
 ): IAutoMovieMotionFrameSample {
@@ -1128,7 +1128,7 @@ const FRAME_ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 const NO_FRAMES: [] = [];
 
-/*
+/**
  * Whether a track reads an input at a film second.
  */
 function live({ spans }: IInput, t: number): boolean {
@@ -1138,7 +1138,7 @@ function live({ spans }: IInput, t: number): boolean {
   );
 }
 
-/*
+/**
  * The seeds of a nearby second's fits, continued to its tolerance.
  */
 function continued(
@@ -1153,7 +1153,7 @@ function continued(
   return out;
 }
 
-/*
+/**
  * A limb's own shown fit, prescribed for an arm; none where it has none.
  */
 function placedAt(
@@ -1172,7 +1172,7 @@ function placedAt(
       };
 }
 
-/*
+/**
  * A nearby second's fits under an overlay's branch; none to continue where that
  * second has no such branch.
  */
@@ -1185,7 +1185,7 @@ function inner(
     : { ...near, fits: near.fits[branch] ?? { leaf: [], carried: {} } };
 }
 
-/*
+/**
  * A posture with a pose's root and joints written over it.
  */
 function written(
@@ -1211,7 +1211,7 @@ function written(
   };
 }
 
-/*
+/**
  * Write the joints an action places in their displayed frame over the posture
  * displayed, last of all (`IAutoMovieMotionHumanPreparedPosture.placed`); they
  * stand for the body the action was prepared for, not for a narrowed one.
@@ -1256,7 +1256,7 @@ function preparePlaced(
     );
 }
 
-/*
+/**
  * The earliest film second before a given one whose shown pose is the given
  * one's, where the pose holds still between them: the end of the action when the
  * second lies past it, or the start of its still window when it lies inside
@@ -1323,14 +1323,14 @@ function prepareRepresentative(
   };
 }
 
-/* A writer of a complete posture before its goals close. */
+/** A writer of a complete posture before its goals close. */
 function isPosture(
   track: IAutoMovieMotionHumanPreparedTrack,
 ): track is IAutoMovieMotionHumanPreparedPosture {
   return track.type === "posture";
 }
 
-/*
+/**
  * A still declaration belongs to one posture, so it can represent the body
  * only while that posture and its goal closure own every write. Prop tracks
  * write no pose. The film tracks supply the half-open writer windows used by
@@ -1366,7 +1366,7 @@ function prepareStillTrackEnd(
   return end;
 }
 
-/*
+/**
  * Whether a set of goals holds none.
  */
 function none(goals: IAutoMovieMotionHumanPosture["limbs"]): boolean {
@@ -1375,7 +1375,7 @@ function none(goals: IAutoMovieMotionHumanPosture["limbs"]): boolean {
   );
 }
 
-/*
+/**
  * The planted goals of every set closed, a later one's over an earlier one's.
  */
 function plantedOf(
@@ -1392,7 +1392,7 @@ function plantedOf(
   );
 }
 
-/*
+/**
  * Goals without the limbs another set places.
  */
 function omitted(
@@ -1406,7 +1406,7 @@ function omitted(
   return out;
 }
 
-/*
+/**
  * Refuse a carried arm whose hand the fit leaves past the goal tolerance from
  * its place on its frame bone: MoveIt's `PositionConstraint::decide`
  * (moveit/moveit@fdb79acafb24, BSD-3-Clause,
@@ -1471,7 +1471,7 @@ function admitCarry(
     });
 }
 
-/*
+/**
  * Whether an overlay runs at a film second.
  */
 function prepareRunning({
@@ -1486,7 +1486,7 @@ function prepareRunning({
       (entering === t && Math.abs(entering - end) <= HANDOFF));
 }
 
-/*
+/**
  * Whether an action drives each hand.
  */
 function sidedDrives({
@@ -1498,7 +1498,7 @@ function sidedDrives({
   };
 }
 
-/*
+/**
  * The active limb contacts of one overlay before its fade moves them: a
  * joint-only path contributes its complete displayed limb frame while fading
  * and none at full weight.
@@ -1583,7 +1583,7 @@ function prepareContacts(
   };
 }
 
-/*
+/**
  * How an overlay gives its channels back as it ends: fading to the carrier over
  * the joints no next overlay of its chain claims.
  */
@@ -1637,7 +1637,7 @@ function prepareRelease(
   };
 }
 
-/*
+/**
  * The displayed entry joints owned by an earlier overlay at the handoff, by the
  * bone's index; none for an overlay nothing hands a channel to.
  */
@@ -1670,7 +1670,7 @@ function handedIn(
   return joints;
 }
 
-/*
+/**
  * Whether an overlay's hand on a side holds a prop on past the overlay's end:
  * the overlay drives that hand, and a hold of it began by the end and lasts
  * beyond it, so the prop stays in the hand after the overlay is gone.
@@ -1688,7 +1688,7 @@ function holdsOn(
   );
 }
 
-/*
+/**
  * Whether two overlays claim a channel in common.
  */
 function shares(
@@ -1705,7 +1705,7 @@ function shares(
   );
 }
 
-/*
+/**
  * Match only a played predecessor's realized ending second.
  */
 function endsAt(
@@ -1717,7 +1717,7 @@ function endsAt(
   );
 }
 
-/*
+/**
  * Remaining release share for the given fade duration.
  */
 function prepareFadeOut(): (remaining: number, duration: number) => number {
@@ -1728,25 +1728,25 @@ function prepareFadeOut(): (remaining: number, duration: number) => number {
     share(Math.min(1, Math.max(0, remaining / duration)));
 }
 
-/*
+/**
  * Seconds two instants of one handoff may differ by.
  */
 const HANDOFF: number = 1e-9;
 
-/* Seconds of slack when checking whether overlays can be written together. */
+/** Seconds of slack when checking whether overlays can be written together. */
 const OVERLAP_SLACK: number = 1e-12;
 
-/*
+/**
  * Both arms are placed beside a later stage's fit.
  */
 const BOTH: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-/*
+/**
  * A joint at clinical zero.
  */
 const ZERO: readonly [number, number, number] = [0, 0, 0];
 
-/*
+/**
  * Each hand's arm.
  */
 const ARM: ISided<"leftArm" | "rightArm"> = {
@@ -1754,7 +1754,7 @@ const ARM: ISided<"leftArm" | "rightArm"> = {
   right: "rightArm",
 };
 
-/*
+/**
  * Each hand's bone.
  */
 const HAND: ISided<AutoMovieHumanoidBone> = {
@@ -1762,147 +1762,147 @@ const HAND: ISided<AutoMovieHumanoidBone> = {
   right: "rightHand",
 };
 
-/*
+/**
  * Each limb's fit.
  */
 type Seeds = IAutoMovieMotionHumanComposed.Seeds;
 
-/*
+/**
  * A value for each hand.
  */
 type ISided<T> = Readonly<Record<AutoMovieHumanSide, T>>;
 
-/*
+/**
  * Whether an overlay runs at a film second.
  */
 type Running = (t: number, entering: number | undefined) => boolean;
 
-/*
+/**
  * A body from an action second on.
  */
 interface ILimited {
-  /* The action second. */
+  /** The action second. */
   time: number;
 
-  /* The body. */
+  /** The body. */
   body: IAutoMovieMotionHumanBody;
 }
 
-/*
+/**
  * The display from an action second on.
  */
 interface IPiece extends Pick<
   IAutoMovieMotionHumanComposed,
   "read" | "leaf" | "own"
 > {
-  /* The action second. */
+  /** The action second. */
   time: number;
 }
 
-/* The segment inputs shared by all of its narrowed display bodies. */
+/** The segment inputs shared by all of its narrowed display bodies. */
 interface IDisplaySource
   extends Pick<IDisplay, "person" | "segment" | "base" | "layers" | "beneath"> {
-  /* The placed carrier and layer tracks. */
+  /** The placed carrier and layer tracks. */
   motion: IAutoMovieMotionHumanPrepared;
 
-  /* The placed overlays. */
+  /** The placed overlays. */
   overlays: readonly IPlacedOverlay[];
 
-  /* The holds riding the segment. */
+  /** The holds riding the segment. */
   borne: ReturnType<typeof prepareHumanCarry>;
 }
 
-/*
+/**
  * What an action's display is built from.
  */
 interface IDisplay {
-  /* The person. */
+  /** The person. */
   person: IComposeHumanSegmentPerson;
 
-  /* The action. */
+  /** The action. */
   segment: IComposeHumanSegmentSegment;
 
-  /* The body it is fitted on. */
+  /** The body it is fitted on. */
   body: IAutoMovieMotionHumanBody;
 
-  /* The already placed source tracks and the layers that follow the overlays. */
+  /** The already placed source tracks and the layers that follow the overlays. */
   base: IAutoMovieMotionHumanPreparedPart;
   layers: readonly IAutoMovieMotionHumanPreparedPart[];
 
-  /* The film second its span ends. */
+  /** The film second its span ends. */
   end: number;
 
-  /* The overlays its span meets, in placement order. */
+  /** The overlays its span meets, in placement order. */
   overlays: readonly IDisplayOverlay[];
 
-  /* The individual limb fits prepared for the body. */
+  /** The individual limb fits prepared for the body. */
   single: ReturnType<typeof prepareRefitHumanPosture>["single"];
 
-  /* The carried hand and its anchor checked on the displayed pose. */
+  /** The carried hand and its anchor checked on the displayed pose. */
   admitCarry: CarryAdmission;
 
-  /* The unoverlaid evaluation shared with the action's own display. */
+  /** The unoverlaid evaluation shared with the action's own display. */
   evaluate: Evaluate;
 
-  /* A leaf's posture in this display body's frame. */
+  /** A leaf's posture in this display body's frame. */
   posed: ReturnType<typeof preparePosedHumanFrame>;
 
-  /* The launching hands' inherited joints before any track writes them. */
+  /** The launching hands' inherited joints before any track writes them. */
   beneath: IAutoMovieMotionHumanPosture | undefined;
 }
 
-/* An overlay's readers and entry channels from its placed action. */
+/** An overlay's readers and entry channels from its placed action. */
 interface IPlacedOverlay {
-  /* The placed overlay. */
+  /** The placed overlay. */
   overlay: IAutoMovieMotionHumanSegment.IOverlay;
 
-  /* The overlay's already placed tracks and inputs. */
+  /** The overlay's already placed tracks and inputs. */
   part: IAutoMovieMotionHumanPreparedPart;
 
-  /* Whether it runs at a film second. */
+  /** Whether it runs at a film second. */
   runs: Running;
 
-  /* The hands it drives. */
+  /** The hands it drives. */
   drives: ISided<boolean>;
 
-  /* The channels whose entry it authors. */
+  /** The channels whose entry it authors. */
   entered: readonly AutoMovieMotionHumanChannel[];
 }
 
-/* The controls of an overlay bound to the current display body. */
+/** The controls of an overlay bound to the current display body. */
 interface IDisplayOverlay extends IPlacedOverlay {
   build(over: Build, without: Build): Build;
 }
 
-/*
+/**
  * A pose being built.
  */
 interface IBuilt {
-  /* The posture. */
+  /** The posture. */
   posture: IAutoMovieMotionHumanPosture;
 
-  /* The goals solved on it. */
+  /** The goals solved on it. */
   closed: readonly IPreparedPostureClosed[];
 
-  /* The overlays' open contacts. */
+  /** The overlays' open contacts. */
   contacts: IAutoMovieMotionHumanPosture["limbs"];
 
-  /* Its fits. */
+  /** Its fits. */
   fits: IAutoMovieMotionHumanComposed.IFits;
 }
 
-/*
+/**
  * A pose built, its open contacts placed.
  */
 interface ILaid extends IBuilt {
-  /* The holds carried. */
+  /** The holds carried. */
   carried: readonly IAutoMovieMotionHumanSegment.IHeld[];
 
-  /* The contacts' fits; none where none is open. */
+  /** The contacts' fits; none where none is open. */
   contact: Seeds | undefined;
 }
 
-/*
+/**
  * Builds a pose at a film second.
  */
 type Build = (
@@ -1914,34 +1914,34 @@ type Build = (
   path?: IOverlayPath,
 ) => IBuilt;
 
-/* A track that can write after the carrier without solving body goals. */
+/** A track that can write after the carrier without solving body goals. */
 type OverlayTrack = Extract<
   IAutoMovieMotionHumanPreparedTrack,
   { type: "joint" | "posture" }
 >;
 
-/* Writes one overlay over the posture built so far. */
+/** Writes one overlay over the posture built so far. */
 type OverlayWrite = (
   t: number,
   posture: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanPosture;
 
-/* The independent overlays already selected in this branch of one read. */
+/** The independent overlays already selected in this branch of one read. */
 interface IOverlayPath {
-  /* The last included overlay's predecessor. */
+  /** The last included overlay's predecessor. */
   previous: IOverlayPath | undefined;
 
-  /* The included overlay's writer. */
+  /** The included overlay's writer. */
   write: OverlayWrite;
 
-  /* The latest of the selected overlays' entries, with overlap slack. */
+  /** The latest of the selected overlays' entries, with overlap slack. */
   start: number;
 
-  /* The earliest of the selected overlays' ends. */
+  /** The earliest of the selected overlays' ends. */
   end: number;
 }
 
-/*
+/**
  * Evaluates a motion at a film second.
  */
 type Evaluate = (
@@ -1952,17 +1952,17 @@ type Evaluate = (
   ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareSample>
 >;
 
-/*
+/**
  * A live input of a motion.
  */
 interface IInput {
-  /* Whether its frame lies on the body itself. */
+  /** Whether its frame lies on the body itself. */
   own: boolean;
 
-  /* The film-second intervals its tracks read it in. */
+  /** The film-second intervals its tracks read it in. */
   spans: readonly AutoMovieEngineKeyframeSearch.IInterval[];
 
-  /*
+  /**
    * Its frame, read at a second of its action on the body's posture so far when
    * it is its own.
    */
@@ -1972,56 +1972,56 @@ interface IInput {
   ) => IAutoMovieMotionFrameSample;
 }
 
-/*
+/**
  * A joint an overlay takes.
  */
 interface IOwned {
-  /* Its bone. */
+  /** Its bone. */
   bone: AutoMovieHumanoidBone;
 
-  /* The arm whose open contact keeps a hand's bone; none for another bone. */
+  /** The arm whose open contact keeps a hand's bone; none for another bone. */
   arm: AutoMovieHumanLimb | undefined;
 
-  /* Whether its hand holds a prop on past the overlay's end. */
+  /** Whether its hand holds a prop on past the overlay's end. */
   held: boolean;
 
-  /* Whether the overlay authors its entry. */
+  /** Whether the overlay authors its entry. */
   ownsEntry: boolean;
 
-  /* The angles an earlier overlay hands in, if any. */
+  /** The angles an earlier overlay hands in, if any. */
   handed: readonly [number, number, number] | undefined;
 
-  /* Whether the next overlay of its chain claims it. */
+  /** Whether the next overlay of its chain claims it. */
   retained: boolean;
 
-  /* The stage of its two endpoint angles, ready to be sampled by weight. */
+  /** The stage of its two endpoint angles, ready to be sampled by weight. */
   mix: ReturnType<ReturnType<typeof prepareBlendHumanJoint>>;
 }
 
-/*
+/**
  * The carrier fade of an overlay that ends.
  */
 interface IRelease {
-  /* Its weight. */
+  /** Its weight. */
   weight: number;
 
-  /* Whether the joints the next overlay claims keep theirs. */
+  /** Whether the joints the next overlay claims keep theirs. */
   retains: boolean;
 }
 
-/*
+/**
  * A limb's contact window on film seconds.
  */
 interface IWindow {
-  /* The limb. */
+  /** The limb. */
   limb: AutoMovieHumanLimb;
 
-  /* Its displayed limb frame for a joint-only fade. */
+  /** Its displayed limb frame for a joint-only fade. */
   read: (pose: IAutoMoviePose) => IAutoMovieHumanLimbGoal;
 
-  /* The window's first second. */
+  /** The window's first second. */
   start: number;
 
-  /* Its last second. */
+  /** Its last second. */
   end: number;
 }

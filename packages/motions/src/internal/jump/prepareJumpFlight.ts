@@ -24,7 +24,7 @@ import { type IJumpAirborneShape } from "./IJumpAirborneShape";
 import type { IPrepareJumpFlightReader } from "./IPrepareJumpFlightReader";
 import { prepareJumpAirborne } from "./prepareJumpAirborne";
 
-/*
+/**
  * Prepare the jump's free-flight reader so a single canonical solve supplies
  * both its mass offset and its translated displayed posture for each query.
  * Original clinical joints and free leg demands stay in the posture, and the

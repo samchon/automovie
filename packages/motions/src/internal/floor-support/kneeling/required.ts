@@ -2,7 +2,7 @@ import {
   prepareHumanRangeLimit,
 } from "../../reach-range/prepareHumanRangeLimit";
 
-/*
+/**
  * A range-table limit the kneel needs, signed degrees; throws when the table
  * has none.
  */

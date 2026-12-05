@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../airborne-motion/gymnastics-flight/prepareFrozen";
 
-/*
+/**
  * A floor law's posture with its way down taken from the entry: the law's own
  * posture once its way down is done or when it was entered standing, and
  * before that the blend from the displayed entry to the law's posture at the

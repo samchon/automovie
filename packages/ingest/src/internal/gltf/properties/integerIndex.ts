@@ -1,6 +1,6 @@
 import { validNodeIndex } from "./validNodeIndex";
 
-/*
+/**
  * Admit an optional or required index into an already declared inventory.
  */
 export function integerIndex(

@@ -16,7 +16,7 @@ import type { IJumpPushPhase } from "./IJumpPushPhase";
 import type { IJumpPushRockerRocker } from "./IJumpPushRockerRocker";
 import type { IJumpPushRockerScope } from "./IJumpPushRockerScope";
 
-/*
+/**
  * A jump push's take-off foot rocker (`jumpPush`): a foot entered on its heel
  * rocker laid flat about its heel, then its heel risen about its toes' joint by
  * the rule a walking stance rises by, read at the hip the planted leg stands
@@ -155,7 +155,7 @@ export function prepareJumpPushRocker(
   return { lowered, heelAt, ballAt, heelContact, ballContact, pitchAt };
 }
 
-/*
+/**
  * The finite-difference step of the heel rule's slope, seconds.
  */
 const STEP: number = 1e-3;

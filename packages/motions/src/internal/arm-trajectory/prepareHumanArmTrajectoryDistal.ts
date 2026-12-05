@@ -17,7 +17,7 @@ import type {
 
 import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 
-/*
+/**
  * Project the desired world hand rotation across native forearm pronation and
  * wrist axes.
  * Parameter setup: The arm.
@@ -105,7 +105,7 @@ export function prepareHumanArmTrajectoryDistal(
   };
 }
 
-/*
+/**
  * What every distal solve of one arm setup reads unchanged: the two bases, the
  * joints' clamps, the hand's projector and its fixed rest readings, and the
  * forearm's composer. Each is what the solve would otherwise prepare afresh on
@@ -113,45 +113,45 @@ export function prepareHumanArmTrajectoryDistal(
  * so sharing them across a contact circle's candidates changes no reading.
  */
 interface IHumanArmDistal {
-  /*
+  /**
    * The forearm's admitted basis.
    */
   lowerBasis: IAutoMovieJointAxes;
 
-  /*
+  /**
    * The hand's admitted basis.
    */
   effectorBasis: IAutoMovieJointAxes;
 
-  /*
+  /**
    * The inverse of the hand's rest rotation.
    */
   effectorRestInverse: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The forearm's and the hand's clamps on the body's skeleton.
    */
   clamps: NonNullable<AutoMovieEngineMotionDistalTwist.IBody["clamps"]>;
 
-  /*
+  /**
    * The hand's projection onto its range.
    */
   project: IAutoMoviePrepareJointRotationProjection.IProjector;
 
-  /*
+  /**
    * The forearm's composition on its basis.
    */
   composeLower: ReturnType<
     typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
   >;
 
-  /*
+  /**
    * The hand's fixed rest readings.
    */
   effector: AutoMovieEngineMotionDistalTwist.IPrepared;
 }
 
-/*
+/**
  * The setup's fixed readings, as the solve prepares them when none is given.
  */
 function prepareHumanArmDistal(

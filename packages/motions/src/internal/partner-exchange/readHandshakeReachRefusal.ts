@@ -9,7 +9,7 @@ import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
 import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The refusal of a missed meeting: the bound that failed with its measured
  * value, and the band of shoulder gaps at which this pair does shake hands,
  * found by trying the pair at every centimetre of gap along the same line, at
@@ -120,13 +120,13 @@ export function readHandshakeReachRefusal(
   });
 }
 
-/*
+/**
  * The shoulder gaps a refusal tries for the band a pair meets in, metres:
  * from shoulders almost touching to two long arms in line.
  */
 const BAND: readonly [number, number] = [0.05, 2.5];
 
-/*
+/**
  * A run of gaps that meet, by its first and last centimetre.
  */
 interface IRun {
@@ -134,7 +134,7 @@ interface IRun {
   last: number;
 }
 
-/*
+/**
  * The record of `IRefusalBand`'s site.
  */
 type IRefusalBand = { minimum: number; maximum: number };

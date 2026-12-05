@@ -121,12 +121,12 @@ export function buildBoatOars(
   }
 }
 
-/*
+/**
  * Oiled wood.
  */
 const WOOD: string = "#b08a55";
 
-/*
+/**
  * A painted blade.
  */
 const BLADE: string = "#c0392b";

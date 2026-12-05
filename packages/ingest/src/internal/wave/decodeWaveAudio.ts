@@ -3,7 +3,7 @@ import type { IAutoMovieDecodedProductionAudioAsset } from "@automovie/interface
 import { describeWaveAudioMetadata } from "./describeWaveAudioMetadata";
 import { resampleProductionAudio } from "./resampleProductionAudio";
 
-/*
+/**
  * Current deterministic source subset accepted by the production decoder.
  */
 const SUPPORTED_AUDIO: string =
@@ -15,17 +15,17 @@ const WAVE_FORMAT_FLOAT: number = 0x0003;
 
 const WAVE_FORMAT_EXTENSIBLE: number = 0xfffe;
 
-/*
+/**
  * SPEAKER_FRONT_CENTER.
  */
 const MONO_MASK: number = 0x0000_0004;
 
-/*
+/**
  * SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT.
  */
 const STEREO_MASK: number = 0x0000_0003;
 
-/*
+/**
  * SubFormat GUID bytes 2 through 15 shared by every `WAVE_FORMAT_*` GUID.
  */
 const SUBFORMAT_TAIL: Uint8Array = Uint8Array.from([
@@ -358,7 +358,7 @@ export function decodeWaveAudio(
   };
 }
 
-/*
+/**
  * One RIFF chunk body: its byte offset in the file and its declared size.
  */
 interface IChunk {
@@ -366,7 +366,7 @@ interface IChunk {
   size: number;
 }
 
-/*
+/**
  * Throw the decoder's refusal. The explicit function type on the constant is
  * what lets TypeScript narrow after a statement call, so callers need no
  * non-null assertion.
@@ -388,7 +388,7 @@ function leadingHex(bytes: Uint8Array): string {
   return `0x${hexBytes(bytes, 0, 4)}`;
 }
 
-/*
+/**
  * Canonical GUID text: the first three fields are little-endian in the file,
  * the last two are byte strings.
  */
@@ -396,7 +396,7 @@ function waveGuid(bytes: Uint8Array): string {
   return `${hexBytes(bytes, 3, -1)}-${hexBytes(bytes, 5, 3)}-${hexBytes(bytes, 7, 5)}-${hexBytes(bytes, 8, 10)}-${hexBytes(bytes, 10, 16)}`;
 }
 
-/*
+/**
  * Hex digits of `bytes[from]` toward `to` (exclusive), in either direction.
  */
 function hexBytes(bytes: Uint8Array, from: number, to: number): string {

@@ -4,7 +4,7 @@ import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
 import type { IFilmTargets } from "./IFilmTargets";
 import type { IFilmKernelTargets } from "./IFilmKernelTargets";
 
-/*
+/**
  * Make the film response stage's targets of a raster: the linear half-float
  * frame with its depth texture, the glare pyramid as deep as the deepest kernel
  * `AutoMovieRenderFilmResponseStage.planGlare` plans, and a pair of blur targets per kernel at its

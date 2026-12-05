@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { bowlingSlideHumanSportThrow } from "../bowling/bowlingSlideHumanSportThrow";
 
-/*
+/**
  * Slide on the supporting foot before a delivery.
  */
 export const humanSportThrowBowlingSlide: IAutoMovieMotionHumanActionLaw<

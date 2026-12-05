@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanFitGoals } from "@automovie/interface";
 
-/*
+/**
  * Validated angle limits in radians; a scalar has coincident limits.
  * Parameter target: The geometric angle goal.
  * Returns: Its ordered inclusive limits in radians.

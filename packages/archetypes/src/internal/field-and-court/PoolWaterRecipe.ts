@@ -7,7 +7,7 @@ import type { AutoMovieArchetypePoolWater } from "../../sport/AutoMovieArchetype
  * The recipe values AutoMovieArchetypePoolWater publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Both horizontal spans are measured in metres. */
+/** Both horizontal spans are measured in metres. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypePoolWater.Dimension,
@@ -18,7 +18,7 @@ const UNITS: Readonly<
   length: "m",
 };
 
-/* Provisional authoring spans from one lane to a full pool surface. */
+/** Provisional authoring spans from one lane to a full pool surface. */
 const BANDS: Readonly<
   Record<AutoMovieArchetypePoolWater.Dimension, IAutoMovieArchetypeBand>
 > = {

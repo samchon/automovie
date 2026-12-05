@@ -9,7 +9,7 @@ import { Quaternion, Vector3 } from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 
-/*
+/**
  * Prepare rigid visual cues for one polygon drawing on its source clock.
  */
 export function prepareHumanPolygonPresentation(
@@ -224,12 +224,12 @@ export function prepareHumanPolygonPresentation(
   };
 }
 
-/*
+/**
  * A complete evaluated pose in registered Human body coordinates.
  */
 type AutoMoviePolygonPose = Pick<IAutoMovieHumanSkeleton.IOutput, "posed">;
 
-/*
+/**
  * One evaluated frame retained or used for rigid placement arithmetic.
  */
 interface IAutoMoviePolygonFrame {
@@ -237,7 +237,7 @@ interface IAutoMoviePolygonFrame {
   rotation: Quaternion;
 }
 
-/*
+/**
  * Shared timing and authored rotation of a prepared visual cue.
  */
 interface IAutoMoviePolygonCueTiming {
@@ -246,14 +246,14 @@ interface IAutoMoviePolygonCueTiming {
   rotation: Quaternion;
 }
 
-/*
+/**
  * A live bend or a frozen shot-world release with its authored displacement.
  */
 type AutoMoviePreparedPolygonCue =
   | IAutoMoviePreparedPolygonBend
   | IAutoMoviePreparedPolygonDetach;
 
-/*
+/**
  * A live bend about the current bone.
  */
 interface IAutoMoviePreparedPolygonBend extends IAutoMoviePolygonCueTiming {
@@ -261,7 +261,7 @@ interface IAutoMoviePreparedPolygonBend extends IAutoMoviePolygonCueTiming {
   bone: string;
 }
 
-/*
+/**
  * A frozen shot-world release with its authored displacement.
  */
 interface IAutoMoviePreparedPolygonDetach extends IAutoMoviePolygonCueTiming {
@@ -271,7 +271,7 @@ interface IAutoMoviePreparedPolygonDetach extends IAutoMoviePolygonCueTiming {
   translation: Vector3;
 }
 
-/*
+/**
  * Admit a quaternion with the same squared-norm tolerance as a polygon
  * pose.
  */
@@ -287,7 +287,7 @@ function unitRotation(
   return new Quaternion(x, y, z, w).normalize();
 }
 
-/*
+/**
  * Copy one source joint frame for arithmetic without mutating the evaluated
  * pose.
  */
@@ -302,7 +302,7 @@ function boneFrame(
   };
 }
 
-/*
+/**
  * Read the actor parent frame in shot world or use the fixed identity frame.
  */
 function actorFrame(

@@ -2,7 +2,7 @@ import type { IEvidenceMetadataRenderedSample } from "./IEvidenceMetadataRendere
 import { errorMessage } from "./errorMessage";
 import { normalizeFile } from "./normalizeFile";
 
-/*
+/**
  * Requires and validates the auditable sample associated with a bulk batch.
  */
 export function validateRenderedSample(

@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
 import type { IHumanMaterialContactArrivalResult } from "./IHumanMaterialContactArrivalResult";
 
-/*
+/**
  * Find a finite face's first downward crossing in a prepared flight. Brackets
  * are at most 1/120 s wide and refined to a microsecond after a sign change.
  * Entry through the side with an already embedded exterior gives no top-face

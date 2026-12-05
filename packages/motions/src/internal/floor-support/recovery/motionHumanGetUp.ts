@@ -37,7 +37,7 @@ import { GET_UP_POSES } from "./GET_UP_POSES";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
 
-/*
+/**
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
  * the route's stances as stances of the support planner (`support`), each
  * resting on the parts its posture bears on (`BEARS`), keyed by its posture
@@ -174,18 +174,18 @@ export function motionHumanGetUp<Instant extends string>(
   );
 }
 
-/*
+/**
  * The chest's outward axis in the body's rest frame.
  */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-/*
+/**
  * A part a stance bears on: a support part, or the leading foot or trailing
  * knee of a half kneel.
  */
 type Bearing = IAutoMovieMotionHumanSupport.Part | "lead" | "trail";
 
-/*
+/**
  * What each stance bears on (VanSant 1988's regions): the seat, the heels and
  * both hands pushing while sitting up, the feet in the squat and standing, the
  * front lying prone, the hands, knees and toes on the hands and knees, and the
@@ -212,7 +212,7 @@ const BEARS: Readonly<
   stood: ["leftFoot", "rightFoot"],
 };
 
-/*
+/**
  * The prone key with both elbows near right angles as the palms take the
  * press.
  */
@@ -225,19 +225,19 @@ const PUSH: IAutoMovieMotionHumanLieDown.IPose = {
   },
 };
 
-/*
+/**
  * The new supports established before the symmetric crouch.
  */
 type FootTargets = Partial<Record<AutoMovieHumanSide, IFootTarget>>;
 
-/*
+/**
  * A newly placed foot's fixed world target.
  */
 interface IFootTarget {
   target: IAutoMovieMotionTarget;
 }
 
-/*
+/**
  * Place the feet at the sitting key's centre with the quiet stance's
  * separation; the same two contacts persist through the squat and the stand.
  */

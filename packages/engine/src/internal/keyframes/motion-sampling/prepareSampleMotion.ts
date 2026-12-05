@@ -75,7 +75,7 @@ function prepareInterpolateExpression(
   });
 }
 
-/*
+/**
  * The rest expression of a preset: present but with zero intensity/channels.
  */
 function neutralExpression(
@@ -135,7 +135,7 @@ function prepareBlendChannels(
     );
 }
 
-/* One channel between two keys: its near weight and its far weights. */
+/** One channel between two keys: its near weight and its far weights. */
 interface IBlendedChannel {
   channel: AutoMovieArkitChannel;
   from: number;

@@ -7,7 +7,7 @@ import { AutoMovieRenderDraw } from "@automovie/render";
 import type { IAutoMovieInspectorLive } from "./IAutoMovieInspectorLive";
 import { inspectInspectorRequest } from "./inspectInspectorRequest";
 
-/*
+/**
  * Install a request's inspection on the mount's subject with the marks of the
  * placed second; when the scene refuses it, install the applied request again,
  * so the preceding inspection stays in force, and hand the refusal to
@@ -57,25 +57,25 @@ export function installInspectorRequest(
 }
 
 interface IInstallInspectorRequestProps {
-  /*
+  /**
    * The mount's live state, whose inspection this replaces.
    */
   now: IAutoMovieInspectorLive;
 
-  /*
+  /**
    * The request to install.
    */
   request: IAutoMovieCapturePlanRequest;
 
-  /*
+  /**
    * The placed second, whose marks the inspection draws.
    */
   seconds: number;
 
-  /* World trail marks at the same settled second. */
+  /** World trail marks at the same settled second. */
   trailMarks?: readonly IAutoMovieMark[];
 
-  /*
+  /**
    * Told the refusal's error when the request is refused.
    */
   refused: (error: unknown) => void;

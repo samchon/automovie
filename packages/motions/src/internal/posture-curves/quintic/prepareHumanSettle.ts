@@ -21,7 +21,7 @@ import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegment
 import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
 import type { IHumanSettle } from "../../posture-settle/IHumanSettle";
 
-/*
+/**
  * A body settling from a moving posture into one held in a frame that may move.
  * The root's path is prepared once, on the via points at their own seconds and
  * the target where the frame holds it as the window closes, a minimum-jerk
@@ -121,26 +121,26 @@ export function prepareHumanSettle(
   };
 }
 
-/* A point the root passes and its second. */
+/** A point the root passes and its second. */
 interface IStop {
   time: number;
   at: number[];
 }
 
-/* The root's curve from a second on, read from the second since it. */
+/** The root's curve from a second on, read from the second since it. */
 interface IPiece {
   time: number;
   along: (t: number) => number[];
 }
 
-/*
+/**
  * A point as the spline's coordinates.
  */
 function coordinates(point: IAutoMovieVector3): number[] {
   return [point.x, point.y, point.z];
 }
 
-/*
+/**
  * Prepare a posture given in a frame, placed in the world: its root carried by
  * the frame, and its heading composed after the frame's rotation in the
  * posture's own yaw-pitch-roll convention (`humanPostureHeading`). Joints

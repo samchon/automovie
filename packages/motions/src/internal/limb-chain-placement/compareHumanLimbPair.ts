@@ -6,7 +6,7 @@ import type {
 
 import { humanLimbOrderKey as key } from "./humanLimbOrderKey";
 
-/*
+/**
  * Compare the original complete paired-arm key and then its complete image:
  * root, name-sorted clinical joint tuples, left goal, right goal. Complete
  * lowering and whole-array JSON observation preserve getter/toJSON keys, suffix

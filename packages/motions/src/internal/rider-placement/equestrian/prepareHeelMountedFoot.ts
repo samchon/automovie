@@ -12,7 +12,7 @@ import type {
 
 import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 
-/*
+/**
  * A foot bearing on its ball, turned toes-down about the ball by as much as the
  * shank leans forward past the ankle's dorsiflexion range, so the ball keeps
  * its stirrup where a rider's knees come forward over the feet out of the

@@ -64,7 +64,7 @@ export function humanHeadAnchorsOf(
     0,
   ];
 
-  /*
+  /**
    * The lateral extreme of one side's planned margin, not an emitted lid
    * vertex.
    */
@@ -108,12 +108,12 @@ export function humanHeadAnchorsOf(
   };
 }
 
-/*
+/**
  * Profile pitch in world mm, converted once per offset to calibration mm.
  */
 const PITCH: number = 0.25;
 
-/*
+/**
  * Phases per complete planned margin, preserving its existing observation
  * convention.
  */

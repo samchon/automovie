@@ -21,7 +21,7 @@ import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplin
 import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCouplingPoseRegion";
 import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
 
-/*
+/**
  * Place the borne key posture's resting region on the bearer's and fit its
  * turn to the row's hold places.
  * Parameter bearer: The bearer's body.
@@ -169,7 +169,7 @@ export function prepareReadHumanCarriedCouplingRigid(
   };
 }
 
-/*
+/**
  * A direction's two ends about an origin.
  */
 function mirrored(origin: IAutoMovieVector3, d: IAutoMovieVector3): number[] {
@@ -180,7 +180,7 @@ function mirrored(origin: IAutoMovieVector3, d: IAutoMovieVector3): number[] {
 
 type Region = ReturnType<typeof prepareHumanCarriedCouplingPoseRegion>;
 
-/*
+/**
  * A hold: where the bearer describes it, the borne region held there and how
  * far off the described region it lies.
  */
@@ -190,7 +190,7 @@ interface IHold {
   offset: IAutoMovieVector3;
 }
 
-/*
+/**
  * A direction from the resting point, on the borne body and on the bearer.
  */
 interface IDirection {

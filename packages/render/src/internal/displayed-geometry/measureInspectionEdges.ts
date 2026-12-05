@@ -68,7 +68,7 @@ export function measureInspectionEdges(
   return { anchor: mesh, marks, refresh };
 }
 
-/*
+/**
  * The three sides of one triangle, each as its two corner indices.
  */
 function sides(a: number, b: number, c: number): [number, number][] {

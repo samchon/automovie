@@ -33,7 +33,7 @@ import { prepareHumanArmReachJointsBeyond } from "./prepareHumanArmReachJointsBe
 import { prepareHumanArmReachJointsDisplaced } from "./prepareHumanArmReachJointsDisplaced";
 import { prepareHumanArmReachJointsTerms } from "./prepareHumanArmReachJointsTerms";
 
-/*
+/**
  * The reachable equivalent of a requested attitude, or a refusal.
  * Parameter fixed: The body, the arm and what a refusal names.
  * Returns: The reader, at what the law asks, of the attitude whose arm keeps
@@ -66,7 +66,7 @@ export function prepareHumanArmReachAttitude(
   };
 }
 
-/*
+/**
  * Tolani's section 3.3 choice and its limit check.
  */
 function prepareResolve({
@@ -216,29 +216,29 @@ function prepareResolve({
   };
 }
 
-/*
+/**
  * The problem's variables in degrees.
  */
 function degrees(x: readonly number[]): readonly number[] {
   return [x[0]! / RADIAN, x[1]! / RADIAN];
 }
 
-/*
+/**
  * One combination of the root's and the wrist's families of solutions.
  */
 interface IFamily {
-  /*
+  /**
    * The root's chart: 0 the principal, 1 the alternate.
    */
   upper: 0 | 1;
 
-  /*
+  /**
    * The wrist's chart: 0 the principal, 1 the alternate.
    */
   effector: 0 | 1;
 }
 
-/*
+/**
  * The four combinations of the two joints' two families (section 3.3).
  */
 const FAMILIES: readonly IFamily[] = [
@@ -248,17 +248,17 @@ const FAMILIES: readonly IFamily[] = [
   { upper: 1, effector: 1 },
 ];
 
-/*
+/**
  * One family's solution: the choice, its limit check and its F.
  */
 interface ICandidate extends IResolved {
-  /*
+  /**
    * F at the solution, radians squared.
    */
   f: number;
 }
 
-/*
+/**
  * The candidate of least F that meets the limits; null when none does.
  */
 function least(candidates: readonly ICandidate[]): ICandidate | null {
@@ -268,33 +268,33 @@ function least(candidates: readonly ICandidate[]): ICandidate | null {
   return found;
 }
 
-/*
+/**
  * Tolani's choice: the attitude and, where one lies past its range, the joint.
  */
 interface IResolved {
-  /*
+  /**
    * The attitude at the minimum.
    */
   result: IHumanArmReachResult;
 
-  /*
+  /**
    * The joint farthest past its range there; null when every one is within.
    */
   past: IHumanArmReachJointsPast | null;
 }
 
-/*
+/**
  * A limb's seed as a seeded resolve reports it: absent or null for none.
  */
 type Seed =
   IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"][AutoMovieHumanLimb];
 
-/*
+/**
  * Radians a degree: the problem is solved in radians (sco's units).
  */
 const RADIAN: number = Math.PI / 180;
 
-/*
+/**
  * The SQP's answer on the problem's variables.
  */
 type Solved = IAutoMovieMotionHumanSequentialConvex.IResult<

@@ -6,7 +6,7 @@ import type {
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanStateCurve } from "../prepared-tracks/prepareHumanStateCurve";
 
-/*
+/**
  * How far the curve the evaluator reads through a plan's keys lies from the
  * plan at a second, in shares of a bound.
  */

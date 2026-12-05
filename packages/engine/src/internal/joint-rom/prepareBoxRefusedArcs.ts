@@ -10,7 +10,7 @@ import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomToleran
 import { AutoMovieEngineSwivelArcs } from "../../kinematics/AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineSwivelJointReadings } from "../../kinematics/AutoMovieEngineSwivelJointReadings";
 
-/*
+/**
  * Prepare the arcs of swivels a joint's three-angle box provably refuses in each of the
  * two charts `decomposeJointRotationOnBasis` chooses between, for a joint whose
  * bone-local rotation is a fixed rotation turned about a fixed axis by the
@@ -63,7 +63,7 @@ export function prepareBoxRefusedArcs(
   };
 }
 
-/*
+/**
  * One chart's refused arcs of a reading and its cone.
  */
 type IChart = (
@@ -71,7 +71,7 @@ type IChart = (
   cone: AutoMovieEngineSwivelJointReadings.ICone | null,
 ) => IRefused;
 
-/*
+/**
  * Prepare one chart of a box: each limited axis with its bounds.
  */
 function prepareChart(
@@ -155,28 +155,28 @@ function prepareChart(
   };
 }
 
-/*
+/**
  * One chart's merged refused arcs, or every swivel.
  */
 type IRefused = IAutoMovieSwivelArcs.IArc[] | "all";
 
-/*
+/**
  * A joint's three angles as the swivel reads them (`AutoMovieEngineSwivelJointReadings.prepareOf`).
  */
 type IReading = Record<AutoMovieEngineSwivelJointReadings.Axis, AutoMovieEngineSwivelJointReadings.IRead>;
 
-/*
+/**
  * The piece of swivels, degrees, a cone's refusal is read over: the sweep's
  * step (`hingedArmSwivel.STEP`), over which the sinusoids' ranges stay tight.
  */
 const PIECE: number = 1;
 
-/*
+/**
  * A full turn of swivels, degrees.
  */
 const TURN: number = 360;
 
-/*
+/**
  * How far past a bound, in sine or projected units, a reading must lie to be
  * refused: the joints' tolerance (`AutoMovieEngineRomTolerance`) in radians, past the
  * rounding of every step and the decomposition's gimbal band.

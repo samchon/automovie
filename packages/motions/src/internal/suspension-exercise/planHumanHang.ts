@@ -34,7 +34,7 @@ import { planHumanAction } from "../action-preparation/planHumanAction";
 import type { IStationaryHangOpening } from "../container-opening/IStationaryHangOpening";
 import { stagedHangHoldName } from "./stagedHangHoldName";
 
-/*
+/**
  * A hang's plan: its stances' holds staged by name and solved by the support
  * law, or in closed form for a rigid frame braced by both hands and both feet.
  * A fixed station requires the planned point to stay on its authored prop.
@@ -240,7 +240,7 @@ interface IHangParentSample {
   frame: IAutoMovieRigidTransform;
 }
 
-/*
+/**
  * A hang's stances as the support law's, the places their holds are staged at,
  * and the second the last one is taken.
  */
@@ -250,7 +250,7 @@ interface IStanced {
   end: number;
 }
 
-/*
+/**
  * A hold's place, staged under its own name and read by the frame owner, so a
  * rung, a rail, a branch (an affordance) or a point offset from one is aimed at
  * like a named contact point; its outward normal is +Y.
@@ -261,7 +261,7 @@ interface IStaged {
   frame: (t: number) => IAutoMovieRigidTransform;
 }
 
-/*
+/**
  * The place staged under a name.
  */
 function stagedAt(
@@ -274,7 +274,7 @@ function stagedAt(
   );
 }
 
-/*
+/**
  * A hang's stances in the order of their instants, each on its holds.
  */
 function stanced(
@@ -335,12 +335,12 @@ function stanced(
   return { stances, staged, end: opened };
 }
 
-/* A hold as the support law's contact, and the place staged for it. */
+/** A hold as the support law's contact, and the place staged for it. */
 interface IHeld {
   contact: IAutoMovieMotionHumanSupport.IContact;
 }
 
-/*
+/**
  * A hang's hold as the support law's contact: its part, its place staged under
  * a name of its own on the entity that owns the site, and how it touches. A
  * hold bears on another entity's site; the performer's own body is no hold.
@@ -399,7 +399,7 @@ function held(
   };
 }
 
-/*
+/**
  * A braced hang's stances for the closed-form solver: each limb's hold read
  * once at the action's start (a braced frame is fixed), or null when a stance
  * does not hold both hands and both feet.
@@ -440,7 +440,7 @@ function bracedStances(
   return out;
 }
 
-/*
+/**
  * A braced hold's place and frame as the action starts.
  */
 function bracedHold(
@@ -487,7 +487,7 @@ function holdAnchor(target: IAutoMovieMotionHumanBase.IHoldTarget): HoldAnchor {
   return target.type === "offset" ? target.of : target;
 }
 
-/*
+/**
  * The support law's part for a hold's effector.
  */
 function holdPart(
@@ -508,17 +508,17 @@ function holdPart(
         : "rightKnee";
 }
 
-/*
+/**
  * The event of the stance that holds a hang's last holds to the phases' end.
  */
 const HELD: string = "held";
 
-/*
+/**
  * A site frame's outward axis.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * A hang plan checked against its holds' friction cones: every window of a
  * hold that states a friction, while it bears before any grip takes the body,
  * is read at its middle, and the line from the effector to the hips there must
@@ -626,7 +626,7 @@ function frictional(
   return planHumanAction(plan, context);
 }
 
-/*
+/**
  * The index of the bone a hold's effector bears through for its friction cone:
  * the toes' joint of a foot, the shin of a knee, the hand; none for the pelvis.
  */
@@ -648,7 +648,7 @@ function frictionBone(
         : AutoMovieEngineBoneIndex.rightHand;
 }
 
-/*
+/**
  * A hold whose friction lets it rub along its rail: the second its stance
  * takes it, its part, the bone it bears through, its friction, its place's
  * frame at a second, and the axis it is refused on.

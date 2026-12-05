@@ -41,7 +41,7 @@ export function humanConicPoseMap(
   };
 }
 
-/*
+/**
  * The stations where a path's law changes: its start, each turn's start and end, and its end.
  */
 function breaks(c: IAutoMovieHumanConicPose.IPath): number[] {

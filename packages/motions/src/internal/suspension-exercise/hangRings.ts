@@ -206,35 +206,35 @@ type FistLimb = "leftArm" | "rightArm";
  * One fist laid on its grip over the plan's windows.
  */
 interface IFist {
-  /*
+  /**
    * The side.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * The arm's limb.
    */
   limb: FistLimb;
 
-  /*
+  /**
    * The two bones of a pose, prepared once, and where each stands among them.
    */
   bonesOf: ReturnType<typeof preparePoseBones>;
   handAt: number;
   lowerAt: number;
 
-  /*
+  /**
    * The fist's arm goal and the elbow's pole, prepared once for the side.
    */
   goalOf: ReturnType<typeof prepareHumanArmTargetGoal>;
   poleOf: ReturnType<typeof prepareHumanElbowPole>;
 
-  /*
+  /**
    * The grip's world point.
    */
   grip: IAutoMovieVector3;
 
-  /*
+  /**
    * The weight of the goal at an action second.
    */
   weight(t: number): number;

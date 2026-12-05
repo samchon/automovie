@@ -103,7 +103,7 @@ export function humanArmScyeOf(
   };
 }
 
-/*
+/**
  * Samples of the arc.
  */
 const SAMPLES: number = 128;

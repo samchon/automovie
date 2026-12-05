@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A held bugle is lifted, held with the mouthpiece at the lips and lowered. The
  * holding arm brings the instrument's mouthpiece socket onto the mouth, the
  * socket's outward axis into the lips within `PLAY_CONE`
@@ -38,7 +38,7 @@ export function playWindInstrument(
   return act(context);
 }
 
-/*
+/**
  * The playing pose's duration when the cue states none, seconds, read at the
  * performer's skill and scattered per performer and occurrence.
  */
@@ -56,13 +56,13 @@ const PLAY: IAutoMovieMotionHumanVariation.IRange = {
   scatter: [0.15, 0.08],
 };
 
-/*
+/**
  * The cone the mouthpiece's outward axis keeps about the lips' inward normal,
  * degrees: provisional, missing the spread of a bugler's playing angle.
  */
 const PLAY_CONE: number = 10;
 
-/*
+/**
  * A wind instrument's act: the arm lifts the held mouthpiece to the lips,
  * holds it there and lowers it, over the entered base, the grip kept.
  * Parameter context: The held prop, the hand and the timing.
@@ -160,7 +160,7 @@ function act(
   });
 }
 
-/*
+/**
  * The held prop's mouthpiece socket, refused when the prop declares none.
  */
 function mouthpiece(

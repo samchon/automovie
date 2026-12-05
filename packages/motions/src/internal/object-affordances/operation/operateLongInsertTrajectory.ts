@@ -10,7 +10,7 @@ import type { ISegment as IOperateLongInsertTrajectorySegment } from "./operate-
 import type { IState as IOperateLongInsertTrajectoryState } from "./operate-long-insert-trajectory/IState";
 import type { Kind as OperateLongInsertTrajectoryKind } from "./operate-long-insert-trajectory/Kind";
 
-/*
+/**
  * The trajectory of a long insertion (`operateLongInsert`): a staff driven down a
  * bore farther than one grip reaches, hand over hand, with steps where the
  * stance runs out, then drawn out the same way when asked. Every place is read
@@ -323,18 +323,18 @@ export function operateLongInsertTrajectory(
   return { presented, segments };
 }
 
-/*
+/**
  * The most strokes, regrips and steps one insertion plans before it refuses as
  * a staff that makes no headway.
  */
 const MOST: number = 64;
 
-/*
+/**
  * Metres below which a stroke, a slide or a step is no movement.
  */
 const EPSILON: number = 1e-4;
 
-/*
+/**
  * A place moved from where it is toward a goal, as far as a range allows, never
  * back past where it started.
  * Parameter from: Where it is.

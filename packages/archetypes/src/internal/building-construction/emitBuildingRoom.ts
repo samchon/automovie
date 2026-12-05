@@ -110,12 +110,12 @@ export function emitBuildingRoom(
   }
 }
 
-/*
+/**
  * A neutral floor finish independent of the wall swatch.
  */
 const FLOOR_COLOR: string = "#918575";
 
-/*
+/**
  * Convert a positive region triangulation into convex world-space prisms with
  * exact plan coverage.
  */

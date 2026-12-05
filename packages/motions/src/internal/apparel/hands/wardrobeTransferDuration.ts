@@ -5,7 +5,7 @@ import type {
 
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 
-/*
+/**
  * A free-space transfer time, preserving a readable short phase on screen.
  */
 export function wardrobeTransferDuration(

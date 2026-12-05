@@ -12,7 +12,7 @@ import * as path from "node:path";
 import { AutoMovieCliFile } from "../../../file/AutoMovieCliFile";
 import { AutoMovieCliProduction } from "../../../production/AutoMovieCliProduction";
 
-/*
+/**
  * Read one source-owned diagnostic from a capture's selected camera and pass. A
  * still covers one second. A frame interval needs a drawn cell and checked
  * diagnostic coverage for each consecutive frame in its half-open range. The
@@ -194,7 +194,7 @@ export async function inspectProductionCheckCapture(
   };
 }
 
-/*
+/**
  * Relate a finding's observed extent to a requested time. Unknown frame
  * identity stays unresolved.
  */
@@ -226,7 +226,7 @@ function touchesUncovered(
   );
 }
 
-/*
+/**
  * Availability of an existing still. Keep permission and other read failures
  * visible.
  */
@@ -262,7 +262,7 @@ async function retainsStill(
   }
 }
 
-/*
+/**
  * Load optional Render support for a legacy PNG pixel digest.
  */
 function loadRender(root: string): Promise<typeof import("@automovie/render")> {

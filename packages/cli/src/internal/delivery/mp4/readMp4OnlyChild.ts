@@ -1,7 +1,7 @@
 import type { IMp4Box } from "./IMp4Box";
 import { readMp4Children } from "./readMp4Children";
 
-/*
+/**
  * Select the one optional child of a type, refusing repetition; `undefined`
  * when it is absent.
  */
@@ -12,7 +12,7 @@ export function readMp4OnlyChild(
   optional: true,
 ): IMp4Box | undefined;
 
-/*
+/**
  * Select the one required child of a type, refusing absence and repetition.
  */
 export function readMp4OnlyChild(
@@ -21,7 +21,7 @@ export function readMp4OnlyChild(
   type: string,
 ): IMp4Box;
 
-/*
+/**
  * Select the one child of a type, refusing repetition, and absence unless
  * optional.
  */

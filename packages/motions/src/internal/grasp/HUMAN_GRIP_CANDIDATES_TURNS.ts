@@ -2,7 +2,7 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { HUMAN_GRIP_CANDIDATES_STEP } from "./HUMAN_GRIP_CANDIDATES_STEP";
 
-/*
+/**
  * The turns about the wrapped axis a grip is taken at, degrees, by its
  * declared symmetry: any side of a round grip, in steps of `STEP`; the two
  * sides of a half-symmetric one; only the declared side of the rest.

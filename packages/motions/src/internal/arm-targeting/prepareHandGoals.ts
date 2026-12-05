@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanArmTargetGoal } from "./prepareHumanArmTargetGoal";
 
-/*
+/**
  * Arm goals that put hand surfaces on their points, the contact first and the
  * hand's turn as close as the arm allows.
  *

@@ -13,7 +13,7 @@ import { prepareHumanMountedAidsWeight } from "./prepareHumanMountedAidsWeight";
 import { HUMAN_MOUNTED_AIDS_SEAT } from "./HUMAN_MOUNTED_AIDS_SEAT";
 import { HUMAN_MOUNTED_AIDS_HEEL } from "./HUMAN_MOUNTED_AIDS_HEEL";
 
-/*
+/**
  * A posture moved by the leg and seat aids at a second: each leg aid turns
  * its foot about the ball on the stirrup, the heel drawn in (squeeze) or up
  * and back (kick); a seat aid tips the pelvis back.
@@ -93,7 +93,7 @@ export function prepareHumanMountedAidsBody(
   };
 }
 
-/*
+/**
  * A leg aid's weight, the foot it turns and whether it kicks.
  */
 interface IHumanMountedAidsLegStep {

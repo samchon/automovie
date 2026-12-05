@@ -12,7 +12,7 @@
  * of the leg by `KNEE` of the shank (provisional), each palm laid flat on the
  * floor at its place; the posture is then resolved to joint angles.
  */
-/*
+/**
  * How far the knee's bend point lies before the straight leg's middle, as a
  * share of the shank (provisional).
  */

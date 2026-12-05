@@ -10,7 +10,7 @@ import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
-/*
+/**
  * Per-top-level-node flat colors on a black background.
  *
  * This legacy palette records top-level child position, so inserting a child

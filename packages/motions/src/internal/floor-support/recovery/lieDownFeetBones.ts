@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-/*
+/**
  * The bones the feet's reads demand: both feet and shanks and each sole
  * socket's bone.
  *
@@ -34,11 +34,11 @@ export function lieDownFeetBones(
  * The `feetBones` of `lieDown.plan`, built from what that plan prepared.
  */
 
-/*
+/**
  * What `lieDown.plan` prepared for its `feetBones`.
  */
 interface ILieDownFeetBonesPrepared {
-  /*
+  /**
    * The `body` `lieDown.plan` prepared.
    */
   body: IAutoMovieMotionHumanBody;

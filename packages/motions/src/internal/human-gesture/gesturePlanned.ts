@@ -23,7 +23,7 @@ import { prepareWritten as gestureHandsPrepareWritten } from "../gesture-vocabul
 import type { IMovingArm as IGestureHandsMovingArm } from "../gesture-vocabulary/phrases/gesture-hands/IMovingArm";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
 
-/*
+/**
  * The gesture stroke's prepared posture: the envelope that rises in the
  * preparation and falls in the retraction, a bow's pitch about the hips, the
  * posture before the arms with the head, shoulder and trunk angles and each
@@ -224,7 +224,7 @@ export function gesturePlanned(
           );
     },
   };
-  /*
+  /**
    * Read fingers and the base at the actual second, then write the prepared
    * moving arms.
    */
@@ -245,7 +245,7 @@ export function gesturePlanned(
   return planned;
 }
 
-/*
+/**
  * The record of `IPlanPriorHand`'s site.
  */
 type IPlanPriorHand = {

@@ -22,7 +22,7 @@ import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 
-/*
+/**
  * Prepare the planted recovery from a handspring's touchdown posture.
  * Parameter input: The displayed flight, entry feet and landing surface.
  * Returns: The lowered posture at the seconds since touchdown, with optional
@@ -127,62 +127,62 @@ export function handspringLanding(
   };
 }
 
-/*
+/**
  * The observed entry, flight and planted recovery inputs for a floor handspring
  * or vault.
  */
 interface IHandspringLanding {
-  /*
+  /**
    * The performer.
    */
   body: IAutoMovieMotionHumanBody;
 
-  /*
+  /**
    * The entry stand used to restore the standing root.
    */
   standing: IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * Entry ankle positions in world metres.
    */
   entered: IAutoMovieResolvedBones;
 
-  /*
+  /**
    * The same two foot bones demanded by the entry observation.
    */
   footBones: readonly AutoMovieHumanoidBone[];
 
-  /*
+  /**
    * An optional landing surface whose extents both feet must satisfy.
    */
   landingSurface: IAutoMovieMotionHumanHandspring.ISurface | undefined;
 
-  /*
+  /**
    * Landing elevation relative to the entry ground, metres.
    */
   riseOfMat: number;
 
-  /*
+  /**
    * The landing heading, degrees.
    */
   yaw: number;
 
-  /*
+  /**
    * The flight posture at seconds since hand release.
    */
   flying: (t: number) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The flight duration from hand release to touchdown, seconds.
    */
   flight: number;
 
-  /*
+  /**
    * The arch-to-stand articulation at eased recovery share.
    */
   rising: ReturnType<typeof prepareExerciseKeyBlend>;
 
-  /*
+  /**
    * The unwrapped touchdown pitch, degrees.
    */
   land: number;

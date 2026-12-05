@@ -9,7 +9,7 @@ import type {
 import { type IPreparedVehicleOars, prepareVehicleOars } from "./vehicleOars";
 import { type IVehicleRide, type VehicleFittedRide, readVehicleFittedRide } from "./vehicleRide";
 
-/*
+/**
  * A boat on a trajectory: floated on its surface by its bottom points, its oars
  * swept through the stroke.
  */

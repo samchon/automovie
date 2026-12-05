@@ -12,7 +12,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { AUTOMOVIE_CONTACT_MODES } from "./AUTOMOVIE_CONTACT_MODES";
 
-/*
+/**
  * The contact of one recorded footfall: the performer's foot striking the
  * surface under it at the foot's touchdown speed.
  *

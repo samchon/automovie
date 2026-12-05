@@ -158,12 +158,12 @@ export function prepareWalkPoleCarriage(
   return out;
 }
 
-/*
+/**
  * A right angle, degrees: the carrying elbow's flexion, the forearm forward.
  */
 const RIGHT: number = 90;
 
-/*
+/**
  * A world point in a heading's frame from a root.
  */
 function prepareLocal(
@@ -179,7 +179,7 @@ function prepareLocal(
     );
 }
 
-/*
+/**
  * The walk's second of a cut at its own event or share, or undefined when the
  * event is not the walk's.
  */

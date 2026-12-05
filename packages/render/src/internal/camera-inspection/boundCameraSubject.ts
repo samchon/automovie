@@ -2,7 +2,7 @@ import { Box3, Mesh } from "three";
 
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 
-/*
+/**
  * Enclose the current world geometry of a required subject's admitted meshes.
  *
  * A rigid mesh contributes its geometry box under its world matrix. An owned

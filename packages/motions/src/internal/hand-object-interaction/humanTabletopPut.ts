@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPutDown } from "@automovie/interface";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 
-/*
+/**
  * Play the public put down template after a chain's acts.
  * Parameter chain: The chain the act continues.
  * Parameter params: The prop, where it goes and the hand.

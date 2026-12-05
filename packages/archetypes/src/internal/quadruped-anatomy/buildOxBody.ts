@@ -58,7 +58,7 @@ export function buildOxBody(
   });
 }
 
-/*
+/**
  * Hakim 2019 Table 2 digital FH adult-female means, n = 24, metres; external
  * landmarks, not bones.
  */
@@ -70,29 +70,29 @@ const SEGMENTS: Readonly<IOxLimbSegments> = {
 };
 
 interface IOxLimbSegments {
-  /*
+  /**
    * That cohort's withers height, used only to normalize its control lengths.
    */
   withers: number;
 
-  /*
+  /**
    * Upper arm, forearm and metacarpal surface-control distances.
    */
   fore: readonly [number, number, number];
 
-  /*
+  /**
    * Ilium-to-femoral landmark, femoral-to-calcaneal landmark and distal
    * tarsal-to-phalangeal distance.
    */
   hind: readonly [number, number, number];
 
-  /*
+  /**
    * Axis/atlas region to dorsal neck base, not a measured ox neck.
    */
   neck: number;
 }
 
-/*
+/**
  * Authored coarse controls, not measurements or anatomical limits. Colors are
  * likewise authored.
  */
@@ -114,12 +114,12 @@ const CONSTRUCTION: Readonly<IOxConstruction> = {
 };
 
 interface IOxConstruction extends IQuadrupedBodyProfileConstruction {
-  /*
+  /**
    * Unmeasured fourth limb bar / withers height.
    */
   distalLength: number;
 
-  /*
+  /**
    * Neck cylinder radius / reported forehead width.
    */
   neckRadius: number;

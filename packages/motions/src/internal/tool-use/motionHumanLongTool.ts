@@ -40,7 +40,7 @@ import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/* Prepare both arms as one held tool trajectory over planted feet. */
+/** Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLongTool.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
@@ -288,7 +288,7 @@ export function motionHumanLongTool(
   });
 }
 
-/*
+/**
  * A hand closed round a line at a point, the palm toward it from the chest's
  * side.
  */
@@ -340,7 +340,7 @@ function prepareClosed(
   };
 }
 
-/*
+/**
  * The trailing elbow's hint: below the middle of the arm, out toward its own
  * side.
  */
@@ -363,25 +363,25 @@ function prepareElbow(
     );
 }
 
-/*
+/**
  * Seconds the hands take to bring the tool from where it is held to the
  * stroke's start, and back after: provisional.
  */
 const REACH: number = 0.6;
 
-/*
+/**
  * The farthest a trailing hand's grip reaches from its shoulder at a stroke's
  * contact, over the arm's length to the grip: provisional, a straight arm with
  * the shoulder drawn forward.
  */
 const REACH_LIMIT: number = 1.05;
 
-/*
+/**
  * The deepest a trunk bows toward a low work point, degrees: provisional.
  */
 const BOW: number = 45;
 
-/*
+/**
  * How far the pelvis sinks for work at the ground, over stature: provisional, a
  * wide working stance.
  */

@@ -6,7 +6,7 @@ import type { IUnsupportedCameraFrameEdge } from "./IUnsupportedCameraFrameEdge"
 /*
  * Outcomes of one frame-edge surface check.
  */
-/*
+/**
  * The subject's drawn surface against the sides of the frame.
  */
 export type CameraFrameEdgeSurface =

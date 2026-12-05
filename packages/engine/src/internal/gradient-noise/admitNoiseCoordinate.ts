@@ -1,4 +1,4 @@
-/*
+/**
  * Refuse a gradient-noise coordinate whose finest lattice coordinate leaves the
  * noise's domain bound.
  *

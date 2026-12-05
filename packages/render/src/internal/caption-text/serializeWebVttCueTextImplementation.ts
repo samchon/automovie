@@ -1,7 +1,7 @@
 import { canonicalizeCaptionText } from "./canonicalizeCaptionText";
 import { escapeWebVttText } from "./escapeWebVttText";
 
-/*
+/**
  * Serialize one authored caption as a WebVTT cue payload.
  *
  * The caption is canonicalized first, so the payload shows exactly the lines

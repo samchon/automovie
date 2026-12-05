@@ -1,4 +1,4 @@
-/*
+/**
  * The neck's extension that lifts the face toward the horse's head, degrees:
  * provisional.
  */

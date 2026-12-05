@@ -5,7 +5,7 @@ import {
 } from "../../law/AutoMovieMotionHumanRefusal";
 import { partName } from "../action-preparation/partName";
 
-/*
+/**
  * Refuse a modifier named as an earlier one of the motion.
  * Parameter parts: The base and the parts, in order.
  * Returns: The admitted modifier names, in order.

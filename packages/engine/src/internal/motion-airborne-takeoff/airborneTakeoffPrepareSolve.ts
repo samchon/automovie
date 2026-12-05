@@ -37,7 +37,7 @@ export function airborneTakeoffPrepareSolve(
     AutoMovieEngineQuaternion.multiply(props.q0, axes),
   );
 
-  /*
+  /**
    * The actual physical point, optionally promoted to integrated sensitivities.
    */
   type IPoint = IAirborneTakeoffTrialPoint;
@@ -47,7 +47,7 @@ export function airborneTakeoffPrepareSolve(
     return Math.hypot(...r);
   }
 
-  /*
+  /**
    * Euclidean projection onto the admitted momentum ball, used only for search
    * points.
    */

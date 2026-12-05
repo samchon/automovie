@@ -206,85 +206,85 @@ export function prepareHumanBendUnmadeBound(
   };
 }
 
-/* A swivel the fits are checked at, and the turn asked there. */
+/** A swivel the fits are checked at, and the turn asked there. */
 interface IProbe {
   swivel: number;
   turn: IAutoMovieQuaternion;
 }
 
-/*
+/**
  * The reserved interval of a range: its ends drawn in by the strain's `RESERVE`
  * share of its width.
  */
 interface IReserve {
-  /*
+  /**
    * The reserved start, degrees.
    */
   lo: number;
 
-  /*
+  /**
    * The reserved end, degrees.
    */
   hi: number;
 }
 
-/*
+/**
  * The hand's admitted basis, read in the swing's frame, and its reserves.
  */
 interface IWrist {
-  /*
+  /**
    * The flexion axis.
    */
   flexion: IAutoMovieVector3;
 
-  /*
+  /**
    * The abduction axis.
    */
   abduction: IAutoMovieVector3;
 
-  /*
+  /**
    * The sign of the handed twist axis along the forearm's axis.
    */
   sigma: 1 | -1;
 
-  /*
+  /**
    * The hand's rest frame.
    */
   frame: IAutoMovieRestFrame | undefined;
 
-  /*
+  /**
    * The flexion's reserved interval, or null where it has no range.
    */
   flexionReserve: IReserve | null;
 
-  /*
+  /**
    * The abduction's reserved interval, or null where it has no range.
    */
   abductionReserve: IReserve | null;
 }
 
-/*
+/**
  * Where the forearm's axis turns to, as sinusoids of the swivel: along the
  * hand's flexion and abduction axes and along itself.
  */
 interface IPointing {
-  /*
+  /**
    * Along the flexion axis.
    */
   flexion: IAutoMovieSwivelArcs.ISinusoid;
 
-  /*
+  /**
    * Along the abduction axis.
    */
   abduction: IAutoMovieSwivelArcs.ISinusoid;
 
-  /*
+  /**
    * Along the forearm's own axis.
    */
   cosine: IAutoMovieSwivelArcs.ISinusoid;
 }
 
-/*
+/**
  * The readings' vectors on a branch: the flexion's and the abduction's signed
  * sinusoids and the cosine along the forearm's own axis.
  */
@@ -294,21 +294,21 @@ interface IPointed {
   cosine: IAutoMovieSwivelArcs.ISinusoid;
 }
 
-/*
+/**
  * The reader of a branch no bound is certified on.
  */
 function NONE(): number {
   return 0;
 }
 
-/*
+/**
  * The largest disagreement of a fitted value with the turn's own the premise
  * admits: rounding of the quaternion products, far below what moves an angle by
  * `SLACK` at `FLOOR`.
  */
 const PREMISE: number = 1e-12;
 
-/*
+/**
  * A range's reserved interval, or null for no range.
  */
 function reserved(
@@ -320,7 +320,7 @@ function reserved(
   return { lo: range.min + reserve, hi: range.max - reserve };
 }
 
-/*
+/**
  * The hand's basis where the swing identity reads it: proximal twist along the
  * forearm's axis; null otherwise.
  */
@@ -362,21 +362,21 @@ function wristOf(
   };
 }
 
-/*
+/**
  * A sinusoid fitted from its values at the parameter's 0, 90 and 180 degrees.
  */
 function fit(values: number[]): IAutoMovieSwivelArcs.ISinusoid {
   return AutoMovieEngineSwivelArcs.fitted(values[0]!, values[1]!, values[2]!);
 }
 
-/*
+/**
  * The quaternion's vector part along a unit axis.
  */
 function dot(q: IAutoMovieQuaternion, unit: IAutoMovieVector3): number {
   return q.x * unit.x + q.y * unit.y + q.z * unit.z;
 }
 
-/*
+/**
  * Prepare the least excess of an axis over both charts and every alias after
  * the rest frame's lift; none for an axis without a range.
  */
@@ -398,13 +398,13 @@ function prepareCharted(
   };
 }
 
-/* An axis's least excess over an enclosed arc. */
+/** An axis's least excess over an enclosed arc. */
 type ICharted = (rig: IHumanBendEnclosureInterval) => number;
 
-/* A rest-relative interval as clinical degrees. */
+/** A rest-relative interval as clinical degrees. */
 type ILifted = (rig: IHumanBendEnclosureInterval) => IHumanBendEnclosureInterval;
 
-/*
+/**
  * Prepare a rest-relative interval as clinical degrees, `sign · rig + neutral`,
  * ordered.
  */

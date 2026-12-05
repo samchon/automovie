@@ -108,7 +108,7 @@ export function humanLoftApertureSigned(
   return odd ? -Math.sqrt(nearest) : Math.sqrt(nearest);
 }
 
-/*
+/**
  * Squared distance from `(u, v)` to the segment from `a` to `c`.
  */
 function squared(

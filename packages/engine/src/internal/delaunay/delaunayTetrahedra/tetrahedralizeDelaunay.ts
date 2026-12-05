@@ -9,7 +9,7 @@ import type {
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * The Delaunay tetrahedralization of points by Bowyer-Watson insertion in their
  * given order.
  *
@@ -135,22 +135,22 @@ export function tetrahedralizeDelaunay(
   };
 }
 
-/*
+/**
  * A tetrahedron of the growing mesh with its circumsphere.
  */
 interface ICell {
-  /*
+  /**
    * Its four points, positively oriented.
    */
   corners: [number, number, number, number];
 
-  /*
+  /**
    * Whether a point lies strictly inside its circumsphere.
    */
   circumscribes: (p: IAutoMovieVector3) => boolean;
 }
 
-/*
+/**
  * A face of a removed tetrahedron: its corners in the tetrahedron's order, and
  * from the least to the greatest.
  */
@@ -161,7 +161,7 @@ interface IFace {
   high: number;
 }
 
-/*
+/**
  * One face by its three corners.
  */
 function face(a: number, b: number, c: number): IFace {

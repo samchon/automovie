@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import { PREPARE_MOUNT_SEAT_DATA_FRAME_ROUNDOFF } from "./PrepareMountSeatData";
 
-/*
+/**
  * The roundoff shared by sagittal admission and a single support witness.
  */
 export function seatPrecision(

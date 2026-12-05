@@ -10,7 +10,7 @@ import type {
 import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
 import { prepareReadPreparedComponent } from "./prepareReadPreparedComponent";
 
-/*
+/**
  * A width-4 curve's rotation at a second: the segment's origin turned by the
  * exponential of its rotation vector in the origin's own frame,
  * `origin * exp(v)`.

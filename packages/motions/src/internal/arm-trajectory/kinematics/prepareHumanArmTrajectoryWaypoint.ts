@@ -19,7 +19,7 @@ import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint"
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
-/*
+/**
  * A waypoint's record, built: the arm resting there placed (`resting`) and its
  * colliders, and each site's touched collider and outward normal, the collider
  * nearest the site's point when the point lies on it, among the riding arm's
@@ -132,7 +132,7 @@ export function prepareHumanArmTrajectoryWaypoint(
   };
 }
 
-/*
+/**
  * What a site touches: the collider's index, -1 for none, the site's height
  * over it where the site rides no arm, and its outward normal there.
  */

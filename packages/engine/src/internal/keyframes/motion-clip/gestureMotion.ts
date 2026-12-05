@@ -24,7 +24,7 @@ function gestureJoint(
   };
 }
 
-/*
+/**
  * Each generic gesture as a list of `[fraction, joints]` stops over the beat:
  * every angle hand-kept inside the humanoid ROM (bow bends the spine forward, a
  * nod dips the head, a shake twists it, a crouch folds hips and knees). The
@@ -32,10 +32,10 @@ function gestureJoint(
  * whatever length the beat asks for.
  */
 interface IGestureStop {
-  /* Its share of the action's duration. */
+  /** Its share of the action's duration. */
   ratio: number;
 
-  /* The joints it states. */
+  /** The joints it states. */
   joints: readonly IAutoMovieJointPose[];
 }
 
@@ -93,7 +93,7 @@ const CROUCH: readonly IGestureStop[] = [
   { ratio: 1, joints: crouchPose(0) },
 ];
 
-/*
+/**
  * A front kick with the right leg: chamber the knee up, snap the shin out,
  * re-chamber, lower. Hip flexion raises the leg (no abduction, so no mirror
  * issue); the small spine extension counter-balances. All within humanoid
@@ -128,7 +128,7 @@ const KICK: readonly IGestureStop[] = [
   { ratio: 1, joints: [] },
 ];
 
-/*
+/**
  * A stagger: the trunk lurches off balance (spine bends and leans to one
  * side), a leg braces, then overcorrects the other way and settles (a
  * trunk/leg loss of balance, no arm abduction). All within humanoid ROM
@@ -156,7 +156,7 @@ const STAGGER: readonly IGestureStop[] = [
   { ratio: 1, joints: [] },
 ];
 
-/*
+/**
  * A one-arm wave: raise the right arm (clinical +abduction, read up through
  * the rest frame) and swing the forearm side to side at the elbow, the idle
  * left arm resting down at the side (not left in the T-pose rest).
@@ -170,7 +170,7 @@ const WAVE: readonly IGestureStop[] = [
   { ratio: 1, joints: [] },
 ];
 
-/*
+/**
  * A two-arm celebration: both arms thrown up in a V and pumped. In clinical
  * space the raise is +abduction on both arms alike: no per-side mirror.
  */
@@ -182,7 +182,7 @@ const CELEBRATE: readonly IGestureStop[] = [
   { ratio: 1, joints: [] },
 ];
 
-/*
+/**
  * Draw a bow (right-handed): the left arm reaches forward to hold the bow
  * (clinical flexion raises it to the horizontal, elbow near-straight), the
  * right hand draws the string back to the cheek (shoulder abducted to
@@ -204,7 +204,7 @@ const DRAW: readonly IGestureStop[] = [
   { ratio: 1, joints: [] },
 ];
 
-/*
+/**
  * An overhand throw (right-handed): the throwing arm cocks up-and-back with
  * the elbow loaded while the trunk coils away and the lead (left) arm points
  * out for aim; then the arm whips forward and down as the trunk uncoils and
@@ -245,7 +245,7 @@ const THROW: readonly IGestureStop[] = [
   { ratio: 1, joints: [] },
 ];
 
-/*
+/**
  * A generic gesture's stops over the beat, or none for a kind the engine does
  * not author.
  */
@@ -276,7 +276,7 @@ function gestureShape(kind: string): readonly IGestureStop[] | null {
   }
 }
 
-/*
+/**
  * Both arms thrown up in a V, scaled by `s` (a pump raises them higher). The
  * clinical abduction raises either arm alike, so both sides carry the same
  * positive angle (no per-side mirror).
@@ -288,7 +288,7 @@ function celebratePose(s: number): IAutoMovieJointPose[] {
   ];
 }
 
-/*
+/**
  * The held draw stance: bow arm forward, string hand back at the cheek.
  */
 function drawPose(): IAutoMovieJointPose[] {
@@ -301,7 +301,7 @@ function drawPose(): IAutoMovieJointPose[] {
   ];
 }
 
-/*
+/**
  * A raised right arm with the forearm at `fore`; the idle left arm hangs down.
  */
 function wavePose(fore: number): IAutoMovieJointPose[] {
@@ -322,7 +322,7 @@ function crouchPose(depth: number): IAutoMovieJointPose[] {
   ];
 }
 
-/*
+/**
  * A **jump** as `[fraction, rootY, legFlex]` stops: the body coils (knees bend,
  * hips dip), pushes off, arcs up with the legs tucked, and absorbs the landing.
  * A whole-body verb, so unlike the postural gestures it carries **root**
@@ -340,17 +340,17 @@ const JUMP_STOPS: readonly IJumpStop[] = [
 ];
 
 interface IJumpStop {
-  /* Its share of the jump's duration. */
+  /** Its share of the jump's duration. */
   ratio: number;
 
-  /* The root's rise, metres. */
+  /** The root's rise, metres. */
   rootY: number;
 
-  /* The legs' bend, degrees. */
+  /** The legs' bend, degrees. */
   legFlex: number;
 }
 
-/*
+/**
  * The pose at a jump stop: symmetric leg bend + a root risen to `rootY`.
  */
 function jumpPose(

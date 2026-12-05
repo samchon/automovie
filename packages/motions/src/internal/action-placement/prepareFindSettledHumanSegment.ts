@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
-/* Select the same action after the placement-order list is complete. */
+/** Select the same action after the placement-order list is complete. */
 export function prepareFindSettledHumanSegment<
   Segment extends Pick<IAutoMovieMotionHumanSegment, "entryTime">,
 >(segments: readonly Segment[]): (t: number) => Segment | undefined {

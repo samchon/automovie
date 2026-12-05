@@ -9,10 +9,10 @@ import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
 export interface IHumanTrunkWithinHinge {
   lean: IAutoMovieMotionHumanTrunk.IWithinLean;
 
-  /* The arm whose shoulder the hinge carries; none for a head point. */
+  /** The arm whose shoulder the hinge carries; none for a head point. */
   arm: AutoMovieHumanSide | null;
 
-  /* The goal on a posture at a second. */
+  /** The goal on a posture at a second. */
   wrist: (
     posture: IAutoMovieMotionHumanPosture,
     t: number,

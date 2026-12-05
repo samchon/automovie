@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds the arms take from the entry to the couch and the bridle
  * (provisional).
  */

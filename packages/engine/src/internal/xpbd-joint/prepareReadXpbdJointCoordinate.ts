@@ -4,7 +4,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-/*
+/**
  * A free axis's coordinate, the one the joint's admission clamps
  * (`projectPhysicalJointRotation`): the chart's angle where the joint declares
  * a chart, else the twist coordinate `2 atan(q.axis / w)`; none for a

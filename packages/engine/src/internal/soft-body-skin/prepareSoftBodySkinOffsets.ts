@@ -8,7 +8,7 @@ import {
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
-/*
+/**
  * Prepare a skin's bind. It carries each skinned particle's rest position
  * into the frame of every bone it is weighted to at the bind. The offsets
  * follow skin order, particles then their weights, three coordinates each.
@@ -48,7 +48,7 @@ export function prepareSoftBodySkinOffsets(
     });
 }
 
-/*
+/**
  * One weight of a skinned particle: its bone's index and the particle's rest
  * position.
  */

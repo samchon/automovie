@@ -352,12 +352,12 @@ function solve(a: number[][], b: number[]): number[] | undefined {
  * The deepest sweep of a transport and where its row is made.
  */
 interface ISweptRow {
-  /*
+  /**
    * The sweep.
    */
   sweep: IHumanArmTrajectorySweepSwept;
 
-  /*
+  /**
    * The waypoint whose interval it was read over, its shape's frame.
    */
   read: number;

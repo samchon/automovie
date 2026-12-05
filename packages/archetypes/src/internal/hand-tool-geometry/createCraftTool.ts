@@ -92,7 +92,7 @@ export function createCraftTool(
   return builder.build(size.mass);
 }
 
-/*
+/**
  * Each kind's size, metres and kilograms. No source is read: every figure is a
  * provisional construction estimate of the common article (an artist's
  * long-handled brush, a conductor's baton, a hand-sewing needle, a straight

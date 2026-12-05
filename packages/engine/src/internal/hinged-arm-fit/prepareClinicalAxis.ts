@@ -10,7 +10,7 @@ import type {
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "./prepare-clinical-axis/IClinicalAxis";
 
-/*
+/**
  * One clinical axis of a joint on the joint's rest frame.
  */
 export function prepareClinicalAxis(

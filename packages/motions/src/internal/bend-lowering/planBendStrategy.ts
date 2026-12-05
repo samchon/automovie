@@ -63,7 +63,7 @@ import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset"
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
 
-/*
+/**
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,
  * for the requested strategy.
  *

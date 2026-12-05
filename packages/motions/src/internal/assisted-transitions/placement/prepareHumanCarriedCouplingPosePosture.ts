@@ -22,7 +22,7 @@ import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanHandGoal } from "../../hand-kinematics/prepareHumanHandGoal";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 
-/*
+/**
  * Prepare the fixed carried key and actual clinging palm geometry. Each
  * request supplies its current bearer frames.
  */
@@ -152,7 +152,7 @@ export function prepareHumanCarriedCouplingPosePosture(
   };
 }
 
-/*
+/**
  * The bearer of a role, refused when it is not given.
  */
 function given(
@@ -170,7 +170,7 @@ function given(
   return found;
 }
 
-/*
+/**
  * A clinging hand of one carried plan: the bearer's region it holds and its
  * prepared palm geometry.
  */
@@ -187,7 +187,7 @@ interface ICling {
   palm: ReturnType<typeof prepareHumanHandGoal>;
 }
 
-/*
+/**
  * The role of the second bearer.
  */
 const SECOND: string = "second";

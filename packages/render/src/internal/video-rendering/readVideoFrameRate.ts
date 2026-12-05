@@ -24,19 +24,19 @@ export function readVideoFrameRate(
   return rate;
 }
 
-/*
+/**
  * The term bound FFmpeg's `av_parse_video_rate` passes to its rational
  * approximation: the largest numerator or denominator a parsed rate keeps.
  */
 const MAXIMUM_VIDEO_RATE_TERM: bigint = 1_001_000n;
 
-/*
+/**
  * The largest AVRational term, `INT_MAX`, with which FFmpeg's `av_d2q` retries
  * when the first bound reduces a rate's numerator or denominator to zero.
  */
 const MAXIMUM_AVRATIONAL_TERM: bigint = 2_147_483_647n;
 
-/*
+/**
  * Finds the nearest rational under simultaneous numerator and denominator
  * bounds.
  */

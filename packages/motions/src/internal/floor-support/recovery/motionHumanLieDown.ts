@@ -54,7 +54,7 @@ import { lieDownRollSide } from "./lieDownRollSide";
 import { prepareLieDownShift } from "./prepareLieDownShift";
 import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../../airborne-motion/gymnastics-flight/prepareFrozen";
 
-/*
+/**
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
  * from the entry through the route's floor postures at their instants, the
  * last held to the act's end.
@@ -447,46 +447,46 @@ export function motionHumanLieDown<Instant extends string>(
   };
 }
 
-/*
+/**
  * One stage of the way down.
  */
 interface IStage {
-  /*
+  /**
    * Where the stage starts, seconds.
    */
   start: number;
 
-  /*
+  /**
    * Its posture trajectory.
    */
   read: (t: number) => IAutoMovieMotionHumanPosture;
 }
 
-/*
+/**
  * What a standing entry's feet keep through the first stage.
  */
 interface IStanding {
-  /*
+  /**
    * The pelvis's place of a posture and its feet's bones.
    */
   pelvis: ReturnType<typeof prepareLieDownPelvis>;
 
-  /*
+  /**
    * The pelvis where the first stage lands.
    */
   landed: IAutoMovieVector3;
 
-  /*
+  /**
    * The root's shift of a pelvis.
    */
   shift: ReturnType<typeof prepareLieDownShift>;
 
-  /*
+  /**
    * The entry's root height over its rest.
    */
   offset: number;
 
-  /*
+  /**
    * The feet's pins.
    */
   plants: LieDownPinsPins;

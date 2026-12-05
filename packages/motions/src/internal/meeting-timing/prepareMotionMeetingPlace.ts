@@ -22,7 +22,7 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
  * are then the present role's default places and the meeting is not solid, so
  * each role's law performs alone in the air.
  */
-/*
+/**
  * A contact of a meeting as the place one performer directs a movement at:
  * the contact's world point, facing back at that performer along the floor.
  * Parameter meeting: The meeting.

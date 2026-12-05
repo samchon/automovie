@@ -19,7 +19,7 @@ import { prepareSlerpChannelValues } from "../../animation-channels/prepareSlerp
 import type { IPreparedTrack } from "./IPreparedTrack";
 import type { IPreparedTracks } from "./IPreparedTracks";
 
-/*
+/**
  * Validate a clip once and prepare each of its tracks.
  */
 export function prepareTracks(clip: IAutoMovieClip): IPreparedTracks {
@@ -106,7 +106,7 @@ function sameTrackTimes(
   return true;
 }
 
-/*
+/**
  * Prepare one track's sampling at an already-normalized `time`. Splits on
  * interpolation mode: `step` holds the left key, `linear` lerps (slerp for
  * rotations), and `cubicspline` evaluates the glTF cubic Hermite spline from
@@ -193,7 +193,7 @@ function prepareStepSpans(
   return spans;
 }
 
-/*
+/**
  * GlTF cubic-spline (Hermite) evaluation between keyframes `lo` and `hi`. Each
  * keyframe stores `[inTangent, value, outTangent]`; the spline uses `lo`'s
  * out-tangent and `hi`'s in-tangent, scaled by the segment's `span`. Rotation
@@ -238,7 +238,7 @@ function normalizeQuatArray(q: number[]): number[] {
   return [n.x, n.y, n.z, n.w];
 }
 
-/*
+/**
  * The clip's own duration. Duration comes from the shared contract
  * (clipDurationFault), so the artifact gate that exists to spare a
  * consumer this throw refuses exactly what would reach it (#1353).
@@ -248,7 +248,7 @@ function validateClipDuration(duration: number): void {
   if (fault !== null) throw new Error(`sampleClip clip ${fault.message}`);
 }
 
-/*
+/**
  * One track's keyframe payload, read through the shared contract. The sampler
  * throws its FIRST fault: reaching an unreadable track means every gate in
  * front of this one let it through, which is an engine defect rather than an

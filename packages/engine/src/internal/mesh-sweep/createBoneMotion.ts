@@ -9,7 +9,7 @@ import {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * Build each bone's rigid motion from rest to pose, the transform a point or a
  * direction fixed in that bone undergoes.
  *

@@ -1,4 +1,4 @@
-/*
+/**
  * Weight of a squared degree of the hand's rotation off its site, on a hold
  * waypoint.
  */

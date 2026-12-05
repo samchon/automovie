@@ -1,4 +1,4 @@
-/*
+/**
  * The mouth's height above the surface, metres: the towed victim's clearance
  * in `AquaticRescue`.
  */

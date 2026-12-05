@@ -11,7 +11,7 @@ import type {
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import { prepareHumanLimbBeneathGoal } from "../action-preparation/prepareHumanLimbBeneathGoal";
 
-/*
+/**
  * What a part beneath holds a limb by: the last of the context's `beneath`
  * parts' limb tracks on it, or posture tracks with a goal for it, whose window
  * holds the second, as the evaluator lays later tracks over earlier ones; none
@@ -91,15 +91,15 @@ export function prepareHumanLimbBeneath(
     );
 }
 
-/* A track that may hold the limb. */
+/** A track that may hold the limb. */
 interface IHold {
   track:
     | IAutoMovieMotionHumanPreparedLimb
     | IAutoMovieMotionHumanPreparedPosture;
 
-  /* Whether it holds the limb at a second of its window. */
+  /** Whether it holds the limb at a second of its window. */
   held: (t: number) => boolean;
 
-  /* What it holds the limb by. */
+  /** What it holds the limb by. */
   beneath: IHumanLimbBeneath;
 }

@@ -197,7 +197,7 @@ function hasFace(
   );
 }
 
-/* Bind the finite material face, with face-local Y directed out of the box. */
+/** Bind the finite material face, with face-local Y directed out of the box. */
 function prepareGripFace(
   shape: IAutoMoviePhysicalShapeBox,
   frame: IAutoMovieRigidTransform,

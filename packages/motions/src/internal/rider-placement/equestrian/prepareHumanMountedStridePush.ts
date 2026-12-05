@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IHumanRideHandsMaterialGrip } from "../riding/IHumanRideHandsMaterialGrip";
 
-/*
+/**
  * A held grip moved along its own axis, toward what it leads and back, once a
  * stride: a jockey's hand ride along the reins.
  * Parameter stride: The stride, seconds.

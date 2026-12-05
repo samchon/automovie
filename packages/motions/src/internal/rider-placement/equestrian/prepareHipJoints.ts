@@ -14,7 +14,7 @@ import type {
 import { HUMAN_BONES_THIGHS } from "../../body-kinematics/HUMAN_BONES_THIGHS";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
-/*
+/**
  * The two hip joints under a root: they depend only on the root, its rotation
  * and the pelvis joint, so a turned or listed pelvis counts and no other joint
  * needs posing.
@@ -61,7 +61,7 @@ export function prepareHipJoints(
   };
 }
 
-/*
+/**
  * One hip's origin.
  * Parameter side: The side.
  * Returns: The reader of the hip joint from posed bones.

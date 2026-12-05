@@ -7,7 +7,7 @@ import {
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { prepareRootVelocityOfWorldRootAt } from "./prepareRootVelocityOfWorldRootAt";
 
-/*
+/**
  * Difference of the world root over `[t0, t1]`; zero for an empty window.
  */
 export function velocityOver(

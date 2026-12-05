@@ -162,82 +162,82 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   Affordance,
   D | AutoMovieArchetypeQuadrupedBody.Dimension
 > {
-  /*
+  /**
    * Keep the source dimensions and the solver's quadruped size.
    */
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
-  /*
+  /**
    * The pose function the ride reads.
    */
   type Posed = (
     state: AutoMovieArchetypeTrajectory.IState,
     seconds: number,
   ) => AutoMovieArchetypeRide.IPose<Affordance, Dimension>;
-  /*
+  /**
    * One assembled stride plan, its clock, instants and pose function.
    */
   interface IAssembly {
-    /*
+    /**
      * The clock, with any hold.
      */
     clock: IQuadrupedRideClockClock;
-    /*
+    /**
      * The stride plan.
      */
     strides: IQuadrupedStridePlanPlan;
-    /*
+    /**
      * The pose function.
      */
     posed: Posed;
-    /*
+    /**
      * The instants the ride adds.
      */
     instants: readonly IEquineFootworkInstant[];
   }
-  /*
+  /**
    * What the body is asked for at one second, before any geometry is solved.
    */
   interface IDemand {
-    /*
+    /**
      * The displayed placement.
      */
     placement: IAutoMovieTransform;
-    /*
+    /**
      * The four footprint goals.
      */
     aims: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRidePoseGoal>
     >;
-    /*
+    /**
      * The neck's nod, degrees.
      */
     nod: number;
-    /*
+    /**
      * How far the trunk sinks below its neutral height, metres.
      */
     sink: number;
   }
-  /*
+  /**
    * What carries the body at a second before any limb is read.
    */
   interface ICarriage {
-    /*
+    /**
      * The stride clock's phase.
      */
     phase: number;
-    /*
+    /**
      * The displayed placement.
      */
     placement: IAutoMovieTransform;
-    /*
+    /**
      * The trajectory state with the displayed placement.
      */
     current: AutoMovieArchetypeTrajectory.IState;
-    /*
+    /**
      * How far the trunk sinks below its neutral height, metres.
      */
     sink: number;
-    /*
+    /**
      * The neck's nod, degrees.
      */
     nod: number;
@@ -305,7 +305,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     terrain.ground;
 
-  /*
+  /**
    * Choose the next stride from the current route state or explicit footwork.
    */
   function decide(
@@ -358,7 +358,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     prepareQuadrupedRidePose(animal, species, rig);
   const tucks: IEquineTuckFores = foresEquineTuck(rig.limbs, withers);
 
-  /*
+  /**
    * Assemble the stride plan, instants and pose function, with a jump's flight
    * when it is known. A jump's trial assembly, flown without its arc, skips the
    * footing check its displayed ride must pass.
@@ -441,7 +441,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     const leaned: ReturnType<typeof prepareLeanEquinePitch> =
       prepareLeanEquinePitch();
 
-    /*
+    /**
      * The body's world placement: the trajectory's, turned by a lateral figure and
      * pitched and lifted through a jump.
      */
@@ -455,7 +455,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         tiltAt === undefined ? undefined : tiltAt(seconds),
       );
     }
-    /*
+    /**
      * Where a stance plants: the trajectory placement turned by a lateral figure
      * and moved by the jump's fore-aft shift of the limb's shoulder or hip, so
      * a hoof lands within that joint's reach.
@@ -492,7 +492,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         crossingEquineLateral(footwork.lateral, rig.limbs, animal.parts),
       );
 
-    /*
+    /**
      * The displayed placement: the body's, tilted by a lameness, pitched by a
      * lean and banked into a bend when asked. As a horse on a circle leans by
      * the gravitational and centripetal prediction (Pfau et al. 2012), the
@@ -520,7 +520,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
             inward,
           );
     }
-    /*
+    /**
      * The trajectory state at a second with the displayed placement.
      */
     function shown(seconds: number): AutoMovieArchetypeTrajectory.IState {
@@ -566,7 +566,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     const leftHind: QuadrupedSwingGoalRead = prepareGoal("leftHind");
     const rightHind: QuadrupedSwingGoalRead = prepareGoal("rightHind");
 
-    /*
+    /**
      * The hindquarters' displayed world frame at a second: the displayed
      * placement moved by the hindquarters' motion from the neutral model, read
      * without solving a limb (`QuadrupedRidePose.IPrepared.quarters`), so the
@@ -589,7 +589,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     const tailFollow: boolean = trajectory.tailFollow === true && !trial;
     let tail: { follow: QuadrupedTailFollow<Affordance, Dimension> | undefined } | undefined;
 
-    /*
+    /**
      * Read the trajectory and derive the four current footprint demands before any
      * geometry sharing.
      */
@@ -606,7 +606,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       };
     }
 
-    /*
+    /**
      * What carries the body at a second before any limb is read, all closed
      * forms of the trajectory and the stride clock: the stride's phase, the
      * displayed placement, the trunk's sink and the neck's nod.
@@ -640,7 +640,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       return { phase, placement, current, sink, nod };
     }
 
-    /* The four footprint demands at a second, from its carriage. */
+    /** The four footprint demands at a second, from its carriage. */
     function aims(
       carrying: ICarriage,
       seconds: number,
@@ -656,7 +656,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       };
     }
 
-    /*
+    /**
      * The pose at a second, its limbs solved only when a contact or the model
      * is read, and its model posed only when read.
      */

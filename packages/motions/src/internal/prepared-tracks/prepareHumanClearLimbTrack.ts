@@ -13,7 +13,7 @@ import type { IHumanClearLimbKeys } from "./IHumanClearLimbKeys";
 import { prepareCertifyHumanLimb } from "../action-preparation/prepareCertifyHumanLimb";
 import { prepareHumanBeneathLimbTrack } from "./prepareHumanBeneathLimbTrack";
 
-/*
+/**
  * A limb track over the body beneath that is certified clear of that body
  * between its keys, never only at them. Where the certificate fails, a key is
  * placed on the path at that second and fitted there, which takes the nearest
@@ -100,13 +100,13 @@ export function prepareHumanClearLimbTrack(
   );
 }
 
-/*
+/**
  * A key, and the declared one it is or comes before.
  */
 interface IPlaced {
-  /* The declared key's place in the list. */
+  /** The declared key's place in the list. */
   index: number;
 
-  /* The key. */
+  /** The key. */
   key: IHumanBeneathLimbKey;
 }

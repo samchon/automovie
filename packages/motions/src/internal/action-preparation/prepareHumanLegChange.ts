@@ -11,7 +11,7 @@ import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 
-/*
+/**
  * A leg a change plants, closed on its goals' ankles while the trunk moves; a
  * key without a goal keeps the goal nearest before it.
  */

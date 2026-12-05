@@ -11,7 +11,7 @@ import { constantAirborneFactor } from "./constantAirborneFactor";
 import { turnMotionTrajectoryQuaternion } from "../../internal/motion-trajectory/rotation/turnMotionTrajectoryQuaternion";
 import { prepareAirborneMomentumDefect } from "./airborne-momentum-defect/prepareAirborneMomentumDefect";
 
-/*
+/**
  * Solve a constructor-proven fixed shape's commuting torque-free rotation.
  *
  * A constant shape has zero relative momentum. Its angular velocity is constant
@@ -101,7 +101,7 @@ export function solveAirborneInvariant(
   return prepareFlight(t0, t1, h, q0, rate, tangents);
 }
 
-/*
+/**
  * Own only completed numeric data; endpoint holds and zero rotations still
  * copy.
  */

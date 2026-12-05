@@ -18,7 +18,7 @@ import {
 } from "./prepareHumanObjectAffordance";
 import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 
-/* One named site, with each sample sharing a single articulation state. */
+/** One named site, with each sample sharing a single articulation state. */
 export function prepareHumanPropSite(
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
   frame: IAutoMovieMotionHumanPropReader["frame"],

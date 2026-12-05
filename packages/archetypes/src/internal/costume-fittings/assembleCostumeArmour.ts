@@ -106,7 +106,7 @@ export function assembleCostumeArmour(
   });
 }
 
-/*
+/**
  * Every wearer socket a costume piece can occupy, in declaration order.
  */
 const SLOTS: readonly AssembleCostumeArmourSlot[] = [
@@ -120,7 +120,7 @@ const SLOTS: readonly AssembleCostumeArmourSlot[] = [
   "rightLowerLeg",
 ];
 
-/*
+/**
  * The piece names each existing wearer socket can carry.
  */
 const PIECES: Readonly<
@@ -136,17 +136,17 @@ const PIECES: Readonly<
   rightLowerLeg: ["greave"],
 };
 
-/*
+/**
  * The rest body's up direction, world.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * The rest body's facing, world: the canonical body faces `+Z`.
  */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-/*
+/**
  * The covered segment's centre frame on the rest body, world: `+Y` up the
  * segment, `+Z` toward the front.
  */
@@ -204,7 +204,7 @@ function segment(
   );
 }
 
-/*
+/**
  * A frame at a point with `+Y` along `up` and `+Z` as near the body's front as
  * `up` allows.
  */
@@ -219,7 +219,7 @@ function frameAt(
   );
 }
 
-/*
+/**
  * A bone's rest frame in the world: its rest joint and its rotation chained
  * from the root.
  */
@@ -249,7 +249,7 @@ function restFrame(
   };
 }
 
-/*
+/**
  * A joint's rest position, or the refusal naming the missing joint.
  */
 function restAt(
@@ -262,7 +262,7 @@ function restAt(
   return at;
 }
 
-/*
+/**
  * The inverse of a unit-scale frame.
  */
 function invert(frame: IAutoMovieTransform): IAutoMovieTransform {
@@ -279,21 +279,21 @@ function invert(frame: IAutoMovieTransform): IAutoMovieTransform {
   };
 }
 
-/*
+/**
  * A unit-scale frame as the rigid offset the worn record takes.
  */
 function rigid(frame: IAutoMovieTransform): IAutoMovieRigidTransform {
   return { position: frame.translation, rotation: frame.rotation };
 }
 
-/*
+/**
  * Refuse a body that lacks a joint the slot's segment reads.
  */
 function missing(bone: AutoMovieHumanoidBone): AutoMovieArchetypeRefusal {
   return refuse("body", bone, "supply the wearer's canonical rigged body");
 }
 
-/*
+/**
  * Produce the assembly refusal with its offending option.
  */
 function refuse(

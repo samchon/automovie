@@ -8,7 +8,7 @@
  * `respondHumanMounted` gives with the start's level heading in place of its
  * attitude.
  */
-/*
+/**
  * How far the descent's hands let the reins slip through the fingers, away
  * from the bit, forearm lengths: the rein given as the horse stretches its
  * neck down the bank, so the hands keep it without reaching (provisional; no

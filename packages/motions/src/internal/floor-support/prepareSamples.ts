@@ -5,7 +5,7 @@ import { SCAN } from "./SCAN";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 
-/*
+/**
  * The shares a blend's scan reads, enough that no arm can sink, between two of
  * them, more than the audit's self-penetration allowance
  * (`HUMAN_MOTION_AUDIT_LIMITS.tangle`, 10 mm) deeper into the trunk, a

@@ -14,20 +14,20 @@ import type {
 } from "@automovie/interface";
 import { prepareMonotoneInverse } from "../../nonhuman-transport/prepareMonotoneInverse";
 
-/* One planned track and the profile it plans. */
+/** One planned track and the profile it plans. */
 interface IPlanned {
   start: number;
   plan: IAutoMovieMotionProfile.IPlan;
   profile: IAutoMovieMotionProfile;
 
-  /* A pendulum's period, seconds. */
+  /** A pendulum's period, seconds. */
   period: number | undefined;
 }
 
-/* Poses read between consecutive track ends. */
+/** Poses read between consecutive track ends. */
 const GRID: number = 32;
 
-/*
+/**
  * The second a profile's value has settled for the rig's check: its end, or
  * for a closer that never settles the second `e^-64` of its way is left, and
  * for a pendulum one whole period, after which it repeats.
@@ -40,13 +40,13 @@ function settled(entry: IPlanned): number {
   return plan.end;
 }
 
-/*
+/**
  * The relative tolerance of a join between a link's tracks: the profiles land
  * on their end values to rounding, so a join is exact to a few ulps.
  */
 const JOIN: number = 1e-9;
 
-/*
+/**
  * The first second a profile reaches a value, inside the window where it moves
  * one way: its whole move, or a pendulum's first half swing.
  */
@@ -74,7 +74,7 @@ function launch(
   )(sign * value);
 }
 
-/*
+/**
  * A moved link and its tracks in time order.
  */
 interface IMoved<Link extends string> {

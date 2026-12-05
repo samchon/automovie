@@ -10,7 +10,7 @@ import type {
 import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 import { humanLimbChain } from "../limb-chain-placement/humanLimbChain";
 
-/*
+/**
  * Select world limb fits needed by explicit bone observations. All directly
  * authored joints are already clamped/admitted by the caller. Any requested arm
  * solve, attached/reference/external goal or digit context keeps the complete
@@ -67,7 +67,7 @@ export function prepareSelectHumanPostureGoals(
   };
 }
 
-/*
+/**
  * A bone and every ancestor of it.
  */
 function lineage(
@@ -81,7 +81,7 @@ function lineage(
     : [bone, ...lineage(body, parent)];
 }
 
-/*
+/**
  * Admit only the fields whose free-world independence the selector proves.
  */
 function prepareSimple(

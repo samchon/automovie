@@ -143,7 +143,7 @@ export function createBeerTap(
   return builder.build(d.mass);
 }
 
-/*
+/**
  * The tower's sizes, metres, from Perlick's air-cooled tee tower EA2110 sheet:
  * `height`, the counter to the top of the head, 12 15/16 in; `column`, 4 5/8 in
  * across; `base`, 6 in across; `head`, the tee head's depth, 6 7/16 in; and
@@ -158,7 +158,7 @@ const TOWER: Readonly<ITower> = {
   spacing: 5.5 * AutoMovieArchetypeUnits.INCH,
 };
 
-/*
+/**
  * A faucet's sizes, metres, from Micro Matic's 4933 standard faucet drawing:
  * `length`, 62.67 mm from the shank's face; `spout`, the spout 44.03 mm out
  * from the shank's face; `drop`, the spout's tip 42.15 mm under the shank's
@@ -172,7 +172,7 @@ const FAUCET: Readonly<IFaucet> = {
   stud: 97.64 * AutoMovieArchetypeUnits.MILLIMETRE,
 };
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `plate`, the base plate's thickness; `body`, a
  * faucet body's diameter; `stud`, the lever stud's diameter.

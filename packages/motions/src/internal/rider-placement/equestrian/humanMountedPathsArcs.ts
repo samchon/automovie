@@ -10,7 +10,7 @@ import type { IHumanMountedSeatsContext } from "./HumanMountedSeats";
 import { humanMountedPathsRested } from "./humanMountedPathsRested";
 import { HUMAN_MOUNTED_PATHS_RISE } from "./HUMAN_MOUNTED_PATHS_RISE";
 
-/*
+/**
  * The feet that swing over the carrier into each figure: a foot whose
  * straight way to its next place would pass through the carrier's colliders
  * passes instead through a point above the higher end, `RISE` thighs up,

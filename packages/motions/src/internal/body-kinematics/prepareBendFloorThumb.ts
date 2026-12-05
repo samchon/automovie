@@ -23,7 +23,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * The twist a flat hand's thumb metacarpal turns by so the thumb clears the
  * palmar plane: the nominal flat hand's distal thumb projects past the palm, so
  * the metacarpal turns within its own twist range until the thumb's skin lies
@@ -112,7 +112,7 @@ export function prepareBendFloorThumb(
   };
 }
 
-/*
+/**
  * A shape's span along an axis, from its parent pose.
  */
 type ISpan = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;

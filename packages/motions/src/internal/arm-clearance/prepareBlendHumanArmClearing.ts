@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { HUMAN_ARM_CLEARING_RATIOS } from "./HUMAN_ARM_CLEARING_RATIOS";
 
-/*
+/**
  * An arm before clearing, turned by its carry's clearing at a ratio of the
  * way: the turns of the two keys around the ratio
  * (`HUMAN_ARM_CLEARING_RATIOS`) carried between them in proportion. The
@@ -59,7 +59,7 @@ export function prepareBlendHumanArmClearing(
   };
 }
 
-/*
+/**
  * A key's ratio of the way and how far the next key is.
  */
 interface IKey {

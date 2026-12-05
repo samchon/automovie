@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanMounted } from "@automovie/interface";
 import type { IHumanMountedBankPhase } from "./IHumanMountedBankPhase";
 
-/*
+/**
  * A per-seat quantity blended from the previous figure's to the current one's
  * by the transfer's share, 0 before the first.
  */

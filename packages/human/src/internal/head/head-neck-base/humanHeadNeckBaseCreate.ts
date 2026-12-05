@@ -72,7 +72,7 @@ export function humanHeadNeckBaseCreate(
   const retained: Map<number, IAutoMovieHumanHeadNeckBaseTrial.IOutput> =
     new Map();
 
-  /*
+  /**
    * Reuse only the identical radius and all its actual dependent
    * declarations.
    */
@@ -203,7 +203,7 @@ export function humanHeadNeckBaseCreate(
   };
 }
 
-/*
+/**
  * Exact scalar-basis inequalities keep the side AP target strictly inside the
  * positive native half. They restrict numerical trial admission, not a tape's
  * value or anatomical validity. Actual native admission still runs.
@@ -250,7 +250,7 @@ function admissible(
   return [lo, hi];
 }
 
-/*
+/**
  * Read an already prepared original scalar, without a new source or inverse
  * solve.
  */

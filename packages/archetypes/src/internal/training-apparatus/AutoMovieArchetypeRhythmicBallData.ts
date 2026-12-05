@@ -1,4 +1,4 @@
-/*
+/**
  * The permissible diameter and minimum mass of a rhythmic ball.
  */
 const NORMS: string =

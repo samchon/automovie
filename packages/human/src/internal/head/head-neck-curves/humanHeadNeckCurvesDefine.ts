@@ -112,7 +112,7 @@ export function humanHeadNeckCurvesDefine(
   };
 }
 
-/*
+/**
  * Prepare the actual native conic, including its shared-curvature ends.
  */
 function section(
@@ -138,7 +138,7 @@ function section(
   return value;
 }
 
-/*
+/**
  * Read the unchanged native conic in the exact fixed normal-plane metric. Its
  * original derivative [du/(1+m²), -m*du/(1+m²), dv] has norm
  * hypot(du/hypot(1,m), dv). Two native targets supply a real difference; this

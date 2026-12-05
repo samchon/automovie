@@ -9,7 +9,7 @@ import type { ScreenSign } from "./ScreenSign";
 import { relativeScreenDirection } from "./relativeScreenDirection";
 import { screenRelation } from "./screenRelation";
 
-/*
+/**
  * Files an eyeline finding when a reverse or a continuation of the outgoing
  * primary subject's gaze reads the wrong way on screen.
  */

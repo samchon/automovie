@@ -1,6 +1,6 @@
 import { AutoMovieHumanoidBone } from "@automovie/interface";
 
-/*
+/**
  * Fixed relative weights for the proximal-joint mass approximation, normalized
  * over resolved bones; minor bones use the 0.2 fallback.
  */

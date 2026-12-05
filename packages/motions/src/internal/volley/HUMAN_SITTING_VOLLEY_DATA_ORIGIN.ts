@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-/*
+/**
  * Ground and seated rest frame used to carry the low-body and recovered arm
  * goals.
  */

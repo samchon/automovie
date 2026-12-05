@@ -146,12 +146,12 @@ export function humanF1DivideCreate(input: IInput): AutoMovieHumanF1Divide.ISurf
   return out;
 }
 
-/*
+/**
  * How far from a row's or the hand's joint its planes divide skin, mm: past the widest hand's and foot's half breadth.
  */
 const ROW_MM: number = 60;
 
-/*
+/**
  * How far from the midpoint of two knuckles their web's plane divides skin, mm: half `ROW_MM`.
  */
 const WEB_MM: number = 30;

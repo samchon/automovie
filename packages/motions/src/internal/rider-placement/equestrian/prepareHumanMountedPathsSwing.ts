@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The hips a share of the way between two keys: straight, or about a pivot,
  * the direction turned and the distance from the pivot blended, so the hips
  * never come nearer to or further from the feet than at both ends.

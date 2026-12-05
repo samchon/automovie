@@ -238,16 +238,16 @@ export function prepareAssemblyRest<M extends Readonly<Record<string, AutoMovieA
   ];
 }
 
-/*
+/**
  * The heaviest member that declares an acoustic class, found while absorbing.
  */
 interface IAssemblyAcoustic {
-  /*
+  /**
    * Its rest mass in kilograms; -Infinity before any member declares a class.
    */
   mass: number;
 
-  /*
+  /**
    * Its class, undefined before any member declares one.
    */
   acoustic: AutoMovieAcousticMaterial | undefined;

@@ -4,7 +4,7 @@ import { HUMAN_WEAPON_PRESENT_TURN } from "../../staged-motion/prop-poses/HumanW
 import type { IHumanMountedPresentationRange } from "./IHumanMountedPresentationRange";
 import { humanMountedPresentationRange } from "./humanMountedPresentationRange";
 
-/*
+/**
  * The trunk turn a seated presentation takes so a target lies within the
  * arms' presentation.
  * Parameter off: The target's signed bearing off the seat's heading, degrees,

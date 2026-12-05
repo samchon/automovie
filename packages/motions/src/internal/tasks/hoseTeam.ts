@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHuma
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { hoseLine } from "./hoseLine";
 
-/*
+/**
  * Advance a two-member hose team and work the line: the operator carries the
  * line by its nozzle grip, the backup grips without carrying it, each walks the
  * advance, then works the line in their role (`hoseLine`).
@@ -58,7 +58,7 @@ export function hoseTeam(
   ];
 }
 
-/*
+/**
  * A member of the team: their chain so far and where they stand.
  */
 interface ITeamMember {

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
-/*
+/**
  * Whether the goal is free: it sets none of the declared contact, plant,
  * reference or collider contexts, which require ordinary solving.
  */

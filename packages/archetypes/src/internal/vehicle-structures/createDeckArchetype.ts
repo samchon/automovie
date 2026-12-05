@@ -150,7 +150,7 @@ export function createDeckArchetype(
   );
 }
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `plate`, the deck plating's thickness under the
  * walking surface. Searched for #3497's deck without a figure: the Liberty ship
@@ -160,12 +160,12 @@ export function createDeckArchetype(
  */
 const ESTIMATES: Readonly<IEstimates> = { plate: 0.02 };
 
-/*
+/**
  * Deck paint.
  */
 const DECK: string = "#7a6f62";
 
-/*
+/**
  * Guardrail paint.
  */
 const RAIL: string = "#d9d4c7";

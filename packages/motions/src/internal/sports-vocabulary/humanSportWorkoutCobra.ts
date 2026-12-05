@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * The cobra of yoga. Held 10 s after a 2.4 s entry; provisional
  * (WorkoutFloor.KINDS).
  */

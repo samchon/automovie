@@ -5,7 +5,7 @@ import type {
 
 import { motionClock } from "../../phase-clock/motionClock";
 
-/*
+/**
  * A clock with the standard instants of a phrase in time order: `start`,
  * `ready`, `strokeStart`, `stroke` (the instant of contact or of greatest
  * extent), `strokeEnd`, `relax`, `end`, the synchronisation points BML 1.0

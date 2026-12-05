@@ -3,7 +3,7 @@ import { IAutoMovieFormationMotion } from "@automovie/interface";
 import { FORMATION_GROUND_SAMPLE_LIMIT } from "./FORMATION_GROUND_SAMPLE_LIMIT";
 import { FORMATION_GROUND_SAMPLE_METRES } from "./FORMATION_GROUND_SAMPLE_METRES";
 
-/*
+/**
  * Estimate translation, turn, spacing and reform reach, then choose
  * endpoint-inclusive even-time samples with0.5m target and360-step cap.
  *

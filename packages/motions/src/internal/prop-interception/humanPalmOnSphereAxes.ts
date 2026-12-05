@@ -28,7 +28,7 @@ import { halfBreadth as humanHandHalfBreadth } from "../hand-placement/human-han
  * the sphere's radius.
  */
 
-/*
+/**
  * The contact's two turns as family axes, degrees, each both ways to the
  * palm's covering band.
  * Parameter body: The body.

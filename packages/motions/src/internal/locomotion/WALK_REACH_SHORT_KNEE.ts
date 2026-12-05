@@ -4,7 +4,7 @@
  * (`prepareHumanPostureShort`), floored at the leg's whole length of slack.
  */
 
-/*
+/**
  * The least knee flexion of a planted or reaching leg, degrees: held at 10
  * until the posture's lowering (`lowerHumanPosture`) limits the reach softly
  * (soft IK, Nicholas 2009), after which it is the posture's own

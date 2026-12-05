@@ -1,4 +1,4 @@
-/*
+/**
  * The maker's ropes read.
  */
 const ROGUE: string =

@@ -3,7 +3,7 @@ import type { IAutoMoviePhysicalShape, IAutoMovieSceneCollision } from "@automov
 import * as THREE from "three";
 import type { ICollisionMotionPose } from "./ICollisionMotionPose";
 
-/*
+/**
  * Read the feature points, world box and thickness of one collision part at one
  * placed instant, for comparing its motion between instants.
  *
@@ -68,7 +68,7 @@ export function readCollisionMotion(
   };
 }
 
-/*
+/**
  * The defining points and full thickness of a shape in its own frame.
  */
 function features(shape: IAutoMoviePhysicalShape): IFeaturesResult {

@@ -1,6 +1,6 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Pair a zero-based slot with its designed world-space point.
  *
  * Slot identity lets sparse exceptions/removal carry the same member through
@@ -19,12 +19,12 @@ import { IAutoMovieVector3 } from "@automovie/interface";
  * Rows belong to the one validation that measured them.
  */
 export interface IFormationMemberPoint {
-  /*
+  /**
    * Zero-based slot this point belongs to.
    */
   slot: number;
 
-  /*
+  /**
    * Designed world-space position of that slot at rest.
    */
   point: IAutoMovieVector3;

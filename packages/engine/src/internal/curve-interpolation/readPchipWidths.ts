@@ -1,4 +1,4 @@
-/*
+/**
  * Resolve strictly positive interval widths between increasing coordinates.
  */
 export function readPchipWidths(coordinates: readonly number[]): number[] {

@@ -5,17 +5,17 @@ import type { IAutoMoviePhysicalContactBinding } from "@automovie/interface";
  * segments under the same bindings.
  */
 export interface ISpan {
-  /*
+  /**
    * The span's first step.
    */
   first: number;
 
-  /*
+  /**
    * The segments the solver owns, in code-unit order.
    */
   dynamicSegments: string[];
 
-  /*
+  /**
    * The grips bound over the span.
    */
   bindings: IAutoMoviePhysicalContactBinding[];

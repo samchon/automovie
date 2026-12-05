@@ -244,7 +244,7 @@ export function humanBodyLaneDefine(
   return { root, limits, diagnostics, sources, handAttachments, sourceParts };
 }
 
-/*
+/**
  * The joins' trace limits: 64 traced points and blend columns per fold; a
  * curve gap far under the sections' own representation error (about 0.01 mm);
  * and the least angle between the two skins, asin(0.01), under which that

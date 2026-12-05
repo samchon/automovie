@@ -15,7 +15,7 @@ export function createRecoveryEventRegion(
 ): (
   query: IAutoMovieRecoveryEventRegion.IQuery,
 ) => IAutoMovieRecoveryEventRegion.IResult {
-  /*
+  /**
    * Prepare private scalar-clipped source-cell ownership and boundary incidence
    * observations. Every query supplies all faces with max(height)>=before and
    * min(height)<=after, in original face order. The implicit cell is that face's

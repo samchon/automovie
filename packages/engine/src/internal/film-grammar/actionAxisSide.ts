@@ -8,7 +8,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { ScreenSign } from "./ScreenSign";
 import { sign } from "./sign";
 
-/*
+/**
  * Which ground-plane side of the action axis the camera stands on.
  */
 export function actionAxisSide(

@@ -5,7 +5,7 @@ import type {
 
 import type { IWalkCadenceTrack } from "./IWalkCadenceTrack";
 
-/*
+/**
  * A cadence's beats, film seconds: the track's `beat` instants, or every
  * instant of a track that names none.
  * Parameter context: The walk's context.

@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Prepare the baton tip between two ictuses: their straight line lifted by the
  * rebound arc `lift sin(pi u)` over the beat's share `u`, clamped to the beat, so the
  * tip leaves each ictus upward and falls into the next from above and every

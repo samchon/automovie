@@ -28,7 +28,7 @@ import type { IOrientChainEffectorSource as IPrepareOrientChainEffectorOrientCha
 import type { IOrientChainEffector as IPrepareOrientChainEffectorOrientChainEffector } from "./prepare-orient-chain-effector/IOrientChainEffector";
 import { prepareResolveChainEffectorBaseRotation } from "./resolve-chain-effector-base-rotation/prepareResolveChainEffectorBaseRotation";
 
-/*
+/**
  * A reader that turns a fitted effector toward a requested model-frame rotation
  * within its actual clinical domain. A distal mid bone takes its twist first.
  * Removing the resulting lower rotation and the fixed lower-to-effector frame
@@ -156,7 +156,7 @@ export function prepareOrientChainEffector(
   };
 }
 
-/*
+/**
  * A pose's mid bone and the inverse of the fixed frame between it and the
  * effector.
  */
@@ -165,7 +165,7 @@ interface IPlaced {
   restInverse: IAutoMovieQuaternion;
 }
 
-/*
+/**
  * The mid bone of a prepared chain, whose fixed frame is prepared with it.
  */
 function preparePreparedPlaced(
@@ -189,7 +189,7 @@ function preparePreparedPlaced(
   });
 }
 
-/*
+/**
  * The mid bone and the fixed frame of a chain without a preparation. Full FK
  * remains the standalone admission owner, in authored record order.
  */
@@ -225,7 +225,7 @@ function preparePlaced(
   };
 }
 
-/*
+/**
  * Hand an oriented effector's rotation and position to a capture.
  */
 interface ICaptured {

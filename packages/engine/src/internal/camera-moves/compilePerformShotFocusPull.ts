@@ -19,7 +19,7 @@ import { AutoMovieEngineShot } from "../../film/AutoMovieEngineShot";
 import { animatedBaseAt } from "../shot-framing/animatedBaseAt";
 import { readPerformShotCentroid } from "../shot-framing/readPerformShotCentroid";
 
-/*
+/**
  * Admit and resolve one frame action's two focus marks in world metres. The
  * caller consumes located findings before publishing the shot. An automatic
  * frame ends at the next frame's start or the shot end. An explicit frame can
@@ -130,7 +130,7 @@ export function compilePerformShotFocusPull(
     : { focus: from, focusPull: { start, end, to: { ...to } } };
 }
 
-/*
+/**
  * Bind the fallback world-point reader after the live resolver has no answer.
  */
 function prepareSampledPoint(

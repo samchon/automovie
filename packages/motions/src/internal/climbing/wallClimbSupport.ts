@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Build the stances for `AutoMovieMotionHumanChain.support` from a route on fixed wall holds.
  * Each stance owns at least three distinct holds. Releasing one foot before the
  * other takes its hold stages a swap without sharing a contact point. Hand
@@ -95,7 +95,7 @@ export function wallClimbSupport(
   return { stances };
 }
 
-/*
+/**
  * The hands and feet, in a fixed traversal order for each stance.
  */
 const LIMBS: readonly IAutoMovieMotionHumanClimbLadder.Limb[] = [
@@ -105,7 +105,7 @@ const LIMBS: readonly IAutoMovieMotionHumanClimbLadder.Limb[] = [
   "rightFoot",
 ];
 
-/*
+/**
  * Whether two authored hold locations are one, before a scene resolves its
  * frame: the same named prop point, or the same explicit point in its frame.
  * Parameter a: One location.

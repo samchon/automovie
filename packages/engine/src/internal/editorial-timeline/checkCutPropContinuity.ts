@@ -16,7 +16,7 @@ import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 
-/*
+/**
  * Check declared prop channels across adjoining plays of the same staged set.
  * Layout admission must already have checked spans, ids and references. Report
  * missing, unreadable or discontinuous samples and differences beyond the
@@ -102,14 +102,14 @@ export function checkCutPropContinuity(
   }
 }
 
-/*
+/**
  * One declared prop-channel requirement.
  */
 type PropRequirement = NonNullable<
   IAutoMovieEditPlan["requiredPropContinuity"]
 >[number];
 
-/*
+/**
  * One boundary sample, or the sampling fault that prevented it.
  */
 type Boundary = IBoundarySample | IBoundaryFault;
@@ -126,32 +126,32 @@ interface IBoundaryFault {
   fault: string;
 }
 
-/*
+/**
  * A hard cut's two shot-local reads, shared by every valid requirement on it.
  */
 interface IBoundaryDemand {
-  /*
+  /**
    * Object clips from the shot leaving the cut.
    */
   outgoing: readonly IAutoMovieClip[];
 
-  /*
+  /**
    * Shot-local end of the outgoing play, in seconds.
    */
   end: number;
 
-  /*
+  /**
    * Object clips from the shot entering the cut.
    */
   incoming: readonly IAutoMovieClip[];
 
-  /*
+  /**
    * Shot-local start of the incoming play, in seconds.
    */
   start: number;
 }
 
-/*
+/**
  * One plan item in original order, ready to compare or report.
  */
 type Check = ICompareCheck | IViolationsCheck;
@@ -168,7 +168,7 @@ interface IViolationsCheck {
   violations: IAutoMovieConstraintViolation[];
 }
 
-/*
+/**
  * Validate one requirement and bind the two source times and clip lists it asks
  * to sample.
  */
@@ -231,7 +231,7 @@ function compileBoundaryDemand(
   };
 }
 
-/*
+/**
  * One edit shares clip admission by source, inclusive samples by source time
  * and the left-limit check by outgoing source time.
  */
@@ -323,7 +323,7 @@ function boundaryFault(error: unknown): IBoundaryFault {
   };
 }
 
-/*
+/**
  * A STEP track changes at every key after its first, including its last key.
  */
 function stepsAt(track: IAutoMovieTrack, time: number): boolean {
@@ -334,7 +334,7 @@ function stepsAt(track: IAutoMovieTrack, time: number): boolean {
   );
 }
 
-/*
+/**
  * Refuse absent or unreadable values at the addressed boundary.
  */
 function readBoundary(
@@ -373,7 +373,7 @@ function readBoundary(
   return undefined;
 }
 
-/*
+/**
  * Compare magnitudes in channel units, using the sign-invariant short rotation
  * arc for unit quaternions.
  */

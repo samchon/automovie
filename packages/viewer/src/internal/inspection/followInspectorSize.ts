@@ -1,7 +1,7 @@
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 import type { IAutoMovieInspectorLive } from "./IAutoMovieInspectorLive";
 
-/*
+/**
  * Follow the host's drawing size: when every side and the pixel ratio are
  * positive and finite and differ from the size the renderer has, resize the
  * renderer's drawing buffer, leaving the canvas's layout to the page, and mark

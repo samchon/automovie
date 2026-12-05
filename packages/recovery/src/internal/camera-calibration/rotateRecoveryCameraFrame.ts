@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Apply the same left SO(3) increment to each row-major rotation column. The
  * angular increment is in radians and the callers own translation.
  */

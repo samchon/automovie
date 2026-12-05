@@ -9,7 +9,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-/*
+/**
  * One bone's frame in a placed body.
  */
 export function prepareFrameHumanBone(

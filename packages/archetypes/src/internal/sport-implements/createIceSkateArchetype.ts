@@ -113,7 +113,7 @@ export function createIceSkateArchetype(
   return builder.build(mass);
 }
 
-/*
+/**
  * CCM 2016 men's size 6 chart, in metres.
  */
 const FIT: Readonly<IFit> = {
@@ -121,7 +121,7 @@ const FIT: Readonly<IFit> = {
   blade: 0.263,
 };
 
-/*
+/**
  * Provisional outer dimensions of the shell, holder and runner, in metres.
  */
 const GEOMETRY: Readonly<IGeometry> = {

@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A unit direction turned from a centre toward another no further than a
  * bound, degrees, on the great circle through both; the centre itself where
  * the two are opposite and no circle is named.

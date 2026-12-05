@@ -9,7 +9,7 @@ import { HUMAN_BOARD_ADMIT_DATA_BOUNDS } from "./HumanBoardAdmitData";
 /*
  * The board admission's checks.
  */
-/*
+/**
  * Admit a boarding's way: the take-off's speed against the seat at most 1.5
  * m/s, and the way from the take-off to the seated key at most 2.5 m across,
  * 1.5 m up and 3 m down (`BOUNDS`).

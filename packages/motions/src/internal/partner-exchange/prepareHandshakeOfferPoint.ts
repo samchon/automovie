@@ -5,7 +5,7 @@ import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
 import { prepareHandshakeOfferAttempt } from "./prepareHandshakeOfferAttempt";
 import { readHandshakeReachRefusal } from "./readHandshakeReachRefusal";
 
-/*
+/**
  * Where two shaking hands meet: the point both forearms reach from the elbows
  * of the two offering arms.
  *

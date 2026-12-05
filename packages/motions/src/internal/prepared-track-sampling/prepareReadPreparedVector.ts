@@ -6,7 +6,7 @@ import type {
 import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
 import { prepareReadPreparedComponent } from "./prepareReadPreparedComponent";
 
-/*
+/**
  * A width-3 curve's value at a second, its end values held outside its keys.
  */
 export function prepareReadPreparedVector(

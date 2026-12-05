@@ -11,7 +11,7 @@
  * `SIDE` rolls onto the border nearer its hip.
  */
 
-/*
+/**
  * The furthest a planted leg's thigh trails behind vertical, degrees: the 20°
  * of terminal stance (Perry and Burnfield), inside the hip's 30° extension.
  */

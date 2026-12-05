@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The whip hand's grip: at the hips' side and front, its shaft aimed down
  * toward the quarters.
  * Parameter body: The body.
@@ -72,12 +72,12 @@ export function prepareHumanLungeHandsWhip(
   };
 }
 
-/*
+/**
  * Up.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * The whip hand's place and aim, provisional: at the hips' height, a little
  * forward and out to its side, the shaft turned toward a circling horse's
  * quarters and below level (a lunging handler holds the whip low behind the
@@ -91,31 +91,31 @@ const WHIP: IWhip = {
   down: 20,
 };
 
-/*
+/**
  * The whip hand's place and aim.
  */
 interface IWhip {
-  /*
+  /**
    * Forward of the hips, a share of the hip height.
    */
   forward: number;
 
-  /*
+  /**
    * Out to the whip's side, a share of the hip height.
    */
   out: number;
 
-  /*
+  /**
    * Above the floor, a share of the hip height.
    */
   height: number;
 
-  /*
+  /**
    * The shaft's turn from the bearing toward the whip's side, degrees.
    */
   turn: number;
 
-  /*
+  /**
    * The shaft's pitch below level, degrees.
    */
   down: number;

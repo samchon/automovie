@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionWeaponContact } from "@automovie/interface";
 
-/*
+/**
  * The first of an action's resolved contacts.
  * Parameter events: The action's weapons' contacts.
  * Returns: The earliest, or null when the weapons met nothing.

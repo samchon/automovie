@@ -20,7 +20,7 @@ import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./IHumanLimbBeneathGoal";
 import { prepareHumanLimbBeneath } from "./prepareHumanLimbBeneath";
 
-/*
+/**
  * The goal the parts beneath hold an arm at, in the world, its elbow where they
  * place it; the hand as they place it where none holds the arm.
  * Parameter context: The occurrence's context.

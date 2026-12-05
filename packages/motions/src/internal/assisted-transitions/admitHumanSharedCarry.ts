@@ -18,7 +18,7 @@ import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHuman
 import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
 import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
 
-/*
+/**
  * Admit every declared shared carry against the realized segments and their
  * custody: each role is a played grip on its handle with its closure, settle
  * and release cues; no other carrier holds the prop over the interval; no
@@ -102,7 +102,7 @@ export function admitHumanSharedCarry(
     }
 }
 
-/*
+/**
  * Use the realized segment and its named material grip, not a nominal event.
  */
 function admitRole(
@@ -173,23 +173,23 @@ function admitRole(
     );
 }
 
-/*
+/**
  * Placed event shares and grip shares use the same film clock tolerance.
  */
 function sameSharedSecond(a: number, b: number): boolean {
   return Math.abs(a - b) <= SHARED_CLOCK;
 }
 
-/*
+/**
  * A role's cue and the film second it must fall on.
  */
 interface ICue {
-  /*
+  /**
    * The event's name.
    */
   name: string;
 
-  /*
+  /**
    * Its film second.
    */
   time: number;

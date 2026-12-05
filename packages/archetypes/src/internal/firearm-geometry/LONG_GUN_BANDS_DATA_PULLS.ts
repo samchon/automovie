@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import type { ILongGunBandsDataPulls } from "./ILongGunBandsDataPulls";
 
-/*
+/**
  * The two pulls read on the gun pages here, which a gun whose pull no record
  * gives borrows.
  */

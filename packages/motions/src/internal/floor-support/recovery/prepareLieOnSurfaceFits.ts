@@ -3,7 +3,7 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse a surface shorter than the body or narrower than its shoulders, with
  * the room each lacks.
  * Parameter body: The body's stature, upper arm radius and rest shoulders.

@@ -25,7 +25,7 @@ import type { IWalkSwingSeamsAdjusted } from "../locomotion/IWalkSwingSeamsAdjus
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { WALK_TICK } from "../locomotion/WALK_TICK";
 
-/*
+/**
  * The plant fitter can re-aim an ankle and tip its toes to hold the ground.
  * Carry its actual pose into the adjacent swing before fading the correction
  * over the existing reach band (Kovar, Schreiner and Gleicher, 2002, §4.5).
@@ -118,7 +118,7 @@ export function prepareWalkSwingSeams(
   };
 }
 
-/*
+/**
  * A foot as the plant fitter holds it and as its goal alone has it, at a
  * second.
  */
@@ -127,7 +127,7 @@ interface IReaders {
   flying: (t: number) => IFoot;
 }
 
-/*
+/**
  * A foot's goal and toes in a posture.
  */
 interface IFields {
@@ -135,7 +135,7 @@ interface IFields {
   toes: readonly [number, number, number];
 }
 
-/*
+/**
  * Prepare one foot's two readings.
  */
 function prepareReaders(
@@ -210,7 +210,7 @@ interface ISeams {
   landing: IAdjustment;
 }
 
-/*
+/**
  * One tick along the owning phase's existing backward endpoint estimate.
  */
 function extrapolate(last: IFoot, previous: IFoot): IFoot {
@@ -236,7 +236,7 @@ function extrapolate(last: IFoot, previous: IFoot): IFoot {
   };
 }
 
-/*
+/**
  * The unconstrained goal's correction at the change of solver.
  */
 function difference(held: IFoot, free: IFoot): IAdjustment {

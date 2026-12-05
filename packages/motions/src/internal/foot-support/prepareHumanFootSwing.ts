@@ -13,7 +13,7 @@ import type {
 import { prepareHumanFootLowest } from "./prepareHumanFootLowest";
 import { prepareHumanFootSwingTiming } from "./prepareHumanFootSwingTiming";
 
-/*
+/**
  * A stepping foot's placement through its swing: it travels and turns on a
  * minimum-jerk share of the swing's time (Flash and Hogan 1985), and its sole's
  * lowest point rises by `clearance sin(pi u)` of that time `u` above the line

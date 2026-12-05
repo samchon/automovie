@@ -3,7 +3,7 @@ import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHuman
 import { humanTabletopPut } from "./humanTabletopPut";
 import { humanTabletopPick } from "./humanTabletopPick";
 
-/*
+/**
  * Take a die up and release it onto the table at its place.
  * Parameter chain: The chain the roll continues.
  * Parameter params: The die and its resting place.

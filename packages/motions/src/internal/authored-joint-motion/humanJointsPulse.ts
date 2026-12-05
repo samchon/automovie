@@ -8,7 +8,7 @@ import type {
 import { humanJointsAdd } from "../action-channels/humanJointsAdd";
 import { humanJointsChannels } from "../action-channels/humanJointsChannels";
 
-/*
+/**
  * Angles added and taken back: their share rises over one window and falls
  * over another on the clock's envelope (a nod, a shrug, a flinch), and the
  * joints are written from the first instant to the last on the channels of

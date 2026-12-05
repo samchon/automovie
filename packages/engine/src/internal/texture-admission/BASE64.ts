@@ -1,4 +1,4 @@
-/*
+/**
  * RFC 4648 section 4 base64: the standard alphabet in padded four-character
  * groups.
  */

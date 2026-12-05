@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
-/*
+/**
  * Spherically interpolate admitted XYZW rotation channels on the shortest arc.
  */
 export function prepareSlerpChannelValues(

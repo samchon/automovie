@@ -35,7 +35,7 @@ import type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip"
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 
-/*
+/**
  * Read the hands of a ride.
  * Parameter context: The ride's context, for the body, the start and the hands
  * asked.
@@ -528,18 +528,18 @@ export function HumanRideHands(
   };
 }
 
-/*
+/**
  * Fixed-seat thorax excursion from finish to catch (Agius et al. 2023, §4.1),
  * degrees.
  */
 const ROWING: readonly [number, number] = [-28, 49];
 
-/*
+/**
  * The alternatives of `OfBowAngles`'s site.
  */
 type OfBowAngles = "yaw" | "pitch" | "roll";
 
-/*
+/**
  * A hand that holds: its side, whether it is the left and its handle.
  */
 interface IHeld {
@@ -548,7 +548,7 @@ interface IHeld {
   handle: IHumanRideHandsHandle;
 }
 
-/*
+/**
  * A hold's reader and the side of the axis its fingers keep.
  */
 interface IReader {
@@ -562,7 +562,7 @@ interface IReader {
   cross: number | undefined;
 }
 
-/*
+/**
  * The side of the axis each hand's fingers lie on, once taken.
  */
 type IAcross = Partial<
@@ -572,7 +572,7 @@ type IAcross = Partial<
   >
 >;
 
-/*
+/**
  * The angle each rein crosses its palm at, degrees, chosen where the hold
  * begins.
  */
@@ -581,7 +581,7 @@ interface ICrossed {
   right?: number | undefined;
 }
 
-/*
+/**
  * Each hand's current, complete support-relative hold.
  */
 type Grips = Partial<Record<AutoMovieHumanSide, IHumanRideHandsMaterialGrip>>;

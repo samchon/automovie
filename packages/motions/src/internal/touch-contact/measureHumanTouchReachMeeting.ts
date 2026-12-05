@@ -51,7 +51,7 @@ export function measureHumanTouchReachMeeting(
       );
 }
 
-/*
+/**
  * The alternatives of `MeetingSurface`'s site.
  */
 type MeetingSurface = "palm" | "fist";

@@ -1,4 +1,4 @@
-/*
+/**
  * The least knee flexion of a planted leg, degrees: the knee's greatest
  * extension in stance, about 5 degrees at initial contact and through
  * terminal stance (Perry and Burnfield 2010, Gait Analysis: Normal and

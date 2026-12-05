@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
  * stated seconds. Each row states its own, all provisional. `reps` and `hold`
  * replace them.
  */
-/*
+/**
  * Push-ups. Default 5 repetitions of 2 s after a 1.5 s entry; provisional
  * (WorkoutFloor.KINDS).
  */

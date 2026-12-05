@@ -14,7 +14,7 @@ import {
 import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * A hand's goal on a bar it grips from in front, such as a ladder's rung or
  * rail: the grip socket on the bar's line, the thumb along the bar, and the
  * elbow kept on its anatomical side by a pole the trunk carries through the
@@ -51,7 +51,7 @@ export function prepareHangHands(
   };
 }
 
-/*
+/**
  * One hand's goal on a bar by its normal and the axis its thumb points along.
  */
 function prepareHand(

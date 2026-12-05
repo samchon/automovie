@@ -80,13 +80,13 @@ export function discRoundaboutArchetype(
   return builder.build(mass);
 }
 
-/*
+/**
  * Grab bar height above the platform and its distance inboard of the rim,
  * metres (provisional construction estimate).
  */
 const BAR: number = 0.7;
 
-/*
+/**
  * The grab bar's distance inboard of the rim, metres (provisional construction
  * estimate).
  */

@@ -9,7 +9,7 @@ import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparatio
 import type { IHumanPosturePreparationSource } from "../body-kinematics/IHumanPosturePreparationSource";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * Snapshot a placeable preparation's canonical source facts: its joints'
  * clinical values in order and its demanded bones.
  */

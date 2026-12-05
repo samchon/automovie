@@ -62,7 +62,7 @@ import { joints } from "./joints";
 import { prepareCapsule } from "./prepareCapsule";
 import { prepareMeasured } from "./prepareMeasured";
 
-/*
+/**
  * The pinch's pads: the thumb's and the index's distal phalanges, whose pulp
  * may bear on the support under a pinched item (`HUMAN_GRIP_PAD`).
  */
@@ -145,7 +145,7 @@ export function opposedPads(
   }
 }
 
-/* What the pinch's fits share: the box's width and the hand's digits. */
+/** What the pinch's fits share: the box's width and the hand's digits. */
 interface IKit {
   width: number;
   indexBones: readonly AutoMovieHumanoidBone[];
@@ -477,7 +477,7 @@ function fitOpposed(
     : undefined;
 }
 
-/* One opening of the pinch: its pose, the tangent planes and the capsules. */
+/** One opening of the pinch: its pose, the tangent planes and the capsules. */
 interface IReached {
   pose: IAutoMoviePose;
   normal: IAutoMovieVector3;
@@ -491,10 +491,10 @@ function gapOf(reached: IReached): number {
   return reached.upper - reached.lower;
 }
 
-/* Capsule axes closer to parallel than this sine share no unique square. */
+/** Capsule axes closer to parallel than this sine share no unique square. */
 const PARALLEL: number = 1e-9;
 
-/* A pose's joints with later entries replacing earlier ones bone by bone. */
+/** A pose's joints with later entries replacing earlier ones bone by bone. */
 function merged(
   base: readonly IAutoMovieJointPose[],
   over: readonly IAutoMovieJointPose[],

@@ -8,7 +8,7 @@ import type {
 
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Whole-body mass centre of the actual solved posture, without foot-support
  * geometry for callers that only need the centre's position.
  * Parameter body: The unchanged body owning its prepared classic mass model.

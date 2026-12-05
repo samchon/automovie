@@ -7,7 +7,7 @@ import { HUMAN_POSTURE_KNEE } from "./HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
 import { prepareLowerHumanPostureToPlants } from "./prepareLowerHumanPostureToPlants";
 
-/*
+/**
  * A posture with its root lowered along gravity to the highest height at which
  * every planted leg reaches its goal with at least `knee` degrees of knee
  * flexion: a standing body bends its knees rather than letting a foot leave its

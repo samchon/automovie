@@ -7,7 +7,7 @@ import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
 import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkPoseRoom } from "./prepareHumanTrunkPoseRoom";
 
-/*
+/**
  * The most a twist may turn the lumbar and thoracic joints from a posture
  * toward one side: their summed room, degrees.
  * Parameter body: The body.

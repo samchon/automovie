@@ -25,7 +25,7 @@ import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/hum
 import { board as humanTypingPassageBoard } from "../device-touch/human-typing-passage/board";
 import { key as humanTypingPassageKey } from "../device-touch/human-typing-passage/key";
 
-/*
+/**
  * The presses of a sequence, with their sites, digits and times.
  * Parameter context: The action's context.
  * Returns: The presses, in order.
@@ -172,7 +172,7 @@ export function readManipulatePresses(
   );
 }
 
-/*
+/**
  * The record of `ISequenceGivenPlaced`'s site.
  */
 type ISequenceGivenPlaced = {
@@ -181,7 +181,7 @@ type ISequenceGivenPlaced = {
   travel: number | undefined;
 };
 
-/*
+/**
  * The touch-typing chart: each letter's finger on the standard home row (left
  * hand on ASDF, right on JKL;), the space under the right thumb.
  */
@@ -232,7 +232,7 @@ function chart(
   }
 }
 
-/*
+/**
  * The affordance a contact names, refused with the prop's sites when it has
  * none by that id.
  */
@@ -259,12 +259,12 @@ function site(
   return found;
 }
 
-/*
+/**
  * The record of `ITypedKey`'s site.
  */
 type ITypedKey = { at: IAutoMovieVector3; side: AutoMovieHumanSide };
 
-/*
+/**
  * A text's presses on a keyboard prop: typing's key layout, the chart's digits.
  */
 function typed(

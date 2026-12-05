@@ -1,4 +1,4 @@
-/*
+/**
  * Vector-component and absolute quaternion-dot comparison tolerance; the
  * metrics differ.
  */

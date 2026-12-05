@@ -235,12 +235,12 @@ export function humanHandDigitBonesOnBones(
   };
 }
 
-/*
+/**
  * Spacing of a finger's centre line along its bones, mm.
  */
 const FINGER_STEP: number = 0.25;
 
-/*
+/**
  * A section's points at its knots: the four-guide ring
  * (`AutoMovieHumanDigitRing`, radial side, palmar, ulnar side and dorsal
  * guides) when the count allows four sectors of at least four spans, else

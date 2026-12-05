@@ -8,7 +8,7 @@ import type { ICrutchWalkTrajectoryAdvance } from "./ICrutchWalkTrajectoryAdvanc
 import { placePoint } from "./placePoint";
 import { prepareAdvancing } from "./prepareAdvancing";
 
-/* Prepare the grip chords so a hand samples only the active crutch frame. */
+/** Prepare the grip chords so a hand samples only the active crutch frame. */
 export function prepareCrutchWalkTrajectoryGripOffset(
   moves: readonly ICrutchWalkTrajectoryAdvance[],
   grip: IAutoMovieVector3,
@@ -41,10 +41,10 @@ export function prepareCrutchWalkTrajectoryGripOffset(
   };
 }
 
-/* One advance with the lerp of its grip between the floor frames. */
+/** One advance with the lerp of its grip between the floor frames. */
 interface ICrutchWalkTrajectoryGripped extends ICrutchWalkTrajectoryAdvance {
   chord: (blend: number) => IAutoMovieVector3;
 }
 
-/* A planted grip is already on its support chord. */
+/** A planted grip is already on its support chord. */
 const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

@@ -9,7 +9,7 @@ import { STEP as HUMAN_CROWD_STEP } from "../gait-admission/human-crowd/STEP";
 import type { IPrepared as IHumanFormationPrepared } from "./human-formation/IPrepared";
 import { prepare as humanFormationPrepare } from "./human-formation/prepare";
 
-/*
+/**
  * Refuse a manoeuvre whose ways cross: each member read on its way at its
  * travel's speed from its delay, every 1/24 s, against every other.
  */
@@ -72,7 +72,7 @@ export function manoeuvreCrossings(
   }
 }
 
-/*
+/**
  * Prepare a part's way: where it is at a time after the word. A part with a
  * station is read on the station's formation; otherwise it walks its corners at
  * its speed from its delay, its arc lengths and the span of each stretch laid
@@ -158,7 +158,7 @@ function prepareWalker(
   };
 }
 
-/*
+/**
  * A part's way: its member, where it is at a time after the word, the places
  * it starts and ends on, and the time after the word it ends at.
  */
@@ -170,7 +170,7 @@ interface IWalker {
   end: number;
 }
 
-/*
+/**
  * One straight stretch of a part's way between two corners.
  */
 interface IStretch {

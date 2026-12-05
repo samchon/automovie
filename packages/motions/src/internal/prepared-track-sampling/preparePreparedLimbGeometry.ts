@@ -16,7 +16,7 @@ import type {
 
 import { preparePreparedLimbHinge } from "./preparePreparedLimbHinge";
 
-/*
+/**
  * A limb as a hinged chain toward a target, its mid joint's twist laid on the
  * end's offset where the joint composes it distal of the hinge and on the mid
  * bone's rest where it composes it proximal, so a twist never moves the end.
@@ -69,7 +69,7 @@ export function preparePreparedLimbGeometry(
   };
 }
 
-/*
+/**
  * The hinge's range about its axis, radians; none for an unbounded one.
  */
 function ranged(

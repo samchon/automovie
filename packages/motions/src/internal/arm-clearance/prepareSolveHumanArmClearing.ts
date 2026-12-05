@@ -1,30 +1,30 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
-/*
+/**
  * The most a clearing turns either freedom from the given arm, degrees
  * (provisional: beyond it the arm is no longer the carry's).
  */
 const SPAN: number = 40;
 
-/*
+/**
  * The step a direction is scanned in for its first clear turn, degrees
  * (provisional: a few centimetres at the hand).
  */
 const STEP: number = 5;
 
-/*
+/**
  * The room over its allowance a clearing leaves, degrees (provisional: a
  * twentieth of a degree, a quarter of a millimetre at the elbow).
  */
 const TOLERANCE: number = 0.05;
 
-/*
+/**
  * The bisections that find the least clear turn inside one step: eight halve it
  * to 1/256 of the step, a fiftieth of a degree (provisional).
  */
 const HALVINGS: number = 8;
 
-/*
+/**
  * The directions a clearing tries, in order, as shares of abduction and of
  * elbow flexion: out, folded, out and folded, then unfolded, out and unfolded,
  * in, in and folded, in and unfolded; and after those eight the eight that lie
@@ -48,7 +48,7 @@ const ORDER: readonly (readonly [number, number])[] = [
   ),
 ];
 
-/*
+/**
  * An arm turned until its room is within its allowance.
  * Parameter props: The room an arm lacks over its allowance (degrees; cleared
  * at or below `TOLERANCE`) and how far outside their ranges its joints are
@@ -119,7 +119,7 @@ export function prepareSolveHumanArmClearing({
   };
 }
 
-/*
+/**
  * Each direction and how far a clearing turns along it. `SPAN` bounds each
  * freedom, so a ray between the two runs until its larger share reaches it: a
  * diagonal ray stopped at a length of `SPAN` turned each freedom only 28
@@ -134,7 +134,7 @@ const RAYS: readonly {
   reach: SPAN / Math.max(Math.abs(direction[0]), Math.abs(direction[1])),
 }));
 
-/*
+/**
  * The room an arm lacks over its allowance and how far outside their ranges its
  * joints are.
  */

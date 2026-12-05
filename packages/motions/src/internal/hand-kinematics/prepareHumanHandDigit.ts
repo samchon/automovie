@@ -15,7 +15,7 @@ import type {
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * A digit's own direction under a set of finger angles: from its first joint
  * (the knuckle of a finger, the thumb's middle joint) to its last, in the
  * hand's rest frame. A shape's straight digit does not lie along the hand's
@@ -100,7 +100,7 @@ export function prepareHumanHandDigit(
   };
 }
 
-/*
+/**
  * The alternatives of `DigitName`'s site.
  */
 type DigitName = "Thumb" | "Index";

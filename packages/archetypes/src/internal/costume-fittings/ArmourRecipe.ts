@@ -5,7 +5,7 @@ import { armourDataPad } from "./armourDataPad";
 import { armourDataThickness } from "./armourDataThickness";
 import { readArmourData } from "./readArmourData";
 
-/* Uses metres for lengths and kilograms for mass in bands and records. */
+/** Uses metres for lengths and kilograms for mass in bands and records. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeArmour.Dimension,
@@ -20,7 +20,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Each kind's read pieces whole, the default first, as the Metropolitan
  * Museum's records give them (H, W, D, Wt.;
  * https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}):
@@ -94,7 +94,7 @@ const MODELS: Readonly<{
   },
 };
 
-/*
+/**
  * A plate piece's glance angle, degrees from the plate's normal, a
  * provisional value: Peter Jones's long bodkin against 1.5 mm mild steel
  * "penetrated perhaps 2 mm beyond the inner surface of the plate and then
@@ -117,7 +117,7 @@ const MODELS: Readonly<{
  */
 const GLANCE: number = 60;
 
-/*
+/**
  * The band of each free dimension a piece's record leaves, by kind: the
  * plate's thickness, a breastplate's band applied to the thinner limb plates,
  * provisional for them, and a helmet's padding.

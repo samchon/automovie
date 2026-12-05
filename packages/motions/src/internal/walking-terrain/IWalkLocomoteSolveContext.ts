@@ -20,32 +20,32 @@ import { walkSwing } from "../walk-foot-contacts/walkSwing";
  * What the legs read of the walk's plan.
  */
 export interface IWalkLocomoteSolveContext {
-  /*
+  /**
    * The plan's fixed body.
    */
   body: IAutoMovieMotionHumanBody;
 
-  /*
+  /**
    * The gait.
    */
   gait: IAutoMovieMotionHumanWalkGait;
 
-  /*
+  /**
    * The walk's step schedule.
    */
   steps: IWalkStepsPlanResult;
 
-  /*
+  /**
    * The pelvis's joint angles at a second, its stride phase and amount.
    */
   pelvis: IWalkLocomoteGroundContext["pelvis"];
 
-  /*
+  /**
    * The pelvis settled against the stances.
    */
   ground: IWalkLocomoteGroundGround;
 
-  /*
+  /**
    * The swings joining their settled stance ends.
    */
   reached: ReturnType<typeof walkSwing>;

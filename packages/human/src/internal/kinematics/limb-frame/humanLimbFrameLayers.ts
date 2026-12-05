@@ -63,7 +63,7 @@ export function humanLimbFrameLayers(
   );
 }
 
-/*
+/**
  * Three-point derivative of a list of arrays over unequal stations.
  */
 function derivative(

@@ -11,7 +11,7 @@ import type {
 import type { IHumanFootOffsetBody } from "../foot-support/IHumanFootOffsetBody";
 import { prepareHumanFootOffsetArticulated } from "../foot-support/prepareHumanFootOffsetArticulated";
 
-/*
+/**
  * Read a sole point in ankle-local metres with its actual toe articulation.
  * Parameter body: The canonical body owning rest joints and sole sockets.
  * Parameter side: The foot.

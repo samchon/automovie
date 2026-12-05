@@ -82,7 +82,7 @@ export function prepareQuadrupedLamenessArchetype(
     };
   };
 
-  /*
+  /**
    * Report an inadmissible lameness.
    */
   function refuse(reason: string): never {
@@ -98,7 +98,7 @@ export function prepareQuadrupedLamenessArchetype(
   }
 }
 
-/*
+/**
    * The sin² weight of a limb's current stance, zero in swing.
    */
 function share(
@@ -112,7 +112,7 @@ function share(
   return u >= 0 && u <= 1 ? Math.sin(Math.PI * u) ** 2 : 0;
 }
 
-/*
+/**
    * The nod angle, radians, that lifts the head's centre by a height.
    */
 function raise(parts: readonly IAutoMovieModelPart[], lift: number): number {
@@ -125,7 +125,7 @@ function raise(parts: readonly IAutoMovieModelPart[], lift: number): number {
   return Math.asin((lift + head.y) / reach) - Math.atan2(head.y, head.z);
 }
 
-/*
+/**
    * A part's centre, model metres.
    */
 function centre(
@@ -140,7 +140,7 @@ function centre(
   return part.transform.translation;
 }
 
-/*
+/**
    * A bar's lower end along its local -Y, model metres: the neck's root.
    */
 function end(

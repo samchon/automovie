@@ -2,7 +2,7 @@ import { AutoMovieEngineFilmGlareKernels } from "@automovie/engine";
 
 import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/IAutoMovieRenderFilmGlareKernel";
 
-/*
+/**
  * Plan how the final pass blurs a linear frame `height` pixels tall by each
  * glare kernel: the pyramid level it is blurred at and the separable taps it
  * uses there.

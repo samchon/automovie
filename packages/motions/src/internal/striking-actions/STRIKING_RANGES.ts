@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-/*
+/**
  * The striking laws' own quantities, each a cited novice-to-elite range read
  * through `AutoMovieMotionHumanVariation.quantity`.
  *

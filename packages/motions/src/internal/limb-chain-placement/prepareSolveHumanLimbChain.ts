@@ -34,7 +34,7 @@ import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * The fit of a limb's own chain in the pose and frame given, with no mirror
  * image and no reduction of the pose: what `solveHumanLimbFit` runs on the
  * reduced pose of a right limb, or of a left limb's mirror image, after
@@ -188,7 +188,7 @@ export function prepareSolveHumanLimbChain(
   };
 }
 
-/*
+/**
  * The chain's constants placed under a pose's frame of its root's parent.
  */
 function preparePlant(
@@ -215,7 +215,7 @@ function preparePlant(
   };
 }
 
-/*
+/**
  * One pass of the fit's workspace toward a point. The continuous policy
  * continues the preceding pass's seed, or the supplied one, and fits the point
  * directly with neither. An ordinary re-aim pass continues its first pass, and
@@ -261,7 +261,7 @@ type Pass = (
   capture: AutoMovieEngineMotionKinematics.IChainEffectorReading | undefined,
 ) => IAutoMovieSeededChainFit;
 
-/*
+/**
  * What a limb's fit must keep clear of: the degrees a mid joint and an end
  * joint, world metres, count as out of range.
  */

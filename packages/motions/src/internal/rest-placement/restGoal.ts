@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * One hand's rest goal on the performer's own body: the hand surface laid on
  * the place, its fingers turned along the place's frame where the place names
  * their direction. Frames are the own-body sites, segments and places of
@@ -149,7 +149,7 @@ export function restGoal(
   }
 }
 
-/*
+/**
  * A quarter turn about a contact frame's outward normal (+Y), taking its +Z to
  * +X: laid on that frame, the fingers point along the frame's +X.
  */
@@ -160,7 +160,7 @@ const TOWARD_X: IAutoMovieQuaternion = {
   w: Math.SQRT1_2,
 };
 
-/*
+/**
  * A quarter turn about a contact frame's outward normal (+Y), taking its +Z to
  * -X: laid on that frame, the fingers point along the frame's -X.
  */
@@ -171,15 +171,15 @@ const TOWARD_MINUS_X: IAutoMovieQuaternion = {
   w: Math.SQRT1_2,
 };
 
-/* A half turn on the skin, placing the fingers against the frame's +Z. */
+/** A half turn on the skin, placing the fingers against the frame's +Z. */
 const REVERSED: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
 
-/*
+/**
  * No turn.
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-/*
+/**
  * No offset.
  */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

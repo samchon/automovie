@@ -20,7 +20,7 @@
  * preserve the posture's proportions across rigs.
  */
 
-/*
+/**
  * Hip midpoint ahead of the ankle midpoint, metres, at the planted entry. Di
  * Giulio and Baltzopoulos (2019) measured the centre of gravity 47 mm ahead
  * of the ankles and 2 mm ahead of the hips at 0.50–0.55 s after stopping.

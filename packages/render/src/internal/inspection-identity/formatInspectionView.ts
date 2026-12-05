@@ -34,7 +34,7 @@ export function formatInspectionView(
   );
 }
 
-/*
+/**
  * A vector as `x,y,z`.
  */
 function triple(vector: IAutoMovieVector3): string {

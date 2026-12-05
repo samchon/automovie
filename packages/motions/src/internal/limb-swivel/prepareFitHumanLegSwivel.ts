@@ -18,7 +18,7 @@ import { prepareApplyHumanLimbFit } from "../limb-chain-placement/prepareApplyHu
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLegSwivel } from "./prepareReadHumanLegSwivel";
 
-/*
+/**
  * The posture's own leg fit (`prepareApplyHumanLimbFit`, the fit a resolve runs) on
  * a pelvis, read as a branch and a swivel.
  * Parameter body: The body.

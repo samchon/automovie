@@ -20,7 +20,7 @@ import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
 import { prepareJumpPushStanding } from "./prepareJumpPushStanding";
 import type { IJumpPushProps } from "./IJumpPushProps";
 
-/*
+/**
  * The raw end of the planted push, shared with the airborne initial state. All
  * carried entry rates vanish here; the heel rule still reads the actual
  * terminal hip, so its pitch is not replaced by the provisional request.

@@ -8,7 +8,7 @@ import type {
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
 
-/*
+/**
  * A context's quadratic terms and their curvature.
  * Parameter c: The context.
  * Returns: The record, owned by the caller.

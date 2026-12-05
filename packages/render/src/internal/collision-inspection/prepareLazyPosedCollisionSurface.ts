@@ -14,7 +14,7 @@ import { buildDrawnEdges } from "./buildDrawnEdges";
 import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
 import { POSED_WINDING } from "./POSED_WINDING";
 
-/* Prepare the live vertex reader and its error only after admission. */
+/** Prepare the live vertex reader and its error only after admission. */
 export function prepareLazyPosedCollisionSurface(
   budget: ICollisionSurfaceBudget,
   topology: ICollisionTopology,
@@ -38,7 +38,7 @@ interface IPreparedSurfaceRead {
   error: number;
 }
 
-/*
+/**
  * Pose every vertex, keep nondegenerate drawn triangles and their vertices.
  */
 function poseSurface(

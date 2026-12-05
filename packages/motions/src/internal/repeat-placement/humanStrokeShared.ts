@@ -1,7 +1,7 @@
 import { admitHumanStrokeClockWindow } from "./admitHumanStrokeClockWindow";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 
-/*
+/**
  * The clock a meeting stroke's roles share: `count` equal cycles over the
  * window, each at the nominal amplitude, no draw read. Two partners pumping
  * one joined contact move as one, so neither performer's scatter applies:

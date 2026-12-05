@@ -5,22 +5,22 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * victim.
  */
 export interface ITow {
-  /*
+  /**
    * The victim's root at the hold, world metres.
    */
   from: IAutoMovieVector3;
 
-  /*
+  /**
    * Unit horizontal direction toward the edge.
    */
   toward: IAutoMovieVector3;
 
-  /*
+  /**
    * Metres the victim travels.
    */
   length: number;
 
-  /*
+  /**
    * Seconds the tow takes.
    */
   end: number;

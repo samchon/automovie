@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
-/*
+/**
  * Compare source shot paths and the film time of shot-local zero.
  */
 export function sameInspectionShotClock(

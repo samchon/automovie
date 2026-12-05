@@ -1,4 +1,4 @@
-/*
+/**
  * Back height between the office chair minimum and the bench back support.
  */
 export const SEAT_BANDS_DATA_BACK: string =

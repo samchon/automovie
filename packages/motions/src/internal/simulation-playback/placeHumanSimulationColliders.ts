@@ -136,7 +136,7 @@ export function placeHumanSimulationColliders(
   return { bodies, box };
 }
 
-/*
+/**
  * Whether a simulated performer grips or wears the prop at some instant of the
  * window.
  */
@@ -155,7 +155,7 @@ function carried(
   );
 }
 
-/*
+/**
  * An obstacle's frame at a film second: its motion's place and heading, or the
  * world frame when it stands still.
  */
@@ -184,7 +184,7 @@ function prepareFrame(
   };
 }
 
-/*
+/**
  * Every collider's bounds at every step.
  */
 function bounds(
@@ -207,7 +207,7 @@ function bounds(
   );
 }
 
-/*
+/**
  * Whether a collider's bounds meet the box.
  */
 function prepareWithin({
@@ -225,7 +225,7 @@ function prepareWithin({
     minimum.z <= max.z;
 }
 
-/*
+/**
  * The box widened to a collider's bounds.
  */
 function grown(
@@ -246,7 +246,7 @@ function grown(
   };
 }
 
-/*
+/**
  * One kinematic single-segment body following its frames.
  */
 function solid(

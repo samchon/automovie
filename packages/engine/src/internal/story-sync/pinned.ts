@@ -2,7 +2,7 @@ import { IAutoMovieShotStoryTime } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
+/**
  * The story second of a local second under a pin, or null where its product or
  * sum overflows binary64.
  */

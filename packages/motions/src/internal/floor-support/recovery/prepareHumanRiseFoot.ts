@@ -20,7 +20,7 @@ import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFoot
  * 129 mm behind the toes' joint).
  */
 
-/*
+/**
  * A foot with its heel raised about its toes' joint.
  * Parameter body: The body.
  * Parameter side: The foot.

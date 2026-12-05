@@ -83,14 +83,14 @@ export function humanPathRunsSmooth(from: AutoMovieHumanPathRuns.IRuns, to: Auto
   return Object.assign((s: number): number => jet(s)[0], { jet });
 }
 
-/*
+/**
  * The quintic smoothstep's integral from 0: `5 t^4 / 2 - 3 t^5 + t^6`, which is 5/64 at a half and 1/2 at one.
  */
 function lift(t: number): number {
   return t * t * t * t * (2.5 + t * (-3 + t));
 }
 
-/*
+/**
  * Half of a turn window's blend that falls on the far side of its joint, as a share of the window's half length: 5/32.
  */
 const SHARE: number = 5 / 32;

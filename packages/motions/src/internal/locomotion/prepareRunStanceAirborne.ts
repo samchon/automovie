@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-/*
+/**
  * What a foot in flight claims of the pelvis: it bears nothing, so it asks no
  * lowering of its own, only what its stance claimed as it left and what its
  * next stance claims as it lands, passed from one to the other on a

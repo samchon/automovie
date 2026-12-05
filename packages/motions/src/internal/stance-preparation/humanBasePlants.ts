@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
-/*
+/**
  * Both feet planted on the ground for a share of an action.
  * Parameter start: Ratio of the plan the plants start at.
  * Parameter end: Ratio of the plan the plants end at.

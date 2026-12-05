@@ -2,12 +2,12 @@ import type { IAutoMovieMotionSlot } from "@automovie/interface";
 
 interface IEvent {
   time: number;
-  /* 0 closes, 1 opens: closings sort first at one second. */
+  /** 0 closes, 1 opens: closings sort first at one second. */
   opens: 0 | 1;
   index: number;
 }
 
-/*
+/**
  * One slot's sweep. Events sort by second, then closings before openings,
  * then claim order, so the open set at every instant is a function of the
  * input alone.

@@ -1,4 +1,4 @@
-/*
+/**
  * How far ahead a tracked person's placed root is read for where they come to
  * rest, seconds. A numerical policy bounding the scan at `HORIZON /
  * REST_STEP` reads: a minute, longer than any one shot a follower is planned

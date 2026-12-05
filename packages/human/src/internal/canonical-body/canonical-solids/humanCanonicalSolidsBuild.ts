@@ -125,7 +125,7 @@ export function humanCanonicalSolidsBuild(
   return solids;
 }
 
-/*
+/**
  * The points of a ring run and its hull when the surface test built it.
  */
 interface IRun {
@@ -133,7 +133,7 @@ interface IRun {
   hull?: IAutoMoviePhysicalHullFaces.IHull;
 }
 
-/*
+/**
  * A phalanx of the hand, whose collider stays a capsule.
  */
 const DIGIT: RegExp =

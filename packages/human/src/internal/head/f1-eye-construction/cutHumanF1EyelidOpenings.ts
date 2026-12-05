@@ -58,7 +58,7 @@ const FISSURE: readonly [station: number, upper: number, span: number][] = [
   [34, 0, 0],
 ];
 
-/* The axial overlap of a corneal opening and its orbital chamber. */
+/** The axial overlap of a corneal opening and its orbital chamber. */
 function orbitalSections(inner: number, outer: number): HumanF1EyeConstructionSection[] {
   const chamber: number = HUMAN_F1_EYE_CONSTRUCTION_GLOBE_DIAMETER_MM / 2 + CHAMBER_ALLOWANCE_MM;
   const stations: number[] = [
@@ -105,14 +105,14 @@ function aperture(station: number, column: 1 | 2): number {
   );
 }
 
-/* Smooth the larger reach through the 1.6 mm overlap while retaining its cap. */
+/** Smooth the larger reach through the 1.6 mm overlap while retaining its cap. */
 function roundedReach(a: number, b: number): number {
   return a === 0 || b === 0
     ? Math.max(a, b)
     : humanHeadMathSoftMax(a, b, CHAMBER_BLEND_MM);
 }
 
-/* Use the chamber and the aperture on the same ray through the box diagonal. */
+/** Use the chamber and the aperture on the same ray through the box diagonal. */
 function shoulder(radius: number, vertical: number, breadth: number): number {
   const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
   if (!(radius > 0 && vertical > 0 && breadth > 0)) return ellipse;

@@ -4,7 +4,7 @@ import { humanMinimumJerkSplineDerivatives } from "../../posture-curves/humanMin
 import { prepareHumanLastAtOrBelow } from "../../posture-curves/prepareHumanLastAtOrBelow";
 import { prepareHumanMinimumJerkSplineQuintic } from "../../posture-curves/prepareHumanMinimumJerkSplineQuintic";
 
-/*
+/**
  * Bind a solved trajectory's waypoint seconds and coordinate rows: the
  * waypoints' velocities and accelerations on the minimum-jerk path are solved
  * once. A sample receives fresh coordinates and the preceding knot index, which

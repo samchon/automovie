@@ -6,12 +6,12 @@
  * clip builders share the stop name and admitted metre height.
  */
 export interface ILiftStopHeightsStop {
-  /*
+  /**
    * Unique stop name within the lift.
    */
   id: string;
 
-  /*
+  /**
    * Elevation of the cab sill in shaft-local metres.
    */
   height: number;

@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * Glute bridges. Default 5 repetitions of 3 s after a 2.4 s entry;
  * provisional (WorkoutLying.KINDS).
  */

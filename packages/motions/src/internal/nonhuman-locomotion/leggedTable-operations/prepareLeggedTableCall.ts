@@ -2,7 +2,7 @@ import type { ILeggedTableReading } from "./ILeggedTableReading";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 import { readLeggedTablePoint } from "./readLeggedTablePoint";
 
-/*
+/**
  * The ordered gait a speed calls for from the gait in force: up past a change
  * point by the table's hysteresis (inclusive for a stated speed, strict for
  * the other rules), down below it by as much, so a speed hovering at a

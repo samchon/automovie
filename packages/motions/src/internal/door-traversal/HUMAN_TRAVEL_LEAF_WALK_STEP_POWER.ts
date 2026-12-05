@@ -1,4 +1,4 @@
-/*
+/**
  * How a step's length grows with the walk's speed, a power of it, down to a
  * tenth of a metre a second: 0.577 (Wu, Simpson, van Asseldonk, van der Kooij
  * and Ijspeert 2019, "Mechanics of very slow human walking", Sci Rep

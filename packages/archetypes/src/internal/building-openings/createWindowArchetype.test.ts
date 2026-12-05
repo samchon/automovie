@@ -101,7 +101,7 @@ function ids(parts: readonly IAutoMovieModelPart[]): string[] {
   return parts.map((part): string => part.id).sort();
 }
 
-/*
+/**
  * A part's own box sides and centre, read from its primitive solid.
  */
 function box(parts: readonly IAutoMovieModelPart[], id: string, sides: readonly [number, number, number], centre: IAutoMovieVector3): void {

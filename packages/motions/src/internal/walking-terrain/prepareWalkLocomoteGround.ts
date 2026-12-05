@@ -29,7 +29,7 @@ import { prepareWalkReachGround } from "./prepareWalkReachGround";
 import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
 import { walkReachWeight } from "../locomotion/walkReachWeight";
 
-/*
+/**
  * Prepare the settling of a walk's pelvis. In toe-off order each swing's
  * stance ends a tick and two ticks before it leaves are settled, then its
  * flight claim (a run's) or its scheduled descent (a gait whose support
@@ -186,7 +186,7 @@ export function prepareWalkLocomoteGround(
   };
 }
 
-/*
+/**
  * The lowering a swinging leg asks of the pelvis at a ratio of its swing, under
  * the pelvis already evaluated at the read's second where the ratio falls on it,
  * for the scheduled ankle or another.
@@ -197,44 +197,44 @@ type IReaching = (
   ankle?: IAutoMovieVector3,
 ) => number;
 
-/*
+/**
  * The already evaluated pelvis at the current action second.
  */
 interface IReachAt {
-  /*
+  /**
    * The action second it was evaluated at.
    */
   time: number;
 
-  /*
+  /**
    * The pelvis there.
    */
   pelvis: IWalkReachPelvis;
 }
 
-/*
+/**
  * A swing as it is prepared: its claim on the pelvis over the swing.
  */
 interface IClaim {
-  /*
+  /**
    * A running swing's claim at a ratio of it, metres; none for a walk's.
    */
   flight: ((u: number) => number) | undefined;
 
-  /*
+  /**
    * A walking swing's scheduled descent at a ratio of it and the lowering its
    * leg asks there, metres; none for a run's, and where the support height is
    * bounded.
    */
   descent: ((u: number, actual: number, from: number) => number) | undefined;
 
-  /*
+  /**
    * The lowering its leg asks.
    */
   reaching: IReaching;
 }
 
-/*
+/**
  * The pelvis settled at a second, from the scheduled feet, how much the body is
  * walking there and the pelvis's joint angles there.
  */
@@ -246,7 +246,7 @@ type IGround = (
   root: IAutoMovieVector3,
 ) => IWalkReachGround;
 
-/*
+/**
  * A foot's claim on the pelvis at a second, from the prepared swings; none where
  * its stance claims.
  */
@@ -256,7 +256,7 @@ type IClaimOf = (
   current: IReachAt,
 ) => number | undefined;
 
-/*
+/**
  * Prepare the settling of the pelvis at a second from the prepared swing claims.
  * Parameter context: What the settling reads of the walk's plan.
  * Parameter places: Each footfall's position among the ordered swings.
@@ -303,7 +303,7 @@ function prepareGround(
   };
 }
 
-/*
+/**
  * A foot's claims on the pelvis.
  */
 function prepareClaimOf(
@@ -352,7 +352,7 @@ function prepareClaimOf(
   };
 }
 
-/*
+/**
  * A swing's prepared constant.
  * Parameter value: The constant, if it is prepared.
  * Parameter side: The swinging foot.
@@ -371,7 +371,7 @@ function prepared<T>(
   return value;
 }
 
-/*
+/**
  * The lowering a swinging leg asks of the pelvis at a ratio of its swing for
  * the ankle the schedule swings there, read from the schedule alone so that it
  * needs no settled pelvis and every instant settles the same.
@@ -407,7 +407,7 @@ function prepareReaching(
   };
 }
 
-/*
+/**
  * A foot's settled stance at a second.
  */
 interface IStanceEnd extends IStanceReading {
@@ -424,7 +424,7 @@ interface IExactGround {
   stance(side: AutoMovieHumanSide): IWalkReachStance;
 }
 
-/*
+/**
  * A foot's settled stances by the seconds they were settled at.
  */
 function prepareEnd(

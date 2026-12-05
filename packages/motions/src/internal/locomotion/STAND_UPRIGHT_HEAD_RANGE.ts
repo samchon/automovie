@@ -1,4 +1,4 @@
-/*
+/**
  * The head flexion bracket of the level-gaze search, degrees either way
  * (provisional).
  */

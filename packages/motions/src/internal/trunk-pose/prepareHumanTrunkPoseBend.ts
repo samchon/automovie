@@ -8,7 +8,7 @@ import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkPoseDistribute } from "./prepareHumanTrunkPoseDistribute";
 import { prepareHumanTrunkPoseRoom } from "./prepareHumanTrunkPoseRoom";
 
-/*
+/**
  * A lean shared over the spinal joints: a forward flexion and a side bend,
  * each shared over the lumbar (`spine`), thoracic (`chest`) and cervical
  * (`neck`) joints by the given weights within each joint's room, the pelvis

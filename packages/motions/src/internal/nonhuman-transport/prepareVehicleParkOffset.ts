@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IVehiclePark } from "./IVehiclePark";
 
-/*
+/**
  * The crank's total parking correction at an uncorrected angle. Completed
  * parks contribute a fixed prefix, and the active park follows the
  * minimum-jerk profile (Flash and Hogan 1985) over its available angle.
@@ -32,7 +32,7 @@ export function prepareVehicleParkOffset(
   };
 }
 
-/* A park's ends, length and correction, prepared. */
+/** A park's ends, length and correction, prepared. */
 interface IPark extends IVehiclePark {
   before: number;
   after: number;

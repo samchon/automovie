@@ -7,7 +7,7 @@ import {
 
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 
-/*
+/**
  * Admit intensity/weight ranges and duplicate ARKit channels.
  */
 export function validateExpression<

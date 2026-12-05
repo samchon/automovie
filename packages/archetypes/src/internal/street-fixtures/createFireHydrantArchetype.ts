@@ -108,27 +108,27 @@ export function createFireHydrantArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The shape of HYDRANT.
  */
 interface IHydrant {
-  /*
+  /**
    * The `pumper` entry.
    */
   pumper: number;
 
-  /*
+  /**
    * The `hose` entry.
    */
   hose: number;
 
-  /*
+  /**
    * The `nut` entry.
    */
   nut: number;
 }
 
-/*
+/**
  * The Mueller hydrant's nozzle bores, metres: the 4 1/2 in pumper and the 2 1/2
  * in hose nozzles; its 1 1/2 in operating nut.
  */

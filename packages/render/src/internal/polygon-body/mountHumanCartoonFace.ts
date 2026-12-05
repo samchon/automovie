@@ -4,7 +4,7 @@ import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHum
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 
-/*
+/**
  * Bake and mount the original cartoon marks on the actual polygon front.
  */
 export function mountHumanCartoonFace(

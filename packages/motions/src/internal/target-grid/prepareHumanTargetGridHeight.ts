@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanTargetGrid,
 } from "@automovie/interface";
 
-/*
+/**
  * A height name as a share of the stature.
  * Parameter body: The body.
  * Returns: The reader of the share of the stature from the height's name.
@@ -40,7 +40,7 @@ export function prepareHumanTargetGridHeight(
   };
 }
 
-/*
+/**
  * How far above the shoulder a hand raised overhead stands, as a share of the
  * arm (provisional: the arm nearly straight, from the `raiseHand` and `cheer`
  * gestures, checked by their "hand above the head" verdicts).

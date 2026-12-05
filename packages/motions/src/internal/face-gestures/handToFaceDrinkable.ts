@@ -5,7 +5,7 @@ import type {
 
 import { graspUseRegion } from "../grasp/graspUseRegion";
 
-/*
+/**
  * Whether a grip was chosen for a use at a region of the face (`handToFace`):
  * its `use` brings the working point to that region, the mouth named as `mouth`
  * or as the region itself.

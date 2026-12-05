@@ -7,17 +7,17 @@ import type { IBall as IHumanBallBall } from "./IBall";
  * a world frame of the prop.
  */
 export interface IPlaced {
-  /*
+  /**
    * The grip's translation in the prop's frame, metres.
    */
   grip: IAutoMovieVector3;
 
-  /*
+  /**
    * Its radius, metres.
    */
   radius: number;
 
-  /*
+  /**
    * The ball at a world frame of the prop.
    */
   read(frame: IAutoMovieRigidTransform): IHumanBallBall;

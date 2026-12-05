@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 import { prepareBlendHumanArmClearing } from "../../internal/arm-clearance/prepareBlendHumanArmClearing";
 import { prepareSolveHumanArmClearingTurn } from "../../internal/arm-clearance/prepareSolveHumanArmClearingTurn";
 
-/*
+/**
  * The arm a carry's clearing trajectory (`prepareHumanArmClearing`) gives at
  * one ratio of the way, for a carry read once: only the two keys around the
  * ratio are cleared, and the arm is the one the prepared trajectory reads.
@@ -25,7 +25,7 @@ export function prepareSolveHumanArmClearingAt(
     blend(plain(ratio), ratio);
 }
 
-/*
+/**
  * The arm before any clearing, the arm the keys are solved on and the clearing
  * of an arm at a ratio.
  */

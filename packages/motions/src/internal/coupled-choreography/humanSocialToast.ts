@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSocial,
 } from "@automovie/interface";
 
-/*
+/**
  * A toast: each role brings the glass its right hand holds to one shared
  * point at the mean of the two chest heights (provisional: no source for a
  * clink's height was read), the glass upright, so the rims meet. Each
@@ -38,17 +38,17 @@ export const humanSocialToast: IAutoMovieMotionHumanMutual<
   }),
 };
 
-/*
+/**
  * The alternatives of `CastEntryItem2`'s site.
  */
 type CastEntryItem2 = "host" | "guest";
 
-/*
+/**
  * The alternatives of `ToastRole`'s site.
  */
 type ToastRole = "host" | "guest";
 
-/*
+/**
  * The alternatives of `Toast`'s site.
  */
 type Toast = "host" | "guest";

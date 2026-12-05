@@ -57,7 +57,7 @@ export const sitOnLap: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSitOn
     plan: planSitOnLap,
   };
 
-/*
+/**
  * Sit on a seated partner's lap. The lap is the seated partner's thighs where
  * they are at the start: its height is the top of the two thighs' middles
  * (`thighFrontLeft` and `thighFrontRight`), its heading the partner's hips to
@@ -259,7 +259,7 @@ function planSitOnLap(
   };
 }
 
-/*
+/**
  * A receiving thigh and its pairing with the sitter's pelvis.
  */
 interface IThigh {
@@ -267,7 +267,7 @@ interface IThigh {
   pair: ReturnType<typeof prepareHumanMaterialContactPair>;
 }
 
-/*
+/**
  * A receiving thigh's pairing and its outward normal at a second.
  */
 interface IReceiver {
@@ -275,7 +275,7 @@ interface IReceiver {
   normal: IAutoMovieVector3;
 }
 
-/*
+/**
  * The sit's posture on the lap: the posture, its second, the lap there and the
  * height correction.
  */
@@ -286,7 +286,7 @@ type Placed = (
   correction: number,
 ) => IAutoMovieMotionHumanPosture;
 
-/*
+/**
  * Prepare the sit's posture carried with the lap from where it starts: the
  * lap's movement brought in by the second the sitter bears on it, and the
  * height correction by the second it is seated. A planted leg stays.
@@ -338,7 +338,7 @@ function preparePlaced(
   };
 }
 
-/*
+/**
  * Whether both thighs bear the pelvis.
  */
 function bears(pairs: readonly IHumanMaterialContactPair[]): boolean {
@@ -351,7 +351,7 @@ function bears(pairs: readonly IHumanMaterialContactPair[]): boolean {
   );
 }
 
-/*
+/**
  * Prepare the displayed lap's axes and bounds, read from one partner
  * observation.
  */
@@ -390,15 +390,15 @@ function prepareLap(
   };
 }
 
-/*
+/**
  * The same-second thigh placement and the posture reader's yaw carrier.
  */
 interface ILap {
-  /*
+  /**
    * Receiver bones needed by the physical pairing.
    */
   bones: IAutoMovieResolvedBones;
-  /*
+  /**
    * The heading and mean height of the thighs' top surfaces.
    */
   frame: IAutoMovieRigidTransform;

@@ -12,7 +12,7 @@ export function humanDigitTipCapStart(input: IAutoMovieHumanDigitTipCap.IInput):
   return input.length - 1;
 }
 
-/*
+/**
  * Station step of the search, mm.
  */
 const STEP: number = 0.05;

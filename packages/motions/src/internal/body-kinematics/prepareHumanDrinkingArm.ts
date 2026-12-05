@@ -31,7 +31,7 @@ import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAng
 import { prepareHumanTouchArmReference } from "../touch-placement/prepareHumanTouchArmReference";
 import { prepareHumanTouchArmReferenceBoundedReference } from "../touch-placement/prepareHumanTouchArmReferenceBoundedReference";
 
-/*
+/**
  * The arm the resolver fits for a goal, read on its displayed bones.
  * Parameter body: The body.
  * Parameter side: The hand.
@@ -169,7 +169,7 @@ export function prepareHumanDrinkingArm(
   };
 }
 
-/*
+/**
  * How far a reached hand carries the vessel's asked axis, degrees: the asked
  * rotation's axis is the up turned back by it, read again through the reached
  * rotation.
@@ -194,7 +194,7 @@ function angle(
   );
 }
 
-/*
+/**
  * The angle whose cosine is given, clamped to [-1, 1], degrees.
  */
 function degrees(cosine: number): number {

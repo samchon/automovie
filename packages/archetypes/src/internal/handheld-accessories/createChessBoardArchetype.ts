@@ -70,7 +70,7 @@ export function createChessBoardArchetype(
   return builder.build(BOARD.mass);
 }
 
-/*
+/**
  * FIDE's Standards of Chess Equipment, section 3.3: "The side of the square
  * should measure 5-6 cm. Four pawns should fit on one square"
  * (handbook.fide.com, version effective until 28 February 2026, read
@@ -84,7 +84,7 @@ const BOARD: Readonly<AutoMovieArchetypeChessBoard.IBoard> = {
   mass: 1.2,
 };
 
-/*
+/**
  * The files from White's left, along `+X`.
  */
 const FILES: readonly AutoMovieArchetypeChessBoard.File[] = [
@@ -98,7 +98,7 @@ const FILES: readonly AutoMovieArchetypeChessBoard.File[] = [
   "h",
 ];
 
-/*
+/**
  * The ranks from White's side, along `+Z`.
  */
 const RANKS: readonly AutoMovieArchetypeChessBoard.Rank[] = [

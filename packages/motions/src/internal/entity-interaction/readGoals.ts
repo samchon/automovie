@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/* The direct goals of one placed ball, in flight order. */
+/** The direct goals of one placed ball, in flight order. */
 export function readGoals(
   props: IAutoMovieMotionHumanWaterPolo.IGoal,
 ): readonly IAutoMovieMotionHumanWaterPolo.ICue[] {
@@ -107,13 +107,13 @@ export function readGoals(
   return cues;
 }
 
-/*
+/**
  * Tolerance on the mouth's unit up axis for a level scoring plane, unitless
  * rounding.
  */
 const LEVEL: number = 1e-8;
 
-/*
+/**
  * A fixed aperture and a level frame give the rule its scoring plane.
  */
 function invalidGoal(

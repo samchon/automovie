@@ -11,7 +11,7 @@ import { prepareHumanSwungLegLegField } from "./prepareHumanSwungLegLegField";
 import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
 import { humanSwungLegAngles } from "./humanSwungLegAngles";
 
-/*
+/**
  * Prepare the three joint keys of a swing chosen by the law. Its release and
  * landing keep the support trajectory's fitted poses. Only the airborne middle
  * fits the world goal independently, where there is no support to continue.

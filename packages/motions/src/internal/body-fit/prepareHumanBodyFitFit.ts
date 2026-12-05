@@ -50,7 +50,7 @@ import { prepareHumanQuadraticValue } from "../quadratic/prepareHumanQuadraticVa
 import { prepareHumanSequentialConvexMinimise } from "../sequential-convex/prepareHumanSequentialConvexMinimise";
 import { prepareReadHumanJacobian } from "../arm-trajectory/kinematics/prepareReadHumanJacobian";
 
-/*
+/**
  * The fit and what it misses by.
  * Parameter fixed: The body, the variables solved and whether its deep folds are
  * kept apart.
@@ -404,7 +404,7 @@ export function prepareHumanBodyFitFit(
   };
 }
 
-/*
+/**
  * A collider or a pair farther than this beyond contact is left out of a
  * step's rows, metres: trajopt's contact distance, the largest safety
  * distance plus 0.04 m (`problem_description.cpp` line 549 at commit
@@ -414,17 +414,17 @@ export function prepareHumanBodyFitFit(
  */
 const NEAR: number = 0.04;
 
-/*
+/**
  * An iterate's reading for the loop (`HumanBodyFitMerit`).
  */
 type IEvaluation = IHumanBodyFitMeritEvaluation & {
-  /*
+  /**
    * The active signed exterior gaps of this same pose.
    */
   exterior?: readonly IHumanFitExteriorPair[];
 };
 
-/*
+/**
  * What every fit of one body's variables shares.
  */
 type Fixed = "body" | "variables" | "self";
@@ -440,7 +440,7 @@ function normalizeBalance(
   return balance;
 }
 
-/*
+/**
  * Report a signed pair from the fit's already evaluated final pose.
  */
 function exteriorResidual(

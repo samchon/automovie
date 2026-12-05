@@ -5,7 +5,7 @@ import type {
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { createPrecisionSportStroke } from "./createPrecisionSportStroke";
 
-/*
+/**
  * A short putting stroke along the chosen green line.
  */
 export const humanPrecisionSportGolfPutt: IAutoMovieMotionHumanActionLaw<

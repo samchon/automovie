@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanRegripSite } from "./humanRegripSite";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Where a roll across the fingers leaves the prop, in the grip frame: carried
  * from the forefinger's pad to the little finger's, turned about the palm's
  * normal by that distance over the rolled site's radius (rolling without

@@ -1,6 +1,6 @@
 import type { IMp4Box } from "./IMp4Box";
 
-/*
+/**
  * The absolute offset of a field, refusing one past the end of its box.
  */
 export function readMp4Field(

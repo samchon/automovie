@@ -1,4 +1,4 @@
-/*
+/**
  * The accessibility standard's ramp clauses.
  */
 const ADA: string =

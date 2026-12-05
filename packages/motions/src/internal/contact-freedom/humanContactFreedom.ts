@@ -12,7 +12,7 @@ import type { IHumanContactFreedomProps } from "./IHumanContactFreedomProps";
 import { halfBreadth as humanHandHalfBreadth } from "../hand-placement/human-hand/halfBreadth";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The freedom of a hand holding an affordance.
  * Parameter props: The hand, the affordance and the closed grip's frame.
  * Returns: The freedom.

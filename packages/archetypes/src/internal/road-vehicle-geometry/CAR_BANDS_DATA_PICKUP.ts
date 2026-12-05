@@ -1,4 +1,4 @@
-/*
+/**
  * A crew-cab pickup read at its maker's technical specification.
  */
 export const CAR_BANDS_DATA_PICKUP: string =

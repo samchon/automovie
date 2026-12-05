@@ -7,7 +7,7 @@ import type { IHumanDigitColliderPlacement } from "./IHumanDigitColliderPlacemen
 import type { PlaceHumanDigitColliders } from "./PlaceHumanDigitColliders";
 import { prepareReadHumanDigitDepth } from "./prepareReadHumanDigitDepth";
 
-/*
+/**
  * Whether either hand's finite posed phalanges penetrate a body collider.
  * Uses the same signed depth as `readHumanDigitDepth`, with a strict zero
  * boundary. A positive witness decides the caller's predicate immediately.

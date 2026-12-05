@@ -2,7 +2,7 @@ import type { AutoMovieEvidenceProductionStage } from "../../narrative/AutoMovie
 import type { AuthoredLayer } from "./AuthoredLayer";
 import type { IProductionConfigProps } from "../configuration/IProductionConfigProps";
 
-/*
+/**
  * Reads one layer's construction stage, treating an omitted brief stage as
  * disabled.
  */

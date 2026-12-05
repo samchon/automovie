@@ -3,7 +3,7 @@ import { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * Camera-local sphere centre carried into one resolved camera state.
  */
 export function sphereCenter(

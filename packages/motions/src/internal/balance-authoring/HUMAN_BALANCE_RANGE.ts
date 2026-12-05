@@ -4,7 +4,7 @@
  * during fitting, so a rigid correction is checked on the actual pose.
  */
 
-/*
+/**
  * How far back the balance search looks unless told otherwise, hip heights:
  * the shift of a trunk pitched over hips that stand over the feet.
  */

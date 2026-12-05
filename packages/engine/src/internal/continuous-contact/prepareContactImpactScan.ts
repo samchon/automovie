@@ -113,7 +113,7 @@ export function prepareContactImpactScan(
         ? weapon.speed!(grid, stops)
         : undefined;
 
-    /*
+    /**
      * How long after a clear gap read at grid step `k` no contact can be met
      * at a grid time: the gap over the rate it can close at (the weapon's and
      * the body's bounds together), 0 where a bound is not stated or the weapon
@@ -156,7 +156,7 @@ export function prepareContactImpactScan(
       }
     }
 
-    /*
+    /**
      * The least gap at a time and the bodies' eligibility after it. `initial`
      * asks the departures, and `certify` is the grid step the bounds are asked
      * from.
@@ -240,7 +240,7 @@ export function prepareContactImpactScan(
       return { distance: least, against, safe: free, departures, ahead };
     }
 
-    /*
+    /**
      * The contact a read found at or inside the surface, bracketed with the
      * last clear time before it.
      */
@@ -489,7 +489,7 @@ interface IScanGapResult extends IEligible {
   safe: number;
 }
 
-/*
+/**
  * The bracket width at which a contact's second is taken, seconds: a thousandth
  * of the microsecond the contact specifications and a hit's id resolve (`1e-6`
  * s), so the second read at that precision does not depend on where in the
@@ -497,7 +497,7 @@ interface IScanGapResult extends IEligible {
  */
 const RESOLUTION: number = 1e-9;
 
-/*
+/**
  * The most conservative-advancement reads one grid step takes before it
  * leaves the rest of the step to the grid read: a pass that grazes without
  * touching shrinks each advance, so the reads stop at a fixed count.

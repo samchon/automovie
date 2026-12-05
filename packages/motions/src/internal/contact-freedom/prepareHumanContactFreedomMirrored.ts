@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A freedom's mirror image, its hand-frame directions reflected by the
  * mirror the hand's frame is reflected by, and a bounded turn's bounds
  * negated, a turn one way becoming the other.

@@ -8,7 +8,7 @@ import type {
 import { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
 import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
 
-/*
+/**
  * The shoulder joint of an arm in a posture, world metres.
  * Parameter context: The action's context.
  * Parameter side: The arm.

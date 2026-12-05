@@ -147,16 +147,16 @@ export function ofMarksArchetype(
   return marks;
 }
 
-/* A slider's run, as the articulation's range gives it. */
+/** A slider's run, as the articulation's range gives it. */
 interface IOfRun {
-  /* The least travel, metres, or null for no limit. */
+  /** The least travel, metres, or null for no limit. */
   minimum: number | null;
 
-  /* The greatest travel, metres, or null for no limit. */
+  /** The greatest travel, metres, or null for no limit. */
   maximum: number | null;
 }
 
-/*
+/**
  * The default colour of each affordance kind's marks, sRGB hex; distinct, as
  * the instrument requires of kinds drawn together.
  */

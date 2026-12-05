@@ -5,7 +5,7 @@ import { HANDSHAKE_OFFER_RESOLUTION } from "./HANDSHAKE_OFFER_RESOLUTION";
 import { HANDSHAKE_OFFER_SHOULDER } from "./HANDSHAKE_OFFER_SHOULDER";
 import { readHandshakeReach } from "./readHandshakeReach";
 
-/*
+/**
  * The shape two offering arms take over a difference in elbow height, in the
  * vertical plane through the two shoulders.
  *

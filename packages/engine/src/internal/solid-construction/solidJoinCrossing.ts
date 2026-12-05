@@ -1,6 +1,6 @@
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
+/**
  * Scan a join's host rail, as an ordered chart polygon, for a strict proper
  * crossing between two of its nonadjacent edges.
  * Parameter points: The rail's chart points in traversal order.

@@ -316,7 +316,7 @@ export function planPickUpGrasp(
       reach,
     );
   const peak: number = readPrehensionPeak(context.random("peak"));
-  /*
+  /**
    * Add the support's remaining displacement as the fingers close, then brake.
    */
   function prepareInterceptionOffset(
@@ -457,7 +457,7 @@ export function planPickUpGrasp(
           ? raisedAt(raise.share * m, m, projection)
           : way(m, projection);
       }
-      /*
+      /**
        * The wrist's transport, lift and optional conveyor displacement.
        */
       function point(time: number): IAutoMovieVector3 {

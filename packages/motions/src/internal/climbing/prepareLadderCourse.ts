@@ -277,7 +277,7 @@ interface ILadderGrip {
   target: IAutoMovieMotionHumanBase.IHoldTarget;
 }
 
-/*
+/**
  * The beat order of the four-beat lateral pattern.
  */
 const ORDER: readonly IPart[] = [
@@ -287,7 +287,7 @@ const ORDER: readonly IPart[] = [
   { limb: "leftFoot", side: "left", hand: false },
 ];
 
-/*
+/**
  * A limb, its side, and whether it is a hand.
  */
 interface IPart {
@@ -296,20 +296,20 @@ interface IPart {
   hand: boolean;
 }
 
-/*
+/**
  * One beat's move: a limb up to its `n`-th new rung.
  */
 interface IMove {
   part: IPart;
   n: number;
 
-  /*
+  /**
    * The limb's place in `ORDER`.
    */
   i: number;
 }
 
-/*
+/**
  * The slowest and the fastest climbing cadences measured on short fixed
  * ladders, rungs a minute (Barron et al. 2017, the climb-assist study).
  */

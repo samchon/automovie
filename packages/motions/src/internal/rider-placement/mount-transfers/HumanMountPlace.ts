@@ -22,7 +22,7 @@ import { humanMountSpan, HUMAN_MOUNT_HANG } from "./HumanMount";
 import { prepareHumanMountPushKnee } from "./HumanMountPush";
 import type { IHumanMountPlacePlace } from "./IHumanMountPlacePlace";
 
-/*
+/**
  * A foot's end on a high seat.
  * Parameter body: The body.
  * Parameter side: The foot.
@@ -116,7 +116,7 @@ export function HumanMountPlace(
   };
 }
 
-/*
+/**
  * A seated thigh's flexion off its pelvis, degrees: the two-link knee
  * (`HumanMountPush.knee`) read in the pelvis's sagittal plane, forward of its
  * downward axis.
@@ -152,7 +152,7 @@ function hipFlexion(
   );
 }
 
-/*
+/**
  * The hip's flexion range's upper bound, degrees: the range table's for the
  * body's thigh.
  */

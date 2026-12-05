@@ -4,7 +4,7 @@
  * (`AutoMovieMotionHumanTouchDrink` admits each).
  */
 
-/*
+/**
  * The step between the leans toward the face a held vessel is tried at,
  * degrees (provisional).
  */

@@ -182,7 +182,7 @@ export function prepareCrossingClearance(
   };
 }
 
-/*
+/**
  * Whether two axis-aligned bounds overlap.
  */
 function overlap(
@@ -199,7 +199,7 @@ function overlap(
   );
 }
 
-/*
+/**
  * The part of the body a hand or foot bone bears by; none for another bone.
  */
 function partOf(
@@ -217,7 +217,7 @@ function partOf(
       : "rightHand";
 }
 
-/*
+/**
  * Whether a hand or foot bone bears on the fixture at a ratio of the action. A
  * window that reaches the action's end holds its last instant.
  */
@@ -244,60 +244,60 @@ function prepareBearing(
   };
 }
 
-/*
+/**
  * Whether a value is the list's first of its kind.
  */
 function first<T>(value: T, at: number, list: readonly T[]): boolean {
   return list.indexOf(value) === at;
 }
 
-/*
+/**
  * A fixture shape placed in the world with its bounds.
  */
 interface IFixtureShape {
-  /*
+  /**
    * The shape in the fixture's frame.
    */
   shape: IAutoMoviePhysicalShape;
 
-  /*
+  /**
    * Its world bounds.
    */
   bounds: IAutoMoviePhysicalShapeBounds.IResult;
 }
 
-/*
+/**
  * A body collider shape's prepared readers.
  */
 interface IShape {
-  /*
+  /**
    * Its world bounds at a pose.
    */
   bounds: (
     pose: IAutoMovieRigidTransform,
   ) => IAutoMoviePhysicalShapeBounds.IResult;
 
-  /*
+  /**
    * Its distance to each shape of each fixture, in the fixtures' order.
    */
   pairs: IPair[];
 }
 
-/*
+/**
  * One fixture shape against a body collider shape.
  */
 interface IPair {
-  /*
+  /**
    * The fixture's place in the fixtures.
    */
   place: number;
 
-  /*
+  /**
    * The fixture shape.
    */
   barrier: IFixtureShape;
 
-  /*
+  /**
    * The signed distance between the two at their poses.
    */
   gap: (
@@ -306,51 +306,51 @@ interface IPair {
   ) => number;
 }
 
-/*
+/**
  * A named fixture placed at the action's start.
  */
 interface IFixture {
-  /*
+  /**
    * Its subject.
    */
   subject: string;
 
-  /*
+  /**
    * Its world frame.
    */
   pose: IAutoMovieRigidTransform;
 
-  /*
+  /**
    * Its shapes.
    */
   shapes: IFixtureShape[];
 }
 
-/*
+/**
  * The deepest entry of a body segment into a fixture beyond its allowance.
  */
 interface ICollision {
-  /*
+  /**
    * The entering bone.
    */
   bone: AutoMovieHumanoidBone;
 
-  /*
+  /**
    * The fixture entered.
    */
   subject: string;
 
-  /*
+  /**
    * When, seconds since the action's start.
    */
   time: number;
 
-  /*
+  /**
    * The signed distance, metres; negative inside.
    */
   gap: number;
 
-  /*
+  /**
    * The depth beyond the allowance, metres.
    */
   excess: number;

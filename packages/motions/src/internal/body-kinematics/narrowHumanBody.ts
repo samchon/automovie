@@ -62,7 +62,7 @@ export function narrowHumanBody(
   };
 }
 
-/*
+/**
  * A joint constraint narrowed to clinical ranges: each present axis
  * intersected with the range, a swing-twist limit's twist likewise, and a
  * flexed abduction's cap held under the abduction's maximum. An absent axis

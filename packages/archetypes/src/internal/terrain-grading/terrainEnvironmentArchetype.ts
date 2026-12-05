@@ -220,49 +220,49 @@ export function terrainEnvironmentArchetype(
   };
 }
 
-/*
+/**
  * Default coarse appearance for bare, dry ground.
  */
 const EARTH: string = "#85846a";
 
-/*
+/**
  * Default coarse appearance for still inland water.
  */
 const WATER: string = "#618ca2";
 
-/*
+/**
  * Default permitted vertical mesh error in metres.
  */
 const MESH_TOLERANCE: number = 0.01;
 
-/*
+/**
  * A placed grade path ready to check against the approved ground lattice.
  */
 type IPath = ReturnType<typeof prepareTerrainGrades>["paths"][number];
 
-/*
+/**
  * The base relief before grades: an analytic rule or a sampler with its first
  * bake pitch.
  */
 interface ITerrainBase {
-  /*
+  /**
    * The analytic rule of level or planar relief; undefined when the relief must
    * be baked.
    */
   rule: IAutoMovieHeightRule | undefined;
 
-  /*
+  /**
    * The first bake pitch in metres the relief alone needs; infinite for an
    * analytic rule.
    */
   pitch: number;
 
-  /*
+  /**
    * The base height in world metres at a world plan point.
    */
   sample: (point: ITerrainBaseSamplePoint) => number;
 
-  /*
+  /**
    * What the author can change when the bake's sample budget refuses this
    * relief.
    */
@@ -274,7 +274,7 @@ interface ITerrainBaseSamplePoint {
   z: number;
 }
 
-/*
+/**
  * Select the authoritative height and choose sufficient sampling density for
  * relief and local grades.
  */
@@ -304,7 +304,7 @@ function terrainHeight(
   );
 }
 
-/*
+/**
  * Define an analytic base without allocating the sampled relief record.
  */
 function terrainBase(
@@ -363,7 +363,7 @@ function terrainBase(
   };
 }
 
-/*
+/**
  * Fractal gradient-noise relief: `base + amplitude * noise(p / wavelength)`
  * over local plan coordinates, so it never leaves the mean plus or minus the
  * amplitude, and the same environment seed reproduces it.
@@ -414,7 +414,7 @@ function noiseBase(
   };
 }
 
-/*
+/**
  * Split only holed footprints because compact world surfaces carry one outer
  * ring each.
  */
@@ -440,7 +440,7 @@ function worldPieces(
   );
 }
 
-/*
+/**
  * A terminal frame's forward axis follows the direction of travel.
  */
 function routeEnd(

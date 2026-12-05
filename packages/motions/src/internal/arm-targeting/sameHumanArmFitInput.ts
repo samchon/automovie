@@ -1,7 +1,7 @@
 import type { ArmFitInput } from "../arm-pose-planning/ArmFitInput";
 import type { IArmFitField } from "../arm-pose-planning/IArmFitField";
 
-/*
+/**
  * Compare two sampled inputs in their original field order. A re-laid knot
  * has no input and cannot supply a fit for an unchanged posture.
  */

@@ -13,7 +13,7 @@ import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieR
 import { flattenRigidParts } from "./flattenRigidParts";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 
-/*
+/**
  * Flatten one runtime model for a chunked instancing consumer.
  *
  * BuildModel creates this entry's materials; the returned representation hands

@@ -1,4 +1,4 @@
-/*
+/**
  * The 1862 Ordnance Manual, read at its scan.
  */
 const ORDNANCE: string =

@@ -8,7 +8,7 @@ import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
  * body on the floor, and the carry a second helper takes on the other side.
  * The solve, its contacts, load shares and capacity are the owner's.
  */
-/*
+/**
  * The carry the second helper takes beside each carry that has one: a
  * supported walk's other side, and the other bearer of a hand seat.
  */

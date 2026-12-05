@@ -89,7 +89,7 @@ export function shortfallEquineObstacle(
   return extra !== -Infinity ? extra : 0;
 }
 
-/*
+/**
  * Seconds between flight samples: 5 ms, so a part crossing a 0.1 m rail at a
  * 5 m/s canter is sampled about four times.
  */

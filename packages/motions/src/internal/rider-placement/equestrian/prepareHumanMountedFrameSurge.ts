@@ -9,7 +9,7 @@ import type {
 import type { IHumanMountedFrameReader } from "./IHumanMountedFrameReader";
 import { HUMAN_MOUNTED_FRAME_SURGE } from "./HUMAN_MOUNTED_FRAME_SURGE";
 
-/*
+/**
  * The carrier's forward acceleration at a second, metres per second squared:
  * its trajectory's surge, as when a horse bolts or pulls up, without its strides'
  * own fore-and-aft pulses.

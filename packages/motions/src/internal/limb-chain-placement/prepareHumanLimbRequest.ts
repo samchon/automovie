@@ -13,7 +13,7 @@ import type {
 
 import { humanLimbChain } from "./humanLimbChain";
 
-/*
+/**
  * The fit's own request for a limb toward a world goal.
  */
 export function prepareHumanLimbRequest(

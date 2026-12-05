@@ -1,4 +1,4 @@
-/*
+/**
  * The norm that sizes a competition trampoline.
  */
 const FIG: string =

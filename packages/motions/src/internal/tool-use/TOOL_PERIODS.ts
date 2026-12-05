@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanToolWork } from "@automovie/interface";
 
-/*
+/**
  * The cycle of a work that keeps its own rhythm, seconds: a saw's push and
  * pull at the 2.0 Hz mean spontaneous sawing frequency of Starke and Baber
  * 2017 (PLOS ONE 12:e0173281); a hammer's strike at the 2 Hz its strikers

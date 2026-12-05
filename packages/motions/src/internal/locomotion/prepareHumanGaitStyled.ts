@@ -10,7 +10,7 @@ import { WALK_YIELDS } from "./WALK_YIELDS";
 import { planHumanGait } from "../gait-admission/planHumanGait";
 import { walkCuts } from "./walkCuts";
 
-/*
+/**
  * A walk in a gait of its own, under a name: the walk's cuts and yields,
  * planned by its stepping plan.
  */

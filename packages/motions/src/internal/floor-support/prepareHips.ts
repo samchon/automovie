@@ -10,7 +10,7 @@ import {
 } from "@automovie/engine";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * Where a posture's hips joint is: its root plus the hips' rest place turned
  * by its heading.
  */

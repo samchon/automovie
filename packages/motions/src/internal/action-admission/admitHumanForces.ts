@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse a force whose window leaves the motion or that acts on the performer.
  */
 export function admitHumanForces(

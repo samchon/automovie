@@ -18,7 +18,7 @@ import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareHumanLimbGoalWorld } from "../limb-chain-placement/prepareHumanLimbGoalWorld";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * Fit a fixed contact's wrist at its placed frame. The offset point and the
  * wrist attitude are both held, so the point-only contact re-aim cannot serve
  * this goal. Read the result from FK: an available two-bone correction, like

@@ -19,7 +19,7 @@ import {
 import { HUMAN_UNSEAT_POSE_DRAW } from "./HumanUnseatPose";
 import type { IHumanUnseatDragDrag } from "./IHumanUnseatDragDrag";
 
-/*
+/**
  * A drag: from the release the body is drawn over `HumanUnseatPose.DRAW` onto
  * its back behind the stirrup, the foot held in it and the head away from the
  * carrier, sliding as the carrier goes; a breakaway stirrup lets the foot go

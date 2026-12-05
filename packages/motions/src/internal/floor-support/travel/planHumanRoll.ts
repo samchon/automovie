@@ -29,7 +29,7 @@ import { HUMAN_ROLL_SAMPLES } from "./HUMAN_ROLL_SAMPLES";
 import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";
 import { prepareFloorEntryFeetCheck } from "../prepareFloorEntryFeetCheck";
 
-/*
+/**
  * Plan a roll.
  * Parameter context: The action's context.
  * Returns: The plan.
@@ -216,7 +216,7 @@ export function planHumanRoll<Instant extends string>(
   };
 }
 
-/*
+/**
  * The negated minimum over every bone-origin height of a posture, metres.
  */
 function prepareHeight(
@@ -235,7 +235,7 @@ function prepareHeight(
   };
 }
 
-/*
+/**
  * The middle of a posture's two ankles.
  */
 function prepareAnkleMid(

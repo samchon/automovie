@@ -1,6 +1,6 @@
 import type { IHumanFirearmReadyReady } from "./IHumanFirearmReadyReady";
 
-/*
+/**
  * The ready positions' regions, from doctrine where it gives a number.
  *
  * Low ready: the muzzle 30 to 45 degrees below level (US Army TC 3-22.9,
@@ -30,7 +30,7 @@ export const HUMAN_FIREARM_READY_READY: Readonly<Record<READYEntryItem, IHumanFi
   },
 };
 
-/*
+/**
  * The alternatives of `READYEntryItem`'s site.
  */
 type READYEntryItem = "lowReady" | "highReady";

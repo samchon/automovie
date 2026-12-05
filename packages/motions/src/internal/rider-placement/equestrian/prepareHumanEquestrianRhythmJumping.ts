@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IHumanEquestrianRhythmJump } from "./IHumanEquestrianRhythmJump";
 
-/*
+/**
  * Prepare the two-point rise: approached smoothly, held in flight, settled
  * after the landing.
  * Parameter jump: The jump, if any.

@@ -28,7 +28,7 @@ export function buildCarRear(
   else bed(builder, l);
 }
 
-/*
+/**
  * A sedan's or a hatchback's boot: its floor, walls and lid on a hinge, and
  * the `load` surface on its floor.
  */
@@ -132,7 +132,7 @@ function boot(
   });
 }
 
-/*
+/**
  * A van's body behind its front doors: a bulkhead behind the seats, the cargo
  * floor, the side walls with the sliding door's opening on the kerb side, and
  * the rear doors.
@@ -201,7 +201,7 @@ function van(
   });
 }
 
-/*
+/**
  * A pickup's bed behind its cab: the floor at the lift-in height, the sides
  * and front, the tailgate on a hinge at its foot, and the `bed` surface.
  */
@@ -277,7 +277,7 @@ function bed(
   });
 }
 
-/*
+/**
  * The body's colour.
  */
 const BODY: string = "#3f6c8f";

@@ -131,28 +131,28 @@ export function prepareHumanLimbTrack(
   return track;
 }
 
-/*
+/**
  * A key as the rotation, the swivel and the twist pass through it.
  */
 interface IFitted {
-  /* The position key, with its fitted wrist when it holds a material point. */
+  /** The position key, with its fitted wrist when it holds a material point. */
   key: IHumanLimbKey;
 
-  /* Whether they rest there or pass through. */
+  /** Whether they rest there or pass through. */
   type: "stop" | "pass";
 
-  /* Action seconds. */
+  /** Action seconds. */
   time: number;
 
-  /* The hand's or foot's rotation. */
+  /** The hand's or foot's rotation. */
   rotation: IHumanLimbKey["goal"]["rotation"];
 
-  /* The fit's swivel, degrees. */
+  /** The fit's swivel, degrees. */
   swivel: number;
 
-  /* The fit's twist, degrees. */
+  /** The fit's twist, degrees. */
   twist: number;
 
-  /* Fitted clinical wrist angles, degrees. */
+  /** Fitted clinical wrist angles, degrees. */
   wristAngles?: IAutoMovieVector3;
 }

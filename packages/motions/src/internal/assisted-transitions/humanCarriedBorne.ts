@@ -8,7 +8,7 @@ import { humanCarriedActBorne } from "./HumanCarriedAct";
 import { HUMAN_CARRIED_CARRIES } from "./HUMAN_CARRIED_CARRIES";
 import { HUMAN_CARRIED_TAKE } from "./HUMAN_CARRIED_TAKE";
 
-/*
+/**
  * Be carried in a named carry: the body takes the carry's key and rests on
  * its bearer by every contact the carry's solve gives it, each with its load
  * share (`AutoMovieMotionHumanBearing.couple`). The bearer performs `bearing`

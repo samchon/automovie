@@ -1,4 +1,4 @@
-/*
+/**
  * The first time at which a non-decreasing function of time reaches a value,
  * by bisection between two times.
  *

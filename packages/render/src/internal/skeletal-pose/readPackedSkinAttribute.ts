@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 
-/*
+/**
  * The backing array of a tightly packed, unnormalized attribute of `size`
  * components, else null so the caller reads through Three's accessors.
  */

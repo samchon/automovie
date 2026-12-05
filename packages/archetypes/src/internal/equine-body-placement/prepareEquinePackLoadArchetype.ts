@@ -70,7 +70,7 @@ export function prepareEquinePackLoadArchetype(
     }),
   };
 
-  /*
+  /**
    * One side's box, admitted against its pad, with its inner face's centre at
    * its model origin.
    */

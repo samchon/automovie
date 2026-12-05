@@ -1,4 +1,4 @@
-/*
+/**
  * Write one row-major opaque RGBA pixel at admitted coordinates.
  */
 export function setPixel(

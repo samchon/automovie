@@ -58,27 +58,27 @@ export function readGymnasticsWheelContacts(
  * times.
  */
 interface IContactRun {
-  /*
+  /**
    * The bone that bears throughout this contiguous run.
    */
   part: IAutoMovieMotionHumanContactWindow["part"];
 
-  /*
+  /**
    * The first bearing row's angle, degrees.
    */
   start: number;
 
-  /*
+  /**
    * The last bearing row's angle, degrees.
    */
   end: number;
 
-  /*
+  /**
    * The last bearing row's index, used only to join contiguous rows.
    */
   row: number;
 
-  /*
+  /**
    * The support retained from the run's first row, as in the original contact
    * rule.
    */

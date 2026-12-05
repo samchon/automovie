@@ -5,17 +5,17 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * turned.
  */
 export interface IEquineBodyPoseFolded {
-  /*
+  /**
    * Discriminator.
    */
   kind: "folded";
 
-  /*
+  /**
    * The five joints it folds from, rest model space.
    */
   chain: readonly IAutoMovieVector3[];
 
-  /*
+  /**
    * The turn at each of the four joints, shoulder or hip first, degrees.
    */
   turns: readonly [number, number, number, number];

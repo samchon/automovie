@@ -32,7 +32,7 @@ export function humanSeamMeasure(
   };
 }
 
-/*
+/**
  * Unit normal `along x across` of a surface jet, 3D.
  */
 function normalOf(jet: IAutoMovieHumanSeam.ISurfaceJet): number[] {
@@ -46,7 +46,7 @@ function normalOf(jet: IAutoMovieHumanSeam.ISurfaceJet): number[] {
   return humanSeamScale(n, 1 / (humanSeamNorm(n) || 1));
 }
 
-/*
+/**
  * Normal curvature of a surface jet in the unit tangent direction across its
  * seam, `w = (across - (across . T) T) / |...|`, read against normal n.
  */

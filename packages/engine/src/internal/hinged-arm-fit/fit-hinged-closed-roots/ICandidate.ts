@@ -10,7 +10,7 @@ export interface ICandidate extends IFitHingedClosedRootsScore {
   stop: IAutoMovieHingedArmSwivel.IStop;
   shown: boolean;
 
-  /*
+  /**
    * A lower bound of the exact score: the exact score itself once measured.
    */
   least: number;

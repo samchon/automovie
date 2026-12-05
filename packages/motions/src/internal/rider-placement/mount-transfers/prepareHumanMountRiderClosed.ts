@@ -13,7 +13,7 @@ import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import type { IHumanRideHandsMaterialGrip } from "../riding/HumanRideHands";
 import { prepareHumanMountRiderHold } from "./prepareHumanMountRiderHold";
 
-/*
+/**
  * The finger joints of a hand closed on a grip of the support: each digit
  * curled from the relaxed hand until its phalanges meet the handle
  * (`closeHumanGrip`, a power grip), the support's collider nearest the held

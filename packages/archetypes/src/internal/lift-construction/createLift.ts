@@ -114,12 +114,12 @@ export function createLift(
   return Object.assign(use, { transfer });
 }
 
-/*
+/**
  * One fully open stopped interval, inclusive at both ends, in shot seconds.
  */
 type Interval = { from: number; to: number };
 
-/*
+/**
  * Admit the key clock and collect consecutive full-open windows per stop.
  */
 function prepareSchedule(

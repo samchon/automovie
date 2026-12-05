@@ -5,7 +5,7 @@ import type { IParams as IAquaticArtisticScheduleParams } from "./aquatic-artist
 import type { ISchedule as IAquaticArtisticScheduleSchedule } from "./aquatic-artistic-schedule/ISchedule";
 import { DURATION as AQUATIC_ARTISTIC_SCHEDULE_DURATION } from "./aquatic-artistic-schedule/DURATION";
 
-/*
+/**
  * An artistic figure's schedule over its 4 s: the flat scull, the support scull
  * from 1.35 s, the figure at 2.3 s and the return from 3.15 s, all delayed by
  * 0.35 s per phase step; an assisted role grips 0.14 s either side of the

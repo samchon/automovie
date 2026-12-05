@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
 } from "@automovie/interface";
 
-/*
+/**
  * A joint's clinical triple clamped to the skeleton's range, the angles
  * forward kinematics reads (`readHumanArmJointRotation`).
  * Parameter setup: The arm.

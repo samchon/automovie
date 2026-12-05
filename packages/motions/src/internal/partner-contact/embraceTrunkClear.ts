@@ -132,7 +132,7 @@ export function embraceTrunkClear(
   };
 }
 
-/*
+/**
  * The embracer's arm segments, by their group: the upper arm, the forearm and
  * the hand with its fingers.
  */

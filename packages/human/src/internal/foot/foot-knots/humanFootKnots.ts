@@ -57,7 +57,7 @@ export function humanFootKnots(
   }
 }
 
-/*
+/**
  * The contact regions' knots on the floor, front first: `[a, u]` in foot lengths and breadths.
  */
 const FLOOR: Readonly<
@@ -107,7 +107,7 @@ const FLOOR: Readonly<
   ],
 };
 
-/*
+/**
  * The crest's knots up the ankle's front, lowest first: `[a, u, eta]`, eta in lateral malleolus heights.
  */
 const ANKLE: readonly (readonly [number, number, number])[] = [
@@ -115,7 +115,7 @@ const ANKLE: readonly (readonly [number, number, number])[] = [
   [0.377, 0.39, 1.4621],
 ];
 
-/*
+/**
  * The border regions' knots read in the fan's own planes (`AutoMovieHumanFootGuide.fanned`): `[share, a, u, y / L, y / H]`.
  */
 const FANNED: Readonly<

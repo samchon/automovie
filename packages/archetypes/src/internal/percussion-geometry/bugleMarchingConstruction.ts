@@ -87,7 +87,7 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
   });
 }
 
-/*
+/**
  * Brass.
  */
 const BRASS: string = "#c9a227";

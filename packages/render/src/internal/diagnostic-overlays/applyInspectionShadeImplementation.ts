@@ -6,7 +6,7 @@ import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderMod
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
 
-/*
+/**
  * Colour every surface of a scene by an inspection shade, and return the call
  * that brings the shade to the scene's current pose and the call that puts the
  * scene's own materials back.
@@ -69,7 +69,7 @@ export function applyInspectionShadeImplementation(
   };
 }
 
-/*
+/**
  * Vertex stage of the faces shade: three.js's own deformation, projection and
  * clipping chunks, with no lighting.
  */
@@ -91,7 +91,7 @@ void main() {
 }
 `;
 
-/*
+/**
  * Fragment stage of the faces shade: one of two colours by the side of the
  * triangle seen.
  */
@@ -108,13 +108,13 @@ void main() {
 `;
 
 interface IApplyInspectionShadeImplementationResult {
-  /*
+  /**
    * Bring the shade to the scene as it stands now; call it after every change
    * of the scene and before drawing.
    */
   update: () => void;
 
-  /*
+  /**
    * Put the scene's own materials back and release the shade.
    */
   restore: () => void;

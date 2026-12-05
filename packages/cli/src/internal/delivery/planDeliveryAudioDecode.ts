@@ -1,6 +1,6 @@
 import { planDeliveryInput } from "./planDeliveryInput";
 
-/*
+/**
  * Plans a read-only decode of a known present audio stream into interleaved
  * little-endian 32-bit floating point samples. Its decoded frame log and PCM
  * byte count provide independent timing and content evidence.

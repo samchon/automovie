@@ -5,7 +5,7 @@ import { HUMAN_CANE_SWEEP_TOUCHES_REACH } from "./HUMAN_CANE_SWEEP_TOUCHES_REACH
 import { HUMAN_CANE_SWEEP_TOUCHES_RETURN } from "./HUMAN_CANE_SWEEP_TOUCHES_RETURN";
 import { HUMAN_CANE_SWEEP_TOUCHES_RATE } from "./HUMAN_CANE_SWEEP_TOUCHES_RATE";
 
-/*
+/**
  * A long cane's touches over a walk: the walk's legs are read at `RATE` while
  * the hand holds the cane pose (after `REACH` to it and before `RETURN` from
  * it), and each landing, a leg becoming planted, puts the tip down on the side

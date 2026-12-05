@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGesture } from "@automovie/interface";
 
-/*
+/**
  * The values the `gestureThumbsDown` row of `HumanGestureRows` fixes on
  * `gesture`, spread into its parameters. `gesture` of kind `thumbsDown`: a held
  * sign of 0.8 s, plus the preparation and retraction; fits disapproval,

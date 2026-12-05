@@ -11,7 +11,7 @@ import type { IPlacedHumanArmColliders } from "./IPlacedHumanArmColliders";
 import { prepareHumanArmColliderReaders } from "./prepareHumanArmColliderReaders";
 import { prepareBoundedHumanArmShape } from "./prepareBoundedHumanArmShape";
 
-/*
+/**
  * The arm's collider shapes and solids at a placement (`IPlacedColliders`).
  * Parameter frame: The frame.
  * Returns: The reader of the shapes and their solids at the arm placed in it.

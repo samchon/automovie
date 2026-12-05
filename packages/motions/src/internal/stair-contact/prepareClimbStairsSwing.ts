@@ -10,7 +10,7 @@ import type { IHumanFramePrepared } from "./IHumanFramePrepared";
 import type { IHumanClearancePath } from "../pose-clearance/IHumanClearancePath";
 import { prepareHumanClearancePath } from "../pose-clearance/prepareHumanClearancePath";
 
-/*
+/**
  * Prepare a stair climb's swings (`climbStairs`): each swinging foot takes the
  * shortest path over the flight's profile (`AutoMovieMotionHumanClearance`),
  * travelled on minimum-jerk progress, and lifts before it travels, as a walking
@@ -66,7 +66,7 @@ export function prepareClimbStairsSwing(
   };
 }
 
-/*
+/**
  * How far a swing's travel is released at a ratio of its arc, given the ratio
  * at which the path has lifted it; whole for a path that never lifts.
  */

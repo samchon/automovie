@@ -17,7 +17,7 @@ import { prepareFitHumanPosture } from "../body-kinematics/prepareFitHumanPostur
 import type { IProps as IPrepareSolveHumanGoalsProps } from "./prepare-solve-human-goals/IProps";
 import type { ISolved as IPrepareSolveHumanGoalsSolved } from "./prepare-solve-human-goals/ISolved";
 
-/*
+/**
  * Solve a posture's limb and digit goals on the body as its joints place it: an
  * arm placed at its seed, a leg continued from its own, both arms as one pair,
  * the digits last.
@@ -68,18 +68,18 @@ export function prepareSolveHumanGoals(
   };
 }
 
-/*
+/**
  * A limb, and whether it is an arm.
  */
 interface ILimb {
-  /* The limb. */
+  /** The limb. */
   limb: AutoMovieHumanLimb;
 
-  /* Whether it is an arm. */
+  /** Whether it is an arm. */
   arm: boolean;
 }
 
-/*
+/**
  * The posture read as a pose, its legs at their prepared fit when it stands.
  */
 function preparePosed(

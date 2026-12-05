@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
 
-/*
+/**
  * The raw rigid socket frame at the prop's displayed articulation state.
  */
 export function preparePutDownTargetSocketFrame(

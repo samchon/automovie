@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPickUp } from "@automovie/interface";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 
-/*
+/**
  * Play the public pick up template after a chain's acts.
  * Parameter chain: The chain the act continues.
  * Parameter params: The prop, its handle, the hand and the lift.

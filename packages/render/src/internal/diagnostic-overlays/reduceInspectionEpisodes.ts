@@ -119,43 +119,43 @@ export function reduceInspectionEpisodes(
   };
 }
 
-/*
+/**
  * An episode while its end and worst witness can still advance.
  */
 type IMutableEpisode = {
   -readonly [K in keyof IAutoMovieInspectionDiagnostics.IEpisode]: IAutoMovieInspectionDiagnostics.IEpisode[K];
 };
 
-/*
+/**
  * A coverage range while its last observed clock can still advance.
  */
 type IMutableCoverage = {
   -readonly [K in keyof IAutoMovieInspectionDiagnostics.ICoverageRange]: IAutoMovieInspectionDiagnostics.ICoverageRange[K];
 };
 
-/*
+/**
  * The previous observation and open ranges for one continuity occurrence.
  */
 interface IOpenScope {
-  /*
+  /**
    * Last distinct sample seen for this occurrence.
    */
   packet: IAutoMovieInspectionDiagnostics;
 
   shotClock: IAutoMovieInspectionDiagnostics.ITime;
 
-  /*
+  /**
    * Episodes with checked coverage in that sample.
    */
   episodes: Map<string, IMutableEpisode>;
 
-  /*
+  /**
    * Coverage ranges with an observation in that sample.
    */
   coverage: Map<string, IMutableCoverage>;
 }
 
-/*
+/**
  * Extend matching coverage rows or start new ranges at the current sample.
  */
 function appendCoverage(
@@ -193,7 +193,7 @@ function appendCoverage(
   return current;
 }
 
-/*
+/**
  * Extend witnessed episodes only if this and the preceding sample checked the
  * evidence.
  */
@@ -254,7 +254,7 @@ function appendEpisodes(
   return current;
 }
 
-/*
+/**
  * Test whether one obligation has the same outcome and policy at both samples.
  */
 function sameCoverage(

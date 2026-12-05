@@ -131,20 +131,20 @@ export class AutoMovieRenderResourceRetirementScope {
   }
 }
 
-/*
+/**
  * One retirement attempt's outcome: removed on success, kept with its cause on
  * failure.
  */
 type IRetirementOutcome = IRetirementSuccess | IRetirementFailure;
 
-/*
+/**
  * A retirement that completed.
  */
 interface IRetirementSuccess {
   success: true;
 }
 
-/*
+/**
  * A retirement that failed, with its original cause.
  */
 interface IRetirementFailure {

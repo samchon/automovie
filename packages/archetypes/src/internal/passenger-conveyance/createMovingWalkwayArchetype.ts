@@ -118,7 +118,7 @@ export function createMovingWalkwayArchetype(
   return builder.build(mass);
 }
 
-/*
+/**
  * Depth of each fixed landing plate drawn beyond a comb, metres (provisional
  * construction estimate).
  */

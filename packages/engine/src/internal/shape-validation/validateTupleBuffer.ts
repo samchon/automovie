@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-/*
+/**
  * Require length divisible by tuple arity and inspect every indexed scalar.
  *
  * One owner serves position/normal/UV/color/index tuple layout checks.

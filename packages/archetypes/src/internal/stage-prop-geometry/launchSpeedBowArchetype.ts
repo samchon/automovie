@@ -105,7 +105,7 @@ export function launchSpeedBowArchetype(
     );
   return result;
 
-  /*
+  /**
    * Keep invalid physical inputs in the public structured refusal contract.
    */
   function refuse(

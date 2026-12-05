@@ -9,7 +9,7 @@ import type {
 import type { IHumanMountedFrameReader } from "./IHumanMountedFrameReader";
 import { HUMAN_MOUNTED_STRIDE_SAMPLES } from "./HUMAN_MOUNTED_STRIDE_SAMPLES";
 
-/*
+/**
  * A point given in the carrier frame, carried by the carrier's frame averaged
  * over one stride centred on a film second.
  * Parameter carrier: The carrier frame reader.

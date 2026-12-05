@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
-/*
+/**
  * A pinky promise, one role of it: the hands meet at chest height as fists do
  * (first pass; the hooked little fingers are not shaped). The fists meet as a
  * fist bump does (`highFive.REBOUND`, 0.1 s); the hooked fingers are not

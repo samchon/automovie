@@ -7,7 +7,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IFrustumCornersProps } from "./IFrustumCornersProps";
 
-/*
+/**
  * The eight world corners of a perspective frustum, near plane first.
  */
 export function frustumCorners(

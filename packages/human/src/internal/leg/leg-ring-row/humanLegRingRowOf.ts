@@ -67,7 +67,7 @@ export function humanLegRingRowOf(
   return { shape: { guides, fullness }, girth };
 }
 
-/*
+/**
  * Least-squares `[a, b, c]` of `y = a + b x + c x^2` (normal equations,
  * Cramer's rule).
  */

@@ -10,7 +10,7 @@ import { type SupportContactPlace } from "./SupportContactPlace";
 import { isSupportTrajectoryFoot as foot } from "../locomotion/isSupportTrajectoryFoot";
 import { prepareSupportTrajectoryHeel } from "../locomotion/prepareSupportTrajectoryHeel";
 
-/*
+/**
  * The level-heel goals of the trajectory's level feet among the contacts.
  * Parameter body: The canonical motion body.
  * Parameter trajectory: The route's requirements, if any.

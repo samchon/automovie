@@ -1,4 +1,4 @@
-/*
+/**
  * Combine two big-endian bytes for JPEG lengths and dimensions.
  *
  * One endian owner serves marker traversal and SOF extraction.

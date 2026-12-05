@@ -12,7 +12,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { HUMAN_TRAVEL_FEET as FEET } from "../locomotion/HUMAN_TRAVEL_FEET";
 
-/*
+/**
  * The entry a measured route sets out from when it states a stance: the body
  * standing at rest in that posture, its solved pose, each foot planted on the
  * ground where the posture puts it, and nothing moving.

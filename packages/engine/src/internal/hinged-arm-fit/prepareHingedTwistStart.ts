@@ -8,7 +8,7 @@ import type { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieE
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * The swivel at which a hinged chain whose mid segment twists distally (a
  * forearm) needs the least end-joint articulation (the wrist's bend) to take a
  * requested world rotation, in closed form.
@@ -107,7 +107,7 @@ export function prepareHingedTwistStart(
   };
 }
 
-/*
+/**
  * A reader of the rotation the mid segment's far end must still supply, by the
  * root's rotation.
  */

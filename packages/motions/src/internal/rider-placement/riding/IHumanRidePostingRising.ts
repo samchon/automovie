@@ -4,7 +4,7 @@ import type { IHumanRidePostingRisingStrides } from "./IHumanRidePostingRisingSt
 /*
  * The rising trot's posting.
  */
-/*
+/**
  * How the strides are given.
  */
 export type IHumanRidePostingRising = IHumanRidePostingRisingPeriod | IHumanRidePostingRisingStrides;

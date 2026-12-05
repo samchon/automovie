@@ -7,7 +7,7 @@ import type { IReadTopology } from "./IReadTopology";
 import { TOPOLOGY } from "./TOPOLOGY";
 import { extract } from "./extract";
 
-/*
+/**
  * Read the drawn triangles, local bounds and closure of the current geometry.
  * A producer binding reuses the latest reading until its buffers, versions
  * or draw range change.

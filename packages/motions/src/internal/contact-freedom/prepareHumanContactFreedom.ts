@@ -12,7 +12,7 @@ import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMov
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanContactFreedomResolved } from "./prepareHumanContactFreedomResolved";
 
-/*
+/**
  * A held contact's freedom as the planners read it at one second: a path
  * (`IAutoMovieMotionContactFreedomPath`) resolved into the cylinder it is
  * then, its run's frame read live in the context (a rein on a horse's moving

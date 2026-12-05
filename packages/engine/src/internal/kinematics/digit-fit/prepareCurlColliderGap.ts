@@ -9,7 +9,7 @@ import { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics"
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 
-/* Prepare a collider's signed gap to a phalanx, its shape and rest overlap
+/** Prepare a collider's signed gap to a phalanx, its shape and rest overlap
  * first, then its frame, then the phalanx's bone and radius. A measured root
  * overlap still requires each capsule beyond its neutral footprint to clear the
  * entire other capsule. The segment endpoints depend linearly on the sample's

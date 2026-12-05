@@ -11,7 +11,7 @@ import type {
 import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
 import { turnHumanPosture } from "./turnHumanPosture";
 
-/*
+/**
  * The assembly of a posture, built from the assembly of another posture of the
  * same body: every bone whose direct angles are exactly the other posture's
  * keeps that assembly's clamped record, and only the others are clamped again.

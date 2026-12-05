@@ -12,7 +12,7 @@ import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
 import { prepareHumanFitBalanceVelocities } from "../balance/prepareHumanFitBalanceVelocities";
 import { prepareHumanFitGoalsSlopes } from "./prepareHumanFitGoalsSlopes";
 
-/*
+/**
  * The angle and centre equalities, appended using the row owner's builder.
  * Parameter step: The whole-body step's body, units and goals.
  * Parameter moves: The bones each variable moves, in motion order.
@@ -97,7 +97,7 @@ export function prepareHumanFitGoalsRows(
   };
 }
 
-/*
+/**
  * A value computed now, its refusal thrown where the value is read.
  */
 function hold<T>(compute: () => T): () => T {
@@ -111,7 +111,7 @@ function hold<T>(compute: () => T): () => T {
   }
 }
 
-/*
+/**
  * The row owner's equality builder.
  */
 type Equal = (

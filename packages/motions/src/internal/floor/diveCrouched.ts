@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { IPrepared as IDiveCrouchedPrepared } from "./dive-crouched/IPrepared";
 
-/*
+/**
  * The take-off crouch at a second: the minimum-jerk crouch, the feet rolling
  * onto their toes over its last `TOE_OFF` seconds with the toes bent at their
  * joints so they stay on the floor.

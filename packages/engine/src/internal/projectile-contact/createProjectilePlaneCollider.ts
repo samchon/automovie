@@ -17,7 +17,7 @@ export function createProjectilePlaneCollider(
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
 ): IAutoMovieProjectileFirstContact.ICollider {
-  /*
+  /**
    * A fixed plane, solid on the side its normal points away from: the ground.
    * Parameter id: The collider's id.
    * Parameter point: A point of the plane, world metres.
@@ -28,7 +28,7 @@ export function createProjectilePlaneCollider(
     AutoMovieEngineVector3.normalize(normal),
   );
   const fixedPoint: IAutoMovieVector3 = Object.freeze({ ...point });
-  /*
+  /**
    * The signed plane height of one endpoint.
    */
   function height(endpoint: IAutoMovieVector3): number {

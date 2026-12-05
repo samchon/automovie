@@ -15,7 +15,7 @@ import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { preparePoseBones } from "./preparePoseBones";
 import { bones as humanClaspClearanceBones } from "../meeting-contacts/human-clasp-clearance/bones";
 
-/*
+/**
  * The clasp candidates an arm may take, and the displayed frames their
  * clearance test reads: of the fits that reach the clasp within `reached`,
  * those in the lowest upper-arm band they attain; every fit when none reaches.
@@ -94,16 +94,16 @@ export function prepareHumanClaspCandidateFrames(
   };
 }
 
-/*
+/**
  * The record of `IHumanClaspCandidateFramesResult`'s site.
  */
 type IHumanClaspCandidateFramesResult = {
-  /*
+  /**
    * Indices into `reaches` admitted by reach and by the lowest attained
    * upper-arm band.
    */
   indices: number[];
-  /*
+  /**
    * Lower arm, hand and digit frames of each admitted fit, world metres, in the
    * order of `indices`.
    */

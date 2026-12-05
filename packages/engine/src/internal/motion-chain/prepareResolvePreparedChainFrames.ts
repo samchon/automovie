@@ -15,7 +15,7 @@ import type { IFrames as IPrepareResolvePreparedChainFramesFrames } from "./prep
 import { prepareComposer } from "./resolve-prepared-chain-lower/prepareComposer";
 import { prepareFromRotations } from "./resolve-prepared-chain-lower/prepareFromRotations";
 
-/*
+/**
  * Readers of a fitted chain's mid and effector frames without walking unrelated
  * bones. The root transform, ancestor pose and fixed intermediate joints must
  * match preparation; only the three chain articulations may differ. Clinical
@@ -50,7 +50,7 @@ export function prepareResolvePreparedChainFrames(
   };
 }
 
-/*
+/**
  * Compose the actual end articulation through the same captured fixed frame for
  * every rotation reader.
  */
@@ -70,7 +70,7 @@ function prepareEffectorRotation({
     );
 }
 
-/*
+/**
  * A reader that admits every changed chain record before composing the shared lower prefix.
  */
 function prepareRead(
@@ -113,17 +113,17 @@ function prepareRead(
   };
 }
 
-/*
+/**
  * Completed ordered admission and the shared lower prefix; no effector frame is
  * assembled here.
  */
 interface IReading {
-  /*
+  /**
    * Fresh lower world frame composed from the admitted last articulations.
    */
   lower: IAutoMovieChainBone;
 
-  /*
+  /**
    * Last end quaternion, after every end duplicate was admitted in order.
    */
   endArticulation: IAutoMovieQuaternion | undefined;

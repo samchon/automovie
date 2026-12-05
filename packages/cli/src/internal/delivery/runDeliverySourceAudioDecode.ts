@@ -3,7 +3,7 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 
-/*
+/**
  * Audits a soundtrack exactly as the delivery encoder feeds it: resampled to 48
  * kHz stereo, padded with silence and cut at the encoder's own duration,
  * rounded to the nearest sample. The cut is made inside the filter graph, ahead
@@ -67,7 +67,7 @@ export async function runDeliverySourceAudioDecode(
   );
 }
 
-/*
+/**
  * The delivery encoder's soundtrack rate, in Hz.
  */
 const SOURCE_SAMPLE_RATE = 48_000;

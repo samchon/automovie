@@ -7,7 +7,7 @@ import type {
 import { humanFootHeading } from "./humanFootHeading";
 import { humanFootPitchAt } from "./humanFootPitchAt";
 
-/*
+/**
  * A foot's pitch from its rotation, about the lateral axis `heading` reads,
  * so it runs past ±90° where the foot points past vertical.
  * Parameter rotation: The foot's world rotation, a heading and a pitch.

@@ -83,7 +83,7 @@ export function touchPresented(
   };
 }
 
-/*
+/**
  * The alternatives of `OfContext`'s site.
  */
 type OfContext = "body" | "entry";

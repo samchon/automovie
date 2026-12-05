@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Apply I+p[r]+q[r]^2 without allocating the two cross products.
  */
 export function jacobianPolynomialTransform(

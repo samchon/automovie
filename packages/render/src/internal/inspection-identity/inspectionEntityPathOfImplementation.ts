@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-/*
+/**
  * The unique inspection identity of a displayed node beneath `root`.
  *
  * Named nodes form a `/`-joined name path, as `AutoMovieRenderInspectionPath.pathOf` reads
@@ -54,7 +54,7 @@ export function inspectionEntityPathOfImplementation(
   return [names.length === 0 ? "scene" : names.join("/"), ...indices].join(".");
 }
 
-/*
+/**
  * A named node's segment under its nearest named ancestor: its name, with `#k`
  * when another named node of that ancestor's frontier shares the name.
  */
@@ -75,7 +75,7 @@ function segmentOf(
   return same.length <= 1 ? node.name : `${node.name}#${same.indexOf(node)}`;
 }
 
-/*
+/**
  * The named nodes whose nearest named ancestor is `anchor`, grouped by name in
  * depth-first child order.
  */

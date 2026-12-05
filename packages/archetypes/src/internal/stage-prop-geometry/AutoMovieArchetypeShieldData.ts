@@ -1,4 +1,4 @@
-/*
+/**
  * The round shield's size, from a secondary source.
  */
 const ROUND: string =

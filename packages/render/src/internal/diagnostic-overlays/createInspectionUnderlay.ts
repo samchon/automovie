@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
 import type { IInspectionUnderlay } from "./IInspectionUnderlay";
 
-/*
+/**
  * Build the plane that lays a reference image on the stage floor where
  * `placeInspectionUnderlay` placed it.
  *

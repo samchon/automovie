@@ -10,7 +10,7 @@ import { productionRuntimeModelId } from "../production-model/productionRuntimeM
 import { quaternionClose } from "./quaternionClose";
 import { vectorClose } from "./vectorClose";
 
-/*
+/**
  * Whether every promoted hero has a scene node within the declared transform
  * comparison tolerance, built from the design's model group.
  */

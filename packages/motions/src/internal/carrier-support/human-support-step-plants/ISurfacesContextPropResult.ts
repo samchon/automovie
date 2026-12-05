@@ -6,7 +6,7 @@ export interface ISurfacesContextPropResult {
   frame(
     seconds: number,
   ): Pick<IAutoMovieRigidTransform, "position" | "rotation">;
-  /*
+  /**
    * Optional displayed material frame of an articulated surface.
    */
   prepareSite?(id: string): (t: number) => IAutoMovieRigidTransform;

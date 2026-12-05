@@ -202,7 +202,7 @@ export function prepareHumanShuffleRoot(
   };
 }
 
-/*
+/**
  * An ankle track that the root has to reach.
  */
 interface IFoot {
@@ -216,6 +216,6 @@ interface IFoot {
   rotation: (t: number) => IAutoMovieQuaternion;
   unloaded: (t: number) => boolean;
 
-  /* Its ankle as the action is entered. */
+  /** Its ankle as the action is entered. */
   entered: IAutoMovieVector3;
 }

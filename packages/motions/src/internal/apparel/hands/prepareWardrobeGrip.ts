@@ -13,7 +13,7 @@ import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolve
 import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * Prepare the grip frame sampled in the display's actual hand rotation.
  * Parameter body: The body.
  * Parameter side: The hand.

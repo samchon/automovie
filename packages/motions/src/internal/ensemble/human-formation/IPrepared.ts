@@ -7,19 +7,19 @@ import type { AssignRule as HumanFormationAssignRule } from "./AssignRule";
  * slots read at any film second in closed form.
  */
 export interface IPrepared {
-  /*
+  /**
    * The formation.
    */
   formation: IAutoMovieMotionHumanFormation;
 
-  /*
+  /**
    * The film second the formation's frame comes to rest: a path frame's stop,
    * a trajectory's last sample; null for a fixed frame, which never moves, and
    * for a guide frame, whose guide's rest only the performance knows.
    */
   end: number | null;
 
-  /*
+  /**
    * The formation's frame at a film second: its origin and heading.
    * Parameter t: Film seconds.
    * Parameter read: Reads the guide's placed root, for a guide frame.
@@ -31,7 +31,7 @@ export interface IPrepared {
     read?: IAutoMovieMotionHumanFormation.Reader,
   ): IAutoMovieMotionHumanFormation.IFrameResult;
 
-  /*
+  /**
    * One slot's reader: its local place laid once, then moved into the frame at
    * a film second.
    * Parameter index: The slot.
@@ -46,7 +46,7 @@ export interface IPrepared {
     read?: IAutoMovieMotionHumanFormation.Reader,
   ) => IAutoMovieMotionHumanFormation.ISlot;
 
-  /*
+  /**
    * A slot's way's reader, between two film seconds, sampled every `step`
    * seconds and at both ends: the samples a march's `via` or a timed
    * trajectory (`AutoMovieArchetypeTrajectory.timed`) takes.
@@ -65,7 +65,7 @@ export interface IPrepared {
     read?: IAutoMovieMotionHumanFormation.Reader,
   ) => IAutoMovieMotionHumanFormation.ISample[];
 
-  /*
+  /**
    * Which slot each member takes, read at a film second: in member order, or
    * the assignment of least total distance from where the members stand to the
    * slots (Kuhn's Hungarian method, the engine's `assignMinimumCost`).

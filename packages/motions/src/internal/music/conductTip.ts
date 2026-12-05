@@ -6,7 +6,7 @@ import type {
 
 import { conductArc } from "./conductArc";
 
-/*
+/**
  * Prepare the baton tip's path over a conducted phrase: from the figure's top
  * into the first ictus over the lead before the first beat, then from ictus to
  * ictus on the beat clock, each beat's line lifted by its rebound arc
@@ -65,14 +65,14 @@ export function conductTip(
   };
 }
 
-/* One prepared beat's timing and spatial arc. */
+/** One prepared beat's timing and spatial arc. */
 interface IStroke {
   start: number;
   length: number;
   read: ReturnType<typeof conductArc>;
 }
 
-/*
+/**
  * The alternatives of `ConductBeats`'s site.
  */
 type ConductBeats = "count" | "period" | "at";

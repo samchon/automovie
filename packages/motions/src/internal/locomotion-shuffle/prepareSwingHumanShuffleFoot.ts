@@ -22,7 +22,7 @@ import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareTurnHumanPlacement } from "../action-preparation/prepareTurnHumanPlacement";
 import type { IHumanShuffle } from "./IHumanShuffle";
 
-/*
+/**
  * A foot's place part of the way through a step: a pivot foot turns about its
  * ball on the floor, a foot of a turning stance circles its centre, and any
  * other moves straight, lifted by the clearance when it steps and not at all
@@ -91,7 +91,7 @@ export function prepareSwingHumanShuffleFoot(
   };
 }
 
-/*
+/**
  * A foot's place as it circles the stance's centre.
  */
 function prepareCircled(
@@ -110,7 +110,7 @@ function prepareCircled(
     turned(turn * ratio, AutoMovieEngineVector3.scale(travel, ratio));
 }
 
-/*
+/**
  * A foot's place as it moves straight.
  */
 function prepareStraight(

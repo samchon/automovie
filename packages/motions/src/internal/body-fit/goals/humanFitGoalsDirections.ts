@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Unit projection directions of a positional centre goal.
  * Parameter target: The positional goal.
  * Returns: Unit world directions, preserving their given order.

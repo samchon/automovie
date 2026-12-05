@@ -121,7 +121,7 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * A pawing stroke's reach ahead of and drag behind the hoof's place and its
  * swing's height, metres; the trunk's settle while pawing: authored.
  */
@@ -132,26 +132,26 @@ const PAW: Readonly<IPawShape> = {
   settle: 0.02,
 };
 
-/*
+/**
  * The pawing stroke's authored shape.
  */
 interface IPawShape {
-  /*
+  /**
    * Metres ahead of the hoof's place a stroke reaches.
    */
   reach: number;
 
-  /*
+  /**
    * Metres behind it a stroke scrapes to.
    */
   drag: number;
 
-  /*
+  /**
    * Metres a stroke's swing rises.
    */
   lift: number;
 
-  /*
+  /**
    * Metres the trunk settles while pawing.
    */
   settle: number;

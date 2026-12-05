@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Admit the selected alpine edge transfer before planning the
  * glide. An edge transfer occurs strictly inside the glide, counters by at most
  * 35 degrees, and switches to the opposite cant. Each edge stays within 45
@@ -83,7 +83,7 @@ export function admitSnowGlide(
     });
 }
 
-/*
+/**
  * Both feet checked against each set of ski edges.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

@@ -19,7 +19,7 @@ import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineE
  * - The greatest curvature, at the middle: `κ = 4 k K / L`.
  */
 
-/*
+/**
  * The chord's share of the arc at a parameter.
  * Parameter m: The parameter, 0 for the straight rod, below 1.
  * Returns: `d / L`.

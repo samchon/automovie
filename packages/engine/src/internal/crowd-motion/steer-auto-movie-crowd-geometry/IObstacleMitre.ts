@@ -10,7 +10,7 @@ export interface IObstacleMitre {
   nz: number;
   divisor: number;
 
-  /*
+  /**
    * The outward unit normal of the edge that leaves the corner.
    */
   own: ISteerAutoMovieCrowdGeometryObstacleNormal;

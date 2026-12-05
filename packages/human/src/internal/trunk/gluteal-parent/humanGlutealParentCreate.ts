@@ -49,12 +49,12 @@ export function humanGlutealParentCreate(
   };
 }
 
-/*
+/**
  * Bounded discovery subdivisions; absence of a bracket is not an absence proof.
  */
 const BRACKETS: number = 16;
 
-/*
+/**
  * Prepare the actual proximal path; an AP query changes station as well as
  * phase.
  */
@@ -182,7 +182,7 @@ function legReader(
   return { success: true, value: chords };
 }
 
-/*
+/**
  * Intersect a world point's normal plane with the original proximal path;
  * null when the plane misses the path domain.
  */
@@ -248,7 +248,7 @@ function radial(
   }
 }
 
-/*
+/**
  * Conservative original-source box used only to bracket the local implicit
  * residual.
  */
@@ -282,7 +282,7 @@ function apBounds(
   };
 }
 
-/*
+/**
  * Union only local occupied AP intervals, retaining each actual outer owner.
  */
 function unite(
@@ -304,31 +304,31 @@ function unite(
   return out;
 }
 
-/*
+/**
  * A calibration-mm point or dimensionless direction.
  */
 type Vec3 = AutoMovieVector3Tuple;
 
-/*
+/**
  * Value-only radial residual in the actual source plane, without a closest
  * surface foot.
  */
 interface Reading {
-  /*
+  /**
    * Query distance minus the actual whole-section radius, mm.
    */
   residual: number;
-  /*
+  /**
    * Actual source-plane station, mm.
    */
   station: number;
-  /*
+  /**
    * Original local polar phase, radians.
    */
   phase: number;
 }
 
-/*
+/**
  * One parent contact query at a world Y/Z.
  */
 type ChordReader = (
@@ -336,7 +336,7 @@ type ChordReader = (
   z: number,
 ) => IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[]>;
 
-/*
+/**
  * One AP bracket start with its reading, or null where the plane misses.
  */
 interface IBracketReading {

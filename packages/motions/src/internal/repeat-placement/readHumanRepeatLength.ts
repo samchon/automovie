@@ -46,7 +46,7 @@ export function readHumanRepeatLength(
   );
 }
 
-/*
+/**
  * The one-way distance a stroke's effector travels, metres.
  */
 function excursion(

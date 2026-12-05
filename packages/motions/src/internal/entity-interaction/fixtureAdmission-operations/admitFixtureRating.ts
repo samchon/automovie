@@ -6,7 +6,7 @@ import { admitFixtureRange } from "./admitFixtureRange";
  * bounds, a value outside its range, a landing outside the landings, and a
  * link the rig lacks or of the wrong joint type.
  */
-/*
+/**
  * EN 115-1's bounds on a conveyor's incline and rated speed.
  */
 export function admitFixtureRating<Link extends string>(

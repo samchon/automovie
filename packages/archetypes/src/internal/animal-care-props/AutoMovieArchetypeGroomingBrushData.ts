@@ -1,4 +1,4 @@
-/*
+/**
  * The two body brushes read: Kerbl's Covalliero, 17 x 8 cm with 3 cm bristles
  * (kerbl.com product 13839), and Shires' EZI-Groom Premium, 200 x 85 mm with 25
  * mm bristles (equusnow.com listing).

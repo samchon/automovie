@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
 
-/*
+/**
  * A base the hinge moves: without the windows in which the base declares
  * itself still (`still`, `legsStill`) whenever a hinge is asked. Inside a
  * legs-still window the display fits the legs once and keeps their joints

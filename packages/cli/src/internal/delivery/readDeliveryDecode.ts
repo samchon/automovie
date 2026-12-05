@@ -1,6 +1,6 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
-/*
+/**
  * Reads native video timing and detector markers from a successful FFmpeg
  * delivery decode. It also identifies the input's first audio stream when one
  * is listed, allowing the host to decide whether the audio pass is required.
@@ -185,25 +185,25 @@ interface IMarker {
   ptsTime: string;
 }
 
-/*
+/**
  * Decoded streams and the listed primary audio stream when present.
  */
 interface IDeliveryDecode {
-  /*
+  /**
    * Native video presentation and observations.
    */
   video: IAutoMovieDeliveryContentAudit.IStream;
-  /*
+  /**
    * Audio availability before the host's separate decode.
    */
   audio: IAutoMovieDeliveryContentAudit.IStream;
-  /*
+  /**
    * The listed primary audio stream for the second decoder pass.
    */
   audioIndex?: number;
 }
 
-/*
+/**
  * Resolves paired transitions to exact decoded frame starts, allowing an open
  * range at verified EOF.
  */

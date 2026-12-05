@@ -6,7 +6,7 @@ import { humanLimbOrderKey as key } from "./humanLimbOrderKey";
 import { prepareHumanLimbJointOrder } from "./prepareHumanLimbJointOrder";
 import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
 
-/* Prepare the joint order of a binding's own rig records and their image. */
+/** Prepare the joint order of a binding's own rig records and their image. */
 export function prepareCompareHumanLimbPair(
   bones: readonly AutoMovieHumanoidBone[],
 ): typeof compareHumanLimbPair {

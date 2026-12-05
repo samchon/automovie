@@ -1,6 +1,6 @@
 import type { IAutoMovieEvaluateCameraClearanceBox } from "@automovie/interface";
 
-/*
+/**
  * Reject an inverted box.
  */
 export function assertBox(

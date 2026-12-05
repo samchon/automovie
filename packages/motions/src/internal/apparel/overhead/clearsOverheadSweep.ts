@@ -1,6 +1,6 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
-/*
+/**
  * Certify the whole span of a signed-distance function by subdivision. A
  * signed distance changes by at most the distance its probe travels, and the
  * minimum of such distances inherits the same bound. The midpoint's remaining
@@ -31,7 +31,7 @@ export function clearsOverheadSweep(
   return gap(0) >= minimum && gap(1) >= minimum && check(0, 1);
 }
 
-/*
+/**
  * Refuse an unresolved sweep within one hundredth of the skin distance.
  */
 const SWEEP_RESOLUTION: number = AutoMovieEngineFilmTolerance.SELF / 100;

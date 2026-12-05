@@ -12,7 +12,7 @@ import type { IHumanPoloHandHand } from "./IHumanPoloHandHand";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Read a held tool in the hand's rest frame.
  * Parameter body: The body.
  * Parameter side: The holding hand.

@@ -10,12 +10,12 @@ import type { IAutoMovieGaitTable } from "@automovie/interface";
  * stride clock reads stride length, `L = v T`, at the same rows, interpolated
  * linearly in speed between them (`AutoMovieEngineMotionCycle.fromDistance`).
  */
-/* A table read at one body. */
+/** A table read at one body. */
 export interface ILeggedTableReading<Gait extends string, Effector extends string> {
   table: IAutoMovieGaitTable<Gait, Effector, string>;
   pairs: readonly string[];
   quadruped: boolean;
-  /* The speed and time scale, `sqrt(withers / reference)`, or 1 for an absolute table. */
+  /** The speed and time scale, `sqrt(withers / reference)`, or 1 for an absolute table. */
   scale: number;
   tempo: number;
   hip: number;

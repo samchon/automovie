@@ -10,7 +10,7 @@ import type {
 
 import { prepareWearablePlacement } from "./prepareWearablePlacement";
 
-/*
+/**
  * A wearable's frame on a posture that changes from call to call, such as the
  * stroke that carries it onto the head.
  * Parameter body: The body.

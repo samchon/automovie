@@ -1,6 +1,6 @@
 import { IAutoMovieInteractionEvent } from "@automovie/interface";
 
-/*
+/**
  * Event order at one instant: cause before effect, pickup before release.
  */
 export const EVENT_KIND_ORDER: Record<IAutoMovieInteractionEvent["kind"], number> = {

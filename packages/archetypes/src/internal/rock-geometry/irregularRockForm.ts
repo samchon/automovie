@@ -134,29 +134,29 @@ export function irregularRockForm(
   };
 }
 
-/*
+/**
  * Directions on the sphere the stone's corners are cast along.
  */
 const DIRECTIONS: number = 64;
 
-/*
+/**
  * The greatest relative swell or dent of a corner, a construction detail no act
  * reads.
  */
 const DISPLACEMENT: number = 0.3;
 
-/*
+/**
  * The fraction of the raw height cut flat as the base, a construction detail no
  * act reads.
  */
 const BASE_CUT: number = 0.2;
 
-/*
+/**
  * Octaves of the displacement noise; each halves the scale of the last.
  */
 const OCTAVES: number = 3;
 
-/*
+/**
  * Amplitude ratio between the displacement noise's octaves.
  */
 const ROUGHNESS: number = 0.5;

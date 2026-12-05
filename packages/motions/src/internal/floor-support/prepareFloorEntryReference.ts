@@ -24,7 +24,7 @@ import { prepareStandPosture } from "../locomotion/prepareStandPosture";
  * composition never jumps from one base to another.
  */
 
-/*
+/**
  * The bases a floor law starts from: standing by its own way down, kneeling
  * and crouched by a blend from the displayed entry.
  */
@@ -34,7 +34,7 @@ const BASES: readonly IAutoMovieMotionHumanBase.Kind[] = [
   "crouched",
 ];
 
-/*
+/**
  * Where a floor law starts: entered standing, the stance it stands in;
  * entered kneeling or crouched, an upright stance over the entry for its
  * geometry and the displayed entry for its way down.
@@ -58,7 +58,7 @@ export function prepareFloorEntryReference(
   return { standing: referenceFrom(context, over, entered), entered };
 }
 
-/*
+/**
  * Whether a floor law is entered standing, refusing a base it has no way down
  * from.
  * Parameter context: The action's context.
@@ -84,7 +84,7 @@ function isStanding(
   });
 }
 
-/*
+/**
  * An upright stance at the entry, the reference a floor law measures its
  * geometry from when the body is not standing: over the floor under the
  * entry's hips, or under the middle of its ankles, heading the entry's way.

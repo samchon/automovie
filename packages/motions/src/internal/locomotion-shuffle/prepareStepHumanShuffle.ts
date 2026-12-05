@@ -15,7 +15,7 @@ import { mirrorHumanPlacement } from "../action-preparation/mirrorHumanPlacement
 import { prepareTurnHumanPlacement } from "../action-preparation/prepareTurnHumanPlacement";
 import type { IHumanShuffle } from "./IHumanShuffle";
 
-/*
+/**
  * One step of a stance, closed form: each foot's place is turned about the
  * pivot's ball (or the middle of the two ankles) and moved. On a last step that
  * changes lead each foot lands on the mirror, across the facing through the
@@ -41,7 +41,7 @@ export function prepareStepHumanShuffle(
   };
 }
 
-/*
+/**
  * A foot's landing: its own place, the other foot's, the centre, whether the
  * step mirrors the stance, and the step's index.
  */
@@ -53,7 +53,7 @@ type IFoot = (
   index: number,
 ) => IAutoMovieMotionHumanFoot.IPlacement;
 
-/*
+/**
  * The centre a step turns about.
  */
 function prepareCentre(
@@ -69,7 +69,7 @@ function prepareCentre(
   return (feet: IHumanShuffleFeet): IAutoMovieVector3 => ball(feet[pivot]);
 }
 
-/*
+/**
  * One foot's landings.
  */
 function prepareFoot(

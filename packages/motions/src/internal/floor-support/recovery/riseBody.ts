@@ -30,7 +30,7 @@ import { prepareSettling } from "../../body-kinematics/ease-human-arms/prepareSe
 import { prepareEased as easeHumanArmsPrepareEased } from "../../body-kinematics/ease-human-arms/prepareEased";
 import { on as easeHumanArmsOn } from "../../body-kinematics/ease-human-arms/on";
 
-/*
+/**
  * A rise's body at a second (`rise.plan`): the edging forward and the feet
  * drawn back while seated, then the seat socket's path forward and up over the
  * drawn feet with the trunk flexing and returning upright, the legs planned
@@ -393,13 +393,13 @@ export function riseBody(scope: IRiseBodyScope): IRiseBodyBody {
   return { posture: rose, settles };
 }
 
-/*
+/**
  * The resolution a palm's reachable slide is found to, metres: a millimetre,
  * the hand's tolerance on its rest.
  */
 const SLIDE_RESOLUTION: number = 0.001;
 
-/*
+/**
  * The share of a two-bone chain's length past which its reach is softened: the
  * ratio ozz-animation's two-bone IK sample runs with (`soften_ = .97f`,
  * `samples/two_bone_ik/sample_two_bone_ik.cc` at 744eb9d99f60), the job
@@ -408,7 +408,7 @@ const SLIDE_RESOLUTION: number = 0.001;
  */
 const SOFTEN: number = 0.97;
 
-/*
+/**
  * The share of a rise's release, at its end, over which each arm is handed
  * over from its fitted trajectory to the hanging arm: the release's last 30%,
  * where the trajectory's target has come to the hanging hand. Measured on the
@@ -420,7 +420,7 @@ const SOFTEN: number = 0.97;
  */
 const HANDOVER: number = 0.3;
 
-/*
+/**
  * A joint the hanging arm leaves unwritten.
  */
 const REST: readonly [number, number, number] = [0, 0, 0];

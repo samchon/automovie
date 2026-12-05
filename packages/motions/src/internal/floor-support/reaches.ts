@@ -11,7 +11,7 @@ import {
   AutoMovieEnginePhysics,
 } from "@automovie/engine";
 
-/*
+/**
  * Read a body's joint reaches from its profile at rest: for each joint that
  * carries some but not all of the read colliders, the longest chain length from
  * it to a read collider's farthest bound, metres.

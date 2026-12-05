@@ -114,7 +114,7 @@ export function readQuadrupedJoints(animal: {
     }),
   };
 
-  /*
+  /**
    * Require an already admitted named bar instead of asserting a map cast.
    */
   function bar(bone: AutoMovieArchetypeQuadrupedBody.Bone): Bar {
@@ -124,7 +124,7 @@ export function readQuadrupedJoints(animal: {
     return found;
   }
 
-  /*
+  /**
    * The coarse body contract uses the barrel for both torso parents.
    */
   function parent(
@@ -139,7 +139,7 @@ export function readQuadrupedJoints(animal: {
     };
   }
 
-  /*
+  /**
    * Every joint is simultaneously the preceding lower and following upper
    * endpoint.
    */
@@ -174,7 +174,7 @@ export function readQuadrupedJoints(animal: {
     return points;
   }
 
-  /*
+  /**
    * One arithmetic-noise closure contract for axial and limb junctions.
    */
   function closure(
@@ -195,7 +195,7 @@ export function readQuadrupedJoints(animal: {
   }
 }
 
-/*
+/**
  * Admit a published barrel's root-local unit rigid frame.
  */
 function barrel(part: IAutoMovieModelPart, posed: IQuadrupedBarrelBar): Bar {
@@ -217,7 +217,7 @@ function barrel(part: IAutoMovieModelPart, posed: IQuadrupedBarrelBar): Bar {
   };
 }
 
-/*
+/**
  * Admit the positive primitive and root-local unit rigid frame before
  * decoding either endpoint.
  */
@@ -289,7 +289,7 @@ function admit(part: IAutoMovieModelPart): Bar {
   };
 }
 
-/*
+/**
  * Bounded endpoint/rigid-transform arithmetic noise, independent of
  * visible-contact tolerances.
  */
@@ -314,23 +314,23 @@ function roundoff(
   );
 }
 
-/*
+/**
  * One admitted rigid bar, with independently owned geometric observations.
  */
 interface Bar {
-  /*
+  /**
    * Source cylindrical span, excluding the rounded ends, metres.
    */
   height: number;
-  /*
+  /**
    * Primitive-centre frame, admitted rigid and copied.
    */
   frame: IAutoMovieTransform;
-  /*
+  /**
    * Directed upper axis endpoint, source model metres.
    */
   from: IAutoMovieVector3;
-  /*
+  /**
    * Directed lower axis endpoint, source model metres.
    */
   to: IAutoMovieVector3;

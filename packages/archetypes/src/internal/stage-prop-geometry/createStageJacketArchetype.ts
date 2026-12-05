@@ -222,7 +222,7 @@ export function createStageJacketArchetype(
   return builder.build(0.46);
 }
 
-/*
+/**
  * The bounds of authored coarse garment dimensions in metres.
  */
 const BANDS: Readonly<
@@ -266,7 +266,7 @@ const BANDS: Readonly<
   ),
 };
 
-/*
+/**
  * Coarse staging proxy wall thickness, in metres.
  */
 const WALL: number = 0.012;

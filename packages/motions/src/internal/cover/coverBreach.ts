@@ -20,7 +20,7 @@ import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { kick } from "../striking-actions/kick";
 import { refuseCoverWall } from "./refuseCoverWall";
 
-/*
+/**
  * Breach a closed hinged door: a push kick with the ball of the foot at the
  * leaf's push-side handle, the latch side, and the leaf's hinge driven open
  * from the kick's impact on a minimum-jerk swing. A door archetype opens toward
@@ -114,13 +114,13 @@ export function coverBreach(
   };
 }
 
-/*
+/**
  * Seconds the leaf takes to swing open from the impact (provisional: a door
  * kicked off its latch).
  */
 const SWING: number = 0.45;
 
-/*
+/**
  * How far the leaf swings open, degrees (provisional: a door kicked wide).
  */
 const OPEN: number = 90;

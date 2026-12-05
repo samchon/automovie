@@ -5,7 +5,7 @@ import type { IAtContext as IHumanSupportFrameAtContext } from "./IAtContext";
  * frames and the action's start.
  */
 export interface IBoardContext extends IHumanSupportFrameAtContext {
-  /*
+  /**
    * Film second of the action's time zero.
    */
   offset: number;

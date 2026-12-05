@@ -8,7 +8,7 @@ import type {
 
 import { selectRenderBudget } from "./selectRenderBudget";
 
-/*
+/**
  * Fold caller-supplied assessments into one tier's budget-evidence value. This
  * reducer writes no publication and verifies no report provenance or rendered
  * population.

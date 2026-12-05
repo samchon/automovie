@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-/*
+/**
  * The body at a time.
  * Parameter posture: The posture under the body.
  * Parameter t: Travel seconds.

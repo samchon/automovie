@@ -14,7 +14,7 @@ import {
 import { prepareHumanLegArc } from "../../limb-chain-placement/prepareHumanLegArc";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-/*
+/**
  * Prepare one foot's trajectory between fixed kneeling keys. A stationary toe joint
  * remains the pivot while pitch changes; a moving one follows the foot's
  * straight way between its two prepared rigid placements, raised by a lift
@@ -110,7 +110,7 @@ export function prepareKneelFoot(
   };
 }
 
-/*
+/**
  * The record of `IPrepareKneelFootResult2`'s site.
  */
 type IPrepareKneelFootResult2 = {

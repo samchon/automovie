@@ -22,7 +22,7 @@ import {
 } from "@automovie/engine";
 import { HumanFootRotation } from "../../foot-support/HumanFootRotation";
 
-/*
+/**
  * A standing foot rolled onto its toes: the heel rises about the toes' joint,
  * the toes staying flat on the floor, until the toes reach their extension
  * range, and from there the foot turns on the tips of its toes, the toes held
@@ -86,7 +86,7 @@ export function prepareCrawlFootRoll(
   };
 }
 
-/*
+/**
  * The record of `IPrepareRollResult2`'s site.
  */
 type IPrepareRollResult2 = {

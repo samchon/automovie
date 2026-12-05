@@ -25,22 +25,22 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * support.
  */
 export interface IEquineBodyPosePlaced {
-  /*
+  /**
    * Discriminator.
    */
   kind: "placed";
 
-  /*
+  /**
    * The terminal endpoint, base model space, metres.
    */
   anchor: IAutoMovieVector3;
 
-  /*
+  /**
    * Relative carpus or hock fold, degrees.
    */
   fold: number;
 
-  /*
+  /**
    * The terminal bar's direction in the base model's space, such as a hoof
    * tipped onto its toe; the base direction, a flat hoof, when absent.
    */

@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistanceBody";
 
-/*
+/**
  * Query varying world segments and rays against one unchanged posed body
  * during a synchronous contact operation. Release the reader with that
  * operation; changed bones/profile geometry require a new reading.

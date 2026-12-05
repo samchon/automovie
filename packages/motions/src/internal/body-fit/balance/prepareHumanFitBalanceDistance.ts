@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A point's signed distance inside one half-plane of a reading's base.
  * Parameter anchor: The half-plane's anchor, its own of `IReading.anchors`.
  * Parameter normal: Its unit inward direction, its own of `IReading.normals`.

@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-/*
+/**
  * Exact composition key: the same bone and the same three coordinates, with
  * null and signed zero kept apart.
  */

@@ -1,6 +1,6 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 
-/*
+/**
  * The ankle's greatest roll, degrees: the foot's abduction range's high end
  * (`AutoMovieEngineDefaultHumanoidRom`).
  */

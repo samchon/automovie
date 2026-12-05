@@ -122,7 +122,7 @@ export function createPotteryWheelArchetype(
   return builder.build(SIZE.mass);
 }
 
-/*
+/**
  * A potter's wheel with a centred clay form. No source is read: the head's
  * height and diameter, the clay's size, how far its wall rises and the mass are
  * provisional construction estimates of a seated studio wheel.

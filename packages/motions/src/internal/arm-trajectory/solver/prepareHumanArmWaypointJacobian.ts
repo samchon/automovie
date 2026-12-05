@@ -34,7 +34,7 @@ import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../huma
 import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
 import { rotationVector as humanArmTrajectoryPairsRotationVector } from "../human-arm-trajectory-pairs/rotationVector";
 
-/*
+/**
  * The Jacobians of one arm at one waypoint, the entry `of` makes there: every
  * probe's, the contact's and the hand rotation's columns at an inner
  * waypoint and empty arrays at an outer one.
@@ -59,13 +59,13 @@ export function prepareHumanArmWaypointJacobian(
   return (k: number) => waypointJacobian(c, a, k, inner(k), columnsIn);
 }
 
-/*
+/**
  * The hair the hand is turned by, coordinate units, in the rotation-vector
  * central difference.
  */
 const HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR: number = 1e-4;
 
-/*
+/**
  * One waypoint's Jacobians, on its arm's columns.
  */
 function waypointJacobian(
@@ -224,7 +224,7 @@ function waypointJacobian(
   };
 }
 
-/*
+/**
  * The derivative of the hand's rotation vector off its site along the hand's
  * world turn per coordinate unit, degrees: the vector read with the hand
  * turned a hair either way about that turn, so the logarithm's own curvature

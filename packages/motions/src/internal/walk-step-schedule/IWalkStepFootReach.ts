@@ -3,12 +3,12 @@
  * (`pushed`).
  */
 export interface IWalkStepFootReach {
-  /*
+  /**
    * The leg's length, hip to floor, metres.
    */
   leg: number;
 
-  /*
+  /**
    * The gait's full step at its pace, metres.
    */
   full: number;

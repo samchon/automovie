@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanHandling } from "../../../handling/AutoMovieMotionHumanHandling";
 import { HUMAN_FIREARM_DRAW } from "./presets/HUMAN_FIREARM_DRAW";
 
-/*
+/**
  * Draw: take the holstered firearm by its grip, the bore continuing the
  * forearm, and lift it clear. The composition gives the firearm (`prop`).
  */

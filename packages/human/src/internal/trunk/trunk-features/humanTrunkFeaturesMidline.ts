@@ -86,7 +86,7 @@ export function humanTrunkFeaturesMidline(
   ];
 }
 
-/*
+/**
  * Construction level of a subtractive piece.
  */
 const SUBTRACTIVE: number = 4;

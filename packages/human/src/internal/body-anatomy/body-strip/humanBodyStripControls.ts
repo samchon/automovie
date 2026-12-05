@@ -113,7 +113,7 @@ export function humanBodyStripControls(
   return out;
 }
 
-/*
+/**
  * The column at ring phase u: the appendage's end point and outward
  * station derivatives, the root loop's base point and its derivatives
  * across the loop away from the hole, and the edge length.
@@ -166,7 +166,7 @@ function column(
   };
 }
 
-/*
+/**
  * First fundamental form `[P_t . P_t, P_t . P_s, P_s . P_s]` of a chain at
  * a chart point, phase first: from its jet where it carries one, otherwise
  * from central differences of its points over H mm of station and
@@ -203,7 +203,7 @@ function metric(
   return [AutoMovieEngineSolidVector.dot(Pt, Pt), AutoMovieEngineSolidVector.dot(Pt, Ps), AutoMovieEngineSolidVector.dot(Ps, Ps)];
 }
 
-/*
+/**
  * Quintic Hermite blend of a column's edges at w (`order` 0) or its w
  * derivative (`order` 1): weights of the start point, start tangent,
  * start second derivative, end second derivative, end tangent, end point.
@@ -244,7 +244,7 @@ function blend(
   );
 }
 
-/*
+/**
  * First and second derivatives of a chain at its end along its station,
  * outward and by arc length: from its jet where it carries one, otherwise
  * from one-sided differences into the chain.

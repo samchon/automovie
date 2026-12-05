@@ -51,7 +51,7 @@
  * the bowing joints' flexion alone; a refusal reports the excess the full duck
  * leaves.
  */
-/*
+/**
  * Seconds the body stands settled on both feet before the leading leg lifts,
  * and seconds the trailing foot's step to its pivot takes (provisional, not
  * read from a study: Komaris et al. time the entry from the descent, not

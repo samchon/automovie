@@ -1,6 +1,6 @@
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
-/*
+/**
  * Add one weighted row outer product to a banded reduced system. The ADMM and
  * polishing systems both use this operation (Stellato et al. 2020, sections 3.1
  * and 4). An ordered row begins at its first equal column, retaining earlier

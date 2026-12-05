@@ -4,7 +4,7 @@ import { readNormalizedQuaternion } from "./readNormalizedQuaternion";
 import { readNormalizedQuaternionScalars } from "./readNormalizedQuaternionScalars";
 import { relativeQuaternionAngle } from "./relativeQuaternionAngle";
 
-/*
+/**
  * A separate first normalization followed by the same relative-angle reading.
  * Normalize a first, then read the same angle; b is read only afterward.
  */
@@ -15,7 +15,7 @@ export function readQuaternionAngleAfterNormalization(
   return readNormalizedQuaternion(a, normalizedFirst, b);
 }
 
-/*
+/**
  * Transfer the completed first normalization into the original inverse
  * boundary.
  */

@@ -128,7 +128,7 @@ function prepareCurve(
   };
 }
 
-/*
+/**
  * A reader of one centripetal Catmull-Rom segment between p1 and p2, at its own
  * parameter u in [0, 1].
  */
@@ -170,7 +170,7 @@ function knot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.sqrt(AutoMovieEngineVector3.distance(a, b));
 }
 
-/*
+/**
  * Two points blended between two knots.
  */
 interface IBlend {
@@ -203,7 +203,7 @@ function reflect(
   );
 }
 
-/*
+/**
  * One piece of the arc-length table: its segment's reader, the distance it
  * starts at and spans, and the segment's u it starts at and rises by.
  */

@@ -5,7 +5,7 @@ import type {
 
 import { HUMAN_FIT_ANGLES } from "../HUMAN_FIT_ANGLES";
 
-/*
+/**
  * The whole body's variables, the set a fit moves when none is given: the
  * root's place, its pitch and roll (the heading the law faces kept), then the
  * angles.

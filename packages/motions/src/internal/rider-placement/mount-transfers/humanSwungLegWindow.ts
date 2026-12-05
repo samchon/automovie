@@ -30,7 +30,7 @@ import { humanSwungLegBounds } from "./humanSwungLegBounds";
 import type { IHumanSwungLegLegField } from "./IHumanSwungLegLegField";
 import { prepareHumanSwungLegLegField } from "./prepareHumanSwungLegLegField";
 
-/*
+/**
  * The keys of a swing whose world trajectory leaves the leg's range. The swing is
  * fitted on the frame grid (`STEP`), its first frame cold and each later one
  * continuing the frame before, as a display continues a free leg; a frame
@@ -201,7 +201,7 @@ export function humanSwungLegWindow(
  * (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
 
-/*
+/**
  * How near a bound a fitted angle reads as pinned there, degrees: a tenth of
  * a degree, ten times the range table's own tolerance (`AutoMovieEngineRomTolerance`), so a
  * fit projected onto a bound is caught.

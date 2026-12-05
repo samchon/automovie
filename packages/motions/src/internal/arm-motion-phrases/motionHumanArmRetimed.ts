@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-/*
+/**
  * An earlier plan's solution on a new span's seconds: each knot keeps its share
  * of its own phrase, the reach, the hold or the return, so a hold knot stays a
  * hold knot. A path keeps its shape under a change of its time's scale
@@ -45,7 +45,7 @@ export function motionHumanArmRetimed(
   return { times, x: earlier.state.x, penalty: earlier.state.penalty };
 }
 
-/*
+/**
  * A second of one phrase at the same ratio of another, the other's start where
  * the first has no length.
  */

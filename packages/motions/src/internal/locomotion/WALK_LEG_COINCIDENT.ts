@@ -1,4 +1,4 @@
-/*
+/**
  * The least hip-to-ankle distance, metres, a knee angle is divided by: a
  * nanometre, under which hip and ankle coincide to every pose's resolution
  * and the angle is undefined.

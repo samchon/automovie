@@ -7,7 +7,7 @@ import type {
 import { prepareHumanTrunkPosePivot } from "./prepareHumanTrunkPosePivot";
 import { prepareHumanTrunkPoseSettle } from "./prepareHumanTrunkPoseSettle";
 
-/*
+/**
  * The body swayed over its feet: tilted about the hips, the hips carried over
  * the floor, and the root lowered until both planted legs reach their feet.
  * This is the lean of a body that keeps its feet where they are (a recoil, a

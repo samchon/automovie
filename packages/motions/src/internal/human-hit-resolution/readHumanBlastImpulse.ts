@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBlast } from "@automovie/interface";
 
-/*
+/**
  * A blast's impulse at a distance from its centre: a point and an instant from
  * which an impulse reaches every person whose colliders lie within a radius,
  * falling with distance (a grenade's burst, a shell's, a charge's).
@@ -25,7 +25,7 @@ export function readHumanBlastImpulse(
   return blast.impulse * (REFERENCE / d) ** 2;
 }
 
-/*
+/**
  * The reference distance the impulse is stated at, metres.
  */
 const REFERENCE: number = 1;

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/*
+/**
  * The buffers, versions and draw range a topology reading was taken from.
  */
 export interface ITopologyInput {

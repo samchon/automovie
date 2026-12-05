@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBalance } from "@automovie/interface";
 
-/*
+/**
  * The forced knots of a correction over a window: its ramps' ends and its
  * support phase's bounds, where its weight changes, and each event, where its
  * support changes, strictly inside the window, ascending and distinct.

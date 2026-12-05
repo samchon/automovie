@@ -3,12 +3,12 @@
  * the crossing frame.
  */
 export interface ILanding {
-  /*
+  /**
    * The landing floor's height over the floor the step leaves.
    */
   height: number;
 
-  /*
+  /**
    * Both ankles' coordinate along the path.
    */
   z: number;

@@ -5,7 +5,7 @@ import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import type { ICollisionRegion } from "./ICollisionRegion";
 import type { IPreparedPart } from "./IPreparedPart";
 
-/*
+/**
  * Fold per-part bounds into the source's named regions for a second broad
  * phase.
  */

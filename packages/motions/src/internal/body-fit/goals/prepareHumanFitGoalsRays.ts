@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanFitGoalsLandmark } from "./prepareHumanFitGoalsLandmark";
 
-/*
+/**
  * Endpoint-minus-vertex rays; a zero ray does not define an included angle.
  */
 export function prepareHumanFitGoalsRays(

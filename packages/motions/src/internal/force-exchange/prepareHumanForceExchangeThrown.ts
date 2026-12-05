@@ -32,7 +32,7 @@ import type { IHumanForceExchangeThrow } from "./IHumanForceExchangeThrow";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeSwing } from "./prepareHumanForceExchangeSwing";
 
-/*
+/**
  * A drawn body's throw over a thrower's fulcrum from its break.
  *
  * Refuses with `participant` on `fulcrum` when the thrower is not placed at
@@ -251,7 +251,7 @@ export function prepareHumanForceExchangeThrown(
   };
 }
 
-/*
+/**
  * A posture written by its achieved clinical angles with its limb goals
  * cleared, so it turns as a rigid body.
  */
@@ -277,7 +277,7 @@ function prepareHumanForceExchangeFrozen(
   };
 }
 
-/*
+/**
  * The turn of the swing about its axis at an angle from the vertical, radians,
  * from the angle it starts at.
  */
@@ -291,7 +291,7 @@ function prepareTurnAt(
     about(((angle - start) * 180) / Math.PI);
 }
 
-/*
+/**
  * The centre's parabola by the seconds flown.
  */
 function preparePath(
@@ -306,7 +306,7 @@ function preparePath(
   });
 }
 
-/*
+/**
  * The flight's turn from the frozen body's heading by the seconds flown.
  */
 function prepareTurnIn(
@@ -319,7 +319,7 @@ function prepareTurnIn(
     );
 }
 
-/*
+/**
  * The lowest joint's height by the seconds flown.
  */
 function prepareLowest(
@@ -340,14 +340,14 @@ function prepareLowest(
   };
 }
 
-/*
+/**
  * A vector's component by index.
  */
 function component(v: IAutoMovieVector3, i: number): number {
   return i === 0 ? v.x : i === 1 ? v.y : v.z;
 }
 
-/*
+/**
  * A 3x3 tensor applied to a vector.
  */
 function apply(tensor: number[][], v: IAutoMovieVector3): IAutoMovieVector3 {

@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchety
 import { DOOR_SIZES_DATA_BACKSETS } from "./DOOR_SIZES_DATA_BACKSETS";
 import type { DoorSizesDataFigures } from "./DoorSizesDataFigures";
 
-/*
+/**
  * The door sizes read, metres, each a standard's or a maker's closed list: the
  * leaf's width and height from ANSI/SDI A250.8-2017
  * (https://steeldoor.org/wp-content/uploads/2020/02/A250_8-1.pdf) Table 1's

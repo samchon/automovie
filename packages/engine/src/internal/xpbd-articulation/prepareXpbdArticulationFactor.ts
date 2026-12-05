@@ -81,7 +81,7 @@ export function prepareXpbdArticulationFactor(h: number): (tree: ITree) => IFact
   };
 }
 
-/*
+/**
  * A row-major 6x6 matrix times a 6-vector.
  */
 function multiply(matrix: readonly number[], v: readonly number[]): number[] {
@@ -92,7 +92,7 @@ function multiply(matrix: readonly number[], v: readonly number[]): number[] {
   });
 }
 
-/*
+/**
  * The spatial coordinates' indices.
  */
 const SIX: readonly number[] = [0, 1, 2, 3, 4, 5];

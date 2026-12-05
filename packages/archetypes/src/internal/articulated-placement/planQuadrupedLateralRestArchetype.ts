@@ -132,7 +132,7 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     sample,
   };
 
-  /*
+  /**
    * Turn each proximal bar inward and keep the attached distal fold carried by
    * its endpoint.
    */
@@ -172,7 +172,7 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     );
   }
 
-  /*
+  /**
    * Map the explicit rotation fraction to a reflected, reversible path.
    */
   function rotation(amount: number): IAutoMovieTransform {
@@ -183,7 +183,7 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     };
   }
 
-  /*
+  /**
    * Return one stateless composable rest frame on the expanded time line.
    */
   function sample(
@@ -236,25 +236,25 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   }
 }
 
-/*
+/**
  * The low surface heights and all coincident lowest part ids.
  */
 interface Bound {
-  /*
+  /**
    * Lowest supported surface before vertical placement, metres.
    */
   lowest: number;
-  /*
+  /**
    * Lowest of the trunk and hindquarters surfaces, metres.
    */
   body: number;
-  /*
+  /**
    * Parts supplying the lowest support.
    */
   sites: readonly string[];
 }
 
-/*
+/**
  * Find the exact set support over the transformed rigid solids.
  */
 function support(

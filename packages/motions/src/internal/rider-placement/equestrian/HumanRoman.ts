@@ -16,7 +16,7 @@ import { HumanMountedFrame, type IHumanMountedFrameReader } from "./HumanMounted
 import { humanRomanStanceSpan } from "./humanRomanStance";
 import { prepareHumanRomanStance } from "./prepareHumanRomanStance";
 
-/*
+/**
  * Roman riding (`IAutoMovieMotionHumanRoman`): each foot planted on its own
  * horse's moving seat, the root standing over their middle at the hip's height,
  * facing their mean heading; the stand is reached from the entry over `step` by
@@ -31,12 +31,12 @@ export const HumanRoman: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRom
     plan: planHumanRoman,
   };
 
-/*
+/**
  * The law's context.
  */
 type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRoman>;
 
-/*
+/**
  * Admit the times and the span, then sample.
  */
 function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {

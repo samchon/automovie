@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 
-/*
+/**
  * A contact's place: a world point in metres, or null for an unnamed floor
  * place.
  */

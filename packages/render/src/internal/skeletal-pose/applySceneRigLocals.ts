@@ -63,7 +63,7 @@ export function applySceneRigLocals(
   invalidateSkinnedPose(target.object);
 }
 
-/*
+/**
  * Refuse a malformed local before the adapter begins mutating its target.
  *
  * Principled implementation: Checks exact tuple lengths and
@@ -91,7 +91,7 @@ function validateLocal(local: IAutoMovieRigLocalTransform, name: string): void {
     );
 }
 
-/*
+/**
  * Copy absolute TR and unit scale, then refresh even a manual local matrix.
  *
  * Principled implementation: Writes tuple components through Three

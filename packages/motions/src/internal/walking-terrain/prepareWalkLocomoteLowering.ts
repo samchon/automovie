@@ -9,7 +9,7 @@ import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLER
 import { walkLocomoteLoweringMarks } from "./walkLocomoteLoweringMarks";
 import { walkLocomoteLoweringPitchTolerance } from "./walkLocomoteLoweringPitchTolerance";
 
-/*
+/**
  * Prepare a lowering's knot trajectory, every toe-off, heel strike and stance
  * rocker's hand-over a knot it passes: the stances' pitches turn fastest
  * between those hand-overs, and the lowering the legs ask follows them.
@@ -64,7 +64,7 @@ export function prepareWalkLocomoteLowering(
   };
 }
 
-/*
+/**
  * Each foot's rocker hand-overs, seconds (`walkStepFoot.rockers`).
  */
 type IRockers = Readonly<Record<AutoMovieHumanSide, readonly number[]>>;

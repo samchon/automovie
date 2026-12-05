@@ -33,7 +33,7 @@ import { WARDROBE_FOOT_BISECTIONS } from "./WARDROBE_FOOT_BISECTIONS";
 import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
 import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
 
-/*
+/**
  * Keep the seat and other foot fixed while the working foot passes into or out
  * of footwear, toes first.
  *
@@ -774,7 +774,7 @@ export function wardrobeFootPassage(
   };
 }
 
-/*
+/**
  * The frame the footwear's heel seat lies on where it fits a foot: at the
  * heel, its forward axis along the foot's own long axis and its across axis
  * square to it, centred across the foot. The heel and ball sockets give the
@@ -905,7 +905,7 @@ function prepareFootwearHeelFrame(
   };
 }
 
-/* Prepare the observed bones, with the ordinary fit's dependency handling. */
+/** Prepare the observed bones, with the ordinary fit's dependency handling. */
 function prepareReadFootBones(
   body: IAutoMovieMotionHumanActionContext["body"],
   requested: readonly AutoMovieHumanoidBone[],
@@ -918,7 +918,7 @@ function prepareReadFootBones(
     bones(resolve(posture).pose);
 }
 
-/* Read profile socket bones, including a toe socket on a jointed toe. */
+/** Read profile socket bones, including a toe socket on a jointed toe. */
 function footSocketBones(
   body: IAutoMovieMotionHumanActionContext["body"],
   side: AutoMovieHumanSide,
@@ -932,22 +932,22 @@ function footSocketBones(
   ];
 }
 
-/*
+/**
  * A foot or toe segment placed in a frame.
  */
 interface IPlacedSegment {
-  /*
+  /**
    * The segment's collider shapes, each with its bounds prepared once.
    */
   shapes: readonly IPreparedShape[];
 
-  /*
+  /**
    * Its bone frame in the frame.
    */
   pose: IAutoMovieRigidTransform;
 }
 
-/*
+/**
  * A collider shape and the reader of its bounds at a pose.
  */
 interface IPreparedShape {
@@ -955,7 +955,7 @@ interface IPreparedShape {
   bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
 }
 
-/*
+/**
  * The foot's and the toes' segments, each placed by its posed bone with its
  * rest turn on the bone kept, in a frame.
  */
@@ -1017,7 +1017,7 @@ function preparePlaced(
   };
 }
 
-/*
+/**
  * Prepare the placed segments' colliders' exact bounds with the frame turned.
  */
 function prepareBounds(
@@ -1050,7 +1050,7 @@ function prepareBounds(
   };
 }
 
-/*
+/**
  * The foot's up axis, which its plan turns about.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -1073,19 +1073,19 @@ interface IShell {
   ) => IAutoMovieMotionHumanHand.IWrist;
 }
 
-/*
+/**
  * One knee flexion and hip side angle's footing, shared by the leans tried on
  * it.
  */
 interface IFooting {
   rolledWrist?: IAutoMovieMotionHumanHand.IWrist;
 
-  /*
+  /**
    * The foot flat where it wears the footwear.
    */
   worn: IFootPose;
 
-  /*
+  /**
    * The foot raised by a share of the hover's lift and turned heel up by a
    * share of its turn.
    */
@@ -1094,22 +1094,22 @@ interface IFooting {
   /** The raised foot at full clearance. */
   hovered: IFootPose;
 
-  /*
+  /**
    * The knee's bend hint, world metres.
    */
   bend: IAutoMovieVector3;
 
-  /*
+  /**
    * The footwear's frame on the floor where the foot wears it.
    */
   placed: IAutoMovieRigidTransform;
 
-  /*
+  /**
    * The footwear's frame before it slides under the foot.
    */
   beside: IAutoMovieRigidTransform;
 
-  /*
+  /**
    * The hip flexion available with both lower-limb targets.
    */
   pelvisRoom: number;
@@ -1178,22 +1178,22 @@ function prepareFootwearLean(
   };
 }
 
-/*
+/**
  * The working foot's bone where a goal puts it: its ankle and its turn.
  */
 interface IFootPose {
-  /*
+  /**
    * The ankle, world metres.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * The foot's world rotation from its rest.
    */
   rotation: IAutoMovieQuaternion;
 }
 
-/*
+/**
  * Bind two stationary foot poses for a minimum-jerk transfer.
  */
 function prepareBetween(
@@ -1214,7 +1214,7 @@ function prepareBetween(
   };
 }
 
-/*
+/**
  * A posture's limb goals without the leg of a side's.
  */
 function without(
@@ -1227,7 +1227,7 @@ function without(
   return kept;
 }
 
-/*
+/**
  * Clearance between the foot and the footwear's rim, and between the heel and
  * the rear pull, metres.
  */

@@ -78,7 +78,7 @@ export function appendServiceSleeveOnFace(
     );
 }
 
-/*
+/**
  * The four corners of the square bounding a sleeve in its face's own frame.
  */
 function sleeveCorners(

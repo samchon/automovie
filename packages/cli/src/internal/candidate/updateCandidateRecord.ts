@@ -49,7 +49,7 @@ export function updateCandidateRecord(
   return { ...record, reviewedAt: change.at };
 }
 
-/* Refuse a step recorded before the step it follows. */
+/** Refuse a step recorded before the step it follows. */
 function follow(at: string, previous: string, name: string): void {
   if (Date.parse(at) < Date.parse(previous))
     throw new Error(`The step at ${at} precedes ${name} at ${previous}.`);

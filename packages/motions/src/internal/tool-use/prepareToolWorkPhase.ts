@@ -1,4 +1,4 @@
-/* Keep the tool at its entry phase outside the working window. */
+/** Keep the tool at its entry phase outside the working window. */
 export function prepareToolWorkPhase(
   ready: number,
   recover: number,

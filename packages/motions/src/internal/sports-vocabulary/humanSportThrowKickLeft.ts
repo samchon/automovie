@@ -6,7 +6,7 @@ import { kickBall } from "../ballStrike/kickBall";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_THROWCATCH_KICK_LEFT } from "./presets/HUMAN_THROWCATCH_KICK_LEFT";
 
-/*
+/**
  * The same with the left foot.
  */
 export const humanSportThrowKickLeft: IAutoMovieMotionHumanActionLaw<

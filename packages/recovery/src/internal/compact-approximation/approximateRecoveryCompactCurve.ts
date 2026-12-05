@@ -33,7 +33,7 @@ export function approximateRecoveryCompactCurve(
   curve: IAutoMoviePiecewisePlanarCurveSource,
   options: IAutoMovieCompactCurveApproximation.IOptions,
 ): IAutoMovieCompactCurveApproximation.IResult {
-  /*
+  /**
    * Refit whole smooth charts with storage-selected degree-three to degree-five
    * Bernstein pieces and optional positive bitangent conics. Old source knots
    * inform observation coverage but do not force output pieces.
@@ -76,7 +76,7 @@ export function approximateRecoveryCompactCurve(
   let queries: number = 0;
   let omitted: number = 0;
 
-  /*
+  /**
    * Report sampled coverage; source failure can explicitly clear prior pieces.
    */
   function result(
@@ -117,7 +117,7 @@ export function approximateRecoveryCompactCurve(
     "Source query budget exhausted; unprocessed domains remain omitted.",
   );
 
-  /*
+  /**
    * Snapshot borrowed coordinates and bound all source callback work.
    */
   function observe(
@@ -147,7 +147,7 @@ export function approximateRecoveryCompactCurve(
     ]),
   ].sort((a: number, b: number): number => a - b);
 
-  /*
+  /**
    * Find the first source support greater than a, without scanning old knots.
    */
   function upper(a: number): number {
@@ -161,7 +161,7 @@ export function approximateRecoveryCompactCurve(
     return lo;
   }
 
-  /*
+  /**
    * Fitting midpoints and held-out quarters cover every original source piece.
    */
   function nodes(
@@ -192,7 +192,7 @@ export function approximateRecoveryCompactCurve(
     };
   }
 
-  /*
+  /**
    * Weighted original-design solve with fixed endpoints and forward tangents.
    */
   function polynomial(
@@ -293,7 +293,7 @@ export function approximateRecoveryCompactCurve(
     };
   }
 
-  /*
+  /**
    * Linear source registration supplies paired witnesses in both directions.
    */
   function verifyPolynomial(
@@ -312,7 +312,7 @@ export function approximateRecoveryCompactCurve(
     return maximum;
   }
 
-  /*
+  /**
    * Independently check the conic's apex-ray chart, including reverse samples.
    */
   function verifyConic(
@@ -330,7 +330,7 @@ export function approximateRecoveryCompactCurve(
     ];
     const area: number = crossRecoveryConicDirections(x, y);
 
-    /*
+    /**
      * Recover rational u from source barycentric coordinates along an apex ray,
      * or null outside the triangle or on a degenerate ray.
      */
@@ -381,7 +381,7 @@ export function approximateRecoveryCompactCurve(
     return maximum;
   }
 
-  /*
+  /**
    * A leaf carries no old source span ownership.
    */
   interface Interval {

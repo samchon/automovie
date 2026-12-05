@@ -5,7 +5,7 @@ import type {
 
 import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 
-/*
+/**
  * A posture's limb goals without some limbs, whose joints are written instead.
  */
 export function prepareOmitHumanLimbs(

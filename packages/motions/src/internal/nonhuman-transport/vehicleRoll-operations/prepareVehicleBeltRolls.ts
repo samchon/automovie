@@ -8,7 +8,7 @@ import { prepareDistance } from "./prepareDistance";
 import { prepareIntegral } from "./prepareIntegral";
 import { prepareIntegrals } from "./prepareIntegrals";
 
-/* Prepare both belt displacements and their independent covered clocks. */
+/** Prepare both belt displacements and their independent covered clocks. */
 export function prepareVehicleBeltRolls(
   grid: IPreparedVehicleRollGrid,
   factors: (state: IVehicleRollGridInput) => IBeltFactors,

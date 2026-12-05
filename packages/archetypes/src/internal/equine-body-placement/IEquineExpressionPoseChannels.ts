@@ -24,35 +24,35 @@ import type { IEquineExpressionPoseTail } from "./IEquineExpressionPoseTail";
  * What one sample's channels ask for, already weighted by their cues' shares.
  */
 export interface IEquineExpressionPoseChannels {
-  /*
+  /**
    * The neck's and head's full turns and the share of them shown.
    */
   head?: IEquineExpressionPoseHead;
 
-  /*
+  /**
    * Each ear's target carriage, a direction in the rest model's space for the
    * left ear (the right mirrors X), and its share.
    */
   ears: Partial<Record<AutoMovieArchetypeEquineExpressionCue.Side, IEquineExpressionPoseEar>>;
 
-  /*
+  /**
    * The jaw's opening about its hinge, degrees, ventral positive.
    */
   jaw: number;
 
-  /*
+  /**
    * The upper lip's curl about its root on the head's lateral axis, degrees,
    * dorsal positive.
    */
   lip: number;
 
-  /*
+  /**
    * The neck's roll about its own bar at its root, carrying the head,
    * degrees.
    */
   roll: number;
 
-  /*
+  /**
    * The tail's raise about the trunk's lateral axis and its swing about the
    * trunk's long axis, degrees.
    */

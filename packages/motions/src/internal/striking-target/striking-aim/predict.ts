@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/* The next position on the observed line of travel. */
+/** The next position on the observed line of travel. */
 export function predict(
   current: IAutoMovieVector3,
   previous: IAutoMovieVector3,

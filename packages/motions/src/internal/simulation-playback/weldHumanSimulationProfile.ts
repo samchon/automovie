@@ -175,7 +175,7 @@ export function weldHumanSimulationProfile(
   };
 }
 
-/*
+/**
  * A segment with the segments that ride it welded in. A welded segment's
  * collider takes the id of its bone, a dot and its own id.
  */
@@ -273,7 +273,7 @@ function weld(
   };
 }
 
-/*
+/**
  * A point of a frame in the frame it is given in.
  */
 function preparePlace(
@@ -286,46 +286,46 @@ function preparePlace(
     );
 }
 
-/*
+/**
  * A joint's two segments by their places, -1 for one the profile has not.
  */
 interface ILink {
-  /* The segment above it. */
+  /** The segment above it. */
   parent: number;
 
-  /* The segment below it. */
+  /** The segment below it. */
   child: number;
 }
 
-/*
+/**
  * A segment with what rides it.
  */
 interface IWelded {
-  /* The segment, its riders welded in. */
+  /** The segment, its riders welded in. */
   segment: IAutoMoviePhysicalSegment;
 
-  /* By its collider, the welded bone's index, -1 for its own. */
+  /** By its collider, the welded bone's index, -1 for its own. */
   riders: readonly number[];
 }
 
-/*
+/**
  * A welded segment in its carrier's frame at the neutral pose.
  */
 interface IRider {
-  /* The segment. */
+  /** The segment. */
   segment: IAutoMoviePhysicalSegment;
 
-  /* Its bone's index. */
+  /** Its bone's index. */
   index: number;
 
-  /* Its rotation in the carrier's frame. */
+  /** Its rotation in the carrier's frame. */
   rotation: IAutoMovieQuaternion;
 
-  /* A point of it in the carrier's frame. */
+  /** A point of it in the carrier's frame. */
   place: (point: IAutoMovieVector3) => IAutoMovieVector3;
 }
 
-/*
+/**
  * The roots of the subtrees welded into their parent segment: the MuJoCo
  * humanoid's jointless `hand_right`, `hand_left` and `head`, and the toes its
  * leaf feet do not have (`model/humanoid/humanoid.xml`

@@ -32,7 +32,7 @@ export function createFieldGoalArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The builder for this field or court apparatus.
  */
 type Builder = AutoMovieArchetypeBuilder<
@@ -40,12 +40,12 @@ type Builder = AutoMovieArchetypeBuilder<
   AutoMovieArchetypeGoal.Dimension
 >;
 
-/*
+/**
  * The saved goal dimensions in their local units.
  */
 type Drawn = Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>;
 
-/*
+/**
  * Build two posts and a crossbar around the scoring opening. Field goals and
  * handball use square sections, while ice hockey and lacrosse use pipes. The
  * mouth lies in the goal plane.

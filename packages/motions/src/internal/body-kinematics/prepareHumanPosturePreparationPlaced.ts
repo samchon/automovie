@@ -12,7 +12,7 @@ import type { IHumanPosturePreparationPrepared } from "../posture-curves/IHumanP
 import { prepareHumanPosturePreparationBones } from "./prepareHumanPosturePreparationBones";
 import { prepareHumanPosturePreparationTranslated } from "./prepareHumanPosturePreparationTranslated";
 
-/*
+/**
  * Place a prepared solve at a world-metre centre of mass.
  * Parameter body: The body the preparations were solved for.
  * Parameter model: Its mass model.

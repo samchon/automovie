@@ -96,12 +96,12 @@ export function markInspectionTrails(
   return marks;
 }
 
-/*
+/**
  * Legend entry of the trail kind.
  */
 const TRAIL: ITrail = AutoMovieRenderInspectionKinds.trail!;
 
-/*
+/**
  * Legend entry of the emphasised tick.
  */
 const NOW: INow = AutoMovieRenderInspectionKinds["trail/now"]!;

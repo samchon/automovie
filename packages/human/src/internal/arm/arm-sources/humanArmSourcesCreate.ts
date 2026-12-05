@@ -217,7 +217,7 @@ export function humanArmSourcesCreate(
   };
 }
 
-/*
+/**
  * Original calibration-mm vector.
  */
 type Vec3 = [number, number, number];

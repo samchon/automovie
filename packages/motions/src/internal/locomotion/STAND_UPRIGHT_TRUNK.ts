@@ -1,4 +1,4 @@
-/*
+/**
  * The trunk flexion bracket of the plumb-line search, degrees either way
  * (provisional: wide enough to hold any rest column's alignment).
  */

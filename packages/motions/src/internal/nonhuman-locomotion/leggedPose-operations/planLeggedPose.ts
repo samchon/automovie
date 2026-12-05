@@ -48,7 +48,7 @@ import type { ILeggedPoseProps } from "./ILeggedPoseProps";
 import { LEGGED_POSE_SOFTEN } from "./LEGGED_POSE_SOFTEN";
 import { LEGGED_POSE_SOLVER } from "./LEGGED_POSE_SOLVER";
 
-/*
+/**
  * The sine below which the pair before a tip reads as straight along its
  * target, so its middle joint names no bend plane; a thousand times the
  * two-bone closed form's own refusal.
@@ -1109,7 +1109,7 @@ export function planLeggedPose<
   };
 }
 
-/* Prepare a link's world frame from its parent's, by its rest placement and its turn. */
+/** Prepare a link's world frame from its parent's, by its rest placement and its turn. */
 function prepareAdvance(
   rest: IAutoMovieRigidTransform,
 ): (
@@ -1142,7 +1142,7 @@ function refuse(
   return { success: false, axis, value, feasible: null, reason, fix };
 }
 
-/*
+/**
  * A tail's damping ratio from a hanging hair collective's measured
  * logarithmic decrement 1.47, `zeta = Lambda / sqrt(4 pi^2 + Lambda^2)`
  * (Bechthold et al., "Laboratory-scale hair dynamics", 2018).
@@ -1150,19 +1150,19 @@ function refuse(
 const TAIL_DAMPING: number =
   1.47 / Math.sqrt(4 * Math.PI * Math.PI + 1.47 * 1.47);
 
-/* The tail, prepared once. */
+/** The tail, prepared once. */
 interface ITail<Link extends string> {
   link: Link;
   parent: Link;
-  /* The tail's joint at rest in its parent's frame. */
+  /** The tail's joint at rest in its parent's frame. */
   root: IAutoMovieVector3;
-  /* Its far end at rest in its parent's frame. */
+  /** Its far end at rest in its parent's frame. */
   tip: IAutoMovieVector3;
-  /* Its pendulum frequency, hertz. */
+  /** Its pendulum frequency, hertz. */
   frequency: number;
 }
 
-/* Body and swing constants shared by all strides of one gait. */
+/** Body and swing constants shared by all strides of one gait. */
 interface IGait {
   minimum: number;
   bob: number;
@@ -1173,7 +1173,7 @@ interface IGait {
   fold: IAutoMovieGaitTable.IPair<string>;
 }
 
-/* A swing's interior key: its time and its ratio of the fold. */
+/** A swing's interior key: its time and its ratio of the fold. */
 interface ISwingKey {
   time: number;
   ratio: number;
@@ -1190,7 +1190,7 @@ interface IArticulationPlan {
   swings: ISwingKeys[];
 }
 
-/*
+/**
  * Each swing's interior keys as ratios of its span: towr's polynomials
  * per swing phase (`ee_polynomials_per_swing_phase_`, towr/src/parameters.cc),
  * eight here. With four, the fold's fast rise and return left the guided bent
@@ -1201,7 +1201,7 @@ const SWING_KEYS: readonly number[] = [
   0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875,
 ];
 
-/* The body at a second before its limbs and tail are posed. */
+/** The body at a second before its limbs and tail are posed. */
 interface ICarried<Link extends string> {
   root: IAutoMovieRigidTransform;
   links: Partial<Record<Link, IAutoMovieQuaternion>>;
@@ -1210,34 +1210,34 @@ interface ICarried<Link extends string> {
   speed: number;
 }
 
-/* The world frames of the links a carriage reads (`carriedLinks`). */
+/** The world frames of the links a carriage reads (`carriedLinks`). */
 interface ICarriedBody<Link extends string> {
   links: Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>>;
 }
 
-/* A foot's goal at one second. */
+/** A foot's goal at one second. */
 interface IGoal {
   foot: IAutoMovieMotionStride.IFoot;
-  /* The sole's target, world metres. */
+  /** The sole's target, world metres. */
   target: IAutoMovieVector3;
-  /* The tip link's world attitude for the sole's heading and ground. */
+  /** The tip link's world attitude for the sole's heading and ground. */
   rotation: IAutoMovieQuaternion;
-  /* Where that puts the tip link's joint, world metres. */
+  /** Where that puts the tip link's joint, world metres. */
   tip: IAutoMovieVector3;
 }
 
-/* One limb, prepared once. */
+/** One limb, prepared once. */
 interface ILimb<Link extends string> {
-  /* The leg's straight reach from its first joint to its tip's joint, metres. */
+  /** The leg's straight reach from its first joint to its tip's joint, metres. */
   length: number;
-  /* The share `SOFTEN` of that reach the body's height cap allows, metres. */
+  /** The share `SOFTEN` of that reach the body's height cap allows, metres. */
   reach: number;
-  /*
+  /**
    * Whether the chain is free and has three links or more, so its foot is
    * closed exactly: after FABRIK at a key, and by its articulation between.
    */
   exact: boolean;
-  /*
+  /**
    * The rest side the pair above the bent link bends to, in the frame that
    * carries it; none when the leg is fitted into a joint track.
    */
@@ -1245,19 +1245,19 @@ interface ILimb<Link extends string> {
   effector: IAutoMovieEffector<Link>;
   pair: string;
   chain: IAutoMovieMotionChain.ILink[];
-  /* Each link's world frame from its parent's, by its rest placement. */
+  /** Each link's world frame from its parent's, by its rest placement. */
   advances: ReturnType<typeof prepareAdvance>[];
   parent: Link;
   point: IAutoMovieVector3;
-  /* The chain's FABRIK reach of the sole's point, by goal. */
+  /** The chain's FABRIK reach of the sole's point, by goal. */
   reacher: ReturnType<typeof AutoMovieEngineMotionChain.prepareReach>;
-  /* The tip link's world rotation for the sampled foot. */
+  /** The tip link's world rotation for the sampled foot. */
   orientation: (foot: IAutoMovieMotionStride.IFoot) => IAutoMovieQuaternion;
   fold: ILeggedSwingFoldBound | null;
-  /* The sole's position at rest, in the model's frame. */
+  /** The sole's position at rest, in the model's frame. */
   sole: IAutoMovieVector3;
   stride: IAutoMovieMotionStride.IPlan;
-  /* The stride of each of the limb's stances, in order. */
+  /** The stride of each of the limb's stances, in order. */
   strides: number[];
   fetlock: number;
   carpus: number;
@@ -1268,7 +1268,7 @@ const IDENTITY: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-/*
+/**
  * An articulation key's time and which chord its rate takes.
  */
 interface IArticulationKey {

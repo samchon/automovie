@@ -38,29 +38,29 @@ import type {
  * line between its ends by more than `HOLD` (AutoKnots, Vitenti et al. 2024),
  * so a swing the standing arm holds throughout costs a handful of fits.
  */
-/*
+/**
  * What the check reads: the hand, the handle, the take, the last second of
  * the swing and the standing base.
  */
 export interface IHumanTravelLeafHoldsProps {
-  /* The gripping hand. */
+  /** The gripping hand. */
   side: AutoMovieHumanSide;
 
-  /* The handle's site on the door. */
+  /** The handle's site on the door. */
   handle: IAutoMovieMotionFrameTargetSite;
 
-  /* The second the hand has closed on the handle, from the act's start. */
+  /** The second the hand has closed on the handle, from the act's start. */
   take: number;
 
-  /* The last second the leaf moves. */
+  /** The last second the leaf moves. */
   rests: number;
 
-  /*
+  /**
    * Seconds between two readings of the handle's frame, and the shortest
    * interval the fit is refined to.
    */
   tick: number;
 
-  /* The standing base the hold is judged on. */
+  /** The standing base the hold is judged on. */
   standing: IAutoMovieMotionHumanActionPlan;
 }

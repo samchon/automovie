@@ -14,7 +14,7 @@ import { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake"
 export async function openMotionTake(
   props: AutoMovieCliMotionTake.IOpenInput,
 ): Promise<AutoMovieCliMotionTake.IOpenResult> {
-  /*
+  /**
    * Save, reopen or branch one installed production's supported Human take. Omit
    * `create` to reopen and sample the same runtime at any source second. Only
    * explicitly selected trusted source modules may supply owner inputs.

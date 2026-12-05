@@ -72,7 +72,7 @@ interface IPrepareModel {
   figures: GroomingPropDrawFigures;
 }
 
-/*
+/**
  * The readable name of each kind.
  */
 const NAMES: Readonly<Record<GroomingPropDrawKind, string>> = {

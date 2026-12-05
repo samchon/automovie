@@ -1,4 +1,4 @@
-/*
+/**
  * The slopes below the horizontal a saw's blade is tried at, degrees; the
  * arm's least strain picks one. The band holds Disston's crosscutting 45 and
  * ripping 60 (Tool Manual for School Shops, 1927); its shallower end has no

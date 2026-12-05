@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionVehicle } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IVehicleRollGridInput } from "../vehicleRoll";
 
-/*
+/**
  * Prepare a body point's path length per metre of the trajectory point's.
  */
 export function prepareVehicleWheelFactor(

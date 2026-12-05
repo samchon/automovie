@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 import { LightBandsData } from "./LightBandsData";
 
-/*
+/**
  * The band of each free dimension of `createLight`, by kind, with the sources
  * they are read at: kept apart from the producer so each file stays within its
  * size.

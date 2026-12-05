@@ -7,7 +7,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { prepareSwingTwistProjection } from "./prepareSwingTwistProjection";
 
-/*
+/**
  * Prepare the split of rotations into a twist about a given axis and the swing
  * that is left, `q = swing * twist`, the swing-twist decomposition.
  *

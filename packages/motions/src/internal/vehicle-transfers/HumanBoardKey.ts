@@ -24,7 +24,7 @@ import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
 import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
 import { point as seatedPoint } from "../seated-placement/seated/point";
 
-/*
+/**
  * A boarding's seated key in the seat's frame: upright and astride with the
  * legs hanging (`hangMountedLeg`), seated on the seat's declared depth, and,
  * for a passenger boarding behind a partner, set back along the seat's forward

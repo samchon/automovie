@@ -210,7 +210,7 @@ function validateMotionBinding(
   };
 }
 
-/*
+/**
  * The parent and rest a mapped node implies: walk to the nearest mapped
  * ancestor, then fold every unmapped helper's TRS into the node's own, nearest
  * helper first. A node without a mapped ancestor keeps its local TRS.

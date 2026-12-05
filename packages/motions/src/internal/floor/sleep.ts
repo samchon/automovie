@@ -5,7 +5,7 @@ import { turnOver } from "./turnOver";
 import type { IChain as ISleepChain } from "./sleep/IChain";
 import { prepareGenerator } from "../arm-trajectory/solver/human-arm-connect/prepareGenerator";
 
-/*
+/**
  * Sleep with seeded position changes: over a long lie, the lying performer
  * turns over `changes` times into positions drawn by how much of the night
  * people spend in each (Skarpsno et al. 2017), never the one it lies in, at
@@ -81,7 +81,7 @@ export function sleep<Chain extends ISleepChain<Chain>>(
   return out;
 }
 
-/*
+/**
  * The share of time in bed spent in each lying position, Skarpsno et al. 2017
  * (BMJ Open 7:e015618): side 54.1 %, back 37.5 %, front 7.3 %; the side split
  * evenly.
@@ -95,7 +95,7 @@ const PREVALENCE: Readonly<
   prone: 0.073,
 };
 
-/*
+/**
  * The positions a sleeper lies in, as `PREVALENCE` weighs them.
  */
 const POSITIONS: readonly IAutoMovieMotionHumanTurnOver.Position[] = [
@@ -105,7 +105,7 @@ const POSITIONS: readonly IAutoMovieMotionHumanTurnOver.Position[] = [
   "prone",
 ];
 
-/*
+/**
  * A position drawn by prevalence, excluding the current one.
  */
 function prepareDraw(): (

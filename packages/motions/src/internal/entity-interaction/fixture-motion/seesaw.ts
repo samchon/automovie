@@ -8,14 +8,14 @@ import type {
 } from "@automovie/interface";
 import { admitFixtureRange, admitFixtureRevoluteJoint } from "../fixtureAdmission";
 
-/* One timed swing of the beam, in degrees. */
+/** One timed swing of the beam, in degrees. */
 interface IRock {
   start: number;
   from: number;
   to: number;
 }
 
-/* Both ground stops must lie inside the beam's admitted rotation. */
+/** Both ground stops must lie inside the beam's admitted rotation. */
 function beamStops<Link extends string>(
   props: IAutoMovieMotionFixture.ISeesawProps<Link>,
 ): IAutoMovieMotionFixture.IFailure | null {
@@ -39,7 +39,7 @@ function beamStops<Link extends string>(
   );
 }
 
-/*
+/**
  * A push-off that starts before the previous rock has landed.
  */
 function spaced<Link extends string>(

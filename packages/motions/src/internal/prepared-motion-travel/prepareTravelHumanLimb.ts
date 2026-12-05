@@ -20,7 +20,7 @@ import { prepareRangeHumanShoulder } from "../action-preparation/prepareRangeHum
 import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
 import { prepareTravelHumanInput } from "./prepareTravelHumanInput";
 
-/*
+/**
  * How far a limb's bones can move over a span while the evaluator closes the
  * limb on its track, from its root's travel: the hand's is its goal's, and the
  * two bones' follow from the ranges of the triangle's angles, of the line's

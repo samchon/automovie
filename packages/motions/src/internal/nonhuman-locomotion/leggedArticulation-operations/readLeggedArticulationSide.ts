@@ -9,7 +9,7 @@ import { STRAIGHT } from "./STRAIGHT";
 import { ZERO } from "./ZERO";
 import { prepareAdvance } from "./prepareAdvance";
 
-/*
+/**
  * The side the pair before a chain's bent link bends to at rest, a unit
  * direction in the frame that carries the pair: ozz's pole_vector. The pair
  * is the two links before the next-to-last, or the first two of three.

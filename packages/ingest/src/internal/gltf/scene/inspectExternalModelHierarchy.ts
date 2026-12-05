@@ -1,7 +1,7 @@
 import { object } from "../properties/object";
 import { optionalArray } from "../properties/optionalArray";
 
-/*
+/**
  * Establish a unique-parent acyclic glTF node forest.
  */
 export function inspectExternalModelHierarchy(

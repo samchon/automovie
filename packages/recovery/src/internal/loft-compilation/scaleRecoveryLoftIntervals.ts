@@ -4,7 +4,7 @@ import type {
   IAutoMoviePhysicalYInterval,
 } from "@automovie/interface";
 
-/* Saved recipes used two endpoints before the SDK introduced named Y fields. */
+/** Saved recipes used two endpoints before the SDK introduced named Y fields. */
 export function scaleRecoveryLoftIntervals(
   spans: readonly (
     | IAutoMovieConvexSupportLoftSpan

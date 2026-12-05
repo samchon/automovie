@@ -147,12 +147,12 @@ export function humanArmTubePrepare(
   };
 }
 
-/*
+/**
  * Spacing of the scale's grid along the walk, mm.
  */
 const GRID: number = 2;
 
-/*
+/**
  * Angles of a section's hull.
  */
 const GIRTH_PHASES: number = 256;

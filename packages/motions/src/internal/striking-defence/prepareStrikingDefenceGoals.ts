@@ -246,27 +246,27 @@ export function prepareStrikingDefenceGoals(
 }
 
 interface IStrikingDefenceGoalsInput {
-  /*
+  /**
    * The defender's body.
    */
   body: IAutoMovieMotionHumanBody;
 
-  /*
+  /**
    * The defence.
    */
   kind: IAutoMovieMotionHumanDefend.IParams["kind"];
 
-  /*
+  /**
    * The struck region.
    */
   region: AutoMovieHumanoidRegion;
 
-  /*
+  /**
    * The strike's own point within the region, when it declares one.
    */
   aimed: IAutoMovieHumanoidSurfaces.ITangent | undefined;
 
-  /*
+  /**
    * This exact body's fixed region/tangent frame, when already prepared by
    * the defence's geometry.
    */

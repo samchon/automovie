@@ -1,6 +1,6 @@
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 
-/*
+/**
  * Cycle boundaries and the seconds they rest at inside a cycle. The
  * back-and-forth swing also rests at its turn.
  */

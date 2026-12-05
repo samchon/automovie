@@ -7,7 +7,7 @@ import type {
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
-/*
+/**
  * Face a hand against a target normal, keeping its fingers as near upright as
  * that normal allows. A vertical normal, which leaves no upright direction in
  * its plane, points the fingers along the performer's forward.
@@ -41,7 +41,7 @@ export function prepareArmPhraseFacing(
   };
 }
 
-/*
+/**
  * The projected length of world up under which a normal counts as vertical: the
  * sine of the angle between them, 1e-6 rad, a numeric guard far below any
  * authored tilt.

@@ -206,12 +206,12 @@ export function validateServiceNetwork(
   return out.toValidation();
 }
 
-/*
+/**
  * Tolerance for a run's end standing on the port it joins, in metres.
  */
 const ENDPOINT_EPSILON: number = 1e-6;
 
-/*
+/**
  * Compare a route endpoint with its port using the declared micrometre
  * tolerance, retaining the original measured gap in the finding.
  */
@@ -233,7 +233,7 @@ function coincident(
     );
 }
 
-/*
+/**
  * Three-dimensional metre distance with hypot's scaled norm; overflowed
  * endpoint subtraction remains nonfinite.
  */
@@ -241,7 +241,7 @@ function distance(one: IAutoMovieVector3, other: IAutoMovieVector3): number {
   return Math.hypot(other.x - one.x, other.y - one.y, other.z - one.z);
 }
 
-/*
+/**
  * Append the service gate's strict-positive scalar diagnostic.
  */
 function positive(
@@ -254,7 +254,7 @@ function positive(
     out.push("range", path, `${label} must be > 0, but was ${value}`, value);
 }
 
-/*
+/**
  * Append the service gate's inclusive-zero scalar diagnostic.
  */
 function nonNegative(

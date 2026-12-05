@@ -1,4 +1,4 @@
-/*
+/**
  * The trunk's turn on toward the shot at the finish of a two-handed swing,
  * degrees past its turn at the contact: the shoulders face the target at the
  * finish (provisional; no measured value is common to the golf and batting

@@ -1,6 +1,6 @@
 import { object } from "./object";
 
-/*
+/**
  * Read an absent optional JSON object as an empty record.
  */
 export function optionalObject(

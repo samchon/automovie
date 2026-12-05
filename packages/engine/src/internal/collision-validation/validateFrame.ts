@@ -2,7 +2,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 
-/*
+/**
  * Admit a rigid frame's unit rotation, appending a failure at its field path.
  */
 export function validateFrame(

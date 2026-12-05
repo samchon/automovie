@@ -1,4 +1,4 @@
-/*
+/**
  * Read the per-call budget for draw-function readiness, subject
  * description/creation and drawing, in milliseconds: a number as given, or
  * command text converted by `Number`. It is not a total build or render

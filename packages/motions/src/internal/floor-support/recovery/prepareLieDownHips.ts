@@ -10,7 +10,7 @@ import {
 } from "@automovie/engine";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * The pelvis's floor place the body goes down over: the hips joint of the
  * posture it starts from, the stand or the posture the entry displays.
  *

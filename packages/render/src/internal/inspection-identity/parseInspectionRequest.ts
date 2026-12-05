@@ -82,38 +82,38 @@ export function parseInspectionRequest(
   };
 }
 
-/*
+/**
  * Most grid steps along one axis: 1 km at 1 m or 100 m at 0.1 m, which keeps a
  * mistyped rectangle or step from building millions of lines.
  */
 const MAXIMUM_GRID_STEPS: number = 1_000;
 
-/*
+/**
  * Opacity of an underlay when none is asked: half, so the floor and the marks
  * on it stay readable through the reference.
  */
 const UNDERLAY_OPACITY: number = 0.5;
 
-/*
+/**
  * Stroke width in output pixels when none is asked: three, which stays visible
  * when a still is reduced into a contact-sheet cell.
  */
 const STROKE: number = 3;
 
-/*
+/**
  * Seconds a trail reaches before and after the drawn second when none is asked:
  * one, which shows where a movement comes from and goes within a typical
  * action.
  */
 const REACH: number = 1;
 
-/*
+/**
  * Trail samples per second when none is asked: five, the lower end of the five
  * to ten stills per second the capture skill reads a movement at.
  */
 const TICKS: number = 5;
 
-/*
+/**
  * Every shade, keyed so the compiler refuses a list that misses one.
  */
 const SHADES: Record<AutoMovieInspectionShade, true> = {
@@ -129,19 +129,19 @@ const SHADES: Record<AutoMovieInspectionShade, true> = {
   faces: true,
 };
 
-/*
+/**
  * The shade names, for membership checks.
  */
 const SHADE_NAMES: ReadonlySet<string> = new Set(Object.keys(SHADES));
 
-/*
+/**
  * Whether a text names a shade, narrowing it to the shade it names.
  */
 function isShade(text: string): text is AutoMovieInspectionShade {
   return SHADE_NAMES.has(text);
 }
 
-/*
+/**
  * The non-empty items of a comma-separated text.
  */
 function list(text: string | null | undefined): string[] {
@@ -151,7 +151,7 @@ function list(text: string | null | undefined): string[] {
     .filter((item: string): boolean => item !== "");
 }
 
-/*
+/**
  * The `pattern=rrggbb` pairs of a comma-separated text.
  */
 function colors(
@@ -165,7 +165,7 @@ function colors(
   });
 }
 
-/*
+/**
  * A switch: on for the empty string, `1` or `true`, off for `0` or `false`.
  */
 function flag(
@@ -179,7 +179,7 @@ function flag(
   throw new Error(`Inspection ${key} "${text}" is not 1, true, 0 or false`);
 }
 
-/*
+/**
  * A positive finite number, or null when the key is absent.
  */
 function positive(key: string, text: string | null | undefined): number | null {
@@ -190,7 +190,7 @@ function positive(key: string, text: string | null | undefined): number | null {
   return value;
 }
 
-/*
+/**
  * The floor rectangle `x0,z0,x1,z1` and its `@key=value` options, or null when
  * the text is not that form or names an option outside `keys`.
  */
@@ -222,7 +222,7 @@ function parseInspectionRequestFloor(text: string, keys: readonly string[]): IFl
   return { min: { x: x0!, z: z0! }, max: { x: x1!, z: z1! }, options };
 }
 
-/*
+/**
  * The grid a text spells: `x0,z0,x1,z1` with optional `@step=` and `@y=`.
  */
 function parseInspectionRequestGrid(
@@ -253,7 +253,7 @@ function parseInspectionRequestGrid(
   };
 }
 
-/*
+/**
  * The underlay a text spells, in either form: `name:x0,z0,x1,z1` or
  * `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`, each with optional `@y=` and
  * `@opacity=`. A colon before the first `@` names the corner form.
@@ -269,7 +269,7 @@ function parseInspectionRequestUnderlay(
     : pinUnderlay(text);
 }
 
-/*
+/**
  * The corner form `name:x0,z0,x1,z1` with optional `@y=` and `@opacity=`.
  */
 function cornerUnderlay(
@@ -303,7 +303,7 @@ function cornerUnderlay(
   };
 }
 
-/*
+/**
  * The pin form `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1` with optional `@y=` and
  * `@opacity=`: exactly two pins, each an image pixel and the floor point it
  * shows, differing in both image and floor.
@@ -363,7 +363,7 @@ function pinUnderlay(text: string): IAutoMovieInspectionUnderlayPins {
   };
 }
 
-/*
+/**
  * The `u:v` points of a comma-separated text, each fraction in [0, 1].
  */
 function picks(
@@ -383,27 +383,27 @@ function picks(
   });
 }
 
-/*
+/**
  * A floor rectangle as written, with its options.
  */
 interface IFloorText {
-  /*
+  /**
    * Corner with the first-written coordinates.
    */
   min: IAutoMovieInspectionGrid.IFloorPoint;
 
-  /*
+  /**
    * Corner with the last-written coordinates.
    */
   max: IAutoMovieInspectionGrid.IFloorPoint;
 
-  /*
+  /**
    * The `@key=value` options by key.
    */
   options: Map<string, number>;
 }
 
-/*
+/**
  * The cut a text spells, in either of its two forms.
  */
 function parseInspectionRequestSection(

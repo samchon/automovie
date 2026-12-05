@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanRange,
 } from "@automovie/interface";
 
-/*
+/**
  * The signed limit a motion of a joint reads.
  * Parameter bone: The joint.
  * Returns: The reader, from the motion, of the signed degrees, or null when the

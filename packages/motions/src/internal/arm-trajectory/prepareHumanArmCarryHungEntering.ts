@@ -12,7 +12,7 @@ import { prepareHumanArmCarryHungRested } from "./prepareHumanArmCarryHungRested
 /*
  * A carry's arm's room as it enters its action.
  */
-/*
+/**
  * A carry's arm's room as it enters its action: its rest in the posture of the
  * action's first second, read as the hanging-arm owner reads a room
  * (`HumanArmClearance.baseline`). An arm the action before left lying on a

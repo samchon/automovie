@@ -6,7 +6,7 @@ import {
 
 import { validateBufferLength } from "./validateBufferLength";
 
-/*
+/**
  * Require four references/weights per vertex, declared unique joints, dense
  * bounded weights/references and weight sums within1e-6 of one.
  *

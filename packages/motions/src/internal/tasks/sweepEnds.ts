@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 
-/*
+/**
  * The two ends of a stream swept side to side over a target (a hose's or an
  * extinguisher's sweep over a fire's base): the target in the performer's own
  * frame as the action enters, swung half the span each way about the vertical

@@ -11,7 +11,7 @@
  * blended.
  */
 
-/*
+/**
  * The fewest shares of a key-to-key blend read once to find whether any arm
  * leaves its room.
  */

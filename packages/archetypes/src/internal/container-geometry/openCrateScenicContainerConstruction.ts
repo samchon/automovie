@@ -26,7 +26,7 @@ export function openCrateScenicContainerConstruction(
   return builder.build(mass);
 }
 
-/*
+/**
  * An uninterrupted floor and ribbed open walls represent a molded dairy crate.
  */
 function crate(
@@ -85,7 +85,7 @@ function crate(
   surfaceScenicContainerConstruction(builder, "inside", floor, width - 2 * wall, insideDepth);
 }
 
-/*
+/**
  * The builder methods crate uses to add its parts and contacts.
  */
 type CrateWriter = "box" | "affordance";

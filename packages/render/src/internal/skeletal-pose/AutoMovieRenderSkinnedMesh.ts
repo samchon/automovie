@@ -59,7 +59,7 @@ export class AutoMovieRenderSkinnedMesh<
   /** Blend the shader draws this skin with; `linear` is Three's own. */
   public method: NonNullable<IAutoMovieMeshSkin["method"]>;
 
-  /*
+  /**
    * The cached CPU pose: positions, extent and the joint-only sphere.
    */
   private readonly cpu: AutoMovieSkinPose = new AutoMovieSkinPose(this);
@@ -303,12 +303,12 @@ interface IAutoMovieRenderSkinnedVertexRead {
   tolerance: number;
 }
 
-/*
+/**
  * The four joints of one uncached vertex query.
  */
 const SINGLE: Float64Array = new Float64Array(4 * SKIN_JOINT_STRIDE);
 
-/*
+/**
  * One uncached query's result.
  */
 const RESULT: Float64Array = new Float64Array(3);

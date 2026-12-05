@@ -189,17 +189,17 @@ export function groupDanceLineTrajectory(
  * One repeat's quarter turn.
  */
 interface ITurn {
-  /*
+  /**
    * When it starts, action seconds.
    */
   start: number;
 
-  /*
+  /**
    * When it ends.
    */
   end: number;
 
-  /*
+  /**
    * The heading before it, degrees.
    */
   yaw: number;

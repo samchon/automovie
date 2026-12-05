@@ -34,7 +34,7 @@ import { SLIP_RING_SEAT } from "./SLIP_RING_SEAT";
 import { SLIP_RING_LINE_UP } from "./SLIP_RING_LINE_UP";
 import { readWardrobeAffordance } from "./hands/readWardrobeAffordance";
 
-/*
+/**
  * Slip a ring onto a partner's finger.
  *
  * The partner presents the hand first (`presentHand`); this action reads it
@@ -246,7 +246,7 @@ export function slipRing(
 
 type Face = NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>;
 
-/*
+/**
  * The hole's axis in the hand's frame, for the placement owner to free its
  * roll without tilting it off the finger. The placement refuses a missing
  * hold itself.
@@ -278,7 +278,7 @@ function ringRoll(
   };
 }
 
-/*
+/**
  * The ring's socket declares its hole along +Y. A finger bone's rest +Y
  * does not necessarily follow the finger, so read the actual seat-to-tip
  * chord. Keep the phalanx's transverse reference to give the freed roll a
@@ -310,7 +310,7 @@ function fingerFrame(
   );
 }
 
-/*
+/**
  * Choose the local forearm face whose normal is closest to down. Only the
  * face id is fixed at entry, so the palm continues to follow the forearm.
  */
@@ -333,7 +333,7 @@ function underside(rotation: IAutoMovieQuaternion): Face {
         : "front";
 }
 
-/*
+/**
  * A finger's proximal phalanx and its fingertip site.
  */
 interface IFinger {
@@ -341,7 +341,7 @@ interface IFinger {
   tip: string;
 }
 
-/*
+/**
  * The finger a hand is given the ring on.
  */
 function fingerOf(

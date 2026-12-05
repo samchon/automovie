@@ -1,4 +1,4 @@
-/*
+/**
  * Encode the sorted string pair as JSON, preserving symmetry without delimiter
  * collisions in authored ids.
  */

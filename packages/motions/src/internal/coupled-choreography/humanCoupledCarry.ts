@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanMutual,
 } from "@automovie/interface";
 
-/*
+/**
  * One person carries another: the bearer `bearing`, the borne `borne`,
  * coupled. It lasts `hold` seconds, 2 s when absent, lift and set-down inside
  * (`IAutoMovieMotionHumanCoupled.ICarry`, provisional); a rescue, a
@@ -40,17 +40,17 @@ export const humanCoupledCarry: IAutoMovieMotionHumanMutual<
   },
 };
 
-/*
+/**
  * The alternatives of `CastEntryItem`'s site.
  */
 type CastEntryItem = "bearer" | "borne";
 
-/*
+/**
  * The alternatives of `CarryRole`'s site.
  */
 type CarryRole = "bearer" | "borne";
 
-/*
+/**
  * The alternatives of `Carry`'s site.
  */
 type Carry = "bearer" | "borne";

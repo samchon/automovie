@@ -7,7 +7,7 @@ import {
   prepareClearedHumanLimbGoals as grownSet,
 } from "./prepareClearedHumanLimbGoals";
 
-/*
+/**
  * A goal's non-human colliders, grown by its clearance.
  * Parameter goal: The goal.
  * Returns: Its external set; empty when it has none.

@@ -16,7 +16,7 @@ import { prepareRangeSteppingFootSide as prepareSide } from "./prepareRangeStepp
 import { prepareRangeSteppingFootStep as prepareStep } from "./prepareRangeSteppingFootStep";
 import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
 
-/*
+/**
  * Keep the forefoot on its authored path as the heel rises within the ankle's
  * range.
  * Parameter body: The performer's foot surface and measured leg segments.

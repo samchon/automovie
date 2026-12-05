@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { AutoMovieRenderSceneLighting } from "../../scene/AutoMovieRenderSceneLighting";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 
-/*
+/**
  * Build the `three.js` light one staged light plays on, aimed the way the
  * artifact says. The kind decides the class; every value INCLUDING the
  * placement is written by applyLightState, the same call a shot's
@@ -62,7 +62,7 @@ export function buildLight(light: IAutoMovieLight): THREE.Light {
 
 let rectAreaLightUniformsInstalled: boolean = false;
 
-/*
+/**
  * Install the `RectAreaLight` BRDF lookup tables exactly once per process.
  */
 function initRectAreaLightUniforms(): void {
@@ -94,7 +94,7 @@ function applyShadow(built: THREE.Light, light: IAutoMovieLight): void {
   shadow.camera.updateProjectionMatrix();
 }
 
-/*
+/**
  * Point an aimed light along the direction its transform carries.
  *
  * `stage` requires a `direction` for the aimed kinds and lowers it into the

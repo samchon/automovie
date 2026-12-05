@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionWeaponContact,
 } from "@automovie/interface";
 
-/*
+/**
  * A motion that takes its stops itself, told of its contacts; none for any
  * other motion.
  */

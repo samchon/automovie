@@ -28,7 +28,7 @@ export function humanF1TrunkCentreCentroid(section: IAutoMovieViewChain.ISection
   return [(2 * u) / (3 * area), (2 * v) / (3 * area)];
 }
 
-/*
+/**
  * Phases a section's area is integrated over.
  */
 const ROUND: number = 1440;

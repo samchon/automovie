@@ -43,7 +43,7 @@ export function createQuadrupedRideClock(
   const start: number = plan.when(0);
   const end: number = plan.when(plan.length);
 
-  /*
+  /**
    * Finite stopped windows paired by their original trajectory leg, then the
    * explicit hoof-clock holds.
    */
@@ -276,23 +276,23 @@ export function createQuadrupedRideClock(
   };
 }
 
-/*
+/**
  * One admitted hoof-clock window and its start on the moving clock.
  */
 interface IPause {
-  /*
+  /**
    * Film second the window starts.
    */
   start: number;
-  /*
+  /**
    * Seconds the hoof clock falls behind over it.
    */
   duration: number;
-  /*
+  /**
    * Film seconds it lasts.
    */
   over: number;
-  /*
+  /**
    * Its start on the moving clock.
    */
   moving: number;

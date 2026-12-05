@@ -236,7 +236,7 @@ export function walkStepsFootprints(
   return { steps, knots, walked };
 }
 
-/*
+/**
  * A heading knot of the turn (`walkStepsFootprints.IHeading`).
  */
 type IHeading = IWalkStepsFootprintsHeading;

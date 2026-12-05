@@ -17,7 +17,7 @@ import { prepareReadHumanKnotTimingPosition } from "./prepareReadHumanKnotTiming
 import { prepareReadHumanKnotTimingState } from "./prepareReadHumanKnotTimingState";
 import { splitHumanKnots } from "./splitHumanKnots";
 
-/*
+/**
  * Prepare a movement curve through knots and return its pure reader.
  *
  * The knots' holds (`splitHumanKnots`) split the curve into rest-to-rest
@@ -75,7 +75,7 @@ export function prepareHumanKnotTrajectory(
   };
 }
 
-/*
+/**
  * The timeline with a knot's hold, where it has one.
  */
 function held(
@@ -94,7 +94,7 @@ function held(
     : line;
 }
 
-/*
+/**
  * The timeline with a piece's movement.
  */
 function moved(
@@ -141,7 +141,7 @@ function moved(
   };
 }
 
-/*
+/**
  * A piece through knots at given seconds.
  */
 function prepareFixed(
@@ -193,7 +193,7 @@ function prepareFixed(
   };
 }
 
-/*
+/**
  * Rest at a knot.
  */
 function prepareRest(
@@ -214,7 +214,7 @@ function prepareRest(
   };
 }
 
-/*
+/**
  * The intervals of a curve so far, and the second the last one ends at.
  */
 interface ITimeline {
@@ -222,20 +222,20 @@ interface ITimeline {
   end: number;
 }
 
-/*
+/**
  * One interval of a prepared curve's timeline: a hold at a knot, a piece through
  * knots at given seconds, or a piece timed by TOPP-RA.
  */
 interface ISpan {
-  /* The exact segments of a fixed timing piece. */
+  /** The exact segments of a fixed timing piece. */
   quintics?: readonly IHumanQuinticSegmentSegment[];
 
-  /*
+  /**
    * Its first second.
    */
   start: number;
 
-  /*
+  /**
    * Its position and state at a second of the curve.
    */
   position: (t: number) => number[];

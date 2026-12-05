@@ -1,4 +1,4 @@
-/*
+/**
  * The rate the forefoot rocker ends with, in push pitches per rocker duration
  * (provisional): the foot is still plantarflexing when the toes leave the
  * floor (Perry and Burnfield), and at 2 the minimum-jerk rise with the

@@ -8,7 +8,7 @@ import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationS
 import { humanPostureHeading } from "./humanPostureHeading";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * A posture placed from a source, and its solve: the source's solve with the
  * placed root, or the posture's own fit where the source's cannot be placed.
  */

@@ -1,7 +1,7 @@
 import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
 import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 
-/*
+/**
  * The give two collected parts share: their body's, when one jointed body
  * owns both, else zero.
  * Parameter result: The collection.

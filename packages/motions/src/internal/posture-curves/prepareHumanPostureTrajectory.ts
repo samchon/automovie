@@ -17,7 +17,7 @@ import type { IPrepareHumanPostureTrajectoryKnot } from "./IPrepareHumanPostureT
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 
-/*
+/**
  * Prepare a posture trajectory through key postures solved in preparation and
  * return its pure reader.
  *
@@ -223,19 +223,19 @@ export function prepareHumanPostureTrajectory(
   };
 }
 
-/*
+/**
  * A vector among the coordinates.
  */
 function pointAt(c: readonly number[], at: number): IAutoMovieVector3 {
   return { x: c[at]!, y: c[at + 1]!, z: c[at + 2]! };
 }
 
-/*
+/**
  * The angles of a joint a knot leaves out.
  */
 const ZERO: readonly [number, number, number] = [0, 0, 0];
 
-/*
+/**
  * A vector's coordinates in order.
  */
 function vector(v: IAutoMovieVector3): [number, number, number] {

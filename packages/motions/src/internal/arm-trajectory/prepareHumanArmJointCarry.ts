@@ -12,7 +12,7 @@ import {
 } from "../arm-clearance/prepareHumanArmCarryTrajectoryArms";
 import { writeHumanArms } from "../arm-targeting/writeHumanArms";
 
-/*
+/**
  * Deprecated: a carry's path is the planner's, so a law moves its arm with
  * `carried` over its clock's span (`ICarry.span`), its goal's point and
  * contact the site, and this share-only carry and its clearing trajectory
@@ -86,7 +86,7 @@ export function prepareHumanArmJointCarry(
   };
 }
 
-/*
+/**
  * Each arm's held angles.
  */
 type Held = Partial<

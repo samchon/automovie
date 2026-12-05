@@ -20,7 +20,7 @@ import {
 } from "./prepareAssembleHumanHandTarget";
 import { prepareHumanHandTargetFrame } from "./prepareHumanHandTargetFrame";
 
-/*
+/**
  * Prepare fixed side/surface/shape/normal/options for one unchanged body.
  * Preparation builds the fixed geometry. Each requested point and posture
  * still receives its actual preset or numerical bend decision.

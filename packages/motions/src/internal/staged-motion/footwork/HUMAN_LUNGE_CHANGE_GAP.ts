@@ -13,7 +13,7 @@
  * out with the whip to its side and the other keeps the line as the ride
  * carries it out to that side.
  */
-/*
+/**
  * The distance along the line between the two fists while both hold it,
  * metres (provisional): a hand's breadth.
  */

@@ -17,7 +17,7 @@ import type { Instant } from "./Instant";
 import { timed } from "./timed";
 import { window } from "./window";
 
-/*
+/**
  * A bearer's act: the first bearer's, or the second helper's when its carry
  * is the other side of the first's.
  * Parameter context: The bearer's context.

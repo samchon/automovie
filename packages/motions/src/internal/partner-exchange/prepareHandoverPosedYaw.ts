@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import type { IHandoverUprightFrame } from "./IHandoverUprightFrame";
 
-/*
+/**
  * The posture of an instant at a yaw: the acting arm's goal with its rotation
  * there, every other goal as the frame holds it.
  * Parameter side: The acting hand.
@@ -23,7 +23,7 @@ export function prepareHandoverPosedYaw(
   });
 }
 
-/*
+/**
  * The acting arm's goal with its rotation at a yaw.
  */
 function goalOf(

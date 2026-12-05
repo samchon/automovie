@@ -12,7 +12,7 @@ import { walkWalking } from "./walkWalking";
 import { HumanGaitMiddle } from "./HumanGaitMiddle";
 import { HUMAN_GAIT_DRUNK } from "./HUMAN_GAIT_DRUNK";
 
-/*
+/**
  * An intoxicated walk: slow, unsteady in time, wandering off its line and
  * back.
  */

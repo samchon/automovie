@@ -8,7 +8,7 @@ import {
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 
-/*
+/**
  * What the inspector learns from a subject placed at its first second: the
  * paths of its scene and of the marks it supplies there, those marks, the kinds
  * it declares, its own views and the viewer's named viewpoints, and its raster
@@ -46,12 +46,12 @@ export function readInspectorFacts(
 }
 
 interface IReadInspectorFactsProps {
-  /*
+  /**
    * The created subject, placed at `seconds`.
    */
   instance: IAutoMovieRenderDrawScene;
 
-  /*
+  /**
    * The placed second.
    */
   seconds: number;

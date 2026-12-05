@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/*
+/**
  * Create a complete sphere with one exact positional sample at its periodic
  * seam.
  *

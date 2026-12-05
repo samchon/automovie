@@ -9,7 +9,7 @@ import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwingProps } from "./IHumanForceExchangeSwingProps";
 import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
 
-/*
+/**
  * A throw's swing over the fulcrum, `I φ'' = M g r sin φ + τ` with `I = I_c
  * + M r²`, integrated once by fourth-order Runge-Kutta at the engine's
  * trajectory step in spans of the pendulum's time scale `sqrt(I / M g r)`,
@@ -69,7 +69,7 @@ export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingPr
   };
 }
 
-/*
+/**
  * The rate of the swing's angle and its rate: the pendulum's, and the pull's
  * drive until it ends.
  */
@@ -89,7 +89,7 @@ function prepareRate(
   });
 }
 
-/*
+/**
  * The state of spans of one length at a second, each span holding the seconds
  * from its start up to the next one's.
  */

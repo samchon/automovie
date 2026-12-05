@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { SUBSURFACE_TEXTURE_SIZE } from "./SUBSURFACE_TEXTURE_SIZE";
 import { subsurfaceTable } from "./subsurfaceTable";
 
-/*
+/**
  * Return the module-shared 64-by-32 red half-float subsurface lookup wrapper.
  * Consumers borrow its immutable sampling/content state; module retention has
  * no explicit final disposal boundary.
@@ -13,7 +13,7 @@ export function getSubsurfaceTexture(): THREE.DataTexture {
   return SHARED;
 }
 
-/*
+/**
  * The 64-by-32 red half-float subsurface lookup, made when the module loads.
  */
 const SHARED: THREE.DataTexture = ((): THREE.DataTexture => {

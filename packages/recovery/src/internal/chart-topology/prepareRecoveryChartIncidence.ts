@@ -6,7 +6,7 @@ import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurem
 import type { IRecoveryChartIncidence } from "./IRecoveryChartIncidence";
 import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
 
-/*
+/**
  * Build oriented edge incidence and per-vertex links once in source order.
  * The caller keeps its own face measurements, boundary and component policy.
  */

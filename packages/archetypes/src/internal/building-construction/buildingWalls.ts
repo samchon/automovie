@@ -72,7 +72,7 @@ export function buildingWalls(
   return wallsInOrder;
 }
 
-/*
+/**
  * Order a straight segment by X then Z, preserving exact authored point
  * identities.
  */
@@ -80,14 +80,14 @@ function compare(a: IAutoMovieProfilePoint, b: IAutoMovieProfilePoint): number {
   return a.x - b.x || a.y - b.y;
 }
 
-/*
+/**
  * Make the normalized key; JSON numeric spellings collapse negative zero.
  */
 function pointKey(point: IAutoMovieProfilePoint): string {
   return `${point.x},${point.y}`;
 }
 
-/*
+/**
  * Check whether an authored endpoint exactly names the already-admitted wall
  * endpoint.
  */

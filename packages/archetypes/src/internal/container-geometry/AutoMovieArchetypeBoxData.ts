@@ -1,4 +1,4 @@
-/*
+/**
  * Moving carton sizes from a supplier's guide seen in search results.
  */
 const CARTON: string =

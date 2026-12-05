@@ -1,7 +1,7 @@
 import { delaunayVolumeImplementation } from "./delaunayVolumeImplementation";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A tetrahedron's indices ordered to a positive volume.
  * Parameter points: The points.
  * Parameter t: The tetrahedron.

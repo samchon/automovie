@@ -1,7 +1,7 @@
 import { AutoMovieCliCapture } from "../../capture/AutoMovieCliCapture";
 import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
 
-/*
+/**
  * The capture a picked review mark draws its cell with when the caller supplies
  * none: the production's own `automovie capture`, run in `root` with the given
  * tokens through the Chromium capture host, its printed summary kept.

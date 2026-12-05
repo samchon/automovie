@@ -6,7 +6,7 @@ import { HUMAN_GAIT_SWAGGER } from "./HUMAN_GAIT_SWAGGER";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { walk } from "./walk";
 
-/*
+/**
  * The swagger: the walk with the swagger preset's pace, arm swing and elbows
  * fixed (`HUMAN_GAIT_SWAGGER`, `AutoMovieMotionHumanGait.SWAGGER`).
  */

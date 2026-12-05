@@ -16,7 +16,7 @@ import { createPrecisionSportStroke } from "./createPrecisionSportStroke";
  * angles and timing in this first pass are provisional. Stance and approach are
  * composed separately.
  */
-/*
+/**
  * A two-handed level bat swing through a pitch.
  */
 export const humanPrecisionSportBaseballHit: IAutoMovieMotionHumanActionLaw<

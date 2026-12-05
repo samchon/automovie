@@ -1,4 +1,4 @@
-/*
+/**
  * The swing's duration in step periods: just under one, so a foot is always
  * down (TR54.2).
  */

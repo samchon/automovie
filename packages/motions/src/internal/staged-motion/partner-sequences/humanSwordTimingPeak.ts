@@ -1,6 +1,6 @@
 import { HUMAN_SWORD_TIMING_UNIT } from "./HUMAN_SWORD_TIMING_UNIT";
 
-/*
+/**
  * An attack's peak speed over its peak speed per metre, metres: with no
  * advance the point's own minimum-jerk unit peaks at its middle, `UNIT` times
  * the path; with one, the arrested point's unit (arriving at its peak) and

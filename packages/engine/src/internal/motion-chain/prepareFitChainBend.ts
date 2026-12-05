@@ -21,7 +21,7 @@ import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fi
 import { prepareFromRotations } from "./resolve-prepared-chain-lower/prepareFromRotations";
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "../hinged-arm-fit/prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
 
-/*
+/**
  * A reader of the bend-plane fit of `fitSeededChainToTarget`, before its effector is
  * oriented, with the seed of its hinged candidate when that candidate is the
  * answer: the hinged swivel candidate first when the mid joint is a hinge, then
@@ -254,12 +254,12 @@ export function prepareFitChainBend(
   };
 }
 
-/*
+/**
  * The planes of the sweep.
  */
 const SEGMENTS: number = 32;
 
-/*
+/**
  * Each plane's angle around the reach axis, radians.
  */
 const SWEEP: readonly ISweepPlane[] = Array.from(
@@ -276,7 +276,7 @@ interface ISweepPlane {
   sine: number;
 }
 
-/*
+/**
  * A reader of the bend-plane normal around the reach axis, by the angle's cosine
  * and sine.
  */
@@ -306,12 +306,12 @@ function prepareNormal(
   });
 }
 
-/*
+/**
  * Existing squared-radian equality threshold for stopping an exact-pin search.
  */
 const PLANT_CONTINUITY_EPSILON: number = 1e-12;
 
-/*
+/**
  * A reader of the original exact-pin stopping rule, evaluated from the current
  * best after each candidate.
  */
@@ -326,7 +326,7 @@ function prepareCanFinish(
         plantResidualBucket(best.residual) === 0;
 }
 
-/*
+/**
  * The candidate where it ranks before the best so far, else the best so far.
  */
 function betterPlant(
@@ -336,36 +336,36 @@ function betterPlant(
   return comparePlantCandidate(candidate, best) < 0 ? candidate : best;
 }
 
-/*
+/**
  * Residual and continuity keys under the solver's existing lexicographic order.
  */
 interface IPlantCandidateScore {
-  /*
+  /**
    * Actual target distance after rig-ROM clamping, model metres.
    */
   residual: number;
 
-  /*
+  /**
    * Lazy actual squared-radian turn; only an equal residual bucket can rank by
    * it.
    */
   continuity(): number;
 }
 
-/*
+/**
  * Best actual source or clamped joint pair, without copying unused intermediate
  * pose arrays.
  */
 type IPlantCandidate = IPlantSourceCandidate | IPlantFittedCandidate;
 
-/*
+/**
  * The source pair itself.
  */
 interface IPlantSourceCandidate extends IPlantCandidateScore {
   kind: "source";
 }
 
-/*
+/**
  * A clamped joint pair.
  */
 interface IPlantFittedCandidate extends IPlantCandidateScore {
@@ -374,7 +374,7 @@ interface IPlantFittedCandidate extends IPlantCandidateScore {
   lower: IAutoMovieJointPose;
 }
 
-/*
+/**
  * Only the final selected clamped pair needs the source's ordered
  * unrelated-joint prefix.
  */
@@ -388,17 +388,17 @@ function plantPose(
     : workspace.pose(candidate.upper, candidate.lower);
 }
 
-/*
+/**
  * Bend-plane parameter beside the contact/continuity scores it produced.
  */
 interface IPlantBendCandidate extends IPlantFittedCandidate {
-  /*
+  /**
    * Bend-plane angle around the current reach axis, radians.
    */
   angle: number;
 }
 
-/*
+/**
  * A reader of the squared-radian turn from a raw candidate rotation to the
  * normalized reference.
  */
@@ -414,14 +414,14 @@ function prepareTurn(
   };
 }
 
-/*
+/**
  * Place actual model-metre residual in the existing pin-accuracy bucket.
  */
 function plantResidualBucket(residual: number): number {
   return Math.floor(residual / AutoMovieEnginePlantResidualEpsilon);
 }
 
-/*
+/**
  * Residual buckets are ordered first; continuity breaks equivalent pins.
  */
 function comparePlantCandidate(
@@ -437,7 +437,7 @@ function comparePlantCandidate(
     : continuityOrder;
 }
 
-/*
+/**
  * A reader of the bend-plane normal that displaces the mid joint toward a hint: the hint's
  * component across the root-to-target axis, crossed as the analytic default
  * crosses world-down (`axis x pole`). A hint on the axis gives no plane, so the

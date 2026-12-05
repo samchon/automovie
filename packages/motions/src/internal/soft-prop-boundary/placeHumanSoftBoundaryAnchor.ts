@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Express a rigid prop's local anchor offset in world metres.
  */
 function place(

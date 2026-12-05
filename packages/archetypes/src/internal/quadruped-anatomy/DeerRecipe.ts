@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDee
  * The recipe values AutoMovieArchetypeDeer publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/*
+/**
  * Ochiai and Asada 1995, Chiba 3(2):223-232, Table 7, printed p. 227 (PDF p.
  * 5): Boso males age four or more, measured in October 1992/1993. Table 1
  * gives 24 deer for each antler trait; left/right lengths and base diameters
@@ -22,7 +22,7 @@ const ANTLERS: Readonly<AutoMovieArchetypeDeer.IAntlers> = {
   baseShort: 0.028,
 };
 
-/*
+/**
  * Authored tines per beam and their length/main-beam and radius/main-beam
  * ratios.
  */

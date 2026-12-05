@@ -19,7 +19,7 @@ import type {
 import { prepareHumanArmLinkShapes } from "../clearance/prepareHumanArmLinkShapes";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
-/*
+/**
  * An arm's parts at a placement with its collider probes.
  * Parameter c: The context.
  * Parameter a: The arm.
@@ -86,7 +86,7 @@ export function prepareHumanArmTrajectoryLinks(
   };
 }
 
-/*
+/**
  * An audit part's collider probes in a frame, as every placement there groups
  * them: its probes in order, the segment they ride and how far they lie outside
  * the part's shapes. A frame's structure is fixed once it is built, so the
@@ -103,7 +103,7 @@ interface IGroup {
   offset: number;
 }
 
-/*
+/**
  * A frame's parts, in the order their probes first appear.
  */
 function grouped(

@@ -5,7 +5,7 @@ import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonica
 import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
 import { physicalProfileWithoutHulls } from "../physical-geometry/physicalProfileWithoutHulls";
 
-/*
+/**
  * Hash every admitted sampled value without retaining one film-sized JSON
  * string.
  */
@@ -41,7 +41,7 @@ export function physicalInputDigest(
   );
 }
 
-/*
+/**
  * The targets' digests in order; a target object that comes again takes the
  * digest of its first step.
  */

@@ -8,7 +8,7 @@ import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkPoseDistribute } from "./prepareHumanTrunkPoseDistribute";
 import { prepareHumanTrunkPoseRoom } from "./prepareHumanTrunkPoseRoom";
 
-/*
+/**
  * A twist about the vertical shared over the lumbar (`spine`) and thoracic
  * (`chest`) joints by the given weights within each joint's room, and with
  * `righting` taken back by the neck and the head within theirs, half each,
@@ -104,7 +104,7 @@ export function prepareHumanTrunkPoseTwist(
   };
 }
 
-/*
+/**
  * The joints with the spine and the chest twisted, and the twist they took,
  * degrees.
  */

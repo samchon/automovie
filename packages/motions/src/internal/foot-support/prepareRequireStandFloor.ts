@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 
-/*
+/**
  * Refuse a stance whose feet the entry left unplanted too high above the floor:
  * a quintic settle peaks at 10 / sqrt(3) times its drop over the squared settle
  * time, so a drop it would pull down faster than gravity invents a floor the

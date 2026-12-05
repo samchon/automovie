@@ -161,7 +161,7 @@ export function admitQuadrupedLocomotionArchetype(
   };
 }
 
-/*
+/**
    * Admit every positive SI clock and copy rows without a caller-owned
    * reference.
    */
@@ -224,7 +224,7 @@ function admittedRows(
   );
 }
 
-/*
+/**
    * Admit ordered gait ranges and copy the existing owner's closed change-rule
    * vocabulary.
    */
@@ -281,14 +281,14 @@ function transition(
   return { type: "overlap" };
 }
 
-/*
+/**
    * A nonnegative range, spread or hysteresis.
    */
 function nonnegative(value: number, axis: string): void {
   if (value < 0) refuseQuadrupedLocomotion(axis, value, "supply a nonnegative value");
 }
 
-/*
+/**
    * A unit fraction; touchdown phases separately exclude the endpoint one.
    */
 function unit(value: number, axis: string): void {

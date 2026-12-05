@@ -22,7 +22,7 @@ export function humanDeltoidCapAt(
   return { x, z: gz, rx: rz / HUMAN_SHOULDER_CAP_STRETCH, rz };
 }
 
-/*
+/**
  * Smallest lateral half size kept, mm: under it the cap is the girdle's.
  */
 const MINIMUM: number = 0.5;

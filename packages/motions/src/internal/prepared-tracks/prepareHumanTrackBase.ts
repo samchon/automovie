@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPreparedTrackBase } from "@automovie/interfac
 import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 
-/*
+/**
  * A track's window and weight curve from its keys.
  */
 export function prepareHumanTrackBase(

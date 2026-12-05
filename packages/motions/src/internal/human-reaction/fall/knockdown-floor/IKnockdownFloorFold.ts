@@ -9,11 +9,11 @@ import type { IAutoMovieMotionHumanJoints } from "@automovie/interface";
  * The trunk pitch and clinical joint angles at one phase sample.
  */
 export interface IKnockdownFloorFold {
-  /*
+  /**
    * Trunk pitch, degrees.
    */
   pitch: number;
-  /*
+  /**
    * Clinical angle triples, degrees by bone.
    */
   joints: IAutoMovieMotionHumanJoints.Angles;

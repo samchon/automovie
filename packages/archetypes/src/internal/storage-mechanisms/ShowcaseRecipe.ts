@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchet
  * The recipe values AutoMovieArchetypeShowcase publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Uses metres for catalogue length and kilograms for catalogue mass. */
+/** Uses metres for catalogue length and kilograms for catalogue mass. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeShowcase.Dimension,
@@ -17,7 +17,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Recorded Econoco Full Vision length and mass pairs in SI units.
  * The 48 inch model weighs 170 pounds and the 70 inch model weighs
  * 190 pounds. The 48 inch entry is the seedless default.

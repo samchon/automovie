@@ -3,7 +3,7 @@ import { PINNED_ELASTICA_HIGHEST } from "./PINNED_ELASTICA_HIGHEST";
 import { PINNED_ELASTICA_TOLERANCE } from "./PINNED_ELASTICA_TOLERANCE";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
-/*
+/**
  * Prepare the parameter of the shape whose chord is a share of its arc, by a
  * bracketed root (`bracketedRoot`) of `pinnedElasticaChord(m) - ratio` over `[0, PINNED_ELASTICA_HIGHEST]`:
  * the share falls monotonically from 1 as `m` grows.

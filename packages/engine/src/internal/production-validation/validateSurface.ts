@@ -7,7 +7,7 @@ import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValid
 import { validateSurfaceFootprint } from "./validateSurfaceFootprint";
 import { validateSurfaceGround } from "./validateSurfaceGround";
 
-/*
+/**
  * Delegate footprint and ground admission, then check color and availability.
  *
  * Footprint and height responsibilities are separated by the existing surface

@@ -18,13 +18,13 @@ export interface IGrasp {
   prop: IAutoMovieRigidTransform | undefined;
   open: IAutoMovieMotionHumanPosture["joints"];
   fingers: IAutoMovieMotionPropHold["fingers"];
-  /*
+  /**
    * The grasped part's colliders in the world at the closure, which the
    * preshape keeps the digits clear of; none for a body site.
    */
   colliders?: readonly IAutoMovieCurlChainUntilContact.ICollider[];
-  /* The defaults the grasp read (the approach's setback). */
+  /** The defaults the grasp read (the approach's setback). */
   defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
-  /* The skill readings the grasp made (the preshape's aperture margin). */
+  /** The skill readings the grasp made (the preshape's aperture margin). */
   variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
 }

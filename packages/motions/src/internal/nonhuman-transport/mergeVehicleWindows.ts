@@ -1,6 +1,6 @@
 import type { IVehicleWindow } from "./IVehicleWindow";
 
-/*
+/**
  * Merge overlapping stretches; a merged stretch parks as its first stretch
  * does.
  */

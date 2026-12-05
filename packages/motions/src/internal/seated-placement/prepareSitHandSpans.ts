@@ -12,7 +12,7 @@ import type { ISpans as ISitHandSpansSpans } from "./sit-hand-spans/ISpans";
 import type { IHand as ISitHandSpansHand } from "./sit-hand-spans/IHand";
 import { prepareProgress } from "./sit-hand-spans/prepareProgress";
 
-/*
+/**
  * Prepare a sit's legs, planned once over it (`trajectoryHumanLegs`: every reader of its
  * posture places them at this trajectory, `IAutoMovieHumanLimbGoal.seed`, so the
  * thighs the hands are laid on are the thighs shown), and when each hand leaves
@@ -86,7 +86,7 @@ export function prepareSitHandSpans(
   return { legs, left: prepareHand(left), right: prepareHand(right) };
 }
 
-/*
+/**
  * One hand and whether it has an armrest.
  */
 interface IBraced {
@@ -94,7 +94,7 @@ interface IBraced {
   braced: boolean;
 }
 
-/*
+/**
  * The two hands, in the order their spans are read.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

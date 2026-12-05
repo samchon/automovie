@@ -5,7 +5,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 import { StorageBandsData } from "./StorageBandsData";
 
-/*
+/**
  * The band of each free dimension of createStorage, by kind, but those
  * its models fix.
  */

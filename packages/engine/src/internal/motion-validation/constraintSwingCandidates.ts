@@ -1,6 +1,6 @@
 import { IAutoMovieAngleRange } from "@automovie/interface";
 
-/*
+/**
  * A continuous half-angle cosine reaches its extrema at endpoints or angles
  * congruent to 0/360 modulo 720 degrees; one representative of each interior
  * extremum suffices.

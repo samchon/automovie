@@ -131,7 +131,7 @@ export function prepareHumanBodyFitRows(
   };
 }
 
-/*
+/**
  * What a step alone knows of the fit.
  */
 type Live = "at" | "motions" | "price" | "touching";

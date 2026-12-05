@@ -155,7 +155,7 @@ export function createStageFootwearArchetype(
   return builder.build(profile.mass);
 }
 
-/*
+/**
  * Authored internal coarse footwear sizes in metres.
  */
 const BANDS: Readonly<
@@ -181,33 +181,33 @@ const BANDS: Readonly<
   ),
 };
 
-/*
+/**
  * One kind's wall thickness in metres, colour and mass in kilograms.
  */
 interface IFootwearProfile {
-  /*
+  /**
    * The upper's wall thickness, metres.
    */
   thickness: number;
 
-  /*
+  /**
    * The drawn colour.
    */
   tint: string;
 
-  /*
+  /**
    * The mass, kilograms.
    */
   mass: number;
 }
 
-/*
+/**
  * How far the heel seat lies ahead of the heel wall's inner face, metres: the
  * wear socket and the heel counter's side grips sit on this line.
  */
 const HEEL_SEAT: number = 0.015;
 
-/*
+/**
  * The coarse shoe and the thinner soft-looking sock are the same geometric
  * family.
  */

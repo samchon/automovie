@@ -8,7 +8,7 @@ import type { IPlace as IAirborneQuadratureAggregateTypesPlace } from "./airborn
 import type { IRead as IAirborneQuadratureAggregateTypesRead } from "./airborne-quadrature-aggregate-types/IRead";
 import type { IWeighed as IAirborneQuadratureAggregateTypesWeighed } from "./airborne-quadrature-aggregate-types/IWeighed";
 
-/*
+/**
  * Maintain adaptive quadrature sums and a changing nonnegative error measure.
  * Each panel has fixed error components e; its current priority is w(value).e.
  * Internal nodes keep component sums and maxima. The maxima bound every
@@ -198,7 +198,7 @@ export function prepareAirborneQuadratureAggregate<
   };
 }
 
-/*
+/**
  * Nonnegative weighted priority, retaining the seed's zero-times-infinity
  * convention.
  */
@@ -212,7 +212,7 @@ function weighted(
   return result;
 }
 
-/*
+/**
  * Enclose an exact sum of two nonnegative bounds, widening only a
  * downward-rounded result.
  */

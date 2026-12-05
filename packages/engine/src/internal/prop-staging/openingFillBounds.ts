@@ -10,7 +10,7 @@ import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEng
 import { builtElementRestMatrices } from "../built-element-transforms/builtElementRestMatrices";
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 
-/*
+/**
  * Rest-pose world bounds of the element filling an opening, or `null` when the
  * opening is an open cut, its fill draws no model held by the record, or the
  * fill's parent chain is missing or cyclic. First declarations win for

@@ -8,7 +8,7 @@ import type {
 import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRate";
 import { prepareHumanArmObservationArcs } from "./prepareHumanArmObservationArcs";
 
-/*
+/**
  * The longest of the elbow's, the wrist's and the middle fingertip's arcs on
  * the joint-space blend from one arm to another, read on an actual solved
  * base as `reachingPose` reads them.

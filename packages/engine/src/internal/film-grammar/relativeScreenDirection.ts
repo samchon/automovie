@@ -9,7 +9,7 @@ import { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection"
 import type { IScreenRelation } from "./IScreenRelation";
 import { sign } from "./sign";
 
-/*
+/**
  * Target offset from the subject; neutral when either depth is at or below
  * AutoMovieEngineGrammarEpsilon.
  */

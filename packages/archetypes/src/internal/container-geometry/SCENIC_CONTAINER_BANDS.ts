@@ -4,7 +4,7 @@ import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import { ScenicContainerBandsData } from "./ScenicContainerBandsData";
 
-/*
+/**
  * All scenic container dimensions by kind. Historical entries cite the
  * silhouette references and mark each sizing band provisional. The cargo pod
  * ranges describe a fictional design. All mass bands are estimated prop masses

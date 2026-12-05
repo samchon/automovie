@@ -12,7 +12,7 @@ import type { IAutoMovieEvidenceConfigProps } from "../../config/IAutoMovieEvide
 import { createEngineeringClaims } from "../claims/createEngineeringClaims";
 import { createResearchClaims } from "../claims/createResearchClaims";
 
-/* Assemble the selected native Evidence graph at a production location. */
+/** Assemble the selected native Evidence graph at a production location. */
 export function createEvidenceConfiguration(
   props: IAutoMovieEvidenceConfigProps,
 ): IEvidenceConfig {

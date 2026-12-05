@@ -39,7 +39,7 @@ import { prepareSupportLiftTrajectory } from "../locomotion/prepareSupportLiftTr
 import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
 
-/*
+/**
  * Prepare one support interval: the joint blend between its two keys, the root
  * translation that keeps its common knee or trunk contact, or the first common
  * hand or foot contact, on its achieved point, the floor bound, and an analytic
@@ -179,7 +179,7 @@ export function prepareSupportInterval(
   };
 }
 
-/*
+/**
  * A stationary key keeps the same planted goals through compositing: its one
  * posture is written once with each preparation.
  */
@@ -193,7 +193,7 @@ function resting(
   return { write: (): IAutoMovieMotionHumanPosture => stationary };
 }
 
-/*
+/**
  * A contact's entry-time place, copied out of the schedule that observed it.
  */
 function observedPoint(
@@ -204,7 +204,7 @@ function observedPoint(
   return at === null ? null : { x: at.x, y: at.y, z: at.z };
 }
 
-/*
+/**
  * The pin, retained-limb frames and lift of an interval with a pin: its bounded
  * posture at a share and, where it holds a leg, the exact lift at a ratio of the
  * interval.
@@ -374,7 +374,7 @@ function preparePinned(
   };
 }
 
-/*
+/**
  * The hands and feet among the contacts both keys hold, one per limb in contact
  * order.
  */
@@ -394,7 +394,7 @@ function heldLimbs(
   );
 }
 
-/*
+/**
  * Carry a point pair in its named material when one was bound.
  */
 function prepareRetainedPoint(
@@ -409,7 +409,7 @@ function prepareRetainedPoint(
   return (ratio, sites) => read(sites[index]!, ratio);
 }
 
-/*
+/**
  * Rotate a held joint about its retained contact and carry its bend pole.
  */
 function prepareHeldGoal(
@@ -481,7 +481,7 @@ function prepareHeldGoal(
   };
 }
 
-/*
+/**
  * Two angle triples mixed at a ratio, each component linearly.
  */
 function prepareMix(
@@ -494,43 +494,43 @@ function prepareMix(
   return (w) => [a[0] + x * w, a[1] + y * w, a[2] + z * w];
 }
 
-/*
+/**
  * The root lifts at most that clear the held legs of the floor: each removes
  * what the last left sinking, the refit after a lift raising the knee by no
  * more than the lift (provisional).
  */
 const LIFTS: number = 4;
 
-/*
+/**
  * How far under the floor a held leg may read before the root is lifted,
  * metres: a micrometre, far under the floor audit's 5 mm (provisional).
  */
 const SINK: number = 1e-6;
 
-/*
+/**
  * A support key's immutable authored posture and contact order.
  */
 interface IKey {
-  /*
+  /**
    * The key's joint-space posture, world metres and clinical degrees.
    */
   posture: IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The ordered contacts that choose the interval's first common pin.
    */
   contacts: readonly ISupportContactPlaced[];
 
-  /*
+  /**
    * When the key is reached, seconds since the action's start.
    */
   time: number;
 }
 
-/* A contact's observed place, null for an unnamed floor place. */
+/** A contact's observed place, null for an unnamed floor place. */
 type Point = IAutoMovieVector3 | null;
 
-/*
+/**
  * The floor bound of a posture.
  */
 type Floor = (
@@ -538,21 +538,21 @@ type Floor = (
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => number;
 
-/*
+/**
  * What the intervals of a plan share.
  */
 interface IShared {
-  /*
+  /**
    * The joint blend between the interval's two keys.
    */
   blend: (w: number) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The floor bound.
    */
   floor: Floor;
 
-  /*
+  /**
    * A posture whose hip the raised feet's reach limits.
    */
   lower: (
@@ -562,11 +562,11 @@ interface IShared {
   framesOf: ReturnType<typeof prepareSupportHeldFrames>;
 }
 
-/*
+/**
  * An interval with a pin.
  */
 interface IPinned {
-  /*
+  /**
    * The bounded posture at the interval's eased pose share and action second.
    */
   placed: (
@@ -575,18 +575,18 @@ interface IPinned {
     projection: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * Whether a moving material carries one of its contacts.
    */
   material: boolean;
 
-  /*
+  /**
    * The exact lift at a ratio of the interval; none without a held leg.
    */
   lift: ((ratio: number) => number) | undefined;
 }
 
-/*
+/**
  * A held limb's goal and its writing.
  */
 interface IHeldGoal {
@@ -594,22 +594,22 @@ interface IHeldGoal {
   goal: IGoal;
 }
 
-/*
+/**
  * The site slot and its world frames at the solved keys.
  */
 interface IMaterial {
-  /*
+  /**
    * The index of the material frame in one interval evaluation.
    */
   index: number;
 
-  /*
+  /**
    * The material's frame at the departing and arriving keys.
    */
   endpoints: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
 }
 
-/*
+/**
  * Read a prepared contact point from the current interval frames and ratio.
  */
 type IPoint = (
@@ -617,7 +617,7 @@ type IPoint = (
   sites: readonly IAutoMovieRigidTransform[],
 ) => IAutoMovieVector3;
 
-/*
+/**
  * Read a prepared held-limb goal from the same interval frames and ratio.
  */
 type IGoal = (

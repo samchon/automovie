@@ -20,7 +20,7 @@ import { prepareHumanTouchEffectorAxis } from "./prepareHumanTouchEffectorAxis";
  * contact point.
  */
 
-/*
+/**
  * The axes of AutoMovieMotionHumanTouchEffectorAxis, as data.
  */
 const HUMAN_TOUCH_EFFECTOR_AXES = [
@@ -34,7 +34,7 @@ const HUMAN_TOUCH_EFFECTOR_AXES = [
   "-grasp",
 ] as const satisfies readonly NonNullable<AutoMovieMotionHumanTouchEffectorAxis>[];
 
-/*
+/**
  * A direction of the hand in its rest frame.
  * Parameter side: The hand.
  * Returns: The reader of the unit vector of an axis, or of weights on the three
@@ -86,7 +86,7 @@ export function prepareHumanTouchEffectorDirection(
   };
 }
 
-/*
+/**
  * The tagged choice of a direction. An axis name is the axis shorthand and
  * flat weights predate the tag; weights declare no tag, so the tag's presence
  * tells the tagged forms from them.

@@ -156,17 +156,17 @@ export function createDraggedArchetype(
   return builder.build(d.mass);
 }
 
-/*
+/**
  * A side of the load.
  */
 type Side = "left" | "right";
 
-/*
+/**
  * A side and the sign of `X` on it.
  */
 type SideSign = readonly [Side, number];
 
-/*
+/**
  * The two sides, `+X` first.
  */
 const SIDES: readonly SideSign[] = [

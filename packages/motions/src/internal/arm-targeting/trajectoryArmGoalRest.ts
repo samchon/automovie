@@ -4,7 +4,7 @@ import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 
-/*
+/**
  * An arm's rest: the one its law states, else the arm as the action is
  * entered (`humanArmAnglesAngles` of the entry pose), so a
  * trajectory plans from the
@@ -23,7 +23,7 @@ export function trajectoryArmGoalRest(
   );
 }
 
-/*
+/**
  * The alternatives of `TrajectoryArmGoalRestArm`'s site.
  */
 type TrajectoryArmGoalRestArm = "side" | "rest";

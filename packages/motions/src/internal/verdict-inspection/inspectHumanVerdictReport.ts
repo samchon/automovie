@@ -30,7 +30,7 @@ export function inspectHumanVerdictReport(
   );
 }
 
-/*
+/**
  * The bounds one performer is read on, in report order, and whether a performer
  * the floor does not carry is not read on it.
  */
@@ -53,7 +53,7 @@ const BOUNDS: readonly { bound: string; floored: boolean }[] = [
   { bound: "timing", floored: false },
 ];
 
-/*
+/**
  * Each bound's unit, as its audit owner reads it.
  */
 const UNITS: Readonly<Record<string, string>> = {
@@ -76,7 +76,7 @@ const UNITS: Readonly<Record<string, string>> = {
   timing: "faults",
 };
 
-/*
+/**
  * Map a verdict report to shared findings and coverage.
  *
  * Each performer is covered on its sixteen bounds, a pair on `partner`; the
@@ -182,7 +182,7 @@ function inspectReport(
   };
 }
 
-/*
+/**
  * One collapsed bound as a finding of the shared type.
  */
 function toFinding(group: IGroup): IAutoMovieInspectionDiagnostics.IFinding {
@@ -218,14 +218,14 @@ function toFinding(group: IGroup): IAutoMovieInspectionDiagnostics.IFinding {
   };
 }
 
-/*
+/**
  * The action a finding lies in, as its message names it.
  */
 function place(finding: IAutoMovieMotionHumanVerdicts.IFinding): string {
   return finding.act === "" ? "" : `.${finding.act}#${finding.instance}`;
 }
 
-/*
+/**
  * A reading with its unit, metres in millimetres.
  */
 function reading(value: number, unit: string): string {
@@ -234,21 +234,21 @@ function reading(value: number, unit: string): string {
     : `${value === Infinity ? "infinite" : value.toFixed(3)} ${unit}`;
 }
 
-/*
+/**
  * The readings of one bound of one performer or pair, collapsed to one.
  */
 interface IGroup {
-  /*
+  /**
    * The paths the finding names.
    */
   paths: readonly string[];
 
-  /*
+  /**
    * The worst reading, or the first of the faults' reading for `timing`.
    */
   worst: IAutoMovieMotionHumanVerdicts.IFinding;
 
-  /*
+  /**
    * The faults of a `timing` bound; empty for every other.
    */
   faults: string[];

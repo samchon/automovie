@@ -10,7 +10,7 @@ import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 import { prepareHumanDrinkingSwivelRanged } from "../../body-kinematics/prepareHumanDrinkingSwivelRanged";
 
-/*
+/**
  * A pool for one search.
  * Parameter body: The body.
  * Parameter side: The hand.

@@ -86,12 +86,12 @@ export function admitTerrainRoute(
   }
 }
 
-/*
+/**
  * A named path with world-metre waypoints and applicable grade limits.
  */
 type IPath = ReturnType<typeof prepareTerrainGrades>["paths"][number];
 
-/*
+/**
  * A butt-ended strip can meet a rim at a door or parcel boundary.
  */
 function stripFits(
@@ -143,7 +143,7 @@ function stripFits(
   return true;
 }
 
-/*
+/**
  * Radius of the largest clearance disk before meeting this closed ring's rim.
  */
 function prepareDistanceToRim(

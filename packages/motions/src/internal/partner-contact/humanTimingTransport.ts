@@ -24,7 +24,7 @@
 /*
  * The free-space rule's time at no distance, seconds (provisional).
  */
-/*
+/**
  * The time of a movement in free space.
  * Parameter distance: Metres travelled.
  * Returns: Seconds.
@@ -35,7 +35,7 @@ export function humanTimingTransport(distance: number): number {
 
 const HUMAN_TIMING_BASE: number = 0.25;
 
-/*
+/**
  * The free-space rule's seconds per metre (provisional).
  */
 const HUMAN_TIMING_RATE: number = 0.5;

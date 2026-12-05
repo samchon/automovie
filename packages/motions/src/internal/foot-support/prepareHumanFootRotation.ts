@@ -5,7 +5,7 @@ import { HUMAN_FOOT_ROTATION_HEADING } from "./HUMAN_FOOT_ROTATION_HEADING";
 import { HUMAN_FOOT_ROTATION_PITCH } from "./HUMAN_FOOT_ROTATION_PITCH";
 import { HUMAN_FOOT_ROTATION_ROLL } from "./HUMAN_FOOT_ROTATION_ROLL";
 
-/*
+/**
  * Prepare a fixed heading and roll for repeated pitch queries.
  * Parameter heading: Fixed degrees about +Y.
  * Parameter roll: Fixed degrees about the foot's forward axis.

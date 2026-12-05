@@ -1,7 +1,7 @@
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 
-/*
+/**
  * Prepare the isolated swivels proposed where a quaternion circle has two-axis
  * rank one. The inputs of the reader are C^T qCos and C^T qSin, in mask 0,1,2,3
  * order, for
@@ -116,7 +116,7 @@ export function prepareBilinearQuaternionSwivelRoots(
   };
 }
 
-/*
+/**
  * Prepare the two Gram block adjugates after scaling, without their divisor.
  */
 function prepareAdjugate(
@@ -148,7 +148,7 @@ function prepareAdjugate(
   };
 }
 
-/*
+/**
  * Prepare the exact sign of the determinant form after the two Gram block adjugates. For
  * equal vectors this is twice D(Ta); otherwise it is the circle's mixed
  * coefficient. Expansion uses original binary64 factors, without rounding Ta.

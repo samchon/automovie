@@ -27,7 +27,7 @@ export function humanTrunkSolverReplay(
   return solution(humanTrunkSolverContext(fixed), st);
 }
 
-/*
+/**
  * The solved trunk's published pieces.
  * Parameter ctx: The context.
  * Parameter st: The solved state.

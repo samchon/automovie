@@ -1,4 +1,4 @@
-/*
+/**
  * How far a tracked person's heading may turn between two reads and still
  * count as at rest, degrees. A numerical policy: a tenth of a degree carries
  * a shoulder, about 0.2 m from the root, by 0.35 mm, under `REST_MOVE`, so a

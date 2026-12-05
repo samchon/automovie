@@ -169,7 +169,7 @@ export function rebindRecoveryCurveAuthorities(
   }
 }
 
-/*
+/**
  * A record's named curves as Bernstein spans: from its curve overrides for an
  * external extension, otherwise from its loft loops and report arcs. Names must
  * be unique.
@@ -210,7 +210,7 @@ function named(
   return map;
 }
 
-/*
+/**
  * A cubic's Bernstein spans, converting saved Hermite jets.
  */
 function bernstein(

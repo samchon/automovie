@@ -6,7 +6,7 @@ import type {
 
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 
-/*
+/**
  * Admit the stage's physical haze and return it for the scene, verbatim.
  *
  * IAutoMovieMedium carries three facts and each is checked: scattering

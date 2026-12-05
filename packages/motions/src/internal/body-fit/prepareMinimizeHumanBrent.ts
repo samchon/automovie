@@ -1,5 +1,5 @@
 import type { IMinimizeHumanBrentMinimum } from "./IMinimizeHumanBrentMinimum";
-/*
+/**
  * The least of a function of one variable on an interval, by Brent's method:
  * golden-section search safeguarding successive parabolic interpolation, the
  * procedure `localmin` of Brent 1973, "Algorithms for Minimization without
@@ -103,12 +103,12 @@ export function prepareMinimizeHumanBrent(
   };
 }
 
-/*
+/**
  * The golden section's smaller share, `(3 − √5) / 2`.
  */
 const GOLDEN: number = (3 - Math.sqrt(5)) / 2;
 
-/*
+/**
  * The square root of the machine precision, the method's relative tolerance.
  */
 const ROOT_EPSILON: number = Math.sqrt(Number.EPSILON);

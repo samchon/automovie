@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * Prepare the body tilted forward by a pitch at a ratio of the way down, its
  * pelvis turned about the spine's axis and the spine and the chest turning it
  * back, the arms hanging as the body's relaxed arms (`stand.relaxed`).

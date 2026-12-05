@@ -2,7 +2,7 @@ import { IAutoMovieProductionFrameRate } from "@automovie/interface";
 
 import { SAME_INSTANT } from "./SAME_INSTANT";
 
-/*
+/**
  * Key times of one moving span: its start, every delivery frame strictly inside
  * it, and its end, in shot-local seconds.
  *

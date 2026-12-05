@@ -11,22 +11,22 @@ import type { IEquineSwimStrokeJoint } from "./IEquineSwimStrokeJoint";
  * `extension` the protracted one.
  */
 export interface IEquineSwimStrokeEnd {
-  /*
+  /**
    * Upper bone slope, authored.
    */
   swing: IEquineSwimStrokeJoint;
 
-  /*
+  /**
    * Elbow or stifle.
    */
   upper: IEquineSwimStrokeJoint;
 
-  /*
+  /**
    * Carpus or tarsus.
    */
   middle: IEquineSwimStrokeJoint;
 
-  /*
+  /**
    * Fetlock.
    */
   lower: IEquineSwimStrokeJoint;

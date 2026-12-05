@@ -1,6 +1,6 @@
 import { optionalArray } from "./optionalArray";
 
-/*
+/**
  * Read an omitted or nonblank-string glTF extension inventory.
  */
 export function optionalStringArray(value: unknown, path: string): string[] {

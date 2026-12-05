@@ -546,7 +546,7 @@ function stiffnessFloor(
  */
 const CONTACT: readonly number[] = [1, -1];
 
-/* The derivative of one fixed coordinate. */
+/** The derivative of one fixed coordinate. */
 const ANCHOR: readonly number[] = [1];
 
 /**
@@ -605,7 +605,7 @@ interface IContactAxis {
   index: readonly number[];
 }
 
-/* One fixed Cartesian coordinate. */
+/** One fixed Cartesian coordinate. */
 interface IAnchorAxis {
   index: readonly [number];
   target: number;

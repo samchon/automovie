@@ -6,7 +6,7 @@ import { HUMAN_ARM_REACH_JOINTS_LOWER } from "./HUMAN_ARM_REACH_JOINTS_LOWER";
 import { HUMAN_ARM_REACH_JOINTS_UPPER } from "./HUMAN_ARM_REACH_JOINTS_UPPER";
 import type { IHumanArmReachJointsClamps } from "./IHumanArmReachJointsClamps";
 
-/*
+/**
  * The rig's clamps of the arm's joints (`AutoMovieEngineKinematics.clampJointToSkeletonOf`).
  * Parameter body: The body.
  * Returns: The shoulder's, the forearm's and the hand's.

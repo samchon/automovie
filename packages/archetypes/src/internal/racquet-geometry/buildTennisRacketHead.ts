@@ -100,37 +100,37 @@ export function buildTennisRacketHead(
   };
 }
 
-/*
+/**
  * Number of samples around each oval, with stations on both axes.
  */
 const RIM_STATIONS: number = 32;
 
-/*
+/**
  * Station at the bottom of the oval.
  */
 const BOTTOM_STATION: number = (3 * RIM_STATIONS) / 4;
 
-/*
+/**
  * Angular distance in stations from the oval's bottom to each fork shoulder.
  */
 const SHOULDER_OFFSET: number = RIM_STATIONS / 8;
 
-/*
+/**
  * Provisional radial inset of the composite rim from the outer bounds, metres.
  */
 const RIM_WIDTH: number = 0.011;
 
-/*
+/**
  * Typical 1.3 mm tennis string gauge in metres.
  */
 const STRING_GAUGE: number = 0.0013;
 
-/*
+/**
  * Distance in metres to seat each front string end beneath the frame surface.
  */
 const STRING_SEAT_DEPTH: number = 0.00035;
 
-/*
+/**
  * Length in metres over which a front string approaches its seat.
  */
 const STRING_SEAT_LENGTH: number = 4 * STRING_GAUGE;

@@ -12,7 +12,7 @@ import { HUMAN_MOUNTED_AIDS_ACROSS } from "./HUMAN_MOUNTED_AIDS_ACROSS";
 import { prepareHumanMountedAidsWeight } from "./prepareHumanMountedAidsWeight";
 import { HUMAN_MOUNTED_AIDS_WAVES } from "./HUMAN_MOUNTED_AIDS_WAVES";
 
-/*
+/**
  * A held rein moved by the hand aids of its side at a second: drawn back
  * along the rein, carried out from the neck or across it.
  * Parameter aids: The aids given.
@@ -113,7 +113,7 @@ export function prepareHumanMountedAidsRein(
   };
 }
 
-/*
+/**
  * A rein aid's weight and the point it moves.
  */
 interface IHumanMountedAidsReinStep {

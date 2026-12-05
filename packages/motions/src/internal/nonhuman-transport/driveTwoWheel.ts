@@ -28,7 +28,7 @@ import { type IVehicleRide, VEHICLE_FORWARD } from "./vehicleRide";
 import type { IVehicleRollSample } from "./vehicleRoll";
 import { type IPreparedVehicleWheels, prepareVehicleWheels } from "./vehicleWheels";
 
-/*
+/**
  * A bicycle or a motorcycle on a trajectory: its root leaned into each bend, its
  * fork turned onto the tyres' contact path, its wheels rolling and its crank
  * pedalled as the rider shifts and freewheels.
@@ -149,7 +149,7 @@ export function driveTwoWheel<Link extends string>(
   };
 }
 
-/*
+/**
  * Prepare the lean the tyres take at a trajectory state, degrees.
  */
 function prepareLean<Link extends string>(
@@ -164,7 +164,7 @@ function prepareLean<Link extends string>(
     });
 }
 
-/*
+/**
  * Prepare the tyres' contact path curvature at a trajectory state and lean.
  */
 function prepareContact<Link extends string>(
@@ -191,7 +191,7 @@ function prepareContact<Link extends string>(
   };
 }
 
-/*
+/**
  * Prepare the lean's roll acceleration, radians per second squared, in closed form.
  *
  * The knife-edge lean is `θ = atan(u)`, `u = v² κ / g`. With the trajectory's
@@ -235,11 +235,11 @@ function prepareRoll(
   };
 }
 
-/*
+/**
  * The preferred pedalling cadence when a ride states none, revolutions a
  * minute (`IAutoMovieMotionVehicleDrive.IProps.cadence`, cited there).
  */
 const CADENCE: number = 80;
 
-/* Radians per degree. */
+/** Radians per degree. */
 const RADIANS: number = Math.PI / 180;

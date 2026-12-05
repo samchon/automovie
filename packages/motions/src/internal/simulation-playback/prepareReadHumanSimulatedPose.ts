@@ -250,7 +250,7 @@ export function prepareReadHumanSimulatedPose(
   };
 }
 
-/*
+/**
  * A bone and those below it, parent first, each branch to its end.
  */
 function linked(
@@ -309,60 +309,60 @@ function linked(
   ];
 }
 
-/*
+/**
  * One bone of the rig, as a solved pose is read on it.
  */
 interface ILink {
-  /* The bone. */
+  /** The bone. */
   bone: IAutoMovieBone;
 
-  /* Its index. */
+  /** Its index. */
   index: number;
 
-  /* Its parent's index; none for a root. */
+  /** Its parent's index; none for a root. */
   above: number | undefined;
 
-  /* The place of its segment in the profile; none for a welded bone. */
+  /** The place of its segment in the profile; none for a welded bone. */
   segment: number | undefined;
 
-  /* The joint its segment hangs on; none for the profile's root. */
+  /** The joint its segment hangs on; none for the profile's root. */
   joint: IJoint | undefined;
 
-  /* Its rest rotation, inverted. */
+  /** Its rest rotation, inverted. */
   inverse: IAutoMovieQuaternion;
 
-  /* Its clinical rests: flexion, abduction and twist, degrees. */
+  /** Its clinical rests: flexion, abduction and twist, degrees. */
   neutral: readonly [number, number, number];
 }
 
-/*
+/**
  * One joint of the profile.
  */
 interface IJoint {
-  /* The joint. */
+  /** The joint. */
   joint: IAutoMoviePhysicalJoint;
 
-  /* The index of its parent segment's bone. */
+  /** The index of its parent segment's bone. */
   parent: number;
 
-  /* Its child frame's rotation, inverted. */
+  /** Its child frame's rotation, inverted. */
   anchor: IAutoMovieQuaternion;
 
-  /* Its rotation admitted to the joint's own set. */
+  /** Its rotation admitted to the joint's own set. */
   project: ReturnType<
     typeof AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation
   >;
 
-  /* Its rotation from the parent frame to the child frame, in a pose record. */
+  /** Its rotation from the parent frame to the child frame, in a pose record. */
   relative: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation
   >;
 
-  /* Its record on its own free axes; none for one read otherwise. */
+  /** Its record on its own free axes; none for one read otherwise. */
   mobile: ReturnType<typeof prepareMobile> | undefined;
 }
 
-/*
+/**
  * A clinical axis's rest, degrees: the angle whose rig angle is zero.
  */
 function rest(
@@ -372,7 +372,7 @@ function rest(
   return AutoMovieEngineHumanoidRestFrame[bone]?.[axis]?.neutral ?? 0;
 }
 
-/*
+/**
  * A fewer-axis joint's clinical record from the solver's free coordinates: each
  * free axis's coordinate `2 atan(q.axis / w)` in degrees, mapped to its
  * clinical axis as `rest + coordinateSign * angle`, the inverse of the
@@ -433,7 +433,7 @@ function prepareMobile(
   };
 }
 
-/*
+/**
  * A quaternion's component along an axis.
  */
 function prepareComponent(

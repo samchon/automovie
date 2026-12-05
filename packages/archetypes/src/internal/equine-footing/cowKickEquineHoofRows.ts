@@ -70,7 +70,7 @@ export function cowKickEquineHoofRows<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * A cow-kick's joint turns, degrees, hip first, negative swinging the hoof
  * forward: an authored pose.
  */

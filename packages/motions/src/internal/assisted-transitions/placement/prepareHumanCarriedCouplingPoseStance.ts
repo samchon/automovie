@@ -7,7 +7,7 @@ import type {
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { prepareBendLowerLower } from "../../bend-lowering/prepareBendLowerLower";
 
-/*
+/**
  * A bearer at the origin in the performer's actual standing posture
  * (`stand.posture`), lowered as a squat by the stance's depth with the trunk
  * inclined by its angle (`bendLowerLower`). The standing alignment, planted

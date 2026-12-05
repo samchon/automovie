@@ -1,4 +1,4 @@
-/*
+/**
  * The tilts of the hand about its approach tried for a grasp chosen for a
  * use, degrees, the untilted grip first: up to 60 either way, the oblique
  * grip a blade held along the forearm takes with the rest left to the wrist's

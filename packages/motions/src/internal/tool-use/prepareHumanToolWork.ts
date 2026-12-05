@@ -74,7 +74,7 @@ export function prepareHumanToolWork(
   });
 }
 
-/*
+/**
  * The record of `IOfWork`'s site.
  */
 type IOfWork = {
@@ -84,7 +84,7 @@ type IOfWork = {
   length: number;
 };
 
-/*
+/**
  * The alternatives of `OfContext`'s site.
  */
 type OfContext = "prepareAim" | "body" | "prop" | "offset";

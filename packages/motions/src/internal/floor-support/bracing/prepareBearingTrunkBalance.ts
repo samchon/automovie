@@ -13,7 +13,7 @@ import { prepareHumanTrunkBalance } from "../../body-kinematics/prepareHumanTrun
 import { BEARING as HUMAN_CONTACT_WINDOW_BEARING } from "../../mobility-aids/crutches/human-contact-window/BEARING";
 import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
 
-/*
+/**
  * Turn the lumbar subtree against the currently bearing contact patches without
  * moving the pelvis. The bearing contacts inside the balance window and the
  * trunk balance over them are prepared here, so a write only reads them.

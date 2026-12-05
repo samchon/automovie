@@ -15,7 +15,7 @@ import { prepareHumanTouchDrinkHeld } from "./drinking/prepareHumanTouchDrinkHel
 import { prepareHumanTouchLaidBend } from "./prepareHumanTouchLaidBend";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 
-/*
+/**
  * One hand's arm at the face.
  *
  * A held vessel is carried upright and brought to the face as a drinker holds
@@ -112,7 +112,7 @@ export function prepareHandToFaceArm(
   };
 }
 
-/*
+/**
  * The alternatives of `OfAt`'s site.
  */
 type OfAt = "point" | "normal";

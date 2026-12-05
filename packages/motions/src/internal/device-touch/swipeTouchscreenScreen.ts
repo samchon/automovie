@@ -14,7 +14,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ISwipeTouchscreenScreen } from "./ISwipeTouchscreenScreen";
 
-/*
+/**
  * A swipe's screen in the world at the action's start (`swipeTouchscreen`): the
  * named surface affordance of a stationary fixture, unscaled and of positive
  * width, its centre, the stroke's two ends at the authored shares of its width

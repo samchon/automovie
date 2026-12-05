@@ -51,7 +51,7 @@ import {
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * Build the way down.
  * Parameter props: What it is built from.
  * Returns: The way down.
@@ -135,7 +135,7 @@ export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
   const armed: ReturnType<typeof prepareCrawlArmPosture> =
     prepareCrawlArmPosture(body, holding, holding);
 
-  /*
+  /**
    * Both palm goals are overwritten here; keep their original flat fingers.
    */
   function heldKneeling(
@@ -153,12 +153,12 @@ export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
     angles: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>;
     ends: number[];
     sitting: IAutoMovieMotionHumanPosture;
-    /*
+    /**
      * The feet-supported sitting key, solved as the way down is built when the
      * hips own a balance window; none otherwise.
      */
     satBalance: number | undefined;
-    /*
+    /**
      * The hips and lean when the hands first reach their fixed places, solved
      * with `satBalance`; none otherwise.
      */
@@ -516,7 +516,7 @@ export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
   };
 }
 
-/*
+/**
  * Prepare the middle of a posture's hip joints, world metres.
  */
 function prepareHipsOf(
@@ -533,7 +533,7 @@ function prepareHipsOf(
   };
 }
 
-/*
+/**
  * The record of `IStatesBack`'s site.
  */
 type IStatesBack = { sat: number; leant: number };

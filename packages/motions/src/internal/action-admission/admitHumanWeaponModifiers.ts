@@ -8,7 +8,7 @@ import {
 } from "../../law/AutoMovieMotionHumanRefusal";
 import { partName } from "../action-preparation/partName";
 
-/*
+/**
  * Refuse a weapon that rides a modifier the act lacks, then two weapons that
  * each carry a strike record.
  */

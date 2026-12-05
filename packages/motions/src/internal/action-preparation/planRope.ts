@@ -12,7 +12,7 @@ import { prepareHumanPlan } from "./prepareHumanPlan";
 import { ropeSwing } from "../human-reaction/fall/stunt-fall-pose/ropeSwing";
 import { upright as ropeSupportUpright } from "../rope/rope-support/upright";
 
-/*
+/**
  * Prepare a rope crossing by its kind: a climb or a descent of an upright rope, a
  * traverse of a level one, or a swing to a landing.
  * Parameter context: The action's context.

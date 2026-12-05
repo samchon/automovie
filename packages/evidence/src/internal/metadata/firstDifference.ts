@@ -1,4 +1,4 @@
-/*
+/**
  * Finds the first unequal projected byte, including unequal EOF.
  */
 export function firstDifference(before: Buffer, after: Buffer): number {

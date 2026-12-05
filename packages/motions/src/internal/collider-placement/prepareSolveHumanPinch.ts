@@ -214,7 +214,7 @@ function prepareLowest(
 
 type ShapeSpan = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;
 
-/* The box's half extent along a direction of its own frame. */
+/** The box's half extent along a direction of its own frame. */
 function extent(
   box: IAutoMoviePhysicalShapeBox,
   direction: IAutoMovieVector3,
@@ -226,7 +226,7 @@ function extent(
   );
 }
 
-/* The digits of a hand. */
+/** The digits of a hand. */
 const DIGITS: readonly IAutoMovieMotionHumanGrip.Digit[] = [
   "Thumb",
   "Index",
@@ -235,11 +235,11 @@ const DIGITS: readonly IAutoMovieMotionHumanGrip.Digit[] = [
   "Little",
 ];
 
-/* The box's own x and y axes. */
+/** The box's own x and y axes. */
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/* The step of the scan about the axis for the hand's clearest side, degrees. */
+/** The step of the scan about the axis for the hand's clearest side, degrees. */
 const SCAN: number = 10;
-/* How far from square to the pinched axis a support normal may lie. */
+/** How far from square to the pinched axis a support normal may lie. */
 const PARALLEL: number = 1e-6;

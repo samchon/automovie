@@ -9,7 +9,7 @@ export interface IQuadrupedPosePlanSample<
   Id extends string,
   Dimension extends string,
 > extends IQuadrupedPosePlanState {
-  /*
+  /**
    * Posed model; root placement is already included.
    */
   animal: AutoMovieArchetype<Id, Dimension>;

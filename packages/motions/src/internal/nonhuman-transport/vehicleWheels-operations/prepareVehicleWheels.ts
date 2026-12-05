@@ -22,7 +22,7 @@ import { prepareVehicleWheelFactor } from "./prepareVehicleWheelFactor";
 import { prepareVehicleWheelTravel } from "./prepareVehicleWheelTravel";
 import { readVehicleWheelRestFrames } from "./readVehicleWheelRestFrames";
 
-/*
+/**
  * Prepare a vehicle's wheels.
  *
  * @param entity The vehicle's entity.
@@ -114,7 +114,7 @@ export function prepareVehicleWheels<Link extends string>(
   };
 }
 
-/*
+/**
  * A wheel's spin link and radius, its joint value for a roll, its signed roll
  * and the path it covers.
  */
@@ -124,7 +124,7 @@ interface IRolling<Link extends string> extends IPreparedVehicleWheelRolls {
   travel: (degrees: number) => number;
 }
 
-/*
+/**
  * Degrees per radian.
  */
 const DEGREES: number = 180 / Math.PI;

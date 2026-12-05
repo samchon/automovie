@@ -1,4 +1,4 @@
-/*
+/**
  * How long the second hand waits after the first as a share of the take,
  * novice and elite (provisional: a novice's grips are taken one after the
  * other, a skilled rider's together, as skill turns sequential sub-movements

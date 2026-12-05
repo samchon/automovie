@@ -12,7 +12,7 @@ import { CAR_BANDS_DATA_TURNS } from "./CAR_BANDS_DATA_TURNS";
 import { CAR_BANDS_DATA_VAN } from "./CAR_BANDS_DATA_VAN";
 import { hatchbacksCarBandsData } from "./hatchbacksCarBandsData";
 
-/*
+/**
  * The band of each free dimension of a car, by class, with the source it was
  * read at; `AutoMovieArchetypeCar.BANDS` is this table. A class lacks the
  * dimensions of the parts it does not have: only the sedan and the hatchback

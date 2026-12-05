@@ -16,7 +16,7 @@ import {
 } from "../../foot-support/prepareHumanFootSockets";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * The pelvis's place that keeps a standing entry's bearing sockets where they
  * are: the mean of a posture's two bearing sockets at root zero, less the
  * pelvis's offset under its heading.

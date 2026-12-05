@@ -6,7 +6,7 @@ import { CARE_ITEM_BANDS_DATA_LIPSTICK } from "./CARE_ITEM_BANDS_DATA_LIPSTICK";
 import { CARE_ITEM_BANDS_DATA_TISSUE } from "./CARE_ITEM_BANDS_DATA_TISSUE";
 import { kgCareItemBandsData } from "./kgCareItemBandsData";
 
-/*
+/**
  * The band of each free dimension of `createCareItem`, by kind, with the
  * sources they are read at: kept apart from the producer so each file stays
  * within its size.

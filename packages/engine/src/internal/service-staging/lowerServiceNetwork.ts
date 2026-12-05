@@ -83,12 +83,12 @@ export function lowerServiceNetwork(
   return { models, set };
 }
 
-/*
+/**
  * Default number of sides a swept run is drawn with.
  */
 const DEFAULT_SIDES: number = 8;
 
-/*
+/**
  * A direction across a route's first leg for the section plane's first axis:
  * the leg crossed with `+Y`, or with `+X` when the leg is nearly vertical.
  */
@@ -104,7 +104,7 @@ function across(route: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
   );
 }
 
-/*
+/**
  * A regular section of the given radius, in the sweep's own profile plane.
  */
 function section(radius: number, sides: number): IAutoMovieProfilePoint[] {

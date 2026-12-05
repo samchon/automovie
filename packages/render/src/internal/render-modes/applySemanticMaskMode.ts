@@ -5,7 +5,7 @@ import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemantic
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/IAutoMovieRenderSemanticMaskHandle";
 
-/*
+/**
  * Mask pass over the stable semantic palette the scene was handed.
  *
  * The semantic installer suspends fog, image lighting, background and non-mesh

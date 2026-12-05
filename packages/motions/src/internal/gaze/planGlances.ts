@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { HUMAN_GAPS } from "../approach-placement/HUMAN_GAPS";
 
-/*
+/**
  * Where a person in a conversation looks: at the partner's face for seeded
  * glances, away between them, more while listening than while speaking.
  *
@@ -47,7 +47,7 @@ export function planGlances(
   ).layers;
 }
 
-/* Every anchor is nonempty and names one turn. */
+/** Every anchor is nonempty and names one turn. */
 function admitAnchors(
   turns: readonly IAutoMovieMotionHumanConversation.ITurn[],
 ): void {
@@ -70,7 +70,7 @@ function admitAnchors(
     });
 }
 
-/*
+/**
  * A turn's draws: an anchored turn's from streams of its own, the others' in
  * order from the participant's stream.
  */
@@ -99,7 +99,7 @@ function drawsOf(
   };
 }
 
-/*
+/**
  * One turn's glances on the partner's face and away, until the turn ends, after
  * the draws already taken from the participant's stream.
  */
@@ -163,7 +163,7 @@ function planTurn(
   return { layers, drawn };
 }
 
-/* Where a speaker's look away goes, by a draw in [0, 1). */
+/** Where a speaker's look away goes, by a draw in [0, 1). */
 function aversion(draw: number): Aversion {
   return draw < RIGHT
     ? "right"
@@ -178,7 +178,7 @@ function aversion(draw: number): Aversion {
             : "right";
 }
 
-/* The point a look away turns to, in the performer's frame. */
+/** The point a look away turns to, in the performer's frame. */
 function away(
   eyes: number,
   direction: Aversion,
@@ -196,7 +196,7 @@ function away(
   };
 }
 
-/* The unit turn, left and up, of a look away. */
+/** The unit turn, left and up, of a look away. */
 function turned(direction: Aversion, side: number): readonly [number, number] {
   switch (direction) {
     case "right":
@@ -212,22 +212,22 @@ function turned(direction: Aversion, side: number): readonly [number, number] {
   }
 }
 
-/* The directions a look away takes. */
+/** The directions a look away takes. */
 type Aversion = "right" | "left" | "down" | "diagonal" | "up";
 
-/* Glances in order, and the draws taken from the participant's stream. */
+/** Glances in order, and the draws taken from the participant's stream. */
 interface IPlanned {
   layers: IAutoMovieMotionHumanGaze.ILayer[];
   drawn: number;
 }
 
-/* Mean seconds on the partner's face and away from it. */
+/** Mean seconds on the partner's face and away from it. */
 interface IGlanceMeans {
   on: number;
   away: number;
 }
 
-/*
+/**
  * One turn's uniform draws in [0, 1), each by the glance's index and the draws
  * taken before it.
  */
@@ -236,17 +236,17 @@ interface IDraws {
   direction: (index: number, drawn: number) => number;
   side: (index: number, drawn: number) => number;
 
-  /* What one draw takes from the participant's stream. */
+  /** What one draw takes from the participant's stream. */
   taken: number;
 }
 
-/* The speaking interviewee's means (Acarturk et al. 2021, Table 3). */
+/** The speaking interviewee's means (Acarturk et al. 2021, Table 3). */
 const SPEAKING: IGlanceMeans = { on: 1.82, away: 0.83 };
 
-/* The listening interviewer's means (Acarturk et al. 2021, Table 3). */
+/** The listening interviewer's means (Acarturk et al. 2021, Table 3). */
 const LISTENING: IGlanceMeans = { on: 3.89, away: 0.29 };
 
-/*
+/**
  * A speaker's aversions after a look at the face (Table 5): right 0.39, left
  * 0.19, down 0.2, diagonal 0.19 and up 0.03, each the sum up to its own.
  */
@@ -256,14 +256,14 @@ const DOWN: number = LEFT + 0.2;
 const DIAGONAL: number = DOWN + 0.19;
 const UP: number = DIAGONAL + 0.03;
 
-/*
+/**
  * How far ahead a look-away point lies, metres: the personal gap people
  * converse at (Hall 1966), the partner's distance, so the eyes keep the
  * vergence they had on the partner's face.
  */
 const AWAY_RANGE: number = HUMAN_GAPS.personal;
 
-/*
+/**
  * How far an aversion turns the eyes, radians: the eye-in-head eccentricity
  * under which the head stays put. A conversation is a film-wide gaze layer
  * with no action occurrence to override or report a default in.

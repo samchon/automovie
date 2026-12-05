@@ -9,7 +9,7 @@ import type { ICollisionGroup } from "./ICollisionGroup";
 import type { IPreparedPart } from "./IPreparedPart";
 import { preparePart } from "./preparePart";
 
-/*
+/**
  * Prepare one reusable envelope per admitted leaf and group.
  */
 export function prepareGroups(

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPreparedTrackBase } from "@automovie/interfac
 
 import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
 
-/*
+/**
  * A track's weight at a second: its own times the mask laid on it.
  */
 export function prepareReadPreparedWeight(

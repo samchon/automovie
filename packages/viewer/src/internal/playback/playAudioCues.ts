@@ -1,7 +1,7 @@
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import { planAudioPlayback } from "./planAudioPlayback";
 
-/* Start the admitted cue plan through the borrowed audio context. */
+/** Start the admitted cue plan through the borrowed audio context. */
 export function playAudioCues(
   request: AutoMovieViewerAudio.IPlayCuesRequest,
 ): AutoMovieViewerAudio.IStop {

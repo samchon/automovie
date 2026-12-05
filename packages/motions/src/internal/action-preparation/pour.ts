@@ -29,7 +29,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { pourLipTrajectory } from "./pourLipTrajectory";
 import { volumes } from "./pour/volumes";
 
-/*
+/**
  * A stationary-base pour: the held source is brought with its lip above a
  * fixed recipient's mouth, tipped about the lip, held while it flows, righted
  * and carried back. The arm follows the prepared lip trajectory and custody keeps
@@ -123,13 +123,13 @@ export function pour(
   });
 }
 
-/* The cosine of the 5 degree tolerance for an upright vessel or opening. */
+/** The cosine of the 5 degree tolerance for an upright vessel or opening. */
 const UPRIGHT: number = Math.cos((5 * Math.PI) / 180);
 
-/* World vertical, for the stationary vessel and the gravity cue. */
+/** World vertical, for the stationary vessel and the gravity cue. */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * Admit the authored stages, tilt, gap and volumes.
  */
 function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number): void {
@@ -183,7 +183,7 @@ function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number): void {
     });
 }
 
-/*
+/**
  * Refuse an entry that does not stand on both feet.
  */
 function standing(context: IAutoMovieMotionHumanActionContext): void {
@@ -207,7 +207,7 @@ function standing(context: IAutoMovieMotionHumanActionContext): void {
     });
 }
 
-/*
+/**
  * Refuse a source that is not a movable rigid vessel with a rim lip.
  */
 function movable(source: IAutoMovieMotionHumanProp): void {
@@ -225,7 +225,7 @@ function movable(source: IAutoMovieMotionHumanProp): void {
     );
 }
 
-/*
+/**
  * The admitted mouth and the reader that can certify its placement.
  */
 interface IRecipient {
@@ -233,7 +233,7 @@ interface IRecipient {
   opening: IAutoMovieRigidTransform;
 }
 
-/*
+/**
  * Read the opening of a distinct, fixed, rigid vessel with an upright
  * circular mouth 5 to 150 mm in radius. Refuse other recipients.
  */
@@ -291,7 +291,7 @@ function recipient(
   return { reader, opening };
 }
 
-/*
+/**
  * The rigid rim lip a vessel declares.
  */
 function rim(
@@ -303,7 +303,7 @@ function rim(
   );
 }
 
-/*
+/**
  * The refusal naming the vessel feature that must change.
  */
 function vessel(

@@ -7,7 +7,7 @@ import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIAB
  * contacts by the whole-body fit, and the trajectory between two of them.
  */
 
-/*
+/**
  * The whole-body variables of a plan whose hands brace on a rigid aid frame:
  * every body variable but the root's roll. Unbraced, a lift key raises the
  * swing foot most cheaply by rolling the whole body about the stance foot

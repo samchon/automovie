@@ -25,7 +25,7 @@ import type { IHumanStrokeClock } from "./IHumanStrokeClock";
  * varied one and a refusal judged on it never depends on the seed.
  */
 
-/*
+/**
  * The cycles' clock over a window. Refuses with `parameter` (axis `count`)
  * for a count that is not a positive whole number, and (axis `until`) for a
  * window that does not move forward.
@@ -76,7 +76,7 @@ export function humanStrokeClock(
   return { bounds, amplitudes, variations };
 }
 
-/*
+/**
  * The cycle-to-cycle amplitude of a repeated stroke as a share of its nominal
  * extent: nominal for every performer, scattered 12 % for a novice and 3 % for
  * an elite, all of it trial to trial.
@@ -95,7 +95,7 @@ const AMPLITUDE: IAutoMovieMotionHumanVariation.IRange = {
   style: 0,
 };
 
-/*
+/**
  * The cycle-to-cycle period of a repeated stroke as a share of the mean, all
  * of it trial to trial.
  */

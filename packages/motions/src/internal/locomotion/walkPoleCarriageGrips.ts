@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 import { type IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
 
-/*
+/**
  * The grip windows by which the walk takes each carried prop over for the
  * whole action, the carrying hand's first so it carries and the other
  * steadies (`HumanPerformanceHold`): a hand the action drives is not carried

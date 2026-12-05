@@ -7,7 +7,7 @@ import {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * Extra radius covering the arc a rotated local centre sweeps between two
  * camera states: the sagitta `r(1 - cos(θ/2))` of the shortest-path rotation
  * angle `θ`, which is the largest gap between a constant-speed arc point and

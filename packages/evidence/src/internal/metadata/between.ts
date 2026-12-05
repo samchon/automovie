@@ -1,4 +1,4 @@
-/*
+/**
  * Tests an optional byte against an inclusive range.
  */
 export function between(

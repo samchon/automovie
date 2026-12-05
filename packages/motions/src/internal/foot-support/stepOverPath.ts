@@ -328,31 +328,31 @@ export function stepOverPath(
   }
 }
 
-/*
+/**
  * How far beyond the far side the lead heel lands, as a share of the foot's
  * length (provisional, as `stepOver` states).
  */
 const BEYOND: number = 0.1;
 
-/*
+/**
  * The highest obstacle a standing step clears, as a share of the hip height
  * (provisional, as `stepOver` states).
  */
 const HIGH: number = 0.55;
 
-/*
+/**
  * A step's longest stride as a share of twice the leg's horizontal reach at a
  * hip lowered to `LOW` of its height (provisional).
  */
 const STRIDE: number = 0.95;
 
-/*
+/**
  * The hip's height over the stride's widest step, as a share of its standing
  * height (provisional).
  */
 const LOW: number = 0.9;
 
-/*
+/**
  * How far into the lead swing the trail heel has risen, as a share of the swing
  * (provisional).
  */

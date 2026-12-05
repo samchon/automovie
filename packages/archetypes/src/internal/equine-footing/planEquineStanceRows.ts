@@ -137,7 +137,7 @@ export function planEquineStanceRows<Id extends string, D extends string>(
   return pitch(body, start, cue);
 }
 
-/*
+/**
  * A step aside: each hoof in turn, the weight moved off it first, then swung
  * on a lifted path; the exit settles over the new anchors.
  */
@@ -261,7 +261,7 @@ function step<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * A rear or a buck: gather onto the supports that stay, then pitch about them
  * with the released pair folded.
  */
@@ -376,35 +376,35 @@ function pitch<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * The startle's drop and draw over the planted hooves, metres in the stance's
  * frame: authored.
  */
 const STARTLE: IAutoMovieVector3 = { x: 0, y: -0.05, z: -0.06 };
 
-/*
+/**
  * The baulk's brace back, metres: authored.
  */
 const BAULK: IAutoMovieVector3 = { x: 0, y: -0.02, z: -0.12 };
 
-/*
+/**
  * The haunches' lowering before a rear, and the forehand's before a buck,
  * metres: authored.
  */
 const GATHER: number = 0.06;
 
-/*
+/**
  * The share of an entry spent moving the weight before a support is released:
  * authored.
  */
 const LOAD: number = 0.35;
 
-/*
+/**
  * A stepping hoof's peak lift, metres: authored.
  */
 const LIFT: number = 0.08;
 
-/*
+/**
  * Folded limbs' joint turns, degrees, shoulder or hip first, positive swinging
  * the distal end back: authored poses.
  */
@@ -416,17 +416,17 @@ const FOLDS: Readonly<Record<Fold, readonly [number, number, number, number]>> =
     kick: [45, -10, 20, 10],
   };
 
-/*
+/**
  * A folded limb pose of the rows.
  */
 type Fold = "foreLift" | "hindLift" | "rear" | "kick";
 
-/*
+/**
  * A limb end of the body.
  */
 type End = "Fore" | "Hind";
 
-/*
+/**
  * A response that pitches the trunk.
  */
 type Pitched =

@@ -1,6 +1,6 @@
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
-/*
+/**
  * Resolve one segment's local [cubic, quadratic, derivative, value] powers.
  */
 export function resolvePchipPowers(

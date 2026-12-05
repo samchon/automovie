@@ -1,7 +1,7 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
-/*
+/**
  * The ankle's plantarflexion limit, degrees: the lesser of the two feet's in
  * the range table (`AutoMovieEngineDefaultHumanoidRom`, the AAOS norm of 50 as
  * `AutoMovieEngineAnkleDorsiflexion` relays it).

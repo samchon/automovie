@@ -25,7 +25,7 @@ import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSock
  * socket. The placement and the grasp chosen for it read this same frame, with
  * both sockets posed by their articulations at the entry.
  */
-/*
+/**
  * Check the source socket's displayed fit at the moving transfer.
  * Parameter context: The receiving socket and film clock.
  * Parameter side: The hand carrying the source.
@@ -74,7 +74,7 @@ export function preparePutDownTargetCheckContact(
   };
 }
 
-/*
+/**
  * Refuse a fitted source past the position or the attitude bound.
  */
 function check(

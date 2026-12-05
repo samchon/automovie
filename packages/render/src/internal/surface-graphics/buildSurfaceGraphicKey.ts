@@ -15,7 +15,7 @@ import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
 import { createSurfaceGraphicText } from "./createSurfaceGraphicText";
 import { createSystemTextTexture } from "./createSystemTextTexture";
 
-/*
+/**
  * Build one key's graphic as a group of flat meshes on the face.
  *
  * The first mesh covers the whole face: the background's colour, or, for a
@@ -155,7 +155,7 @@ export function buildSurfaceGraphicKey(
   return group;
 }
 
-/*
+/**
  * Build the text mesh with the explicit font or a system-font coverage map.
  */
 function textMesh(
@@ -183,20 +183,20 @@ function textMesh(
   );
 }
 
-/*
+/**
  * The coverage below which a seal discards a fragment: half an 8-bit step, so a
  * texel or a colour with any stored coverage seals.
  */
 const SEAL_ALPHA: number = 1 / 510;
 
-/*
+/**
  * The render order of a graphic's face; its layers follow it one by one. Far
  * below a flame's `-1` and the default `0`, so every graphic draws before any
  * other blended mesh.
  */
 const GRAPHIC_ORDER: number = -1_000_000;
 
-/*
+/**
  * The whole face in face fractions.
  */
 const FULL: IAutoMovieSurfaceGraphicLayer.IBox = {
@@ -206,7 +206,7 @@ const FULL: IAutoMovieSurfaceGraphicLayer.IBox = {
   height: 1,
 };
 
-/*
+/**
  * A graphic mesh that casts no shadow, registered with its owner.
  */
 function mesh(
@@ -222,7 +222,7 @@ function mesh(
   return result;
 }
 
-/*
+/**
  * One image layer's quad, fitted into its box by metric aspect.
  */
 function imageMesh(
@@ -277,7 +277,7 @@ function imageMesh(
   );
 }
 
-/*
+/**
  * A graphic layer's mesh: one basic or Lambert material.
  */
 type GraphicMesh = THREE.Mesh<
@@ -304,48 +304,48 @@ interface IImageMeshPixels {
 }
 
 interface IBuildSurfaceGraphicKeyProps {
-  /*
+  /**
    * The key's graphic.
    */
   graphic: IAutoMovieSurfaceGraphic;
 
-  /*
+  /**
    * Face width along the frame's `+X`, metres.
    */
   width: number;
 
-  /*
+  /**
    * Face depth along the frame's `Z`, metres.
    */
   depth: number;
 
-  /*
+  /**
    * The surface's outline in the frame's XZ plane, metres; absent, the whole
    * face rectangle.
    */
   outline?: readonly IBuildSurfaceGraphicKeyPropsOutlineItem[];
 
-  /*
+  /**
    * The decoded texture for an image layer's asset.
    */
   image: (asset: string) => THREE.Texture;
 
-  /*
+  /**
    * The decoded font for a text layer's explicit font id.
    */
   font: (id: string) => IAutoMovieFont;
 
-  /*
+  /**
    * The colour texture of a feed layer's own render target.
    */
   feed: (layer: IAutoMovieSurfaceGraphicLayerFeed) => THREE.Texture;
 
-  /*
+  /**
    * Receives each feed layer's mesh, in layer order.
    */
   feeds?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
 
-  /*
+  /**
    * Receives every geometry, material and system-font texture made.
    */
   owned: IBuildSurfaceGraphicKeyPropsOwnedItem[];

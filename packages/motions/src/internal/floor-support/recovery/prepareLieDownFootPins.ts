@@ -20,7 +20,7 @@ import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { lieDownBearingLowest } from "./lieDownBearingLowest";
 
-/*
+/**
  * Keep both soles fixed while a standing body lowers before it lies down. Each
  * foot pivots on its own bearing socket from the route's first key. The root's
  * existing averaged trajectory and the displayed foot orientations supply the knee
@@ -87,7 +87,7 @@ export function prepareLieDownFootPins(
   };
 }
 
-/*
+/**
  * One foot's pin about the retained point of its sole, selected by the sole it
  * lands on.
  */
@@ -163,12 +163,12 @@ function preparePin(
   };
 }
 
-/*
+/**
  * Posed bones of the ankles, knees and actual sole sockets.
  */
 type Bones = IAutoMovieResolvedBones;
 
-/*
+/**
  * A foot's pin, at the posture's root, its bones, the foot and the lower leg.
  */
 type Pin = (
@@ -178,7 +178,7 @@ type Pin = (
   knee: IAutoMovieResolvedBone,
 ) => IPinned;
 
-/*
+/**
  * A pinned foot's goal, and its toes when they bear.
  */
 interface IPinned {
@@ -186,7 +186,7 @@ interface IPinned {
   goal: IAutoMovieHumanLimbGoal;
 }
 
-/*
+/**
  * Place the actual landed root and its two foot goals.
  */
 type Write = (

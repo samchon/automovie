@@ -17,7 +17,7 @@ export function mirrorPhysicalHullFaces(
   points: readonly IAutoMovieVector3[],
   source: IAutoMoviePhysicalHullFaces.IHull,
 ): IAutoMoviePhysicalHullFaces.IHull {
-  /*
+  /**
    * Use actual reflected coordinates in the same face membership, loop and
    * summary owners.
    */

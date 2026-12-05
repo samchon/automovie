@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanCarriedCouplingPoseStood } from "../placement/prepareHumanCarriedCouplingPoseStood";
 
-/*
+/**
  * Where a hand carries at, upright at the origin facing +Z: the shoulder's
  * joint, the upper arm hanging straight down, the forearm raised forward by
  * `elbow` degrees from hanging, and the palm's middle half a hand beyond the

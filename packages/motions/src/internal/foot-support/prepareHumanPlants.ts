@@ -86,7 +86,7 @@ export function prepareHumanPlants(
   );
 }
 
-/* A foot, its leg's channel and its contact's part. */
+/** A foot, its leg's channel and its contact's part. */
 interface IFoot {
   side: AutoMovieHumanSide;
   limb: "leftLeg" | "rightLeg";
@@ -94,7 +94,7 @@ interface IFoot {
   foot: IAutoMovieMotionHumanEntryState.IFoot;
 }
 
-/*
+/**
  * Whether a posture beneath writes a leg at a second.
  */
 function writesLeg(
@@ -114,7 +114,7 @@ function writesLeg(
   );
 }
 
-/*
+/**
  * The live frame of the prop a foot stands on; none on the ground.
  */
 function support(

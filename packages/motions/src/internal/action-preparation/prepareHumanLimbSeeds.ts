@@ -22,7 +22,7 @@ import type { IHumanFitted } from "./IHumanFitted";
 import type { IHumanLegSeeds } from "./IHumanLegSeeds";
 import { prepareHumanLegSeeds } from "./prepareHumanLegSeeds";
 
-/*
+/**
  * What a placed act's limb goals are closed from, solved once: the leg chain
  * (`prepareHumanLegSeeds`), the arms' swivel trajectory
  * (`trajectoryLimbSwivelsSwivels`), whose first knot places each arm as the
@@ -74,12 +74,12 @@ export function prepareHumanLimbSeeds(
   return { near, ...(kept === undefined ? {} : { legs: kept }) };
 }
 
-/*
+/**
  * The arms, whose trajectory places them.
  */
 const ARMS: readonly AutoMovieHumanLimb[] = ["leftArm", "rightArm"];
 
-/*
+/**
  * A seed an arm is placed at.
  */
 function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
@@ -90,14 +90,14 @@ function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
   };
 }
 
-/*
+/**
  * A seed a leg is continued from.
  */
 function continued(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
   return { ...seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
 }
 
-/*
+/**
  * Each arm's swivel and branch as the entry displays it.
  */
 function entered({
@@ -118,7 +118,7 @@ function entered({
   };
 }
 
-/*
+/**
  * The legs' fit at a window's start; none where a leg has no goal there.
  */
 function keep(

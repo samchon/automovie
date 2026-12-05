@@ -82,7 +82,7 @@ function admitted({ low, high }: IAxis): boolean {
   return finite(low) && finite(high);
 }
 
-/* Keep every difference and its 3D norm representable in the scalar scan. */
+/** Keep every difference and its 3D norm representable in the scalar scan. */
 function finite(value: number): boolean {
   return Math.abs(value) <= Number.MAX_VALUE / 4;
 }

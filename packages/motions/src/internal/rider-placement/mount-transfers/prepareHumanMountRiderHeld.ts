@@ -18,7 +18,7 @@ import { prepareHumanMountRiderWrist } from "./prepareHumanMountRiderWrist";
 import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 
-/*
+/**
  * A held grip requires its free origin only before acquisition finishes.
  */
 export function prepareHumanMountRiderHeld(

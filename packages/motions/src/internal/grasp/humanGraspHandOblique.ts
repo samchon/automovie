@@ -17,7 +17,7 @@ import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The tilt about the approach that lays a wrapped part along the power
  * grip's own diagonal across the palm, degrees, signed as `prepare` takes
  * it. In a power grip the handle lies obliquely across the palm, clamped by
@@ -100,7 +100,7 @@ export function humanGraspHandOblique(
   return along(angle) >= along(-angle) ? angle : -angle;
 }
 
-/*
+/**
  * A direction laid on the palm's plane, unit.
  */
 function prepareOnPalm(
@@ -116,7 +116,7 @@ function prepareOnPalm(
     );
 }
 
-/*
+/**
  * How nearly a grasp tilted by an angle, degrees, lays the reference's wrapped
  * axis along a line of the palm, read in the hand's own frame.
  */
@@ -141,7 +141,7 @@ function prepareAlong(
   };
 }
 
-/*
+/**
  * The bones of a hand the diagonal is read from, by index.
  */
 interface IHandBones {
@@ -165,7 +165,7 @@ const RIGHT: Readonly<IHandBones> = {
   index: AutoMovieEngineBoneIndex.rightIndexProximal,
 };
 
-/*
+/**
  * A reference grasp target, any frame serving: `HumanGraspHand.oblique` reads
  * on it which sign of tilt lays a wrapped axis along the palm's diagonal.
  */

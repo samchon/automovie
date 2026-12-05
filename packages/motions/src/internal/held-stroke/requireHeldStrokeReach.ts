@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
 
-/*
+/**
  * Refuse a working point whose wrist lies beyond the arm.
  * Parameter context: The action's context.
  * Parameter side: The working hand.

@@ -2,7 +2,7 @@ import type { ICrabWalkClock } from "./ICrabWalkClock";
 import { CRAB_WALK_LIFT } from "./CRAB_WALK_LIFT";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-/*
+/**
  * Where an end stands along the travel at a progress, in strides, and how
  * high it lifts: it swings over the first half of each of its cycles, on a
  * minimum-jerk trajectory lifted on a half sine, and stands over the second.

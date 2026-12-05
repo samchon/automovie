@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The catenary of a slack line's length between two points, sampled from the
  * first to the second (Irvine 1981, Cable Structures): `y = a (cosh((x − x0) /
  * a) − cosh(−x0 / a))` along the level run `h` between the ends, its parameter
@@ -59,7 +59,7 @@ export function humanTetherCatenary(
   );
 }
 
-/*
+/**
  * The pieces a slack line is drawn in.
  */
 const SAMPLES: number = 16;

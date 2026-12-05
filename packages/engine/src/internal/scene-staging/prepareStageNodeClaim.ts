@@ -2,7 +2,7 @@ import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 
-/*
+/**
  * Track occupied node ids across the categories of one staging call.
  */
 export function prepareStageNodeClaim(

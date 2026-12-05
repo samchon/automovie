@@ -35,7 +35,7 @@ import {
  * an advance's stance included. The row fixes no number: its duration is the
  * named action's end.
  */
-/*
+/**
  * Taken: the stopped blade kept on the parry that took it while it is carried
  * aside, then held there until `until` ends. A parry that wields no blade is
  * refused on `against`; an action that ends before this starts on `until`.

@@ -58,7 +58,7 @@ export const backToBack: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBac
     plan: planBackToBack,
   };
 
-/*
+/**
  * Lean back against a seated partner's back. Each of the two reads its own and
  * the other's upper back on the displayed bodies at the start and leans its
  * trunk back from the hips over the seat (the kiss's lean, `kissBody`, seated)
@@ -345,7 +345,7 @@ function planBackToBack(
   };
 }
 
-/*
+/**
  * The alternatives of `PlanAddedBone`'s site.
  */
 type PlanAddedBone = "neck" | "head";

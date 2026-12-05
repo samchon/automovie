@@ -12,7 +12,7 @@ import type {
 
 import { WALK_LEG_CAPSULES_IDENTITY } from "./WALK_LEG_CAPSULES_IDENTITY";
 
-/*
+/**
  * Prepare one shape for the depths of segment-local points inside it, as the
  * audit reads them: a hull's least distance inside its face planes, read no
  * further once it is no deeper than `floor`; any other shape by the engine's

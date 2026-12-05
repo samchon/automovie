@@ -104,7 +104,7 @@ export function prepareHumanObjectSeat(
   };
 }
 
-/*
+/**
  * The affordances a seat names for its sitter's sides, placed in the world:
  * where its feet rest (`IAutoMovieAffordance.footrests`) or what its hands
  * hold (`IAutoMovieAffordance.handholds`), each of any kind. A seat states
@@ -157,7 +157,7 @@ function prepareHumanSeatDeclaredSupport(
   };
 }
 
-/*
+/**
  * One affordance a seat names for a side of its sitter, resolved once; none
  * where it names none.
  */
@@ -209,16 +209,16 @@ function prepareHumanSeatNamedSupport(
   };
 }
 
-/*
+/**
  * One affordance a seat names for a side of its sitter.
  */
 interface IHumanSeatNamedSupport {
-  /*
+  /**
    * Its id.
    */
   id: string;
 
-  /*
+  /**
    * Its frame in the world, where the object is.
    */
   frame: (
@@ -226,22 +226,22 @@ interface IHumanSeatNamedSupport {
   ) => IAutoMovieMotionHumanSeated.IHandhold;
 }
 
-/*
+/**
  * The affordances a seat names for its sitter's sides: where each is placed,
  * which affordance it is and its world frame.
  */
 interface IHumanSeatDeclaredSupport {
-  /*
+  /**
    * Each named affordance's point in the world.
    */
   at: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>;
 
-  /*
+  /**
    * Each named affordance's id.
    */
   ids: Partial<Record<AutoMovieHumanSide, string>>;
 
-  /*
+  /**
    * Each named affordance's frame in the world and the width across its grip.
    */
   frames: Partial<
@@ -249,12 +249,12 @@ interface IHumanSeatDeclaredSupport {
   >;
 }
 
-/*
+/**
  * The alternatives of `TiltedResult`'s site.
  */
 type AutoMovieHumanSeatTiltAxis = "pitch" | "roll";
 
-/*
+/**
  * A seat's pitch and roll in the world, as a posture's, when the seat is not
  * level.
  * Parameter rotation: The seat's world rotation.

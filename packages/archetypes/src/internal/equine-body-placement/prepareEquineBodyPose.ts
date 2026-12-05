@@ -247,7 +247,7 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * Turn each joint of a chain about the lateral axis, carrying everything
  * below it.
  */

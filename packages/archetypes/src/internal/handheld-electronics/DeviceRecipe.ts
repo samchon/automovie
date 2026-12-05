@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
 import { HANDHELD_DEVICE_KINDS } from "./HANDHELD_DEVICE_KINDS";
 
-/* Saved device selectors in their catalogue order. */
+/** Saved device selectors in their catalogue order. */
 const KINDS: readonly AutoMovieArchetypeDevice.Kind[] =
   HANDHELD_DEVICE_KINDS;
 

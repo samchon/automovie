@@ -6,7 +6,7 @@ import {
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
-/*
+/**
  * Decompose a world matrix into a transform with a renormalized rotation.
  */
 export function transformOf(matrix: number[]): IAutoMovieTransform {

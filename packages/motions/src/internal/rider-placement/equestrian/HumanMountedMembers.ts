@@ -9,7 +9,7 @@ import type { IHumanMountedMembersMembers } from "./IHumanMountedMembersMembers"
 import type { IHumanMountedMembersSupport } from "./IHumanMountedMembersSupport";
 import { HUMAN_MOUNTED_MEMBERS_PARTS } from "./HUMAN_MOUNTED_MEMBERS_PARTS";
 
-/*
+/**
  * The supports each figure holds, as contact windows by support: the seat while
  * a figure sits, each part's named support, and for an entered figure that
  * names none the entry's planted feet on the stirrups the first figure names,

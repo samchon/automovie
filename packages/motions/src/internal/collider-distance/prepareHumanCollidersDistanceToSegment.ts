@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistanceBody";
 
-/*
+/**
  * The signed distance from a segment to a posed body: the least over the
  * segment's points of their signed distance to the body's colliders. A
  * zero-length segment is a point. Given a taper, the segment is widened by a

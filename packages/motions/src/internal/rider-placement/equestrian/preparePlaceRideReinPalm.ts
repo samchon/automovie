@@ -17,7 +17,7 @@ import {
 } from "../../hand-placement/preparePlaceHumanHandSurface";
 import type { IPreparedRideReinPalm } from "./IPreparedRideReinPalm";
 
-/*
+/**
  * Seat a wrist-relative palm frame on a line's skin. The hand faces against the
  * line's outward normal, with its fingers across the line as the rider held
  * them when taking the rein, turned about the normal by the hold's crossing

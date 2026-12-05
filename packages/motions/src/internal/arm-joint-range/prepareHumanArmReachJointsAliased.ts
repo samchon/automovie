@@ -3,7 +3,7 @@ import type { IAutoMovieJointPose } from "@automovie/interface";
 
 import type { IHumanArmReachJointsAxisRanges } from "./IHumanArmReachJointsAxisRanges";
 
-/*
+/**
  * A chart read at each angle's full-turn alias nearest its axis's range, as
  * the rig reads a chart (`nearestAngleAlias`).
  * Parameter ranges: The axes' ranges; null for an immobile joint.

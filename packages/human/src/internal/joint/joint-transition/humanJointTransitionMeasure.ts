@@ -85,12 +85,12 @@ export function humanJointTransitionMeasure(
 }
 
 
-/*
+/**
  * Forward in the registered frame.
  */
 const FORWARD: AutoMovieVector3Tuple = [1, 0, 0];
 
-/*
+/**
  * The figure's left in the registered frame.
  */
 const LEFT: AutoMovieVector3Tuple = [0, 0, 1];

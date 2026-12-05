@@ -35,7 +35,7 @@ import { prepareHumanTrunkResolve } from "../../trunk-pose/prepareHumanTrunkReso
 import { prepareReadHumanCarriedCouplingRigid } from "./prepareReadHumanCarriedCouplingRigid";
 import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
 
-/*
+/**
  * Register the carried region on the bearer at the authored key. If any wrist
  * cannot reach its grip, find the least change to the bearer's stance and
  * borne legs that preserves the resting contact and reaches every grip:
@@ -390,14 +390,14 @@ export function prepareReadHumanCarriedCouplingFit(
   };
 }
 
-/*
+/**
  * The trunk's forward inclination at full forward bending, degrees: about 70
  * of hip flexion and 40 of lumbar flexion (Esola et al. 1996, Spine 21:71,
  * the measure `HUMAN_TRUNK_RHYTHM` shares).
  */
 const BENT: number = 110;
 
-/*
+/**
  * A coordinate the fit varies: where it starts, its range, the span its change
  * and the box are measured in, the change's weight and the differences' step.
  */
@@ -426,7 +426,7 @@ function coordinate(
   };
 }
 
-/*
+/**
  * A borne leg's coordinate within its joint's range, or fixed where it has none.
  */
 function leg(
@@ -440,22 +440,22 @@ function leg(
   return coordinate(start, min, max, max - min);
 }
 
-/*
+/**
  * A stance and legs' reading: the change, the summed and the greatest gap
  * past the arms, and each gap, metres.
  */
 interface IReading extends IAutoMovieMotionHumanSequentialConvex.IEvaluation {
-  /*
+  /**
    * The registration read at the iterate.
    */
   read: IHumanCarriedCouplingFitRead;
 
-  /*
+  /**
    * Each grip's gap past its arm, metres.
    */
   gaps: number[];
 
-  /*
+  /**
    * The place of the greatest gap among them, -1 for none past its arm.
    */
   widest: number;
@@ -463,12 +463,12 @@ interface IReading extends IAutoMovieMotionHumanSequentialConvex.IEvaluation {
 
 type Registered = ReturnType<typeof prepareReadHumanCarriedCouplingRigid>;
 
-/*
+/**
  * A borne region a hand holds, or no grip for that hand.
  */
 type HeldRegion = AutoMovieHumanoidRegion | null;
 
-/*
+/**
  * The borne regions held by the bearer's left and right hands.
  */
 type Grip = readonly [HeldRegion, HeldRegion];

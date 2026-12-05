@@ -8,7 +8,7 @@ import type { IJumpPushArmsArm } from "./IJumpPushArmsArm";
 import type { IJumpPushArmsArms } from "./IJumpPushArmsArms";
 import type { IJumpPushArmsScope } from "./IJumpPushArmsScope";
 
-/*
+/**
  * A jump push's arm tracks (`jumpPush`): each upper arm from its entered
  * flexion and rate to the take-off swing, and each elbow's gap from the jump's
  * elbow rule faded with its rate to none at the take-off, read from the push's
@@ -38,7 +38,7 @@ export function prepareJumpPushArms(scope: IJumpPushArmsScope): IJumpPushArmsArm
   };
 }
 
-/*
+/**
  * One arm's readers, of its entered shoulder flexion and its rate, and of its
  * entered elbow flexion, absent when the entry has no elbow, and its rate.
  */

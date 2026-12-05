@@ -2,7 +2,7 @@ import { IAutoMovieSkeleton } from "@automovie/interface";
 
 import type { ITargetContext } from "./ITargetContext";
 
-/*
+/**
  * Check that a bone target names a rigged staged actor carrying the bone.
  */
 export function validateBoneTarget(

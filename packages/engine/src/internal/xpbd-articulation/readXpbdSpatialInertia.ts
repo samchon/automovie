@@ -36,7 +36,7 @@ export function readXpbdSpatialInertia(
   return result;
 }
 
-/*
+/**
  * The 3x3 identity's columns.
  */
 const AXES: readonly IAutoMovieVector3[] = [

@@ -173,7 +173,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
       ),
     );
 
-  /*
+  /**
    * The layered sample at a film second.
    */
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
@@ -275,7 +275,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
     return { ...posed, trajectory: base.trajectory };
   }
 
-  /*
+  /**
    * The head channel's turns at a second: the active cue's full turns, eased
    * in along a trajectory from rest, or from an adjacent cue's turns that it
    * takes over, and eased out to rest unless an adjacent cue takes over; a
@@ -326,7 +326,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
     return path(share);
   }
 
-  /*
+  /**
    * The current neck and head bars.
    */
   function barsOf(
@@ -347,7 +347,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
     };
   }
 
-  /*
+  /**
    * Another body's bars in this sample's model space.
    */
   function obstacles(
@@ -430,7 +430,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
     );
   }
 
-  /*
+  /**
    * The full turns of a head-channel cue at a second.
    */
   function turn(
@@ -519,7 +519,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
   };
 }
 
-/*
+/**
    * A held cue with its envelope and its authored carriage, resolved once.
    */
 interface IChannel {
@@ -529,7 +529,7 @@ interface IChannel {
   raise: number | undefined;
 }
 
-/*
+/**
    * A head cue with the reader of its target, when it faces one.
    */
 interface IAim {
@@ -537,7 +537,7 @@ interface IAim {
   aim: ((t: number) => IAutoMovieVector3) | undefined;
 }
 
-/*
+/**
    * A head cue's window and its place in the time-ordered head cues.
    */
 interface IHeadWindow extends AutoMovieEngineKeyframeSearch.IInterval {

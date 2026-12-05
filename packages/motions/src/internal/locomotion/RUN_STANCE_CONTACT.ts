@@ -1,4 +1,4 @@
-/*
+/**
  * The knee's flexion at contact and at toe-off, degrees (provisional,
  * Novacheck 1998).
  */

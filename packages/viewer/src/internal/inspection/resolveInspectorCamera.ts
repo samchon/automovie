@@ -7,7 +7,7 @@ import {
 } from "@automovie/render";
 import type * as THREE from "three";
 
-/*
+/**
  * The camera the inspector draws a placed second through: the request's view,
  * written as `text`, resolved against the subject's delivery camera and named
  * views at `seconds`, a named view with a focus framed on what the inspection
@@ -41,27 +41,27 @@ export function resolveInspectorCamera(
 }
 
 interface IResolveInspectorCameraProps {
-  /*
+  /**
    * The resolver held by the mount for this drawing purpose.
    */
   resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;
 
-  /*
+  /**
    * The created subject, placed at `seconds`.
    */
   instance: IAutoMovieRenderDrawScene;
 
-  /*
+  /**
    * The view's text, the request's first view.
    */
   text: string;
 
-  /*
+  /**
    * The applied inspection, whose bounds frame a focused named view.
    */
   inspection: IAutoMovieRenderInspectionHandle;
 
-  /*
+  /**
    * The placed second.
    */
   seconds: number;

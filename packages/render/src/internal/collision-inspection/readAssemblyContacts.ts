@@ -17,7 +17,7 @@ import type { ICollisionTopology } from "./ICollisionTopology";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
 
-/*
+/**
  * The pairs of a built rigid assembly's parts that touch in the built pose, by
  * the parts' uuids: MoveIt's default-pose rule. A pair already in contact in
  * the default (built) pose is disabled in the allowed collision matrix
@@ -103,10 +103,10 @@ export function readAssemblyContacts(
   return found;
 }
 
-/* Built faces a millimetre apart count as joined. */
+/** Built faces a millimetre apart count as joined. */
 const TOUCH: number = 0.001;
 
-/*
+/**
  * A box grown by the touching distance on every side.
  */
 function grown(box: IAutoMovieSubjectBox): IAutoMovieSubjectBox {

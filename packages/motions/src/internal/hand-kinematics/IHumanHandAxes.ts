@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A hand's six named floor directions for one side, unit vectors in the
  * performer's frame before turning by yaw; `out` and `in` mirror about the
  * performer's centreline.

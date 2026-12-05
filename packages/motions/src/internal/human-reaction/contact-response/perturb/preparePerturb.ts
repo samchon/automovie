@@ -354,7 +354,7 @@ export function preparePerturb(
   return preparedRecovery(absorb(context, outcome, push));
 }
 
-/*
+/**
  * The absorb: the hips carried along the push and back over the feet by the
  * critically damped pendulum at the body's frequency, the feet planted.
  * Parameter context: The action's context.
@@ -450,7 +450,7 @@ function absorb(
   };
 }
 
-/*
+/**
  * Prepare the balance outcome the engine decides from the impulse.
  * Parameter inputs: The body's centre, velocity, mass, the impulse, the
  * pendulum's length, the support, the reach, the margin and the step's swing.
@@ -474,7 +474,7 @@ function prepareDecide(
     });
 }
 
-/*
+/**
  * Prepare the hips' travel along the push at a second: the critically damped
  * pendulum's `speed t e^(-w0 t)`.
  * Parameter local: The push's horizontal direction in the body's frame.
@@ -491,7 +491,7 @@ function prepareShift(
     AutoMovieEngineVector3.scale(local, speed * t * Math.exp(-w0 * t));
 }
 
-/*
+/**
  * The absorb's settling time in pendulum time constants: the root of τ - ln τ
  * = 5 past the peak at τ = 1, where the critically damped travel τ e^(1 - τ)
  * of the peak has fallen to e^-4. Newton's method on the convex g(τ) = τ - ln
@@ -505,22 +505,22 @@ const SETTLED: number = ((): number => {
   return tau;
 })();
 
-/*
+/**
  * The alternatives of `AbsorbPlantPart`'s site.
  */
 type AbsorbPlantPart = "leftFoot" | "rightFoot";
 
-/*
+/**
  * The alternatives of `PlanChosen`'s site.
  */
 type PlanChosen = "absorb" | "step" | "fall";
 
-/*
+/**
  * The alternatives of `PlanAsked`'s site.
  */
 type PlanAsked = "auto" | "absorb" | "step" | "fall";
 
-/*
+/**
  * Each side's heel, ball and toe sockets, left then right.
  */
 const SOCKETS: readonly (readonly PlanSocket[])[] = [
@@ -528,7 +528,7 @@ const SOCKETS: readonly (readonly PlanSocket[])[] = [
   ["heelRight", "ballRight", "toeRight"],
 ];
 
-/*
+/**
  * The alternatives of `PlanSocket`'s site.
  */
 type PlanSocket =

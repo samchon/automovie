@@ -55,12 +55,12 @@ export function seatsCarCabin(
     );
 }
 
-/*
+/**
  * A seat's colour.
  */
 const CLOTH: string = "#6f7f93";
 
-/*
+/**
  * Add one seat: a cushion and a back, its `seat` affordance on the cushion's
  * front edge facing forward, and the back's reclining hinge where `recline` is
  * positive.

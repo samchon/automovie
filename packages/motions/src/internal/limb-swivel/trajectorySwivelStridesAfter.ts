@@ -1,6 +1,6 @@
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "./TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
 
-/*
+/**
  * The stride after one of `m` grid frames that missed its prediction by
  * `miss` degrees: Hairer, Norsett and Wanner's step-size rule for the
  * secant's second-order error, grown at most `GROWTH` times, not grown
@@ -24,14 +24,14 @@ export function trajectorySwivelStridesAfter(m: number, miss: number, refused: b
   return Math.max(1, Math.floor(m * factor));
 }
 
-/*
+/**
  * The controller's safety factor, which keeps the next stride's expected miss
  * under the bound: Hairer, Norsett and Wanner's `fac` = 0.9 (1993, section
  * II.4), SciPy's `SAFETY` (v1.13.0, `scipy/integrate/_ivp/rk.py`, line 8).
  */
 const TRAJECTORY_SWIVEL_STRIDES_SAFETY: number = 0.9;
 
-/*
+/**
  * The most one stride grows over the stride before it: Hairer, Norsett and
  * Wanner's `facmax`, which they keep between 1.5 and 5 (1993, section II.4);
  * the least there that grows a stride of one grid frame at all, since a

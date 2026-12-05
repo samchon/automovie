@@ -33,7 +33,7 @@ export function prepareHumanBendEnclosureMiddle(
   };
 }
 
-/*
+/**
  * The full-turn sinusoid range on `[low, high]` of its parameter.
  * Parameter f: The sinusoid.
  * Returns: The reader of its least and greatest values from the interval's
@@ -62,7 +62,7 @@ function prepareHumanBendEnclosureRange(
   };
 }
 
-/*
+/**
  * Whether some full-turn shift of an angle, degrees, lies in `[low, high]`.
  */
 function prepareWithin(angle: number): (low: number, high: number) => boolean {

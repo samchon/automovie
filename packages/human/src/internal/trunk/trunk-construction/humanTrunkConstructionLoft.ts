@@ -30,7 +30,7 @@ export function humanTrunkConstructionLoft(
   };
 }
 
-/*
+/**
  * Uniform phases of the chains' rings: two per control point of the 256-control section.
  */
 const SAMPLES: number = 512;

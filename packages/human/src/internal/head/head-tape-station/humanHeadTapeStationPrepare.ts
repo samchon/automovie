@@ -22,7 +22,7 @@ export function humanHeadTapeStationPrepare(
   let curve: IAutoMovieLoftSectionNative.ICurve | undefined;
   let pointReader: ((phase: number) => AutoMovieVector3Tuple) | undefined;
 
-  /*
+  /**
    * Only an explicit actual evaluation constructs this immutable numeric
    * station.
    */

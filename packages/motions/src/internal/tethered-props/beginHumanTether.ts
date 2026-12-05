@@ -7,7 +7,7 @@ import type {
 import { prepareBeginHumanTether as prepareBegin } from "./prepareBeginHumanTether";
 import { requireHumanTetherProp as prop } from "./requireHumanTetherProp";
 
-/*
+/**
  * The film second a drive or a track first moves a line's articulation:
  * `-Infinity` for a track, `Infinity` where none does and for a free line.
  */

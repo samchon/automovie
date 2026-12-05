@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import type { IPrepared as IDiveContactsPrepared } from "./dive-contacts/IPrepared";
 
-/*
+/**
  * The dive's contact windows: both feet planted through the take-off (on the
  * held ball for a dive), the seat lying from the landing (or from three tenths
  * into a slide's travel), a slide's feet bearing as they slide, and a dive's
@@ -61,12 +61,12 @@ export function diveContacts(
   ];
 }
 
-/*
+/**
  * The alternatives of `PlanContactsPart`'s site.
  */
 type PlanContactsPart = "leftFoot" | "rightFoot";
 
-/*
+/**
  * The alternatives of `PlanContactsPart2`'s site.
  */
 type PlanContactsPart2 = "leftFoot" | "rightFoot";

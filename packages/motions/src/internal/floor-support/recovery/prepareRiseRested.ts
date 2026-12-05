@@ -10,7 +10,7 @@ import type { PalmRests as SeatedHandsThighsPalmRests } from "../../seated-place
 import type { Slides as SeatedHandsThighsSlides } from "../../seated-placement/seated-hands-thighs/Slides";
 import { prepareRested as seatedHandsPrepareRested } from "../../body-kinematics/seated-hands/prepareRested";
 
-/*
+/**
  * Keep a rise's planted legs reachable before resting its hands on the same
  * lowered body's thighs or armrests. Both phases use this owner so their actual
  * hip and hand observations can borrow one synchronous FK workspace; current

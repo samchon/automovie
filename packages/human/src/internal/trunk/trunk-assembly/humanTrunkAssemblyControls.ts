@@ -56,7 +56,7 @@ export function humanTrunkAssemblyControls(
   );
 }
 
-/*
+/**
  * A left sector as the right side's: evaluated at `2 pi - t` and mirrored.
  * Parameter left: The left sector.
  * Returns: The right sector.

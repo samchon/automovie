@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * The hurdler's hamstring stretch. Held 20 s after a 2 s entry; provisional
  * (WorkoutLying.KINDS).
  */

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The leg's hinged chain at a pelvis toward a target.
  */
 export function prepareHumanLegGeometry(

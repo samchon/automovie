@@ -3,7 +3,7 @@ import {
   type IAutoMovieAuthoringDiagnostic,
 } from "@automovie/interface";
 
-/*
+/**
  * Translate one gate's constraint violations into authoring diagnostics.
  */
 export function fromViolations(

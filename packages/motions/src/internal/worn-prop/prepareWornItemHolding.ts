@@ -14,7 +14,7 @@ import type {
 import type { WornItemBendReader } from "./WornItemBendReader";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The target of the hand that holds the item, for the item on a frame: the
  * grip and the held item's inverse turn bound once for the item's moving path.
  * Parameter body: The body.

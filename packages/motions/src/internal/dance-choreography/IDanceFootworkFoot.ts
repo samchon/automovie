@@ -9,17 +9,17 @@ import type {
  * reader.
  */
 export interface IDanceFootworkFoot {
-  /*
+  /**
    * The leg row placing the foot.
    */
   primitive: IAutoMovieMotionHumanPrimitive;
 
-  /*
+  /**
    * The bearing dwells as contact windows.
    */
   contacts: IAutoMovieMotionHumanContactWindow[];
 
-  /*
+  /**
    * The foot's placement at an action second.
    * Parameter t: Action seconds.
    * Returns: The placement.

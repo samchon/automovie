@@ -279,39 +279,39 @@ export function wallRunHumanWallRun(
   });
 }
 
-/*
+/**
  * A wall's fixed face: its foot on the floor, its outward normal and its run,
  * both horizontal, and the hold frame of a world point on it.
  */
 interface IWall {
-  /*
+  /**
    * The wall's origin on the floor, world metres.
    */
   center: IAutoMovieVector3;
 
-  /*
+  /**
    * The floor's height the performer stands on, world metres.
    */
   floor: number;
 
-  /*
+  /**
    * The face's outward normal, horizontal.
    */
   normal: IAutoMovieVector3;
 
-  /*
+  /**
    * The face's run, horizontal.
    */
   axis: IAutoMovieVector3;
 
-  /*
+  /**
    * A hold at a world point whose outward normal is the given direction,
    * offset from the face's affordance.
    */
   at(point: IAutoMovieVector3, normal: IAutoMovieVector3): IAutoMovieMotionHumanBase.IHoldTarget;
 }
 
-/*
+/**
  * A wall's named face, read from its frame at the act's start.
  */
 function face(
@@ -374,7 +374,7 @@ function face(
   };
 }
 
-/*
+/**
  * The middle of a wall's top front edge, world metres.
  */
 function edge(
@@ -401,7 +401,7 @@ function edge(
   })(0).position;
 }
 
-/*
+/**
  * The rotation that turns +Y onto a unit direction.
  */
 function upTo(normal: IAutoMovieVector3): IAutoMovieQuaternion {
@@ -416,26 +416,26 @@ function upTo(normal: IAutoMovieVector3): IAutoMovieQuaternion {
   );
 }
 
-/*
+/**
  * A direction laid flat on the floor, unit length.
  */
 function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
   return AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
 }
 
-/*
+/**
  * The trial-to-trial scatter of a support change's time, novice and elite
  * (provisional, of the order of level walking's stride-time variability).
  */
 const SCATTER: readonly [number, number] = [0.1, 0.05];
 
-/*
+/**
  * A wall's outward normal and its run in its own frame.
  */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 const SIDE: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
-/*
+/**
  * Stepping in and onto the wall: the arms carried forward and out from the
  * hips, clear of the thigh the stepping leg raises and of each other
  * (provisional angles, degrees).
@@ -451,7 +451,7 @@ const STEPPING: IAutoMovieMotionHumanLieDown.IPose = {
   },
 };
 
-/*
+/**
  * Hanging from the top: the arms up and out over the head, the elbows a
  * little bent and clear of it, and the legs hanging (provisional angles,
  * degrees); the grips close the hands on the edge.
@@ -471,7 +471,7 @@ const HANGING: IAutoMovieMotionHumanLieDown.IPose = {
   },
 };
 
-/*
+/**
  * The cat hang: hanging from the top with both feet drawn up onto the face
  * (provisional angles, degrees).
  */
@@ -486,7 +486,7 @@ const CAT: IAutoMovieMotionHumanLieDown.IPose = {
   },
 };
 
-/*
+/**
  * A wall run's instants.
  */
 type WallInstant = "set" | "approach" | "wallStep" | "catch" | "catHang";

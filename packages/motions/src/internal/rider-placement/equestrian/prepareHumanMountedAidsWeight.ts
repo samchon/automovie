@@ -3,7 +3,7 @@ import type { IHumanMountedAidsGiven } from "./IHumanMountedAidsGiven";
 import { HUMAN_MOUNTED_AIDS_RELEASE } from "./HUMAN_MOUNTED_AIDS_RELEASE";
 import { HUMAN_MOUNTED_AIDS_RISE } from "./HUMAN_MOUNTED_AIDS_RISE";
 
-/*
+/**
  * How far an aid is given at a second: rising for up to `RISE` from its onset,
  * full until its transition, released over `RELEASE`.
  * Parameter aid: The aid.

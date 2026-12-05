@@ -5,12 +5,12 @@ import type { IDiscs as ISteerAutoMovieCrowdGeometryDiscs } from "../crowd-motio
  * The two meeting laws for one summed disc radius.
  */
 export interface IMeeting {
-  /*
+  /**
    * Their first contact.
    */
   discs: ISteerAutoMovieCrowdGeometryDiscs;
 
-  /*
+  /**
    * The change of velocity that keeps them apart.
    */
   change: (

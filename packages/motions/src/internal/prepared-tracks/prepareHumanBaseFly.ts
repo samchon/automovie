@@ -48,7 +48,7 @@ import {
 } from "../human-reaction/wire-flight/wrapReactionDegrees";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 
-/*
+/**
  * The legacy wire flight's distance clock and foot rocker, prepared as a root
  * curve and limb keys. The body rides the authored line; only the feet use
  * fitted keys while taking off or landing.
@@ -322,7 +322,7 @@ export function prepareHumanBaseFly<Instant extends string>(
   });
 }
 
-/*
+/**
  * On each straight segment the point is an affine function of arc length.
  * Composing it with the one minimum-jerk clock keeps a quintic on each piece,
  * with boundaries at the inverse clock of each waypoint's distance.

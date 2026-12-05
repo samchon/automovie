@@ -1,4 +1,4 @@
-/*
+/**
  * The turns about a handle's axis tried for a grasp chosen for a use,
  * degrees: the whole way round in steps of 30, since the side the use needs
  * may be the far one. The authored side comes first and the far side last, so

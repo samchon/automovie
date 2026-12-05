@@ -64,19 +64,19 @@ export function EquineMane(
   });
 }
 
-/*
+/**
  * A handful of mane, metres: the round aperture a fist closes on, a
  * construction estimate no source read gives.
  */
 const HANDFUL: number = 0.03;
 
-/*
+/**
  * The run of crest a rider's hand may take, metres along the neck from its
  * root, a construction estimate.
  */
 const RUN: number = 0.2;
 
-/*
+/**
  * The colour of the mane's drawn rod, sRGB.
  */
 const HAIR: string = "#2b1d14";

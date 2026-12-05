@@ -1,6 +1,6 @@
 import type { AutoMovieAcousticMaterial } from "@automovie/interface";
 
-/*
+/**
  * Fixed table of contact foley synthesis, `productionContactVoice`.
  *
  * The model is modal synthesis of impact sounds (van den Doel, Kry and Pai
@@ -87,43 +87,43 @@ export const AUTOMOVIE_CONTACT_MODES: Readonly<IAutomovieContactModes> = {
 };
 
 interface IAutomovieContactModes {
-  /*
+  /**
    * Size in metres of a participant whose model has no measurable extent.
    */
   referenceSizeMeters: number;
 
-  /*
+  /**
    * Impact speed in metres per second mixed at unit amplitude, and the speed
    * of a contact whose participants have no sampled motion.
    */
   referenceSpeed: number;
 
-  /*
+  /**
    * Lowest synthesized mode frequency in Hz.
    */
   audibleHz: number;
 
-  /*
+  /**
    * Amplitude of the seeded contact-noise burst against unit mode gain.
    */
   noiseShare: number;
 
-  /*
+  /**
    * Beam thickness over length.
    */
   slenderness: number;
 
-  /*
+  /**
    * Free-free beam roots β_n of cos β · cosh β = 1, lowest first.
    */
   beamRoots: readonly number[];
 
-  /*
+  /**
    * Relative amplitude of each beam mode, aligned with beamRoots.
    */
   beamGains: readonly number[];
 
-  /*
+  /**
    * Synthesis row of each acoustic class.
    */
   materials: Readonly<
@@ -139,17 +139,17 @@ type ContactModeMaterial = IThudContactMode | IBeamContactMode;
 interface IThudContactMode {
   kind: "thud";
 
-  /*
+  /**
    * Mode frequency in Hz, independent of size.
    */
   hz: number;
 
-  /*
+  /**
    * Amplitude decay time constant of the mode, in seconds.
    */
   decaySeconds: number;
 
-  /*
+  /**
    * Contact duration, the noise burst's decay time constant, in seconds.
    */
   contactSeconds: number;
@@ -161,17 +161,17 @@ interface IThudContactMode {
 interface IBeamContactMode {
   kind: "beam";
 
-  /*
+  /**
    * Bar wave speed √(E / ρ) in metres per second.
    */
   waveSpeed: number;
 
-  /*
+  /**
    * Dimensionless loss factor η.
    */
   lossFactor: number;
 
-  /*
+  /**
    * Contact duration, the noise burst's decay time constant, in seconds.
    */
   contactSeconds: number;

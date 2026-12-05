@@ -64,7 +64,7 @@ export function transferEquineStanceSupport<Id extends string, D extends string>
   };
 }
 
-/*
+/**
  * The proxy centre of mass's least distance inside the remaining supports
  * before a hoof leaves the floor, metres: authored.
  */

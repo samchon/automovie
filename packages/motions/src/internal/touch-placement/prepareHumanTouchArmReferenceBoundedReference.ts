@@ -9,7 +9,7 @@ import type {
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { HUMAN_TOUCH_ARM_REFERENCE_MARGIN } from "./HUMAN_TOUCH_ARM_REFERENCE_MARGIN";
 
-/*
+/**
  * Keep the fitted forearm twist inside its anatomical range. All other angles
  * come directly from the selected arm's actual fit, in degrees.
  * Parameter body: Body supplying the chosen side's lower-arm twist constraint.

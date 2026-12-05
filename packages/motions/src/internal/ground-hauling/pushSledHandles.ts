@@ -7,7 +7,7 @@ import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanAct
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHandle as IPushSledHandlesHandle } from "./push-sled-handles/IHandle";
 
-/*
+/**
  * Read a push's two handles.
  * Parameter context: The action's context.
  * Parameter sled: The pushed prop's subject id.

@@ -10,7 +10,7 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJEC
 import { HUMAN_BALANCE_TOLERANCE } from "../../balance-authoring/HUMAN_BALANCE_TOLERANCE";
 import { prepareHumanPostureCorrection } from "../../walking-terrain/posture-correction/prepareHumanPostureCorrection";
 
-/*
+/**
  * The crawl's whole primitive with its trunk correction solved at its knots on
  * the crawl over its standing base and read from their trajectory
  * (`prepareHumanPostureCorrection`).

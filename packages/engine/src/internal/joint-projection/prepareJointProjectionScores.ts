@@ -15,7 +15,7 @@ import { prepareClinicalAxis } from "../hinged-arm-fit/prepareClinicalAxis";
 import { sameJointPose } from "./sameJointPose";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
 
-/*
+/**
  * Rank the analytic box projector's admitted candidates under the
  * normalized-dot, summation-error and nearest-reference tie policy. The query
  * supplies the completed finite candidate pairs, its reference and clamp and
@@ -98,7 +98,7 @@ export function prepareJointProjectionScores(
   };
 }
 
-/*
+/**
  * Four rounded products followed by three additions give gamma(4): Higham,
  * Accuracy and Stability of Numerical Algorithms, section 3.1;
  * https://epubs.siam.org/doi/10.1137/18M1226312 recalls gamma(n).
@@ -106,42 +106,42 @@ export function prepareJointProjectionScores(
 const GAMMA: number =
   (4 * (Number.EPSILON / 2)) / (1 - 4 * (Number.EPSILON / 2));
 
-/*
+/**
  * One admitted candidate of a projection.
  */
 interface ICandidate extends IScore {
-  /*
+  /**
    * The admitted joint.
    */
   joint: IAutoMovieJointPose;
 
-  /*
+  /**
    * Its unnormalized composition.
    */
   quaternion: IAutoMovieQuaternion;
 
-  /*
+  /**
    * Squared clinical distance from the query reference.
    */
   distance: number;
 }
 
-/*
+/**
  * A composition's score against the target.
  */
 interface IScore {
-  /*
+  /**
    * Absolute normalized target dot.
    */
   value: number;
 
-  /*
+  /**
    * Four-product roundoff radius.
    */
   error: number;
 }
 
-/*
+/**
  * A reader of one joint's composition and score.
  */
 function prepareScore(
@@ -166,7 +166,7 @@ function prepareScore(
   };
 }
 
-/*
+/**
  * The absolute dot and its roundoff radius; four least-subnormal units cover
  * gradual-underflow product errors.
  */

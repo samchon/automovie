@@ -10,7 +10,7 @@ import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 
-/*
+/**
  * The trunk an arm chain stands on: the posture's root and heading, and the
  * joints it sets resolved as the arm's fit resolves them (`resolveHumanPosture`
  * with no limb goal), so the shoulder the search reads and the trunk it clears

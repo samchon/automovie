@@ -16,7 +16,7 @@ import type { IStageBladeFootworkScheduleSchedule } from "./IStageBladeFootworkS
 import type { IStageBladeFootworkScheduleProfile } from "./IStageBladeFootworkScheduleProfile";
 import type { Window } from "./Window";
 
-/*
+/**
  * A blade set's footwork schedule between two floor marks: the style's profile
  * (`PROFILES`), the mark shift (the profile's share of stature unless authored,
  * at most `MAX_TRAVEL` of it) and the duration (the profile's at the reference
@@ -104,7 +104,7 @@ export function stageBladeFootworkSchedule(
   };
 }
 
-/*
+/**
  * The closed set of authored horizontal stage directions.
  */
 const DIRECTIONS: Readonly<
@@ -116,7 +116,7 @@ const DIRECTIONS: Readonly<
   right: { x: -1, y: 0, z: 0 },
 };
 
-/*
+/**
  * The AJKF descriptions of sliding footwork inform ground clearance in the
  * kendo profile. Foil studies distinguish foot travel and whole-body carry by
  * measure. The foil profile is the general fencing step; the epee step is
@@ -197,17 +197,17 @@ const PROFILES: Readonly<
   },
 };
 
-/*
+/**
  * Reference hip height in metres for the profile's body-scaled edit length.
  */
 const REFERENCE_HIP: number = 0.93;
 
-/*
+/**
  * The longest authored mark shift in shares of actor stature.
  */
 const MAX_TRAVEL: number = 0.23;
 
-/*
+/**
  * Both fixed intervals of a foot's ground contact outside its travel window.
  */
 function plants(
@@ -234,7 +234,7 @@ function plants(
   ];
 }
 
-/*
+/**
  * The other side of the supplied side.
  */
 function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {

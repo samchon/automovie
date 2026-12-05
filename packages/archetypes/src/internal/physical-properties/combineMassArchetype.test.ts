@@ -50,7 +50,7 @@ test("refuses a total mass or tensor whose exact sum overflows", (): void => {
     );
 });
 
-/*
+/**
  * A body with a unit diagonal tensor at its own centre, placed by translation.
  */
 function placed(mass: number, centre: IAutoMovieVector3, at: IAutoMovieVector3): AutoMovieArchetypeMass.IPlaced {

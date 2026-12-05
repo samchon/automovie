@@ -23,7 +23,7 @@ import type {
 import { HUMAN_JACOBIAN_ZERO } from "./HUMAN_JACOBIAN_ZERO";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * Read variable motions and the exact joints clamped while forming them. The
  * posture, body and resolved bones must describe the same current candidate.
  * Repeated variables of one joint read that candidate's one clamped joint and
@@ -159,7 +159,7 @@ export function prepareReadHumanJacobian(
   };
 }
 
-/*
+/**
  * A rotation about a pivot, and the bones it moves.
  */
 function prepareTurning(
@@ -181,7 +181,7 @@ function prepareTurning(
   };
 }
 
-/*
+/**
  * A joint's fixed chart.
  */
 function prepareJoint(
@@ -213,7 +213,7 @@ function prepareJoint(
   };
 }
 
-/*
+/**
  * A joint's clamped articulation, and its parent/rest base followed by the
  * factors before the deepest axis a variable names.
  */
@@ -263,12 +263,12 @@ function prepareJointReader(
   };
 }
 
-/*
+/**
  * A joint's clinical axis.
  */
 type Name = "flexion" | "abduction" | "twist";
 
-/*
+/**
  * The candidate every variable's motion is read at.
  */
 interface IMoment {
@@ -281,7 +281,7 @@ interface IMoment {
 
 type ReadMotion = (moment: IMoment) => IAutoMovieMotionHumanJacobian.IMotion;
 
-/*
+/**
  * A rotation about a pivot, and the bones it moves.
  */
 interface ITurning {
@@ -292,16 +292,16 @@ interface ITurning {
   ) => IAutoMovieMotionHumanJacobian.IMotion;
 }
 
-/*
+/**
  * The variables' preparation.
  */
 interface IPrepared {
-  /*
+  /**
    * The bones each variable moves, null for every bone.
    */
   moves: readonly IAutoMovieMotionHumanJacobian.IMotion["moves"][];
 
-  /*
+  /**
    * The motions of one candidate.
    */
   read: (
@@ -310,23 +310,23 @@ interface IPrepared {
   ) => IReading;
 }
 
-/*
+/**
  * One candidate's result.
  */
 interface IReading {
-  /*
+  /**
    * Fresh motions in the requested variable order.
    */
   motions: IAutoMovieMotionHumanJacobian.IMotion[];
 
-  /*
+  /**
    * Exact projections used while forming the joint variables, in the order
    * each joint first appears among those variables.
    */
   clamped: readonly IAutoMovieJointPose[];
 }
 
-/*
+/**
  * A joint's readers at one candidate.
  */
 interface IJointReader {
@@ -338,46 +338,46 @@ interface IJointReader {
   ) => IAutoMovieQuaternion[];
 }
 
-/*
+/**
  * A joint the variables turn.
  */
 interface IJoint {
   bone: AutoMovieHumanoidBone;
 
-  /*
+  /**
    * The bone's and its parent's places in the posed list, null at the root.
    */
   index: number;
   parent: number | null;
 
-  /*
+  /**
    * The bone's rest rotation in its parent.
    */
   rest: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The existing rig snapshot's admitted joint basis.
    */
   basis: IAutoMovieJointAxes;
 
-  /*
+  /**
    * Canonical clinical affine map, absent when identity applies.
    */
   frame: IAutoMovieRestFrame | undefined;
 
-  /*
+  /**
    * Intrinsic composition order from the explicit chart or legacy twist
    * placement.
    */
   order: readonly Name[];
 
-  /*
+  /**
    * How many factors stand before the deepest axis a variable names.
    */
   depth: number;
 }
 
-/*
+/**
  * The bones a bone carries, itself included, from the body's topology.
  */
 function carriedBy(
@@ -396,12 +396,12 @@ function carriedBy(
   return out;
 }
 
-/*
+/**
  * Radians per degree.
  */
 const RADIAN: number = Math.PI / 180;
 
-/*
+/**
  * A joint's axes by the angle's index.
  */
 const NAMES: readonly [Name, Name, Name] = ["flexion", "abduction", "twist"];

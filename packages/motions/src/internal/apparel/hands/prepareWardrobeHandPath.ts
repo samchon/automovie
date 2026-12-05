@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/*
+/**
  * Bind two admitted grip keys, following Godot Curve3D's separation of
  * prepared position and orientation data from sampling. Both reads use
  * the same clamped minimum-jerk progress.

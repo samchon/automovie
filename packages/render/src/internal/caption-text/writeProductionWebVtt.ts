@@ -14,7 +14,7 @@ import { serializeWebVttIdentifier } from "./serializeWebVttIdentifier";
 export function writeProductionWebVtt(
   timeline: IAutoMovieFilmTimeline,
 ): string {
-  /*
+  /**
    * Serialize a compiled timeline's caption track as the one canonical WebVTT
    * file its caption deliverable must equal byte for byte.
    *
@@ -66,7 +66,7 @@ export function writeProductionWebVtt(
 
 type ICaptionCue = IAutoMovieFilmTimeline["tracks"]["captions"][number];
 
-/*
+/**
  * Map the authored edge to a snapped line, with automatic placement for legacy
  * cues.
  */

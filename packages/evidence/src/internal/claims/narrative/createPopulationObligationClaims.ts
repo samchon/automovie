@@ -13,7 +13,7 @@ import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
 import { createUnitFiles } from "../../manuscript/createUnitFiles";
 import { hasStoryContract } from "../../contracts/hasStoryContract";
 
-/*
+/**
  * Creates the population obligation claims for a complete layer.
  *
  * An obligation asks one question about the whole layer, so the layer's own
@@ -77,7 +77,7 @@ export function createPopulationObligationClaims(
   return [...shared, ...language];
 }
 
-/*
+/**
  * Creates one claim whose layer documents answer each item exactly once.
  */
 function claim(props: IClaimProps): IEvidenceClaim {

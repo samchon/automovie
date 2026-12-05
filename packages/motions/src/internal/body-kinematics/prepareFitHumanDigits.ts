@@ -28,7 +28,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareSelectHumanDigitGoals } from "../hand-kinematics/prepareSelectHumanDigitGoals";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 
-/*
+/**
  * A posture's digit goals fitted on a pose whose arms are already placed: each
  * digit with a goal, in `HUMAN_POSTURE_DIGITS` order, brings its tip or pad to
  * its point by the engine's digit inverse kinematics, with the rest of the
@@ -180,7 +180,7 @@ type Digits = NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
 
 type Fit = ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget>;
 
-/*
+/**
  * A digit's surface brought to a goal: one in free space, eased, or one held
  * on a bone.
  */
@@ -189,7 +189,7 @@ interface ISurface {
   held: Fit;
 }
 
-/*
+/**
  * A digit: its goal among a posture's, and its two surfaces.
  */
 interface IDigit {
@@ -198,7 +198,7 @@ interface IDigit {
   pad: ISurface;
 }
 
-/*
+/**
  * A digit goal's point and facing in the world.
  */
 interface IFittedWorld {
@@ -206,7 +206,7 @@ interface IFittedWorld {
   normal?: IAutoMovieVector3;
 }
 
-/*
+/**
  * The radial extension rate soft IK is derived for, degrees per metre: 5
  * degrees per millimetre, third acceptance line (`fitDigitToTarget`'s `rate`).
  * The target is eased only near full extension, with the distance traded away
@@ -214,7 +214,7 @@ interface IFittedWorld {
  */
 const RATE: number = 5000;
 
-/*
+/**
  * Ordered clinical admission with no unobserved output frames or numerical
  * digit solve.
  */

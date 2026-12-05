@@ -16,7 +16,7 @@ import {
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
 
-/*
+/**
  * The arm goal that lays an effector on a contact point against a normal, its
  * along axis on a tangent.
  * Parameter body: The body.

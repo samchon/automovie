@@ -2,7 +2,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IWalkPoleFrameArm as IArm } from "./IWalkPoleFrameArm";
 
-/*
+/**
  * An arm's bones.
  */
 export function walkPoleFrameArm(side: AutoMovieHumanSide): IArm {

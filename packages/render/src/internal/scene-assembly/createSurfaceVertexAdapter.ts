@@ -3,7 +3,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 
-/*
+/**
  * Share one mesh's posed-point queries and inverse skin differential without
  * changing its bones or weights.
  */
@@ -55,11 +55,11 @@ export function createSurfaceVertexAdapter(
 }
 
 interface ICreateSurfaceVertexAdapterResult {
-  /*
+  /**
    * Current posed mesh-local position before contact displacement.
    */
   point: (index: number) => IAutoMovieVector3;
-  /*
+  /**
    * Convert a posed mesh-local delta back to the source position attribute.
    */
   displacement: (

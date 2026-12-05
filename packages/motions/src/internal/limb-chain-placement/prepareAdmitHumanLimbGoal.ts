@@ -9,7 +9,7 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Admit a limb goal into a fit only when its required point and bend are given
  * and every number it places the limb by is finite: its point, bend, rotation
  * and contact. A NaN or an infinity reaching the solver turns no rotation the

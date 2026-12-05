@@ -2,7 +2,7 @@ import type { IAutoMovieGaitTable, IAutoMovieMotionLegged } from "@automovie/int
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 
-/* A gait's inclusive speed range at the body. */
+/** A gait's inclusive speed range at the body. */
 export function readLeggedTableRange<Gait extends string, Effector extends string>(
   reading: ILeggedTableReading<Gait, Effector>,
   name: Gait,

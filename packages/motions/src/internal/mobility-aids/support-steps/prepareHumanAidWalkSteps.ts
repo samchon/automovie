@@ -7,7 +7,7 @@ import {
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
 
-/*
+/**
  * How an aided walk spends one station's authored duration on its feet, by the
  * walker's skill and the take's seed. The station's duration and the aid's
  * advance are the author's (`HumanAidWalk.track` stages the aid from them

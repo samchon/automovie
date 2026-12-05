@@ -7,7 +7,7 @@ import type {
 import { DEFAULT_SEGMENT_MASS_FRACTION } from "./DEFAULT_SEGMENT_MASS_FRACTION";
 import { SEGMENT_MASS_FRACTION } from "./SEGMENT_MASS_FRACTION";
 
-/*
+/**
  * Prepare the weighted mean for one rig's resolved joint order. The measured
  * positions enter at the read. Repeated bones keep first insertion order and
  * the final resolved position, as the old keyed fold did.

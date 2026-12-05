@@ -23,7 +23,7 @@ import type { IHumanStandFoot } from "./IHumanStandFoot";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
 
-/*
+/**
  * A quiet stance's feet from the displayed entry, flattened by rolling about the
  * displayed bearing socket, as data (`placeStandFoot` reads them at a ratio).
  * Parameter body: The body.
@@ -88,7 +88,7 @@ export function prepareStandFeet(
   };
 }
 
-/*
+/**
  * One foot of the stance: its sockets on a pose, and the foot as the entry
  * plants it or as it is placed beside the other.
  */

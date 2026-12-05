@@ -28,7 +28,7 @@ import {
 } from "./humanEquestrianRhythm";
 import { prepareHumanEquestrianRhythm } from "./prepareHumanEquestrianRhythm";
 
-/*
+/**
  * Prepare opt-in riding articulation from the support's film cues. Collected
  * walk and trot show opposing saddle and pelvic pitch during early stance, with
  * the lumbar spine extending in early trot stance (Byström et al., PMID
@@ -259,45 +259,45 @@ export function prepareHumanEquestrianRide(
   };
 }
 
-/*
+/**
  * The ride law's context after the seated entry has been admitted.
  */
 type Context =
   IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>;
 
-/*
+/**
  * The alternatives of `LookDirection`'s site.
  */
 type LookDirection = 1 | -1;
 
-/*
+/**
  * The centred over-shoulder film beat on the ride's clock.
  */
 interface ILook {
-  /*
+  /**
    * Local seconds of greatest turn.
    */
   peak: number;
-  /*
+  /**
    * Half the turn's duration, seconds.
    */
   half: number;
-  /*
+  /**
    * Left is positive about the rider's up axis.
    */
   direction: LookDirection;
 }
 
-/*
+/**
  * A support-relative response integrated before the ride fits its hands and
  * feet.
  */
 interface IPrepared {
-  /*
+  /**
    * Local seconds where the stirrups support the raised rider without the seat.
    */
   offSeat?: readonly [number, number];
-  /*
+  /**
    * Pose the pelvis and upper body relative to the saddle and keep the limb
    * demands for the ride to fit.
    */
@@ -310,7 +310,7 @@ interface IPrepared {
   ): IAutoMovieMotionHumanPosture;
 }
 
-/*
+/**
  * Read unique, finite local seconds once from an authored cue track.
  */
 function times(context: Context, id: string): readonly number[] {
@@ -324,7 +324,7 @@ function times(context: Context, id: string): readonly number[] {
     );
 }
 
-/*
+/**
  * The single cue event inside this ride.
  */
 function instant(context: Context, id: string, axis: string): number {
@@ -341,11 +341,11 @@ function instant(context: Context, id: string, axis: string): number {
   return active[0]!;
 }
 
-/*
+/**
  * One response and its independently sampled actual hoof clock.
  */
 interface IStrideWindow extends IAutoMovieMotionHumanRide.IEquestrianStride {
-  /*
+  /**
    * The track's distinct touchdowns, ride-local seconds in increasing order.
    */
   times: readonly number[];
@@ -353,7 +353,7 @@ interface IStrideWindow extends IAutoMovieMotionHumanRide.IEquestrianStride {
   rock(phase: number, weight: number): IHumanEquestrianRhythmStride;
 }
 
-/*
+/**
  * Admit ordered stride windows that can share one endpoint without overlap.
  */
 function strideWindows(
@@ -412,7 +412,7 @@ function strideWindows(
   return result;
 }
 
-/*
+/**
  * Locate the last begun cue track. Its phase reader owns the endpoint and gap
  * semantics.
  */
@@ -427,12 +427,12 @@ function prepareStrideAt(
   return (t: number): IStrideWindow | undefined => strides[firstAfter(t) - 1];
 }
 
-/*
+/**
  * The record of `IBoundedLimits`'s site.
  */
 type IBoundedLimits = { min: number; max: number };
 
-/*
+/**
  * One trunk joint's ranges, prepared: the flexion and the bend each add an
  * offset within the body's angle range, and where its twist ends on a look.
  */
@@ -444,7 +444,7 @@ interface ITrunkJoint {
   end: number | undefined;
 }
 
-/*
+/**
  * Add a joint offset within the body's angle range. A missing degree of freedom
  * stays untouched.
  */
@@ -457,7 +457,7 @@ function prepareBounded(
       : Math.max(limits.min, Math.min(limits.max, start + delta));
 }
 
-/*
+/**
  * Report a timeline that cannot be sampled as authored.
  */
 function refuse(

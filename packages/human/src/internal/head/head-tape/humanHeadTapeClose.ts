@@ -71,7 +71,7 @@ export function humanHeadTapeClose(
   return complete;
 }
 
-/*
+/**
  * One scalar closure of the family against the public tape.
  *
  * The family's path length increases with the cranial power over the
@@ -168,7 +168,7 @@ function solve(
   };
 }
 
-/*
+/**
  * One accepted trial and its numerical path maximum.
  */
 type Trial = IAutoMovieHumanHeadTape.IMember & {

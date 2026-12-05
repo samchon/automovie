@@ -97,7 +97,7 @@ interface ICreateLength {
   figures: Readonly<Partial<Record<AutoMovieArchetypeSki.Dimension, number>>>;
 }
 
-/*
+/**
  * The shape's widths, metres: LINE Blend's 129 mm tip, 98 mm waist and 120 mm
  * tail.
  */
@@ -107,7 +107,7 @@ const WIDTH: Readonly<IWidth> = {
   tail: 0.12,
 };
 
-/*
+/**
  * How far the stance lies behind the ski's centre, metres: LINE Blend's 20 mm.
  */
 const STANCE: number = 0.02;

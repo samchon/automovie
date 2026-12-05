@@ -1,11 +1,11 @@
 import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
 
-/*
+/**
  * A decimal number, optionally signed, with an optional exponent.
  */
 const DECIMAL: RegExp = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/iu;
 
-/* Read the exact supported bounds and speed from a review address. */
+/** Read the exact supported bounds and speed from a review address. */
 export function readReviewInterval(
   params: URLSearchParams,
   available: Readonly<AutoMovieViewerTransport.IRange>,

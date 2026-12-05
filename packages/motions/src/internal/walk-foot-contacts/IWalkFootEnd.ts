@@ -29,21 +29,21 @@ import type {
  * local placement correction of Kovar, Schreiner and Gleicher (2002).
  */
 
-/*
+/**
  * What a stance ends or begins with, which a swing joins.
  */
 export interface IWalkFootEnd {
-  /*
+  /**
    * The ankle, world metres.
    */
   ankle: IAutoMovieVector3;
 
-  /*
+  /**
    * The foot's world rotation.
    */
   rotation: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The toes' flexion, degrees.
    */
   toes: number;

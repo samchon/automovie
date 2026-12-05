@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanArmObservationAim } from "../arm-observation/prepareHumanArmObservationAim";
 
-/*
+/**
  * Every planned arm's goal at one instant as the plan perceives it
  * (`humanArmObservationAim`), solved once with the instant's posture so far
  * by the reader that owns that posture (`motionHumanArmPlannedReads`). A

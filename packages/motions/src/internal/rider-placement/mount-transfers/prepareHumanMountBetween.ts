@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
 import { prepareHumanMountFlightTravel } from "./prepareHumanMountFlightTravel";
 
-/*
+/**
  * A foot a share of the way between two placements: the ankle on the straight
  * line between them, or on the curve through `over` at its middle, raised by
  * `lift sin(pi share)`; the knee's aim and the heading go the same share.

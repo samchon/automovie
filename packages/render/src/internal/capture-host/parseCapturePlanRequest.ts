@@ -200,78 +200,78 @@ export function parseCapturePlanRequest(
   };
 }
 
-/*
+/**
  * Every key the reader admits, for constant-time lookup.
  */
 const KNOWN: ReadonlySet<string> = new Set(AutoMovieRenderCapturePlanKeys);
 
-/*
+/**
  * Stills per second of an even sampling when none is asked: five, the sparser
  * end of the five to ten stills per second
  * `.agents/skills/visual-debugging/capture.md` asks for a moving picture.
  */
 const RATE: number = 5;
 
-/*
+/**
  * Frames drawn on each side of an event when none is asked: three, so an event
  * shows seven consecutive frames of the output, the approach, the instant and
  * the release, as `capture.md` asks around every contact, cut and join.
  */
 const WINDOW: number = 3;
 
-/*
+/**
  * The scene-cut score when none is asked: 10, the default of FFmpeg's `scdet`
  * filter.
  */
 const THRESHOLD: number = 10;
 
-/*
+/**
  * The reader's longest edge when none is asked, in pixels: the size the Claude
  * vision guide downsizes above on older models.
  */
 const LONGEST: number = 1568;
 
-/*
+/**
  * The smallest legible cell edge when none is asked, in pixels: the size under
  * which the Claude vision guide reads an image unreliably.
  */
 const SMALLEST: number = 200;
 
-/*
+/**
  * The view drawn when none is asked: the subject's own camera, which shows the
  * delivered framing.
  */
 const VIEW: string = "film";
 
-/*
+/**
  * Separator of view texts, which may themselves hold commas and colons.
  */
 const VIEW_SEPARATOR: string = ";";
 
-/*
+/**
  * A round name: letters, digits, dots, underscores and hyphens, starting with a
  * letter or digit, so it is one folder name.
  */
 const ROUND: RegExp = /^[a-z0-9][a-z0-9._-]*$/iu;
 
-/*
+/**
  * A decimal number's grammar: digits with an optional point and exponent.
  */
 const DECIMAL: RegExp = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/u;
 
-/*
+/**
  * A whole number's grammar: digits with an optional sign.
  */
 const WHOLE: RegExp = /^[+-]?\d+$/u;
 
-/*
+/**
  * Throw the refusal of a value: the key, the text and what is accepted.
  */
 function refuse(key: string, text: string, accepted: string): never {
   throw new Error(`Capture ${key} "${text}" is not ${accepted}`);
 }
 
-/*
+/**
  * The trimmed non-empty items of a comma-separated text.
  */
 function items(text: string): string[] {
@@ -281,7 +281,7 @@ function items(text: string): string[] {
     .filter((item: string): boolean => item !== "");
 }
 
-/*
+/**
  * The items of a key's text, refusing one given twice.
  */
 function distinct(key: string, text: string, values: string[]): string[] {
@@ -294,7 +294,7 @@ function distinct(key: string, text: string, values: string[]): string[] {
   return values;
 }
 
-/*
+/**
  * A shade, read by the inspection core so the shade list has one owner.
  */
 function shadeOf(text: string): AutoMovieInspectionShade {
@@ -310,7 +310,7 @@ function shadeOf(text: string): AutoMovieInspectionShade {
   }
 }
 
-/*
+/**
  * The number a text spells in `grammar`, or null when it spells none.
  */
 function spelled(text: string, grammar: RegExp): number | null {
@@ -318,7 +318,7 @@ function spelled(text: string, grammar: RegExp): number | null {
   return grammar.test(trimmed) ? Number(trimmed) : null;
 }
 
-/*
+/**
  * A number in `[minimum, maximum]`, or null when the key is absent.
  */
 function bounded(
@@ -340,7 +340,7 @@ function bounded(
   return value;
 }
 
-/*
+/**
  * A whole number of at least `minimum`, or null when the key is absent.
  */
 function whole(
@@ -355,7 +355,7 @@ function whole(
   return value;
 }
 
-/*
+/**
  * Seconds separated by commas, each zero or more; at least one when `required`.
  */
 function parseCapturePlanRequestSeconds(key: string, text: string, required: boolean): number[] {
@@ -370,7 +370,7 @@ function parseCapturePlanRequestSeconds(key: string, text: string, required: boo
   return values;
 }
 
-/*
+/**
  * An even sampling from `from`, `to` and `rate`.
  */
 function even(read: (key: string) => string | null): IAutoMovieCaptureSampling {
@@ -384,7 +384,7 @@ function even(read: (key: string) => string | null): IAutoMovieCaptureSampling {
   return { kind: "even", from, to, rate: rate ?? RATE };
 }
 
-/*
+/**
  * A round name, or null when the key is absent.
  */
 function roundName(key: string, text: string | null): string | null {
@@ -398,7 +398,7 @@ function roundName(key: string, text: string | null): string | null {
   return text;
 }
 
-/*
+/**
  * A subject name, or null when the key is absent.
  */
 function parseCapturePlanRequestSubject(text: string | null): string | null {

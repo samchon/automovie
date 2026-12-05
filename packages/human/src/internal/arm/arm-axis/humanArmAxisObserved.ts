@@ -18,14 +18,14 @@ export function humanArmAxisObserved(
     (plane: IAutoMovieHumanArmAxis.IFixedChart): number => plane.stationMm,
   );
 
-  /*
+  /**
    * Reflect the native chart once into capture-world millimetres.
    */
   function world([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return [x, y, -z];
   }
 
-  /*
+  /**
    * Preserve the observed station parameter when continuing one chart vector.
    */
   function vector(
@@ -60,7 +60,7 @@ export function humanArmAxisObserved(
     },
   );
 
-  /*
+  /**
    * Orthonormalize the continued frame and retain its analytic derivatives.
    */
   function frame(s: number): IObservedFrameResult {
@@ -91,7 +91,7 @@ export function humanArmAxisObserved(
       if (inverse === null) return null;
       const [sx, sxx]: [number, number] = inverse;
 
-      /*
+      /**
        * Apply the caller's parameter jet without changing the physical frame.
        */
       function derivatives(

@@ -140,7 +140,7 @@ export function prepareKktFactor(
   // Factor solves are synchronous and return owned vectors.
   let solveWorkspace: IQuadraticSolveWorkspace | undefined;
 
-  /*
+  /**
    * Solve stabilized factors in permuted coordinates.
    */
   function substitute(
@@ -170,7 +170,7 @@ export function prepareKktFactor(
     }
   }
 
-  /*
+  /**
    * Residual uses the matrix's true diagonal, never its factor stabilization.
    */
   function residual(
@@ -246,7 +246,7 @@ export function prepareKktFactor(
       };
     }
 
-    /* Refactor the changed diagonal in existing numeric storage. */
+    /** Refactor the changed diagonal in existing numeric storage. */
     function refactor(
       { av, lx, pivots, maxPrimalDiagonal }: INumericFactor,
       h: Float64Array,
@@ -304,7 +304,7 @@ export function prepareKktFactor(
       return true;
     }
 
-    /* Solve and refine against the unregularized matrix. */
+    /** Solve and refine against the unregularized matrix. */
     function solveFactor(
       factor: INumericFactor,
       rhs: Float64Array,
@@ -405,21 +405,21 @@ export function prepareKktFactor(
   };
 }
 
-/*
+/**
  * The numeric factors of one cone diagonal, with the matrix they factor.
  */
 interface INumericFactor {
-  /*
+  /**
    * The entries of the matrix, its true diagonal included.
    */
   av: Float64Array;
 
-  /*
+  /**
    * The value of each stored factor entry.
    */
   lx: Float64Array;
 
-  /*
+  /**
    * The diagonal pivots.
    */
   pivots: Float64Array;

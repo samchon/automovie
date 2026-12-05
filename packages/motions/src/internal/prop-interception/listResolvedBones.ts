@@ -4,7 +4,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-/*
+/**
  * A pose's bones from the few posed here, each at its bone's index.
  */
 export function listResolvedBones(

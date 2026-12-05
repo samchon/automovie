@@ -9,7 +9,7 @@ import {
   prepareHumanLinkCertificateSegment,
 } from "./prepareHumanLinkCertificateSegment";
 
-/*
+/**
  * How far two placed segments stand clear of each other's probes, both ways:
  * the least distance between their shapes less the larger of their probes'
  * offsets, so no probe of either lies inside the other while it is positive,

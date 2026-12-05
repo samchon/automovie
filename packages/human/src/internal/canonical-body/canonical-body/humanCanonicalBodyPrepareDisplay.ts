@@ -37,12 +37,12 @@ export function humanCanonicalBodyPrepareDisplay(
   };
 }
 
-/* Swap a point between Human's frame and the canonical one. */
+/** Swap a point between Human's frame and the canonical one. */
 function flip(p: readonly number[]): [number, number, number] {
   return [p[2]!, p[1]!, p[0]!];
 }
 
-/*
+/**
  * A rotation conjugated by the reflection: its axis reflects and its sense reverses.
  */
 function reflectRotation(q: IAutoMovieQuaternion): IAutoMovieQuaternion {

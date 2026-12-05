@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
 
-/*
+/**
  * The carry whose other side each second-helper carry is, the inverse of
  * `PAIRED`.
  */

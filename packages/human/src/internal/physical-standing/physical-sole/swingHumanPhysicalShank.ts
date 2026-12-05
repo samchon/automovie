@@ -169,7 +169,7 @@ export function swingHumanPhysicalShank(
   return true;
 }
 
-/*
+/**
  * Below this gap between a knee's shank reach and the planted ankle, metres, the leg keeps its thigh.
  */
 const REACH_ROUNDOFF: number = 1e-9;

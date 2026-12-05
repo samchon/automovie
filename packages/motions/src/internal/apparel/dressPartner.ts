@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { planDressPartner } from "./planDressPartner";
 
-/*
+/**
  * Dress another performer: a ring onto a finger, a necklace at the nape, a
  * medal at the chest, a crown on a kneeling partner's head. The dresser's hand
  * carries the held item to the partner's region and lays it there, worn on the

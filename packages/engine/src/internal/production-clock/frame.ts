@@ -7,7 +7,7 @@ import {
 
 import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
 
-/*
+/**
  * Stamp layers with independently computed binary64 time at the rational rate.
  */
 export function frame(

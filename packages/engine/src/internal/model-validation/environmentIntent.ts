@@ -1,6 +1,6 @@
 import type { IAutoMovieTextureImageFacts } from "@automovie/interface";
 
-/*
+/**
  * Map Radiance header media to linear and supported8-bit image media to srgb
  * environment intent.
  *

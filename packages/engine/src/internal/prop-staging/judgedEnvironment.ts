@@ -5,7 +5,7 @@ import {
 
 import type { IStagedProp } from "./IStagedProp";
 
-/*
+/**
  * The environment a prop's geometry is judged against.
  *
  * The occupied space answers first, because that is the prop's own statement of

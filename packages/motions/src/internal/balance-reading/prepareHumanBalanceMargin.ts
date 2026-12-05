@@ -7,7 +7,7 @@ import type {
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
 
-/*
+/**
  * The static margin of stability of a posture: the horizontal distance from
  * the engine's whole-body centre of mass to the edge of the hull of base of
  * support, the feet's outlines where they bear (`readHumanFoot`) (Hof et al.

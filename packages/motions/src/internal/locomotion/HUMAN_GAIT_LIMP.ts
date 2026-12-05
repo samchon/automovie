@@ -1,4 +1,4 @@
-/*
+/**
  * The limp (provisional): the slow walk's Froude number, the step as a share
  * of the walking step, and the share by which a step standing on the spared
  * leg is cut short and the next drawn out. A normal stance takes about 60 %
@@ -11,7 +11,7 @@ export const HUMAN_GAIT_LIMP: Readonly<ILIMPItem> = {
   share: 0.15,
 };
 
-/*
+/**
  * The record of `ILIMPItem`'s site.
  */
 type ILIMPItem = { froude: number; step: number; share: number };

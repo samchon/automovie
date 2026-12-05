@@ -8,7 +8,7 @@ import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";
 import { prepareHumanBalanceReadingHeading } from "./prepareHumanBalanceReadingHeading";
 import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
 
-/*
+/**
  * How far the whole-body centre of mass lies ahead of the middle of the base
  * of support along a posture's heading, metres: the middle between the
  * rearmost and the foremost point of the feet where they bear

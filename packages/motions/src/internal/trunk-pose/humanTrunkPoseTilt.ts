@@ -8,7 +8,7 @@ import type {
  * Tilts and pivots of the body above the feet
  * ---------------------------------------------------------------------- */
 
-/*
+/**
  * The body tilted about its root without a balance shift: the small leans a
  * standing body makes inside its base of support (a recoil, a sway, a lean
  * toward a listener).

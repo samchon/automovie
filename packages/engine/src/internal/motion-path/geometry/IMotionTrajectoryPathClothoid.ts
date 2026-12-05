@@ -8,6 +8,6 @@ import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 export interface IMotionTrajectoryPathClothoid extends IMotionTrajectoryPathCurve {
   type: "clothoid";
 
-  /* The pieces, each at most half a radian of heading change. */
+  /** The pieces, each at most half a radian of heading change. */
   pieces: readonly IMotionTrajectoryPathPiece[];
 }

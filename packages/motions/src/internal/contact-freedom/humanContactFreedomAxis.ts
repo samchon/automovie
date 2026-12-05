@@ -3,7 +3,7 @@ import type { IAutoMovieMotionContactFreedom } from "@automovie/interface";
 import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
 
-/*
+/**
  * The free axis a fit turns the asked rotation about to find a turn its arm
  * takes, and the bounds of that turn, degrees: a bar's axis, a palm's or a
  * face's normal. None for a frame held whole.

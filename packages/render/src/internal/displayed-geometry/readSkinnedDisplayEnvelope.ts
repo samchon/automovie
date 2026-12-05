@@ -4,7 +4,7 @@ import type { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkin
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { finiteAffine } from "./finiteAffine";
 
-/*
+/**
  * Project the stock skin's owned conservative sphere by each world affine
  * row.
  */

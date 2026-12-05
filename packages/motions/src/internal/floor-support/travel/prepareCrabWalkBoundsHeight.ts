@@ -3,7 +3,7 @@ import { CRAB_WALK_BOUNDS_HIGHEST } from "./CRAB_WALK_BOUNDS_HIGHEST";
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The pelvis's height over the floor.
  * Parameter measure: The body's stature and hip height.
  * Returns: The reader of the height, metres, at the authored height, statures.

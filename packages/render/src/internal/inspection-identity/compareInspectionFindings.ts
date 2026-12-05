@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
-/*
+/**
  * Order two observations of one finding identity by how bad their evidence is.
  *
  * Confidence orders first, a confirmed observation above a candidate; then

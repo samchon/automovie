@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A probe's travel between two waypoints of an arm's trajectory, read against
  * the arm's own base: the shoulder's parent, which a carried body (a rider, a
  * passenger, a walker's trunk) moves with its carrier. A path's speed bound
@@ -41,7 +41,7 @@ export function prepareReadHumanArmTravelStep(
     );
 }
 
-/*
+/**
  * A world point's place in a waypoint's base frame.
  */
 function prepareLocal(

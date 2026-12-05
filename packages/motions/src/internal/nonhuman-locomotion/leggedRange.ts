@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionStride } from "@automovie/interface";
 import type { ILeggedRange } from "./ILeggedRange";
 
-/*
+/**
  * A leg's range of motion on the ground, as the box towr's kinematic model
  * declares for each foot (ethz-adrl/towr d6c6787,
  * towr/include/towr/models/kinematic_model.h). towr gives each robot's box as

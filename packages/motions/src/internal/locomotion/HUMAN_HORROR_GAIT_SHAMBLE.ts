@@ -1,6 +1,6 @@
 import type { IHumanHorrorGaitFactors } from "./IHumanHorrorGaitFactors";
 
-/*
+/**
  * Each gait's factors (provisional).
  */
 export const HUMAN_HORROR_GAIT_SHAMBLE: IHumanHorrorGaitFactors = {

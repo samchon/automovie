@@ -1,4 +1,4 @@
-/*
+/**
  * Instants of the entry at which the duck is solved; each holds its duck
  * until the next, so the crown keeps `CLEAR` between them up to how far it
  * moves in one interval.

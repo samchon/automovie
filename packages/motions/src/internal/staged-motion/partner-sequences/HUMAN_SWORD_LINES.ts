@@ -24,7 +24,7 @@ import type { IAutoMovieMotionHumanSword } from "@automovie/interface";
  * stand-in target are the body's own measures, and `SWING`, `CONE`, `REACH` and
  * the cut's speed are provisional.
  */
-/*
+/**
  * Where each cut comes from, across the line to the target: `out` and `up`
  * parts of a unit direction.
  */

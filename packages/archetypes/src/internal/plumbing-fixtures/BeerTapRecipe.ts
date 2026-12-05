@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeBeerTap } from "../../architecture/AutoMovieArch
  * The recipe values AutoMovieArchetypeBeerTap publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeBeerTap.Dimension,
@@ -17,7 +17,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each free dimension. */
+/** The band of each free dimension. */
 const BANDS: Readonly<
   Record<AutoMovieArchetypeBeerTap.Dimension, IAutoMovieArchetypeBand>
 > = {

@@ -1,4 +1,4 @@
-/*
+/**
  * Prepare one axis; `null` is treated as 0 but preserved when both sides are
  * null.
  */

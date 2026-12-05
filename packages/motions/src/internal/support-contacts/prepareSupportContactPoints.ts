@@ -20,7 +20,7 @@ import type { ISupportContactPoint } from "./ISupportContactPoint";
 import type { SupportContactForm } from "./SupportContactForm";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
-/*
+/**
  * Prepare the exact local contact datums and demanded frames for fixed
  * contacts/targets on one unchanged body. Each returned read observes its
  * actual current posture; no achieved point or pose is prepared here.
@@ -65,7 +65,7 @@ export function prepareSupportContactPoints(
   };
 }
 
-/*
+/**
  * A contact's datum on its bone.
  */
 interface ITargetPoint {

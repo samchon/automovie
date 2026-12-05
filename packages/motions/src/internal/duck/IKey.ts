@@ -5,12 +5,12 @@ import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanDuck } from "@a
  * edge needs, and the duck.
  */
 export interface IKey {
-  /* Seconds of the action. */
+  /** Seconds of the action. */
   time: number;
 
-  /* The ducked posture. */
+  /** The ducked posture. */
   posture: IAutoMovieMotionHumanPosture;
 
-  /* The duck. */
+  /** The duck. */
   duck: IAutoMovieMotionHumanDuck.IDuck;
 }

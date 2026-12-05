@@ -172,7 +172,7 @@ export function prepareMotionHumanAuditDepths(
   };
 }
 
-/* A shape only refuses at the probe that reaches it, after the sphere gate. */
+/** A shape only refuses at the probe that reaches it, after the sphere gate. */
 function prepareDistance(
   shape: IAutoMoviePhysicalShape,
 ): AutoMovieEnginePhysics.ISegmentDistance {

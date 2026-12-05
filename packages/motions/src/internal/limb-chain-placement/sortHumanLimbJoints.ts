@@ -7,7 +7,7 @@ function sorted(joints: readonly IAutoMovieJointPose[]): IAutoMovieJointPose[] {
 
 export { sorted as sortHumanLimbJoints };
 
-/*
+/**
  * Original stable name-order comparator; duplicate names retain input order.
  */
 function order(a: IAutoMovieJointPose, b: IAutoMovieJointPose): number {

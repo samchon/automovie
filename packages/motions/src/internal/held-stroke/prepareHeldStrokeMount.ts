@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A prop set on a contact at a share of the work, refused when the contact
  * does not exist: a socket, or a working point such as a fork's face, which
  * the prop then rides as it rides a socket.

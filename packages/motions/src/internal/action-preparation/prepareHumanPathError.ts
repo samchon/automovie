@@ -16,7 +16,7 @@ import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareKeyHumanPath } from "../prepared-tracks/prepareKeyHumanPath";
 
-/*
+/**
  * How far the curves the evaluator reads through a rigid path's keys lie from
  * the path at a second, in shares of the film's refinement: the larger of the
  * place's and the rotation's.

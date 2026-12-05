@@ -17,7 +17,7 @@ import type {
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import type { HumanClinicalAxis } from "../../body-kinematics/HumanClinicalAxis";
 
-/*
+/**
  * An arm's setup.
  * Parameter body: The body.
  * Parameter side: The arm.

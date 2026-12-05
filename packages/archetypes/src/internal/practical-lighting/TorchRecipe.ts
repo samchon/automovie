@@ -5,16 +5,16 @@ import type { AutoMovieArchetypeTorch } from "../../props/AutoMovieArchetypeTorc
  * The recipe values AutoMovieArchetypeTorch publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Shared head diameter for both models, 0.057 metres. */
+/** Shared head diameter for both models, 0.057 metres. */
 const HEAD_DIAMETER: number = 0.057;
 
-/* Estimated axial length of the wider head, 0.04 metres. */
+/** Estimated axial length of the wider head, 0.04 metres. */
 const HEAD: number = 0.04;
 
-/* Authored switch travel toward the barrel, 0.002 metres. */
+/** Authored switch travel toward the barrel, 0.002 metres. */
 const PRESS: number = 0.002;
 
-/* Units used by both recorded flashlight models. */
+/** Units used by both recorded flashlight models. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeTorch.Dimension,
@@ -26,7 +26,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Whole flashlight dimensions and masses with batteries. The models
  * share the same barrel diameter. The 2-cell model is the seedless default.
  *

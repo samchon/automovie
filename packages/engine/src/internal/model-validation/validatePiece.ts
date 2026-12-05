@@ -5,7 +5,7 @@ import {
   type IAutoMovieViolationAppendSurfaceItemsSink,
 } from "@automovie/interface";
 
-/*
+/**
  * Admit a pattern piece and require UV0 on every part citing its material.
  */
 export function validatePiece(

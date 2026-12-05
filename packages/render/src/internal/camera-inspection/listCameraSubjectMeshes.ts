@@ -4,7 +4,7 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
 
-/*
+/**
  * List the drawables of a required subject whose current geometry the CPU can
  * read.
  *
@@ -65,7 +65,7 @@ export function listCameraSubjectMeshes(
   return supported ? meshes : undefined;
 }
 
-/*
+/**
  * Shader hooks and vertex displacement can move vertices away from the buffer.
  */
 function keepsVertices(input: Material | Material[]): boolean {

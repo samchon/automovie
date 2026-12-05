@@ -4,7 +4,7 @@ import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import { prepareHumanTrunkPosePlanted } from "./prepareHumanTrunkPosePlanted";
 import { prepareHumanTrunkPoseSunk } from "./prepareHumanTrunkPoseSunk";
 
-/*
+/**
  * A posture lowered by a share of a fitted crouch, its hips moved back a stated
  * distance. The legs are planted before the hips sink, so `humanTrunkPoseSunk`
  * reads the thighs the pelvis's share is limited by, and the knees bend as the

@@ -15,7 +15,7 @@ import { prepareHumanArmObservationReaching } from "../arm-observation/prepareHu
 import { prepareHumanTouchLaidRest } from "../touch-placement/prepareHumanTouchLaidRest";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * The record of `ILaidReachPlace`'s site.
  */
 type ILaidReachPlace = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };

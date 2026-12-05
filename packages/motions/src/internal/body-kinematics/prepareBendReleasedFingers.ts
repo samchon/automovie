@@ -12,7 +12,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * Extend the knuckles while a wrist near the floor turns the fingers down.
  */
 export function prepareBendReleasedFingers(

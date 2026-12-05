@@ -1,6 +1,6 @@
 import type { IAutoMovieClipShapeFault } from "@automovie/interface";
 
-/*
+/**
  * Return the first sampler-duration fault or null for nonnegative seconds.
  */
 export function clipDurationFault(

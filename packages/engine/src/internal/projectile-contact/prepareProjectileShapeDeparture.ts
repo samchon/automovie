@@ -14,7 +14,7 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
-/*
+/**
  * Prepare a certified separating prefix for one resolved sphere and finite convex shape.
  *
  * Let `u` be the initial centre minus a point carried by the collider, and `v`
@@ -130,7 +130,7 @@ export function prepareProjectileShapeDeparture(
   };
 }
 
-/*
+/**
  * Prepare the enclosure of a launch's relative vectors and their cross
  * projection, read at a second of the launch clock.
  */
@@ -191,7 +191,7 @@ function prepareRelativeMotion(
   };
 }
 
-/*
+/**
  * Raise a candidate norm until its lower squared endpoint encloses the sum.
  */
 function sqrtUpper(square: number): number {
@@ -204,7 +204,7 @@ function sqrtUpper(square: number): number {
   return root;
 }
 
-/*
+/**
  * Upper Euclidean reach of the whole shape about its parent origin.
  */
 function shapeReach(shape: IAutoMoviePhysicalShape): number {
@@ -225,7 +225,7 @@ function shapeReach(shape: IAutoMoviePhysicalShape): number {
   }
 }
 
-/*
+/**
  * The one-norm encloses the Euclidean norm using only directed additions.
  */
 function oneNorm(vector: IAutoMovieVector3): number {
@@ -234,7 +234,7 @@ function oneNorm(vector: IAutoMovieVector3): number {
   );
 }
 
-/*
+/**
  * Round upward, making an unrepresentable enclosure inconclusive.
  */
 function upper(rounded: number): number {
@@ -243,14 +243,14 @@ function upper(rounded: number): number {
     : Infinity;
 }
 
-/*
+/**
  * Round downward, making an unrepresentable enclosure inconclusive.
  */
 function lower(rounded: number): number {
   return -upper(-rounded);
 }
 
-/*
+/**
  * Fixed coordinate order for the componentwise enclosures.
  */
 const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];

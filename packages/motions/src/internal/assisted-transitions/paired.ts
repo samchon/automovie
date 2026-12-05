@@ -5,7 +5,7 @@ import {
   HUMAN_CARRIED_COUPLING_OPEN,
 } from "./HumanCarriedCoupling";
 
-/*
+/**
  * The other side's carry for a second helper, refused for a carry with none.
  */
 export function paired(

@@ -25,7 +25,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { HELD_USE_GRIP_DIGITS } from "./HELD_USE_GRIP_DIGITS";
 
-/*
+/**
  * The pose a held tool is used in at a region of the performer's own: the
  * use's key (`HumanGraspUse.prepare`) with the region as the use's place,
  * from the hand as the entry holds it, turned about the line as the grasp was
@@ -151,12 +151,12 @@ export function prepareHeldUseGrip(
   });
 }
 
-/*
+/**
  * The record of `IKeyDigitsItem`'s site.
  */
 type IKeyDigitsItem = { point: IAutoMovieVector3; radius: number };
 
-/*
+/**
  * The alternatives of `KeyContext`'s site.
  */
 type KeyContext = "body" | "entry" | "offset" | "prop";

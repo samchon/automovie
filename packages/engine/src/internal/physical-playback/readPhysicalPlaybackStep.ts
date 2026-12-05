@@ -1,4 +1,4 @@
-/*
+/**
  * A cached instant is named by step/rate. Reversing that division can land
  * one float beside the integer and must still read the stored record.
  */

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A hand's world rotation turned by the least rotation that points one of its
  * digits straight at the world's up or down: the digit's own direction
  * (`digit`) carried by the rotation is turned onto the vertical about their
@@ -54,7 +54,7 @@ export function prepareAimHumanHand(
   };
 }
 
-/*
+/**
  * The alternatives of `AimToward`'s site.
  */
 type AimToward = "up" | "down";

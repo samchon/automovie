@@ -81,7 +81,7 @@ export class QuadrupedEquipmentSolids {
     }
     return height;
 
-    /*
+    /**
      * Round a finite sum outward, without replacing the physical clearance by a
      * tolerance. Not `adjacentFloat64`: an overflowed sum stays Infinity and
      * the largest finite sum rounds outward into it, where the shared finite

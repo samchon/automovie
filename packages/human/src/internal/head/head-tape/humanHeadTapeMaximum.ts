@@ -130,7 +130,7 @@ export function humanHeadTapeMaximum(
     );
   return { ...selected, evaluations, unavailable };
 
-  /*
+  /**
    * Refine one admitted basin; no producer failure is classified as an
    * unavailable candidate.
    */

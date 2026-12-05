@@ -31,7 +31,7 @@ export function deerQuadrupedLocomotionArchetype(params: AutoMovieArchetypeQuadr
   return admitQuadrupedLocomotionArchetype({ ...DEER_GAIT_TABLE, order, gaits });
 }
 
-/*
+/**
    * Coincident diagonals; the other diagonal lands half a stride later.
    */
 const TROT: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>> = {
@@ -41,7 +41,7 @@ const TROT: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>> = {
   rightHind: 0,
 };
 
-/*
+/**
    * Constructed LH→RH→RF→LF rotary order: left fore leads, right hind leads.
    */
 const ROTARY: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>> =

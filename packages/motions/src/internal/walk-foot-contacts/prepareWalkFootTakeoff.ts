@@ -9,7 +9,7 @@ import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoi
 import type { IWalkFootEnd } from "./IWalkFootEnd";
 import type { IWalkFootTakeoffDeparture } from "./IWalkFootTakeoffDeparture";
 
-/*
+/**
  * The stationary sole point a swing departs from (`walkFoot.prepareSwing`): the
  * lowest of the heel, ball and toe sockets in the swing's authored release
  * posture, the heel when they tie.

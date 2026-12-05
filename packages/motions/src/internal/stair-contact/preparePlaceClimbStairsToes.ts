@@ -20,7 +20,7 @@ import {
   prepareHumanFootPoint,
 } from "../dance-choreography/prepareHumanFootPoint";
 
-/*
+/**
  * A scheduled foot with its heel risen about its ball by a toe extension, the
  * toes taking back the pitch the foot gave up (closed form).
  * Parameter body: The body's rest joints and sole sockets.

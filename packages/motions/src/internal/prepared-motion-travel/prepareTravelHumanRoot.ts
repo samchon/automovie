@@ -10,7 +10,7 @@ import type { IHumanTravel } from "./IHumanTravel";
 import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
 import { prepareTravelHumanInput } from "./prepareTravelHumanInput";
 
-/*
+/**
  * How far the root can move over a span: the sum of what each root track moves
  * it, an input's turn carrying the place it holds. A weighted root track and a posture
  * read by the second are not bounded, so their travel is infinite.
@@ -62,33 +62,33 @@ export function prepareTravelHumanRoot(
   };
 }
 
-/*
+/**
  * A track that moves the root.
  */
 interface IMoving {
-  /* Its window's first second. */
+  /** Its window's first second. */
   start: number;
 
-  /* Its last. */
+  /** Its last. */
   end: number;
 
-  /* What bounds its travel over a span; unbounded when absent. */
+  /** What bounds its travel over a span; unbounded when absent. */
   bound: IBound | undefined;
 }
 
-/*
+/**
  * What bounds a track's travel.
  */
 interface IBound {
-  /* Its input's travel. */
+  /** Its input's travel. */
   input: (start: number, end: number) => IHumanTravel;
 
-  /* Its place's travel, metres. */
+  /** Its place's travel, metres. */
   position: (start: number, end: number) => number;
 
-  /* Its rotation's, radians. */
+  /** Its rotation's, radians. */
   rotation: (start: number, end: number) => number;
 
-  /* How far from its input it holds the root at a second, metres. */
+  /** How far from its input it holds the root at a second, metres. */
   held: (t: number) => number;
 }

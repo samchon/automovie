@@ -14,7 +14,7 @@ import {
   prepareHumanColliderDistanceShape,
 } from "./prepareHumanColliderDistanceShape";
 
-/*
+/**
  * Ordered signed-distance reduction over one actual collider placement. The
  * first strict minimum wins; conservative world spheres screen only shapes
  * unable to improve it. Each placement carries its fixed shape readers.
@@ -76,7 +76,7 @@ export function prepareHumanPlacedColliderDistance<Result>(
 
 type IShape = ReturnType<typeof prepareHumanColliderDistanceShape>;
 
-/*
+/**
  * A placed shape's bone and prepared readings.
  */
 interface IReading extends IHumanColliderDistanceShapeReading {

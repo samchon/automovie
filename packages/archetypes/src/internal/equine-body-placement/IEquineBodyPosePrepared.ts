@@ -10,7 +10,7 @@ import type { IEquineBodyPoseGoal } from "./IEquineBodyPoseGoal";
  * One equid's rest data and its solver.
  */
 export interface IEquineBodyPosePrepared<Id extends string, D extends string> {
-  /*
+  /**
    * Each limb's five rest joints, shoulder or hip to terminal endpoint, rest
    * model space.
    */
@@ -18,17 +18,17 @@ export interface IEquineBodyPosePrepared<Id extends string, D extends string> {
     Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
   >;
 
-  /*
+  /**
    * The rest model's centre of mass.
    */
   centre: IAutoMovieVector3;
 
-  /*
+  /**
    * The trunk bar's rest frame.
    */
   trunk: IAutoMovieTransform;
 
-  /*
+  /**
    * Each limb's five posed joints in the trunk's frame (rest model space).
    */
   chain(
@@ -37,7 +37,7 @@ export interface IEquineBodyPosePrepared<Id extends string, D extends string> {
     state: EquineBodyPoseLimb,
   ): readonly IAutoMovieVector3[];
 
-  /*
+  /**
    * How far a limb's terminal part reaches below its endpoint when its bar
    * points along a direction.
    */
@@ -46,7 +46,7 @@ export interface IEquineBodyPosePrepared<Id extends string, D extends string> {
     direction: IAutoMovieVector3,
   ): number;
 
-  /*
+  /**
    * The posed equid in the base model's space.
    */
   solve(

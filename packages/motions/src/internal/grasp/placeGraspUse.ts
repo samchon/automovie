@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 
-/*
+/**
  * Where a tool's grip is presented for a use ahead of the body: ahead of the
  * shoulder by six tenths of the arm and a tenth below it, where a tool is
  * held to be aimed (provisional shares). The grasp chosen for a use is judged

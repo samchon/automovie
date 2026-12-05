@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionLegged } from "@automovie/interface";
 
-/*
+/**
  * Every foot's stances from the strides, and the cues they give.
  *
  * Each stride lands each foot once: at its touchdown turn of the stride's own

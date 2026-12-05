@@ -24,7 +24,7 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { ISupportKeyHeelsPlaced } from "../locomotion/ISupportKeyHeelsPlaced";
 import { supportContactOnFloor } from "../support-contacts/supportContactOnFloor";
 
-/*
+/**
  * Keep the horizontal heel datum of a foot already on an unnamed floor
  * placement (`supportKey.solved`): each foot whose contact has a floor target
  * holds its heel where its toes and that target put it, or, on the ball or the
@@ -162,7 +162,7 @@ export function prepareSupportKeyHeels(
   };
 }
 
-/*
+/**
  * One foot's fixed sole, none where the rig has no heel socket.
  */
 function footOf(
@@ -193,7 +193,7 @@ function footOf(
   };
 }
 
-/*
+/**
  * A foot's fixed sole: its side, the rig's heel, ball and toe sockets, and the
  * bones they and the toe datum are read on.
  */
@@ -209,7 +209,7 @@ interface IFoot {
   toesIndex: number;
 }
 
-/*
+/**
  * A foot whose sole bears on the floor and the toe datum's world-metre target.
  */
 interface IHeel extends IFoot {

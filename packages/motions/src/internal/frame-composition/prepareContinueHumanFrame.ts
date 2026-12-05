@@ -9,7 +9,7 @@ import type {
 import type { IContinued as IPrepareContinueHumanFrameContinued } from "./prepare-continue-human-frame/IContinued";
 import { prepareContinueHumanFrameWithCodec } from "./prepareContinueHumanFrameWithCodec";
 
-/*
+/**
  * A one-sided shown-pose state: the instant is fitted on its own; its rate
  * samples continue that instant's fits to the tolerance an inertialization of
  * `duration` asks (`AutoMovieEngineMotionSampling.samplePoseVelocityTolerance`).

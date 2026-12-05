@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 import type { IHumanSwordFollowFollower } from "./IHumanSwordFollowFollower";
 
-/*
+/**
  * How a blade's landing follows a target that moves after the attack is
  * planned: the displacement to add to the hand at an action second so the
  * landing part meets the target where it is at the decisive instant.

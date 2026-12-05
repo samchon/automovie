@@ -3,7 +3,7 @@ import type { IHumanMountedStirrupsProfile } from "./IHumanMountedStirrupsProfil
 import { humanMountedStirrupsFree } from "./humanMountedStirrupsFree";
 import { humanMountedStirrupsProfile } from "./humanMountedStirrupsProfile";
 
-/*
+/**
  * A profile quantity blended over a mounted clock's phase: the previous
  * figure's to the current one's by the transfer's share, 0 for a seated
  * figure or before the first.

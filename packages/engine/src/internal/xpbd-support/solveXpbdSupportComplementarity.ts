@@ -91,33 +91,33 @@ export function solveXpbdSupportComplementarity(
   return null;
 }
 
-/*
+/**
  * One tangential row of a patch.
  */
 interface ITangent {
-  /*
+  /**
    * The row.
    */
   row: number;
 
-  /*
+  /**
    * The friction each unit of the patch's normal impulses takes from the row
    * per unit of slip along it; zero elsewhere.
    */
   weights: number[];
 
-  /*
+  /**
    * The friction bound the contact passes' normal impulse gives, newton seconds.
    */
   capacity: number;
 
-  /*
+  /**
    * The friction the contact passes already gave along the row, newton seconds.
    */
   prior: number;
 }
 
-/*
+/**
  * A row's velocity change along its direction under impulses `lambda`: `(K
  * lambda + u)_r`.
  */
@@ -132,7 +132,7 @@ function velocity(
   return sum;
 }
 
-/*
+/**
  * A patch's cone on its whole friction: mu times the contact passes' normal
  * plus the rows' normal impulses, at least zero.
  */

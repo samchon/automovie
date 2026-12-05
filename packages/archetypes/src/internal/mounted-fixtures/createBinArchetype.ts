@@ -168,7 +168,7 @@ interface ICreateModel {
   figures: Readonly<Partial<Record<AutoMovieArchetypeBin.Dimension, number>>>;
 }
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `lid`, a dumpster lid's thickness; `bar`, a
  * handle's and a wheel's width.

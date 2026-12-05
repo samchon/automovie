@@ -21,7 +21,7 @@ import type { IFitClearArmPoseProps } from "../arm-pose-planning/IFitClearArmPos
 import type { IFitClearArmPoseReach } from "../arm-pose-planning/IFitClearArmPoseReach";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 
-/*
+/**
  * Whether one posture's arm goals have a clear arm pose, judged by the arm
  * planner itself: the posture's goals for the arm (and for a second arm on the
  * same implement) are laid as a one-instant trajectory (`trajectoryArmGoal`) whose hold
@@ -135,19 +135,19 @@ export function prepareFitClearArmPose(
   };
 }
 
-/*
+/**
  * What a verdict reads live.
  */
 type Live = "posture" | "reach";
 
-/*
+/**
  * A side's hand.
  */
 function handOf(side: AutoMovieHumanSide): AutoMovieHumanoidBone {
   return side === "left" ? "leftHand" : "rightHand";
 }
 
-/*
+/**
  * Prepare the goal a posture writes for an arm, refused where it writes none.
  */
 function prepareGoal(

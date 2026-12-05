@@ -9,7 +9,7 @@ import type { IHumanLungePivotSchedule } from "./HumanLungePivot";
  * between their pivot swings, the whip hand's grip and the line hand's contact
  * check.
  */
-/*
+/**
  * The feet's plant windows: each foot on the ground from the action's start
  * to its first swing, between its swings, and from its last to the end.
  * Parameter schedule: The pivot steps.
@@ -34,12 +34,12 @@ export function humanLungeHandsPlants(
   return windows;
 }
 
-/*
+/**
  * The two feet.
  */
 const HUMAN_LUNGE_HANDS_SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-/*
+/**
  * One foot's plant window, shares of the action.
  */
 function humanLungeHandsPlant(

@@ -10,7 +10,7 @@ import type {
 
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 
-/*
+/**
  * A hand's current digit angles in a pose.
  * Parameter side: The hand.
  * Returns: The reader of the clinical degrees of every digit bone a pose sets.

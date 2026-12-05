@@ -15,7 +15,7 @@ import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { prepareHumanLimbRequest } from "./prepareHumanLimbRequest";
 import { prepareHumanLimbView } from "./prepareHumanLimbView";
 
-/*
+/**
  * A limb's request as the fit reads it (`IHumanLimbRead`).
  */
 export function prepareReadHumanLimbRequest(

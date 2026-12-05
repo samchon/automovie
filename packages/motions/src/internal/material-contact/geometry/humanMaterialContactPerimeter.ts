@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The finite perimeter in the site's own frame, when the site defines one.
  */
 export function humanMaterialContactPerimeter(

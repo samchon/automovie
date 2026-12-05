@@ -10,7 +10,7 @@ import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 
-/* Write one joint into a record owned by the current evaluation. */
+/** Write one joint into a record owned by the current evaluation. */
 export function prepareWritePreparedJoint(
   body: IAutoMovieMotionHumanBody,
   track: IAutoMovieMotionHumanPreparedJoint,

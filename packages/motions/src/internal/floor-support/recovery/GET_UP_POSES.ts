@@ -6,7 +6,7 @@ import type {
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 
-/*
+/**
  * The postures of the routes, after `lieDown`'s floor postures (provisional
  * angles): the deep squat with the trunk forward and the arms reaching ahead,
  * the shanks leaning to the ankle's dorsiflexion range; the half kneel on the
@@ -38,7 +38,7 @@ export const GET_UP_POSES: Readonly<
   stood: { pitch: 0, roll: 0, joints: {} },
 };
 
-/*
+/**
  * Symmetric limb angles of a keyed floor posture, degrees.
  */
 interface IKeyedAngles {
@@ -48,7 +48,7 @@ interface IKeyedAngles {
   shoulder: number;
 }
 
-/*
+/**
  * A floor posture from its tilt and symmetric limb angles.
  */
 function keyed(

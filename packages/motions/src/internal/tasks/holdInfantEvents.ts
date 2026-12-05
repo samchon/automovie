@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionEvent } from "@automovie/interface";
 
-/*
+/**
  * A hold's events: `held` once the arms have settled, a `pat<k>` each `1 /
  * rate` seconds after it while the hold lasts when the other palm pats the back
  * (the shoulder hold), and `relax` at the end.

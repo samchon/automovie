@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * A breaking baby freeze on both hands. Held 2 s after a 1.5 s entry;
  * provisional (WorkoutDance.KINDS).
  */

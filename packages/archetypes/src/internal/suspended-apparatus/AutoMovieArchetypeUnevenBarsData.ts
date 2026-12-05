@@ -1,4 +1,4 @@
-/*
+/**
  * Competition uneven bars dimensions.
  */
 const NORMS: string =

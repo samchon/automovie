@@ -11,7 +11,7 @@ import type {
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 
-/*
+/**
  * Prepare each typing hand's ordered key presses, whose reader evaluates the
  * first unfinished press by binary search. A press reaches its key over the `REACH`
  * share of the nominal interval before its time and lifts over the `LIFT` share
@@ -52,7 +52,7 @@ export function prepareTypeTextPresses(
     }),
   );
 
-  /*
+  /**
    * Prepare one hand's presses.
    */
   function prepareHand(
@@ -116,14 +116,14 @@ export function prepareTypeTextPresses(
   };
 }
 
-/*
+/**
  * One key of the text, its hand and its press, seconds since typing starts.
  */
 interface IStroke extends ITypeTextPressesKeysItem {
   press: number;
 }
 
-/*
+/**
  * The record of `ITypeTextPressesKeysItem`'s site.
  */
 type ITypeTextPressesKeysItem = {
@@ -131,55 +131,55 @@ type ITypeTextPressesKeysItem = {
   side: AutoMovieHumanSide;
 };
 
-/*
+/**
  * One key's press and the previous key state on the same hand.
  */
 interface IPress {
-  /*
+  /**
    * The pressed key's local position.
    */
   at: IAutoMovieVector3;
 
-  /*
+  /**
    * Press instant, seconds since typing starts.
    */
   press: number;
 
-  /*
+  /**
    * The previous key or this hand's home key.
    */
   from: IAutoMovieVector3;
 
-  /*
+  /**
    * When the fingertip leaves the previous key for this one, seconds since
    * typing starts.
    */
   start: number;
 
-  /*
+  /**
    * Seconds from `start` to the press, positive since the press times strictly
    * increase.
    */
   span: number;
 
-  /*
+  /**
    * Seconds the lift takes after the press, positive.
    */
   lift: number;
 
-  /*
+  /**
    * This key's completed lift, seconds since typing starts.
    */
   end: number;
 }
 
-/*
+/**
  * The share of an interval a fingertip takes to reach its key (provisional: the
  * law's 40 %).
  */
 const REACH: number = 0.4;
 
-/*
+/**
  * The share of an interval a fingertip takes to lift off its key, the rest of
  * it.
  */

@@ -10,7 +10,7 @@ import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../pool-transitions/prepareLiveHumanLegGoal";
 
-/*
+/**
  * The legs of a rise: each foot's goal on its raised placement, planted, with
  * the toes bent back flat on the floor.
  * Parameter props: The body, the flat stance, the window in seconds since the

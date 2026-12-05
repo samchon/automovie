@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-/*
+/**
  * The grip window that keeps a prop in a hand between two shares of the
  * action, as the performance attaches a held prop to its hand.
  */

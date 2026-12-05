@@ -67,7 +67,7 @@ import {
 import { humanPoloTimetable, type IHumanPoloTimetableTimetable } from "./humanPoloTimetable";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * A polo stroke from the saddle (`IAutoMovieMotionHumanPolo`): carried on the
  * saddle, the rider rises in the stirrups and turns the shoulders toward the
  * swing's side; the arm and the held mallet turn as one about the right
@@ -85,13 +85,13 @@ export const HumanPolo: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPolo
     plan: planHumanPolo,
   };
 
-/*
+/**
  * The law's context.
  */
 type Context =
   IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPolo.IPolo>;
 
-/*
+/**
  * Admit the stroke, lay the swing's plane at the contact, then sample.
  */
 function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {

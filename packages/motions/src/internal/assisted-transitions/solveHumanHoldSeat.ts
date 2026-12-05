@@ -18,7 +18,7 @@ import { prepareSelectHumanCustody } from "../prop-custody/prepareSelectHumanCus
 import { prepareFlights as humanPropFlightPrepareFlights } from "../human-performance-reading/human-prop-flight/prepareFlights";
 import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
 
-/*
+/**
  * The offset a span keeps its prop at from its carrier.
  *
  * A prop set exactly on its socket keeps the offset its action set it at

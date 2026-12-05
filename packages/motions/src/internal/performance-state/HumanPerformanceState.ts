@@ -72,7 +72,7 @@ import { validate as humanPerformanceOverlaysValidate } from "../human-performan
 import { attach as humanPerformanceBondsAttach } from "../human-performance-reading/human-performance-bonds/attach";
 import { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 
-/*
+/**
  * Everything a performance resolves and its readers share: the people with
  * their placed actions, the props, the cue tracks and the schedule,
  * built once by the constructor.
@@ -84,7 +84,7 @@ import { HumanMeetingIndex } from "../human-performance-reading/human-performanc
  * package does not export it.
  */
 export class HumanPerformanceState {
-  /*
+  /**
    * The resolved schedule.
    */
   public readonly schedule: IAutoMovieSchedule;
@@ -96,17 +96,17 @@ export class HumanPerformanceState {
    */
   public readonly index: IHumanPerformanceIndex = createHumanPerformanceIndex();
 
-  /*
+  /**
    * Seconds from 0 to the last action's end.
    */
   public readonly end: number;
 
-  /*
+  /**
    * The people, as the performance was given them.
    */
   public readonly performers: readonly IAutoMovieMotionHumanPerformer[];
 
-  /*
+  /**
    * The people with their placed actions, holds and layers, in the order the
    * performance declares them.
    */
@@ -114,127 +114,127 @@ export class HumanPerformanceState {
 
   public readonly groupContacts?: IAutoMovieMotionHumanPerformanceState["groupContacts"];
 
-  /*
+  /**
    * The props, in the order the performance declares them.
    */
   public readonly props: readonly IAutoMovieMotionHumanPerformanceState.IPropState[];
 
-  /*
+  /**
    * The planned entities with their readers.
    */
   public readonly entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[];
 
-  /*
+  /**
    * The placed actions that carry an anchor, in placement order.
    */
   public readonly anchors: IAutoMovieMotionHumanPerformanceState.IPlacedSubject[] =
     [];
 
-  /*
+  /**
    * The meetings of the mutual actions, the only owner of their records,
    * indexed by act, cast and window so each role reads its meeting's latest
    * record in one lookup.
    */
   public readonly meetingIndex: HumanMeetingIndex = new HumanMeetingIndex();
 
-  /*
+  /**
    * The meetings of the mutual actions, in the order they were computed: the
    * index's own list, changed only through its `push` and `truncate`.
    */
   public readonly meetings: IAutoMovieMotionHumanPerformanceState.IMeetingRecord[] =
     this.meetingIndex.records;
 
-  /*
+  /**
    * The phase timings of the mutual actions, in the order they were stated.
    */
   public readonly timings: IAutoMovieMotionHumanPerformanceState.IJointTimingRecord[] =
     [];
 
-  /*
+  /**
    * By a schedule entry's walk-order index, whether it is an overlay: one rides
    * a carrier and never follows or precedes one.
    */
   public readonly riding: boolean[] = [];
 
-  /*
+  /**
    * What stands in the performers' way.
    */
   public readonly obstacles: readonly IAutoMovieMotionHumanObstacle[];
 
-  /*
+  /**
    * The forces on the performers: the scene's
    * (`AutoMovieMotionHumanPerformance.IInput.forces`), then the ones the
    * people's actions put on one another.
    */
   public readonly forces: readonly IAutoMovieMotionHumanForce[];
 
-  /*
+  /**
    * The cue tracks, by name.
    */
   public readonly cues: Readonly<
     Record<string, readonly IAutoMovieScheduleCue[]>
   >;
 
-  /*
+  /**
    * By a schedule entry's walk-order index, where an action aligned into it
    * ended it.
    */
   public readonly clipped: (number | undefined)[] = [];
 
-  /*
+  /**
    * Each declared performer's layers.
    */
   public readonly layered: readonly IAutoMovieMotionHumanPerformanceState.ILayersOf[];
 
-  /*
+  /**
    * The scene's blasts (`AutoMovieMotionHumanPerformance.IInput.blasts`).
    */
   public readonly blasts: readonly IAutoMovieMotionHumanBlast.IBlast[];
 
-  /*
+  /**
    * The resolved first contacts of every person's striking weapons, in time
    * order, kept for the hit record (`HumanPerformanceHits`).
    */
   public readonly strikes: IAutoMovieMotionHumanPerformanceState.IStrike[];
 
-  /*
+  /**
    * Whether the schedule is still being resolved: until every action is placed,
    * a pose may read people not placed yet.
    */
   public resolving: boolean = true;
 
-  /*
+  /**
    * The resolver's demand placement while an action is timed
    * (`IAutoMovieMotionHumanPerformanceState.demand`).
    */
   public demand: IAutoMovieScheduleContext["demand"] = undefined;
 
-  /*
+  /**
    * The start up to which a subject holds their last placed pose while an
    * action is timed (`IAutoMovieMotionHumanPerformanceState.horizon`).
    */
   public horizon: IAutoMovieScheduleContext["horizon"] = undefined;
 
-  /*
+  /**
    * The start of a parallel group a read subject shares with the action timed
    * (`IAutoMovieMotionHumanPerformanceState.meeting`).
    */
   public meeting: IAutoMovieScheduleContext["meeting"] = undefined;
 
-  /*
+  /**
    * The placement of an anchor's waiting part while an action is timed
    * (`IAutoMovieMotionHumanPerformanceState.demandAnchor`).
    */
   public demandAnchor: IAutoMovieScheduleContext["demandAnchor"] = undefined;
 
-  /*
+  /**
    * Every hit of the placed performance in time order
    * (`HumanPerformanceHits.hits`), solved once when the performance is
    * prepared.
    */
   public hits: readonly IAutoMovieInteractionEvent[] | undefined;
 
-  /*
+  /**
    * Resolve a performance.
    * Parameter input: The chain seed, the performers, the props and the composition.
    * Parameter flight: The same admitted effective policy captured for this input's

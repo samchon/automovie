@@ -1,4 +1,4 @@
-/*
+/**
  * The refusal of a frame whose forward direction is its normal's.
  */
 const PARALLEL: string =

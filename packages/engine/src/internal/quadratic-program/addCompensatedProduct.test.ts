@@ -19,7 +19,7 @@ describe("addCompensatedProduct", () => {
   });
 });
 
-/* The twofold sum of the products, read as high plus low. */
+/** The twofold sum of the products, read as high plus low. */
 function total(pairs: readonly (readonly [number, number])[]): number {
   const sum: Float64Array = new Float64Array(2);
   for (const [a, b] of pairs) addCompensatedProduct(sum, 0, a, b);

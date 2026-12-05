@@ -94,7 +94,7 @@ export function createFoldingKnifeArchetype(
   return builder.build(SIZE.mass);
 }
 
-/*
+/**
  * A pocket folding knife with a three-inch blade (3 × 0.0254 m). No source is
  * read: the blade, the handle (the closed blade's length plus a bolster), its
  * thickness and width and the mass are provisional construction estimates.

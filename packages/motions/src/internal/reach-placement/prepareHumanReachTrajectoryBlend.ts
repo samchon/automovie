@@ -11,7 +11,7 @@ import type {
 import { captureHumanArmFitInput } from "../arm-targeting/captureHumanArmFitInput";
 import { sameHumanArmFitInput } from "../arm-targeting/sameHumanArmFitInput";
 
-/*
+/**
  * Two limb goals blended by a weight: the points and the bends linearly, the
  * rotations by spherical interpolation, the contacts linearly where both
  * declare one. Bend placement, the elbow rule and freedom carry over where

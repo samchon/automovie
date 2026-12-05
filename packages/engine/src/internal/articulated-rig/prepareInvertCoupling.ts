@@ -39,7 +39,7 @@ export function prepareInvertCoupling(
       );
 }
 
-/*
+/**
  * A crank-slider's crank, radians past its dead centre, from its slider, on
  * the half turn from the farthest place to the nearest. The crank pin is where
  * the crank's circle about the axis meets the rod's circle about the slider's

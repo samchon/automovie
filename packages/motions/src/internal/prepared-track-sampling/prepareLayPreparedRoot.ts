@@ -18,7 +18,7 @@ import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 
-/*
+/**
  * Place the posture's root, or move and turn it about its own place.
  */
 export function prepareLayPreparedRoot(

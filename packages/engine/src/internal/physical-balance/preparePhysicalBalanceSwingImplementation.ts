@@ -107,7 +107,7 @@ export function preparePhysicalBalanceSwingImplementation(
   };
 }
 
-/*
+/**
  * One support limb with its endpoint's native segment.
  */
 interface ISwingLimb {

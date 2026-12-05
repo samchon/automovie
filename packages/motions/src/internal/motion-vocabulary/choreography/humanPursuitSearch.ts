@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_PURSUIT_SEARCH } from "./HUMAN_PURSUIT_SEARCH";
 
-/*
+/**
  * Search a set of places: walk to each in turn and stand there a while, as a
  * pursuer who has lost sight of the quarry goes from place to place and stops
  * to look. Each stop is anchored `<name><index>` from 0, so `sweeps` can time

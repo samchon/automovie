@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse a motion that plans more than one ballistic flight, the base's
  * counted.
  */

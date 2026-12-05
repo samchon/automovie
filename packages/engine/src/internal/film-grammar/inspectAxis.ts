@@ -7,7 +7,7 @@ import type { ScreenSign } from "./ScreenSign";
 import { actionAxisSide } from "./actionAxisSide";
 import { crossesActionAxisOnScreen } from "./crossesActionAxisOnScreen";
 
-/*
+/**
  * Files an axis finding when an unseen cut puts the camera across the axis.
  */
 export function inspectAxis(

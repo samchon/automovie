@@ -7,7 +7,7 @@ type Context = Parameters<typeof prepareHumanArmTrajectoryStep>[0];
 
 const ZERO: number[] = [0, 0, 0];
 
-/*
+/**
  * Two arms of three coordinates over four closed knots, so knots 1 and 2 are
  * inner. The first arm holds a site at knot 2 and frees coordinates 0 and 1,
  * the second has no site and frees coordinates 0 and 2. Each knot's step lists

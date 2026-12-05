@@ -18,7 +18,7 @@
  * The lumbopelvic rhythm and the hip room
  * ---------------------------------------------------------------------- */
 
-/*
+/**
  * Shares of a forward trunk inclination taken by the pelvis, the lumbar spine
  * and the thorax: at full forward bending about 40 degrees of lumbar flexion
  * against 70 of hip flexion (Esola et al. 1996, Spine 21:71), so the pelvis

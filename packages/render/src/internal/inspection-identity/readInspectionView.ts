@@ -10,7 +10,7 @@ import type {
 import { readInspectionNumber } from "./readInspectionNumber";
 import { readInspectionVector } from "./readInspectionVector";
 
-/*
+/**
  * Read one inspection view from its text, the form a page address, a command
  * line and a capture plan all write, or the reason the text is not one.
  *
@@ -148,14 +148,14 @@ export function readInspectionView(
   return accept({ type: "named", name: head!, orthographic, follow, focus });
 }
 
-/*
+/**
  * A switch's key: the text before its first `=`, or the whole switch.
  */
 function switchKey(written: string): string {
   return written.split("=")[0]!;
 }
 
-/*
+/**
  * The accepted forms, quoted in every refusal.
  */
 const FORMS: string =

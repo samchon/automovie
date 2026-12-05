@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-/*
+/**
  * The turns a hand tries about an axis, in its own order: none, then each
  * multiple of a step up to the half turn, the turn toward the hand's own
  * sense before its opposite. A turn about an axis mirrors to the opposite

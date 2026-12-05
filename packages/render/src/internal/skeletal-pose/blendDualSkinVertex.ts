@@ -1,4 +1,4 @@
-/*
+/**
  * Dual quaternion blend of one vertex from the table entries at offsets
  * `a..d`: align each influence to the largest-weight one (lowest slot on a
  * tie), sum, normalize by the rotation's length and apply; a direction takes
@@ -79,7 +79,7 @@ export function blendDualSkinVertex(
   out[at + 2] = z;
 }
 
-/*
+/**
  * -1 when the rotation at `o` lies in the other hemisphere from the pivot's at
  * `p`, else 1.
  */

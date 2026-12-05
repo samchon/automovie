@@ -13,7 +13,7 @@ import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "./prepareHipJoints";
 import { HUMAN_MOUNTED_WHIP_TARGET } from "./HUMAN_MOUNTED_WHIP_TARGET";
 
-/*
+/**
  * Where a stroke lands for a posture: `TARGET` thighs from the striking
  * side's hip joint, turned with the pelvis.
  * Parameter body: The body.

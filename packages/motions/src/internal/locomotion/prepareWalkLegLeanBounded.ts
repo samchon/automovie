@@ -7,7 +7,7 @@ import type {
 import type { IWalkLegLeanGeometry as IGeometry } from "./IWalkLegLeanGeometry";
 import { prepareWalkLegLeanGeometry as prepareGeometry } from "./prepareWalkLegLeanGeometry";
 
-/*
+/**
  * The shank lean behind a reach screen: bind the body's total leg length and
  * a heading, then compute each hip-to-ankle length once.
  * Parameter body: The body's thigh and shank lengths, metres.

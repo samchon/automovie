@@ -7,7 +7,7 @@ import type {
 
 import { motionHumanChannel } from "./motionHumanChannel";
 
-/*
+/**
  * The channels a prepared motion's tracks drive, each once, in track order.
  */
 export function humanMotionChannels(
@@ -21,7 +21,7 @@ export function humanMotionChannels(
   );
 }
 
-/*
+/**
  * The channels one track drives.
  */
 function driven(

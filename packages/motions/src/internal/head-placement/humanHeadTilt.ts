@@ -6,7 +6,7 @@ import type {
 import { humanJointsPulse } from "../authored-joint-motion/humanJointsPulse";
 import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
 
-/*
+/**
  * A tilt: the head leans to one side and comes back.
  * Parameter clock: The action's clock.
  * Parameter rise: The instants the tilt starts growing and is full at.

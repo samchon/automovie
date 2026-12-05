@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-/*
+/**
  * The side of a foot contact.
  */
 export function supportTrajectorySide(

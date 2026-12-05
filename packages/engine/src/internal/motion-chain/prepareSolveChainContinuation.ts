@@ -14,7 +14,7 @@ import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fi
 import { prepareContinueHingedOrientation } from "../hinged-arm-fit/continue-hinged-orientation/prepareContinueHingedOrientation";
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "../hinged-arm-fit/prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
 
-/*
+/**
  * A reader that solves one target of a deterministic constrained-curve owner. After original
  * source admission it tests the native two-axis orientation roots before the
  * existing near hinge. Actual clamp/FK/ROM/pole/rotation admission precedes

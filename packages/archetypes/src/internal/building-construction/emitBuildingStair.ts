@@ -58,7 +58,7 @@ export function emitBuildingStair(
       space: stair.rooms[0],
     });
   }
-  /*
+  /**
    * Place a building-local tread or connector coordinate in the scene's fixed
    * frame.
    */

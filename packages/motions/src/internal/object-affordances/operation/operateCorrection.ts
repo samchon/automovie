@@ -22,7 +22,7 @@ import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
 import { prepareSupportOffset } from "../../law/human-physics/prepareSupportOffset";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../../law/human-physics/SupportOffset";
 
-/*
+/**
  * An operated mechanism's balance correction, written with the reach's lean: a
  * hip correction moves the root along the facing onto the feet's support
  * (`HumanPhysics.prepareSupportOffset`), a trunk correction tilts the lumbar spine

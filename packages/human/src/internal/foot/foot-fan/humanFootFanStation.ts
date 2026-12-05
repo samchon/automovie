@@ -43,7 +43,7 @@ export function humanFootFanStation(
   return 0.5 * (lo + hi);
 }
 
-/*
+/**
  * Bisections that close a station inside the hand-over window.
  */
 const BISECTIONS: number = 44;

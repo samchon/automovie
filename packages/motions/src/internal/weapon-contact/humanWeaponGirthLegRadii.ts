@@ -6,7 +6,7 @@ import type { IHumanWeaponGirthLegRadiiBody } from "./IHumanWeaponGirthLegRadiiB
  * arm's tapered capsules carry at their joints, and a capsule's radius at a
  * share of its axis.
  */
-/*
+/**
  * A shown leg's girths at its joints, metres, as its tapered capsules' radii:
  * the thigh narrows from its own radius at the hip to the shank's at the
  * knee, where the shown thigh meets the shank, and the shank from there to
@@ -27,7 +27,7 @@ export function humanWeaponGirthLegRadii(
   ];
 }
 
-/*
+/**
  * The foot capsule's radius as a share of the ankle height (provisional: half
  * the foot's depth).
  */

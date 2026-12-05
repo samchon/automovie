@@ -84,7 +84,7 @@ export function measureInspectionPaths(
     );
 }
 
-/*
+/**
  * A three.js vector from a plain one.
  */
 function vector(value: IAutoMovieVector3): THREE.Vector3 {

@@ -81,20 +81,20 @@ export function humanJoinLoopAddress(part: IAutoMovieViewPart, domain: readonly 
   );
 }
 
-/*
+/**
  * How near a section plane a point is taken to lie in it, mm: a picometre. The station's own error is this over `1 - d / R` for a
  * point `d` from the path on a turn of radius `R`, so under a nanometre wherever the search converges at all: stopped at a
  * nanometre from the plane, stations inside a turn of 48.3 mm came back 1.9e-9 to 2.6e-9 mm short at 20 mm from the path.
  */
 const ADDRESS_MM: number = 1e-12;
 
-/*
+/**
  * The distance from the plane under which a search that has stopped shrinking is taken as landed, mm: a path's frames are
  * computed in doubles, and far along a long path their rounding can hold the distance above a picometre.
  */
 const ADDRESS_FLOOR_MM: number = 1e-9;
 
-/*
+/**
  * Steps a point's station is sought in: the secant lands in under ten from 40 mm away on a made turn; a search that needs more is refused.
  */
 const ADDRESS_STEPS: number = 64;
@@ -105,7 +105,7 @@ interface IAddressReadResult {
   q: AutoMovieVector3Tuple;
 }
 
-/*
+/**
  * One addressing step: its station and the point's offset ahead of it, mm.
  */
 interface IAddressStep {

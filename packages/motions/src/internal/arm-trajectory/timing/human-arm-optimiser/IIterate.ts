@@ -6,11 +6,11 @@ import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRat
  * acceleration.
  */
 export interface IIterate {
-  /*
+  /**
    * Each arm's coordinates at each waypoint.
    */
   x: number[][][];
-  /*
+  /**
    * The knots' rates; absent where the waypoints are read themselves.
    */
   rates?: IHumanArmTrajectoryKnotRates;

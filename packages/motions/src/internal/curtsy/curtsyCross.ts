@@ -8,7 +8,7 @@ import type {
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { ICross as ICurtsyCrossCross } from "./curtsy-cross/ICross";
 
-/*
+/**
  * Where a curtsy crosses its rear foot and carries its pelvis, in the entry's
  * frame: the rear ankle a tenth of a foot's length across the lead ankle, on
  * the lead's side, and behind the lead foot's heel by 0.15 of a foot's length;

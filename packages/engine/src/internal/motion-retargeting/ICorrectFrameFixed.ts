@@ -5,7 +5,7 @@ import type { IContactEffector } from "./IContactEffector";
 export interface ICorrectFrameFixed {
   effectors: readonly IContactEffector[];
 
-  /*
+  /**
    * Rig whose unchanged topology and ROM constrain correction.
    */
   skeleton: IAutoMovieSkeleton;

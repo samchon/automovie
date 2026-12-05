@@ -10,7 +10,7 @@ import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngi
 import type { ICoupleContext } from "./ICoupleContext";
 import { compilePreparedAttach } from "./compilePreparedAttach";
 
-/*
+/**
  * Bake one persistent staged mount (#674): the rider descends through
  * compileAttach over the whole shot. Staging validated that the parent
  * is a placed actor; the parent's rig and the saddle bone are validated here.

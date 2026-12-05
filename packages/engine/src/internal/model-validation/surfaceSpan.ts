@@ -2,7 +2,7 @@ import { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { ISurfaceSpan } from "./ISurfaceSpan";
 
-/*
+/**
  * Fold resident mesh UV pairs into positive U/V bounding spans.
  *
  * UV coordinates are measured directly rather than inferred from world

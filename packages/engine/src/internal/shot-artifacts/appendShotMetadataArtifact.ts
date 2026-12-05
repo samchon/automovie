@@ -9,7 +9,7 @@ import { appendEditorialMarkersArtifact } from "./appendEditorialMarkersArtifact
 import { appendShotCoverageArtifact } from "./appendShotCoverageArtifact";
 import { appendShotEventsArtifact } from "./appendShotEventsArtifact";
 
-/*
+/**
  * Inspect present shot events, editorial markers, camera intent, coverage and
  * clearance evidence.
  */

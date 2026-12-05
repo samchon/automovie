@@ -6,7 +6,7 @@ import type {
 import { chooseHandoverUprightYaw } from "./chooseHandoverUprightYaw";
 import { prepareHandoverTip } from "./prepareHandoverTip";
 
-/*
+/**
  * Choose the wrist turn that keeps the held prop upright along the path.
  * Parameter body: The body.
  * Parameter side: The hand.

@@ -3,7 +3,7 @@ import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionHumanArmPlannedChoice } from "../arm-pose-planning/motionHumanArmPlannedChoice";
 
-/*
+/**
  * Prepare the first admitted chain at the planner's ordered choice. Each
  * span receives the previous span's prepared state at this same choice.
  * If every trial refuses, finish the preferred chain without the trial
@@ -75,7 +75,7 @@ export function prepareHumanArmTransportChoice<
   }
 }
 
-/* Prepare a span in order, using the displayed output of its predecessor. */
+/** Prepare a span in order, using the displayed output of its predecessor. */
 type PrepareSpan<Prepared, Playback> = (
   span: number,
   previous: Prepared | undefined,

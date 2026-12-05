@@ -1,6 +1,6 @@
 import { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-/*
+/**
  * A delegated validator's violation with its `$input` root moved to `root`.
  */
 export function reRooted(

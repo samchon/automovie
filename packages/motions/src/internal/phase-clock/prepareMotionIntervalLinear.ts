@@ -3,7 +3,7 @@
  * prepares for a fixed window.
  */
 
-/*
+/**
  * Uniform progress with the clock's original short-window step.
  */
 export function prepareMotionIntervalLinear(

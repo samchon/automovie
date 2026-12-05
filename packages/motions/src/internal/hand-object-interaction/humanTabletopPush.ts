@@ -3,7 +3,7 @@ import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHuman
 import { humanTabletopPut } from "./humanTabletopPut";
 import { humanTabletopPick } from "./humanTabletopPick";
 
-/*
+/**
  * Carry a stack on its bottom prop to a new place, as a chip stack is pushed
  * to the pot.
  * Parameter chain: The chain the push continues.

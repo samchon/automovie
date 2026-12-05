@@ -6,7 +6,7 @@ import { readMaterialShaderPatches } from "../material-textures/readMaterialShad
 import { DUAL_QUATERNION_SHADER_KEY } from "./DUAL_QUATERNION_SHADER_KEY";
 import { supportsStockDisplayedSurface } from "./supportsStockDisplayedSurface";
 
-/*
+/**
  * Admit original opaque stock vertex paths with unchanged geometric output.
  */
 export function supportsStockDisplayedMaterial(mesh: THREE.Mesh): boolean {
@@ -19,7 +19,7 @@ export function supportsStockDisplayedMaterial(mesh: THREE.Mesh): boolean {
   );
 }
 
-/*
+/**
  * A skinned surface must use the same admitted method in its draw path and
  * pose owner.
  */

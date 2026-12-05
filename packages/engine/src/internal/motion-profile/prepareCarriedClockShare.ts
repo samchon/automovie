@@ -1,4 +1,4 @@
-/*
+/**
  * Read the remaining share of the carry at nonnegative elapsed seconds.
  *
  * An infinite carry keeps its full share. A non-positive duration is refused

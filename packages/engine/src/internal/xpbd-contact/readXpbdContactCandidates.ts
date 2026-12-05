@@ -13,7 +13,7 @@ interface IXpbdCandidateBody {
   readonly dynamic: boolean;
 }
 
-/*
+/**
  * The collider pairs whose world bounds overlap and that may respond, each
  * coded `i * n + j` with creation indices `i < j` among `n` colliders, in
  * ascending order: the order of the plain double loop over creation order,

@@ -24,7 +24,7 @@ import {
 import type { IJumpAirborneTurningReaders } from "./IJumpAirborneTurningReaders";
 import type { IJumpAirborneTurningTurning } from "./IJumpAirborneTurningTurning";
 
-/*
+/**
  * A flight's turns as plan members: the somersault signed by its way, a side
  * salto's somersault frame turned a quarter about the long axis, and the
  * rotation kept once the pass hands it back.
@@ -124,7 +124,7 @@ export function prepareJumpAirborneTurning(
   };
 }
 
-/*
+/**
  * The actual touchdown attitude: the planted ground phase absorbs the
  * landing and settles this pose offset after contact.
  */
@@ -149,7 +149,7 @@ function touchdownOf(touch: IAutoMovieHumanPostureRotation): ITouchdown {
   return { about: touch.about, axis, angle };
 }
 
-/*
+/**
  * A landing posture's reader carrying the touchdown attitude away between
  * touchdown and settled.
  */
@@ -190,7 +190,7 @@ function prepareLanded(
   };
 }
 
-/*
+/**
  * An upright touchdown has no attitude offset.
  */
 const STILL: ITouchdown = {
@@ -199,22 +199,22 @@ const STILL: ITouchdown = {
   angle: 0,
 };
 
-/*
+/**
  * The flight's actual touchdown attitude: centre, world axis and angle in
  * degrees.
  */
 interface ITouchdown {
-  /*
+  /**
    * The touchdown centre the turn is about, world metres.
    */
   about: IAutoMovieVector3;
 
-  /*
+  /**
    * The turn's unit axis, world.
    */
   axis: IAutoMovieVector3;
 
-  /*
+  /**
    * The turn's angle, degrees.
    */
   angle: number;

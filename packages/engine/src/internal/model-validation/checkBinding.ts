@@ -5,7 +5,7 @@ import type { ITextureUAxis } from "./ITextureUAxis";
 import type { ITextureVAxis } from "./ITextureVAxis";
 import { SCALE_EPSILON } from "./SCALE_EPSILON";
 
-/*
+/**
  * Reject excessive normalized spans or warn when1/abs(scale) exceeds a
  * surface-metre span unless clamped.
  *

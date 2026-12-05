@@ -43,7 +43,7 @@ export function convertRecoveryCurve(
     : { ...curve, type: "cubicBezier", spans: bezierSpans(curve) };
 }
 
-/*
+/**
  * A cubic's spans as endpoint jets over each original phase width.
  */
 function hermiteSpans(
@@ -69,7 +69,7 @@ function hermiteSpans(
       );
 }
 
-/*
+/**
  * A cubic's spans as Bernstein controls over each original phase width.
  */
 function bezierSpans(

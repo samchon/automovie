@@ -1,6 +1,6 @@
 import type { IAutoMovieSurfaceCage } from "@automovie/interface";
 
-/* Admit one addressed cage quad and its four normalized chart coordinates. */
+/** Admit one addressed cage quad and its four normalized chart coordinates. */
 export function readSurfaceFaceCoordinates(
   cage: IAutoMovieSurfaceCage,
   face: number,

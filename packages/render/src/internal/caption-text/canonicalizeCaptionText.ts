@@ -1,4 +1,4 @@
-/*
+/**
  * Normalize one authored caption into the presentation shared by readability
  * measurement and WebVTT delivery.
  *

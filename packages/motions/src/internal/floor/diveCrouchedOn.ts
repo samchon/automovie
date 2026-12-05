@@ -4,7 +4,7 @@ import { prepareHumanTrunkPosePlanted } from "../trunk-pose/prepareHumanTrunkPos
 import type { IPrepared as IDiveCrouchedOnPrepared } from "./dive-crouched-on/IPrepared";
 import type { Feet as DiveFeet } from "../body-kinematics/dive/Feet";
 
-/*
+/**
  * The take-off's crouch at a ratio: a third of the way into the dive's shape,
  * the root lowered with the legs planted on the entry's feet or on the rolled
  * feet, so the knees bend under it instead of the straight legs sinking into

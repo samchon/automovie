@@ -26,7 +26,7 @@ import {
  * an arm's goals.
  */
 
-/*
+/**
  * A subject's colliders at a film second, for a distance reading.
  * Parameter context: The occurrence's context.
  * Parameter subject: The subject, not the performer's own body.

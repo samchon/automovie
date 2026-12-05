@@ -15,7 +15,7 @@
  * the trunk and stance values are authored.
  */
 
-/*
+/**
  * How far above the floor a planted palm's surface lies, metres: the floor
  * contact's skin.
  */

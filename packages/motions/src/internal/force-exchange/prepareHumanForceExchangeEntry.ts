@@ -12,7 +12,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
 
-/*
+/**
  * A throw's entry (tsukuri): how far the thrower's root moves so its
  * fulcrum region stands across the floor at the partner's region and down
  * at the partner's centre of mass, as the thrower's hips go below the

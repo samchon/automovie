@@ -2,7 +2,7 @@ import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture } from "@autom
 
 import type { IAngles } from "./IAngles";
 
-/* The joints a duck bows, each with its angles in a posture. */
+/** The joints a duck bows, each with its angles in a posture. */
 export const BOWED: readonly {
   bone: AutoMovieHumanoidBone;
   angles: (posture: IAutoMovieMotionHumanPosture) => IAngles | undefined;

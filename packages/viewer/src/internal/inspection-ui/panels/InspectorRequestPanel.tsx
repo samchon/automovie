@@ -12,7 +12,7 @@ import { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInsp
 import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
 import type { IAutoMovieViewerInspectorProps } from "../../../inspector/IAutoMovieViewerInspectorProps";
 
-/*
+/**
  * Copy or edit the address and, when the host supplies a command, copy its
  * capture command in the selected shell syntax.
  *
@@ -144,17 +144,17 @@ export function InspectorRequestPanel(
 }
 
 interface IProps {
-  /*
+  /**
    * The request shown.
    */
   request: IAutoMovieCapturePlanRequest;
 
-  /*
+  /**
    * Where an edited text goes.
    */
   dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 
-  /*
+  /**
    * Executable and fixed arguments from the host for the optional command.
    */
   captureCommand?: IAutoMovieViewerInspectorProps["captureCommand"];

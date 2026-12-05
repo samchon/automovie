@@ -11,7 +11,7 @@ import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { walkReachPivot as pivot } from "./walkReachPivot";
 import { walkReachWeight } from "./walkReachWeight";
 
-/*
+/**
  * Read the pelvis heading and stance pivots before any root or hip placement.
  * Parameter planned: The unconstrained heading, degrees.
  * Parameter feet: Each actual scheduled foot and its swing share.
@@ -31,38 +31,38 @@ export function walkReachTurn(
   };
 }
 
-/*
+/**
  * A claiming foot's band: its pivoted heading, near the planned one, give or
  * take `TWIST` over its claim.
  */
 interface IBand {
-  /*
+  /**
    * Its toe-pad pivot, degrees.
    */
   pivot: number;
 
-  /*
+  /**
    * Its pivoted heading, degrees.
    */
   heading: number;
 
-  /*
+  /**
    * That heading near the planned one, degrees.
    */
   centre: number;
 
-  /*
+  /**
    * Its claim on the pelvis.
    */
   weight: number;
 
-  /*
+  /**
    * The turn it allows either way, degrees.
    */
   half: number;
 }
 
-/*
+/**
  * A foot's band; none where it claims nothing.
  */
 function band(
@@ -86,7 +86,7 @@ function band(
   };
 }
 
-/*
+/**
  * The heading a band holds another inside itself, degrees.
  */
 function within(yaw: number, own: IBand | undefined): number {
@@ -97,7 +97,7 @@ function within(yaw: number, own: IBand | undefined): number {
     : yaw;
 }
 
-/*
+/**
  * The heading between the two feet's bands, degrees. Disjoint bands hold the
  * pelvis at the nearest heading in their gap.
  */

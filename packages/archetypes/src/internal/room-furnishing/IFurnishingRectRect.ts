@@ -10,22 +10,22 @@
  * XZ occupancy in the room frame, in metres.
  */
 export interface IFurnishingRectRect {
-  /*
+  /**
    * Lower X edge.
    */
   minX: number;
 
-  /*
+  /**
    * Upper X edge.
    */
   maxX: number;
 
-  /*
+  /**
    * Lower Z edge.
    */
   minZ: number;
 
-  /*
+  /**
    * Upper Z edge.
    */
   maxZ: number;

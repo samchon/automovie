@@ -1,7 +1,7 @@
 import { linearColorToSrgbHex } from "./linearColorToSrgbHex";
 import { type IAutoMovieColor } from "@automovie/interface";
 
-/*
+/**
  * The exact `#RRGGBB` swatch form every authored palette string is written in.
  *
  * Three separate capture groups rather than one six-digit run, so a channel is
@@ -11,7 +11,7 @@ import { type IAutoMovieColor } from "@automovie/interface";
  */
 const SRGB_HEX_SWATCH: RegExp = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
 
-/*
+/**
  * The sRGB electro-optical transfer function of IEC 61966-2-1.
  *
  * Written with the standard's own constants rather than three.js's pre-divided

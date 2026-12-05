@@ -135,7 +135,7 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * A named instant of a ride.
  */
 type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];

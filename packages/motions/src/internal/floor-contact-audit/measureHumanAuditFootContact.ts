@@ -197,22 +197,22 @@ const TIE: number = 1e-9;
 type Local = (t: number, point: IAutoMovieVector3) => IAutoMovieVector3;
 
 interface IPlant {
-  /*
+  /**
    * Whether it holds a film second.
    */
   holds: (t: number) => boolean;
 
-  /*
+  /**
    * What it bears on.
    */
   support: IAutoMovieMotionHumanContactWindow.ISupport;
 
-  /*
+  /**
    * A point in the support's frame.
    */
   local: Local;
 
-  /*
+  /**
    * The action and the foot, for the reading's name.
    */
   where: string;
@@ -220,7 +220,7 @@ interface IPlant {
   /** Whether the window forbids translation of its selected point. */
   slip: boolean;
 
-  /*
+  /**
    * The foot's contact on the displayed bones of an instant.
    */
   held: (

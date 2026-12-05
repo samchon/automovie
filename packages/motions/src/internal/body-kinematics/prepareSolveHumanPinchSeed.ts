@@ -38,7 +38,7 @@ import { preparePoseHumanJoints } from "./preparePoseHumanJoints";
 import type { IPad as IPrepareHumanPinchJacobianPad } from "../arm-trajectory/kinematics/prepare-human-pinch-jacobian/IPad";
 import type { IVariable as IPrepareHumanPinchJacobianVariable } from "../arm-trajectory/kinematics/prepare-human-pinch-jacobian/IVariable";
 
-/*
+/**
  * The precision pinch: the thumb and index pads opposed along one axis, an
  * item's width apart (pad-to-pad opposition, Napier 1956, J. Bone Joint Surg.
  * 38-B:902; Cutkosky 1989, IEEE Trans. Robot. Autom. 5:269, where the two pads
@@ -82,7 +82,7 @@ export function prepareSolveHumanPinchSeed(
   }
 }
 
-/*
+/**
  * The hand's descent, its own refusals thrown at once.
  */
 function prepareSeed(
@@ -331,7 +331,7 @@ function prepareSeed(
   };
 }
 
-/* The place of a joint's axis among the variables; -1 where it is not free. */
+/** The place of a joint's axis among the variables; -1 where it is not free. */
 function placeOf(
   variables: readonly IVariable[],
   digit: number,
@@ -342,19 +342,19 @@ function placeOf(
   );
 }
 
-/* The two pads' world frames. */
+/** The two pads' world frames. */
 interface IPads {
   thumb: IPlace;
   index: IPlace;
 }
 
-/* A pad's world point and unit normal. */
+/** A pad's world point and unit normal. */
 type IPlace = IPrepareHumanPinchJacobianPad;
 
-/* One free axis of one joint of the pinching digits, by the joint's place. */
+/** One free axis of one joint of the pinching digits, by the joint's place. */
 type IVariable = IPrepareHumanPinchJacobianVariable;
 
-/* The opposition at the wider pad of the two digits, a chain's refusal held
+/** The opposition at the wider pad of the two digits, a chain's refusal held
  * until the descent has ended. */
 function prepareOpposed(
   body: IAutoMovieMotionHumanBody,
@@ -373,7 +373,7 @@ function prepareOpposed(
   }
 }
 
-/* Whether the pads oppose along the line between them within the tilt at
+/** Whether the pads oppose along the line between them within the tilt at
  * which a face still touches the pad itself (the radius times the tilt's sine
  * within the contact tolerance). */
 function prepareOpposes(
@@ -390,7 +390,7 @@ function prepareOpposes(
   };
 }
 
-/* A pad region of the hand's surfaces. */
+/** A pad region of the hand's surfaces. */
 function pad(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
@@ -401,7 +401,7 @@ function pad(
   ];
 }
 
-/* A pad's world point and unit normal on resolved bones. */
+/** A pad's world point and unit normal on resolved bones. */
 function preparePlace(
   frame: IAutoMovieHumanoidSurfaces.IFrame,
 ): (bones: IAutoMovieResolvedBones) => IPlace {
@@ -421,7 +421,7 @@ function preparePlace(
   };
 }
 
-/* A joint's three axes, in order. */
+/** A joint's three axes, in order. */
 const AXES: readonly AutoMovieClinicalAxis[] = [
   "flexion",
   "abduction",

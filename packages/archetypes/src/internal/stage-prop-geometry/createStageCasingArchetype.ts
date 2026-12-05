@@ -87,7 +87,7 @@ export function createStageCasingArchetype(
   return builder.build(CASE.mass);
 }
 
-/*
+/**
  * A spent .30-06 Springfield case, the M1903's ammunition: "Case length 2.494
  * in (63.3 mm)", "Base diameter .4708 in (11.96 mm)", "Rim diameter .4740 in
  * (12.04 mm)", "Neck diameter .3404 in (8.65 mm)" (English Wikipedia infobox,

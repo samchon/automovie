@@ -116,7 +116,7 @@ export function humanHeadNeckScalarsCreate(
   };
 }
 
-/*
+/**
  * Prepare only the authored scalar; admission failure is not a replacement source.
  */
 function prepare(

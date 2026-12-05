@@ -1,6 +1,6 @@
 import type { ISequence } from "./ISequence";
 
-/*
+/**
  * Append every key boundary inside the shot, repeating a looping sequence.
  */
 export function addSequenceBoundaries(

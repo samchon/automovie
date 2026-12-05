@@ -1,6 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
-/*
+/**
  * The turn at a second: the first end's before the path, the last instant's
  * after it, linear between instants.
  */

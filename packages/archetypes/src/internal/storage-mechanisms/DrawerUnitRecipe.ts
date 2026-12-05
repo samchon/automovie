@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeDrawerUnit } from "../../furniture/AutoMovieArch
  * The recipe values AutoMovieArchetypeDrawerUnit publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Lists the two kind values accepted by `create`. */
+/** Lists the two kind values accepted by `create`. */
 const KINDS: readonly AutoMovieArchetypeDrawerUnit.IParams["kind"][] =
   ["chest", "filingCabinet"];
 

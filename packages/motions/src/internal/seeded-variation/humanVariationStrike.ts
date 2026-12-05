@@ -6,7 +6,7 @@ import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 import { drawTruncatedNormalHumanVariationDisc } from "./drawTruncatedNormalHumanVariationDisc";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
 
-/*
+/**
  * The tangent offset of no variation: the region's own point.
  */
 const HUMAN_VARIATION_CENTRE: IAutoMovieMotionHumanVariation.ITangent = {

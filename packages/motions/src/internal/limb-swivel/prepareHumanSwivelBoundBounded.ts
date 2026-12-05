@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * An elbow hint kept inside half-plane bounds: the hint itself when its
  * swivel meets them all, else the place on its circle at the nearest swivel
  * that does, stood the swivel's resolution (`AutoMovieEngineHingedArmSwivel.RESOLUTION`)
@@ -115,7 +115,7 @@ export function prepareHumanSwivelBoundBounded(
   };
 }
 
-/*
+/**
  * How far past a bound an elbow lies, from its offset from the shoulder,
  * refused where positive.
  */

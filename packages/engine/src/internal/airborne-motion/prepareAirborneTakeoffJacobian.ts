@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
-/*
+/**
  * The endpoint angle Jacobian of a flight's integrated momentum tangents.
  *
  * For the requested frame's attitude Rx(phi) Rz(theta) Ry(psi), a body rotation

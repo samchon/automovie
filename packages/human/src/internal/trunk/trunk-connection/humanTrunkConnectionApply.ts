@@ -130,7 +130,7 @@ export function humanTrunkConnectionApply(
   }
 }
 
-/*
+/**
  * Reproduce every old polynomial span by its value/two jets, changing only this
  * named boundary in the same source clock.
  */

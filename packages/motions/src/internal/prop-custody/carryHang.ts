@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Loads carried at the sides with the arms hanging, performed over a walk
  * (`AutoMovieMotionHumanChain.over`): a farmer's walk. Each hand that holds a
  * prop is let down until its arm hangs straight from the shoulder, just clear
@@ -101,18 +101,18 @@ export function carryHang(
   });
 }
 
-/* The arms may be taken over at any time. */
+/** The arms may be taken over at any time. */
 const INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
   any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
 };
 
-/* Seconds the arms take to let the loads down (provisional). */
+/** Seconds the arms take to let the loads down (provisional). */
 const SETTLE: number = 0.5;
 
-/* Default carry length in seconds (provisional for a farmer's walk set). */
+/** Default carry length in seconds (provisional for a farmer's walk set). */
 const SECONDS: number = 3;
 
-/*
+/**
  * The carry's instants.
  */
 type CarryInstant = "start" | "settle" | "settled" | "end";

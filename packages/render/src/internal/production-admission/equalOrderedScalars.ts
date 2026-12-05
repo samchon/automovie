@@ -1,6 +1,6 @@
 import type { OrderedScalar } from "./OrderedScalar";
 
-/*
+/**
  * Compare two ordered lists of scalars by value, such as speaker-label lists
  * `["front-left", "front-right"]`: equal when they have the same length and
  * every position holds the same scalar by `Object.is`, so the scalar's type

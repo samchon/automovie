@@ -141,7 +141,7 @@ export function prepareResolveFrame(
   };
 }
 
-/*
+/**
  * One limit to apply, tagged with the profile it came from (null = direct).
  */
 interface ILimitEntry {

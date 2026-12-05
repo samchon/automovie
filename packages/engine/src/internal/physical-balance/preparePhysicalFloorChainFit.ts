@@ -133,7 +133,7 @@ export function preparePhysicalFloorChainFit(
     return result;
   }
 
-  /*
+  /**
    * Prepare the residual of one goal: the nonlinear height witness follows the
    * same complete convex patch as contact.
    */
@@ -165,7 +165,7 @@ export function preparePhysicalFloorChainFit(
   }
 }
 
-/*
+/**
  * A fit's residual at a posture, on a side of the floor when given.
  */
 type Measure = (
@@ -174,7 +174,7 @@ type Measure = (
   measuredClearance?: number,
 ) => number[];
 
-/*
+/**
  * One contact patch and its shape bounds, if the profile declares it.
  */
 interface IPatch {

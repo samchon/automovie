@@ -107,7 +107,7 @@ export function createHighJumpArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * A pole vault box sunk in the runway: its floor plate down the slope from the
  * runway at the box's front to the stop board's foot, the stop board from there
  * up to the zero line, each at the box's mean width, and the planting socket at

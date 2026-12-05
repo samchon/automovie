@@ -11,7 +11,7 @@ import type {
 
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * The side of each grip's axis the fingers close over, chosen once where a
  * ride's hold begins (`HumanRideHands`): the sign of the axis crossed with the
  * grip's outward normal against the rider's forward, so the fingers wrap the

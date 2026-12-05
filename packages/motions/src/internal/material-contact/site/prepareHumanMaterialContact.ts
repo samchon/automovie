@@ -33,7 +33,7 @@ import {
   readHumanMaterialContactSnapshot,
 } from "./readHumanMaterialContactSnapshot";
 
-/*
+/**
  * Snapshot a named face's perimeter at the plan's chosen key. Later site
  * reads follow the displayed articulation with that same perimeter.
  */

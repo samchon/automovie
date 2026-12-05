@@ -4,7 +4,7 @@ import { prepareCubicBezierEasing } from "./prepareCubicBezierEasing";
 import { prepareEase } from "./prepareEase";
 import { prepareNativePlaybackTime } from "./prepareNativePlaybackTime";
 
-/*
+/**
  * Prepare the clamped or wrapped key or eased segment for the requested
  * projection.
  */
@@ -52,7 +52,7 @@ export function prepareReadMotion<T>(
   };
 }
 
-/*
+/**
  * One eased segment between two keys, by the clip's second.
  */
 function prepareSegment<T>(

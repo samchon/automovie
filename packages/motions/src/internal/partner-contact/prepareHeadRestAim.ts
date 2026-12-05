@@ -100,7 +100,7 @@ export function prepareHeadRestAim(
   };
 }
 
-/*
+/**
  * Prepare the coordinate search: the sagittal grid, the side lean, the side
  * bend, then the grid and the bend again.
  * Parameter region: The head region's point of an aim.
@@ -190,7 +190,7 @@ function prepareHeadRestAimSearch(
   };
 }
 
-/*
+/**
  * The values from a start to an end by a step.
  */
 function readHeadRestAimSpan(start: number, end: number, step: number): number[] {
@@ -199,7 +199,7 @@ function readHeadRestAimSpan(start: number, end: number, step: number): number[]
   return out;
 }
 
-/*
+/**
  * One angle moved by a number of degrees.
  */
 function nudgeHeadRestAim(s: IHeadRestAimAngles, k: number, degrees: number): IHeadRestAimAngles {
@@ -210,7 +210,7 @@ function nudgeHeadRestAim(s: IHeadRestAimAngles, k: number, degrees: number): IH
   return withHeadRestAimAngles(s, [v[0]!, v[1]!, v[2]!, v[3]!]);
 }
 
-/*
+/**
  * Prepare the damped least-squares step `J^T (J J^T + λ² I)^-1 e` on the
  * degree columns.
  * Parameter columns: The region's change per degree of each angle.
@@ -251,7 +251,7 @@ function prepareHeadRestAimStep(
   };
 }
 
-/*
+/**
  * Prepare the determinant and fixed minors of a positive definite 3 by 3
  * system for Cramer's rule.
  * Parameter rows: The system's rows.
@@ -276,21 +276,21 @@ function prepareHeadRestAimSolve3(
   };
 }
 
-/*
+/**
  * The aim's four angles.
  */
 function readHeadRestAimAngles(s: IHeadRestAimAngles): Angles {
   return [s.pitch, s.roll, s.flexion, s.tilt];
 }
 
-/*
+/**
  * An aim with four angles replaced.
  */
 function withHeadRestAimAngles(s: IHeadRestAimAngles, a: Angles): IHeadRestAimAngles {
   return { ...s, pitch: a[0], roll: a[1], flexion: a[2], tilt: a[3] };
 }
 
-/*
+/**
  * Prepare the angles held within the lean's, the neck's and the side bend's
  * ranges.
  * Parameter side: The most the trunk leans to a side, degrees.
@@ -310,18 +310,18 @@ function isHeadRestAimWithin(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
 }
 
-/*
+/**
  * The four angles a resting head is aimed by, in order: forward lean, side
  * lean, neck flexion, side bend.
  */
 type Angles = readonly [number, number, number, number];
 
-/*
+/**
  * A three-vector as components, or a row of the 3 by 3 system.
  */
 type Triple = readonly [number, number, number];
 
-/*
+/**
  * The alternatives of `PosedAddBone`'s site.
  */
 type PosedAddBone = "neck" | "head";

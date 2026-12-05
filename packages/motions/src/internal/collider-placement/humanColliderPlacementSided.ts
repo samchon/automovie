@@ -14,7 +14,7 @@ import type {
 import type { HumanColliderRig } from "../../internal/collider-placement/HumanColliderRig";
 import { humanColliderPlacementMirrored } from "../../internal/collider-placement/humanColliderPlacementMirrored";
 
-/*
+/**
  * Read unchanged neutral data, a left segment from the first right one of its
  * name.
  */

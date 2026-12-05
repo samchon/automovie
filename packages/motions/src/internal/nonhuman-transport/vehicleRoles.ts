@@ -1,7 +1,7 @@
 import type { IAutoMovieVehicle } from "@automovie/interface";
 import type { IVehicleRole } from "./vehicleAdmission";
 
-/*
+/**
  * Every link a vehicle's sheet names, with the field that names it and the
  * joint types its role takes: a spin or crank turns about one axis without or
  * within a bound, a steer, column, fork or oar link turns within a bound, a
@@ -31,7 +31,7 @@ export function vehicleRoles<Link extends string>(
   ];
 }
 
-/*
+/**
  * The links a vehicle's own kind names beyond its wheels.
  */
 function kinds<Link extends string>(
@@ -87,7 +87,7 @@ function kinds<Link extends string>(
   }
 }
 
-/* A link the sheet names, with its field and the joint types it may be. */
+/** A link the sheet names, with its field and the joint types it may be. */
 function role<Link extends string>(
   link: Link,
   field: string,
@@ -96,14 +96,14 @@ function role<Link extends string>(
   return { link, field, types };
 }
 
-/* A joint about one axis, bounded or not: a wheel's spin, a crank. */
+/** A joint about one axis, bounded or not: a wheel's spin, a crank. */
 const TURNING: readonly string[] = ["revolute", "continuous"];
 
-/* A bounded joint about one axis: a steer, a column, a fork, an oar. */
+/** A bounded joint about one axis: a steer, a column, a fork, an oar. */
 const BOUNDED: readonly string[] = ["revolute"];
 
-/* A joint along one axis: a strut. */
+/** A joint along one axis: a strut. */
 const SLIDING: readonly string[] = ["prismatic"];
 
-/* A pedal, which turns about its pivot or slides. */
+/** A pedal, which turns about its pivot or slides. */
 const PEDAL: readonly string[] = ["revolute", "prismatic"];

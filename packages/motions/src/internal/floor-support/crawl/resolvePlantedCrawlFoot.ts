@@ -19,7 +19,7 @@ import { prepareKneelTuckedFoot } from "../kneeling/prepareKneelTuckedFoot";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { ICrawlTuckedFoot } from "./ICrawlTuckedFoot";
 
-/*
+/**
  * The feet a crawl kneels on, and the floor frame that keeps them where the
  * standing feet were: each foot tucked behind its knee (`kneelKeys.tucked`),
  * the frame moved along the heading and each tucked foot across it until its
@@ -101,7 +101,7 @@ export function resolvePlantedCrawlFoot(
   };
 }
 
-/*
+/**
  * The record of `IPlantedResult`'s site.
  */
 type IPlantedResult = {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-/*
+/**
  * The bone of this performer a target prop rides: worn on it, or mounted on a
  * prop worn on it; none for a prop in the world.
  * Parameter context: The action's context.

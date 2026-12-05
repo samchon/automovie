@@ -13,7 +13,7 @@ import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFrameFixedPoint } from "../jump/prepareHumanFrameFixedPoint";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
-/*
+/**
  * Prepare the standing law's planted leg goals of a body: its
  * metatarsophalangeal contacts, then for one heading the two toe-out headings,
  * then the knees from the current root and the supplied world-metre ankle
@@ -52,7 +52,7 @@ export function prepareStandingLegs(
   };
 }
 
-/*
+/**
  * One side: its knee's rest place and body-local contact, then the heading's
  * rotation, then its goal under a root on an ankle.
  */

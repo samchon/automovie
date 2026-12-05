@@ -1,6 +1,6 @@
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 
-/*
+/**
  * Solve U-transpose U x=b by the original two banded triangular sweeps. Upper
  * row i stores U(i,i+j) for j in [0,min(band,n-1-i)]; forward row i stores its
  * finalized U(t,i) in increasing t order. The same finite nonsingular factor

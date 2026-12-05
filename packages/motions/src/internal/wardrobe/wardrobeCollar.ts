@@ -12,7 +12,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { COAT_PARTNER_COLLAR } from "./COAT_PARTNER_COLLAR";
 
-/*
+/**
  * The same collar frame serves the dresser who holds a jacket and the
  * performer who threads its sleeve without a dependency on the dresser.
  */

@@ -1,4 +1,4 @@
-/*
+/**
  * The angle the offer's searches resolve an arm's turn to, degrees: a tenth
  * of a degree, finer than the film's angular refinement
  * (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`, 0.5) because the clasp

@@ -7,7 +7,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type { IHumanMountOffSupportsRate } from "./IHumanMountOffSupportsRate";
 import type { IHumanMountOffSupportsOffset } from "./IHumanMountOffSupportsOffset";
 
-/*
+/**
  * Add the outgoing material's measured motion to a stationary-ended flight
  * curve. The quintic's first derivative is one at release and its value
  * and derivatives are zero at the destination, so the floor is unaltered.

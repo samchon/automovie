@@ -6,7 +6,7 @@ import {
 import { AutoMovieEngineLightChannelProperties } from "../../resolve/AutoMovieEngineLightChannelProperties";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
-/*
+/**
  * Build a standard pointer track using the same property widths as admission.
  */
 export function practicalTrack(

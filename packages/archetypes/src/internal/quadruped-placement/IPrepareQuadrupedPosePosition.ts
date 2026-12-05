@@ -9,7 +9,7 @@ export interface IPrepareQuadrupedPosePosition<
   Dimension extends string,
 >
   extends IQuadrupedPosePlanState {
-  /*
+  /**
    * Apply admitted frames to parts and contacts in a fresh model.
    */
   emit(): AutoMovieArchetype<Id, Dimension>;

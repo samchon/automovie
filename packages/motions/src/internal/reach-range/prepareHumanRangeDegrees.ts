@@ -8,7 +8,7 @@ import { humanRangeShareOf } from "../seeded-variation/humanRangeShareOf";
 import { prepareHumanRangeChecked } from "./prepareHumanRangeChecked";
 import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
 
-/*
+/**
  * The clinical degrees of a joint's motion by an amount.
  * Parameter bone: The joint.
  * Parameter motion: The motion.

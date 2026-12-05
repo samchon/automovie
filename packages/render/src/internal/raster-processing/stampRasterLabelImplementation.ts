@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 
-/*
+/**
  * Burn a short caption, such as a film second or a mark's label, into a
  * picture, white on a dark box, so a thumbnail on a contact sheet still says
  * which moment it shows and a mark says what it is.
@@ -46,7 +46,7 @@ export function stampRasterLabelImplementation(
   }
 }
 
-/*
+/**
  * Fill a clamped rectangle of the frame with one opaque colour.
  */
 function fill(
@@ -75,7 +75,7 @@ function fill(
     }
 }
 
-/*
+/**
  * 3 × 5 glyphs, one 3-bit row each, most significant bit on the left.
  */
 const GLYPHS: Readonly<Record<string, readonly number[]>> = {

@@ -11,7 +11,7 @@ import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
 import { humanFitExteriorGoal } from "./humanFitExteriorGoal";
 import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 
-/*
+/**
  * Keep an ordinary pair clear or aim at the midpoint of a selected contact's
  * numerical interval. The moving witness contributes minus its velocity
  * along the measured normal from body to the fixed obstacle.
@@ -65,7 +65,7 @@ export function prepareHumanFitExteriorRow(
   };
 }
 
-/*
+/**
  * The parts of a fit step that write a row from a measured gap.
  */
 type ExteriorStep = "motions" | "price";

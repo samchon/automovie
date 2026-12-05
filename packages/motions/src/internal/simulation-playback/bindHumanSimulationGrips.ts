@@ -122,7 +122,7 @@ export function bindHumanSimulationGrips(
   return grips;
 }
 
-/*
+/**
  * The first step of a contact window inside the window's grid and the step
  * after its last; the two meet when it holds at none.
  */
@@ -150,7 +150,7 @@ function steps(
   return [first, after];
 }
 
-/*
+/**
  * A performer with their profile's segments by bone.
  */
 function prepareGripping(member: IHumanSimulationMember): IGripping {
@@ -164,7 +164,7 @@ function prepareGripping(member: IHumanSimulationMember): IGripping {
   };
 }
 
-/*
+/**
  * Whether a bone is another one or lies below it.
  */
 function rides(
@@ -179,7 +179,7 @@ function rides(
   );
 }
 
-/*
+/**
  * The colliders of a performer's segment at a step that `keep` admits by the
  * bone each came from.
  */
@@ -203,7 +203,7 @@ function colliders(
   };
 }
 
-/*
+/**
  * The nearest pair of colliders of two segments in their sampled poses.
  */
 function nearest(a: IColliders, b: IColliders): readonly [string, string] {
@@ -223,42 +223,42 @@ function nearest(a: IColliders, b: IColliders): readonly [string, string] {
   return best;
 }
 
-/*
+/**
  * A simulated performer, as a grip reads it.
  */
 interface IGripping {
-  /* The performer. */
+  /** The performer. */
   member: IHumanSimulationMember;
 
-  /* By the bone's index, the place of its segment in the profile. */
+  /** By the bone's index, the place of its segment in the profile. */
   places: readonly (number | undefined)[];
 
-  /* The profile segment that carries a rig bone. */
+  /** The profile segment that carries a rig bone. */
   carrier: ReturnType<typeof placeHumanSimulationImpulsesPrepareCarrier>;
 }
 
-/*
+/**
  * A segment's colliders in its pose.
  */
 interface IColliders {
-  /* The segment's world frame. */
+  /** The segment's world frame. */
   pose: IAutoMovieRigidTransform;
 
-  /* The colliders. */
+  /** The colliders. */
   shapes: IAutoMoviePhysicalSegment["shapes"];
 }
 
-/*
+/**
  * A gripping arm's bones.
  */
 interface IArm {
-  /* The side. */
+  /** The side. */
   side: AutoMovieHumanSide;
 
-  /* The upper arm and the forearm. */
+  /** The upper arm and the forearm. */
   chain: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone];
 
-  /* The hand. */
+  /** The hand. */
   hand: AutoMovieHumanoidBone;
 }
 

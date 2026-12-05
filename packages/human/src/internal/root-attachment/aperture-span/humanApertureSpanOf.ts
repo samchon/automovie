@@ -209,7 +209,7 @@ export function humanApertureSpanOf(
   };
 }
 
-/*
+/**
  * Squared distance of a point from the segment between two margin points.
  */
 function chord(
@@ -239,7 +239,7 @@ function chord(
   );
 }
 
-/*
+/**
  * The ring two chains share, its owner the event parent whose contact layer
  * it is, or null.
  */
@@ -271,7 +271,7 @@ function shared(
   return null;
 }
 
-/*
+/**
  * Every margin point's foot on one chain: the chain point nearest the
  * margin point's line of sight along the opening's `forward` axis, so the
  * foot projects onto the margin's outline (`AutoMovieHumanLoftAperture.IOutline`,
@@ -348,7 +348,7 @@ function footing(
     return found;
   }
 
-  /*
+  /**
    * Gauss-Newton on the squared distance to a margin point's line of sight.
    */
   function solve(start: [number, number], target: readonly number[]): IFoot {
@@ -439,7 +439,7 @@ function footing(
   });
 }
 
-/*
+/**
  * The stations of a chain whose sections pass near a margin, or null: the
  * span of the layers whose ring, read at a few phases, comes within `reach`
  * of the margin's box, widened by one layer on each side.
@@ -482,21 +482,21 @@ function window(
   ];
 }
 
-/*
+/**
  * Dot product.
  */
 function dot(a: readonly number[], b: readonly number[]): number {
   return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
 }
 
-/*
+/**
  * How many points name a chain.
  */
 function count(owners: readonly (string | null)[], name: string): number {
   return owners.filter((o: string | null): boolean => o === name).length;
 }
 
-/*
+/**
  * Distance from its line of sight under which a foot is solved, mm: the
  * station step the skin takes round an opening (`AutoMovieHumanBodyApertures`,
  * 0.5 mm) over five, the distance within which a skin point already counted
@@ -504,76 +504,76 @@ function count(owners: readonly (string | null)[], name: string): number {
  */
 const SOLVED: number = 0.1;
 
-/*
+/**
  * How far past the shared ring a chain's polygon is closed, mm, so its cells on the ring fall inside.
  */
 const PAST: number = 1;
 
-/*
+/**
  * Least feet a trim loop is drawn through, as for `AutoMovieEngineSolidTrim`'s landmarks.
  */
 const MARGIN: number = 4;
 
-/*
+/**
  * Distance beyond the margin and its tolerance a chain's section is searched over, mm.
  */
 const REACH: number = 8;
 
-/*
+/**
  * Phases a layer's ring is read at to find the stations near a margin.
  */
 const PHASES: number = 64;
 
-/*
+/**
  * Station step of a difference, mm.
  */
 const STEP: number = 0.01;
 
-/*
+/**
  * A foot of one margin point.
  */
 interface IFoot {
-  /*
+  /**
    * Station.
    */
   s: number;
 
-  /*
+  /**
    * Phase.
    */
   t: number;
 
-  /*
+  /**
    * Distance from the margin point's line of sight, mm.
    */
   distance: number;
 
-  /*
+  /**
    * Whether the foot is held at an end ring while the nearest point lies beyond it.
    */
   past: boolean;
 }
 
-/*
+/**
  * A ring two chains share.
  */
 interface IRing {
-  /*
+  /**
    * The event parent, whose contact layer the ring is.
    */
   owner: string;
 
-  /*
+  /**
    * The child that copies it.
    */
   neighbour: string;
 
-  /*
+  /**
    * The ring's station, mm.
    */
   station: number;
 
-  /*
+  /**
    * The chain below the ring.
    */
   lower: string;

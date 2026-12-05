@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds the dragged body takes from the saddle to its lie behind the
  * stirrup (provisional).
  */

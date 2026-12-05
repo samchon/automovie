@@ -8,7 +8,7 @@ import type { Read as BraceOnThighRead } from "./brace-on-thigh/Read";
 import { preparePalm as braceOnThighPreparePalm } from "./brace-on-thigh/preparePalm";
 import type { IBrace as IBraceOnThighBrace } from "./brace-on-thigh/IBrace";
 
-/*
+/**
  * A palm carried from the angles the arm held onto its own thigh just above the
  * knee, the hand support of a low posture: the frame owner's `aboveKnee` place
  * (Kingma, Faber and van Dieen 2016), read live on the posture the action has

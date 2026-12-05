@@ -136,7 +136,7 @@ interface ICreateModel {
   >;
 }
 
-/*
+/**
  * A DIN 6337 lever's arm off the plane square to its bore, degrees: the
  * drawing's 20.
  */

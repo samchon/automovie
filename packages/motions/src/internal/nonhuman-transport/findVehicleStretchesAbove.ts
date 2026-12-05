@@ -1,6 +1,6 @@
 import { findVehicleCrossings } from "./findVehicleCrossings";
 
-/* The stretches where a function is at or above zero, as `{ start, end }`. */
+/** The stretches where a function is at or above zero, as `{ start, end }`. */
 export function findVehicleStretchesAbove(
   f: (t: number) => number,
   edges: readonly number[],

@@ -3,7 +3,7 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-/*
+/**
  * Require four controls only for cubicBezier and restrict X controls to
  * inclusive[0,1].
  *

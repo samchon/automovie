@@ -9,7 +9,7 @@ import type {
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * A posture's shoulder joint on a side, where its trunk places it.
  * Parameter body: The body.
  * Parameter side: The side.

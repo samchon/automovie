@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A grasp on a handle rolled about the handle's line so its wrist lies nearest
  * a point, the shoulder of the arm that takes it: the free roll a power grip on
  * a cylinder leaves (grasp synthesis treats a cylindrical handle's grasps as

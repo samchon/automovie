@@ -31,7 +31,7 @@ import {
 } from "../action-placement";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 
-/*
+/**
  * The carrier of one span: a worn span rides its bone, a mounted one the other
  * prop's socket, a held one its hand's grip socket, on the span's hand
  * trajectory where the performance has prepared it and as the performance
@@ -70,7 +70,7 @@ export function prepareHumanHoldCarrier(
   };
 }
 
-/*
+/**
  * A prop's socket in the world at a film second: the prop's own frame and the
  * socket as the prop's articulations pose it then (a bow's nocking point drawn
  * back with its string). The performer's supplied bones stay the source of
@@ -147,7 +147,7 @@ function prepareSocket(
   };
 }
 
-/*
+/**
  * The socket a mount names among the affordances a prop is posed with.
  */
 function socket(

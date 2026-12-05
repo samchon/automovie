@@ -1,4 +1,4 @@
-/*
+/**
  * The most abduction a swing is let out by, degrees (provisional: beyond it
  * the arm is no longer the gait's).
  */

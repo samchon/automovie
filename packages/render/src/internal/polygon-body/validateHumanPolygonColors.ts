@@ -1,4 +1,4 @@
-/*
+/**
  * Admit optional RGB overrides before allocation and during replacement.
  * Every supplied value, including an unmatched part entry, must be an integer
  * in [0, 0xffffff]. Undefined admits the default clay; invalid values throw.

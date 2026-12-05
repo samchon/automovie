@@ -1,4 +1,4 @@
-/*
+/**
  * How far before its span ends the arm leaves the cane pose, seconds
  * (provisional: a short return).
  */

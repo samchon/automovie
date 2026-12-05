@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * Write the original Hamilton product a*b into one caller-owned quaternion.
  * Compute X/Y/Z/W before publishing any field, so target may alias an input. No
  * normalization or unit premise changes the raw product's rounding.

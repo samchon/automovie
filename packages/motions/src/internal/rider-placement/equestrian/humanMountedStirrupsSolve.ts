@@ -24,7 +24,7 @@ import { HUMAN_MOUNTED_STIRRUPS_CLEAR } from "./HUMAN_MOUNTED_STIRRUPS_CLEAR";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 
-/*
+/**
  * An out-of-saddle seat: both balls of the feet on their stirrups, the hips
  * behind them by the profile's share of the thigh, as high as the profile
  * sets, and the pelvis inclined forward.
@@ -205,7 +205,7 @@ export function humanMountedStirrupsSolve(
   };
 }
 
-/*
+/**
  * The alternatives of `SolveAttitude`'s site.
  */
 type SolveAttitude = "yaw" | "pitch" | "roll";

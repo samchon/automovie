@@ -5,7 +5,7 @@ import { HUMAN_FOOT_ROTATION_HEADING } from "./HUMAN_FOOT_ROTATION_HEADING";
 import { HUMAN_FOOT_ROTATION_PITCH } from "./HUMAN_FOOT_ROTATION_PITCH";
 import { HUMAN_FOOT_ROTATION_ROLL } from "./HUMAN_FOOT_ROTATION_ROLL";
 
-/*
+/**
  * Construct a foot's heading, roll and toes-up pitch on its canonical axes.
  * Parameter heading: Degrees about world +Y.
  * Parameter pitch: Degrees, positive lifting the toes about the foot's lateral

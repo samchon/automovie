@@ -3,7 +3,7 @@ import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import { prepareHumanQuadraticConstraintProductRow } from "./prepareHumanQuadraticConstraintProductRow";
 import { prepareHumanQuadraticCurvature } from "./prepareHumanQuadraticCurvature";
 
-/*
+/**
  * The original scaled and unscaled OSQP residuals and normalization values.
  * Parameter s: Admitted scaled matrices, positive scales and unchanged original
  * layouts; its intervals are not read.
@@ -83,16 +83,16 @@ export function prepareHumanQuadraticResiduals(
   };
 }
 
-/*
+/**
  * The products of known variables and multipliers.
  */
 interface IKnown {
-  /*
+  /**
    * Each row's product with the variables.
    */
   rows: Float64Array;
 
-  /*
+  /**
    * The rows' transpose's product with the multipliers.
    */
   transpose: Float64Array;

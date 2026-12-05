@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanMountedFrameReader } from "../rider-placement/equestrian/HumanMountedFrame";
 import { humanBoardAdmitWay } from "./humanBoardAdmitWay";
 
-/*
+/**
  * Admit a boarding: the performer's take-off velocity against the seat (the
  * central difference of its own root against the seat's over a 60th of a
  * second), the level reach, the rise and the drop of its way to the key, all
@@ -85,7 +85,7 @@ export function HumanBoardAdmit(
   }
 }
 
-/*
+/**
  * The performer's root against the seat's frame at a second: the root in the
  * seat's own axes, metres.
  */

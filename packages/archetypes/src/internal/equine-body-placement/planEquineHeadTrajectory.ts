@@ -51,7 +51,7 @@ export function planEquineHeadTrajectory(
   );
 }
 
-/*
+/**
  * A trajectory's least clearance from every obstacle over its checked shares, its
  * end allowed to touch: negative where it passes into one.
  */
@@ -115,7 +115,7 @@ function prepareClearance(
   };
 }
 
-/*
+/**
  * Bind the current obstacle before checking the neck and head at each share.
  */
 function prepareObstacle(obstacle: IEquineHeadTrajectoryObstacle): IPreparedObstacle {
@@ -153,7 +153,7 @@ function prepareObstacle(obstacle: IEquineHeadTrajectoryObstacle): IPreparedObst
   };
 }
 
-/*
+/**
  * The model's own frame, in which the obstacles are placed.
  */
 const ORIGIN: IAutoMovieRigidTransform = {
@@ -161,39 +161,39 @@ const ORIGIN: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-/*
+/**
  * The neck and head dips a trajectory may pass through, degrees of neck pitch, the
  * head pitching half as far: authored candidates, the direct path first.
  */
 const DIPS: readonly number[] = [15, 30, 45, 60, 75];
 
-/*
+/**
  * The shares at which a trajectory is checked for clearance, end shares included.
  */
 const CHECKS: number = 12;
 
-/*
+/**
  * The clearance a trajectory may close to at its end, metres: a touching reach
  * meets its target there.
  */
 const TOUCH: number = 1e-3;
 
-/* One current obstacle's signed separation from a moving capsule. */
+/** One current obstacle's signed separation from a moving capsule. */
 interface IPreparedObstacle {
   id: string;
   gap(from: IAutoMovieVector3, to: IAutoMovieVector3, radius: number): number;
 }
 
-/*
+/**
  * A trajectory's least clearance and where it is least.
  */
 interface IClearance {
-  /*
+  /**
    * Metres; negative where the trajectory passes into a bar.
    */
   gap: number;
 
-  /*
+  /**
    * The bar, the moving bar and the share.
    */
   where: string;

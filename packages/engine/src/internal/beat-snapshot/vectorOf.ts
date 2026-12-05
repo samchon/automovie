@@ -1,6 +1,6 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A sampled translation channel's value as a vector.
  */
 export function vectorOf(value: readonly number[]): IAutoMovieVector3 {

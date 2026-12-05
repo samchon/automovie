@@ -58,7 +58,7 @@ export function idleEquineComfortArchetype(
   }
 }
 
-/*
+/**
  * Each idle act's length bounds, seconds: authored.
  */
 const IDLE: Readonly<Record<IdleKind, Bounds>> = {
@@ -74,7 +74,7 @@ const IDLE: Readonly<Record<IdleKind, Bounds>> = {
   flehmen: [3, 5],
 };
 
-/*
+/**
  * The idle kinds in a fixed order, so a seed picks the same one every time.
  */
 const KINDS: readonly IdleKind[] = [
@@ -90,12 +90,12 @@ const KINDS: readonly IdleKind[] = [
   "flehmen",
 ];
 
-/*
+/**
  * The neutral gap between idle acts, seconds: authored.
  */
 const GAP: Bounds = [1, 3];
 
-/*
+/**
  * The twitch regions in a fixed order.
  */
 const REGIONS: readonly AutoMovieArchetypeEquineExpressionCue.Region[] = [
@@ -106,7 +106,7 @@ const REGIONS: readonly AutoMovieArchetypeEquineExpressionCue.Region[] = [
   "croup",
 ];
 
-/*
+/**
  * The limbs in a fixed order.
  */
 const LIMBS: readonly AutoMovieArchetypeQuadrupedBody.Limb[] = [
@@ -116,7 +116,7 @@ const LIMBS: readonly AutoMovieArchetypeQuadrupedBody.Limb[] = [
   "rightHind",
 ];
 
-/*
+/**
  * An idle act's kind.
  */
 type IdleKind = Exclude<
@@ -124,7 +124,7 @@ type IdleKind = Exclude<
   AutoMovieArchetypeEquineComfortCue.Elimination
 >;
 
-/*
+/**
  * Seconds bounds of an idle act or gap.
  */
 type Bounds = readonly [number, number];

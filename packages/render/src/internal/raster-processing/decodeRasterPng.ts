@@ -195,7 +195,7 @@ export async function decodeRasterPng(
   return { width, height, pixels };
 }
 
-/*
+/**
  * Samples per pixel of each PNG colour type, with the bit depths the
  * specification allows for it.
  */
@@ -207,7 +207,7 @@ const COLOUR_TYPES: Readonly<Record<number, IColourTypesEntry>> = {
   6: { channels: 4, depths: [8, 16] },
 };
 
-/*
+/**
  * The Paeth predictor of the PNG specification, section 9.4: the neighbour
  * nearest to left + up - corner.
  */

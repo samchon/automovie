@@ -19,7 +19,7 @@ import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunk
 import type { ISupportPinFloor } from "./ISupportPinFloor";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
-/*
+/**
  * Read the pin and floor of a support interval's direct joint blend together.
  * Parameter body: The unchanged body and collider profile.
  * Parameter contact: The contact pinned by the interval's root.

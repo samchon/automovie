@@ -29,22 +29,22 @@ import { ascending } from "./ascending";
 
 const DEFAULT_SAMPLE_RATE: number = 24;
 
-/*
+/**
  * The bake grid and the indices of its branch samples.
  */
 interface IReferenceGrid {
-  /*
+  /**
    * Ascending clip seconds.
    */
   times: number[];
 
-  /*
+  /**
    * Indices of the motion's keyframe times on the grid, ascending.
    */
   branches: number[];
 }
 
-/*
+/**
  * The bake grid with the motion's keyframe times inside the clip merged in.
  * A keyframe is where the clinical path changes easing, the branch time the
  * reduction must keep; the uniform grid alone would cut its corner.
@@ -76,7 +76,7 @@ function referenceGrid(
   return { times, branches };
 }
 
-/*
+/**
  * Keep only the samples one baked track needs to stay within its channel's
  * bound at every grid sample. A rotation is measured by geodesic angle against
  * the slerp playback uses, a translation by distance against linear
@@ -126,7 +126,7 @@ function reduceTrack(
   };
 }
 
-/*
+/**
  * The shortest angle between two XYZW rotations, degrees.
  */
 function geodesicDegrees(a: readonly number[], b: readonly number[]): number {
@@ -140,14 +140,14 @@ function geodesicDegrees(a: readonly number[], b: readonly number[]): number {
   );
 }
 
-/*
+/**
  * The distance between two XYZ points, metres.
  */
 function transformDistance(a: readonly number[], b: readonly number[]): number {
   return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 }
 
-/*
+/**
  * The root node's translation or rotation track from the sampled root.
  */
 function rootTrack(
@@ -183,7 +183,7 @@ function rootTrack(
   };
 }
 
-/*
+/**
  * A skeleton bone and whether a motion's keys articulate it.
  */
 interface IClipBone {

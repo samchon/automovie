@@ -5,7 +5,7 @@ import type { IHumanPosturePreparationPrepared } from "../posture-curves/IHumanP
 import { prepareHumanPosturePreparationPlacedAt } from "./prepareHumanPosturePreparationPlacedAt";
 import { prepareHumanPostureRawTranslated } from "./prepareHumanPostureRawTranslated";
 
-/*
+/**
  * Translate the raw root and world demands by one world-metre displacement.
  * Attached goals and external colliders keep their own frames.
  */

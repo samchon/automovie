@@ -12,7 +12,7 @@ import { gaitPhaseOf } from "./gaitPhaseOf";
 import { plantsAtEnd } from "./plantsAtEnd";
 import { rootVelocityOf } from "./rootVelocityOf";
 
-/*
+/**
  * Assemble one actor's state from what actorAt resolved.
  */
 export function actorState(props: IActorStateProps): IAutoMovieBeatEndActorState {

@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A candidate's stance, or its reach refusal: Algorithm 1's try of one base
  * pose. Any other error propagates.
  */
@@ -21,7 +21,7 @@ export function prepareHumanTouchStanceReached<Candidate, Stance>(
   };
 }
 
-/*
+/**
  * One candidate's try: the stance it reaches, or the refusal of its reach.
  */
 interface IReached<Stance> {

@@ -5,7 +5,7 @@ import type {
 
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 
-/*
+/**
  * The seconds of one repetition of a kind on a body: the span's seconds, or
  * for a kind with a peak speed the period of a sine of the kind's travel at
  * that peak, `2 pi A / v`.

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The asked rotation turned about an axis of the hand by the hand's twist
  * about it, clamped to bounds when given. Where the turn is a half turn across
  * the axis and has no twist, the asked rotation itself.

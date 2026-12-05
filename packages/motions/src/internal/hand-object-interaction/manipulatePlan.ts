@@ -27,7 +27,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HOVER as HUMAN_TYPING_PASSAGE_HOVER } from "../device-touch/human-typing-passage/HOVER";
 
-/*
+/**
  * Prepare the keyed contacts once and evaluate only each hand's active press.
  * Wrist placement, digit shape, elbow hint and activation windows depend on the
  * immutable body, entry posture, contacts and skill interval of this plan. Each
@@ -250,18 +250,18 @@ export function manipulatePlan(
   };
 }
 
-/*
+/**
  * The alternatives of `ManipulatePlanContactsPart`'s site.
  */
 type ManipulatePlanContactsPart = "leftFoot" | "rightFoot";
 
-/*
+/**
  * One immutable contact's placement and hand shape.
  */
 interface IPress {
   press: IAutoMovieMotionHumanManipulate.IPress;
   wrist: IAutoMovieVector3;
-  /*
+  /**
    * Wrist-local pressed tip used to preserve contact when wrist rotation is
    * limited.
    */
@@ -271,7 +271,7 @@ interface IPress {
   digit: AutoMovieHumanDigit;
 }
 
-/*
+/**
  * A hand's contact windows and geometry, owned by its sequence plan.
  */
 interface IHand {
@@ -283,7 +283,7 @@ interface IHand {
   active: (t: number) => number;
 }
 
-/*
+/**
  * The last authored contact active from this time onward, in seconds.
  */
 interface IWindow {
@@ -291,7 +291,7 @@ interface IWindow {
   index: number;
 }
 
-/*
+/**
  * Find the last begun approach; the first contact is the pre-approach default.
  */
 function prepareActive(

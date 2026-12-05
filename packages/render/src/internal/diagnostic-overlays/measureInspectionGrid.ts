@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieRenderInspectionKinds } from "../../scene/AutoMovieRenderInspectionKinds";
 
-/*
+/**
  * Build the marks of a metre grid on the stage floor.
  *
  * Every whole multiple of the step inside the rectangle, its edges included,
@@ -66,7 +66,7 @@ export function measureInspectionGrid(
   return marks;
 }
 
-/*
+/**
  * The whole multiples of the step from `min` to `max`, both included.
  *
  * Each value is the step times an integer, so lines of one grid land on the
@@ -86,12 +86,12 @@ function multiples(min: number, max: number, step: number): number[] {
   return values;
 }
 
-/*
+/**
  * Rounding slack of a coordinate over the step, in steps.
  */
 const QUOTIENT_SLACK: number = 1e-9;
 
-/*
+/**
  * A coordinate as its path name: the shortest form after rounding away the
  * binary noise of `index * step`, such as `0.30000000000000004`.
  */

@@ -9,7 +9,7 @@ import {
   placeHumanHandSurfaceOnBone as placed,
 } from "../../internal/hand-kinematics/placeHumanHandSurfaceOnBone";
 
-/*
+/**
  * Place the wrist whose rigidly carried local hand surface meets a world point.
  * Parameter local: The surface point relative to the wrist, in the hand rest frame,
  * metres.

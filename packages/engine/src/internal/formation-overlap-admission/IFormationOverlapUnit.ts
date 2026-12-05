@@ -6,7 +6,7 @@ import type {
 import type { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import type { IFormationMemberPoint } from "../validation-shared/IFormationMemberPoint";
 
-/*
+/**
  * Describe one staged unit with source order, borrowed placement, selected
  * members and every tier's columns.
  *
@@ -25,19 +25,19 @@ import type { IFormationMemberPoint } from "../validation-shared/IFormationMembe
  * source data.
  */
 export interface IFormationOverlapUnit {
-  /*
+  /**
    * Position in the shot's own order, which is the order refusals come in.
    */
   index: number;
 
-  /*
+  /**
    * The staged unit itself.
    */
   formation: IAutoMovieFormationPlacement & {
     lod: ReadonlyArray<{ runtimeModel: string }>;
   };
 
-  /*
+  /**
    * Where each measured member stands at rest, with the slot it is.
    */
   members: ReadonlyArray<IFormationMemberPoint>;
@@ -46,7 +46,7 @@ export interface IFormationOverlapUnit {
   motion: AutoMovieEnginePopulationFormation.IFormationMotionReader;
   slots: AutoMovieEnginePopulationFormation.IFormationSlots;
 
-  /*
+  /**
    * Columns of every runtime one of its members may be drawn as.
    */
   tiers: ReadonlyArray<readonly IAutoMovieModelColumn[]>;

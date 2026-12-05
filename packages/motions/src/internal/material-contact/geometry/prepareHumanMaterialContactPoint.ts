@@ -6,7 +6,7 @@ import type {
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 import { prepareHumanMaterialContactLocal } from "./prepareHumanMaterialContactLocal";
 
-/*
+/**
  * Project an already-posed physical effector onto the face, returning its
  * signed clearance when the projected point is inside the finite outline.
  */

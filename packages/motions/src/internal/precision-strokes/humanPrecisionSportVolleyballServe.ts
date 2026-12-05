@@ -5,7 +5,7 @@ import type {
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { createPrecisionSportStroke } from "./createPrecisionSportStroke";
 
-/*
+/**
  * A one-handed overhead serve struck from the palm, the arm high and the ball
  * sent rising over the net.
  */

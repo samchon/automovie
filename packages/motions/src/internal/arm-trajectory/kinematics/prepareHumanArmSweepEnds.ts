@@ -9,7 +9,7 @@ import type {
 import { prepareHumanArmSweepGradient } from "./prepareHumanArmSweepGradient";
 import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
 
-/*
+/**
  * Distribute the closest chord point's gradient by its two affine weights
  * (Schulman et al. 2014, §4.2 equations 17–20), then carry each covector
  * from the obstacle's encounter frame back to the endpoint's frame.
@@ -55,7 +55,7 @@ export function prepareHumanArmSweepEnds(
   };
 }
 
-/*
+/**
  * The chord, its nearest witness and the endpoint frames.
  */
 type Witness = Pick<

@@ -38,7 +38,7 @@ import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip
  * first.
  */
 
-/*
+/**
  * Prepare the lean of a stroke.
  * Parameter props: The body, the hand, the share, the wrist's goal and the
  * arm's.
@@ -277,7 +277,7 @@ export function prepareHumanLeanInto(
   };
 }
 
-/*
+/**
  * A displayed wrist can read its action second. A linear wrist additionally
  * declares a posture-independent world translation and its borrowed inputs.
  */
@@ -293,12 +293,12 @@ interface ILeanIntoProps extends IAutoMovieMotionHumanLeanInto.IProps {
   };
 }
 
-/* Write the prepared unleaned posture while its fixed reach still applies. */
+/** Write the prepared unleaned posture while its fixed reach still applies. */
 type IPreparedUpright = (
   posture: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanPosture | undefined;
 
-/* Prepare the values that zero-tip reach and foot lowering read. */
+/** Prepare the values that zero-tip reach and foot lowering read. */
 function prepareSameStanding(
   body: IAutoMovieMotionHumanLeanInto.IProps["body"],
   shoulder: "leftUpperArm" | "rightUpperArm",
@@ -361,7 +361,7 @@ function magnitude(point: IAutoMovieVector3): number {
   return Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
 }
 
-/*
+/**
  * A trunk pitch, degrees, and how far it leaves the arm short, metres.
  */
 interface IPitchReach {

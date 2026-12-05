@@ -9,7 +9,7 @@ import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { prepareMotionIntervalLinear } from "./prepareMotionIntervalLinear";
 
-/*
+/**
  * A clock from its end and its named instants.
  * Parameter end: The second the clock ends at, seconds from its start at 0.
  * Parameter instants: The named instants, in any order.

@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 import { planRelayPass } from "./planRelayPass";
 
-/*
+/**
  * The action's name.
  */
 const RELAY_PASS_ACTION_NAME: AutoMovieMotionHumanActionKey = "relayPass";
 
-/*
+/**
  * Cancel table: either role may be left once its arm is back on the run.
  */
 const RELAY_PASS_ACTION_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
@@ -18,7 +18,7 @@ const RELAY_PASS_ACTION_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"]
   ],
 };
 
-/*
+/**
  * A pass is performed over a run: it claims one arm and its hand.
  */
 const RELAY_PASS_OVERLAY: boolean = true;

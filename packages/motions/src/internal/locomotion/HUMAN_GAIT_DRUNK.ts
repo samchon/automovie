@@ -1,4 +1,4 @@
-/*
+/**
  * The intoxicated walk (provisional): the slow walk's Froude number, the
  * multiple of a sober walk's step-to-step unevenness, and the wander, a
  * waypoint every `every` hip heights of the way set aside by up to `aside`
@@ -13,7 +13,7 @@ export const HUMAN_GAIT_DRUNK: Readonly<IDRUNKItem> = {
   aside: 0.15,
 };
 
-/*
+/**
  * The record of `IDRUNKItem`'s site.
  */
 type IDRUNKItem = {

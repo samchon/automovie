@@ -9,7 +9,7 @@ import { AutoMovieEngineVelocityDt } from "../../film/AutoMovieEngineVelocityDt"
 import { ZERO } from "../film-shared/ZERO";
 import { vectorOf } from "./vectorOf";
 
-/*
+/**
  * Prepare the trailing world velocity of the baked object-authority sequence,
  * differenced over the last AutoMovieEngineVelocityDt without crossing the
  * actor's performance start. Each end reads shot-clock translation authority.

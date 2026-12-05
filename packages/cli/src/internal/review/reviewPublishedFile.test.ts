@@ -22,9 +22,9 @@ import type { IAutoMovieCliReviewObservation } from "../../review/IAutoMovieCliR
 import { reviewPublishedFile } from "./reviewPublishedFile";
 
 describe("reviewPublishedFile", () => {
-  /* One native frame of the 24000/1001 grid, in seconds. */
+  /** One native frame of the 24000/1001 grid, in seconds. */
   const frame: number = 1001 / 24_000;
-  /* A report whose audit witnessed six frames, cut as repeat, middle, repeat. */
+  /** A report whose audit witnessed six frames, cut as repeat, middle, repeat. */
   function publication(digest: string) {
     return {
       subject: "scene",

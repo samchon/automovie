@@ -38,7 +38,7 @@ import { prepareSupportTrajectoryHeel } from "../locomotion/prepareSupportTrajec
 import { prepareSupportTrajectorySwings } from "./prepareSupportTrajectorySwings";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 
-/*
+/**
  * The keys of one step: the stepping limbs let go and swing while the rest
  * bear, then set down (a contact broken, then made: Escande, Kheddar and
  * Miossec 2013). A trajectory routes a foot over its waypoints, one lift key per
@@ -386,14 +386,14 @@ export function prepareSupportStep(
   };
 }
 
-/*
+/**
  * A point a stepping limb's rise up.
  */
 function up(point: IAutoMovieVector3): IAutoMovieVector3 {
   return AutoMovieEngineVector3.add(point, { x: 0, y: CRAWL_LIFT, z: 0 });
 }
 
-/*
+/**
  * A foot's heel raised over a point.
  */
 function heelTarget(
@@ -409,7 +409,7 @@ function heelTarget(
   };
 }
 
-/*
+/**
  * A stepping foot's fixed datums.
  */
 function footOf(
@@ -436,7 +436,7 @@ function footOf(
   };
 }
 
-/*
+/**
  * A stepping foot: its heel socket, the socket's point and its level goal, and
  * the bones its shank is read on.
  */
@@ -451,7 +451,7 @@ interface IFoot {
   ankleIndex: number;
 }
 
-/*
+/**
  * A stepping limb's move: where it leaves and where it sets down, its swing,
  * its foot when it is one, and whether it clears the floor at both ends.
  */

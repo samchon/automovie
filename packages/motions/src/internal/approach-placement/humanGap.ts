@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_GAPS } from "./HUMAN_GAPS";
 
-/*
+/**
  * The gap of a request between two people.
  * Parameter request: A named gap or metres.
  * Parameter self: The approaching person.
@@ -57,12 +57,12 @@ export function humanGap(
   return meeting;
 }
 
-/*
+/**
  * Elbow flexion at a handover, degrees (provisional).
  */
 const HANDING_ELBOW: number = 35;
 
-/*
+/**
  * The horizontal reach from the front of the chest to the palm when the elbow
  * is flexed by `HANDING_ELBOW` and the palm is at a height.
  *
@@ -88,12 +88,12 @@ function handingReach(
   return Math.sqrt(Math.max(0, d * d - dy * dy)) - measure.chestDepth / 2;
 }
 
-/*
+/**
  * The alternatives of `GapRequest`'s site.
  */
 type GapRequest = IAutoMovieMotionHumanProxemics.Band | number;
 
-/*
+/**
  * The measures a handing reach reads.
  */
 type ReachMeasure =
@@ -103,7 +103,7 @@ type ReachMeasure =
   | "shoulderHeight"
   | "chestDepth";
 
-/*
+/**
  * The measures a handing gap reads: a reach's and the handover heights.
  */
 type GapMeasure = ReachMeasure | "waistHeight" | "chestHeight";

@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A placement between two others: the ankle on the straight line and the
  * rotation turned by spherical interpolation.
  * Parameter from: The placement at ratio 0.

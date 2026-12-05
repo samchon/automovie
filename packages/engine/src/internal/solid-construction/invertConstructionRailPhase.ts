@@ -1,4 +1,4 @@
-/*
+/**
  * Find the band clock in [0, turn) whose rail phase stands at the target's
  * position within one signed turn.
  *

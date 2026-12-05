@@ -358,12 +358,12 @@ const KEYS: number = 16;
  * The directions the laid fingers point along the floor, unit vectors.
  */
 interface IFingers {
-  /*
+  /**
    * The first hand down: along the travel.
    */
   first: IAutoMovieVector3;
 
-  /*
+  /**
    * The second hand down: a quarter turn from the first, toward the way the
    * body faced.
    */
@@ -454,45 +454,45 @@ function prepareFootPair(
  * One bearing window with its laid place.
  */
 interface ILaid {
-  /*
+  /**
    * The bearing bone.
    */
   bone: AutoMovieHumanoidBone;
 
-  /*
+  /**
    * Its side.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * Whether a hand.
    */
   hand: boolean;
 
-  /*
+  /**
    * The window's first and last action seconds.
    */
   from: number;
   to: number;
 
-  /*
+  /**
    * Whether it begins with the action or ends with it, so takes no blend there.
    */
   opens: boolean;
   closes: boolean;
 
-  /*
+  /**
    * The laid fingers' direction, for a hand.
    */
   fingers: IAutoMovieVector3;
 
-  /*
+  /**
    * The forefoot edge a foot's window declares held, in the foot's rest frame;
    * none when it bears flat.
    */
   edge?: IAutoMovieVector3;
 
-  /*
+  /**
    * The laid limb goal, given the posture it is written into.
    */
   goal(posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal;
@@ -502,12 +502,12 @@ interface ILaid {
  * A window's weight at a second.
  */
 interface IWeighted {
-  /*
+  /**
    * The window.
    */
   laid: IPrepared;
 
-  /*
+  /**
    * Its weight, in (0, 1].
    */
   weight: number;
@@ -518,12 +518,12 @@ interface IWeighted {
  */
 interface IPrepared extends ILaid {
   index: number;
-  /*
+  /**
    * Read the two surrounding solved states and their interpolation share.
    */
   at: WheelPlantWindow<IPair>;
 
-  /*
+  /**
    * The window's weight at a second of the action.
    */
   eased: (t: number) => number;
@@ -563,22 +563,22 @@ type FootReader = (
  * there.
  */
 interface IKeyed {
-  /*
+  /**
    * The carried end joint's place and turn.
    */
   end: IAutoMovieResolvedBone;
 
-  /*
+  /**
    * A foot's laid goal; none for a hand.
    */
   goal?: IAutoMovieHumanLimbGoal;
 
-  /*
+  /**
    * A foot's toes extension; zero for a hand.
    */
   toes: number;
 
-  /*
+  /**
    * A hand's laid arm and fingers: the joints the laid solve changes.
    */
   joints: (readonly [number, number, number] | undefined)[];

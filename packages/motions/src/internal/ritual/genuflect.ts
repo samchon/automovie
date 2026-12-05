@@ -5,7 +5,7 @@ import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHuma
 import { GENUFLECT_HOLD } from "./GENUFLECT_HOLD";
 import { signOfCross } from "./signOfCross";
 
-/*
+/**
  * Append a genuflection: the right knee to the floor beside the left heel, a
  * brief rest, and the rise, with an optional sign of the cross first. The
  * genuflection bends the right knee to the ground (General Instruction of the

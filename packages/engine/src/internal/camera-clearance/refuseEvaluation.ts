@@ -3,7 +3,7 @@ import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 import type { ITake } from "./ITake";
 import { safeThrownDescription } from "./safeThrownDescription";
 
-/*
+/**
  * Address a take whose clock or evaluation threw.
  */
 export function refuseEvaluation(

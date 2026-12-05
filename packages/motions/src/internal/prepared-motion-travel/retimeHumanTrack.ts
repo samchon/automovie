@@ -14,7 +14,7 @@ import { retimeHumanFits } from "./retimeHumanFits";
 import { retimeHumanSpan } from "./retimeHumanSpan";
 import { retimeHumanTrackBase } from "./retimeHumanTrackBase";
 
-/*
+/**
  * A track moved in time, each of its curves by the chain rule and a posture
  * read at the second it stands for.
  */
@@ -128,7 +128,7 @@ export function retimeHumanTrack(
   }
 }
 
-/* The complete and channel-specific reads under a time placement. */
+/** The complete and channel-specific reads under a time placement. */
 function retimeReads(
   reads: IAutoMovieMotionHumanPreparedPosture.IReads,
   retiming: IHumanRetiming,
@@ -147,7 +147,7 @@ function retimeReads(
   };
 }
 
-/*
+/**
  * A posture's reader, read at the second it stands for.
  */
 function retimeRead(
@@ -160,7 +160,7 @@ function retimeRead(
     read((t - offset) / scale, projection, evaluation);
 }
 
-/*
+/**
  * What a posture writes over the pose displayed, at the second it stands for.
  */
 function retimePlaced(
@@ -175,7 +175,7 @@ function retimePlaced(
       };
 }
 
-/*
+/**
  * A posture's readers under its stops, read at the second it stands for.
  */
 function retimeStop(

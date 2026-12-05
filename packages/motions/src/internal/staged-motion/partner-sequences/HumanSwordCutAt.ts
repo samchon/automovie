@@ -36,7 +36,7 @@ import { humanSwordLandingFrame } from "./HumanSwordLanding";
 import { humanSwordTimingSetting, humanSwordTimingTravel } from "./HumanSwordTiming";
 import { prepareTurnedHandFrame } from "../../rider-placement/riding/prepareTurnedHandFrame";
 
-/*
+/**
  * Cut along one of the eight lines at a given speed of the striking part: the
  * landing part passes through the target at the decisive instant (`stroke`),
  * edge leading, at that speed. A target beyond the arm with the chosen advance
@@ -291,7 +291,7 @@ export function HumanSwordCutAt(
   };
 }
 
-/*
+/**
  * How far a blade may lean either way about a cut's travel and keep its axis
  * within a cone of the asked direction, degrees: the nearer end of the leans
  * that keep it, 180 where every lean keeps it, 0 where the blade's own lean is

@@ -9,7 +9,7 @@ import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { prepareFitHumanBeneathKey } from "./prepareFitHumanBeneathKey";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 
-/*
+/**
  * A limb track whose keys are each fitted once on the body beneath at that key,
  * taking the swivel the part beneath holds there unless the goal declares a
  * pole.

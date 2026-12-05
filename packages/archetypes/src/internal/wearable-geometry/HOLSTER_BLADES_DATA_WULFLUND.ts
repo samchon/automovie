@@ -1,4 +1,4 @@
-/*
+/**
  * A scabbard maker's rule of fit, read.
  */
 export const HOLSTER_BLADES_DATA_WULFLUND: string =

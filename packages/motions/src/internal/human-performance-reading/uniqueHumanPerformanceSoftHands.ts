@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPerformanceSoft } from "@automovie/interface";
 
-/*
+/**
  * The hands of a list of holds, each once, in the order of their first ones.
  */
 function hands(

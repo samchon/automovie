@@ -9,7 +9,7 @@ import type {
 import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
 import { prepareProjectileDragFlight } from "../projectile-flight/prepareProjectileDragFlight";
 
-/*
+/**
  * Prepare the search for a clear witness only across certified outward Hermite
  * intervals.
  * Parameter normal: Fixed plane's unit outward normal.
@@ -62,14 +62,14 @@ export function prepareProjectileDragDeparture(
   };
 }
 
-/*
+/**
  * A launch's flight, or the refusal of it.
  */
 type IDragFlight =
   | { flight: IAutoMovieProjectileFlight }
   | { flight: undefined; refusal: unknown };
 
-/*
+/**
  * The launch's own flight, else the one solved for it.
  */
 function prepareDragFlight(projectile: IAutoMovieProjectile): IDragFlight {

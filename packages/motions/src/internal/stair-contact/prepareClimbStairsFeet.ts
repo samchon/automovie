@@ -10,7 +10,7 @@ import {
 import type { IClimbStairsFeetFoot } from "./IClimbStairsFeetFoot";
 import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
 
-/*
+/**
  * Prepare each stair foot's timed swings and select its active interval.
  * Parameter prints: The ordered footprints and their steps for each side.
  * Parameter swings: Each foot's clearance-path builder for two consecutive
@@ -29,7 +29,7 @@ export function prepareClimbStairsFeet(
   };
 }
 
-/*
+/**
  * One foot over its stances and swings.
  */
 function prepareFoot(
@@ -69,7 +69,7 @@ function prepareFoot(
   };
 }
 
-/*
+/**
  * The swing between a foot's two placements, read at its ratio in [0, 1].
  */
 type IClimbStairsFeetSwing = (
@@ -77,7 +77,7 @@ type IClimbStairsFeetSwing = (
   to: IAutoMovieMotionHumanFoot.IPlacement,
 ) => (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement;
 
-/*
+/**
  * A swing and the stance before it.
  */
 interface IInterval {

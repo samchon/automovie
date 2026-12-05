@@ -19,7 +19,7 @@ import {
 import type { IJumpStateLeg } from "./IJumpStateLeg";
 import type { IJumpStateState } from "./IJumpStateState";
 
-/*
+/**
  * Read a jump phase's achieved canonical endpoint, including its ordinary final
  * clamp and planted refit, before a free phase inherits that shape. This reads
  * the law's own posture, not arbitrary composed overlays or cuts.
@@ -73,7 +73,7 @@ export function prepareJumpState(
   };
 }
 
-/*
+/**
  * One leg's achieved geometry of its resolved foot and lower leg.
  */
 function legOf(
@@ -87,7 +87,7 @@ function legOf(
   };
 }
 
-/*
+/**
  * Only achieved ankles and knees are consumed after full canonical endpoint
  * resolution.
  */

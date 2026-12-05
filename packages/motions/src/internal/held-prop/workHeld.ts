@@ -57,7 +57,7 @@ import { prepareHeldDigits } from "./prepareHeldDigits";
 import { prepareHeldWorkPush } from "./prepareHeldWorkPush";
 import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up-posture/prepareReaches";
 
-/*
+/**
  * Work a prop the hand already holds without letting go: the fingers drive its
  * articulations (scissor blades closed by their rings, a folding knife's blade
  * swung open on its pivot, a chopstick pinched), the hand may first carry it to
@@ -104,7 +104,7 @@ export const workHeld: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeldW
     plan,
   };
 
-/*
+/**
  * Admit the work, then place the hand, drive the articulations and take the
  * prop.
  */
@@ -195,7 +195,7 @@ function plan(
   };
 }
 
-/*
+/**
  * The wrist that holds the prop's origin at the place, refused beyond the arm.
  */
 function place(
@@ -304,7 +304,7 @@ function place(
   };
 }
 
-/*
+/**
  * The wrist that brings the held prop's take socket onto the prop it takes, the
  * hand keeping its attitude: the transport component of a reach to grasp, which
  * carries the grasping point to the object before the grip closes on it
@@ -374,7 +374,7 @@ function taking(
   };
 }
 
-/*
+/**
  * The holding arm carried to the place and kept there.
  */
 function arm(
@@ -419,31 +419,31 @@ function arm(
   });
 }
 
-/*
+/**
  * The wrist that holds the prop at its place.
  */
 interface IGoal {
-  /*
+  /**
    * The wrist, world metres.
    */
   wrist: IAutoMovieVector3;
 
-  /*
+  /**
    * The hand's attitude, world.
    */
   rotation: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The prop's origin from the wrist in the hand's frame, metres.
    */
   contact: IAutoMovieVector3;
 
-  /*
+  /**
    * The hard limits that keep a level prop level; none otherwise.
    */
   limits: IAutoMovieHumanEffectorPointLimit[];
 
-  /*
+  /**
    * The wrist's travel from entry, metres.
    */
   travel: number;

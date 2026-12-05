@@ -11,7 +11,7 @@ export function humanArmF1LinesSleeve(
   const indices: number[] = [];
   const identity: Map<AutoMovieVector3Tuple, number> = new Map();
 
-  /*
+  /**
    * Read each original perimeter against its own measured distal normal.
    */
   function orientation(ring: IAutoMovieHumanArmF1Lines.IFixedRing): number {

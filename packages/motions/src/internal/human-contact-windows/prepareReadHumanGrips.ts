@@ -5,7 +5,7 @@ import {
   findHumanProp,
 } from "../action-placement";
 
-/*
+/**
  * A prop's spans in the order they begin: the prepared ones, or those placed so
  * far while the schedule is resolved.
  */

@@ -29,7 +29,7 @@ import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepar
  * way, and its elbow let out or folded until the forearm asks no more room than
  * the carry's two ends hold (`cleared`).
  */
-/*
+/**
  * The colliders a forearm may not enter, placed by a pose's bones.
  * Parameter body: The body.
  * Returns: The reader of the placed segments of the hips, the spine, the

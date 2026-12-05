@@ -1,4 +1,4 @@
-/*
+/**
  * The halvings of a pitch search: `PITCH` to under a ten-thousandth of a
  * degree.
  */

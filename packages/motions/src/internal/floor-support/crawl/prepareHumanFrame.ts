@@ -7,7 +7,7 @@ import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepare
 import { prepareHumanFrameRelative } from "../../reference-frames/prepareHumanFrameRelative";
 import { prepareHumanFrameWorld } from "../../reference-frames/prepareHumanFrameWorld";
 
-/*
+/**
  * Snapshot a fixed floor frame for repeated conversions. Later mutations of
  * the source origin or yaw do not change this prepared transform.
  * Parameter frame: The frame whose current scalar origin and heading are copied.

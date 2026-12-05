@@ -1,4 +1,4 @@
-/*
+/**
  * Take a page host's own options out of the command-line map and leave the
  * rest for the capture request reader.
  *

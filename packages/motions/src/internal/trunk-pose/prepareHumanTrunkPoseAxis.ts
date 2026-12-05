@@ -13,7 +13,7 @@ import type {
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 
-/*
+/**
  * The hip joints' axis of a posture: their midpoint and the unit direction
  * from the right joint to the left.
  */

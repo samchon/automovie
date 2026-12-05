@@ -13,7 +13,7 @@ import { HUMAN_DRINKING_LEAN_STEP } from "./HUMAN_DRINKING_LEAN_STEP";
  * low (Murphy, Willén and Sunnerhagen 2011).
  */
 
-/*
+/**
  * The step between the leans toward the face a held vessel is tried at,
  * degrees (provisional).
  */

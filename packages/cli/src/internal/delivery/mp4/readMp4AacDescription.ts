@@ -3,7 +3,7 @@ import type { IAutoMovieProductionAacDescription } from "@automovie/interface";
 import type { IMp4Box } from "./IMp4Box";
 import { readMp4Field } from "./readMp4Field";
 
-/*
+/**
  * MPEG-4 audio sampling-frequency table, by `samplingFrequencyIndex` (ISO/IEC
  * 14496-3 Table 1.18).
  * ://www.iso.org/standard/76383.html
@@ -14,7 +14,7 @@ const AAC_SAMPLE_RATES: readonly number[] = [
   12_000, 11_025, 8_000, 7_350,
 ];
 
-/*
+/**
  * Read the AudioSpecificConfig inside an `esds` box: the ES descriptor (tag 3),
  * decoder configuration (tag 4), and decoder-specific information (tag 5).
  * The first bits of the decoder-specific information give the audio object

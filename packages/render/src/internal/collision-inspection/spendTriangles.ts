@@ -1,6 +1,6 @@
 import type { ICollisionWitnessBudget } from "./ICollisionWitnessBudget";
 
-/* Reserve the full bound on triangle visits before starting a scan. */
+/** Reserve the full bound on triangle visits before starting a scan. */
 export function spendTriangles(
   budget: ICollisionWitnessBudget,
   visits: number,

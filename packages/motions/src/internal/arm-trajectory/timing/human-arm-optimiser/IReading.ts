@@ -5,7 +5,7 @@ import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../hu
  * violation.
  */
 export interface IReading extends IHumanArmTrajectoryModelEvaluation {
-  /*
+  /**
    * The worst violation past its slack (`IWorst.value`).
    */
   greatest: number;

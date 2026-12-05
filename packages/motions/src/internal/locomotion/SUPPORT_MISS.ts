@@ -1,6 +1,6 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
-/*
+/**
  * How far a contact may miss its target, millimetres: the give of a pressed
  * skin the audits read a contact with
  * (`AutoMovieEngineFilmTolerance.SELF`).

@@ -3,7 +3,7 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
 
-/*
+/**
  * Admit one opaque stock surface material, leaving its vertex program to the
  * caller.
  */

@@ -24,12 +24,12 @@ import type { IAutoMovieMotionHumanGrasp } from "@automovie/interface";
  * `HumanPreshape` opens the hand for it on the way.
  */
 
-/*
+/**
  * The existing target fields a hand placement actually consumes.
  */
 export type IHumanGraspFrame = Pick<IAutoMovieMotionHumanGrasp.ITarget, Frame>;
 
-/*
+/**
  * The alternatives of `Frame`'s site.
  */
 type Frame = "point" | "approach" | "axis" | "width";

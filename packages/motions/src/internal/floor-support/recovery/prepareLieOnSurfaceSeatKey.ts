@@ -2,7 +2,7 @@ import type { ILieOnSurfaceSeatKey } from "./ILieOnSurfaceSeatKey";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 
-/*
+/**
  * The seated key on the edge: upright, the thighs level along the seat and
  * each shank leaning forward from upright by as much as brings its ankle to
  * its height over the floor, `acos((hip - ankle) / shank)`, so the soles rest

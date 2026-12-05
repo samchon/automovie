@@ -14,7 +14,7 @@ import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/pr
 import type { ISource as IPrepareHingedChainSourceSource } from "./prepare-hinged-chain-source/ISource";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "./prepare-hinged-chain-source/IPrepared";
 
-/*
+/**
  * Prepare the part of a hinged request its target does not change, once for
  * every target of one unchanged source: the fit's chain preparation
  * (`prepareChainFit`: the rig-only constants, the clinical domains and the

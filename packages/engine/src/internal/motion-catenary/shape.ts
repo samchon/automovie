@@ -1,4 +1,4 @@
-/* Bracket the monotone length equation. The Taylor lower bound on sinh
+/** Bracket the monotone length equation. The Taylor lower bound on sinh
  * gives sqrt(6(r−1)); the exponential lower bound gives 2 log(2r)+1.
  */
 export function shape(logRatio: number): number {

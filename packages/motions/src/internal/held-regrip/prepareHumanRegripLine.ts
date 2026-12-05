@@ -15,7 +15,7 @@ import type {
 import type { IHumanRegripLine } from "./IHumanRegripLine";
 import { humanRegripSite } from "./humanRegripSite";
 
-/*
+/**
  * The site's +X line in the world. Any point on the line gives the same turn;
  * the pivot is the midpoint of the prop's extent projected on the line, so an
  * orientation error has the shortest largest lever to either end.

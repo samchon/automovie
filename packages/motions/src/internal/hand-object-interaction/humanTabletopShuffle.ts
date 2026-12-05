@@ -3,7 +3,7 @@ import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHuman
 import { humanTabletopPick } from "./humanTabletopPick";
 import { humanTabletopPut } from "./humanTabletopPut";
 
-/*
+/**
  * Lift a shuffle's two packets, one in each hand, and join them.
  * Parameter chain: The chain the shuffle continues.
  * Parameter params: The two packets' carrying cards, the left packet's top and

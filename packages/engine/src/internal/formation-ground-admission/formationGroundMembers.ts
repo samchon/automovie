@@ -4,7 +4,7 @@ import { FORMATION_GROUND_SUPPORT_DIRECTIONS } from "./FORMATION_GROUND_SUPPORT_
 import type { IFormationMemberPoint } from "../validation-shared/IFormationMemberPoint";
 import type { IPlanDirection } from "../validation-shared/IPlanDirection";
 
-/*
+/**
  * Scan slots and keep the actual maximizing member in each of16 XZ support
  * directions, deduplicating shared maxima.
  *

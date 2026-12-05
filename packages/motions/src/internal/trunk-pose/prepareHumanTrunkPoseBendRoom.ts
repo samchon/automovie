@@ -7,7 +7,7 @@ import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
 import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkPoseRoom } from "./prepareHumanTrunkPoseRoom";
 
-/*
+/**
  * The most a lean may bend the spinal joints on one axis from a posture:
  * the summed room of the weighted joints, degrees.
  * Parameter body: The body.

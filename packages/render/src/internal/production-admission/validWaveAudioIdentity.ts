@@ -10,7 +10,7 @@ import type {
 import { equalOrderedScalarRows } from "./equalOrderedScalarRows";
 import { equalOrderedScalars } from "./equalOrderedScalars";
 
-/*
+/**
  * Whether a WAVE asset's source format and processing record are exactly what
  * `AutoMovieIngestAudio.decodeAsset` reports for a file of the asset's own rate and
  * channel count, decoded for the 48 kHz mix.

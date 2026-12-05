@@ -1,4 +1,4 @@
-/*
+/**
  * Instants of the plan at which its way is read (provisional: a step is read
  * several times over).
  */

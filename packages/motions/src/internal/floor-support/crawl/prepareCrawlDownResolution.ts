@@ -16,7 +16,7 @@ import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Prepare fixed ROM and FK metadata for one crawl-descent state search. The
  * caller releases these readers when that synchronous search ends; each posture
  * still undergoes complete canonical projection and fitting.
@@ -34,7 +34,7 @@ export function prepareCrawlDownResolution(
   const knees: IHumanPoseBones = preparePoseBones(body, KNEES);
   const resolve = prepareResolveHumanPosture(body);
 
-  /*
+  /**
    * Project and fit each actual candidate before reading its requested frames.
    */
   function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
@@ -54,28 +54,28 @@ export function prepareCrawlDownResolution(
   };
 }
 
-/*
+/**
  * Actual canonical observations used during one synchronous crawl-descent
  * solve.
  */
 interface IReading {
-  /*
+  /**
    * The current two shoulders' midpoint, world metres.
    */
   shoulders(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3;
 
-  /*
+  /**
    * The current two knee frames after the original complete limb/digit solve.
    */
   knees(posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones;
 
-  /*
+  /**
    * The current complete canonical pose, for the solved arms at hands-down.
    */
   pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose;
 }
 
-/*
+/**
  * The sitting-back contact predicate observes only the two knee frames.
  */
 const KNEES: readonly AutoMovieHumanoidBone[] = [

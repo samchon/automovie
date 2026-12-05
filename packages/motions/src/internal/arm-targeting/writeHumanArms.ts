@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * A posture with the given arms written as joints and their goals removed.
  */
 export function writeHumanArms(

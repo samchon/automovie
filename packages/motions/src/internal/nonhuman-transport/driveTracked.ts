@@ -31,7 +31,7 @@ import {
 } from "./vehicleRoll";
 import { readVehicleWheelRestFrames, prepareVehicleWheelTravel } from "./vehicleWheels";
 
-/* Two independently driven bands in the chassis's rest frame. */
+/** Two independently driven bands in the chassis's rest frame. */
 export function driveTracked<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
   vehicle: IAutoMovieVehicleTracked<Link>,
@@ -239,7 +239,7 @@ interface ILink<Link extends string> {
   rest: IAutoMovieTransform;
 }
 
-/* A belt's shoes and the reader of all their frames at a belt displacement. */
+/** A belt's shoes and the reader of all their frames at a belt displacement. */
 interface IBand<Link extends string> {
   frames: (displacement: number) => readonly IAutoMovieTransform[];
   shoes: IShoe<Link>[];
@@ -257,7 +257,7 @@ interface ISpin<Link extends string> {
   circumference: number;
 }
 
-/*
+/**
  * An articulated rig expresses the shoe's planar transform with the two
  * slides before its hinge. Bind the inverse of the two slide axes once.
  */
@@ -265,7 +265,7 @@ interface IShoeInput<Link extends string> {
   shoe: Link;
   field: string;
   path: readonly IAutoMovieVector3[];
-  /* The shoe's frame at its station with the belt at rest. */
+  /** The shoe's frame at its station with the belt at rest. */
   origin: IAutoMovieTransform;
   links: ReadonlyMap<Link, ILink<Link>>;
   driven: Set<Link>;
@@ -411,7 +411,7 @@ function axialSign(rest: IAutoMovieTransform, axis: IAutoMovieVector3): number {
     : 0;
 }
 
-/* The signed YZ area distinguishes the forward-running side of the loop. */
+/** The signed YZ area distinguishes the forward-running side of the loop. */
 function beltPath(path: readonly IAutoMovieVector3[], x: number): boolean {
   let area: number = 0;
   for (let i = 0; i < path.length; ++i) {

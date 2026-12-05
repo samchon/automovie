@@ -497,53 +497,53 @@ interface IPreparedDockLeg {
 const FROM_INPUT: string = "dock.from";
 const TO_INPUT: string = "dock.to";
 
-/*
+/**
  * The alternatives of `SurfaceAxis`'s site.
  */
 type SurfaceAxis = "from" | "to";
 
-/*
+/**
  * A rigid, unarticulated rectangle and its evaluated dock frame.
  */
 interface Surface {
-  /*
+  /**
    * The parameter naming this rectangle.
    */
   axis: SurfaceAxis;
-  /*
+  /**
    * The live prop reader.
    */
   frame(seconds: number): IAutoMovieRigidTransform;
-  /*
+  /**
    * The prop's baseline frame at the start.
    */
   propFrame: IAutoMovieRigidTransform;
-  /*
+  /**
    * Whether the prop is proven to stay at that frame through touchdown.
    */
   rests: boolean;
-  /*
+  /**
    * The surface's start origin in world metres.
    */
   origin: IAutoMovieVector3;
-  /*
+  /**
    * The surface's start orientation.
    */
   rotation: IAutoMovieRigidTransform["rotation"];
-  /*
+  /**
    * The rectangle's fixed orientation in its prop.
    */
   localRotation: IAutoMovieQuaternion;
-  /*
+  /**
    * Half-width along the surface's X axis, metres.
    */
   x: number;
-  /*
+  /**
    * Half-depth along the surface's Z axis, metres.
    */
   z: number;
 }
-/*
+/**
  * Read a named level rectangle rigidly attached to its prop.
  */
 function surface(
@@ -599,7 +599,7 @@ function surface(
   };
 }
 
-/*
+/**
  * Place a surface-local metre point in the dock's world frame.
  */
 function preparePoint(
@@ -612,7 +612,7 @@ function preparePoint(
     );
 }
 
-/*
+/**
  * Project the rectangle's four corners onto the direction of crossing.
  */
 function projection(s: Surface, direction: IAutoMovieVector3): number[] {
@@ -624,7 +624,7 @@ function projection(s: Surface, direction: IAutoMovieVector3): number[] {
     ),
   );
 }
-/*
+/**
  * Check a sole point's horizontal membership in the rectangle.
  */
 function prepareContains(

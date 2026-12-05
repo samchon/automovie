@@ -1,4 +1,4 @@
-/*
+/**
  * The step the strike is first sought at, seconds: a film frame at 60 per
  * second.
  */

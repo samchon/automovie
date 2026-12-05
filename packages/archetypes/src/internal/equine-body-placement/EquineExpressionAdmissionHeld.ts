@@ -10,7 +10,7 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMo
  */
 export type EquineExpressionAdmissionHeld = Exclude<AutoMovieArchetypeEquineExpressionCue.Cue, Marked>;
 
-/*
+/**
  * A cue that poses nothing and only marks an instant.
  */
 type Marked =

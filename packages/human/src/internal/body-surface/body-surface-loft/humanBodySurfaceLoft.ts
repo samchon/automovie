@@ -212,7 +212,7 @@ export function humanBodySurfaceLoft(
     });
 }
 
-/*
+/**
  * Read the actual explicit regular section, independently of physical station
  * jets. Native conic principal sections have distinct cardinal values.
  * Genuine legacy absence keeps its previous endpoint policy; no retained

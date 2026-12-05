@@ -99,7 +99,7 @@ export function QuadrupedPoseAngles(
   const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
   return resolve;
 
-  /*
+  /**
    * Resolve one current set without retaining caller inputs or previous output.
    */
   function resolve(

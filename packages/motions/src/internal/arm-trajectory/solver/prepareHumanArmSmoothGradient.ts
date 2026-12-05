@@ -1,6 +1,6 @@
 import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 
-/*
+/**
  * Prepare a convex model's linear term with the terms' gradient at an iterate
  * added to it: `2 w c r` per term, with `r` its residual at the iterate.
  * Parameter smooth: The context's terms.

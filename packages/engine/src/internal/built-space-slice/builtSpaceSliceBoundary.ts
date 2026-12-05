@@ -70,84 +70,84 @@ export function builtSpaceSliceBoundary(
  * A plan box in world metres; Y is ignored.
  */
 interface ISliceWindow {
-  /*
+  /**
    * The least corner.
    */
   min: IAutoMovieVector3;
 
-  /*
+  /**
    * The greatest corner.
    */
   max: IAutoMovieVector3;
 }
 
-/*
+/**
  * One cell's section at a height: its plan half-planes `a x + b z <= e`.
  */
 interface ISection {
-  /*
+  /**
    * The half-planes whose normal has a horizontal component.
    */
   lines: ILine[];
 }
 
-/*
+/**
  * One plan half-plane `a x + b z <= e`, with its boundary line parametrized by
  * arc length from the foot of the origin's perpendicular.
  */
 interface ILine {
-  /*
+  /**
    * The normal's X component.
    */
   a: number;
 
-  /*
+  /**
    * The normal's Z component.
    */
   b: number;
 
-  /*
+  /**
    * The right-hand side at the cut height.
    */
   e: number;
 
-  /*
+  /**
    * The line's point nearest the origin.
    */
   x0: number;
 
-  /*
+  /**
    * The line's point nearest the origin.
    */
   z0: number;
 
-  /*
+  /**
    * Unit direction along the line, X.
    */
   dx: number;
 
-  /*
+  /**
    * Unit direction along the line, Z.
    */
   dz: number;
 }
 
-/*
+/**
  * A closed parameter interval.
  */
 interface IInterval {
-  /*
+  /**
    * The least parameter.
    */
   lo: number;
 
-  /*
+  /**
    * The greatest parameter.
    */
   hi: number;
 }
 
-/*
+/**
  * One cell's plan half-planes at a height, or null when the cell does not reach
  * it.
  */
@@ -179,7 +179,7 @@ function cellSection(
   return { lines };
 }
 
-/*
+/**
  * The part of a line every half-plane admits and the window holds, or null.
  */
 function clipLine(
@@ -212,7 +212,7 @@ function clipLine(
   return interval;
 }
 
-/*
+/**
  * The part of an interval along a line that every given half-plane admits,
  * with the containment slack, or null when none does.
  */
@@ -236,7 +236,7 @@ function clipInterval(
   return clipped;
 }
 
-/*
+/**
  * Whether another cell bounds a covered part of a line with a plane of its own
  * through that part, facing the same way, so the part stays on the boundary.
  */
@@ -259,7 +259,7 @@ function sharesFacing(
   );
 }
 
-/*
+/**
  * An interval narrowed to `[lo, hi]`, or null when nothing is left.
  */
 function within(interval: IInterval, lo: number, hi: number): IInterval | null {
@@ -270,7 +270,7 @@ function within(interval: IInterval, lo: number, hi: number): IInterval | null {
   return narrowed.lo <= narrowed.hi ? narrowed : null;
 }
 
-/*
+/**
  * What is left of an interval once closed covered parts are taken out. A part
  * left with no length is dropped, unless the interval itself had none and
  * nothing covers it.
@@ -289,14 +289,14 @@ function subtract(edge: IInterval, covered: IInterval[]): IInterval[] {
   return pieces.filter((piece: IInterval): boolean => piece.lo < piece.hi);
 }
 
-/*
+/**
  * The world point at one parameter of a line, at the cut height.
  */
 function pointAt(line: ILine, s: number, height: number): IAutoMovieVector3 {
   return { x: line.x0 + s * line.dx, y: height, z: line.z0 + s * line.dz };
 }
 
-/*
+/**
  * The section of every shell triangle at a height.
  */
 function shellSection(

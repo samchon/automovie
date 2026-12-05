@@ -20,7 +20,7 @@
  *   gesture, a drill without a target).
  */
 
-/*
+/**
  * The most a `lean` adds to the trunk's forward pitch, degrees (provisional):
  * about what a standing person bends into a reach before stepping closer
  * instead.

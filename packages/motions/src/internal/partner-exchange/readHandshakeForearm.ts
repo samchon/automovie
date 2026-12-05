@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * A forearm's length from the elbow to the palm socket with the wrist
  * straight: the socket's place in the hand's rest frame, whose fingers lie
  * along the forearm (the x axis, away from the midline), measured from the

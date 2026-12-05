@@ -1,4 +1,4 @@
-/*
+/**
  * A segment's signed width, measured at half scale when subtraction overflows.
  */
 export function usableSpan(from: number, to: number): number {

@@ -1,4 +1,4 @@
-/*
+/**
  * A maker's 500 ml PET bottle.
  */
 export const DRINKWARE_BANDS_DATA_PET: string =

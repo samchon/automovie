@@ -54,7 +54,7 @@ export function prepareXpbdJointPositions(
   };
 }
 
-/*
+/**
  * Prepare the block correction of a joint outside the forest.
  */
 function preparePosition(joint: AutoMovieEngineXpbdJoint): () => void {

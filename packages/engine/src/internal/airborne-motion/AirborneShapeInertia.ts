@@ -8,7 +8,7 @@ import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPrepar
 import { preparePhysicalInertiaFactor } from "../physical-inertia/preparePhysicalInertiaFactor";
 import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 
-/*
+/**
  * Issue one physical instant with privately owned tensor sufficient statistics.
  *
  * The public inertia is the principal representation of a copy of the same

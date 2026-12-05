@@ -9,7 +9,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import { prepareProjectileDragDeparture } from "./prepareProjectileDragDeparture";
 
-/*
+/**
  * Prepare departure from one already resolved fixed-plane contact, or from a
  * fixed convex shape's contact through its supporting plane there: the shape
  * lies behind that plane, so its actual gap is never below the plane's, and

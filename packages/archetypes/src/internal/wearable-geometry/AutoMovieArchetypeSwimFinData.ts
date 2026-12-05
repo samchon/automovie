@@ -1,4 +1,4 @@
-/*
+/**
  * No maker's page was read.
  */
 const STAGED: string =

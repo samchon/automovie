@@ -5,7 +5,7 @@ import { PRODUCTION_CONTRACTS } from "../PRODUCTION_CONTRACTS";
 import { STORY_CONTRACTS } from "../STORY_CONTRACTS";
 import { resolveSkillsDirectory } from "../resolveSkillsDirectory";
 
-/*
+/**
  * Resolves the absolute contract tree that owns one contract family.
  *
  * Ownership decides the tree. The `shared` family ships with the bundled

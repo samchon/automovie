@@ -25,7 +25,7 @@ import { prepareHumanArmPlayed } from "../arm-contact-playback/prepareHumanArmPl
 import { prepareHumanArmPlayedGrasp } from "../arm-contact-playback/prepareHumanArmPlayedGrasp";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 
-/*
+/**
  * The readings of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`),
  * each made once per exact instant however often the plan and its refinement
  * ask: the posture so far with the planned arms left out and its pose, each
@@ -353,7 +353,7 @@ export function motionHumanArmPlannedReads(
   };
 }
 
-/*
+/**
  * Rig-only readers shared by the written goals and every family trial.
  */
 interface IPreparedArmReads {
@@ -361,72 +361,72 @@ interface IPreparedArmReads {
   fits: readonly ReturnType<typeof prepareFitHumanLimb>[];
 }
 
-/*
+/**
  * One planned arm's readers.
  */
 interface IArm {
-  /*
+  /**
    * Its goal.
    */
   goal: (t: number) => IAutoMovieHumanLimbGoal;
 
-  /*
+  /**
    * Whether it holds.
    */
   held: (t: number) => boolean;
 
-  /*
+  /**
    * Whether it reaches from its entry's fingers.
    */
   reaching: (t: number) => boolean;
 
-  /*
+  /**
    * How far it has reached.
    */
   weight: (t: number) => number;
 
-  /*
+  /**
    * The angles it leaves from.
    */
   rest: IAutoMovieMotionHumanArmAngles.IAngles;
 
-  /*
+  /**
    * The angles it returns to.
    */
   back: IAutoMovieMotionHumanArmAngles.IAngles;
 
-  /*
+  /**
    * A posture without this arm's goal.
    */
   alone: (p: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The longest probe arc of its blend.
    */
   longest: ReturnType<typeof prepareHumanArmObservationLongest>;
 
-  /*
+  /**
    * The hand's fingers as the action shapes them.
    */
   grasp: ReturnType<typeof prepareHumanArmPlayedGrasp>;
 
-  /*
+  /**
    * A pose with the hand's fingers given.
    */
   fingered: ReturnType<typeof prepareFingeredHumanArmClearance>;
 
-  /*
+  /**
    * The fingers of the rest it leaves from.
    */
   fingers: IAutoMovieMotionHumanPosture["joints"];
 
-  /*
+  /**
    * Its own fit of its goal.
    */
   fitted: (t: number) => IAutoMovieMotionHumanArmAngles.IAngles;
 }
 
-/*
+/**
  * A posture with the named arms left out, the posture itself where it gives
  * none of them a goal.
  */

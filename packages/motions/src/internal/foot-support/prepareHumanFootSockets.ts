@@ -10,7 +10,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-/*
+/**
  * A foot's three sole sockets on displayed bones, heel first, each placed on
  * the bone it rides: the toe socket of a profile with jointed toes moves with
  * the toes bone, not with the foot.

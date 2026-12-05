@@ -9,7 +9,7 @@ import {
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import type { IDeclaredNode } from "./IDeclaredNode";
 
-/*
+/**
  * Gate the prop's declared joints, and what each of them carries.
  *
  * The model is here for the `mesh` payload. An articulation node is an

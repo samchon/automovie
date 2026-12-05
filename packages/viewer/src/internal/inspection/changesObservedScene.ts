@@ -1,6 +1,6 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 
-/*
+/**
  * Whether applying an inspection changes scene state that a placed observation
  * reads.
  *

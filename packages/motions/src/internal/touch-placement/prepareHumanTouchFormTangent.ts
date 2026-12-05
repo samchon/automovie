@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
-/*
+/**
  * The unit tangent of a region: its upward direction across the normal, or,
  * for `across` or a region facing up or down, the direction from the acting
  * hand's side toward the body's other side (the performer's left for the
@@ -50,7 +50,7 @@ export function prepareHumanTouchFormTangent(
   };
 }
 
-/*
+/**
  * A vector's part across a unit normal.
  */
 function across(

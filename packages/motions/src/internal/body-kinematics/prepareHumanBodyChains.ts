@@ -8,7 +8,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-/*
+/**
  * A rig's limb chain constants for every limb it has, on the tables every limb
  * fit of a body passes (`prepareHumanLimbFit`), which the body's fit readers
  * are for.

@@ -91,7 +91,7 @@ export function liftStopHeights(
   return result;
 }
 
-/*
+/**
  * Metre or unit-axis proximity used only to recognize equivalent authoring
  * frames.
  */

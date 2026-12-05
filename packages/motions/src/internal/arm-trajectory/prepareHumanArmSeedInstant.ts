@@ -4,7 +4,7 @@ import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryCon
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 
-/*
+/**
  * A hold instant's still context: the waypoint between its neighbours, read at
  * their times and bases, each arm's sites the problem's own or, for a
  * continuation (`HumanArmSeedContinuation`), each arm's moved site wherever the

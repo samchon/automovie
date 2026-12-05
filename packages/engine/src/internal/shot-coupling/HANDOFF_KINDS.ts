@@ -1,6 +1,6 @@
 import { IAutoMovieInteractionEvent } from "@automovie/interface";
 
-/*
+/**
  * The four handoff kinds in emission order, each with the end it fires at.
  */
 export const HANDOFF_KINDS: ReadonlyArray<

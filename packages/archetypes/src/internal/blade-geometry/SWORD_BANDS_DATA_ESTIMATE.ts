@@ -1,4 +1,4 @@
-/*
+/**
  * A value no source read gives: an estimate from the kind's typical make,
  * always provisional.
  */

@@ -1,4 +1,4 @@
-/*
+/**
  * The British light cavalry sabre, from a secondary source.
  */
 export const SWORD_BANDS_DATA_SABRE: string =

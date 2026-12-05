@@ -39,13 +39,13 @@ export function udderEquineFoalArchetype<Id extends string, D extends string>(
   );
 }
 
-/*
+/**
  * The udder's place along the mare's trunk bar from its rear end, a share of
  * the bar: authored.
  */
 const UDDER: number = 0.3;
 
-/*
+/**
  * How far the udder hangs below the barrel's underside, metres: authored, the
  * coarse body draws no udder.
  */

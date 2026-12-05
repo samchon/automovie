@@ -123,74 +123,74 @@ export function length(
   return total > 0 ? total : null;
 }
 
-/*
+/**
  * One native rational piece's monotone quadrature partition and actual speed.
  */
 interface IDomain {
-  /*
+  /**
    * Strictly increasing native parameters.
    */
   anchors: number[];
 
-  /*
+  /**
    * Actual derivative norm in source length units.
    */
   speed: (t: number) => number;
 }
 
-/*
+/**
  * An invocation-owned pending native panel with its already computed
  * integral.
  */
 interface IPanel {
-  /*
+  /**
    * Native interval's first parameter.
    */
   a: number;
 
-  /*
+  /**
    * Native interval's last parameter.
    */
   b: number;
 
-  /*
+  /**
    * Already evaluated coarse integral, source length units.
    */
   coarse: number;
 
-  /*
+  /**
    * This panel's share of the estimated error target, same unit.
    */
   tolerance: number;
 
-  /*
+  /**
    * Existing subdivision depth.
    */
   depth: number;
 }
 
-/*
+/**
  * One convex rational subarc's normalized homogeneous controls and error
  * share.
  */
 interface IEndPanel {
-  /*
+  /**
    * Deficit/height coordinates times positive weight, then weight.
    */
   controls: readonly (readonly [number, number, number])[];
 
-  /*
+  /**
    * Absolute midpoint-enclosure error share, source length units.
    */
   tolerance: number;
 
-  /*
+  /**
    * Homogeneous bisection depth.
    */
   depth: number;
 }
 
-/*
+/**
  * Enclose a convex rational end between chord and control-polygon lengths.
  * Closing the convex arc by its chord gives a convex body inside the closed
  * control polygon; monotonicity of convex perimeter proves the upper bound.
@@ -291,7 +291,7 @@ function endLength(
   return total;
 }
 
-/*
+/**
  * One eight-point Gauss-Legendre panel of actual native speed.
  */
 function panel(speed: (t: number) => number, a: number, b: number): number {

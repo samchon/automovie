@@ -2,7 +2,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
-/*
+/**
  * Admit a sampled rigid frame before the actual shape query uses it. The
  * returned borrowed metre translation and normalized rotation describe the
  * sampled pose; a materially non-unit rotation throws RangeError,

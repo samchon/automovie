@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 
-/*
+/**
  * The beauty material of a flame: unlit, emissive, additive and soft at its
  * silhouette.
  *

@@ -163,7 +163,7 @@ export function createFireExtinguisherArchetype(
   return builder.build(SIZE.mass);
 }
 
-/*
+/**
  * A 5 lb ABC dry-chemical extinguisher, Buckeye's spec sheet as a search
  * summary quotes it
  * (https://www.webstaurantstore.com/documents/specsheets/4725abc.pdf, read

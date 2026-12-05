@@ -79,7 +79,7 @@ export function createBowlingPin(
   return builder.build(mass);
 }
 
-/*
+/**
  * Height and diameter pairs in inches, from the USBC Bowling Pin Dimensions
  * table.
  */
@@ -100,7 +100,7 @@ const PROFILE: readonly [number, number][] = [
   [13.5, 2.547],
 ];
 
-/*
+/**
  * Crown stations used to close the shell at the USBC nominal 15 in height.
  */
 const CROWN: readonly [number, number][] = [

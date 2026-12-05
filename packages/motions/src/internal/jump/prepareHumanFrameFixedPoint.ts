@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Prepare a fixed local point under a fixed floor heading, translated by each
  * supplied world origin. Arithmetic grouping matches point exactly.
  * Parameter yaw: The unchanged heading, degrees about world +Y.

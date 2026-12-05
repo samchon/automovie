@@ -7,7 +7,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Instant } from "./Instant";
 
-/*
+/**
  * The carry's phases inside its seconds: the lift (`take` when unstated), the
  * hold, and the set-down (none when unstated), each kept as stated.
  */

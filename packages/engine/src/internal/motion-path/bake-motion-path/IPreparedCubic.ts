@@ -10,9 +10,9 @@ export interface IPreparedCubic {
   tangent: (u: number) => IAutoMovieVector3;
   speed: (u: number) => number;
 
-  /* The arc length between two places, by the eight-point rule. */
+  /** The arc length between two places, by the eight-point rule. */
   length: (a: number, b: number) => number;
 
-  /* Whether the cubic is straight and evenly run. */
+  /** Whether the cubic is straight and evenly run. */
   straight: boolean;
 }

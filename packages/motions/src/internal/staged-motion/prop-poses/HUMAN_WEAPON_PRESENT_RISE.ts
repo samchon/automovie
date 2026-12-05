@@ -1,4 +1,4 @@
-/*
+/**
  * The muzzle's rise about the hand at the recoil's peak, degrees, novice and
  * elite (provisional).
  */

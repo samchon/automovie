@@ -3,12 +3,12 @@
  * (`createHumanSequentialConvexProblem`).
  */
 export interface IHumanSequentialConvexDerivatives {
-  /*
+  /**
    * The gradient.
    */
   gradient: number[];
 
-  /*
+  /**
    * The Hessian, convexified.
    */
   hessian: number[][];

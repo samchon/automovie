@@ -1,4 +1,4 @@
-/*
+/**
  * Prepare the signed angle between the normals of the two triangles of one
  * dihedral bend, radians in `[-pi, pi]`: zero for a flat pair, the sign
  * telling which way the pair folds. Zero when either triangle or the shared

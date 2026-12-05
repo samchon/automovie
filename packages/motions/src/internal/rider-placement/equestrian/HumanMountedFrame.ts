@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import type { IHumanMountedFrameReader } from "./IHumanMountedFrameReader";
 import { carryHumanPoint } from "./carryHumanPoint";
 
-/*
+/**
  * The model-aligned frame of a carrier's contact at each film second.
  * Parameter support: The carrier.
  * Parameter on: The carrier's subject id, for refusals.

@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_PALM_UP } from "./phrases/HUMAN_GESTURE_PHRASE_PALM_UP";
 
-/*
+/**
  * Palms up: the open hand held out ahead at waist height, palm up.
  */
 export const palmUp: IAutoMovieMotionHumanActionLaw<

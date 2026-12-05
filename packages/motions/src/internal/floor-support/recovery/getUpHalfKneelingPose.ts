@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 
-/*
+/**
  * The half-kneeling key with the given leading foot; the other knee bears.
  * The same key seeds transfers onto a raised knee.
  * Parameter lead: The leading foot's side.

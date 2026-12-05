@@ -3,7 +3,7 @@ import type { IHumanArmViolation } from "./IHumanArmViolation";
 import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
-/*
+/**
  * The coordinate terms of the reading, in its order: each free coordinate's
  * excess over its hard range, then the chart's swing past its disc. They
  * read the coordinates alone, so a state certified clear by its motion from
@@ -48,26 +48,26 @@ export function prepareHumanArmCoordinateExcess(
   ];
 }
 
-/*
+/**
  * A free coordinate with a hard range.
  */
 interface IBoxed {
-  /*
+  /**
    * The coordinate.
    */
   coordinate: number;
 
-  /*
+  /**
    * Its least value.
    */
   least: number;
 
-  /*
+  /**
    * Its greatest value.
    */
   greatest: number;
 
-  /*
+  /**
    * What its excess is.
    */
   what: string;

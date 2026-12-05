@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
 import { ANGLES as GESTURE_JOINTS_ANGLES } from "./gesture-joints/ANGLES";
 
-/*
+/**
  * Extra finger flexion of a stroke, independent of its world hand goal. Only
  * beckoning adds this curl; all other strokes keep their named shape.
  * Parameter kind: The gesture's closed kind.

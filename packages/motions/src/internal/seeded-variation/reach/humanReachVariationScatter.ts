@@ -63,7 +63,7 @@ export function humanReachVariationScatter(
   };
 }
 
-/*
+/**
  * An endpoint's scatter, with the variations it used.
  */
 interface IScattered {
@@ -71,7 +71,7 @@ interface IScattered {
   variations: readonly IAutoMovieMotionHumanVariation.IUse[];
 }
 
-/*
+/**
  * No scatter.
  */
 const NONE: IScattered = { offset: { x: 0, y: 0, z: 0 }, variations: [] };

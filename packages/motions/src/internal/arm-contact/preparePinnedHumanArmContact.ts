@@ -11,7 +11,7 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "../arm-traject
 import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
 import { angle as humanArmTrajectoryPairsAngle } from "../arm-trajectory/human-arm-trajectory-pairs/angle";
 
-/*
+/**
  * Whether an arm at a frame holds the hand's frame its site asks: no site,
  * a site on another arm, one that asks no attitude or one that declares no
  * freedom asks nothing of it; otherwise the hand's world rotation is the

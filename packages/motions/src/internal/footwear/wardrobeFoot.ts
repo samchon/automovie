@@ -8,7 +8,7 @@ import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 import { prepareWardrobeFoot } from "./prepareWardrobeFoot";
 import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
 
-/*
+/**
  * Stage seated shoe or sock transfer with the working foot at the floor and
  * the other grounded.
  *

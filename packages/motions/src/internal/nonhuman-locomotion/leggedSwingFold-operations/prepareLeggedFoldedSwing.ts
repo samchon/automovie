@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import type { ILeggedSwingFoldBound } from "./ILeggedSwingFoldBound";
 
-/*
+/**
  * A swing key's articulation folded by `degrees`: `rotations` is the leg's
  * reach at the key, `tip` and `rotation` the foot joint's goal and the tip
  * link's world attitude there, `side` the pair's rest bend side in the frame
@@ -187,14 +187,14 @@ export function prepareLeggedFoldedSwing(
   };
 }
 
-/*
+/**
  * The sine below which the pair reads as straight along its target, so its
  * middle joint names no bend plane; a thousand times the two-link closed
  * form's own refusal.
  */
 const STRAIGHT: number = 1e-6;
 
-/* Prepare a link's world frame from its parent's and its turn. */
+/** Prepare a link's world frame from its parent's and its turn. */
 function prepareAdvance(
   rest: IAutoMovieRigidTransform,
 ): (

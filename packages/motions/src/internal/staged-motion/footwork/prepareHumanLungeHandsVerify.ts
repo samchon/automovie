@@ -85,7 +85,7 @@ export function prepareHumanLungeHandsVerify(
   };
 }
 
-/*
+/**
  * The displayed line hand's largest distance from the line while fully held,
  * metres: the rider attachment contract's 10 mm budget.
  */

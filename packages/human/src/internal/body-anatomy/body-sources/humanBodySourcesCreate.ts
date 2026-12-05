@@ -72,7 +72,7 @@ export function humanBodySourcesCreate(
   let limbs: IAutoMovieHumanLimbSources.IOutput | undefined;
   let neck: IAutoMovieHumanNeckConstruction.IOutput | undefined;
 
-  /*
+  /**
    * Required shared constraints are measured here on explicit first demand, including original failures.
    */
   const common: IAutoMovieHumanBodySources.IOriginal["common"] =
@@ -155,7 +155,7 @@ export function humanBodySourcesCreate(
       }
     };
 
-  /*
+  /**
    * Prepare only the actual legacy receiver cut when that consumer explicitly needs it.
    */
   const neckBoundary: IAutoMovieHumanBodySources.IOriginal["neckBoundary"] =
@@ -185,7 +185,7 @@ export function humanBodySourcesCreate(
       }
     };
 
-  /*
+  /**
    * This is the actual head producer, called only by a requested head or explicit raw consumer.
    */
   const headSource: IAutoMovieHumanBodySources.IOriginal["headSource"] =
@@ -206,7 +206,7 @@ export function humanBodySourcesCreate(
       }
     };
 
-  /*
+  /**
    * Only the explicit legacy loft consumer calls this supplier.
    */
   const neckRaw: IAutoMovieHumanBodySources.IOriginal["neckRaw"] =
@@ -228,7 +228,7 @@ export function humanBodySourcesCreate(
       return neck.loft.chain;
     };
 
-  /*
+  /**
    * The shared numerical placement consumes the original cut, never a manufactured chain.
    */
   const trunkSolution: IAutoMovieHumanBodySources.IOriginal["trunkSolution"] =
@@ -250,7 +250,7 @@ export function humanBodySourcesCreate(
       }
     };
 
-  /*
+  /**
    * Keep independent local limb placement before either source or whole bind consumes it.
    */
   const limbRest: IAutoMovieHumanBodySources.IOriginal["limbRest"] =
@@ -273,7 +273,7 @@ export function humanBodySourcesCreate(
       return rests;
     };
 
-  /*
+  /**
    * A factory request prepares no whole rest, head, trunk, part or raw geometry.
    */
   const limbSources: IAutoMovieHumanBodySources.IOriginal["limbSources"] =
@@ -291,7 +291,7 @@ export function humanBodySourcesCreate(
       return limbs;
     };
 
-  /*
+  /**
    * Body-only rest data uses the common neck local/world datum, not eye or head geometry.
    */
   const bodyAnatomy: IAutoMovieHumanBodySources.IOriginal["bodyAnatomy"] =

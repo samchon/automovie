@@ -23,7 +23,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanMountRiderWrist } from "../mount-transfers/HumanMountRider";
 import type { IHumanRideHandsShown } from "./IHumanRideHandsShown";
 
-/*
+/**
  * The angle a rein crosses the holding palm at (`HumanRideHands`): the turn of
  * the hold about its outward normal from fingers square across the line. A fist
  * closes on a rein at any crossing; the line runs diagonally through it, from

@@ -3,7 +3,7 @@ import { IAutoMovieVector3 } from "@automovie/interface";
 import { AXES } from "./AXES";
 import type { ISweepSample } from "./ISweepSample";
 
-/*
+/**
  * Recover a candidate fraction from the widest represented component.
  */
 export function along(segment: ISweepSample["first"], point: IAutoMovieVector3): number {

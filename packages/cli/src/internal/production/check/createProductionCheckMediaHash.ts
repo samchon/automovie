@@ -3,7 +3,7 @@ import * as fs from "node:fs/promises";
 
 import { AutoMovieCliFile } from "../../../file/AutoMovieCliFile";
 
-/*
+/**
  * Reuse a media digest within one verification while the file identity is
  * unchanged.
  */

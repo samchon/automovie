@@ -10,7 +10,7 @@ import type { SupportWindowsContextField as ContextField } from "./SupportWindow
 import type { SupportWindowsObserve } from "./SupportWindowsObserve";
 import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
 
-/*
+/**
  * Windows on the target's actual support frame.
  * Parameter context: The sequence's subject and shared on target.
  * Parameter keys: The solved instants.
@@ -81,7 +81,7 @@ export function supportWindows(
   return contacts;
 }
 
-/*
+/**
  * A window the keys have opened: its contact, how it bears and its ratios of
  * the sequence.
  */

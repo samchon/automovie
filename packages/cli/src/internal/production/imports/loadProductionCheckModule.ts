@@ -17,7 +17,7 @@ import { createProductionCheckInputScope } from "../check/createProductionCheckI
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 import { resolveProductionImport } from "./resolveProductionImport";
 
-/*
+/**
  * Load check definitions and bind their local sources to the bytes Node loaded.
  */
 export async function loadProductionCheckModule(
@@ -223,7 +223,7 @@ export async function loadProductionCheckModule(
   return { targets, sources };
 }
 
-/*
+/**
  * Confirm a bare import belongs to a package Node can resolve natively.
  */
 function isInstalledPackageFile(

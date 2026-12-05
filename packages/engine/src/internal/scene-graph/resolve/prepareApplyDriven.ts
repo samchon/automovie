@@ -25,7 +25,7 @@ export function prepareApplyDriven(
   };
 }
 
-/*
+/**
  * A driven driver computes ONE scalar (the interface contract: "one scalar
  * channel computed from another"), so its output must be a scalar-width
  * channel. Node TRS channels are rejected outright: composing `[y]` into world

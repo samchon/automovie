@@ -12,7 +12,7 @@ import type {
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 import type { IHumanLimbView } from "./IHumanLimbView";
 
-/*
+/**
  * The records a limb's fit reads of a pose: those of its chain, of the bone its
  * goal rides, of the bones whose colliders an arm keeps clear of and of a leg's
  * toes, with every ancestor of each.

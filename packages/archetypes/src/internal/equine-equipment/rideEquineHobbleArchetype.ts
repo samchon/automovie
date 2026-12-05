@@ -47,7 +47,7 @@ export function rideEquineHobbleArchetype<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
    * A cuff's world frame on a fore cannon of a sample.
    */
 function cuff<Id extends string, D extends string>(
@@ -90,7 +90,7 @@ function cuff<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * The pose's frame: the hobble is posed in world coordinates.
  */
 const WORLD: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({

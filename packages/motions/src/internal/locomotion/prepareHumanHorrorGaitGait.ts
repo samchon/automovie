@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
 import { walkWalking } from "./walkWalking";
 import type { IHumanHorrorGaitFactors } from "./IHumanHorrorGaitFactors";
 
-/*
+/**
  * The walking gait at a factor record's Froude number with its step, lean,
  * drop and arms.
  */

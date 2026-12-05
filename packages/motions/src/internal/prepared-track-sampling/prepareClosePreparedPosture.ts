@@ -18,7 +18,7 @@ import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 import { prepareSolveHumanGoals } from "../action-preparation/prepareSolveHumanGoals";
 import type { ISolved as IPrepareSolveHumanGoalsSolved } from "../action-preparation/prepare-solve-human-goals/ISolved";
 
-/*
+/**
  * Solve a laid motion's limb and digit goals on the body as the trunk's tracks
  * left it and write their joints: an arm placed at its prepared seed in closed
  * form, a leg continued from its own, both arms as one pair, the digits last.
@@ -140,19 +140,19 @@ export function prepareClosePreparedPosture(
   };
 }
 
-/*
+/**
  * The goals closed on a posture; nothing closed where the track leaves none
  * open.
  */
 interface IClosed {
-  /* The posture with the goals' joints written. */
+  /** The posture with the goals' joints written. */
   posture: IAutoMovieMotionHumanPosture;
 
-  /* What the planted limbs are placed again from. */
+  /** What the planted limbs are placed again from. */
   closed: IPreparedPostureClosed | undefined;
 }
 
-/*
+/**
  * A joint's writer.
  */
 type Mix = ReturnType<typeof prepareMixPreparedJoint>;

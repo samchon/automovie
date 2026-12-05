@@ -2,7 +2,7 @@ import { identifier } from "./identifier";
 import { object } from "./object";
 import { properties } from "./properties";
 
-/*
+/**
  * Check one named provider and return its binding key.
  */
 export function provider(value: unknown, path: string): string {

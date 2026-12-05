@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Lock a hoof's attitude at each plant, and turn it between plants in swing:
  * each plant's attitude is solved once here, and a read takes the plant's, or
  * slerps between the two plants a swing joins on its minimum-jerk share.

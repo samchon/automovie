@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanRideHandsMaterialGrip } from "../../rider-placement/riding/IHumanRideHandsMaterialGrip";
 import type { IHumanLungeChangeTarget } from "./IHumanLungeChangeTarget";
 
-/*
+/**
  * A hand's grip between the line and the whip's aim.
  * Parameter line: The line's grip for this hand.
  * Parameter aim: The whip's grip for this hand.

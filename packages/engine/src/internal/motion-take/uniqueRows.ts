@@ -1,6 +1,6 @@
 import { invalid } from "./invalid";
 
-/*
+/**
  * Check every ledger row, retaining each key once for duplicate checks.
  */
 export function uniqueRows(

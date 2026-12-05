@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * Original Hamilton component association and stable relative-angle formula.
  * The first quaternion is given as completed scalars, the second as a record;
  * the result is the geodesic angle of their Hamilton product's scalar part.

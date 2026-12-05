@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-/*
+/**
  * Return the posture the support merit actually read. Preserve a previous key's
  * identity when the same root, joint map and auxiliary goals were read, so a
  * held interval can keep its existing stationary trajectory.
@@ -46,7 +46,7 @@ export function admittedSupportPosture(
   return candidate;
 }
 
-/*
+/**
  * Clinical triples indexed by their written bone names.
  */
 type JointEntries = Readonly<

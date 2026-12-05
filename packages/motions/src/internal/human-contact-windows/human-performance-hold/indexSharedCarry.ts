@@ -4,7 +4,7 @@ import { refuseHumanSharedCarry } from "../../assisted-transitions/refuseHumanSh
 
 import { prepareCopySharedFrame } from "./prepareCopySharedFrame";
 
-/* Index independent paths before the placed actions read them. */
+/** Index independent paths before the placed actions read them. */
 export function indexSharedCarry(
   input: IAutoMovieMotionHumanPerformance.IInput,
   props: readonly IAutoMovieMotionHumanPerformanceState.IPropState[],

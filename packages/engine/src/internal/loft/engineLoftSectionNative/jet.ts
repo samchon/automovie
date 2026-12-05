@@ -46,7 +46,7 @@ export function jet(
       `Native physical source2: ${source.detail}`,
     );
 
-  /*
+  /**
    * Successful metadata validation of these unexposed, copied numeric
    * records.
    */

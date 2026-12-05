@@ -1,7 +1,7 @@
 import type { IWalkLegLegs } from "./IWalkLegLegs";
 import { WALK_LEG_COINCIDENT } from "./WALK_LEG_COINCIDENT";
 
-/*
+/**
  * Prepare the fixed lengths of a knee's thigh-to-reach angle.
  * Parameter body: The unchanged measured thigh/shank geometry, metres.
  * Returns: The same cosine-law angle in radians for every actual hip-to-ankle

@@ -9,7 +9,7 @@ import type {
 
 import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
 
-/*
+/**
  * Place the flat toes joint from the posed ankle and foot rotation.
  * Parameter prepared: The body's leg-collider preparation, for the rest offset.
  * Returns: A fresh world-metre toes origin, the toes flat with the foot, by the

@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 
-/*
+/**
  * Admit the CLI's production check module, subjects, selected checks and one
  * optional gate. Status is read-only without `--run`. A gate evaluates its
  * whole stage even when `--only` limits execution to named check IDs.

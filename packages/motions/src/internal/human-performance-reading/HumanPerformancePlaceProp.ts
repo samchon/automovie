@@ -42,7 +42,7 @@ import { prepareHolder as humanPerformanceHoldPrepareHolder } from "../human-con
 import { prepareGripClosure } from "../human-contact-windows/human-performance-hold/prepareGripClosure";
 import { prepareWearer as humanPerformanceHoldPrepareWearer } from "../human-contact-windows/human-performance-hold/prepareWearer";
 
-/*
+/**
  * The reader of a prop a placed action's context gives
  * (`IAutoMovieMotionHumanActionContext.prop`): the prop, its displayed frame at
  * a film second (over a carrier, a prop this performer carries is read on the

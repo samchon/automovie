@@ -7,7 +7,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
 import type { IWalkPoleFramePole } from "../pole-vault/IWalkPoleFramePole";
 
-/*
+/**
  * The angle between the carrying forearm and the pole's way to its end with
  * the wrist at its neutral, degrees: the power grip's own angle, the pole
  * crossing the palm, read from the carrying hand's hold.

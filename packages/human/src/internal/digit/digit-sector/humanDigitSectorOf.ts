@@ -54,7 +54,7 @@ export function humanDigitSectorOf(
   };
 }
 
-/*
+/**
  * Central difference step in the unit parameter.
  */
 const H: number = 1e-3;

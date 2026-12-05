@@ -2,7 +2,7 @@ import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_UNSEAT_FLIGHT_TAKE } from "./HUMAN_UNSEAT_FLIGHT_TAKE";
 
-/*
+/**
  * The projectile with a push built over `TAKE`, at `t` seconds.
  */
 export function preparePosition(

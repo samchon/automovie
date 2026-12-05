@@ -9,7 +9,7 @@ import type { IDrawBeautyLayer } from "./IDrawBeautyLayer";
 import type { IDrawBeautyProps } from "./IDrawBeautyProps";
 import type { IDrawBeautyPlateProps } from "./IDrawBeautyPlateProps";
 
-/*
+/**
  * The draw page's film picture: the stages that give a subject's beauty pass
  * its optics and shading, and the held layers a transition composites.
  *
@@ -43,36 +43,36 @@ import type { IDrawBeautyPlateProps } from "./IDrawBeautyPlateProps";
  * `dispose` releases them all.
  */
 export class AutoMovieDrawBeauty {
-  /*
+  /**
    * The stage giving a subject's optics their response.
    */
   private readonly response_: AutoMovieRenderFilmResponseStage =
     new AutoMovieRenderFilmResponseStage();
 
-  /*
+  /**
    * The stage measuring a subject's indirect shading around each sample.
    */
   private readonly indirect_: AutoMovieRenderFilmIndirectStage =
     new AutoMovieRenderFilmIndirectStage();
 
-  /*
+  /**
    * The camera a lens sample is drawn through, its eye on the aperture.
    */
   private readonly lens_: THREE.PerspectiveCamera =
     new THREE.PerspectiveCamera();
 
-  /*
+  /**
    * The held layers of a transition.
    */
   private readonly displays_: AutoMovieRenderTransitionDisplays =
     new AutoMovieRenderTransitionDisplays();
 
-  /*
+  /**
    * Hold the page's renderer.
    */
   public constructor(private readonly renderer: THREE.WebGLRenderer) {}
 
-  /*
+  /**
    * Place a layer at `seconds` and accumulate its shutter and lens samples when
    * its optics there have `samples`; returns those optics, or undefined for a
    * layer `draw` draws as one sample. The scene is placed at `seconds` again
@@ -124,7 +124,7 @@ export class AutoMovieDrawBeauty {
     return optics;
   }
 
-  /*
+  /**
    * Draw the placed layer onto the canvas through `camera`: the accumulated
    * frame of `sampled`, or one sample of the subject's optics and shading at
    * `seconds`.
@@ -173,7 +173,7 @@ export class AutoMovieDrawBeauty {
     });
   }
 
-  /*
+  /**
    * Draw the `graphics` plate of the placed scene onto the canvas.
    */
   public plate(props: IDrawBeautyPlateProps): void {
@@ -196,14 +196,14 @@ export class AutoMovieDrawBeauty {
     });
   }
 
-  /*
+  /**
    * Copy the canvas picture of one transition layer into `slot`.
    */
   public hold(slot: number): void {
     this.displays_.hold(this.renderer, slot);
   }
 
-  /*
+  /**
    * Composite the held layers of a transition onto the canvas.
    */
   public composite(
@@ -213,21 +213,21 @@ export class AutoMovieDrawBeauty {
     this.displays_.composite(this.renderer, layers, transparent);
   }
 
-  /*
+  /**
    * The scene a composited picture's display overlays are attached to.
    */
   public get overlay(): THREE.Scene {
     return this.displays_.overlay;
   }
 
-  /*
+  /**
    * Draw `overlay` over the canvas through `camera`, without clearing.
    */
   public over(camera: THREE.Camera): void {
     this.displays_.over(this.renderer, camera);
   }
 
-  /*
+  /**
    * Release every stage and the held layers.
    */
   public dispose(): void {
@@ -236,7 +236,7 @@ export class AutoMovieDrawBeauty {
     this.displays_.dispose();
   }
 
-  /*
+  /**
    * Run one render of a layer with the scene's backdrop left undrawn when the
    * picture is transparent, restoring it afterwards even on failure. The
    * backdrop is held out around each render rather than once per call, so a

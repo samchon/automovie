@@ -15,7 +15,7 @@ import {
 import { humanFrameForward } from "../crawl/humanFrameForward";
 import { prepareHumanFootAt } from "../crawl/prepareHumanFootAt";
 
-/*
+/**
  * A foot tucked behind a knee that rests on the floor: on its toes straight
  * behind the knee, the ankle at its dorsiflexion range.
  * Parameter body: The body.

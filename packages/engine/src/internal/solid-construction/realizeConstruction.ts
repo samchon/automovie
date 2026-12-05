@@ -45,7 +45,7 @@ import { AutoMovieEngineSolidTrim } from "../../geometry/AutoMovieEngineSolidTri
 import { AutoMovieEngineViewLoft } from "../../geometry/AutoMovieEngineViewLoft";
 import { constructionContactPort } from "./constructionContactPort";
 
-/*
+/**
  * Realize operator and boundary records with no final skin when explicitly
  * requested.
  */
@@ -54,7 +54,7 @@ export function realizeConstruction(
   props: IAutoMovieConstructionRealization.IWithoutSkinProps,
 ): IAutoMovieConstructionRealization.IWithoutSkin;
 
-/*
+/**
  * Realize the normal required mesh when the skin request is omitted or true.
  */
 export function realizeConstruction(
@@ -62,7 +62,7 @@ export function realizeConstruction(
   props: IAutoMovieConstructionRealization.IWithSkinProps,
 ): IAutoMovieConstructionRealization.IRealization;
 
-/*
+/**
  * A runtime boolean request returns either result; callers must distinguish
  * mesh from null.
  */
@@ -73,7 +73,7 @@ export function realizeConstruction(
   | IAutoMovieConstructionRealization.IRealization
   | IAutoMovieConstructionRealization.IWithoutSkin;
 
-/*
+/**
  * Realize a construction tree: loft declared views or explicit complete
  * sources, apply joins, continuation, splits
  * (`constructionSplitRealize`: an open end split into two children's
@@ -112,7 +112,7 @@ export function realizeConstruction(
     );
   AutoMovieEngineConstructionAdmission.admit(construction.root);
 
-  /*
+  /**
    * The call's request, read once without changing construction admission.
    */
   const withSkin: boolean = props.skin !== false;
@@ -132,14 +132,14 @@ export function realizeConstruction(
     diagnostics: [],
     overrides: new Map(),
   };
-  /*
+  /**
    * Append a named premise without altering previously retained diagnostics.
    */
   function report(node: string, contract: string, detail: string): void {
     state.diagnostics.push({ node, contract, detail });
   }
 
-  /*
+  /**
    * Preserve each operator diagnostic's order under its construction node.
    */
   function absorb(
@@ -149,7 +149,7 @@ export function realizeConstruction(
     for (const d of list) report(node, d.contract, d.detail);
   }
 
-  /*
+  /**
    * Resolve each leaf once, then loft the actual definition before publishing
    * any face.
    */
@@ -234,7 +234,7 @@ export function realizeConstruction(
     }
   }
 
-  /*
+  /**
    * Realize the part transactionally against the host already retained by this
    * node.
    */
@@ -243,7 +243,7 @@ export function realizeConstruction(
     const snapshot: IAutoMovieConstructionState.ISnapshot =
       AutoMovieEngineConstructionState.snap(body, state);
     walk(node.part);
-    /*
+    /**
      * Restore the same host checkpoint when this join cannot be retained.
      */
     function fail(contract: string, detail: string): void {
@@ -418,7 +418,7 @@ export function realizeConstruction(
     });
   }
 
-  /*
+  /**
    * Publish a shared open end only after the part's actual boundary is
    * realized.
    */
@@ -432,7 +432,7 @@ export function realizeConstruction(
     );
   }
 
-  /*
+  /**
    * Leave the existing face unchanged when the declared trim cannot be
    * prepared.
    */
@@ -502,7 +502,7 @@ export function realizeConstruction(
     state.trims.push(t);
   }
 
-  /*
+  /**
    * Dispatch only the closed construction union in containment order.
    */
   function walk(node: IAutoMovieConstructionNode): void {
@@ -648,7 +648,7 @@ export function realizeConstruction(
   const published: IAutoMovieSolidBody.IPublished =
     AutoMovieEngineSolidBody.publish(body);
 
-  /*
+  /**
    * Shared result fields in their original order, before either mesh variant.
    */
   const records: Omit<

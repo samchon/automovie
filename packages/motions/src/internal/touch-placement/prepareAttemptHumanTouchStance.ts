@@ -1,6 +1,6 @@
 import { prepareHumanTouchStanceReached } from "./prepareHumanTouchStanceReached";
 
-/*
+/**
  * Algorithm 1's try of one pose (Vahrenkamp et al. 2013, §V): the candidate's
  * stance when its check passes, nothing when it refuses the reach, for a law
  * whose later candidates build on whether this one reached.

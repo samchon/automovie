@@ -9,7 +9,7 @@ import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "./prepareHipJoints";
 import { prepareHeelMountedFoot } from "./prepareHeelMountedFoot";
 
-/*
+/**
  * A posture whose planted feet bearing on their balls are turned toes-down
  * where the shank would lean past the ankle's range (`heelMountedFoot`).
  * Parameter body: The body.

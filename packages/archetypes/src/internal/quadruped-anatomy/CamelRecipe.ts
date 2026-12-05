@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCa
  * The recipe values AutoMovieArchetypeCamel publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/*
+/**
  * Named normalized hump estimates: radius/withers and distance behind trunk
  * midpoint/trunk length.
  */

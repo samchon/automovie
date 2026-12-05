@@ -24,7 +24,7 @@ import { prepareHumanColliderPlacement } from "../collider-placement/prepareHuma
 import { prepareHumanCarriedCouplingPoseKey } from "./placement/prepareHumanCarriedCouplingPoseKey";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 
-/*
+/**
  * Where each hand of a bearer holds, in that bearer's anchor frame: the borne
  * region it holds on the coupling's key pose, left then right; null for a hand
  * that does not hold.
@@ -49,7 +49,7 @@ export function prepareCarriedHoldGeometry(
     held(borne, coupling, row, placement, role, key);
 }
 
-/*
+/**
  * One bearer's two holds.
  */
 function held(
@@ -214,18 +214,18 @@ function held(
   };
 }
 
-/*
+/**
  * A region's frame on its bone.
  */
 type Surface =
   IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion];
 
-/*
+/**
  * A bearing contact when that hand is occupied.
  */
 type MaybeContact = IAutoMovieMotionCoupling.IContact | undefined;
 
-/*
+/**
  * A fitted grip when that hand is occupied.
  */
 type MaybeGrip = IAutoMovieMotionHumanCarriedCouplingPose.IGrip | null;

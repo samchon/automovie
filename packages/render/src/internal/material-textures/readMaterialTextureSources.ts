@@ -121,7 +121,7 @@ type RuntimeSource = NonNullable<
   IAutoMovieRenderTextureResidency["runtimeTextures"]
 >[number];
 
-/*
+/**
  * Returned rows always carry the current live-scope list, including an empty
  * list.
  */

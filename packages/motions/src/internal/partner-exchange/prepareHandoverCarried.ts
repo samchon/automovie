@@ -8,7 +8,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
-/*
+/**
  * Bind the shoulder of a fixed carry posture before trying forearm pitches.
  * Parameter body: The body.
  * Parameter posture: The posture the shoulder is read on.

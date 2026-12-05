@@ -12,7 +12,7 @@ import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
 import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 
-/*
+/**
  * Prepare the box around a moving node's current root that holds its
  * deformation radius scaled by its largest absolute scale component. The
  * channels are those of a clip sequence's `keys`, read by place.

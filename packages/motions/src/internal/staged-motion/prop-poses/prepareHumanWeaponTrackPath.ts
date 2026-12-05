@@ -28,7 +28,7 @@ import type {
  * arm's fit then gives way silently; no lead is taken ahead of a moving target,
  * and the tracking has no lag or tremor by skill.
  */
-/*
+/**
  * The path of a presented weapon: the pose itself, or with `track` the pose
  * turned onto the target at each second.
  * Parameter context: The action's context.

@@ -18,7 +18,7 @@ import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRea
  * The exact collision check for the straddling key pose.
  */
 
-/*
+/**
  * The measured knee clearance when the side envelope is inconclusive.
  */
 export function prepareHumanCarriedStraddleClear(

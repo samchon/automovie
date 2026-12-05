@@ -11,7 +11,7 @@ import { prepareExtendHumanArmPhrase } from "./prepareExtendHumanArmPhrase";
 import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
 
-/*
+/**
  * A visit: the hand goes to a place, stays on it and comes back (a touch, an
  * offered hand, a hand laid on a table, a mimed grasp). It travels from
  * `start` to `stroke`, stays until `relax` and is back at `end`.

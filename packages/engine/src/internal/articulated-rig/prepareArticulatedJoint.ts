@@ -61,7 +61,7 @@ export function prepareArticulatedJoint(
   };
 }
 
-/* Copy a spherical limit, admitting each of its intervals. */
+/** Copy a spherical limit, admitting each of its intervals. */
 function rotationLimit(
   limit: IAutoMovieJointLimitRotation,
 ): IAutoMovieJointLimitRotation {
@@ -106,7 +106,7 @@ function rotationLimit(
   };
 }
 
-/* Copy a coupling, refusing one that cannot be read or reversed. */
+/** Copy a coupling, refusing one that cannot be read or reversed. */
 function copyCoupling(
   coupling: IAutoMovieJointCoupling,
   label: string,
@@ -153,7 +153,7 @@ function copyCoupling(
   };
 }
 
-/*
+/**
  * Copy an ordered interval; either end may be infinite.
  */
 function articulatedRange(

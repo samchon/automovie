@@ -17,7 +17,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanGraspFrame } from "../../internal/grasp/IHumanGraspFrame";
 
-/*
+/**
  * Prepare one prop's handle as a grasp target at changing world frames of the
  * prop: its grip point alone, its hand frame (point, inward approach, wrapped
  * axis and width), or the complete target with the prop's colliders and grip
@@ -146,21 +146,21 @@ export function HumanGraspTarget(
   };
 }
 
-/*
+/**
  * The record of `IHumanGraspTargetResult`'s site.
  */
 type IHumanGraspTargetResult = {
-  /*
+  /**
    * The handle's world grip point.
    */
   point: (frame: IAutoMovieRigidTransform) => IAutoMovieVector3;
 
-  /*
+  /**
    * The handle's grip point, approach, wrapped axis and width.
    */
   frame: (frame: IAutoMovieRigidTransform) => IHumanGraspFrame;
 
-  /*
+  /**
    * The hand frame with the prop's colliders and the handle's grip kind
    * (`power` when it names none).
    */

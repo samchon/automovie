@@ -33,7 +33,7 @@ export function addTransitBusSeating(
     back: BACK_HEIGHT,
   });
 
-  /*
+  /**
    * Adds a forward-facing pair with its front edge at frontZ.
    */
   function addSeatRow(side: -1 | 1, frontZ: number): void {
@@ -74,30 +74,30 @@ export function addTransitBusSeating(
   }
 }
 
-/*
+/**
  * Bus geometry and affordances share the same builder.
  */
 type BusBuilder = AutoMovieArchetypeBuilder<
   AutoMovieArchetypeTransitBus.Affordance,
   AutoMovieArchetypeTransitBus.Dimension
 >;
-/*
+/**
  * Nominal seat width including the gap between pads.
  */
 const SEAT_WIDTH: number = 0.41;
-/*
+/**
  * Seat pad depth measured back from its front edge.
  */
 const SEAT_DEPTH: number = 0.43;
-/*
+/**
  * Surface height of a seat pad above the deck.
  */
 const SEAT_HEIGHT: number = 0.46;
-/*
+/**
  * Passenger backrest height above the pad.
  */
 const BACK_HEIGHT: number = 0.46;
-/*
+/**
  * Upholstery marking the seat contact surfaces.
  */
 const SEAT: AutoMovieArchetypeBuilder.IOptions = { color: "#306f80" };

@@ -74,7 +74,7 @@ export function createEaselArchetype(
   return builder.build(SIZE.mass);
 }
 
-/*
+/**
  * A studio easel holding a canvas. No source is read: the canvas' size, its
  * centre's height for a standing painter and the mass are provisional
  * construction estimates.

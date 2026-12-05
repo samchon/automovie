@@ -216,7 +216,7 @@ export function humanHeadInnerPartsOf(
   return out;
 }
 
-/*
+/**
  * One inner part.
  * Parameter host: The original material parent, or the name of a required one
  * whose own source failed; that name records this part as a failed attempt
@@ -295,7 +295,7 @@ function part(
       ];
 }
 
-/*
+/**
  * A vector scaled to length 1.
  */
 function unit(a: [number, number, number]): [number, number, number] {
@@ -303,7 +303,7 @@ function unit(a: [number, number, number]): [number, number, number] {
   return AutoMovieEngineSolidVector.unit(a) ?? [0, 0, 0];
 }
 
-/*
+/**
  * Difference.
  */
 function sub(
@@ -313,7 +313,7 @@ function sub(
   return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
 }
 
-/*
+/**
  * Scaled vector.
  */
 function scale(a: readonly number[], s: number): [number, number, number] {

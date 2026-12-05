@@ -9,7 +9,7 @@ import { AutoMovieEnginePlanarGeometry } from "../../architecture/AutoMovieEngin
 import { ringsTouch } from "./ringsTouch";
 import { validateRing } from "./validateRing";
 
-/*
+/**
  * Build an admitted outer ring and each hole, then require strict nesting and
  * pairwise nonoverlap.
  *

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The same borrowed placement, current knee and optional fresh contact goal
  * fields.
  */

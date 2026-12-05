@@ -16,7 +16,7 @@ import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTr
  * hold places. `HumanCarriedCoupling` states the coupling these read.
  */
 
-/*
+/**
  * The bones `resolveHumanTrunk` places from a posture's root and joints
  * alone.
  */
@@ -31,7 +31,7 @@ const HUMAN_CARRIED_COUPLING_POSE_TRUNK: readonly AutoMovieHumanoidBone[] = [
   "rightShoulder",
 ];
 
-/*
+/**
  * A posture's bones as far as the anchor needs them: the trunk's alone
  * (`resolveHumanTrunk`) for a trunk anchor, the whole fitted pose for a
  * limb's.

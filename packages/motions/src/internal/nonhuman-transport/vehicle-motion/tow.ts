@@ -21,31 +21,31 @@ import type {
 import { admitVehicleLinks, type IVehicleRole } from "../vehicleAdmission";
 import { readVehicleWheelRestFrames, prepareVehicleWheelTravel } from "../vehicleWheels";
 
-/* A lever's reach, its turn from rest and the reach's change per unit rise. */
+/** A lever's reach, its turn from rest and the reach's change per unit rise. */
 interface ILift {
-  /* The horizontal distance from the pivot to the coupling, metres. */
+  /** The horizontal distance from the pivot to the coupling, metres. */
   reach: number;
 
-  /* The turn from rest about the root's `X` that lifts the coupling, radians. */
+  /** The turn from rest about the root's `X` that lifts the coupling, radians. */
   pitch: number;
 
-  /* The reach's change per metre the site rises over the pivot. */
+  /** The reach's change per metre the site rises over the pivot. */
   climb: number;
 }
 
-/* A wheel and its lateral offset from its axle's centre, metres. */
+/** A wheel and its lateral offset from its axle's centre, metres. */
 interface IWheelOffset<Link extends string> {
   wheel: IAutoMovieVehicle.IWheel<Link>;
   offset: number;
 
-  /* Its spin joint's value for an unwrapped angle, degrees. */
+  /** Its spin joint's value for an unwrapped angle, degrees. */
   travel: (degrees: number) => number;
 
-  /* Where its roll stands among the integrated values. */
+  /** Where its roll stands among the integrated values. */
   slot: number;
 }
 
-/* The links a towed sheet names, with the joint types their roles take. */
+/** The links a towed sheet names, with the joint types their roles take. */
 function roles<Link extends string>(
   sheet: IAutoMovieVehicle.ITowed<Link>,
 ): IVehicleRole<Link>[] {
@@ -84,12 +84,12 @@ function roles<Link extends string>(
   return list;
 }
 
-/* A joint's axis; a revolute joint's, `+X` for any other. */
+/** A joint's axis; a revolute joint's, `+X` for any other. */
 function axis(joint: IAutoMovieJoint): IAutoMovieVector3 {
   return joint.type === "revolute" ? joint.axis : { x: 1, y: 0, z: 0 };
 }
 
-/* A refusal at a field. */
+/** A refusal at a field. */
 function refuse(
   axis: string,
   value: unknown,
@@ -99,10 +99,10 @@ function refuse(
   return { success: false, axis, value, feasible: null, reason, fix };
 }
 
-/* Joint types a wheel's spin turns on. */
+/** Joint types a wheel's spin turns on. */
 const TURNING: readonly string[] = ["continuous", "revolute"];
 
-/* Degrees per radian. */
+/** Degrees per radian. */
 const DEGREES: number = 180 / Math.PI;
 
 /**

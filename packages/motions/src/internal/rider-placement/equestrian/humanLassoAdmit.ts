@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanLasso } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Admit a lasso's parameters: a whole number of swings from one, a flight of
  * some length (0.8 s by default), and a dally of a whole number of turns from
  * one.

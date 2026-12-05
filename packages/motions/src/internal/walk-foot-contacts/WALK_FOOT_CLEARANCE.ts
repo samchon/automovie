@@ -1,4 +1,4 @@
-/*
+/**
  * The least clearance of a swinging foot's toe and heel at mid-swing, metres:
  * the mean minimum toe clearance of level walking, 15.0 mm (SD 4.0 mm, 121
  * adults of 20 to 79 years on a treadmill; 15.1 +- 0.5 mm SEM for the 41 aged

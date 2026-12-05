@@ -17,7 +17,7 @@
  * duration: a cut's duration is the sword timing model's, the edge at 6 to 10
  * m/s by skill (`IAutoMovieMotionHumanSword`).
  */
-/*
+/**
  * The leans of a cut's blade at contact that are tried, back toward where the
  * cut came from as a share of the line to the target (provisional).
  */

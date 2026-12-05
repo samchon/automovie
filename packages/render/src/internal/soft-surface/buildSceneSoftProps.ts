@@ -12,7 +12,7 @@ import { buildSoftBodyObject } from "./buildSoftBodyObject";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { softPropCordSurface } from "./softPropCordSurface";
 
-/*
+/**
  * Own a scene's soft props without retaining film samples. Each update supplies
  * the already evaluated world-space surfaces for one instant.
  */

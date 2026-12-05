@@ -53,7 +53,7 @@ import type { IOverheadLean } from "./IOverheadLean";
 import type { IOverheadStanceChoice } from "./IOverheadStanceChoice";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Set a neck loop over a partner's head. The loop's path is
  * `placeOverHeadPath`'s, read on the partner's displayed body at the action's
  * start, so a partner who bows, kneels or sits first is met where they are. The
@@ -85,7 +85,7 @@ export const placeOverHead: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuman
     plan: planPlaceOverHead,
   };
 
-/*
+/**
  * Set a neck loop over a partner's head. The loop's path is
  * `placeOverHeadPath`'s, read on the partner's displayed body at the action's
  * start, so a partner who bows, kneels or sits first is met where they are. The
@@ -402,7 +402,7 @@ function planPlaceOverHead(
   }));
 }
 
-/*
+/**
  * Locate the path's release key on the monotone minimum-jerk stroke clock.
  */
 function prepareAssistRelease(
@@ -426,7 +426,7 @@ function prepareAssistRelease(
   };
 }
 
-/*
+/**
  * The handle names a neck loop declares.
  */
 type Handle = "holdLeft" | "holdRight";

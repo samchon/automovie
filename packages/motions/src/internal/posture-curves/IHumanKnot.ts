@@ -1,4 +1,4 @@
-/*
+/**
  * A knot of a movement curve: a point the curve passes, with its own dwell. A
  * knot with a dwell is reached at rest, held for that many seconds as an
  * explicit interval of the curve, and left from rest, so the movement splits
@@ -7,12 +7,12 @@
  * stopping.
  */
 export interface IHumanKnot {
-  /*
+  /**
    * The point, each coordinate in the curve's own units.
    */
   position: readonly number[];
 
-  /*
+  /**
    * The hold at the knot, seconds, zero for a knot passed without stopping.
    */
   dwell: number;

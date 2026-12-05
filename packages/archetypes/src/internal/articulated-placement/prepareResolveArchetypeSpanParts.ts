@@ -129,7 +129,7 @@ export function prepareResolveArchetypeSpanParts(
     };
   };
 
-  /*
+  /**
    * Preserve ordinary arithmetic order while avoiding an overflowing same-sign
    * sum.
    */
@@ -139,7 +139,7 @@ export function prepareResolveArchetypeSpanParts(
     return Math.abs(sum) === Infinity ? a / 2 + b / 2 : sum / 2;
   }
 
-  /*
+  /**
    * A malformed physical dependency is a producer/request error, never a
    * fallback pose.
    */
@@ -156,11 +156,11 @@ export function prepareResolveArchetypeSpanParts(
   }
 }
 
-/* The model with its flexible lines rebuilt. */
+/** The model with its flexible lines rebuilt. */
 interface IResolveArchetypeSpanPartsResult {
-  /* The model's parts, each line's cylinder rebuilt between its ends. */
+  /** The model's parts, each line's cylinder rebuilt between its ends. */
   parts: IAutoMovieModelPart[];
 
-  /* Each span's resolved state, in declaration order. */
+  /** Each span's resolved state, in declaration order. */
   states: AutoMovieArchetypeSpan.IState[];
 }

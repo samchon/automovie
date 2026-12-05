@@ -11,7 +11,7 @@ import type {
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { STAND_DROP } from "./STAND_DROP";
 
-/*
+/**
  * The root of a quiet stance over two ankle points : the pelvis
  * over the feet's midpoint as it stands over its rest feet, shifted forward by
  * the upright alignment's lean (`standUpright`), `STAND_DROP` below its rest height
@@ -67,7 +67,7 @@ export function prepareStandRoot(
   };
 }
 
-/*
+/**
  * The height a leg lets the root stand at over its ankle, with the quiet
  * stance's span.
  */
@@ -93,7 +93,7 @@ function prepareReach(
   };
 }
 
-/*
+/**
  * The root before the legs' reach: over the feet's midpoint, leaned, `STAND_DROP`
  * below the rest height.
  */

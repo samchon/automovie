@@ -1,6 +1,6 @@
 import type { IAutoMovieScriptNode } from "@automovie/interface";
 
-/*
+/**
  * The last node of the screenplay tree with this id, so a repeated id reads
  * its final declaration.
  */

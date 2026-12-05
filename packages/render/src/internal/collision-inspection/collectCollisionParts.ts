@@ -13,7 +13,7 @@ import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 
-/*
+/**
  * Read every visible drawn object of one placed layer as collision parts.
  *
  * Plain stock boxes become exact displayed solids. A closed stock mesh, a stock
@@ -252,7 +252,7 @@ interface ICollectCollisionPartsMesh {
   group?: IAutoMovieSceneCollision.IGroup;
 }
 
-/*
+/**
  * A built model some of whose parts moved apart since build, and its parts'
  * rigid groups (`AutoMovieRenderCollisionSource.assemblyGroups`).
  */
@@ -261,7 +261,7 @@ interface ICollectCollisionPartsHinged {
   groups: readonly ReadonlySet<THREE.Object3D>[];
 }
 
-/*
+/**
  * One part of a hinged model and the index of its rigid group.
  */
 interface ICollectCollisionPartsMember {

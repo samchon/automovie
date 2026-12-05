@@ -2,7 +2,7 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 
-/* Closed bounds and exact collinearity decide membership of an admitted point. */
+/** Closed bounds and exact collinearity decide membership of an admitted point. */
 export function isOnSolidChartSegment(
   a: Readonly<AutoMovieVector2Tuple>,
   b: Readonly<AutoMovieVector2Tuple>,

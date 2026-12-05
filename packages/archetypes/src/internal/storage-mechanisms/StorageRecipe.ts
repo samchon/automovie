@@ -7,7 +7,7 @@ import { STORAGE_BANDS } from "./STORAGE_BANDS";
  * The recipe values AutoMovieArchetypeStorage publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/*
+/**
  * Gives the unit for each dimension in the bands, catalogue figures and provenance.
  */
 const UNITS: Readonly<
@@ -26,7 +26,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Lists the applicable fixed or drawn dimensions by kind. Catalogue-owned figures come from the selected model.
  */
 const BANDS: Readonly<

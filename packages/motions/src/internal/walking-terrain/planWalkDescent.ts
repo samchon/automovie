@@ -3,7 +3,7 @@ import { WALK_DESCENT_SAMPLES } from "./WALK_DESCENT_SAMPLES";
 import { WALK_DESCENT_START } from "./WALK_DESCENT_START";
 import { WALK_DESCENT_STEP } from "./WALK_DESCENT_STEP";
 
-/*
+/**
  * Schedule a swing's descent.
  * Parameter need: The lowering the swinging leg asks at a share of its swing,
  * metres, negative by its slack.

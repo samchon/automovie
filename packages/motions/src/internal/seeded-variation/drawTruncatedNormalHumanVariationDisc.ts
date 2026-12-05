@@ -21,7 +21,7 @@ export function drawTruncatedNormalHumanVariationDisc(
   ];
 }
 
-/*
+/**
  * The two uniforms of a point.
  */
 const UNIFORMS: ReturnType<typeof prepareHumanVariationDrawUniforms> =

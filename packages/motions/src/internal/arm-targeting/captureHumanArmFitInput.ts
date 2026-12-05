@@ -6,7 +6,7 @@ import type {
 import type { ArmFitInput } from "../arm-pose-planning/ArmFitInput";
 import type { IArmFitField } from "../arm-pose-planning/IArmFitField";
 
-/*
+/**
  * Capture the input data an arm trajectory compares at successive knots.
  * Field and list order are preserved. Callbacks carry no sampled data.
  */
@@ -19,7 +19,7 @@ export function captureHumanArmFitInput(
   return capture(input)!;
 }
 
-/*
+/**
  * Capture each sampled value. Absent data is omitted from records and
  * occupies an empty place in lists. The hold comparison treats nonfinite
  * components as empty data.

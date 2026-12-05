@@ -19,7 +19,7 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareSeatedPairDepth } from "../seated-placement/prepareSeatedPairDepth";
 import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../airborne-motion/gymnastics-flight/prepareFrozen";
 
-/*
+/**
  * Find how much flexion the thorax must take from the lumbar spine when the
  * seat first bears. The pelvis, feet and total forward inclination stay at the
  * original contact key.

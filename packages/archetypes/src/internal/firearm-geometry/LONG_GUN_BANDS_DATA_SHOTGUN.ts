@@ -1,4 +1,4 @@
-/*
+/**
  * A pump shotgun's published data.
  */
 export const LONG_GUN_BANDS_DATA_SHOTGUN: string =

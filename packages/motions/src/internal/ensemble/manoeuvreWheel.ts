@@ -17,7 +17,7 @@ import { SAMPLE as HUMAN_FORMATION_SAMPLE } from "./human-formation/SAMPLE";
 import { local as humanFormationLocal } from "./human-formation/local";
 import { ARC as MANOEUVRE_WHEEL_ARC } from "./manoeuvre-wheel/ARC";
 
-/*
+/**
  * A wheel on a fixed pivot: the formation turned rigidly about its pivot flank,
  * so the line stays straight as it wheels. In the drill books one flank stands
  * fast while the rest moves round it; "the outward wheeling man always
@@ -167,7 +167,7 @@ export function manoeuvreWheel(
   };
 }
 
-/*
+/**
  * Turn a point about a pivot by degrees about +Y, as a heading turns.
  */
 function prepareTurn(
@@ -187,12 +187,12 @@ function prepareTurn(
     };
   };
 }
-/*
+/**
  * The alternatives of `PivotOfSide`'s site.
  */
 type PivotOfSide = "left" | "right" | "centre";
 
-/*
+/**
  * The wheel's pivot: the front rank's left or right file, or its centre, where
  * the members stand at the word.
  */
@@ -224,7 +224,7 @@ function pivotOf(
   return (side === "left" ? front[0]! : front[front.length - 1]!).walk.start;
 }
 
-/*
+/**
  * A walk with the slot's local place it starts from.
  */
 interface IFront {
@@ -232,7 +232,7 @@ interface IFront {
   place: IAutoMovieMotionHumanFormation.ILocal;
 }
 
-/*
+/**
  * A way about a pivot from one point to another: the radius and the angle each
  * changed evenly, a point every `ARC` degrees.
  */

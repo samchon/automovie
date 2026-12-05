@@ -23,7 +23,7 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * How far a hand laid at a world rotation reaches past one of its own surfaces
  * along a world direction: the highest point of the hand's and the fingers'
  * colliders along it, the hand in a shape, less the surface's own. A hand laid
@@ -118,7 +118,7 @@ export function prepareHandReach(
   };
 }
 
-/*
+/**
  * A hand's wrist bone, by the side.
  */
 const HAND_BONE: Readonly<Record<AutoMovieHumanSide, number>> = {
@@ -126,7 +126,7 @@ const HAND_BONE: Readonly<Record<AutoMovieHumanSide, number>> = {
   right: AutoMovieEngineBoneIndex.rightHand,
 };
 
-/*
+/**
  * The bones of a hand: the wrist and the fifteen bones of the digits, by the
  * side.
  */

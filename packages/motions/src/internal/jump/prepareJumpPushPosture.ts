@@ -6,7 +6,7 @@ import type { IJumpPushPhase } from "./IJumpPushPhase";
 import type { IJumpPushProps } from "./IJumpPushProps";
 import type { IJumpPushPush } from "./IJumpPushPush";
 
-/*
+/**
  * The lowered raw push posture from the same paths used at release.
  * Parameter props: The completed push inputs and its own root curve.
  * Parameter paths: The prepared push paths.
@@ -50,7 +50,7 @@ export function prepareJumpPushPosture(
   };
 }
 
-/*
+/**
  * An elbow's angles with its gap from the rule added.
  */
 function bent(

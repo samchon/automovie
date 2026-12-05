@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanWalkParams } from "@automovie/interface";
 
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
 
-/*
+/**
  * Froude number of each pace. Normal uses the metabolic minimum reported for
  * ordinary limbs in Optimal walking speed following changes in limb geometry
  * (2011, PMID 21653821). Slow and fast are the slow and the fast outdoor

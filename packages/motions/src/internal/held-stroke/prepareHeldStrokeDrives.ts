@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The drives of a held tool's articulations across a span of the work.
  * Parameter context: The action's context.
  * Parameter tool: The held tool's subject.

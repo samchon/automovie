@@ -1,6 +1,6 @@
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 
-/*
+/**
  * Contacts by their identity, the first of each; undefined where none of them
  * has it.
  * Parameter contacts: The contacts.

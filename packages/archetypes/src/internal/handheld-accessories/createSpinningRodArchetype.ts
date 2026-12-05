@@ -130,7 +130,7 @@ export function createSpinningRodArchetype(
   return builder.build(d.mass);
 }
 
-/*
+/**
  * How far the grip runs up from the butt, metres: the rod family's own grip.
  */
 const GRIP: number = 0.12;

@@ -33,7 +33,7 @@ import type { AutoMovieMotionHumanActionName } from "@automovie/interface";
  * and a sprint (provisional).
  */
 
-/*
+/**
  * The action's name.
  */
 export const RUN_NAME: AutoMovieMotionHumanActionName = "run";

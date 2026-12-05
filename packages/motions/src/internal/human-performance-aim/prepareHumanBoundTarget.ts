@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The live frame a limb bound to a target follows, at any site the target
  * names: another person's region, the wearer's own region or a prop's point,
  * each as that entity's site, so a wrist tied to a chair's rail rides the
@@ -43,7 +43,7 @@ export function prepareHumanBoundTarget(
   }
 }
 
-/*
+/**
  * The site itself, wherever it was aimed at.
  */
 function prepareSite(

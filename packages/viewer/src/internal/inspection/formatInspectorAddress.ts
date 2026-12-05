@@ -1,7 +1,7 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import { AutoMovieRenderCapture } from "@automovie/render";
 
-/*
+/**
  * Characters the grammar writes that a query keeps readable: list, view, path,
  * focus, colour pair and cut separators.
  */
@@ -14,7 +14,7 @@ const READABLE: ReadonlyMap<string, string> = new Map<string, string>([
   ["%3D", "="],
 ]);
 
-/*
+/**
  * `encodeURIComponent` with the readable separators put back.
  */
 function escape(text: string): string {

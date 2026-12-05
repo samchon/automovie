@@ -127,36 +127,36 @@ export function ofMassArchetype(
   return finishArchetypeMassRecord(mass, centre, tensor);
 }
 
-/* The solids' weights, normalized before they are summed. */
+/** The solids' weights, normalized before they are summed. */
 interface IOfNormalized {
-  /* The largest weight, which every weight is divided by. */
+  /** The largest weight, which every weight is divided by. */
   scale: number;
 
-  /* The sum of each weight divided by `scale`, dimensionless. */
+  /** The sum of each weight divided by `scale`, dimensionless. */
   total: number;
 }
 
-/*
+/**
  * A part as a solid in the model: its weight share, centre, axes and central
  * inertia per unit mass.
  */
 interface ISolid {
-  /*
+  /**
    * Volume times relative density.
    */
   share: number;
 
-  /*
+  /**
    * Centroid in the model's space, metres.
    */
   centre: IAutoMovieVector3;
 
-  /*
+  /**
    * The primitive's X, Y and Z axes in the model's space.
    */
   axes: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
 
-  /*
+  /**
    * Central moments about those axes per unit mass, square metres.
    */
   unit: IAutoMovieVector3;

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanForce } from "@automovie/interface";
 
-/*
+/**
  * The centre's state along a constant pull from rest at `t` seconds: the
  * offset `a (cosh ωt - 1)` with `a = F / M ω²`, the speed and the
  * extrapolated offset; negative seconds read the rest state.

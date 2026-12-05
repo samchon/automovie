@@ -1,7 +1,7 @@
 /*
  * The ride's hand reach.
  */
-/*
+/**
  * A hand's movement time as a share of the take, novice and elite
  * (provisional: no study of reaching for a vehicle's grips was located; the
  * novice's 0.39 s and the elite's 0.33 s at the 0.6 s take bracket a

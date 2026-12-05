@@ -33,12 +33,12 @@ import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBal
  * reads the trajectory back by a cubic through the knots.
  */
 
-/*
+/**
  * Seconds between two knots of the trajectory, half a film frame.
  */
 const HUMAN_TRAJECTORY_STEP: number = 1 / 48;
 
-/* Bind the body's mass and heading once for its trajectory stages. */
+/** Bind the body's mass and heading once for its trajectory stages. */
 export function prepareHumanTrajectorySolver(
   body: IAutoMovieMotionHumanTrajectory.IProps["body"],
   yaw: number,
@@ -153,7 +153,7 @@ export function prepareHumanTrajectorySolver(
   return { prepare, end };
 }
 
-/*
+/**
  * Corrections of the hips' place per knot.
  */
 const HUMAN_TRAJECTORY_CORRECTIONS: number = 2;
@@ -177,7 +177,7 @@ interface IHumanTrajectorySolver {
   end: (span: IHumanTrajectorySpan) => number;
 }
 
-/*
+/**
  * The trajectory's cubic through its solved knots, bound outside the construction
  * scope so no posture, FK or ROM state is reachable from it: the knot
  * interval clamped to the span, and Catmull-Rom cubic coefficients through the

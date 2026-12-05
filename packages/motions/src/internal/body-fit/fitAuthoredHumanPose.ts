@@ -177,7 +177,7 @@ export function fitAuthoredHumanPose(
   };
 }
 
-/*
+/**
  * A fit's hold as the body fit's target: the effector's contact point on its
  * bone, held at the hold frame's origin on every axis the hold does not let
  * slide; a foot turned to the frame, a hand's surface facing into it.
@@ -235,7 +235,7 @@ function fitTarget(
     axes,
   };
 }
-/*
+/**
  * Refuse an infeasible nominal fit by the row it misses most: a hold the
  * holds' residuals name when one is missed, else the angle or the centre.
  */
@@ -283,12 +283,12 @@ function refuse(
     fix: "widen the measured range or move the holds",
   });
 }
-/*
+/**
  * A hold missed by more than this many millimetres is the refusal's cause:
  * one millimetre, below a displayed pixel at any framing.
  */
 const FIT_CONTACT: number = 1;
-/*
+/**
  * Millimetres of centre miss weighed against one degree of angle miss when
  * both are missed: a degree at a 0.4 m limb moves its end about 7 mm.
  */

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-/*
+/**
  * Prepare the hips over two knees: each hip joint a thigh from its knee, at
  * its place along the heading from a level point, so their middle is the
  * pelvis's height and their difference its turn about the spine's axis.
@@ -55,7 +55,7 @@ export function prepareCrawlHipsOverKnees(
   };
 }
 
-/*
+/**
  * The record of `IOverResult`'s site.
  */
 type IOverResult = { point: IAutoMovieVector3; hike: number };

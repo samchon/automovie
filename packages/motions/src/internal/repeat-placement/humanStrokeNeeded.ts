@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 
-/*
+/**
  * The point a stroke moves, refused when neither the stroke stage nor the
  * command names one.
  */

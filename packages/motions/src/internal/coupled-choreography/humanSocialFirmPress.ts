@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { HUMAN_TOUCH_SOCIAL_FIRM_PRESS } from "./presets/HUMAN_TOUCH_SOCIAL_FIRM_PRESS";
 
-/*
+/**
  * A firm, slow pat or press of the palm on the partner (Laban's press:
  * strong, sustained, direct); the composition gives the region. The press
  * takes 0.4 s and holds 1.2 s (`touch`'s defaults, provisional); steadying,

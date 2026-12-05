@@ -7,7 +7,7 @@ import type {
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
 
-/*
+/**
  * Prepare only the world height of one fixed articulated sole socket.
  * Parameter body: The unchanged canonical body owning its socket and rest joints.
  * Parameter side: The foot.

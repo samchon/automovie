@@ -70,7 +70,7 @@ export function createFoodPortionArchetype(
   return builder.build(size.mass);
 }
 
-/*
+/**
  * Each portion's size, metres and kilograms. No source is read: every figure is
  * a provisional construction estimate of a plated portion, a bite-sized piece
  * cut from it, and a morsel taken with chopsticks.

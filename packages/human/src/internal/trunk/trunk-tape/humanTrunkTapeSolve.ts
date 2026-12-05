@@ -152,7 +152,7 @@ export function humanTrunkTapeSolve(
     0,
     1,
   );
-  /*
+  /**
    * The perimeter of a point set's convex hull (Andrew's monotone chain).
    * Parameter points: The points `[x, z]`.
    * Parameter vertices: Optional output for the selected boundary witnesses.
@@ -252,7 +252,7 @@ export function humanTrunkTapeSolve(
   return { shoulder: r, diagnostics: [] };
 }
 
-/*
+/**
  * A mass's central level cut from its original side curves. The actual
  * straight AP declaration and world-Y up prove that this level intersects
  * each source section on its +/-v guides; no loft surface or phase search
@@ -319,13 +319,13 @@ function cut(
   return { success: true, value: out };
 }
 
-/*
+/**
  * Intervals along each original mass side edge; the resulting hull is
  * sampled, not a continuous perimeter certificate.
  */
 const LINE_SAMPLES: number = 64;
 
-/*
+/**
  * Height off the plane under which a sample lies on it, mm.
  */
 const ON_PLANE: number = 1e-6;

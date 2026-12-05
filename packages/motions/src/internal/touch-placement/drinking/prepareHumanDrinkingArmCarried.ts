@@ -11,7 +11,7 @@ import type {
 
 import { prepareHumanTouchEffectorLocal } from "../prepareHumanTouchEffectorLocal";
 
-/*
+/**
  * The hand's world rotation on the way to a vessel's place and back
  * (`IAutoMovieMotionHumanArmCarry.ICarry.attitude`): the hand the carry's blend
  * gives, turned by the shortest arc that brings the vessel's axis onto the

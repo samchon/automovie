@@ -1,6 +1,6 @@
 import { HUMAN_SWORD_THIRDS } from "./HumanSword";
 
-/*
+/**
  * The shares of the attacking blade back from its point a parry slides its
  * meeting to, in order, when the arm cannot hold its blade across the foible:
  * the foible's middle, then the middle's, where the stopped blade stands

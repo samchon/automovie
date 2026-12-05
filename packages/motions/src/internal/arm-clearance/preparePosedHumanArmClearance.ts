@@ -7,7 +7,7 @@ import type {
 import type { IArmBones } from "./IArmBones";
 import { armBones } from "./armBones";
 
-/*
+/**
  * A pose with one arm's three joints replaced.
  * Parameter side: The arm.
  * Returns: The reader of the pose, every other joint as it was, at a pose and

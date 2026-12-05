@@ -176,7 +176,7 @@ export function humanTravelLeafOpenDoor(
   });
 }
 
-/*
+/**
  * The opening's instants.
  */
 type Instant = "start" | "reach" | "held" | "end";

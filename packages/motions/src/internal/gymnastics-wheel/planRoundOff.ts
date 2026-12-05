@@ -159,7 +159,7 @@ export function planRoundOff(
     { name: "feetDown", time: feetDown * duration },
     { name: "relax", time: duration },
   ];
-  /*
+  /**
    * Read the current wheel angle and straighten the trunk at the exit.
    */
   function carried(t: number): IAutoMovieMotionHumanPosture {

@@ -41,23 +41,23 @@ import type {
  * same way, so the hand's target stays inside the arm's reachable region along
  * the object's path (Murooka et al. 2025, arXiv:2508.11275).
  */
-/*
+/**
  * What the walk reads: the act's length, the instant the hand has closed on
  * the handle, and the handle's site.
  */
 export interface IHumanTravelLeafWalkProps {
-  /* The act's length, seconds. */
+  /** The act's length, seconds. */
   duration: number;
 
-  /* The second the hand has closed on the handle, from the act's start. */
+  /** The second the hand has closed on the handle, from the act's start. */
   take: number;
 
-  /* The handle's site on the door. */
+  /** The handle's site on the door. */
   handle: IAutoMovieMotionFrameTargetSite;
 
-  /* The gripping hand. */
+  /** The gripping hand. */
   side: AutoMovieHumanSide;
 
-  /* The standing base, kept while the arm holds the handle from it. */
+  /** The standing base, kept while the arm holds the handle from it. */
   standing: IAutoMovieMotionHumanActionPlan;
 }

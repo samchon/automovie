@@ -9,7 +9,7 @@ import type {
 
 import type { IHumanFitPairsPair } from "./pairs/IHumanFitPairsPair";
 
-/*
+/**
  * The merit's inputs.
  */
 export interface IHumanBodyFitMeritProps extends Pick<
@@ -23,37 +23,37 @@ export interface IHumanBodyFitMeritProps extends Pick<
     bones: IAutoMovieResolvedBones,
   ) => readonly IAutoMovieVector3[];
 
-  /*
+  /**
    * The variables moved.
    */
   variables: readonly IAutoMovieMotionHumanJacobian.IVariable[];
 
-  /*
+  /**
    * The goals.
    */
   targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[];
 
-  /*
+  /**
    * The geometric included-angle goals.
    */
   angles: readonly IAutoMovieMotionHumanFitGoals.IAngle[];
 
-  /*
+  /**
    * Each part that bears on the floor.
    */
   bearing: readonly RegExp[];
 
-  /*
+  /**
    * The fold pairs kept apart.
    */
   pairs: readonly IHumanFitPairsPair[];
 
-  /*
+  /**
    * The preferred posture's variables, the objective's centre.
    */
   key: Float64Array;
 
-  /*
+  /**
    * The price of a millimetre a contact misses by (`HumanBodyFit.PRICE`).
    */
   price: number;

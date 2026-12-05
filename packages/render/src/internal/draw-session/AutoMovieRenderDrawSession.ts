@@ -62,12 +62,12 @@ import { stampDrawLegend } from "../raster-processing/stampDrawLegend";
  * ```
  */
 export class AutoMovieRenderDrawSession {
-  /*
+  /**
    * The page, owned until `close`.
    */
   private readonly page: IAutoMovieRenderDrawPage;
 
-  /*
+  /**
    * Milliseconds any one page call may take.
    */
   private readonly timeout: number;
@@ -88,7 +88,7 @@ export class AutoMovieRenderDrawSession {
    */
   public readonly backend: string;
 
-  /*
+  /**
    * Hold an opened page; `open` prepares it.
    */
   private constructor(props: IConstructProps) {
@@ -320,7 +320,7 @@ export class AutoMovieRenderDrawSession {
   }
 }
 
-/*
+/**
  * Settle with `task`, or reject naming `what` once `timeout` milliseconds pass
  * first.
  */

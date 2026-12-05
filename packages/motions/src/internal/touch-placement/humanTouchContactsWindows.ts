@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanTouchContacts,
 } from "@automovie/interface";
 
-/*
+/**
  * A touch's windows from `ready` to `relax`: the hand's `grip` on what it
  * bears on, and a `lie` of each of the arm's resting segments on the person's
  * segment.

@@ -110,12 +110,12 @@ export function prepareHumanTouchLay(
   };
 }
 
-/*
+/**
  * The alternatives of `RubbedPlace`'s site.
  */
 type RubbedPlace = "point" | "normal";
 
-/*
+/**
  * The tangent a hand on the performer's own region travels on
  * (`touchHold.prepareLay`).
  * Parameter body: The body.
@@ -212,7 +212,7 @@ function prepareRubbed(
   };
 }
 
-/*
+/**
  * Where along its travel the hand is read, shares of the travel each way.
  */
 const SWEEP: readonly number[] = [-1, -0.5, 0, 0.5, 1];

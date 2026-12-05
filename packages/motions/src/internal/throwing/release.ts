@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Letting go: a hand opens on what it holds, and the held prop leaves it.
  *
  * The hand stays as the posture beneath carries it, the hold keeping the prop
@@ -103,7 +103,7 @@ export function release(
   });
 }
 
-/*
+/**
  * The seconds the grip holds before it opens, and the opening's: a brief
  * pause each (provisional, missing: the latency and duration of a voluntary
  * grip release).

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
 
-/*
+/**
  * A judo throw's first half: the thrower (`tori`) takes the grip and the
  * receiver (`uke`) is drawn off balance forward at once. As far as kinematics
  * goes: the thrower's turning entry, the body carried over the hip and its
@@ -24,17 +24,17 @@ export const humanPartnerJudoThrow: IAutoMovieMotionHumanMutual<object, JudoThro
       : { name: "judoBroken", params: { partner: cast.tori } },
 };
 
-/*
+/**
  * The alternatives of `CastEntryItem`'s site.
  */
 type CastEntryItem = "tori" | "uke";
 
-/*
+/**
  * The alternatives of `JudoThrowRole`'s site.
  */
 type JudoThrowRole = "tori" | "uke";
 
-/*
+/**
  * The alternatives of `JudoThrow`'s site.
  */
 type JudoThrow = "tori" | "uke";

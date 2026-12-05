@@ -26,7 +26,7 @@ import { HUMAN_FOOT_RELAX_PASSES } from "./HUMAN_FOOT_RELAX_PASSES";
 import { HUMAN_FOOT_RELAX_ROLL_LEAST } from "./HUMAN_FOOT_RELAX_ROLL_LEAST";
 import { HUMAN_FOOT_RELAX_ROLL_MOST } from "./HUMAN_FOOT_RELAX_ROLL_MOST";
 
-/*
+/**
  * The placement a foot bearing a share of the weight can hold.
  * Parameter body: The body.
  * Parameter side: Which foot.
@@ -139,7 +139,7 @@ export function prepareHumanFootRelax(
   };
 }
 
-/*
+/**
  * How far a foot must roll past the roll asked of it so the ankle stays within
  * its range: the shank's lean across the foot from the vertical, the hip over
  * the ankle, less the ankle's own roll range (`AutoMovieEngineDefaultHumanoidRom`'s foot

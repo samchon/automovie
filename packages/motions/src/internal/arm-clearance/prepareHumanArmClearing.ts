@@ -4,7 +4,7 @@ import { HUMAN_ARM_CLEARING_RATIOS } from "../../internal/arm-clearance/HUMAN_AR
 import { prepareBlendHumanArmClearing } from "../../internal/arm-clearance/prepareBlendHumanArmClearing";
 import { prepareSolveHumanArmClearingTurn } from "../../internal/arm-clearance/prepareSolveHumanArmClearingTurn";
 
-/*
+/**
  * An arm on its way between two poses, kept clear along the way by one
  * trajectory: the clearing turn is solved once at the fixed ratios of the
  * way (`HUMAN_ARM_CLEARING_RATIOS`) and carried between two neighbouring ones
@@ -49,7 +49,7 @@ export function prepareHumanArmClearing(
     blend(plain(ratio), ratio);
 }
 
-/*
+/**
  * The arm before any clearing, the arm the keys are solved on and the
  * clearing of an arm at a ratio.
  */

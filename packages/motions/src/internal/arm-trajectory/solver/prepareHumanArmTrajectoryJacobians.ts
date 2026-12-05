@@ -8,7 +8,7 @@ import {
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 
-/*
+/**
  * The Jacobians of every probe, the contact and the hand's rotation of every
  * arm at every inner waypoint; an outer waypoint's are empty. Probe columns
  * are assembled only when a row asks for them.
@@ -52,7 +52,7 @@ export function prepareHumanArmTrajectoryJacobians(
     );
 }
 
-/*
+/**
  * The Jacobians of one arm at one waypoint.
  */
 type WaypointJacobian = ReturnType<

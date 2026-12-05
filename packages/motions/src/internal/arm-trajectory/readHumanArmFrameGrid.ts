@@ -1,6 +1,6 @@
 import { HUMAN_ARM_FRAME_STEP } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_FRAME_STEP";
 
-/*
+/**
  * A span's instants a frame apart, its two ends among them: the frame grid
  * where no trajectory gives its own.
  * Parameter start: The span's first instant, seconds.

@@ -2,7 +2,7 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineFilmTolerance } from "@automo
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPerformanceAim, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/* The horizontal launch surface, frozen at action origin. */
+/** The horizontal launch surface, frozen at action origin. */
 export function waterEntrySupport(
   context: IAutoMovieMotionHumanActionContext,
   support: IAutoMovieMotionHumanFlight.IWaterEntry["support"],

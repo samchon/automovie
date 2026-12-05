@@ -6,7 +6,7 @@ import type { Query } from "./prepare-gymnastics-frame/Query";
 import { preparePlacement } from "./prepare-gymnastics-frame/preparePlacement";
 import type { IPlacement } from "./prepare-gymnastics-frame/IPlacement";
 
-/*
+/**
  * Bind one unchanged body's mass/collider demand for changing joint-only flight
  * queries. Each query shares its actual canonical geometry between COM
  * placement and an optional floor reading, then releases that frame.

@@ -47,7 +47,7 @@ import { trajectorySwivelStridesAfter } from "./trajectorySwivelStridesAfter";
  * (`IAutoMovieSwivelNear.prescribed`, `trajectoryLimbSwivelsSwivels`).
  */
 
-/*
+/**
  * The swivel-and-branch trajectory of a plan's limb goals, for a display that
  * keeps the goals and places each limb in closed form at the trajectory's swivel
  * (`IAutoMovieSwivelNear.prescribed`).
@@ -672,7 +672,7 @@ export function trajectoryLimbSwivelsSwivels(
   };
 }
 
-/*
+/**
  * A fitted knot of a swivel trajectory and its index on the trajectory's grid.
  */
 interface IFitted {
@@ -680,7 +680,7 @@ interface IFitted {
   knot: IFit;
 }
 
-/*
+/**
  * A traced limb with its place among the posture's limbs and the reader of its
  * seed as the display shows it.
  */
@@ -690,89 +690,89 @@ interface IMember {
   shown: ReturnType<typeof prepareReadHumanLimbSeed>;
 }
 
-/*
+/**
  * A value for each limb of a posture, in the order of `HUMAN_POSTURE_LIMBS`;
  * undefined for a limb that has none.
  */
 type Places<T> = readonly (T | undefined)[];
 
-/*
+/**
  * A fitted knot with its seeds by the limbs' places.
  */
 interface IFit extends ITrajectoryLimbSwivelKnotsSwivelKnot {
-  /*
+  /**
    * The prepared posture data, present only where the original fit stands.
    */
   input?: ReturnType<typeof captureHumanArmFitInput> | undefined;
 
-  /*
+  /**
    * Each traced limb's seed.
    */
   placed: Places<IAutoMovieSwivelSeed>;
 
-  /*
+  /**
    * Every other limb's seed the knot's resolve reported.
    */
   others: Places<IAutoMovieSwivelSeed>;
 
-  /*
+  /**
    * By the limbs' places, which of the traced limbs the plan writes a goal for
    * at its second; unknown for the entered knot.
    */
   holds?: readonly boolean[];
 }
 
-/*
+/**
  * The knots of a stride laid ahead of its first knot.
  */
 interface IAhead {
-  /*
+  /**
    * The stride's knots, from its first to its fitted one.
    */
   knots: readonly IFit[];
 
-  /*
+  /**
    * The grid index of the first of `knots`.
    */
   start: number;
 
-  /*
+  /**
    * The grid index of the last of `knots`.
    */
   last: number;
 }
 
-/*
+/**
  * A knot laid, with the strides laid up to it, from which the next is laid.
  */
 interface IStrode {
-  /*
+  /**
    * The knot.
    */
   knot: IFit;
 
-  /*
+  /**
    * The last two knots fitted up to it.
    */
   fitted: readonly IFitted[];
 
-  /*
+  /**
    * The stride the knot is of, while knots of it lie after the knot.
    */
   ahead: IAhead | undefined;
 
-  /*
+  /**
    * The next stride, grid frames.
    */
   stride: number;
 
-  /*
+  /**
    * Whether a stride was refused just before.
    */
   refused: boolean;
 }
 
-/*
+/**
  * A posture and its captured input data at a knot.
  */
 interface IRead {
@@ -780,7 +780,7 @@ interface IRead {
   input: ReturnType<typeof captureHumanArmFitInput>;
 }
 
-/*
+/**
  * A record of the limbs by their places.
  */
 function listed<T>(
@@ -789,7 +789,7 @@ function listed<T>(
   return [record.leftArm, record.rightArm, record.leftLeg, record.rightLeg];
 }
 
-/*
+/**
  * The limbs' values by their places as a record.
  */
 function recorded<T>(
@@ -804,7 +804,7 @@ function recorded<T>(
   };
 }
 
-/*
+/**
  * How far a tried knot's swivels and forearm twists lie from their prediction,
  * degrees: the largest of its arms'; infinite where an arm's goal begins or
  * ends, an arm changes branch or gains or loses its twist, or a swivel lands
@@ -856,7 +856,7 @@ function missed(
   return worst;
 }
 
-/*
+/**
  * The knot a ratio of the way from one fitted knot to the next, at its own
  * second: each arm's swivel and forearm twist on the line between the two on
  * one branch, both of which the trajectory's path interpolates

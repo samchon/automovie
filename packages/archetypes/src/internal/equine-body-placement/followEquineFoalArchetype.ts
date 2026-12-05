@@ -37,7 +37,7 @@ export function followEquineFoalArchetype<Id extends string, D extends string>(
   );
 }
 
-/*
+/**
  * How often the mare's path is read for a following foal's trajectory, seconds:
  * authored.
  */

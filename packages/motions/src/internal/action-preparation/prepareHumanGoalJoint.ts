@@ -10,7 +10,7 @@ import { prepareFindPreparedJoint } from "../prepared-track-sampling/prepareFind
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 
-/*
+/**
  * One bone's angles at key postures, as they are displayed, as a joint track.
  */
 export function prepareHumanGoalJoint(

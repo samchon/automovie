@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGesture } from "@automovie/interface";
 
-/*
+/**
  * The values the `gesturePushGlasses` row of `HumanGestureRows` fixes on
  * `gesture`, spread into its parameters. `gesture` of kind `pushGlasses`: one
  * push of 0.3 s, plus the preparation and retraction; fits a nervous or

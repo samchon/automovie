@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
 import { RUN_BLEND } from "./RUN_BLEND";
 import { RUN_TAKEOFF_BLEND } from "./RUN_TAKEOFF_BLEND";
 
-/*
+/**
  * Cancel table: as a walk's, any step may be cut into another locomotion, and
  * a stand once both feet are down. A jump and a dunk take off from the
  * stride at any footfall, keeping the run's speed, so a run cut at a foot

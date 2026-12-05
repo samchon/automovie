@@ -32,7 +32,7 @@ export function drawStickBuild<Id extends AutoMovieArchetypeStick.Affordance>(
   return { builder, d };
 }
 
-/*
+/**
  * The readable name of each kind.
  */
 const NAMES: Readonly<Record<AutoMovieArchetypeStick.Kind, string>> = {

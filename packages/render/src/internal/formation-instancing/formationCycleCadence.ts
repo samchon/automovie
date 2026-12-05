@@ -4,7 +4,7 @@ import type { IAutoMovieRenderFormationCadence } from "../../scene/IAutoMovieRen
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import { prepareFormationCadenceSegment } from "./prepareFormationCadenceSegment";
 
-/*
+/**
  * Fold one unit's cue segments into the cycles its members have turned over.
  *
  * The two accumulators are what a member needs and all it needs: everyone in a

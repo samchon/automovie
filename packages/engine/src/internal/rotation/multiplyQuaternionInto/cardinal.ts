@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Exact finite single-component support; no magnitude normalization or axis
  * tolerance.
  */

@@ -17,13 +17,13 @@ import {
   admitFixtureSlide,
 } from "../fixtureAdmission";
 
-/* A close or open command on the elevator's clock. */
+/** A close or open command on the elevator's clock. */
 interface IDoorMove {
   start: number;
   opening: boolean;
 }
 
-/*
+/**
  * A door's share of the way from one state to the other over its time, held
  * outside it, on the minimum-jerk profile (Flash and Hogan 1985).
  */

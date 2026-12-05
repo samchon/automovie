@@ -91,7 +91,7 @@ const WALL: number = 0.012;
 
 const FLOOR: number = -0.14;
 
-/*
+/**
  * One longitudinal family with an unobstructed cockpit inside its deck strips.
  */
 function hull(
@@ -194,7 +194,7 @@ function hull(
   }
 }
 
-/*
+/**
  * Put an angled brace face and foot contact inside the coaming.
  */
 function brace(

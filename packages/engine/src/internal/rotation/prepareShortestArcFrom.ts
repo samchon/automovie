@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { prepareShortestArcTurn } from "./prepareShortestArcTurn";
 
-/*
+/**
  * Fixed-source shortest-arc preparation for repeated target directions.
  *
  * Normalize and own one source direction, then compute every requested

@@ -5,17 +5,17 @@ import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
  * reading leaves.
  */
 export interface IHumanArmMotionBoundRead {
-  /*
+  /**
    * The waypoint.
    */
   k: number;
 
-  /*
+  /**
    * Each arm's chain.
    */
   chains: readonly IHumanArmMotionBoundChain[];
 
-  /*
+  /**
    * How far, millimetres, the read points may move with every pair kept
    * within `TOLERANCE`, by the bucket of the pairs' moving side
    * (`readHumanArmExcessBucket`, `.CROSSING`): a segment's own pairs

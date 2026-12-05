@@ -36,7 +36,7 @@ import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFram
 import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
 import { CONTACT as HUMAN_SEGMENT_CLOCK_CONTACT } from "../action-placement/human-segment-clock/CONTACT";
 
-/*
+/**
  * Where each striking limb first meets another body, and its arrest there as
  * data: the limb holds the place its end met the contact at. Each search reads
  * the bodies as the stops found before it leave them, whose readers are
@@ -111,7 +111,7 @@ export function arrestHumanStrikes(
   return contacts;
 }
 
-/* Differentiate the free path inside the weapon's live span. */
+/** Differentiate the free path inside the weapon's live span. */
 function incomingVelocity(
   weapon: IHumanSweptWeapon,
   t: number,
@@ -130,27 +130,27 @@ function incomingVelocity(
       );
 }
 
-/*
+/**
  * One weapon of one placed action.
  */
 interface IStriking {
-  /* Its person. */
+  /** Its person. */
   person: IAutoMovieMotionHumanSegment.IPerson;
 
-  /* Its action. */
+  /** Its action. */
   segment: IAutoMovieMotionHumanSegment;
 
-  /* The weapon. */
+  /** The weapon. */
   weapon: IAutoMovieMotionHumanPreparedWeapon;
 
-  /* The limb it strikes with; none for a weapon on the head or the trunk. */
+  /** The limb it strikes with; none for a weapon on the head or the trunk. */
   limb: AutoMovieHumanLimb | undefined;
 
-  /* The weapon as the search sweeps it. */
+  /** The weapon as the search sweeps it. */
   swept: IHumanSweptWeapon;
 }
 
-/*
+/**
  * The limb a bone belongs to, a hand's digits among its arm.
  */
 function limbOf(bone: AutoMovieHumanoidBone): AutoMovieHumanLimb | undefined {
@@ -172,7 +172,7 @@ function limbOf(bone: AutoMovieHumanoidBone): AutoMovieHumanLimb | undefined {
   }
 }
 
-/*
+/**
  * A person's actions with the stops of their weapons, each composed again where
  * a stop changes it. A stop's goal is read on the action as the stops before it
  * leave it.
@@ -258,7 +258,7 @@ function stopped(
   return segments;
 }
 
-/*
+/**
  * A stopped limb's planted goal: its end joint and middle joint as its action
  * displays them at the stop.
  */
@@ -291,7 +291,7 @@ function goal(
   };
 }
 
-/*
+/**
  * A person's body as the contact search measures it.
  */
 function prepareBody(
@@ -309,12 +309,12 @@ function prepareBody(
   };
 }
 
-/*
+/**
  * A body's measures under the stops of a search.
  */
 type Measured = Omit<IAutoMovieResolveContactEvents.IBody, "id" | "stopped">;
 
-/*
+/**
  * A body's readers under stops. A body that shows no motion between two seconds
  * holds still there.
  *
@@ -417,18 +417,18 @@ function prepareMeasured(
   };
 }
 
-/*
+/**
  * A weapon and its distance from a striking one.
  */
 interface INearest {
-  /* The weapon's id. */
+  /** The weapon's id. */
   id: string;
 
-  /* The distance, metres. */
+  /** The distance, metres. */
   distance: number;
 }
 
-/*
+/**
  * Whether a person's composed motion has no key between two seconds and no
  * live input, so their pose holds.
  */
@@ -453,13 +453,13 @@ function prepareStill(
     ) && !layered;
 }
 
-/*
+/**
  * The film seconds an action may move the body in.
  */
 interface IMoving {
-  /* The first. */
+  /** The first. */
   start: number;
 
-  /* The last. */
+  /** The last. */
   end: number;
 }

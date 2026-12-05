@@ -17,7 +17,7 @@ export interface IAuthoredHumanTrunkLean {
   weights: IHumanTrunkPoseSpinal;
   influence: IAutoMovieMotionInfluence;
 
-  /* Each ankle's flexion range, which bounds a tip about the ankles. */
+  /** Each ankle's flexion range, which bounds a tip about the ankles. */
   ankle: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanLimits.IRange | undefined>
   >;

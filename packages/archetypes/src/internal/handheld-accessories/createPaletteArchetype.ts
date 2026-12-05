@@ -77,7 +77,7 @@ export function createPaletteArchetype(
   return builder.build(size.mass);
 }
 
-/*
+/**
  * An artist's hand palette, a sheet of cloth and a length of ribbon: flat
  * boards held in one hand, or fixed, while the other works on them. No source
  * is read: every figure is a provisional construction estimate.

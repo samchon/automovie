@@ -19,7 +19,7 @@ import {
   prepareHumanColliderPlacementPlace,
 } from "../collider-placement/prepareHumanColliderPlacementPlace";
 
-/*
+/**
  * Keep each body's segment geometry with its placement, even when missing
  * bones leave some segments out.
  */

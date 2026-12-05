@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A lower bound on the signed distance from a segment to a shape inside an
  * axis-aligned box, metres: the distance between the box and the segment's own
  * box (FCL's `AABB<S>::distance`, fcl ae86ecd,
@@ -47,7 +47,7 @@ export function segmentBoxBound(
   return squared > 0 ? Math.sqrt(squared) - SLACK : -Infinity;
 }
 
-/*
+/**
  * The gap between two intervals along one axis, zero where they overlap.
  */
 function gap(amin: number, amax: number, bmin: number, bmax: number): number {
@@ -56,7 +56,7 @@ function gap(amin: number, amax: number, bmin: number, bmax: number): number {
   return 0;
 }
 
-/*
+/**
  * How far below the boxes' distance the bound lies, metres: far above the
  * rounding of the bound and of the exact distance readers at scene scale
  * (about a picometre at a kilometre), far below any distance a caller

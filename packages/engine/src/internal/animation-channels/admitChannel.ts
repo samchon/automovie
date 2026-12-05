@@ -3,7 +3,7 @@ import type { IAutoMovieChannel } from "@automovie/interface";
 import { AutoMovieEngineChannelValueTypes } from "../../validation/AutoMovieEngineChannelValueTypes";
 import { AutoMovieEngineNodeChannelPaths } from "../../validation/AutoMovieEngineNodeChannelPaths";
 
-/*
+/**
  * Reject unrecognized channel tags and tag-specific values before reading a
  * channel.
  */

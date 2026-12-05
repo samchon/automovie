@@ -57,7 +57,7 @@ export function prepareHumanSoftBoundarySeed(
   return { seed, spans };
 }
 
-/*
+/**
  * The record of `IHumanPerformanceSoftBoundarySeedResult`'s site.
  */
 type IHumanSoftBoundarySeedResult = {
@@ -65,7 +65,7 @@ type IHumanSoftBoundarySeedResult = {
   spans?: readonly IAutoMovieMotionHumanObject.ISpanEnds[];
 };
 
-/*
+/**
  * The owner's span ends in world metres, from one prop frame and at most one
  * posed model read.
  */

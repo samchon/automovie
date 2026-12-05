@@ -12,7 +12,7 @@ import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHu
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Affect displays as an additive layer, each a few pulses of trunk, shoulder,
  * head and jaw angles that start and end at zero. A pulse is keyed where it
  * turns, at rest there, so every segment is a minimum-jerk quintic, and the
@@ -38,7 +38,7 @@ export function prepareAffect(
   };
 }
 
-/* One display's tracks, refused where its length cannot fit it. */
+/** One display's tracks, refused where its length cannot fit it. */
 function display(
   shown: IAutoMovieMotionHumanAffect.IDisplay,
 ): readonly IAutoMovieMotionHumanPreparedJoint[] {
@@ -80,7 +80,7 @@ function display(
   );
 }
 
-/*
+/**
  * A display's own length, the length it must exceed to fit, seconds, and its
  * pulses.
  */
@@ -111,7 +111,7 @@ function formOf(kind: IAutoMovieMotionHumanAffect.Kind): IDisplayForm {
   }
 }
 
-/*
+/**
  * A train of laugh notes about 210 ms apart (Provine 1996, American Scientist
  * 84:38), each rising over 35 % of the interval, over a head held back. It
  * comes in over the first tenth and fades over the last third.
@@ -154,7 +154,7 @@ function laugh({ length }: IShape): readonly IPulse[] {
   ];
 }
 
-/*
+/**
  * A deep inhalation over the first two fifths, the shoulders raised, then an
  * exhalation that lets them fall below rest with the head, and a return.
  */
@@ -191,7 +191,7 @@ function sigh({ length }: IShape): readonly IPulse[] {
   ];
 }
 
-/* A yawn peaks at two fifths of its length (Provine 1986, Ethology 72:109). */
+/** A yawn peaks at two fifths of its length (Provine 1986, Ethology 72:109). */
 function yawn({ length }: IShape): readonly IPulse[] {
   return [
     {
@@ -209,7 +209,7 @@ function yawn({ length }: IShape): readonly IPulse[] {
   ];
 }
 
-/*
+/**
  * Three sharp trunk flexions half a second apart, the next two smaller by the
  * air each expels (53.2, 28.5 and 18.8 %, Harris and Lawson 1968).
  */
@@ -235,7 +235,7 @@ function cough({ length }: IShape): readonly IPulse[] {
   ];
 }
 
-/* An inhalation that throws the head back, and a burst that throws it down. */
+/** An inhalation that throws the head back, and a burst that throws it down. */
 function sneeze({ length }: IShape): readonly IPulse[] {
   const built: number = SNEEZE_BUILD * length;
   return [
@@ -264,7 +264,7 @@ function sneeze({ length }: IShape): readonly IPulse[] {
   ];
 }
 
-/*
+/**
  * Hunched shoulders that tremble at 4 Hz, a visible rate below the 12 Hz
  * Nyquist limit of a 24 Hz film; the muscle's own tremor is near 10 Hz.
  */
@@ -302,7 +302,7 @@ function shiver({ length }: IShape): readonly IPulse[] {
   ];
 }
 
-/*
+/**
  * A forward-flexed trunk and head under a train of convulsive inspirations
  * (Gross, Fredrickson and Levenson 1994, Psychophysiology 31:460), closer
  * together as the amplitude grows.
@@ -329,7 +329,7 @@ function sob({ length, amplitude, random }: IShape): readonly IPulse[] {
   ];
 }
 
-/* A lowered head over a slow heave, with an occasional sniff. */
+/** A lowered head over a slow heave, with an occasional sniff. */
 function weep({ length, random }: IShape): readonly IPulse[] {
   const half: number = 1.25;
   const heaves: number = Math.floor(length / (2 * half));
@@ -365,7 +365,7 @@ function weep({ length, random }: IShape): readonly IPulse[] {
   ];
 }
 
-/* One sudden inspiration, then an exhalation to the end. */
+/** One sudden inspiration, then an exhalation to the end. */
 function gasp({ length }: IShape): readonly IPulse[] {
   return [
     {
@@ -384,7 +384,7 @@ function gasp({ length }: IShape): readonly IPulse[] {
   ];
 }
 
-/* A value held between a rise and a fall, shares of the length. */
+/** A value held between a rise and a fall, shares of the length. */
 function plateau(length: number, rise: number, fall: number): readonly IKey[] {
   return [
     [0, 0],
@@ -394,7 +394,7 @@ function plateau(length: number, rise: number, fall: number): readonly IKey[] {
   ];
 }
 
-/*
+/**
  * Pulses at irregular times: the first at a third of the interval, each next
  * after the interval scaled by a seeded draw in 1 ± 0.3. A pulse that starts
  * before the one before it has fallen rises from where that one stands.
@@ -425,46 +425,46 @@ function train(
   });
 }
 
-/* A key: seconds into the display and the value there, at rest. */
+/** A key: seconds into the display and the value there, at rest. */
 type IKey = readonly [number, number];
 
-/* A bone and its clinical angles at a pulse's value of 1, degrees. */
+/** A bone and its clinical angles at a pulse's value of 1, degrees. */
 type IBoneAngles = readonly [
   AutoMovieHumanoidBone,
   readonly [number, number, number],
 ];
 
-/* One value over a display and the angles it scales. */
+/** One value over a display and the angles it scales. */
 interface IPulse {
   angles: readonly IBoneAngles[];
   keys: readonly IKey[];
 }
 
-/* What shapes a display: its length, its amplitude and its draws. */
+/** What shapes a display: its length, its amplitude and its draws. */
 interface IShape {
   length: number;
   amplitude: number;
   random: IAutoMovieRandom;
 }
 
-/* A display's lengths, seconds, and its pulses. */
+/** A display's lengths, seconds, and its pulses. */
 interface IDisplayForm {
   length: number;
   least: number;
   pulses: (shape: IShape) => readonly IPulse[];
 }
 
-/* The interval between laugh notes, seconds (Provine 1996). */
+/** The interval between laugh notes, seconds (Provine 1996). */
 const NOTE: number = 0.21;
 
-/* Each cough's size relative to the first (Harris and Lawson 1968). */
+/** Each cough's size relative to the first (Harris and Lawson 1968). */
 const COUGHS: readonly number[] = [1, 28.5 / 53.2, 18.8 / 53.2];
 
-/* The share of a sneeze its inhalation takes (provisional). */
+/** The share of a sneeze its inhalation takes (provisional). */
 const SNEEZE_BUILD: number = 0.7;
 
-/* How long a sneeze's burst takes to rise, seconds (provisional). */
+/** How long a sneeze's burst takes to rise, seconds (provisional). */
 const SNEEZE_BURST: number = 0.1;
 
-/* How long a gasp's inspiration takes to peak, seconds (provisional). */
+/** How long a gasp's inspiration takes to peak, seconds (provisional). */
 const GASP_RISE: number = 0.25;

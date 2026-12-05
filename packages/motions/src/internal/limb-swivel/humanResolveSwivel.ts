@@ -18,7 +18,7 @@ import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS
 import { prepareHumanTargetFallback } from "../reference-frames/prepareHumanTargetFallback";
 import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
 
-/*
+/**
  * The solved elbow beside the `hang` preset on a set of bodies, as text: one
  * row per place with one column per body.
  *
@@ -114,7 +114,7 @@ export function humanResolveSwivel(
   ].join("\n");
 }
 
-/*
+/**
  * A point's direction from the shoulder, across the line to the wrist.
  */
 function prepareAcross(
@@ -132,7 +132,7 @@ function prepareAcross(
   };
 }
 
-/*
+/**
  * A row of the table: its label and its place.
  */
 interface IRow {
@@ -140,7 +140,7 @@ interface IRow {
   place: IAutoMovieMotionHumanTargetGrid.Place;
 }
 
-/*
+/**
  * The grid places the swivel table lists beside the named ones: the places of
  * `stopPalm`, `wave` and `raiseHand`, and a hand at the hip.
  */

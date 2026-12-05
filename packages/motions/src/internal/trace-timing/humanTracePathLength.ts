@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The path's length along its straight segments, metres.
  * Parameter points: The via points.
  * Returns: The summed chord length.

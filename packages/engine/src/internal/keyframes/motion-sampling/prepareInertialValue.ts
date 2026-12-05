@@ -1,7 +1,7 @@
 import type { IInertialDecay } from "./IInertialDecay";
 import { prepareInertialDecay } from "./prepareInertialDecay";
 
-/* Sample the offset alone when the consumer only places a frame. */
+/** Sample the offset alone when the consumer only places a frame. */
 export function prepareInertialValue(
   offset: number,
   velocity: number,

@@ -25,7 +25,7 @@ import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human-hand/prepareFacing";
 import { bump as gestureSignalBump } from "./gesture-signal/bump";
 
-/*
+/**
  * A hand's goal for an upright body, in its heading frame
  * (`gestureStroke.hand`): where each gesture's hand surface goes, turned which
  * way and in which shape, at a share of its stroke.
@@ -260,17 +260,17 @@ export function prepareGestureStrokeUpright(
   };
 }
 
-/*
+/**
  * A direction in the performer's own frame: out, up and forward.
  */
 type IPRAYER = { out: number; up: number; forward: number };
 
-/*
+/**
  * The named axes of a place's offset.
  */
 type PutOffsetKey = "lateral" | "height" | "range";
 
-/*
+/**
  * Where the fingers of two palms held together point: up and forward, 30
  * degrees above the horizontal (provisional).
  */

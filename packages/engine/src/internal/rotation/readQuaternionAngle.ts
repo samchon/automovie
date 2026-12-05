@@ -3,7 +3,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { readNormalizedQuaternionScalars } from "./readNormalizedQuaternionScalars";
 import { relativeQuaternionAngle } from "./relativeQuaternionAngle";
 
-/*
+/**
  * Read inverse(a) * b's geodesic angle through the original scalar arithmetic.
  * Both entries retain inverse's conjugate normalization and the Hamilton/atan2
  * formula; neither constructs an intermediate quaternion. The separate

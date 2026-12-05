@@ -211,7 +211,7 @@ export function createWindowArchetype(
   });
 }
 
-/*
+/**
  * Authored sash construction, metres; these are geometry conventions, not
  * measured window specifications.
  */

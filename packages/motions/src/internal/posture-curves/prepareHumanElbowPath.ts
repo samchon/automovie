@@ -7,7 +7,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import type { IPrepareHumanAdaptiveKnotsKnots } from "./IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
 
-/*
+/**
  * Interpolate observed elbow hints while the hand keeps its exact goal.
  * Parameter end: The path's end, seconds from its start.
  * Parameter events: The seconds a knot is required at.

@@ -21,7 +21,7 @@ import { WALK_LEG_CAPSULES_POWER_STEPS } from "./WALK_LEG_CAPSULES_POWER_STEPS";
 import { WALK_LEG_CAPSULES_SEED } from "./WALK_LEG_CAPSULES_SEED";
 import { reference as autoMovieMotionHumanAuditTangleModelReference } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/reference";
 
-/*
+/**
  * A leg's bones in thigh, shank, foot, toes order, a thigh's or a shank's with
  * the child joint whose line its capsule lies on.
  */
@@ -126,7 +126,7 @@ export function prepareWalkLegCapsules(
   };
 }
 
-/*
+/**
  * One leg segment, its bone resolved once among the audit model's parts.
  */
 function segment(
@@ -151,7 +151,7 @@ function segment(
   };
 }
 
-/*
+/**
  * A leg segment's bounding capsule at rest: a thigh's or a shank's about
  * its bone's line, as far along it as any of its probes (corners and points
  * of the bone's axis) projects, so the leg carries it however the knee bends;
@@ -254,7 +254,7 @@ function capsuleOf(
   };
 }
 
-/*
+/**
  * The probes of segment `i` the audit reads in segment `j`: those with a
  * bounded reference depth, and their reference depths.
  */

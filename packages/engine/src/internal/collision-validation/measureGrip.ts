@@ -11,7 +11,7 @@ import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEng
 import { localPosition } from "./localPosition";
 import { validateFrame } from "./validateFrame";
 
-/*
+/**
  * Measure a grip sample: express the prop's frame in the hand's frame, then
  * compare its distance and shortest rotation from the expected relative frame
  * with the limits, in metres and radians.

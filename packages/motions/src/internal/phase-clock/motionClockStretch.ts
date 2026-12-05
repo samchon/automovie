@@ -6,7 +6,7 @@ import type {
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { motionClock } from "./motionClock";
 
-/*
+/**
  * A clock with each of its spans stretched by a factor of its own. A span
  * runs from one instant to the next in time order and is named by the instant
  * that opens it; the first span is opened by `start`.

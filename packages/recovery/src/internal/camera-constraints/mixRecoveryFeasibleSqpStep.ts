@@ -19,7 +19,7 @@ export function mixRecoveryFeasibleSqpStep(
   tilted: readonly number[],
   nominal: number,
 ): IAutoMovieRecoverySqpMix {
-  /*
+  /**
    * Try nominal physical mixing, then one original-row-supported coefficient. The
    * numerical branch is not the ideal cubic-rate mixture. Its operation- scaled
    * margin chooses a new vector, never an allowance on that vector's rows.

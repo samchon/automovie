@@ -16,7 +16,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { requested as prepareGymnasticsFrameRequested } from "./prepare-gymnastics-frame/requested";
 
-/*
+/**
  * Prepare the fixed mass-bone demand for launch readings of one unchanged
  * body/model, while every plan and both actual millisecond samples still
  * receive their original complete resolution and mass reduction.
@@ -72,17 +72,17 @@ export function prepareGymnasticsLaunch(
   };
 }
 
-/*
+/**
  * The two numeric observations of one actual ballistic launch, with no retained
  * pose or workspace.
  */
 interface ILaunch {
-  /*
+  /**
    * Centre at the requested launch second, world metres.
    */
   centre: IAutoMovieVector3;
 
-  /*
+  /**
    * Measured launch velocity, metres per second.
    */
   velocity: IAutoMovieVector3;

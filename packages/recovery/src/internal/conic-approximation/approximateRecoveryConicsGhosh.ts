@@ -38,7 +38,7 @@ export function approximateRecoveryConicsGhosh(
    * discard all coefficients; sampled mathematical admission failures may leave
    * explicitly partial coverage.
    */
-  /*
+  /**
    * A source point and its Euclidean unit normal, in the caller's frame.
    */
   interface Sample {
@@ -46,7 +46,7 @@ export function approximateRecoveryConicsGhosh(
     normal: Readonly<AutoMovieVector2Tuple>;
   }
 
-  /*
+  /**
    * Source and normal expressed in the endpoint tangent triangle.
    */
   interface Coordinate {
@@ -54,7 +54,7 @@ export function approximateRecoveryConicsGhosh(
     normal: readonly number[];
   }
 
-  /*
+  /**
    * A pending chart never crosses a caller-supplied source break.
    */
   interface Interval {
@@ -76,7 +76,7 @@ export function approximateRecoveryConicsGhosh(
   let sourceFailure: string | undefined;
   const roundoff: number = 128 * Number.EPSILON;
 
-  /*
+  /**
    * Root-rounding residual admission changes the decision, never the source
    * jet.
    */
@@ -93,7 +93,7 @@ export function approximateRecoveryConicsGhosh(
     return Math.abs(crossRecoveryConicDirections(v, a)) <= roundoff * scale;
   }
 
-  /*
+  /**
    * Count every source callback and snapshot its observation.
    */
   function point(
@@ -113,7 +113,7 @@ export function approximateRecoveryConicsGhosh(
     }
   }
 
-  /*
+  /**
    * Form a local vector without retaining or modifying the source tuple.
    */
   function subtract(
@@ -123,7 +123,7 @@ export function approximateRecoveryConicsGhosh(
     return [a[0] - b[0], a[1] - b[1]];
   }
 
-  /*
+  /**
    * Sample proposition 2.3; this is evidence of admission, not a proof of it.
    */
   function admit(a: number, b: number): "regular" | "line" | string {
@@ -215,7 +215,7 @@ export function approximateRecoveryConicsGhosh(
     return "regular";
   }
 
-  /*
+  /**
    * Exact straight input is a declared extension beyond the paper's premise.
    */
   function line(
@@ -252,7 +252,7 @@ export function approximateRecoveryConicsGhosh(
     };
   }
 
-  /*
+  /**
    * Fit the one-parameter bitangent family, never free least-squares controls.
    */
   function fit(a: number, b: number): IAutoMovieRegisteredConicArc | undefined {
@@ -279,7 +279,7 @@ export function approximateRecoveryConicsGhosh(
     const area: number = crossRecoveryConicDirections(x, y);
     if (area === 0) return undefined;
 
-    /*
+    /**
      * Affine barycentric coordinates are linear, including along a normal.
      */
     function coordinates(sample: Sample): Coordinate {
@@ -294,7 +294,7 @@ export function approximateRecoveryConicsGhosh(
       return { value: [1 - l1 - l2, l1, l2], normal: [-n1 - n2, n1, n2] };
     }
 
-    /*
+    /**
      * Source evaluation is cached once across the coefficient bisections.
      */
     function sample(t: number): Coordinate | undefined {
@@ -397,7 +397,7 @@ export function approximateRecoveryConicsGhosh(
     };
   }
 
-  /*
+  /**
    * Construct an immutable report, with omissions distinct from fit precision.
    */
   function result(): IAutoMovieConicApproximation.IResult {

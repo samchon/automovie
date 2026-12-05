@@ -18,7 +18,7 @@ import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHu
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Breathing as an additive layer: the chest, the upper chest and the lumbar
  * spine extend and the shoulder girdles rise a little with each inhalation, on
  * every action, at a seeded resting rate that exertion raises and that recovers
@@ -124,7 +124,7 @@ export function prepareBreath(
   };
 }
 
-/*
+/**
  * The lung's turns over a window, at rest at each: the end of every exhalation
  * and the top of every inhalation, tidal breaths above the end of exhalation.
  */
@@ -157,7 +157,7 @@ function breaths(
   return keys;
 }
 
-/*
+/**
  * The breaths taken by a second, and the second a number of breaths is taken
  * by. The count's rate stays between the resting and the hardest rate, which
  * brackets its inverse.
@@ -184,7 +184,7 @@ function prepareCycles(
   return { at, time };
 }
 
-/*
+/**
  * A performer's resting breaths a minute: N(15, 2) truncated to the adult band
  * by redrawing, up to 16 tries, then the band's middle.
  */
@@ -200,7 +200,7 @@ function restingRate(random: IAutoMovieRandom): number {
 }
 
 interface IExertionRead {
-  /* Hardest current drive and its signed integral from film second zero. */
+  /** Hardest current drive and its signed integral from film second zero. */
   drive: number;
   driven: number;
 }
@@ -228,27 +228,27 @@ function admitExertion(
   });
 }
 
-/*
+/**
  * One admitted bout: its start (`-Infinity` when under way since before the
  * film), its end and its recovery, seconds.
  */
 interface IBout {
-  /*
+  /**
    * Film second the bout starts.
    */
   start: number;
 
-  /*
+  /**
    * Film second the bout ends.
    */
   end: number;
 
-  /*
+  /**
    * Seconds the drive takes to recover.
    */
   recovery: number;
 
-  /*
+  /**
    * The cube root of its drive at a film second, at most the cube root of its
    * level: rising over `ONSET` from its start, full until it ends, falling over
    * its recovery. Linear between its knots.
@@ -256,7 +256,7 @@ interface IBout {
   drive: (t: number) => number;
 }
 
-/*
+/**
  * The largest bout's, the cube root of the hardest bout's drive; 0 without
  * bouts.
  */
@@ -268,7 +268,7 @@ function prepareEnvelope(bouts: readonly IBout[]): (t: number) => number {
     );
 }
 
-/* The analytic envelope is linear between these knots and pairwise crossings. */
+/** The analytic envelope is linear between these knots and pairwise crossings. */
 function exertionCuts(
   bouts: readonly IBout[],
   lo: number,
@@ -307,7 +307,7 @@ function exertionCuts(
   return cuts;
 }
 
-/* Store each cut's signed area from zero and integrate only the requested remainder. */
+/** Store each cut's signed area from zero and integrate only the requested remainder. */
 function prepareExertion(
   bouts: readonly IBout[],
 ): (t: number) => IExertionRead {
@@ -339,14 +339,14 @@ function prepareExertion(
   };
 }
 
-/* A cut of the envelope: its value there and its signed area from zero. */
+/** A cut of the envelope: its value there and its signed area from zero. */
 interface ICut {
   time: number;
   value: number;
   area: number;
 }
 
-/* The signed area from zero to a second next to a cut, the envelope's value there. */
+/** The signed area from zero to a second next to a cut, the envelope's value there. */
 function areaTo(cut: ICut, t: number, b: number): number {
   const a: number = cut.value;
   return (
@@ -357,27 +357,27 @@ function areaTo(cut: ICut, t: number, b: number): number {
 
 const RESTING_EXERTION: IExertionRead = { drive: 0, driven: 0 };
 
-/*
+/**
  * Resting band, breaths a minute (Cretikos et al. 2008).
  */
 const BAND: readonly [number, number] = [12, 20];
 
-/*
+/**
  * Share of a cycle spent inhaling (Tobin et al. 1983).
  */
 const INSPIRATION: number = 0.42;
 
-/*
+/**
  * Mean interval between sighs, seconds (Ramirez 2014).
  */
 const SIGH_INTERVAL: number = 300;
 
-/*
+/**
  * A sigh's amplitude in tidal breaths (provisional).
  */
 const SIGH: number = 2.5;
 
-/*
+/**
  * Rate at full exertion, breaths a minute: the peak breathing frequency of
  * graded treadmill exercise to exhaustion, 44 +- 8 in men and 42 +- 8 in
  * women, their mean (Loe, Steinshamn and Wisloff 2014, PLoS ONE 9:e113884,
@@ -385,7 +385,7 @@ const SIGH: number = 2.5;
  */
 const EXERTION_RATE: number = 43;
 
-/*
+/**
  * Amplitude at full exertion, tidal breaths: the same study's peak tidal
  * volume, 2.84 L in men and 1.94 L in women (Loe et al. 2014, Table 2), over
  * a resting tidal volume of about 0.5 L (West, Respiratory Physiology: The
@@ -393,7 +393,7 @@ const EXERTION_RATE: number = 43;
  */
 const EXERTION_AMPLITUDE: number = 5;
 
-/*
+/**
  * Seconds over which a bout with a start comes to its full drive: ventilation
  * follows exercise onset after a 15 to 20 s delay with a time constant of
  * about 40 to 60 s (Whipp and Ward 1990, Med Sci Sports Exerc 22:62), so the
@@ -401,29 +401,29 @@ const EXERTION_AMPLITUDE: number = 5;
  */
 const ONSET: number = 60;
 
-/*
+/**
  * A bout's recovery seconds when it names none: the same span as the onset,
  * ventilation's off-kinetics mirroring its on-kinetics (Whipp and Ward
  * 1990).
  */
 const RECOVERY: number = 60;
 
-/* A turn of the lung: its second and its volume in tidal breaths. */
+/** A turn of the lung: its second and its volume in tidal breaths. */
 interface IBreathKey {
   time: number;
   volume: number;
 }
 
-/* The breaths taken by a second, and the second they are taken by. */
+/** The breaths taken by a second, and the second they are taken by. */
 interface ICycles {
   at: (t: number) => number;
   time: (cycles: number) => number;
 }
 
-/* A bone and its clinical angles at one tidal breath, degrees. */
+/** A bone and its clinical angles at one tidal breath, degrees. */
 type ITidal = readonly [AutoMovieHumanoidBone, IAutoMovieVector3];
 
-/* The angles of one tidal breath (provisional). */
+/** The angles of one tidal breath (provisional). */
 const TIDAL: readonly ITidal[] = [
   ["chest", { x: -1.5, y: 0, z: 0 }],
   ["upperChest", { x: -1, y: 0, z: 0 }],
@@ -432,5 +432,5 @@ const TIDAL: readonly ITidal[] = [
   ["rightShoulder", { x: 0, y: 1, z: 0 }],
 ];
 
-/* The bracket a breath's second is found to, seconds. */
+/** The bracket a breath's second is found to, seconds. */
 const TIME_TOLERANCE: number = 1e-9;

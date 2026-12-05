@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-/* The first writer, with fixed prop tracks selected before a live read. */
+/** The first writer, with fixed prop tracks selected before a live read. */
 function prepareBegin(
   self: IAutoMovieMotionHumanPerformanceState,
   owner: IAutoMovieMotionHumanProp,

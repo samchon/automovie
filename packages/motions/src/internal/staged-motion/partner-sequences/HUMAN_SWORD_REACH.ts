@@ -1,4 +1,4 @@
-/*
+/**
  * The share of the arm's length a target may lie from the shoulder, less the
  * blade, before an advance is taken (provisional).
  */

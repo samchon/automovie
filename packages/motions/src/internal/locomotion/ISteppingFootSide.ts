@@ -6,7 +6,7 @@ import type {
 
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 
-/*
+/**
  * One side's fields of a posture.
  */
 export interface ISteppingFootSide {

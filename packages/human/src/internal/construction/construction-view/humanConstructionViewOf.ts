@@ -29,7 +29,7 @@ export function humanConstructionViewOf(
   };
 }
 
-/*
+/**
  * A complete share-valued curve: station/parameter lengths change units; values, normalized-parameter jets and ranges keep theirs.
  */
 function share(
@@ -38,7 +38,7 @@ function share(
   return AutoMovieEngineViewOutline.scale(outline, HUMAN_CONSTRUCTION_VIEW_METRES, 1);
 }
 
-/*
+/**
  * A view's two edges in metres.
  */
 function pair(
@@ -47,7 +47,7 @@ function pair(
   return { positive: humanConstructionViewLength(p.positive), negative: humanConstructionViewLength(p.negative) };
 }
 
-/*
+/**
  * Four quarters' share curves.
  */
 function quarters(
@@ -61,7 +61,7 @@ function quarters(
   return [share(q[0]), share(q[1]), share(q[2]), share(q[3])];
 }
 
-/*
+/**
  * The fullness owner as the tree's record.
  */
 function fullness(

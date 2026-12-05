@@ -9,7 +9,7 @@ import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderIns
 import { identifyInspectionPath } from "../inspection-identity/identifyInspectionPath";
 import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
 
-/*
+/**
  * Resolve every pattern a cell's request and view carry against the paths a
  * drawn scene holds: the `parts`, `hide`, `label` and `color` patterns in that
  * order and as written, then the view's focus pattern.
@@ -90,7 +90,7 @@ export function resolveCapturePatterns(
   );
 }
 
-/*
+/**
  * The focus pattern a named view carries, as a one-entry list or none.
  */
 function focusPatterns(view: IAutoMovieInspectionView): ["focus", string][] {

@@ -47,21 +47,21 @@ import type {
  * the law plans, never per read.
  */
 
-/*
+/**
  * What an attitude's choice is prepared of.
  */
 export interface IHumanArmReachRequestFixed {
-  /*
+  /**
    * The body.
    */
   body: IAutoMovieMotionHumanBody;
 
-  /*
+  /**
    * The arm.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * What the refusal names as the action's axis.
    */
   name: string;

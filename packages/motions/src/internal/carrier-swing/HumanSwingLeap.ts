@@ -32,7 +32,7 @@ import { UP as HUMAN_SWING_LEAP_DATA_UP } from "./human-swing-leap-data/UP";
 import { ARM as HUMAN_SWING_LEAP_DATA_ARM } from "./human-swing-leap-data/ARM";
 import { OPEN as HUMAN_SWING_LEAP_DATA_OPEN } from "./human-swing-leap-data/OPEN";
 
-/*
+/**
  * Leap off a moving swing seat: the pelvis leaves with the velocity of the
  * seat's point under it at the action's start and follows the projectile under
  * standard gravity until it is `LAND` of its standing height above the ground,
@@ -318,7 +318,7 @@ export function HumanSwingLeap(
     },
   };
 }
-/*
+/**
  * The projectile the pelvis follows from the release under standard gravity.
  * Parameter pelvis: The pelvis at the release, world metres.
  * Parameter velocity: Its velocity there, metres per second.
@@ -338,7 +338,7 @@ function prepareFlown(
   });
 }
 
-/*
+/**
  * One side of the leap: the keys of its limb and upper arm, the offset of its
  * hip from the pelvis, its ankle's place from the pelvis as the seat held it
  * and at touchdown, the foot's turn the seat gave it and the lean of its shank

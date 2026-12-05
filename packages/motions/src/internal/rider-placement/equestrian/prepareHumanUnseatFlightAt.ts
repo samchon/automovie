@@ -7,7 +7,7 @@ import type { IHumanUnseatFlightFlight } from "./IHumanUnseatFlightFlight";
 import { preparePosition } from "./preparePosition";
 import { HUMAN_UNSEAT_FLIGHT_FRICTION } from "./HUMAN_UNSEAT_FLIGHT_FRICTION";
 
-/*
+/**
  * The root at a second after the release: flying until the landing, then
  * sliding to a stop.
  * Parameter flight: The flight.

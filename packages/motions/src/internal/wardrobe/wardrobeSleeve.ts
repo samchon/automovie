@@ -23,7 +23,7 @@ import type { IWardrobeSleeve } from "./IWardrobeSleeve";
 import type { SelectWardrobeSleeveRoll } from "./SelectWardrobeSleeveRoll";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
-/*
+/**
  * Fit a real path down the named sleeve axis, leaving positive radial
  * clearance.
  */
@@ -149,7 +149,7 @@ export function wardrobeSleeve(
   };
 }
 
-/*
+/**
  * How far a hand clears the physical sleeve plane on each side, metres.
  */
 const CLEAR: number = 0.034;

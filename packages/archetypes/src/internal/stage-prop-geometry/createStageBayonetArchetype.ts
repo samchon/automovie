@@ -135,7 +135,7 @@ export function createStageBayonetArchetype(
   return builder.build(MASS);
 }
 
-/*
+/**
  * The bayonet's unread proportions, metres: provisional estimates for a Land
  * Pattern socket bayonet until a measured record is read, such as the
  * Smithsonian's socket-bayonet scabbard (NMAH 1050670), whose page refused
@@ -150,12 +150,12 @@ const ESTIMATES: Readonly<AutoMovieArchetypeStageBayonet.IEstimates> = {
   gap: 0.0005,
 };
 
-/*
+/**
  * Authored mass of the inert stand-in, in kilograms.
  */
 const MASS: number = 0.12;
 
-/*
+/**
  * Describe a gun the bayonet cannot fit.
  */
 function refuse(gunId: string | undefined): AutoMovieArchetypeRefusal {

@@ -7,7 +7,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
 import { physicalProfileWithoutHulls } from "../physical-geometry/physicalProfileWithoutHulls";
 
-/*
+/**
  * An unchanged prefix is established from actual data, never from an edit-time
  * assertion.
  */
@@ -81,7 +81,7 @@ export function checkpointPhysicalSimulation(
   return 0;
 }
 
-/* A body's first push may have already planned for any later authored push. */
+/** A body's first push may have already planned for any later authored push. */
 function firstChangedDisturbance(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   previous: IAutoMoviePhysicalSimulationInput.IInput,
@@ -122,7 +122,7 @@ function firstChangedDisturbance(
   return first;
 }
 
-/* The disturbance tracker reads nonzero pushes in authored order. */
+/** The disturbance tracker reads nonzero pushes in authored order. */
 function byDisturbedBody(
   input: IAutoMoviePhysicalSimulationInput.IInput,
 ): Map<string, IAutoMoviePhysicalSimulationInput.IInputImpulse[]> {

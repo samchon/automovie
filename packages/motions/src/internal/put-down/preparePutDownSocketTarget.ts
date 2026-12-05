@@ -11,7 +11,7 @@ import type {
 import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
 import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
 
-/*
+/**
  * The fixed world frame a prop takes on the receiver's socket.
  */
 export function preparePutDownSocketTarget(

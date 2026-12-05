@@ -1,4 +1,4 @@
-/*
+/**
  * World Gymnastics apparatus norms for the rings, MAG 3.
  */
 const NORMS: string =

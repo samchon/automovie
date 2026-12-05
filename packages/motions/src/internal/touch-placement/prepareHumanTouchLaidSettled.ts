@@ -22,7 +22,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 
-/*
+/**
  * The elbow's place of an effector that meets its place end on (`reach`),
  * settled with the hand it carries: the hand runs from the elbow to the
  * place, and the elbow is where the arm bends for that hand, so each is

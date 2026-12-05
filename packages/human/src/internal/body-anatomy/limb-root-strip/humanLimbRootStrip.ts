@@ -68,7 +68,7 @@ export function humanLimbRootStrip(
   };
 }
 
-/*
+/**
  * The scale that gives a derivative a speed equal to a chord.
  * Parameter chord: The column's chord, mm.
  * Parameter first: The owner's first derivative there.

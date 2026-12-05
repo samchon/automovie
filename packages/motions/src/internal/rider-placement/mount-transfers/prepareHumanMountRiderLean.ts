@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanMountReachReach } from "./HumanMountReach";
 
-/*
+/**
  * How far a seated rider leans the trunk forward to reach what the hands
  * hold, the support standing where it does with the rider seated so
  * (`reach`).

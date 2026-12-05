@@ -2,7 +2,7 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 import type { createDeliveryAudioScan } from "./createDeliveryAudioScan";
 
-/*
+/**
  * Accumulates exact decoded coverage from FFmpeg's audio frame log.
  *
  * The decoder returns whole codec frames, so the last one can extend past the
@@ -134,7 +134,7 @@ type PcmEvidence = ReturnType<
   ReturnType<typeof createDeliveryAudioScan>["finish"]
 >;
 
-/*
+/**
  * The decoded sample rate and interleaved channel count.
  */
 interface IAudioFormat {

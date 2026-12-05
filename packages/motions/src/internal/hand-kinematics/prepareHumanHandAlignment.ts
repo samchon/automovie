@@ -10,7 +10,7 @@ import {
 } from "./composeHumanHandAlignment";
 import { humanHandAlignmentBasis as basis } from "./humanHandAlignmentBasis";
 
-/*
+/**
  * Prepare the fixed inverse rest basis once. Each world-frame read projects
  * its own forward direction, refuses a parallel frame and composes the same
  * normalized rotation as the direct entry for admitted geometry.

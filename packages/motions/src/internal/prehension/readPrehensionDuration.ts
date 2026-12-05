@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanSkill, IAutoMovieRandom } from "@automovie/in
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 
-/*
+/**
  * A reach-to-grasp transport time, seconds, with the performer's timing
  * variability.
  * Parameter skill: The performer's skill.

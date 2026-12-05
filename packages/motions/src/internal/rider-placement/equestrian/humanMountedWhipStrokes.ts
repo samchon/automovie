@@ -7,7 +7,7 @@ import type { HumanMountedTimeline } from "./HumanMountedTimeline";
 import type { IHumanMountedWhipStroke } from "./IHumanMountedWhipStroke";
 import { HUMAN_MOUNTED_WHIP_REACH } from "./HUMAN_MOUNTED_WHIP_REACH";
 
-/*
+/**
  * Every figure's strokes, read from its cue track inside its hold.
  * Parameter cue: The performance's cue reader.
  * Parameter offset: The performance's start, film seconds.
@@ -67,7 +67,7 @@ export function humanMountedWhipStrokes(
   return out;
 }
 
-/*
+/**
  * Refuse a stroke that cannot be staged.
  */
 function humanMountedWhipRefuse(axis: string, value: unknown, reason: string): never {
@@ -81,7 +81,7 @@ function humanMountedWhipRefuse(axis: string, value: unknown, reason: string): n
   });
 }
 
-/*
+/**
  * One instant of a performance cue track.
  */
 type Cue = ReturnType<IAutoMovieMotionHumanActionContext["cue"]>[number];

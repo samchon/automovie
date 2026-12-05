@@ -1,4 +1,4 @@
-/*
+/**
  * The times a function crosses zero, found on each grid piece whose ends
  * differ in sign by bisection to binary64. Each piece of a trajectory grid is
  * smooth and short, so it crosses at most once.

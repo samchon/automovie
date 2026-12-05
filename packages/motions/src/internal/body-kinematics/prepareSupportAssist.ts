@@ -31,7 +31,7 @@ import { prepareSupportContactOnFloors } from "../support-contacts/prepareSuppor
 import { prepareSupportKeyPreferred } from "../locomotion/prepareSupportKeyPreferred";
 import { supportAssistStep } from "../locomotion/supportAssistStep";
 
-/*
+/**
  * The synchronized grip's point at the current support key.
  * Parameter context: The support action's context.
  * Returns: The grip reader of a contact, then of a phase, if assistance is
@@ -95,7 +95,7 @@ export function prepareSupportAssist(
  * feet. The ordinary support planner owns the transitions.
  */
 
-/*
+/**
  * Build a meeting from the lying palm and the two subsequent shoulder
  * configurations.
  */
@@ -170,7 +170,7 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
   };
 }
 
-/*
+/**
  * A role's actual entry or its neutral stance when no full posture was
  * supplied.
  */
@@ -188,7 +188,7 @@ function posture(
   );
 }
 
-/*
+/**
  * Lower or rise about the foot locations established in the preceding stance.
  */
 function prepareSquat(
@@ -217,7 +217,7 @@ function prepareSquat(
   };
 }
 
-/*
+/**
  * One posed shoulder.
  */
 function prepareShoulder(
@@ -235,7 +235,7 @@ function prepareShoulder(
     bones(resolve(at).pose)[slot]!.worldPosition;
 }
 
-/*
+/**
  * A role's right-angle working reach and its full arm length in metres.
  */
 function reach({
@@ -252,24 +252,24 @@ function reach({
   };
 }
 
-/*
+/**
  * The authored phase has a shared grip only while the hand is holding.
  */
 type GripPoint = IAutoMovieVector3 | undefined;
 
-/*
+/**
  * Find a partner's grip at a whole or fractional phase index.
  */
 type GripReader = (
   contact: IAutoMovieMotionHumanSupport.IContact,
 ) => (phase: number) => GripPoint;
 
-/*
+/**
  * Ordinary support has no shared grip reader.
  */
 type OptionalGripReader = GripReader | undefined;
 
-/*
+/**
  * Lowered and rising keys of the holding hand.
  */
 type Phase = "take" | "seat" | "lift";

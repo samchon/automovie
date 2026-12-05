@@ -1,7 +1,7 @@
 import { between } from "./between";
 import { continuation } from "./continuation";
 
-/*
+/**
  * Returns the first invalid UTF-8 sequence start, or -1 for strict UTF-8.
  */
 export function invalidUtf8Offset(bytes: Buffer): number {

@@ -6,7 +6,7 @@ import {
 
 import type { IPriorActors } from "./IPriorActors";
 
-/*
+/**
  * Resume root placement, facing, and persistent mounts before staging.
  */
 export function resumeStage(

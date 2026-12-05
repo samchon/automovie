@@ -77,7 +77,7 @@ export function humanNeckSurfaceSamplingSection(
   };
 }
 
-/*
+/**
  * Existing landmark/perimeter sampling density, independent of display LOD.
  */
 const MEASURE_PHASES: number[] = Array.from(

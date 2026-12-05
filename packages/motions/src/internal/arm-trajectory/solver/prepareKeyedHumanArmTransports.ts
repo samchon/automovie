@@ -19,7 +19,7 @@ import { prepareHumanArmSwivelKey } from "../kinematics/prepareHumanArmSwivelKey
 import { prepareHumanArmTrajectoryContactCircle } from "../prepareHumanArmTrajectoryContactCircle";
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 
-/*
+/**
  * Fit a refused trajectory's transports again in closed form, keyed. A
  * transport is a run of frames no hold prescribes, between the fixed first
  * frame, the holds and the fixed last frame. Its keys are its two ends, as the
@@ -277,66 +277,66 @@ export function prepareKeyedHumanArmTransports(
   };
 }
 
-/*
+/**
  * A transport: a run of frames no hold prescribes.
  */
 interface IRun {
-  /*
+  /**
    * The run's first frame.
    */
   from: number;
-  /*
+  /**
    * The run's last frame.
    */
   to: number;
 }
 
-/*
+/**
  * A transport's key: a frame and each arm's difference there.
  */
 interface IKey {
-  /*
+  /**
    * The key's frame.
    */
   at: number;
-  /*
+  /**
    * Each arm's difference from its own pose at the frame.
    */
   shifts: IShift[];
 }
 
-/*
+/**
  * A key's difference from a frame's own pose.
  */
 interface IShift {
-  /*
+  /**
    * Whether the key is the frame's own pose.
    */
   none: boolean;
-  /*
+  /**
    * The wrist's displacement in the parent frame, metres.
    */
   wrist: IAutoMovieVector3;
-  /*
+  /**
    * The hand's turn in the parent frame, applied on the left.
    */
   hand: IAutoMovieQuaternion;
-  /*
+  /**
    * The swivel's change, degrees, the shorter way.
    */
   swivel: number;
-  /*
+  /**
    * The flexion's change, degrees.
    */
   flexion: number;
 }
 
-/*
+/**
  * The origin, the synthetic site's contact at the wrist.
  */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/*
+/**
  * No difference.
  */
 const NONE: IShift = {
@@ -347,7 +347,7 @@ const NONE: IShift = {
   flexion: 0,
 };
 
-/*
+/**
  * Whether two coordinate vectors are equal.
  */
 function same(a: readonly number[], b: readonly number[]): boolean {

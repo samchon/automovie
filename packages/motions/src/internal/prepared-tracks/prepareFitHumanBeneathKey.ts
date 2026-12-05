@@ -19,7 +19,7 @@ import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 
-/*
+/**
  * A goal as the key a limb track fits: on the pose the parts beneath show at
  * its second, with the middle joint's place there as its pole unless the goal
  * declares one, and with its input's frame as the evaluator reads it then.
@@ -70,7 +70,7 @@ export function prepareFitHumanBeneathKey(
   };
 }
 
-/*
+/**
  * An input's frame as the evaluator reads it at a second.
  */
 function prepareCarried(

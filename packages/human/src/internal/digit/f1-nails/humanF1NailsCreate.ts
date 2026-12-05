@@ -100,12 +100,12 @@ export function humanF1NailsCreate(family: IAutoMovieHumanConicLoft.IFamily, fra
   };
 }
 
-/*
+/**
  * The net a digit's skin is read on for its nail: its station step, mm, its phases round, and how far before the last joint it starts, mm.
  */
 const SKIN: ISkin = { station: 0.25, phases: 360, before: 3 };
 
-/*
+/**
  * How far a digit's nail may turn about its long axis from its distal segment's frame, rad: the spread of the prior the skin's
  * levelling is weighed against (`AutoMovieHumanNail.create`).
  *

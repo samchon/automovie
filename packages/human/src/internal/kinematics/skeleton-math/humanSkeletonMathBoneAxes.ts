@@ -97,7 +97,7 @@ export function humanSkeletonMathBoneAxes(
   return toward(palmar, AutoMovieEngineSolidVector.scale(radial, ulnar ? -1 : 1), s);
 }
 
-/*
+/**
  * Body directions of the registered frame.
  */
 const FORWARD: AutoMovieVector3Tuple = [1, 0, 0];
@@ -106,7 +106,7 @@ const UP: AutoMovieVector3Tuple = [0, 1, 0];
 
 const LEFT: AutoMovieVector3Tuple = [0, 0, 1];
 
-/*
+/**
  * Component of v orthogonal to unit n.
  */
 function perp(

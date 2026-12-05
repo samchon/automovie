@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineEbuR128Loudness } from "../../sound/AutoMovieEngineEbuR128Loudness";
 import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "./AUTOMOVIE_TRUE_PEAK_LIMITER";
 
-/*
+/**
  * Resolve the loudness targets a mix applies: the production's intent when it
  * declares one, otherwise `AutoMovieEngineEbuR128Loudness`, with the dialogue
  * target and the limiter ceiling they imply.

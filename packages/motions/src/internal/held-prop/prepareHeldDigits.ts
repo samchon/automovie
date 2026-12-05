@@ -22,7 +22,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * The holding hand's digits kept on the moving contacts of a held prop's driven
  * articulations: the thumb in a scissor ring as the blade it rides swings, a
  * fingertip on a chopstick as it pinches.
@@ -166,7 +166,7 @@ export function prepareHeldDigits(
   };
 }
 
-/*
+/**
  * Each hand's digits by name.
  */
 const DIGITS: Readonly<
@@ -191,53 +191,53 @@ const DIGITS: Readonly<
   },
 };
 
-/*
+/**
  * A digit kept on a contact riding a driven articulation.
  */
 interface IWorked {
-  /*
+  /**
    * The digit.
    */
   digit: AutoMovieHumanDigit;
 
-  /*
+  /**
    * The planned drive of the articulation.
    */
   drive: IAutoMovieMotionPropDrive;
 
-  /*
+  /**
    * The digit's pad in the hand's frame as the work begins.
    */
   pad: IAutoMovieVector3;
 
-  /*
+  /**
    * The articulation's pivot in the hand's frame, metres.
    */
   pivot: IAutoMovieVector3;
 
-  /*
+  /**
    * The unit axis a hinge turns about, or a slider slides along, in the hand's
    * frame.
    */
   axis: IAutoMovieVector3;
 
-  /*
+  /**
    * The turn of a hinge by a travel in degrees about `axis`.
    */
   turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
 
-  /*
+  /**
    * Whether the articulation turns (a hinge) rather than slides.
    */
   turning: boolean;
 
-  /*
+  /**
    * The articulation's travel as the work begins.
    */
   start: number;
 }
 
-/*
+/**
  * Each digit's pad, the hand surface that bears on its contact.
  */
 const PADS: Readonly<

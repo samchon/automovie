@@ -8,7 +8,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 import { AutoMovieEngineStaging } from "../../film/AutoMovieEngineStaging";
 
-/*
+/**
  * Validate one staged camera's lens, depth range, depth precision, aim and
  * clearance envelope, and return the look direction composition aims it along.
  *
@@ -95,7 +95,7 @@ export function validateStageCamera(
   return direction;
 }
 
-/*
+/**
  * A camera and its target closer than this, in metres, have no look axis.
  */
 const LOOK_DISTANCE_EPSILON: number = 1e-9;

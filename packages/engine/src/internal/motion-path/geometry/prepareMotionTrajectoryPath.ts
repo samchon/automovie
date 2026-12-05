@@ -238,17 +238,17 @@ export function prepareMotionTrajectoryPath(
   return { rows, legs, joins, length: cursor.length };
 }
 
-/* Radians per degree. */
+/** Radians per degree. */
 const DEGREE: number = Math.PI / 180;
 
-/* A leg's run and its end curvatures. */
+/** A leg's run and its end curvatures. */
 interface IMeasure {
   run: number;
   start: number;
   end: number;
 }
 
-/* Where laying has reached. */
+/** Where laying has reached. */
 interface ICursor {
   x: number;
   y: number;
@@ -258,7 +258,7 @@ interface ICursor {
   progress: number;
 }
 
-/* A clothoid row's curvature law, laid before its pieces are placed. */
+/** A clothoid row's curvature law, laid before its pieces are placed. */
 interface ILaidCurve extends IMotionTrajectoryPathCurve {
   type: "clothoid";
 }
@@ -339,13 +339,13 @@ function prepareLay(
   };
 }
 
-/* One laid row and where laying has reached after it. */
+/** One laid row and where laying has reached after it. */
 interface ILaid {
   row: IMotionTrajectoryPathRow;
   cursor: ICursor;
 }
 
-/* How a leg lays one of its rows. */
+/** How a leg lays one of its rows. */
 interface ILay {
   (
     cursor: ICursor,

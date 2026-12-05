@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovi
  * The recipe values AutoMovieArchetypeCrowdBarrier publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* The estimated feet, bottom-rail height and picket diameter, metres. */
+/** The estimated feet, bottom-rail height and picket diameter, metres. */
 const ESTIMATES: Readonly<AutoMovieArchetypeCrowdBarrier.IEstimates> =
   {
     foot: 0.6,

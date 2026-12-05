@@ -76,7 +76,7 @@ export function humanHeadEarPartsOf(
       plate,
       (prior.helix[0]! * s) / 2,
     );
-    /*
+    /**
      * A ridge follows the source path; its attachment failure remains
      * visible to the tree.
      */
@@ -109,7 +109,7 @@ export function humanHeadEarPartsOf(
       return source;
     }
     ridge("ear.helix", helixPath, prior.helix);
-    /*
+    /**
      * The retained inward distance is a breadth-scaled offset from the
      * posterior path, not a shortened straight oval.
      */
@@ -217,7 +217,7 @@ export function humanHeadEarPartsOf(
   return out;
 }
 
-/*
+/**
  * The plate boundary is the outside rim, not a tube centreline. Offset the
  * retained circular helix inward by its existing radius. The upper source
  * control then solves the exact natural-axis height bound T-R; this is a
@@ -336,7 +336,7 @@ function insetHelix(
   return path;
 }
 
-/*
+/**
  * One ear part.
  */
 function part(

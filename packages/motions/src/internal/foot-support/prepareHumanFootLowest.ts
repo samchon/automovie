@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanFootSole } from "./prepareHumanFootSole";
 
-/*
+/**
  * The height of a placed foot's lowest sole point, flat-toed (`sole`): the
  * point a swing's clearance is measured at, as gait measures the swinging
  * foot's clearance at its lowest point (Winter 1992).

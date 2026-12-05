@@ -6,7 +6,7 @@ import { AutoMovieEngineXpbdMath } from "../../physics/AutoMovieEngineXpbdMath";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
 
-/*
+/**
  * The velocity pass over the contacts that pressed this step (Mueller, Macklin,
  * Chentanez, Jeschke and Kim 2020, section 3.6): dynamic friction on each
  * patch, along it and about its normal, at most what the cone and the

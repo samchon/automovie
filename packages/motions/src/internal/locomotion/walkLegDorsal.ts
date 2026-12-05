@@ -1,6 +1,6 @@
 import { AutoMovieEngineAnkleDorsiflexion } from "@automovie/engine";
 
-/*
+/**
  * The ankle's dorsal limit of a foot by its contact state, degrees: a foot
  * that bears any share of the body's weight the weight-bearing limit (39,
  * Konor, Morton, Eckerson and Grindstaff 2012, Int J Sports Phys Ther

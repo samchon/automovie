@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
 import { throwObject } from "./throwObject";
 import { HUMAN_BOWLING_DELIVERY } from "./presets/HUMAN_BOWLING_DELIVERY";
 
-/*
+/**
  * The low delivery of a one-handed ten-pin bowling approach. Release 1 degree
  * below the horizontal after a 0.58 s windup, along the lane. A farther
  * target is a faster throw.

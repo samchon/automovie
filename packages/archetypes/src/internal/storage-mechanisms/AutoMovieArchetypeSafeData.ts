@@ -1,4 +1,4 @@
-/*
+/**
  * The safe read.
  */
 const AMSEC: string =

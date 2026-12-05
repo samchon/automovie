@@ -23,7 +23,7 @@ import type { IHumanGripPressed } from "../grasp/IHumanGripPressed";
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { prepareHumanGripPhalanges } from "./prepareHumanGripPhalanges";
 
-/*
+/**
  * Prepare a hand's clearance from an object: the least signed distance from
  * the phalanges of all five digits, posed by their angles at the body's own
  * capsule radii, to the object's colliders, with the hand at a world frame.
@@ -151,14 +151,14 @@ export function prepareHumanGripClearance(
   };
 }
 
-/* A group's phalanges with each one's prepared distance to each shape. */
+/** A group's phalanges with each one's prepared distance to each shape. */
 interface IStaged extends IGroup {
   pairs: readonly (readonly ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
   >[])[];
 }
 
-/* Phalanges that sink alike, and how deep. */
+/** Phalanges that sink alike, and how deep. */
 interface IGroup {
   phalanges: ReturnType<typeof prepareHumanGripPhalanges>;
   by: number;

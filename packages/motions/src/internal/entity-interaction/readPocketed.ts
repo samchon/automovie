@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Credit the balls a baked precision shot drops into a pocket or a cup, in the
  * order they drop.
  *
@@ -81,7 +81,7 @@ export function readPocketed(
   return out;
 }
 
-/*
+/**
  * A ball on the table and its sphere's radius, metres.
  */
 interface IRolling {
@@ -89,14 +89,14 @@ interface IRolling {
   radius: number;
 }
 
-/*
+/**
  * The horizontal distance between two points, metres.
  */
 function plan(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
-/*
+/**
  * A ball's sphere radius, metres.
  */
 function radius(ball: IAutoMovieMotionHumanPrecisionDeck.IRigid): number {

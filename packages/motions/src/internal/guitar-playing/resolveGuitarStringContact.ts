@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Resolve the crossing of one pitched string with a fret and the place to sound
  * it over the body. The sounding segment runs from the fret toward the string
  * endpoint beyond the projected soundboard centre. Also measure the transverse
@@ -128,45 +128,45 @@ export function resolveGuitarStringContact(
   };
 }
 
-/*
+/**
  * The contact geometry in the guitar's frame, in metres.
  */
 interface ISites {
-  /*
+  /**
    * The intersection of the chosen fret and string bars.
    */
   stop: IAutoMovieVector3;
 
-  /*
+  /**
    * The soundboard centre projected onto the chosen string.
    */
   pluck: IAutoMovieVector3;
 
-  /*
+  /**
    * The direction away from the soundboard.
    */
   normal: IAutoMovieVector3;
 
-  /*
+  /**
    * The cross-string half-stroke, bounded by half the closest string spacing.
    */
   sweep: IAutoMovieVector3;
 }
-/*
+/**
  * Tolerance for intersecting the rigid coplanar affordance axes, metres.
  */
 const COINCIDENCE: number = 1e-6;
 
-/*
+/**
  * The record of `IResolveGuitarStringContactParamsItem`'s site.
  */
 type IResolveGuitarStringContactParamsItem = { fret: string; string: string };
-/*
+/**
  * The alternatives of `SiteKind`'s site.
  */
 type SiteKind = "bar" | "surface";
 
-/*
+/**
  * A named rigid guitar affordance of the kind the law uses.
  */
 function site(
@@ -192,7 +192,7 @@ function site(
   return found;
 }
 
-/*
+/**
  * A rigid bar's unit length axis in the guitar frame.
  */
 function barAxis(bar: IAutoMovieAffordance): IAutoMovieVector3 {

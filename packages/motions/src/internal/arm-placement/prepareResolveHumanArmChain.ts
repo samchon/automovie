@@ -11,7 +11,7 @@ import type {
 import { prepareReadHumanArmJointRotation } from "../../internal/arm-trajectory/kinematics/prepareReadHumanArmJointRotation";
 import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
 
-/*
+/**
  * Parent-first arm-chain forward kinematics for one set of coordinates.
  *
  * A distal correction can keep the resolved upper arm and elbow. The next

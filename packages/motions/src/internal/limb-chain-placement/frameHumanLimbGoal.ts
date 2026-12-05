@@ -6,7 +6,7 @@ import type {
 
 import { frameHumanLimbPoint } from "./frameHumanLimbPoint";
 
-/*
+/**
  * A goal in the frame: its point and bend moved and its rotation turned;
  * everything else as it is, its contact too, which lies in the end joint's
  * own rest frame (`HumanPosture.IGoal.contact`) and turns with the joint.

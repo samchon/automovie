@@ -9,7 +9,7 @@ import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import type { IStandFootprints } from "./IStandFootprints";
 import { prepareStandKeys } from "./prepareStandKeys";
 
-/*
+/**
  * The stand a climb starts from, read at both ends: its first instant is the
  * entry the climb continues, its last the settled quiet stance, so a foot
  * entered on its rocker leaves the floor from where it is while the treads or

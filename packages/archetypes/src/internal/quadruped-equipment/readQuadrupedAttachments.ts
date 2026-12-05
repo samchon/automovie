@@ -35,7 +35,7 @@ export function readQuadrupedAttachments(
   };
 }
 
-/*
+/**
  * Read-only physical membership and primitive-centre inverse rigid
  * conversion.
  */

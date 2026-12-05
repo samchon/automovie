@@ -14,7 +14,7 @@ import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
 
-/*
+/**
  * A half-plane's signed distance of a centre at another posture, its base's
  * corners carried by their bones there (`IReading.riders`): a side's line
  * through its two corners as they are placed, a cap across the segment as
@@ -64,7 +64,7 @@ export function prepareHumanFitBalanceAt(
   };
 }
 
-/*
+/**
  * A corner riding its bone.
  * Parameter rider: The corner.
  * Returns: The reader of its world point on posed bones.
@@ -83,7 +83,7 @@ function preparePlaced({
   };
 }
 
-/*
+/**
  * The unit direction on the floor from one point to another.
  */
 function direction(p: IAutoMovieVector3, q: IAutoMovieVector3): IAtT {

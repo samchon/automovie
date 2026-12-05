@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 
-/*
+/**
  * Resolved bones by their fixed index; the last record of a bone wins.
  */
 export function indexResolvedBones(

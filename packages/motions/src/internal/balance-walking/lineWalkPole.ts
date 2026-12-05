@@ -131,7 +131,7 @@ function local(
  * A grip held in the hips' frame.
  */
 interface ILocal {
-  /*
+  /**
    * The grip's point in the frame.
    */
   point: IAutoMovieVector3;

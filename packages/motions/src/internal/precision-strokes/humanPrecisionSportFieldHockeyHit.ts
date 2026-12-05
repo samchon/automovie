@@ -5,7 +5,7 @@ import type {
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { createPrecisionSportStroke } from "./createPrecisionSportStroke";
 
-/*
+/**
  * A two-handed field hockey hit along the ground through the stick's blade
  * (provisional angles).
  */

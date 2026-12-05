@@ -85,7 +85,7 @@ export function reachEquineHeadReach(
   };
 }
 
-/*
+/**
  * The delta taking a bar from its bearing and elevation to new ones: unturn
  * its bearing, pitch in the forward plane, turn to the new bearing.
  */

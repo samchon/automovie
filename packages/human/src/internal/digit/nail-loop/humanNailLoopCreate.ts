@@ -137,7 +137,7 @@ export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chai
   };
 }
 
-/*
+/**
  * Phases a plate's ring is scanned at for its side extreme.
  */
 const SCAN: number = 24;

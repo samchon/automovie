@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPlanMotionCaptureInstants } from "@automovie/interface";
 
-/*
+/**
  * The instants a motion case's capture draws, each named by the case's own
  * label: one per second written to the millisecond, the resolution a capture
  * names its cells at.
@@ -43,7 +43,7 @@ export function planMotionCaptureInstants(
   );
 }
 
-/*
+/**
  * The record of `IPlanMotionCaptureInstantsInstant`'s site.
  */
 type IPlanMotionCaptureInstantsInstant = {

@@ -77,7 +77,7 @@ describe("openRenderCheckpoint", () => {
   }
 });
 
-/* A 2 by 2, 4 fps draw session that records its opens, draws and closes. */
+/** A 2 by 2, 4 fps draw session that records its opens, draws and closes. */
 function drawSession(): { open: () => Promise<Session>; opens: number; draws: number[]; closed: number } {
   const record = {
     opens: 0,

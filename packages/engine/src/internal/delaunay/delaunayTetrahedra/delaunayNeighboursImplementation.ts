@@ -1,6 +1,6 @@
 import type { IAutoMovieTetrahedralizedMesh } from "@automovie/interface";
 
-/*
+/**
  * Each point's neighbours along the mesh's edges, ascending.
  * Parameter mesh: The mesh.
  * Parameter n: The number of points.

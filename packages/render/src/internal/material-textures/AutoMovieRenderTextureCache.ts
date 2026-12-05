@@ -62,7 +62,7 @@ export class AutoMovieRenderTextureCache {
     string,
     THREE.Texture
   >();
-  /*
+  /**
    * Where each primed asset id's pixels come from: carried base64 data, or null
    * for the host loader.
    */
@@ -71,14 +71,14 @@ export class AutoMovieRenderTextureCache {
     string | null
   >();
   private readonly issued: THREE.Texture[] = [];
-  /*
+  /**
    * Actual failed or indeterminate wrappers retained after public bookkeeping
    * closes.
    */
   private readonly uncertainRetirements: Set<THREE.Texture> =
     new Set<THREE.Texture>();
   private disposed: boolean = false;
-  /*
+  /**
    * One completion outcome, including a failure, shared by every close caller.
    */
   private disposal: Promise<void> | undefined;
@@ -202,7 +202,7 @@ export class AutoMovieRenderTextureCache {
     return issued;
   };
 
-  /*
+  /**
    * Wrappers issued by resolveShared, by canonical binding.
    */
   private readonly shared: Map<string, THREE.Texture> = new Map<
@@ -258,7 +258,7 @@ export class AutoMovieRenderTextureCache {
     return this.disposal;
   }
 
-  /*
+  /**
    * Drain settled ownership without allowing one native event to skip another.
    */
   private async release(): Promise<void> {
@@ -316,7 +316,7 @@ export class AutoMovieRenderTextureCache {
   }
 }
 
-/*
+/**
  * One text per binding: every field of the reference in a fixed order, so equal
  * bindings spelled in different key orders share one text.
  * Parameter binding: The binding record.

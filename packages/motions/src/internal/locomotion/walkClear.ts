@@ -87,7 +87,7 @@ export function walkClear(
   }
 }
 
-/*
+/**
  * Companion check of walkClear.
  */
 interface IWalkClearContext {

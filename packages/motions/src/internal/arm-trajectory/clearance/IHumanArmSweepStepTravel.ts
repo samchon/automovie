@@ -7,12 +7,12 @@
  * summed.
  */
 export interface IHumanArmSweepStepTravel {
-  /*
+  /**
    * Each probe's farthest place on the way, metres; zero without one.
    */
   probes: Float64Array;
 
-  /*
+  /**
    * Each shape's farthest point's step on the way, metres.
    */
   shapes: Float64Array;

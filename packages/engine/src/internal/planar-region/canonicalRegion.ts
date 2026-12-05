@@ -7,7 +7,7 @@ import type {
 import { AutoMovieEnginePlanarArea } from "../../geometry/AutoMovieEnginePlanarArea";
 import { AutoMovieEnginePlanarRegion } from "../../geometry/AutoMovieEnginePlanarRegion";
 
-/*
+/**
  * Validate one planar region and lay its rings out canonically, without cutting
  * triangles.
  *

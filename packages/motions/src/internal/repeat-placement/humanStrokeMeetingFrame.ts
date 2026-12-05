@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The acting performer's contact frame in a meeting stroke's shared
  * meeting: its role's frame, world. Refuses with `participant` (axis
  * `stroke.meeting`) when the performer takes no role in it.

@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEnginePlanarEpsilon } from "../../geometry/AutoMovieEnginePlanarEpsilon";
 
-/*
+/**
  * Triangulate a canonical region without changing its point identities.
  *
  * The caller supplies finite, nonintersecting rings admitted by
@@ -23,7 +23,7 @@ export function trianglesOf(
   return earClip(points, bridgeHoles(points, rings));
 }
 
-/*
+/**
  * Fold every hole into the outer ring along a bridge nothing else crosses.
  *
  * The bridge is a segment travelled in both directions, so the region becomes
@@ -85,27 +85,27 @@ function bridgeHoles(
   return ring;
 }
 
-/*
+/**
  * The two ends of a bridge from the current perimeter into a hole.
  */
 interface IPlanarHoleBridge {
-  /*
+  /**
    * Ordinal of the hole in the region's canonical rings.
    */
   hole: number;
 
-  /*
+  /**
    * Corner ordinal in the current perimeter walk.
    */
   at: number;
 
-  /*
+  /**
    * Corner ordinal in the hole's ring.
    */
   from: number;
 }
 
-/*
+/**
  * Does one candidate bridge stay inside the region and meet nothing?
  */
 function bridgeIsClear(
@@ -161,7 +161,7 @@ function bridgeIsClear(
   );
 }
 
-/*
+/**
  * Cut ears off one counter-clockwise ring until three corners are left.
  *
  * Each cut retains every remaining boundary vertex, including a straight-edge
@@ -193,7 +193,7 @@ function earClip(
   return triangles;
 }
 
-/*
+/**
  * Is the corner at `at` an ear: convex, with no other vertex in or on it?
  *
  * A vertex on the proposed diagonal blocks the cut too: skipping it can leave
@@ -226,7 +226,7 @@ function isEar(
   });
 }
 
-/*
+/**
  * Is the point inside or on the counter-clockwise triangle `a b c`?
  */
 function insideOrOnTriangle(

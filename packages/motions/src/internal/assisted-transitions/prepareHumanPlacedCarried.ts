@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanPlacedCarryFrom } from "./prepareHumanPlacedCarryFrom";
 
-/*
+/**
  * A point carried with the chest from one posture to another: where a point
  * that stood at `point` beside the chest of `standing` lies once the chest
  * has moved to where `posture` holds it. Arms held overhead through a side

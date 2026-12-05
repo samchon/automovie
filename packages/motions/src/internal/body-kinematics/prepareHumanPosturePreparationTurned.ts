@@ -9,7 +9,7 @@ import type { IHumanPosturePreparationPlaced } from "../jump/IHumanPosturePrepar
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { turnHumanPosture } from "./turnHumanPosture";
 
-/*
+/**
  * Carry a placed solve through a numeric rigid turn: the posture takes the
  * rotation, and its solve the turned root.
  * Parameter body: The body the placed solves were solved on.

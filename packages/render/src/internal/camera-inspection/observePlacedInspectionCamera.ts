@@ -44,7 +44,7 @@ function observeRequirements(
   props: AutoMovieRenderInspectionCamera.IObservePlacedProps,
   scratch?: Parameters<typeof measureCameraOcclusionPixels>[1],
 ): AutoMovieRenderInspectionCamera.IObservePlacedResult {
-  /*
+  /**
    * Observe active, source-owned requirements on the host's original delivery
    * camera.
    *
@@ -391,7 +391,7 @@ function observeRequirements(
   return { findings, coverage };
 }
 
-/*
+/**
  * The near-surface limit a frame takes when the source authors none.
  *
  * A frame dominated by a near surface is a composition defect the source may
@@ -404,7 +404,7 @@ function observeRequirements(
 const DEFAULT_NEAR_SURFACE: AutoMovieRenderInspectionCamera.INearSurfaceLimit =
   { distance: 1, maxCoverage: 0.5 };
 
-/*
+/**
  * Viewer-only cap, per painted frame, on the near-mesh triangles the
  * near-surface check reads. Not yet measured against a frame budget; it stays
  * a quarter of the near-clip allowance, since only meshes reaching inside the
@@ -412,13 +412,13 @@ const DEFAULT_NEAR_SURFACE: AutoMovieRenderInspectionCamera.INearSurfaceLimit =
  */
 const PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET: number = 50_000;
 
-/*
+/**
  * Viewer-only cap, per painted frame and shared by its subjects, on candidate
  * triangles before each subject's at-most-nine-ray occlusion check.
  */
 const PREVIEW_RAY_TRIANGLE_BUDGET: number = 3_000;
 
-/*
+/**
  * Viewer-only cap, per painted frame and shared by its subjects, on drawn
  * triangles the near-plane clip and then the frame-edge cut examine. Only
  * meshes whose box reaches in front of the near plane in view pay for the
@@ -427,7 +427,7 @@ const PREVIEW_RAY_TRIANGLE_BUDGET: number = 3_000;
  */
 const PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET: number = 200_000;
 
-/*
+/**
  * A stable diagnostic text for each confirmed framing exclusion.
  */
 const FRAMING_FAILURES: Readonly<
@@ -447,7 +447,7 @@ const FRAMING_FAILURES: Readonly<
   },
 };
 
-/*
+/**
  * Measure the frame's near non-subject surfaces, push a finding when they cover
  * more than the limit, and return the check's coverage row.
  *
@@ -554,26 +554,26 @@ function reportNearSurface(
       };
 }
 
-/*
+/**
  * The frame, its subjects and the limit of one near-surface check.
  */
 interface IReportNearSurfaceProps {
-  /*
+  /**
    * The settled sample.
    */
   sample: AutoMovieRenderInspectionCamera.IObservePlacedProps["sample"];
 
-  /*
+  /**
    * Resolved roots of the required subjects.
    */
   subjects: Object3D[];
 
-  /*
+  /**
    * The source-authored limit, if any.
    */
   authored: AutoMovieRenderInspectionCamera.INearSurfaceLimit | undefined;
 
-  /*
+  /**
    * Most near-mesh triangles to read.
    */
   triangleBudget: number;
@@ -582,7 +582,7 @@ interface IReportNearSurfaceProps {
 /*
  * Independent diagnostic rows emitted by the placed camera observation.
  */
-/*
+/**
  * A coverage row's identity before its outcome.
  */
 type IRow = Pick<
@@ -590,7 +590,7 @@ type IRow = Pick<
   "check" | "key" | "required"
 >;
 
-/*
+/**
  * Report an exact pixel count that breaks the authored limit or finds no
  * subject.
  */
@@ -649,7 +649,7 @@ function reportPixels(
   });
 }
 
-/*
+/**
  * Report a cut by the frame's sides as a warning and return its coverage row.
  *
  * A cut confirmed on an opaque drawn surface is `confirmed`; one seen only on a

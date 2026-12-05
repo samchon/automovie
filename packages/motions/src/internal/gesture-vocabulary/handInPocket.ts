@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_HAND_IN_POCKET } from "./phrases/HUMAN_GESTURE_PHRASE_HAND_IN_POCKET";
 
-/*
+/**
  * A hand in the pocket: the fingertips visit the front pocket and stay.
  */
 export const handInPocket: IAutoMovieMotionHumanActionLaw<

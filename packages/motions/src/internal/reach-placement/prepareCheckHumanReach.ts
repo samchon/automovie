@@ -65,12 +65,12 @@ export function prepareCheckHumanReach(
   };
 }
 
-/*
+/**
  * The left arm's goal-independent root, with canonical FK owning its ancestry.
  */
 const LEFT_SHOULDER: readonly AutoMovieHumanoidBone[] = ["leftUpperArm"];
 
-/*
+/**
  * The right arm's.
  */
 const RIGHT_SHOULDER: readonly AutoMovieHumanoidBone[] = ["rightUpperArm"];

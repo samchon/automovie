@@ -7,7 +7,7 @@ import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";
 import { limbOf } from "../locomotion/limbOf";
 
-/*
+/**
  * The stances with each contact marked by the stance it was set down in: a
  * part bearing in the stance before on the same target and in the same way
  * bears on from it, and one that bore in none, or that the stance sets down

@@ -3,7 +3,7 @@ import {
   IAutoMoviePropRelationTarget,
 } from "@automovie/interface";
 
-/*
+/**
  * Which target kinds each relation kind accepts.
  */
 export const RELATION_TARGETS: Readonly<

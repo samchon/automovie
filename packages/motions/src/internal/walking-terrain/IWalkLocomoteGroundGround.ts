@@ -5,11 +5,11 @@ import type { IWalkLocomoteGroundScheduledFeet as Feet } from "./IWalkLocomoteGr
 import { type IWalkReachGround } from "./IWalkReachGround";
 import type { WalkLocomoteGroundHips as Hips } from "./WalkLocomoteGroundHips";
 
-/*
+/**
  * The settled pelvis of a walk.
  */
 export interface IWalkLocomoteGroundGround {
-  /*
+  /**
    * Settle the pelvis at a second.
    * Parameter t: Action seconds.
    * Parameter feet: The scheduled feet there.
@@ -25,7 +25,7 @@ export interface IWalkLocomoteGroundGround {
     film?: number,
   ): IWalkReachGround;
 
-  /*
+  /**
    * A foot's settled stance at one of the swings' prepared ends.
    * Parameter side: The foot.
    * Parameter t: The end's action second.

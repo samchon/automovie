@@ -25,7 +25,7 @@ import {
 } from "../rider-placement/equestrian/HumanMountedFrame";
 import { prepareHumanUnseatPoseReach } from "../rider-placement/equestrian/HumanUnseatPose";
 
-/*
+/**
  * Hold on with the hands (`IAutoMovieMotionHumanClasp`): the entry posture
  * carried by its own carrier's contact, or standing where it is, while each
  * named hand reaches its hold over `REACH` and follows it: a partner's
@@ -44,7 +44,7 @@ export const HumanClasp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCla
     plan: planHumanClasp,
   };
 
-/*
+/**
  * Admit the holds, then sample.
  */
 function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
@@ -177,7 +177,7 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
     : humanMountedFrameTraced(goals, carrier, context.offset, lay);
 }
 
-/*
+/**
  * The law's context.
  */
 type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClasp>;

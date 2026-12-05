@@ -44,7 +44,7 @@ import type { IHumanGuardFist } from "../guard-pose/IHumanGuardFist";
  * The trunk is read once per posture by forward kinematics of the posture
  * without its limb goals, on the eight bones the places need.
  */
-/*
+/**
  * Prepares the guard of one body, lead and style.
  * Parameter body: The unchanged canonical body.
  * Parameter lead: The leading side.
@@ -89,13 +89,13 @@ export function prepareHumanGuard(
   };
 }
 
-/* An arm's goal on the posed bones, the face looking along `forward`. */
+/** An arm's goal on the posed bones, the face looking along `forward`. */
 type IArm = (
   bones: IAutoMovieResolvedBones,
   forward: IAutoMovieVector3,
 ) => IAutoMovieHumanLimbGoal;
 
-/*
+/**
  * Prepare one arm of the guard: its fist's place and its glove's goal, the
  * elbow hanging below and ahead of the shoulder.
  */
@@ -166,7 +166,7 @@ function prepareArm(
   };
 }
 
-/* A guarding fist's place from the face and the shoulder. */
+/** A guarding fist's place from the face and the shoulder. */
 type IFist = (
   at: Pick<
     IHumanGuardFist,
@@ -174,7 +174,7 @@ type IFist = (
   >,
 ) => IAutoMovieVector3;
 
-/*
+/**
  * Prepare a guarding fist: a forearm's girth and a quarter forearm ahead of the
  * jaw; a rear hand at ear height a forearm radius outside the ear, a lead hand
  * in front of the shoulder, blended between; a boxing guard between jaw and ear
@@ -225,13 +225,13 @@ function prepareHumanGuardFist(
   };
 }
 
-/* An arm's goal from its knuckles' place and its elbow's hint. */
+/** An arm's goal from its knuckles' place and its elbow's hint. */
 type IGlove = (
   at: IAutoMovieVector3,
   elbow: IAutoMovieVector3,
 ) => IAutoMovieHumanLimbGoal;
 
-/*
+/**
  * Prepare an arm goal that puts the fist's knuckles on a point with the elbow
  * bending toward a hint, the fist continuing the forearm: no wrist rotation
  * is imposed, and the wrist lies the fist socket's distance back along the
@@ -259,7 +259,7 @@ function prepareHumanGuardGlove(socket: IAutoMovieVector3): IGlove {
   };
 }
 
-/*
+/**
  * A vector's horizontal unit direction, +Z when it has no horizontal length.
  */
 function horizontal(v: IAutoMovieVector3): IAutoMovieVector3 {

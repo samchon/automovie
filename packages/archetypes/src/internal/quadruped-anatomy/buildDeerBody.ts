@@ -75,7 +75,7 @@ export function buildDeerBody(
   });
 }
 
-/*
+/**
  * Authored construction parameters for an unmeasured standing soft-tissue
  * proxy; coat colors are authored too.
  */
@@ -99,22 +99,22 @@ const CONSTRUCTION: Readonly<IDeerConstruction> = {
 };
 
 interface IDeerConstruction extends IQuadrupedBodyProfileConstruction {
-  /*
+  /**
    * Unmeasured distal limb control / height.
    */
   distalLength: number;
 
-  /*
+  /**
    * Straight neck control length / height.
    */
   neckLength: number;
 
-  /*
+  /**
    * Neck radius / height.
    */
   neckRadius: number;
 
-  /*
+  /**
    * Short tail length / height.
    */
   tailLength: number;

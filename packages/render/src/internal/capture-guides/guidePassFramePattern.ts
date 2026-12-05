@@ -3,7 +3,7 @@ import type { AutoMovieGuidePass } from "@automovie/interface";
 import { framePattern } from "../encoded-media/framePattern";
 import { passExtension } from "./passExtension";
 
-/*
+/**
  * The ffmpeg `-i` input pattern matching every `guidePassFrameName` of one
  * pass, such as `frame_%05d.depth.png`.
  *

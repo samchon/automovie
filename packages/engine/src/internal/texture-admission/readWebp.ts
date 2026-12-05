@@ -4,7 +4,7 @@ import { ascii } from "./ascii";
 import { leUint16 } from "./leUint16";
 import { leUint24 } from "./leUint24";
 
-/*
+/**
  * Read RIFF/WEBP first-chunk dimensions from VP8, VP8L or VP8X prefixes.
  *
  * Each closed header variant owns its fixed offsets and packed bit widths.

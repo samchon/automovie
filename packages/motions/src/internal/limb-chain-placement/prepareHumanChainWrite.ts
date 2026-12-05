@@ -20,7 +20,7 @@ import type { IHumanChainPlaced } from "./IHumanChainPlaced";
 import type { IHumanChainPrepared } from "./IHumanChainPrepared";
 import { prepareHumanChainAxesOf } from "./prepareHumanChainAxesOf";
 
-/*
+/**
  * The posture with the chain's joints set to solved articulations, each
  * written as clinical angles read on its range. A limb whose goal moved a
  * link is kept at its fitted angles and loses its goal.
@@ -95,7 +95,7 @@ export function prepareHumanChainWrite(
   };
 }
 
-/*
+/**
  * A link of the chain: its bone, its clinical axes, its rest frame and its
  * range.
  */
@@ -104,7 +104,7 @@ interface ILink {
   decompose: ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>;
 }
 
-/*
+/**
  * A limb the chain sets: a posture's goals without its goal, the same goals
  * where it has none, and the bones kept at their fitted angles.
  */
@@ -115,7 +115,7 @@ interface IHeldLimb {
   bones: readonly AutoMovieHumanoidBone[];
 }
 
-/*
+/**
  * A posture's limb goals without one limb's, the same goals where it has none.
  */
 function prepareWithout(limb: AutoMovieHumanLimb): IHeldLimb["without"] {

@@ -26,7 +26,7 @@ import { preparePhysicalContactTargetBones } from "../physical-contact-targets/p
 import { preparePhysicalContactTargetRows } from "../physical-contact-targets/preparePhysicalContactTargetRows";
 import { prepareSolvePhysicalTargetForest } from "./prepareSolvePhysicalTargetForest";
 
-/*
+/**
  * Prepare the fits of a scene's mutually adjustable groups.
  * Returns: The fit of one group against one candidate scene. Participating
  * roots and outside receivers borrow the simultaneous placement. All admitted
@@ -62,7 +62,7 @@ export function preparePlanPhysicalCoupledTargets(
     plan({ ...fixed, ...moment }, repeated, profiles, bodies);
 }
 
-/*
+/**
  * Fit one group.
  */
 function plan(
@@ -333,7 +333,7 @@ function plan(
     ),
   };
 
-  /*
+  /**
    * Outside bodies retain their original actual placements for the full fit.
    */
   function resolve(body: string, bone: string): IPhysicalContactPoseReference {
@@ -356,31 +356,31 @@ type Rows = IAutoMovieLinearizePhysicalTargetRows.IRows;
 
 type Member = {
   readonly body: string;
-  /*
+  /**
    * The active admitted interval goal.
    */
   readonly target: Target;
-  /*
+  /**
    * Actual support rows selected for that same interval.
    */
   readonly supports?: Plan["supports"];
 };
 
 type IInput = {
-  /*
+  /**
    * Admitted body profiles and relationship budgets.
    */
   readonly scene: IAutoMoviePhysicalSimulationInput.IInput;
-  /*
+  /**
    * One mutually dependent group, in any order.
    */
   readonly members: readonly Member[];
-  /*
+  /**
    * World transforms from a single simultaneous snapshot.
    */
   readonly actual: Plan["actual"];
   readonly geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
-  /*
+  /**
    * Existing world floor lower bound, metres.
    */
   readonly floor: number;
@@ -423,7 +423,7 @@ type PreparedMember = {
   readonly rowsOf: IPreparedBody["rowsOf"];
 };
 
-/*
+/**
  * Read one body's local bone view of the qualified world poses.
  */
 function localView(

@@ -16,7 +16,7 @@ import {
   prepareHumanColliderPartDistance as prepareDistance,
 } from "./prepareHumanColliderPartDistance";
 
-/*
+/**
  * Distance queries on a placement whose shapes are first given with its pose.
  */
 export function prepareHumanColliderDistance(

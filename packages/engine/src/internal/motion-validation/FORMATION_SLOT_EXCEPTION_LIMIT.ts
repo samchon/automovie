@@ -1,4 +1,4 @@
-/*
+/**
  * Members one shot may single out of its crowds, in total.
  *
  * The channel's whole promise is that a crowd of a hundred thousand does not

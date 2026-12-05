@@ -12,7 +12,7 @@ import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
 import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 
-/*
+/**
  * Complete a prepared chain with what every target of it shares: the placer of
  * its prescribed swivels and the effector frame readers of its fitted poses.
  * The placements of one workspace share its source and differ only in target
@@ -34,7 +34,7 @@ export function prepareChainFitReaders(
   };
 }
 
-/*
+/**
  * The effector frame readers of a chain's fitted poses.
  */
 function prepareFrames(

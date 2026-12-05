@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionVehicleDriveFailure,
 } from "@automovie/interface";
 
-/*
+/**
  * A curvature step taken at speed: the steering, fork and lean would jump
  * at an instant, which no driver or rider does (G12). A step at rest is a
  * standing turn of the wheel and passes.

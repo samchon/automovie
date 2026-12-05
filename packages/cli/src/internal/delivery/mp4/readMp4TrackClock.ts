@@ -2,7 +2,7 @@ import type { IMp4Box } from "./IMp4Box";
 import type { IMp4TrackClock } from "./IMp4TrackClock";
 import { readMp4Field } from "./readMp4Field";
 
-/*
+/**
  * The timescale and duration of a movie, track or media header, version 0
  * (32-bit times) or 1 (64-bit times). `mvhd` and `mdhd` store the timescale
  * before the duration; `tkhd` stores a track id and a reserved word there and

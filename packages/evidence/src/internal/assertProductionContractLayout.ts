@@ -5,7 +5,7 @@ import { PRODUCTION_CONTRACTS } from "./PRODUCTION_CONTRACTS";
 import { SKILLS_ROOT } from "./SKILLS_ROOT";
 import { STORY_CONTRACTS } from "./STORY_CONTRACTS";
 
-/*
+/**
  * Refuses a production that still keeps its own contracts in the retired tree.
  *
  * A production's `work` and `language` contracts moved from

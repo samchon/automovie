@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Read the original quaternion-vector rotation's completed X/Y/Z values. A unit
  * quaternion rotates v in its frame without normalization. When the direct
  * computation overflows, split the vector into an exactly rescalable part and

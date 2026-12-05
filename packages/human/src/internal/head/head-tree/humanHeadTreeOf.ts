@@ -49,7 +49,7 @@ export function humanHeadTreeOf(
   return { name: "head", root };
 }
 
-/*
+/**
  * A join node of a part onto its host.
  */
 function join(

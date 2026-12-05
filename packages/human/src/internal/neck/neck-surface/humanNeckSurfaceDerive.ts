@@ -187,22 +187,22 @@ export function humanNeckSurfaceDerive(
   };
 }
 
-/*
+/**
  * One continuous source address found by centre-height crossing.
  */
 interface IPath {
-  /*
+  /**
    * Actual chain owning the address.
    */
   chain: IAutoMovieLoftChain;
 
-  /*
+  /**
    * Source material station in calibration mm.
    */
   station: number;
 }
 
-/*
+/**
  * Resolve a bracketed crossing of an actual centre path and a world height.
  * Adjacent principal intervals may report the same endpoint; that one address
  * is retained once. Distinct chain addresses remain distinct and are refused as

@@ -27,7 +27,7 @@ import { PUT_DOWN_FAMILY } from "./PUT_DOWN_FAMILY";
 import { PUT_DOWN_LEGACY_INTERRUPTS } from "./PUT_DOWN_LEGACY_INTERRUPTS";
 import { readPutDownDemands } from "./readPutDownDemands";
 
-/*
+/**
  * Register and stage an aligned solid-object insertion and seated handoff.
  *
  * Use with AutoMovieMotionHumanChain.extend({ putDownAperture }) and supply the law to
@@ -60,7 +60,7 @@ export const putDownAperture: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHum
     plan,
   };
 
-/*
+/**
  * Resolve the distinct, aligned receiver frames and ask placement to join them.
  * Parameter context: The action entry state, grip and authored receptacle.
  * Returns: The staged placement plan with an aperture event before seating.
@@ -257,7 +257,7 @@ function plan(
   };
 }
 
-/*
+/**
  * How far from its seat's socket a load set through an opening rests, world
  * metres: along the passage's inward direction, by the load's extent behind its
  * origin there, so the whole load lies past the socket.

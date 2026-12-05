@@ -9,7 +9,7 @@ import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
 
-/*
+/**
  * A posture with legs planted on given feet: each named leg a planted goal on
  * its foot's placement, its knee hinted over the foot from the posture's
  * root, so lowering the root bends the knee instead of carrying the foot down

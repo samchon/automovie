@@ -137,7 +137,7 @@ interface ISeedPrior {
   value: number;
 }
 
-/*
+/**
  * One lower-guide point against its exiting parent boundary.
  */
 interface IGuideReading {

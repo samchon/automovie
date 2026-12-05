@@ -149,7 +149,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   );
   return { sample, frame, quarters };
 
-  /*
+  /**
    * The root range four goals admit under one nod, before any chain is
    * solved: the axial goals, the previewed frames, each limb's target and its
    * root constraint relaxed against the body's floor, and how the pelvis and
@@ -224,7 +224,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       pelvis,
     };
 
-    /*
+    /**
      * An axial bar's goal turned by an angle about model X from its previewed
      * direction.
      */
@@ -246,7 +246,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       };
     }
 
-    /*
+    /**
      * The pelvis's turn at a root height: as far as the hind needing it most
      * requires.
      */
@@ -269,7 +269,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         256 * Number.EPSILON * coordinateScale,
       );
     }
-    /*
+    /**
      * Convert one solid's lift to an exact endpoint/ankle constraint.
      */
     function constraint(
@@ -353,7 +353,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     }
   }
 
-  /*
+  /**
    * Achieve four unchanged foot poses with one explicit whole-body
    * trajectory.
    */
@@ -370,7 +370,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       bar,
       pelvis: turn,
     }: ISettled = settle(goals, nod);
-    /*
+    /**
      * Solve the shared-root limbs and prove their canonical FK.
      */
     function geometry(): ReturnType<typeof pose.position> {
@@ -416,7 +416,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       return pose.position(solved, root, turned);
     }
 
-    /*
+    /**
      * A swinging hoof's endpoint where its leg reaches at the chosen root:
      * its goal where the leg reaches it, otherwise the point its leg just
      * reaches straight toward the goal from the joint, as a swinging foot
@@ -470,7 +470,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       }
     return result;
 
-    /*
+    /**
      * A fore limb's shoulder joint at the chosen root: its blade turns only
      * as far as reach needs, and the turn joins the axial goals.
      */
@@ -497,7 +497,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     }
   }
 
-  /*
+  /**
    * One contact's frame at the root and axial pose `sample` reaches, read
    * from its carrier's chain alone: the root and the turns the four goals
    * settle, the body's frames lowered from them, and the contact carried by
@@ -525,7 +525,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     );
   }
 
-  /*
+  /**
    * The hindquarters' rigid motion from the neutral model at the pose
    * `sample` reaches, read from the root and the pelvis's turn alone, as
    * `frame` reads a contact.
@@ -541,7 +541,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     )[AutoMovieArchetypeQuadrupedSkeleton.INDEX[QUADRUPED_PELVIS_BONE]]!;
   }
 
-  /*
+  /**
    * The body's model-space frames at the root and axial pose `sample`
    * reaches: the root and the turns the four goals settle, the frames lowered
    * from them without solving a limb.

@@ -25,7 +25,7 @@ import {
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 
-/*
+/**
  * Finds bounded depth-order witnesses on ordinary rigid, opaque mesh surfaces.
  */
 export function sampleCameraOcclusion(
@@ -171,52 +171,52 @@ export function sampleCameraOcclusion(
   return witnesses;
 }
 
-/*
+/**
  * A fixed projection-space sample grid inside the admitted bounds rectangle.
  */
 const SAMPLE_OFFSETS: readonly number[] = [0.2, 0.5, 0.8];
 
-/*
+/**
  * Actual delivery camera and one required subject passing coarse framing.
  */
 interface IProps {
-  /*
+  /**
    * Original scene including candidate blockers.
    */
   scene: Scene;
 
-  /*
+  /**
    * Output camera with crop, viewport shape and world transform realized.
    */
   camera: Camera;
 
-  /*
+  /**
    * Resolved displayed root of the required subject.
    */
   target: Object3D;
 
-  /*
+  /**
    * Admitted enclosing world bounds of the required subject.
    */
   bounds: Box3;
 
-  /*
+  /**
    * Combined world-to-delivery clip projection.
    */
   projection: Matrix4;
 
-  /*
+  /**
    * Six delivery clip planes.
    */
   frustum: Frustum;
 
-  /*
+  /**
    * Total candidate triangle count allowed for this witness pass.
    */
   triangleBudget: number;
 }
 
-/*
+/**
  * Admits the native raycast only for the matching ordinary opaque depth path.
  */
 function supportsRay(mesh: Mesh): boolean {
@@ -271,11 +271,11 @@ function supportsRay(mesh: Mesh): boolean {
   );
 }
 
-/*
+/**
  * Axis-aligned interval in normalized delivery coordinates.
  */
 interface IRectangle {
-  /*
+  /**
    * Left, bottom, right and top coordinates, respectively.
    */
   minX: number;
@@ -284,7 +284,7 @@ interface IRectangle {
   maxY: number;
 }
 
-/*
+/**
  * The delivery rectangle enclosing box corners, with a safe whole-frame
  * fallback.
  */

@@ -3,12 +3,12 @@ import type {
   IAutoMovieProfilePoint,
 } from "@automovie/interface";
 
-/*
+/**
  * Accumulates the narrow strips of a tennis string bed, net or binding into one
  * indexed rigid mesh per finish.
  */
 export class TennisMesh {
-  /*
+  /**
    * Indexed XYZ vertices in metres, with normals derived from the wound
    * triangles.
    */

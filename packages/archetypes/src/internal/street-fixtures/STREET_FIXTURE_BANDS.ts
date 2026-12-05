@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
 import { StreetFixtureBandsData } from "./StreetFixtureBandsData";
 
-/*
+/**
  * The band of each free dimension of AutoMovieArchetypeStreetFixture, by kind, but
  * those its models fix.
  */

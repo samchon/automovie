@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
 
-/*
+/**
  * A variable's weight in the objective.
  * Parameter v: The variable.
  * Returns: The weight, per square of the variable's own unit.
@@ -13,7 +13,7 @@ export function humanFitVariablesWeight(v: IAutoMovieMotionHumanJacobian.IVariab
       : WEIGHT[2];
 }
 
-/*
+/**
  * A place's weight per square metre, a heading's per square degree and a
  * joint's per square degree.
  */

@@ -7,7 +7,7 @@ import type {
 import { wardrobeAffordanceFrame } from "./wardrobeAffordanceFrame";
 import { createWardrobeRefusal } from "./createWardrobeRefusal";
 
-/*
+/**
  * A true aperture's middle rather than its lower-edge origin.
  */
 export function wardrobeOpeningMidpoint(

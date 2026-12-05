@@ -19,12 +19,12 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
  * Where the stance stands: the trunk's motion and the four hoof anchors.
  */
 export interface IEquineStanceRowsState {
-  /*
+  /**
    * The trunk's motion.
    */
   trunk: AutoMovieArchetypeFrame.IMotion;
 
-  /*
+  /**
    * Each hoof's terminal endpoint.
    */
   anchors: Readonly<

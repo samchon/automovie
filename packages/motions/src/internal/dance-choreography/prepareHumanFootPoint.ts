@@ -11,7 +11,7 @@ import type {
 import type { IHumanFootOffsetBody } from "../foot-support/IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 
-/*
+/**
  * Prepare a sole point whose body, socket and toe flexion remain fixed.
  * Parameter body: The socket's body.
  * Parameter side: The foot.
@@ -36,7 +36,7 @@ export function prepareHumanFootPoint(
 
 type PrepareHumanFootPointPoint = "heel" | "ball" | "toe" | "sole" | "mtp";
 
-/*
+/**
  * The common ankle translation and rigid rotation of a prepared local socket.
  */
 function pointAt(

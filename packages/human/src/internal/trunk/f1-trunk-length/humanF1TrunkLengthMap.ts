@@ -80,7 +80,7 @@ const MOVES: readonly number[] = [
   1,
 ];
 
-/*
+/**
  * The trunk's move per millimetre of its change at an f1 station, with its
  * first two derivatives: 0 below the hip centres' window, 1 above
  * suprasternale's.
@@ -105,7 +105,7 @@ function trunkMove(s: number): [number, number, number] {
   return out;
 }
 
-/*
+/**
  * The head's move per millimetre of its height's change at an f1 station,
  * with its first two derivatives: 0 below the vault's window, rising evenly
  * to 1 at the crown.

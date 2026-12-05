@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
 
-/*
+/**
  * Label each triangle with its region: the triangles joined across sides that
  * are no source constraint.
  *
@@ -42,7 +42,7 @@ export function regionSolidMesh(
     (_: IAutoMovieSolidMeshPlan.ITriangle, index: number): number => index,
   );
 
-  /*
+  /**
    * The region's least index, halving the path on the way.
    */
   function find(index: number): number {

@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_WIPE_MOUTH_ACROSS } from "./phrases/HUMAN_GESTURE_PHRASE_WIPE_MOUTH_ACROSS";
 
-/*
+/**
  * Wiping the mouth: the back of the hand draws across the lips.
  */
 export const wipeMouthAcross: IAutoMovieMotionHumanActionLaw<

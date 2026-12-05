@@ -9,7 +9,7 @@ import {
 } from "./prepareMountTread";
 import type { ITread } from "./ITread";
 
-/*
+/**
  * Prefer the placement with the greatest margin to both ends of its interval.
  */
 export function footprint(

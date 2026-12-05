@@ -9,7 +9,7 @@ import type { IRecoveryCancellation } from "../IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
 import { assertRecoveryImageChart } from "./assertRecoveryImageChart";
 
-/*
+/**
  * Measure opaque row supports using a supplied fixed RGB background and
  * cameras. This deterministic threshold is suitable for controlled-background
  * captures; shadows, reflections and foreground colours close to the background

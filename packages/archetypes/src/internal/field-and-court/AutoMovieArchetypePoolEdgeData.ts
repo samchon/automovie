@@ -2,13 +2,13 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypePoolEdge } from "../../sport/AutoMovieArchetypePoolEdge";
 
-/*
+/**
  * The facilities rules, read.
  */
 const FR: string =
   "FINA Facilities Rules 2017-2021 (https://artisticswimming.ca/wp-content/uploads/2021/10/fina_facilities_2017-2021.pdf)";
 
-/*
+/**
  * The bands every segment shares.
  */
 const WALL: Readonly<

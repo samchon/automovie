@@ -22,7 +22,7 @@ import { HUMAN_OPERATE_REACH } from "../object-affordances/operation/HUMAN_OPERA
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The pulled carrier's pivot. A long blade leaves its scabbard low and in front
  * as the other hand draws the scabbard back: first along its own line, the frog
  * riding the belt, by the least slide that brings the drawn wrist within

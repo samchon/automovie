@@ -37,7 +37,7 @@ export function readHumanVerdictInspection(source: IAutoMovieMotionHumanVerdicts
   );
 }
 
-/*
+/**
  * The entity path of one performer.
  */
 function pathOf(

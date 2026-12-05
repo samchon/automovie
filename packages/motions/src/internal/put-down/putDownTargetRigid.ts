@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-/*
+/**
  * Whether the rotation is already unit length.
  */
 export function putDownTargetRigid(frame: IAutoMovieRigidTransform): boolean {

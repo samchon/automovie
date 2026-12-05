@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IPickUpStepReach } from "./IPickUpStepReach";
 import type { PickUpStepDistance } from "./PickUpStepDistance";
 
-/*
+/**
  * Intersect the shoulder's rigid horizontal path with all wrist reach spheres,
  * since the pelvis follows half the foot's displacement.
  */

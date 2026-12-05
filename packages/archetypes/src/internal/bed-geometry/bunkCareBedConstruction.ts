@@ -118,7 +118,7 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
   sidesCareBedConstruction(builder, width, length, lower + thick);
 }
 
-/*
+/**
  * Pine.
  */
 const PINE: string = "#c8a77a";

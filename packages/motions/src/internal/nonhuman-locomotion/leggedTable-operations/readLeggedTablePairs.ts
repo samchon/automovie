@@ -4,7 +4,7 @@ import type { ILeggedTableSlot } from "./ILeggedTableSlot";
 import { LEGGED_TOGETHER } from "./LEGGED_TOGETHER";
 import { wrapLeggedTablePhase } from "./wrapLeggedTablePhase";
 
-/*
+/**
  * The diagonal and lateral pairs of a footfall row: a fore and a hind whose
  * touchdowns differ by less than `TOGETHER` of a stride.
  */

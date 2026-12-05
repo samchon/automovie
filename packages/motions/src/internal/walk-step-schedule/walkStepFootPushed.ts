@@ -82,7 +82,7 @@ export function walkStepFootPushed(
   });
 }
 
-/*
+/**
  * The push-off pitch at a gap between the feet, degrees toes-down.
  */
 function preparePitch(
@@ -101,38 +101,38 @@ function preparePitch(
     (Math.asin(sine * Math.min(1, lengthening(gap) / full)) * 180) / Math.PI;
 }
 
-/*
+/**
  * A foot's footprints over its footfalls.
  */
 interface IFootprints {
-  /*
+  /**
    * What it stands on before a footfall of its own.
    */
   before: (step: IWalkStepFootStep) => ILeaving;
 
-  /*
+  /**
    * Where it stands at a second: the last footprint it landed on by then, or
    * where it stood at the start.
    */
   stood: (t: number) => IAutoMovieVector3;
 }
 
-/*
+/**
  * A footprint a foot leaves.
  */
 interface ILeaving {
-  /*
+  /**
    * Its heading, degrees.
    */
   leaving: number;
 
-  /*
+  /**
    * Its ankle, world metres.
    */
   from: IAutoMovieVector3;
 }
 
-/*
+/**
  * A foot's footprints.
  */
 function prepareFootprints(

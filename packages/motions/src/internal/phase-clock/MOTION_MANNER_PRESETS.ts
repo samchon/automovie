@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionManner } from "@automovie/interface";
 import { ACTIONS as HUMAN_EFFORT_ACTIONS } from "../human-effort/human-effort/ACTIONS";
 
-/*
+/**
  * Named manners: the eight basic Effort actions of Laban, four moods and the
  * two Shape qualities of the trunk and limbs, as manner records a composition
  * names instead of spelling out factors.

@@ -6,7 +6,7 @@ import { crossesFrustumPlane } from "./crossesFrustumPlane";
 import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
 import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
 
-/*
+/**
  * Measure where the sides of the delivered frame cut a required subject.
  *
  * The subject's world box, or its certified envelope, crosses a side plane when
@@ -115,14 +115,14 @@ export function measureCameraFrameEdge(
   };
 }
 
-/*
+/**
  * Three orders the normalized inward planes right, left, bottom, top, far,
  * near.
  */
 const SIDES: readonly AutoMovieRenderInspectionCamera.IAutoMovieRenderInspectionFrameEdgeSide[] =
   ["right", "left", "bottom", "top"];
 
-/*
+/**
  * The vertices of the box's part on the inner side of the plane: kept corners
  * and edge crossings.
  */

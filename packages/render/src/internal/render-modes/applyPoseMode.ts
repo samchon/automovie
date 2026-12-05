@@ -8,7 +8,7 @@ import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
-/*
+/**
  * Hide meshes and draw actual bone-to-child-bone segments over black.
  *
  * Segments are written in world metres from the real scene Bone hierarchy at

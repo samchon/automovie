@@ -94,7 +94,7 @@ import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded
 import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
-/*
+/**
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused
  * trajectory's hold whose hand pose its law prescribes is first tracked frame by
  * frame on the swivel, the arm's one freedom there (Tolani, Goswami and Badler
@@ -451,7 +451,7 @@ export function planHumanArmTrajectory(
   return readHumanArmTrajectoryStretchPlayback(solved);
 }
 
-/*
+/**
  * Repair interior defects on the laid trajectory's own frame grid. The ends of
  * each repair keep their original coordinates and their neighbours beyond
  * them. Every frame of a candidate is admitted again on the original grid,
@@ -563,7 +563,7 @@ function repair(
   return undefined;
 }
 
-/*
+/**
  * The refusal of a span whose fixed first instant, each arm's rest, lies inside
  * a body past what the admission allows: the reading the solve makes at every
  * inner waypoint (`HumanArmTrajectoryPairs`: each part's deepest probe, the
@@ -623,7 +623,7 @@ function restInside(
   return undefined;
 }
 
-/*
+/**
  * Whether every arm's site at a frame prescribes the hand's pose: a site with
  * its asked attitude, on nothing that moves with another arm.
  */
@@ -645,7 +645,7 @@ function preparePrescribed(
   return (g: number): boolean => holds[g] === true;
 }
 
-/*
+/**
  * An arm's configuration at a prescribed hold's first frame: of the clear
  * swivels there, the one nearest the trajectory's own; none where no swivel is
  * clear.

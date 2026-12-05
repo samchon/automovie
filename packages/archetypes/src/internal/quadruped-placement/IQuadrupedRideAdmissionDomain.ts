@@ -8,15 +8,15 @@ import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetyp
  * One gait's declared speed domain for the ride's animal.
  */
 export interface IQuadrupedRideAdmissionDomain {
-  /*
+  /**
    * The gait.
    */
   gait: AutoMovieArchetypeQuadrupedGait.Gait;
-  /*
+  /**
    * Least declared speed, metres per second.
    */
   minimum: number;
-  /*
+  /**
    * Greatest declared speed, metres per second.
    */
   maximum: number;

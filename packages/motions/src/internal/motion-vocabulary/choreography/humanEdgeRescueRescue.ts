@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanMutual,
 } from "@automovie/interface";
 
-/*
+/**
  * Both roles of an edge rescue over one scene: the rescuer catches and hauls,
  * the faller hangs, falls and is hauled.
  */

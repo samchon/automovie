@@ -83,7 +83,7 @@ export function StageShaftConstruction(
   return builder.build(0.2);
 }
 
-/*
+/**
  * The size axis measures from the base plane to the uppermost visible part.
  */
 const UNITS: Readonly<
@@ -92,7 +92,7 @@ const UNITS: Readonly<
   height: "m",
 };
 
-/*
+/**
  * A shared set scale for staging families of different apparent heights.
  */
 const HEIGHT: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
@@ -102,7 +102,7 @@ const HEIGHT: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
   true,
 );
 
-/*
+/**
  * The standard display heights in metres.
  */
 const DISPLAY_HEIGHTS: Readonly<

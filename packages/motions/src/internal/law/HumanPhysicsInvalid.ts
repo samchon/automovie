@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A parameter error with the balance term the author needs to correct.
  */
 export function HumanPhysicsInvalid(

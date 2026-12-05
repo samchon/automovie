@@ -12,13 +12,13 @@ import type {
 } from "@automovie/interface";
 import { admitFixtureRating, admitFixturePrismaticJoint } from "../fixtureAdmission";
 
-/* A conveyor rail by its name and the reader of its place. */
+/** A conveyor rail by its name and the reader of its place. */
 interface IRailReader {
   name: string;
   read: IAutoMovieMotionFixture.IConveyor["tread"];
 }
 
-/*
+/**
  * Prepare the tread at a station of the band.
  * Parameter placement: The fixture's placement.
  * Parameter prepared: The band's prepared frames.
@@ -39,7 +39,7 @@ function prepareTread(
   };
 }
 
-/*
+/**
  * Prepare the handrail point over the tread at a station.
  * Parameter placement: The fixture's placement.
  * Parameter prepared: The band's prepared frames.

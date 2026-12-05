@@ -53,7 +53,7 @@ import { HUMAN_SWORD_PARRY_WEAK } from "./HUMAN_SWORD_PARRY_WEAK";
 import { HUMAN_SWORD_PARRY_SLIDE } from "./HUMAN_SWORD_PARRY_SLIDE";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Parry: the strong of the blade brought across an incoming blade where its
  * attack is stopped, meeting it at `stroke`, or to a line as a drill. A
  * meeting beyond the arm is refused on `target`; an attack without a blade on
@@ -240,7 +240,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
     },
   };
 
-/*
+/**
  * Where the parry meets: the drill's line, or the attacker's stopped blade
  * read through the attack's anchor, `weak` of its length back from its point;
  * `hand` is the parrying hand's grip in its entry hold, which divides the
@@ -413,7 +413,7 @@ function prepareHumanSwordParryMeet(
   };
 }
 
-/*
+/**
  * Where a parry's blade goes: the point its strong meets, the way it points,
  * the way its edge faces, the seconds from the start to the attack's decisive
  * instant, the seconds the stopped attack stays there before it turns back
@@ -431,7 +431,7 @@ interface IHumanSwordParryMeet {
   sweep: number;
 }
 
-/*
+/**
  * The record of `IParryFound`'s site.
  */
 type IParryFound = {

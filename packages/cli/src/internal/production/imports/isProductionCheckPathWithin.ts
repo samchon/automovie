@@ -1,6 +1,6 @@
 import * as path from "node:path";
 
-/*
+/**
  * Test whether a candidate is the directory or lies beneath it.
  *
  * `path.relative` applies the platform's case, separator and drive rules, so a

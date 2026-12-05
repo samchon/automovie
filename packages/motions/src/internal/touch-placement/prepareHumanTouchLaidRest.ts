@@ -16,7 +16,7 @@ import { prepareHumanTouchEffectorPad } from "./prepareHumanTouchEffectorPad";
 import { prepareHumanTouchFormTangent } from "./prepareHumanTouchFormTangent";
 import { prepareHumanTouchLaidLie } from "./prepareHumanTouchLaidLie";
 
-/*
+/**
  * The arm goal that lays an effector on a region at rest, before any lift or
  * travel: the goal `laid` solves and the wrist a lean is measured to.
  * Parameter body: The body.

@@ -30,7 +30,7 @@ export function applySceneExpression(
   expression: IAutoMovieExpression | null,
   visemes?: IAutoMovieHumanVisemeWeights,
 ): void {
-  /*
+  /**
    * Apply a sampled automovie expression to a viewer model.
    *
    * VRM-style expression targets receive preset and ARKit names directly.
@@ -64,7 +64,7 @@ const EXPRESSION_RESET_NAMES: readonly string[] = [
   ...AutoMovieEngineArkitChannels,
 ];
 
-/*
+/**
  * Layer viseme weights over an expression's channels: the mouth layer's sums
  * replace the authored values of every channel it sets.
  */
@@ -76,7 +76,7 @@ function layerVisemes(
     weights.set(name, clamp01(weight));
 }
 
-/*
+/**
  * Convert a semantic expression into direct channel weights.
  */
 function expressionWeights(

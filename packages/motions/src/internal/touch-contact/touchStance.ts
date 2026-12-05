@@ -52,7 +52,7 @@ export function touchStance(
   });
 }
 
-/*
+/**
  * Builds the ordinary held or carried base.
  */
 function planted(
@@ -62,7 +62,7 @@ function planted(
   return humanBaseUnder(context, clock.end);
 }
 
-/*
+/**
  * The stepped candidate: the pick-up's one step toward the wrist's goal whose
  * landed stance reaches, its feet rolling onto the forefeet after they land.
  * A reach refusal when no step of the adjustment lands a

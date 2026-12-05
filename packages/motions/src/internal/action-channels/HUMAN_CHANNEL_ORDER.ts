@@ -6,7 +6,7 @@ import type { AutoMovieMotionHumanChannel } from "@automovie/interface";
  * below use this order and ownership partition when composing primitives,
  * including individual-digit claims.
  */
-/*
+/**
  * The order channels are written in: the body is placed first and the arms
  * last, so a primitive reads every part its own part hangs from as the action
  * already placed it. The hands' fingers come before the arms although they

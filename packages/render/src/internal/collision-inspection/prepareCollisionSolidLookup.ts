@@ -14,7 +14,7 @@ import type { IEdgeQueryResult } from "./IEdgeQueryResult";
 import type { IDeepestPoint } from "./IDeepestPoint";
 import { spendTriangles } from "./spendTriangles";
 
-/*
+/**
  * Memoize each part's solid: an exact displayed shape or a closed drawn
  * surface, an incomplete outcome when the part bounds no solid, or exhausted
  * work when its surface exceeds the vertex allowance.
@@ -82,7 +82,7 @@ function prepareCollisionSolid(
   };
 }
 
-/*
+/**
  * The deepest point of a segment inside a convex solid. The Engine reads the
  * segment's least signed distance first; along a segment the signed distance to
  * a convex solid is convex, so a bracketing search locates the point, to
@@ -117,7 +117,7 @@ function convexDeepest(
   return { point, separation: distance(point, point) };
 }
 
-/*
+/**
  * The deepest point of a segment inside a closed drawn surface. The segment
  * changes side only where it crosses a triangle, so the middle of each span
  * between consecutive crossings is tested for containment and depth.
@@ -179,7 +179,7 @@ function closedDeepest(
   return best;
 }
 
-/*
+/**
  * Signed distance to a closed drawn surface. An exact directed cycle can
  * substitute its integer ray degree for the generalized winding sum. The
  * original nearest projection, triangle order and joint attribution apply to
@@ -271,7 +271,7 @@ function prepareTriangleAngle(point: THREE.Vector3): ITriangleAngle {
   };
 }
 
-/*
+/**
  * How near the deepest point of a segment inside a convex solid is located,
  * metres along the segment: a tenth of a millimetre, below any depth a camera
  * reads, where 48 thirds had located it to nanometres.

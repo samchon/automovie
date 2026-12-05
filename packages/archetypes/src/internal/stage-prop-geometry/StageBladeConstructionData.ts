@@ -2,7 +2,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStageBladeProp } from "../../props/AutoMovieArchetypeStageBladeProp";
 
-/*
+/**
  * Overall display length is measured along the prop's long axis.
  */
 const UNITS: Readonly<
@@ -11,7 +11,7 @@ const UNITS: Readonly<
   length: "m",
 };
 
-/*
+/**
  * Admitted digital display lengths.
  */
 const LENGTH: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
@@ -21,7 +21,7 @@ const LENGTH: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
   true,
 );
 
-/*
+/**
  * Each display profile gives its default length in metres, and the relative
  * locations and sizes of its visual features. They are authored silhouettes.
  */

@@ -5,22 +5,22 @@ import type { IHumanWalkStep } from "./IHumanWalkStep";
 
 /** Footfalls and stance on the walk clock started by the first toe-off. */
 export interface IHumanWalkPlan {
-  /*
+  /**
    * Seconds one step takes.
    */
   period: number;
 
-  /*
+  /**
    * Metres one step covers.
    */
   stride: number;
 
-  /*
+  /**
    * Seconds to the last foot's landing.
    */
   end: number;
 
-  /*
+  /**
    * The stance each foot starts in, the one that leaves first before the other.
    */
   entered: readonly [IHumanWalkPrint, IHumanWalkPrint];
@@ -31,7 +31,7 @@ export interface IHumanWalkPlan {
     height(point: IAutoMovieVector3): number;
   };
 
-  /*
+  /**
    * The steps in time order; the last one closes the feet.
    */
   steps: readonly IHumanWalkStep[];

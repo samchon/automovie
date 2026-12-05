@@ -17,7 +17,7 @@ import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";
 import { findCrawlTrunkPitch } from "./findCrawlTrunkPitch";
 
-/*
+/**
  * Solve the crawl's trunk pitch with the hip joints at a fixed world point and
  * the shoulders at the body's required arm height above its palms.
  * Parameter body: The unchanged body of this plan.
@@ -74,12 +74,12 @@ export function crawlPitch(
   return { pitch, bones: at(pitch) };
 }
 
-/*
+/**
  * The record of `ICrawlPitchResult`'s site.
  */
 type ICrawlPitchResult = { pitch: number; bones: IAutoMovieResolvedBones };
 
-/*
+/**
  * The residual's shoulders and the downstream nominal hip places.
  */
 const MEASURED: readonly AutoMovieHumanoidBone[] = [

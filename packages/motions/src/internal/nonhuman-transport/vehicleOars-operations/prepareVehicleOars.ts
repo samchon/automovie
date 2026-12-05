@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import type { IPreparedVehicleOars } from "./IPreparedVehicleOars";
 
-/*
+/**
  * Prepare oars on a trajectory.
  */
 export function prepareVehicleOars<Link extends string>(
@@ -94,7 +94,7 @@ export function prepareVehicleOars<Link extends string>(
   };
 }
 
-/*
+/**
  * Prepare the drive's ratio of a stroke at a stroke rate, the rate held inside
  * the rhythm's measured range.
  */
@@ -107,7 +107,7 @@ function prepareRhythm(
   };
 }
 
-/*
+/**
  * Prepare a sweep as a ratio of a slip, held in [0, 1].
  */
 function prepareSlip(slip: number): (angle: number) => number {

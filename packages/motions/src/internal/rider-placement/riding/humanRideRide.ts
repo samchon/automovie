@@ -74,7 +74,7 @@ import { prepareHumanRideReach } from "./prepareHumanRideReach";
 import { HUMAN_RIDE_TAKE } from "./HUMAN_RIDE_TAKE";
 import { HUMAN_RIDE_POST } from "./HUMAN_RIDE_POST";
 
-/*
+/**
  * Ride a moving support, seated on it.
  */
 export const humanRideRide = {
@@ -93,7 +93,7 @@ export const humanRideRide = {
   plan: prepareHumanRideSeatedRide,
 } satisfies IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRide.IParams>;
 
-/* Prepare the seated support path and its working-seat admission. */
+/** Prepare the seated support path and its working-seat admission. */
 function prepareHumanRideSeatedRide(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
 ): IWorkingSeatRidePlanPlan {
@@ -614,7 +614,7 @@ function prepareHumanRideSeatedRide(
   );
 }
 
-/*
+/**
  * A pedal with the reader of how far its part strayed and the reader of its
  * ankle.
  */
@@ -634,7 +634,7 @@ interface IPedalRide {
   ) => IAutoMovieHumanLimbGoal;
 }
 
-/*
+/**
  * A leg's field of a posture's limbs: the reader of its goal and the writer of
  * a goal into a copy of the limbs.
  */
@@ -648,7 +648,7 @@ interface ILeg {
   ) => void;
 }
 
-/*
+/**
  * The reader and the writer of a side's leg field.
  */
 function prepareLeg(side: AutoMovieHumanSide): ILeg {
@@ -667,7 +667,7 @@ function prepareLeg(side: AutoMovieHumanSide): ILeg {
       };
 }
 
-/*
+/**
  * A pedal's reader of its stray and its goal in the posture the ride sits in.
  */
 interface ISitting {
@@ -677,7 +677,7 @@ interface ISitting {
   turn: ReturnType<typeof prepareAnkleRidePedalFootTurn>;
 }
 
-/*
+/**
  * A placed foot's side with the reader of its acquisition of its surface.
  */
 interface IAcquiring {
@@ -685,12 +685,12 @@ interface IAcquiring {
   acquire: ReturnType<typeof preparePlaceRideFeetAcquire>;
 }
 
-/*
+/**
  * The alternatives of `RideWrittenTipped`'s site.
  */
 type RideWrittenTipped = "yaw" | "pitch" | "roll";
 
-/*
+/**
  * The record of `IRideStridesC`'s site.
  */
 type IRideStridesC = { time: number };

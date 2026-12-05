@@ -14,7 +14,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { preparePrehensionShape } from "../prehension/preparePrehensionShape";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
-/*
+/**
  * Sample the reach, held handshake and withdrawal by their actual events.
  */
 export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
@@ -42,19 +42,19 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side);
-  /*
+  /**
    * The hand transport and grip strength at the requested second.
    */
   interface IHandMotion {
     wrist: IAutoMovieVector3;
     rotation: IAutoMovieQuaternion;
     digits: IAutoMovieMotionHumanPosture["joints"];
-    /*
+    /**
      * Absent through contact, when the fully anchored grip owns the arm.
      */
     weight?: number;
   }
-  /*
+  /**
    * One phase evaluates its own transport, not the other phases.
    */
   type HandAt = (t: number) => IHandMotion;
@@ -86,7 +86,7 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
       weight: Math.max(0, 1 - weight),
     };
   };
-  /*
+  /**
    * Apply a phase on the actual base at the requested instant.
    */
   const write =
@@ -132,7 +132,7 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
   };
 }
 
-/*
+/**
  * The physical clasp, its three transport windows and the base the hand rides.
  */
 interface ITrack {
@@ -155,7 +155,7 @@ interface ITrack {
   frequency: number;
 }
 
-/*
+/**
  * The posture reader that selects the handshake transport by time.
  */
 type IHandshakePlaybackResult = {

@@ -22,7 +22,7 @@ import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolve
 import { prepareFixedSeatHarmonicBest } from "./fixedSeatHarmonic";
 import { prepareFixedSeatHarmonic } from "./prepareFixedSeatHarmonic";
 
-/*
+/**
  * Prepare the asymmetric upper-body articulation for two fixed working sites.
  * Both shoulders and the torso move within the rig's independent clinical
  * intervals. The caller owns the pelvis and both foot goals, and admits the
@@ -163,7 +163,7 @@ type Pair = readonly [number, number];
 type Points = Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>;
 type OptionalRange = IAutoMovieAngleRange | null | undefined;
 type OptionalLimit = IAutoMovieJointConstraint | undefined;
-/*
+/**
  * A stationary upper body and the distance used to rank it for actual
  * admission.
  */
@@ -175,7 +175,7 @@ type Axis = "flexion" | "abduction" | "twist";
 
 type Trunk = "spine" | "chest" | "leftShoulder" | "rightShoulder";
 
-/*
+/**
  * One clinical axis of an ancestor of either requested shoulder: its range,
  * the middle of its range, the writer and reader of its coordinate, and the
  * harmonic readers of its half width.
@@ -200,14 +200,14 @@ const TRUNK: readonly Trunk[] = [
 
 const AXES: readonly Axis[] = ["flexion", "abduction", "twist"];
 
-/*
+/**
  * The greater of the two shoulder-to-site distances squared.
  */
 function maximum(reading: Pair): number {
   return Math.max(reading[0], reading[1]);
 }
 
-/*
+/**
  * Prepare the setting of one coordinate without changing the caller's tuple.
  */
 function prepareTurn(

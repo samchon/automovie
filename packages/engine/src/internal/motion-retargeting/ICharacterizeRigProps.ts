@@ -1,7 +1,7 @@
 import { IAutoMovieSkeleton, IAutoMovieProfileBinding, AutoMovieHumanoidBone, IAutoMovieJointAxes, type IAutoMovieRestFrame } from "@automovie/interface";
 
 export interface ICharacterizeRigProps {
-  /*
+  /**
    * Rig whose unchanged topology and ROM constrain correction.
    */
   skeleton: IAutoMovieSkeleton;

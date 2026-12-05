@@ -182,12 +182,12 @@ export function humanHeadCaliperClose(
   return closed;
 }
 
-/*
+/**
  * One actual source and the identical metre declaration that produced it.
  */
 type Source = { part: IAutoMovieViewPart; view: IAutoMovieConstructionView };
 
-/*
+/**
  * Required runtime source site, not a guessed world-height query.
  */
 function named(outline: IAutoMovieViewPart.IOutline, site: string): number {
@@ -199,7 +199,7 @@ function named(outline: IAutoMovieViewPart.IOutline, site: string): number {
   return knot.station;
 }
 
-/*
+/**
  * Verify the actual declaration's fixed graph before interpreting a scalar
  * distance in world space.
  */

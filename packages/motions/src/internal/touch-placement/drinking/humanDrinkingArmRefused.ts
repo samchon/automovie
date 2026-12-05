@@ -9,7 +9,7 @@ import { HUMAN_DRINKING_ARM_ABDUCTION } from "./HUMAN_DRINKING_ARM_ABDUCTION";
 import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
 import { HUMAN_TOUCH_ARM_REFERENCE_MARGIN } from "../HUMAN_TOUCH_ARM_REFERENCE_MARGIN";
 
-/*
+/**
  * The refusal of a vessel no candidate lets the arm drink with.
  * Parameter side: The arm.
  * Parameter sought: What was sought, in words: the leans and turns tried.

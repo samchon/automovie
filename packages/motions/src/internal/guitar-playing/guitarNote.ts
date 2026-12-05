@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveGuitarStringContact } from "./resolveGuitarStringContact";
 
-/*
+/**
  * A left index stops one string while the right index crosses it on a
  * stationary guitar. The left stops at the chosen fret bar's crossing with the
  * string; the right crosses that same string at the soundboard centre's
@@ -152,7 +152,7 @@ export function guitarNote(
   });
 }
 
-/*
+/**
  * Admits strictly rising times, two free hands and a guitar staged fixed on
  * its own support.
  */

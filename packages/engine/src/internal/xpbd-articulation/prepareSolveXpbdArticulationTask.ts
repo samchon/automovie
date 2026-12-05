@@ -316,7 +316,7 @@ function membership(
   return states;
 }
 
-/*
+/**
  * The actuated axes on the chains from the pressed supports, and from the
  * task's stance bodies whether or not they press, to the root.
  */
@@ -372,27 +372,27 @@ function prepareChain(
   };
 }
 
-/*
+/**
  * A support row.
  */
 type IRow = AutoMovieEngineXpbdArticulation.IRow;
 
-/*
+/**
  * A support patch.
  */
 type IPatch = AutoMovieEngineXpbdArticulation.IPatch;
 
-/*
+/**
  * A tree's support rows and patches.
  */
 type ISet = AutoMovieEngineXpbdArticulation.ISet;
 
-/*
+/**
  * An actuated axis.
  */
 type IActuator = AutoMovieEngineXpbdArticulation.IActuator;
 
-/*
+/**
  * A held solution.
  */
 type IHeld = AutoMovieEngineXpbdArticulation.IHeld;

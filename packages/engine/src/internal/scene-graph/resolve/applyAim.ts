@@ -62,7 +62,7 @@ function validateAimVector(
     throw new Error(`world driver aim ${label} must be non-zero`);
 }
 
-/*
+/**
  * The world-space orientation that points `aimAxis` (owner-local) along `dir`,
  * then twists about `dir` to bring `upAxis` as close as possible to `worldUp`
  * (the standard two-step aim constraint). If `worldUp` (or the rolled up
@@ -105,7 +105,7 @@ function aimRotation(
   return AutoMovieEngineQuaternion.multiply(r2, r1);
 }
 
-/*
+/**
  * Component of `v` perpendicular to the unit axis `f`.
  */
 function projectPerp(

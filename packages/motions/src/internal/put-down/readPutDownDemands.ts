@@ -5,7 +5,7 @@ import type {
 import { humanCustodyDemands } from "../prop-custody/humanCustodyDemands";
 import { admitPutDown } from "./admitPutDown";
 
-/*
+/**
  * A fixed socket placement asks the earlier grasp to align both sockets; a
  * free placement at an authored resting attitude asks it to lay the prop at
  * that attitude (`putDownRestingDemand`).

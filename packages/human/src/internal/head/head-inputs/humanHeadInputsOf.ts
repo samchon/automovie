@@ -40,7 +40,7 @@ export function humanHeadInputsOf(
   };
 }
 
-/*
+/**
  * The neck length the head's seat is placed by: the length that stands the
  * head's seat (the neck chain's top, `ratios.neck` times the length under the
  * menton) at the person's cervicale height (ANSUR II cervicale height,

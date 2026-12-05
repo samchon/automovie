@@ -13,7 +13,7 @@ import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIn
 import { AutoMovieEngineBoneNames } from "../../kinematics/AutoMovieEngineBoneNames";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 
-/*
+/**
  * List root-reachable FK results by humanoid bone index using the same clinical
  * axes/rest frames as playback. Caller topology must describe the unchanged
  * skeleton; omission builds it for this call. Rest and pose-root scale are

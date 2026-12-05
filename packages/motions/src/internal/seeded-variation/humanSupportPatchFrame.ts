@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { REGIONS as HUMAN_CONTACT_WINDOW_REGIONS } from "../mobility-aids/crutches/human-contact-window/REGIONS";
 
-/*
+/**
  * The authored region, or the part's canonical touching surface.
  */
 export function humanSupportPatchFrame(

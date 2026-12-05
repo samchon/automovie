@@ -9,27 +9,27 @@ import type { IAutoMovieBuildWall } from "@automovie/interface";
  * wall kernel's face-opening coordinates.
  */
 export interface ILiftShaftPartsProps extends Omit<IAutoMovieBuildWall.IProps, "depth"> {
-  /*
+  /**
    * Thickness of each sheet, along its local normal.
    */
   thickness: number;
 
-  /*
+  /**
    * Common centre elevation in shaft-local metres.
    */
   centerY: number;
 
-  /*
+  /**
    * Forward outer face of the shaft, local +Z.
    */
   front: number;
 
-  /*
+  /**
    * Rear outer face of the shaft, local −Z.
    */
   back: number;
 
-  /*
+  /**
    * Model-local material id shared by the shaft parts.
    */
   material: string | null;

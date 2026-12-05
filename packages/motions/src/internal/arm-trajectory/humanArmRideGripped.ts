@@ -15,7 +15,7 @@ import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajecto
  * frame, or a touch on a segment of the other arm, in that segment's frame.
  */
 
-/*
+/**
  * A grip on an object both hands hold, in the lead hand's frame as the lead's
  * site puts it: the grip's point and the hand's rotation relative to the lead
  * hand at its own site, and no surface normal, so the contact is held to the

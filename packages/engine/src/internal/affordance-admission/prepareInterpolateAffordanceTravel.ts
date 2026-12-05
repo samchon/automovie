@@ -1,6 +1,6 @@
 import { AutoMovieEngineEnvelope } from "../../motion/AutoMovieEngineEnvelope";
 
-/*
+/**
  * Interpolate between two coupling knots with the same arithmetic in either
  * direction. The input knots may descend and the query is interior.
  */
@@ -49,7 +49,7 @@ export function prepareInterpolateAffordanceTravel(
   };
 }
 
-/*
+/**
  * IEEE 754 binary64's first positive value with all 53 significand bits.
  */
 const LEAST_NORMAL: number = 2 ** -1022;

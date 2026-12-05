@@ -15,7 +15,7 @@ import { HUMAN_FOOT_SOCKETS } from "./HUMAN_FOOT_SOCKETS";
 import { HumanFootOutline } from "./HumanFootOutline";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 
-/*
+/**
  * Prepare a flat-toed foot's ankle-local sole points for changing placements.
  * Parameter body: The unchanged canonical body owning rest joints and sole frames.
  * Parameter side: The foot.

@@ -18,7 +18,7 @@ import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { readHeldSupportHandMaterial } from "./readHeldSupportHandMaterial";
 
-/*
+/**
  * Retain a solved palm and fingers' wrist-local materials for one grip
  * search.
  */

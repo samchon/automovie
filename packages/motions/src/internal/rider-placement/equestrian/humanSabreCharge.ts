@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanSabre } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_SABRE_FORM_STRIDE } from "./HumanSabreForm";
 
-/*
+/**
  * Admit a mounted sabre's carry and charge: the carry has some length and the
  * charge's transition to the engage takes some time within one gallop stride
  * (`HumanSabreForm.STRIDE`).

@@ -6,7 +6,7 @@ import type { IBall as IHumanBallBall } from "./human-ball/IBall";
 import type { IPlaced as IHumanBallPlaced } from "./human-ball/IPlaced";
 import { preparePlaced as humanBallPreparePlaced } from "./human-ball/preparePlaced";
 
-/*
+/**
  * Prepare the ball a prop is: its grip admitted once, the ball read at a time.
  * Parameter context: The action's context.
  * Parameter subject: The ball's prop subject.

@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-/*
+/**
  * Admit the resolved sample rate in Hz before a validator samples its motion.
  * Report a range finding at the motion's sampleRate field for a nonpositive or
  * unbounded value, which would leave nothing or never finish to sample. The

@@ -1,6 +1,6 @@
 import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
 
-/*
+/**
  * Prepare the tangent's angle from the chord along the arc.
  * Parameter m: The parameter.
  * Returns: A reader of `θ`, radians, toward the bow, at the ratio of the arc

@@ -70,7 +70,7 @@ export function prepareCompareHumanLimbMirror(
   };
 }
 
-/* Joint lists entry by entry: the bone's name, then each angle, null first. */
+/** Joint lists entry by entry: the bone's name, then each angle, null first. */
 function compareJoints(
   a: readonly IAutoMovieJointPose[],
   b: readonly IAutoMovieJointPose[],
@@ -89,7 +89,7 @@ function compareJoints(
   return Math.sign(a.length - b.length);
 }
 
-/*
+/**
  * The kinds of a goal's values in their order. A goal is an open record of
  * plain data; an absent or function value is a gap, left out of a record and
  * read as null in an array.
@@ -102,7 +102,7 @@ const STRING: number = 4;
 const ARRAY: number = 5;
 const RECORD: number = 6;
 
-/* The kind of a value. */
+/** The kind of a value. */
 function kind(value: unknown): number {
   if (value === undefined || typeof value === "function") return ABSENT;
   if (value === null) return NULL;
@@ -112,7 +112,7 @@ function kind(value: unknown): number {
   return Array.isArray(value) ? ARRAY : RECORD;
 }
 
-/* Two values in the structural order. */
+/** Two values in the structural order. */
 function compareValue(a: unknown, b: unknown): number {
   const p: number = kind(a);
   const q: number = kind(b);
@@ -130,7 +130,7 @@ function compareValue(a: unknown, b: unknown): number {
   return 0;
 }
 
-/* Arrays element by element, a gap as null, a prefix first. */
+/** Arrays element by element, a gap as null, a prefix first. */
 function compareArray(a: readonly unknown[], b: readonly unknown[]): number {
   const count: number = Math.min(a.length, b.length);
   for (let i: number = 0; i < count; ++i) {
@@ -145,7 +145,7 @@ function compareArray(a: readonly unknown[], b: readonly unknown[]): number {
   return Math.sign(a.length - b.length);
 }
 
-/* Records entry by entry in key order, gaps left out, a prefix first. */
+/** Records entry by entry in key order, gaps left out, a prefix first. */
 function compareRecord(
   a: Readonly<Record<string, unknown>>,
   b: Readonly<Record<string, unknown>>,
@@ -162,7 +162,7 @@ function compareRecord(
   return Math.sign(x.length - y.length);
 }
 
-/* A record's own entries in key order, each value read once, gaps left out. */
+/** A record's own entries in key order, each value read once, gaps left out. */
 function entries(record: Readonly<Record<string, unknown>>): [string, unknown][] {
   const out: [string, unknown][] = [];
   for (const key of Object.keys(record)) {

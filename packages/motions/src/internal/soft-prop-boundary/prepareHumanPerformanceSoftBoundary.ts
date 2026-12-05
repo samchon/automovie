@@ -30,7 +30,7 @@ import type {
 import { placeHumanSoftBoundaryAnchor as place } from "./placeHumanSoftBoundaryAnchor";
 import type { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
 
-/*
+/**
  * Sample each fixed boundary once. Each integration span supplies its
  * remaining authored anchors and its current grip windows.
  */
@@ -155,7 +155,7 @@ export function prepareHumanPerformanceSoftBoundary(
   };
 }
 
-/* An authored moving anchor's world point at each step. */
+/** An authored moving anchor's world point at each step. */
 function prepareAnchor(
   state: IAutoMovieMotionHumanPerformanceState,
   domain: IAutoMovieMotionHumanProp.ISoftDomain,
@@ -197,7 +197,7 @@ function prepareAnchor(
   };
 }
 
-/*
+/**
  * A moving anchor at a step, with its film second and the span's ends at it.
  */
 type Anchored = (
@@ -206,33 +206,33 @@ type Anchored = (
   spanEnds: IAutoMovieMotionHumanObject.ISpanEnds | undefined,
 ) => IPlaced;
 
-/*
+/**
  * An anchor's particle and its world point; none where no grip holds it.
  */
 interface IPlaced {
-  /* The particle. */
+  /** The particle. */
   particle: number;
 
-  /* The world point. */
+  /** The world point. */
   position: IAutoMovieVector3 | undefined;
 }
 
-/*
+/**
  * A body capsule between two bones.
  */
 interface ICapsule {
-  /* Its id. */
+  /** Its id. */
   id: string;
 
-  /* Its radius, metres. */
+  /** Its radius, metres. */
   radius: number;
 
-  /* Its person's bones by step. */
+  /** Its person's bones by step. */
   read: (k: number) => IAutoMovieResolvedBones;
 
-  /* The first bone's index. */
+  /** The first bone's index. */
   from: number;
 
-  /* The second bone's index. */
+  /** The second bone's index. */
   to: number;
 }

@@ -19,7 +19,7 @@ import {
   humanMountedPathsPivot,
 } from "./HumanMountedPaths";
 
-/*
+/**
  * Shape a transfer between two keys at a ratio of it, on the blended posture:
  * each limb end turns the same ratio as it moves (a foot kept on its rest
  * turning about its ball), each handed-off limb blends joints to joints, the
@@ -190,7 +190,7 @@ export function prepareHumanMountedTransfer(
   };
 }
 
-/*
+/**
  * A limb's field of a posture's limbs: the reader of its goal and the writer
  * of a goal there.
  */
@@ -204,7 +204,7 @@ interface ILimb {
   ) => IAutoMovieMotionHumanPosture["limbs"];
 }
 
-/*
+/**
  * The reader and the writer of a limb's field.
  */
 function prepareLimb(limb: AutoMovieHumanLimb): ILimb {
@@ -232,7 +232,7 @@ function prepareLimb(limb: AutoMovieHumanLimb): ILimb {
   }
 }
 
-/*
+/**
  * A limb's end turned between the rotations of two keys.
  */
 interface ITurn {
@@ -241,7 +241,7 @@ interface ITurn {
   ball: IAutoMovieVector3 | undefined;
 }
 
-/*
+/**
  * A handed-off limb: each bone's angles blended from `a` to `b`.
  */
 interface IHandoff {
@@ -251,7 +251,7 @@ interface IHandoff {
   bones: IBlend[];
 }
 
-/*
+/**
  * One bone's angles at the first key and at the second.
  */
 interface IBlend {
@@ -260,7 +260,7 @@ interface IBlend {
   b: readonly [number, number, number];
 }
 
-/*
+/**
  * A leg's rise over the carrier, metres, from the middle of its way.
  */
 interface IArc {
@@ -268,7 +268,7 @@ interface IArc {
   rise: IAutoMovieVector3;
 }
 
-/*
+/**
  * A limb's joints by bone, clinical degrees `[flexion, abduction, twist]`.
  */
 type Joints = IAutoMovieMotionHumanPosture["joints"];

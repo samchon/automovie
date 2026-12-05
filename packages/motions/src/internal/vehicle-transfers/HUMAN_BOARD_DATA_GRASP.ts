@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds the holding hand takes to close on its hold from the take-off
  * (provisional).
  */

@@ -16,7 +16,7 @@ import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import type { IJumpLandingLanding } from "./IJumpLandingLanding";
 
-/*
+/**
  * Set an angular target for the physical solve and admit the handed-back
  * airborne endpoint against the planned planted footprints.
  * Parameter body: The body used to place the sole contact landmarks.

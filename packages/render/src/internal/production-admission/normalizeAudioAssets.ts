@@ -7,7 +7,7 @@ import type {
 import { validDigest } from "./validDigest";
 import { validWaveAudioIdentity } from "./validWaveAudioIdentity";
 
-/*
+/**
  * Copy the planned audio asset identities sorted by path, refusing any that is
  * invalid.
  *
@@ -59,12 +59,12 @@ export function normalizeAudioAssets(
     );
 }
 
-/*
+/**
  * Sample rate of a placeholder stem: the sound plan's fixed mix rate.
  */
 const PLACEHOLDER_SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
 
-/*
+/**
  * Channel count of a placeholder stem: the sound plan's fixed stereo mix.
  */
 const PLACEHOLDER_CHANNELS: IAutoMovieProductionSoundPlan["channels"] = 2;

@@ -3,7 +3,7 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-/*
+/**
  * A chain with no gear, or a tooth count that is not a positive integer.
  */
 export function admitVehicleGears(

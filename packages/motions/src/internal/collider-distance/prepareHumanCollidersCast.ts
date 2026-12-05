@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanCollidersReading } from "./prepareHumanCollidersReading";
 
-/*
+/**
  * The first point of a posed body's colliders along a ray, by sphere tracing:
  * the signed distance at a point is how far the ray may advance without
  * passing a surface. The engine's shared ray traces those steps and reads the

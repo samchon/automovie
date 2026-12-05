@@ -5,7 +5,7 @@ import type {
 
 import { pushViolation } from "../validation-shared/pushViolation";
 
-/*
+/**
  * Append located violations for invalid editorial markers on a shot clock.
  */
 export function appendEditorialMarkersArtifact(

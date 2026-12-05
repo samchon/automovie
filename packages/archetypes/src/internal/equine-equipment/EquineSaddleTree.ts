@@ -172,7 +172,7 @@ export function EquineSaddleTree(
   return { x: twist.half, y: (twist.bottom + twist.top) / 2 };
 }
 
-/*
+/**
  * Broad and waist widths shared by the French maker's jumping/dressage trees.
  */
 const TREE: Readonly<ITree> = {
@@ -180,12 +180,12 @@ const TREE: Readonly<ITree> = {
   twist: 0.125,
 };
 
-/*
+/**
  * Factory jumping saddle's panel gap (Stübben), in metres.
  */
 const CHANNEL: number = 0.05;
 
-/*
+/**
  * The original saddle shell and its two grip bounds, in metres.
  */
 const STOCK: Readonly<IStock> = {
@@ -195,19 +195,19 @@ const STOCK: Readonly<IStock> = {
   gripRise: 0.03,
 };
 
-/*
+/**
  * A transverse tree section, at its own longitudinal plane.
  */
 interface ISection {
-  /*
+  /**
    * Longitudinal station in model metres.
    */
   z: number;
-  /*
+  /**
    * Half the section's transverse width, metres.
    */
   half: number;
-  /*
+  /**
    * Section bounds from the model floor, metres.
    */
   bottom: number;

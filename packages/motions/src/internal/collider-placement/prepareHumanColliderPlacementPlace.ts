@@ -12,7 +12,7 @@ import type {
 
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 
-/*
+/**
  * One ordered numerical placement serves both full and fixed-demand readers.
  * Parameter segments: The neutral segments, in their order.
  * Returns: The reader of the placed segments from posed bones, a segment whose
@@ -74,7 +74,7 @@ export function prepareHumanColliderPlacementPlace<Prepared = undefined>(
   };
 }
 
-/*
+/**
  * A neutral segment and its bone's place in the posed list.
  */
 interface IIndexed<Prepared> {

@@ -49,7 +49,7 @@ export function humanHandPalmContourCoordinates(
   };
 }
 
-/*
+/**
  * The recorded chart after converting its handedness to capture world.
  */
 function physicalPlane(

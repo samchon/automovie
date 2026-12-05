@@ -9,7 +9,7 @@ import type {
 import { AutoMovieEngineAffordanceArticulation } from "../../validation/AutoMovieEngineAffordanceArticulation";
 import { appendSurfaceGraphicArtifact } from "./appendSurfaceGraphicArtifact";
 
-/*
+/**
  * Check shot-local surface graphic tracks, appending findings under
  * `$input.surfaceGraphics`.
  *
@@ -136,12 +136,12 @@ export function appendSurfaceGraphicsArtifact(
   );
 }
 
-/*
+/**
  * Model fields that resolve a placed graphic to a surface.
  */
 type SurfaceGraphicModel = Pick<IAutoMovieModel, "id" | "affordances"> &
   Partial<Pick<IAutoMovieModel, "parts">>;
-/*
+/**
  * Resolve a track's surface on its node's registered model: an unregistered
  * model, an id that is not a `surface` affordance, a surface without positive
  * `width` and `depth`, and an articulated surface without a rigid
@@ -201,12 +201,12 @@ function appendSurface(
 }
 
 interface IAppendSurfaceGraphicsArtifactCameras {
-  /*
+  /**
    * Ids of the scene's cameras.
    */
   ids: ReadonlySet<string>;
 
-  /*
+  /**
    * The shot's own camera, when known.
    */
   shot?: string;

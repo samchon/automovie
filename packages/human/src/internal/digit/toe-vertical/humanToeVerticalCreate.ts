@@ -183,12 +183,12 @@ export function humanToeVerticalCreate(
   };
 }
 
-/*
+/**
  * Source value with first/second physical-station derivatives.
  */
 type Scalar = [number, number, number];
 
-/*
+/**
  * Convert actual physical jets through the selected angle clock into normalized source jets.
  */
 function convert(
@@ -212,7 +212,7 @@ function convert(
   };
 }
 
-/*
+/**
  * Admit one declared source, preserving its actual failure.
  */
 function prepare(
@@ -235,7 +235,7 @@ function prepare(
   return sourceResult.value;
 }
 
-/*
+/**
  * Read original parameter jets; physical pole derivatives remain absent.
  */
 function read(

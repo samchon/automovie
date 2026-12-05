@@ -17,7 +17,7 @@ import { requireWardrobeFreeHand } from "../apparel/hands/requireWardrobeFreeHan
 import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
 import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
 
-/*
+/**
  * The slider's declared range and current state set the end of the movement.
  * Grip.drive moves the fingers and the prop's visible slider together.
  */

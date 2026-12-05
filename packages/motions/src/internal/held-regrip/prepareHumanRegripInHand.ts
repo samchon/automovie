@@ -19,7 +19,7 @@ import { humanRegripStill } from "./humanRegripStill";
 import { prepareHumanRegripShape } from "./prepareHumanRegripShape";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * A shift's or a roll's in-hand displacement at a progress: the rigid
  * displacement d in the hand's frame that, composed before the offset the
  * grip stored (R_d p + t_d, R_d R), carries the prop from where it is held to

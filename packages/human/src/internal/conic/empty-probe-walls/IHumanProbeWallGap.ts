@@ -15,24 +15,24 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * The facing walls of two sides at one station of the first.
  */
 export interface IHumanProbeWallGap {
-  /*
+  /**
    * The signed distance from the first side's wall to the second's along the
    * line between their path points, mm; negative where they cross.
    */
   gap: number;
 
-  /*
+  /**
    * Twice the larger ring phase spacing of the two sides at their stations,
    * mm.
    */
   required: number;
 
-  /*
+  /**
    * The midpoint between the two wall points, mm.
    */
   middle: AutoMovieVector3Tuple;
 
-  /*
+  /**
    * The second side's station, mm.
    */
   other: number;

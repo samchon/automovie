@@ -68,7 +68,7 @@ export function humanLegGuidesShape(
   });
 }
 
-/*
+/**
  * A guide along the leg: its three channels, each carried between its
  * landmark rows by the natural cubic spline (C2).
  * Parameter guide: The guide.

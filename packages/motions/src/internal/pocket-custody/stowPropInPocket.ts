@@ -5,7 +5,7 @@ import type {
 import type { PocketSite } from "./PocketSite";
 import { readPocketMount } from "./readPocketMount";
 
-/*
+/**
  * A prop that starts stowed in a performer's pocket.
  * Parameter prop: The placed prop.
  * Parameter subject: The performer.

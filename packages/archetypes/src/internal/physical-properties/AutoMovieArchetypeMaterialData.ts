@@ -3,19 +3,19 @@ import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMa
 /*
  * The cited sources and the name list behind the physical material catalogue.
  */
-/*
+/**
  * The College Physics textbook's table of measured pairs.
  */
 const OPENSTAX: string =
   "OpenStax, College Physics 2e (2022), Table 5.1, Coefficients of Static and Kinetic Friction (https://openstax.org/books/college-physics-2e/pages/5-1-friction)";
 
-/*
+/**
  * The Physics Hypertextbook's table, each row with its primary source.
  */
 const ELERT: string =
   "G. Elert, The Physics Hypertextbook, Friction, coefficient table (https://physics.info/friction/)";
 
-/*
+/**
  * The admitted names, kept private so callers cannot edit the catalogue.
  */
 const KINDS: readonly AutoMovieArchetypeMaterial.Kind[] =

@@ -1,7 +1,7 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import { AutoMovieRenderCapture } from "@automovie/render";
 
-/*
+/**
  * Write a capture request's option tokens and a shell command to copy.
  *
  * Every pair `formatCapturePlanRequest` writes becomes one
@@ -47,17 +47,17 @@ export function formatInspectorCommand(
   };
 }
 
-/*
+/**
  * An argument a POSIX shell passes through unquoted.
  */
 const PLAIN: RegExp = /^[\w%+,./:=@-]+$/u;
 
-/*
+/**
  * A bare word that also stays one argument to a PowerShell script.
  */
 const POWERSHELL_PLAIN: RegExp = /^[\w+./:=-]+$/u;
 
-/*
+/**
  * One argument as a POSIX shell word.
  */
 function quotePosix(argument: string): string {
@@ -66,7 +66,7 @@ function quotePosix(argument: string): string {
     : `'${argument.replaceAll("'", "'\\''")}'`;
 }
 
-/*
+/**
  * One argument as a PowerShell word, including smart single quotes.
  */
 function quotePowerShell(argument: string): string {
@@ -76,24 +76,24 @@ function quotePowerShell(argument: string): string {
 }
 
 interface IFormatInspectorCommandProps {
-  /*
+  /**
    * Executable and fixed arguments supplied by the capture host.
    */
   command?: readonly [string, ...string[]];
 
-  /*
+  /**
    * The shell syntax used for the copied text. Defaults to POSIX.
    */
   shell?: "posix" | "powershell";
 }
 
 interface IFormatInspectorCommandResult {
-  /*
+  /**
    * The request's own options, one argument each.
    */
   options: string[];
 
-  /*
+  /**
    * The command with the host and request arguments quoted for the shell.
    */
   text: string;

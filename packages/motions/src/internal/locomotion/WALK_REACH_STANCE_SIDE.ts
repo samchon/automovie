@@ -1,7 +1,7 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
-/*
+/**
  * The furthest a planted leg's line leans to the side of its foot before the
  * foot rolls onto its edge, degrees: the ankle's inversion and eversion in
  * the range table (`AutoMovieEngineDefaultHumanoidRom`, 25° each way on either foot, the

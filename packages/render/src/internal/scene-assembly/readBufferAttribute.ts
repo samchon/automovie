@@ -2,7 +2,7 @@ import type * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 
-/*
+/**
  * Read a geometry attribute that owns its own array, as positions, normals,
  * colours and skin channels this package builds or updates do.
  * Parameter geometry: The geometry holding the attribute.

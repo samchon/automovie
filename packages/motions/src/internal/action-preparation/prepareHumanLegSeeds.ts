@@ -20,7 +20,7 @@ import { trajectorySwivelStridesAfter } from "../limb-swivel/trajectorySwivelStr
 import type { IHumanLegSeeds } from "./IHumanLegSeeds";
 import type { IHumanPlan } from "./IHumanPlan";
 
-/*
+/**
  * A plan's leg chain: the legs' seeds at knots on the plan's frame grid
  * (`HUMAN_ARM_TRAJECTORY_STEP`), the first knot fitted cold and each later one
  * continuing the knot before it, so each takes the closed-form root on the
@@ -122,12 +122,12 @@ export function prepareHumanLegSeeds(
   };
 }
 
-/*
+/**
  * The legs' seeds at a second from a knot to the next.
  */
 type ISegment = (t: number) => IHumanLegSeeds;
 
-/*
+/**
  * The legs' seeds from a knot to the next; the last knot's own after it.
  */
 function prepareSegment(
@@ -160,7 +160,7 @@ function prepareSegment(
   };
 }
 
-/*
+/**
  * A leg's seed between two knots; none where it has no seed at the first.
  */
 function prepareJoin(
@@ -201,17 +201,17 @@ function prepareJoin(
   });
 }
 
-/*
+/**
  * One leg.
  */
 type Leg = keyof IHumanLegSeeds;
 
-/*
+/**
  * The legs a chain fits.
  */
 const LEGS: readonly Leg[] = ["leftLeg", "rightLeg"];
 
-/*
+/**
  * A fitted knot: its grid frame, its second and its seeds.
  */
 interface IKnot {
@@ -220,7 +220,7 @@ interface IKnot {
   seeds: IHumanLegSeeds;
 }
 
-/*
+/**
  * A leg's swivel rates at a knot, degrees per second and per second squared;
  * zero where it has no seed.
  */
@@ -229,7 +229,7 @@ interface IRates {
   acceleration: number;
 }
 
-/*
+/**
  * The grid frames a knot must stand at: the first frame on or after, and the
  * last on or before, each of the plan's events and contact window boundaries
  * inside the plan, ascending, without the first frame.
@@ -259,7 +259,7 @@ function boundaries(
     .sort((a: number, b: number): number => a - b);
 }
 
-/*
+/**
  * Whether two postures give the same legs a goal.
  */
 function alike(
@@ -272,7 +272,7 @@ function alike(
   );
 }
 
-/*
+/**
  * One frame's leg seeds: the posture's leg goals alone, each fitted cold or
  * continuing a knot `steps` frames before.
  */
@@ -323,7 +323,7 @@ function prepareFitted(
   };
 }
 
-/*
+/**
  * A seed a fit continues from across `steps` frames.
  */
 function continued(
@@ -337,7 +337,7 @@ function continued(
   };
 }
 
-/*
+/**
  * Each leg's swivel at frame `j` on the line through the last two knots on its
  * branch; the last knot's seed as it is where only one holds the leg.
  */
@@ -369,7 +369,7 @@ function predict(
   return out;
 }
 
-/*
+/**
  * How far a knot's swivels lie from their prediction, in degrees of
  * `TRAJECTORY_SWIVEL_STRIDES_ACCEPT`: each leg's miss scaled by that bound over
  * its own (`ROOTED` for a leg whose goal turns the foot at both ends of the
@@ -418,7 +418,7 @@ function missed(
   return worst;
 }
 
-/*
+/**
  * The largest miss of a kept stride for a leg whose goal turns the foot,
  * degrees. Such a leg's displayed fit takes the closed-form root of its ankle's
  * immobile axis nearest its seed, among the roots inside the bracket its
@@ -434,7 +434,7 @@ const ROOTED: number =
   (AutoMovieEngineHingedArmSwivel.STEP -
     2 * AutoMovieEngineHingedArmSwivel.RESOLUTION);
 
-/*
+/**
  * A leg's swivel rates at a knot on its own branch, from its neighbours on the
  * same branch at their own seconds: velocity by the three-point difference on
  * unequal intervals (one-sided where a neighbour is missing) and acceleration
@@ -472,7 +472,7 @@ function rate(knots: readonly IKnot[], k: number, leg: Leg): IRates {
   };
 }
 
-/*
+/**
  * The quintic Hermite between two knots of position, velocity and acceleration
  * (the minimum-jerk boundary form of Flash and Hogan 1985).
  */

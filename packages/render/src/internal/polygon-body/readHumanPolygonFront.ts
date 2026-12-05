@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/*
+/**
  * Query the frontmost local triangle X for a face attachment at Y/Z. The
  * caller supplies the emitted indexed triangle geometry and its actual local
  * bounds. A +X ray starts behind those bounds, accepts either winding and

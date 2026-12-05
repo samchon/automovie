@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 import type { IHumanSwungLegLegField } from "./IHumanSwungLegLegField";
 
-/*
+/**
  * The reader of a side's leg field.
  */
 export function prepareHumanSwungLegLegField(side: AutoMovieHumanSide): IHumanSwungLegLegField {

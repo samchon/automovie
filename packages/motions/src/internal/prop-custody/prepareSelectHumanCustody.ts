@@ -4,7 +4,7 @@ import type { IHumanCustody } from "./IHumanCustody";
 import type { ReadHumanCustody as Read } from "./ReadHumanCustody";
 import { selectHumanCustody } from "./selectHumanCustody";
 
-/*
+/**
  * Select a prop's displayed grip, second hand, rest and flight cutoff at a film
  * second once from its sorted grip spans (`HumanPerformanceHold`): the latest
  * grip still holding carries it, a performer's other hand on a prop that

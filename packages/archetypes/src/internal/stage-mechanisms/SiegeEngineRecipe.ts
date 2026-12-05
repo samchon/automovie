@@ -7,13 +7,13 @@ import { SIEGE_BANDS } from "../siege-geometry/SIEGE_BANDS";
  * The recipe values AutoMovieArchetypeSiegeEngine publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Every kind, for a caller that reads one at run time. */
+/** Every kind, for a caller that reads one at run time. */
 const KINDS: readonly AutoMovieArchetypeSiegeEngine.Kind[] = [
   "trebuchet",
   "mangonel",
 ];
 
-/* Each dimension's unit. */
+/** Each dimension's unit. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeSiegeEngine.Dimension,
@@ -35,7 +35,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each dimension, by kind. */
+/** The band of each dimension, by kind. */
 const BANDS: Readonly<
   Record<
     AutoMovieArchetypeSiegeEngine.Kind,

@@ -1,7 +1,7 @@
 import type { IFloorSeatCROSSEDEntryItem } from "./IFloorSeatCROSSEDEntryItem";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-/*
+/**
  * Tailor sitting, by leg: each ankle on the floor past the other hip, the
  * left shank in front of the right, each knee out, ahead and a little up
  * (provisional).

@@ -4,7 +4,7 @@ import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { walkReachPivot as pivot } from "./walkReachPivot";
 import { walkReachWeight } from "./walkReachWeight";
 
-/*
+/**
  * One scheduled foot's toe pivot, in degrees. Contact classification only
  * needs this foot, whereas pelvis heading depends on both stance bands.
  */

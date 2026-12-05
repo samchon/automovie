@@ -1,4 +1,4 @@
-/*
+/**
  * The eight bytes every PNG file starts with.
  */
 export const SIGNATURE: readonly number[] = [

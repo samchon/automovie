@@ -2,7 +2,7 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 
-/*
+/**
  * Validate windows and index the tightest active whole-part depth by ordered
  * part paths.
  */

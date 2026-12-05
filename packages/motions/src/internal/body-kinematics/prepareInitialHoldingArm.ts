@@ -22,7 +22,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { poseInitialHoldingArm } from "../human-contact-windows/poseInitialHoldingArm";
 
-/*
+/**
  * The upper arm of an arm that holds a prop from the film's start, its elbow
  * flexed by `elbow` and its forearm ahead: the stance's relaxed upper arm
  * (`stand.relaxed`), abducted as far as the forearm and the hand need to stand
@@ -175,30 +175,30 @@ export function prepareInitialHoldingArm(
   return [relaxed[0], abduction, relaxed[2]];
 }
 
-/*
+/**
  * The most Newton steps the abduction takes: the distance is nearly linear in
  * it over a few degrees, so one step clears the arm and the next reading
  * confirms it.
  */
 const STEPS: number = 4;
 
-/*
+/**
  * The clearance each step aims at past contact, metres: a millimetre, so a
  * step that lands short of the linear estimate still clears.
  */
 const CLEAR: number = 0.001;
 
-/*
+/**
  * Degrees in a radian.
  */
 const DEGREES: number = 180 / Math.PI;
 
-/*
+/**
  * Straight down, the direction the relaxed arm hangs in.
  */
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
-/*
+/**
  * One reading of the holding arm at an abduction: the forearm's or the hand's
  * nearest contact with the rest of the body, the shoulder and the hips.
  */
@@ -209,17 +209,17 @@ interface IPair {
 }
 
 interface IReading {
-  /*
+  /**
    * The nearest contact, the arm's shape first.
    */
   contact: IAutoMoviePhysicalShapePairContact;
 
-  /*
+  /**
    * The shoulder joint, world metres.
    */
   shoulder: IAutoMovieVector3;
 
-  /*
+  /**
    * The hips joint, world metres.
    */
   hips: IAutoMovieVector3;

@@ -108,7 +108,7 @@ export function buildingPlans(
   return { kind: "plan", levels, stairs, wall, slab, color };
 }
 
-/*
+/**
  * Resolve the levels and apply one stair corridor as both required slab holes.
  */
 function prepareStair(
@@ -167,7 +167,7 @@ function prepareStair(
   };
 }
 
-/*
+/**
  * Re-admit a slab with a new, strictly contained void along with its prior
  * holes.
  */
@@ -176,7 +176,7 @@ function addCut(
   cut: readonly IAutoMovieArchetypeEnvironmentBuildingPoint[],
   path: string,
 ): IBuildingPlansRegion {
-  /*
+  /**
    * Convert one stored canonical ring back to the compact plan input.
    */
   function ring(
@@ -201,7 +201,7 @@ function addCut(
   );
 }
 
-/*
+/**
  * Admit a strictly positive metre dimension and retain its value.
  */
 function positive(value: number, path: string): number {
@@ -209,7 +209,7 @@ function positive(value: number, path: string): number {
   return value;
 }
 
-/*
+/**
  * Admit a local anchor path segment against all earlier names at its level.
  */
 function admitId(id: string, names: Set<string>, path: string): void {
@@ -219,7 +219,7 @@ function admitId(id: string, names: Set<string>, path: string): void {
   names.add(id);
 }
 
-/*
+/**
  * Turn either footprint syntax into canonical rings, shared triangles and a
  * guaranteed interior frame origin.
  */
@@ -281,7 +281,7 @@ function draftRegion(
   };
 }
 
-/*
+/**
  * Map local XZ metres to planar XY metres for triangulation.
  */
 function planPoint(
@@ -290,7 +290,7 @@ function planPoint(
   return { x: point.x, y: point.z };
 }
 
-/*
+/**
  * Return the centroid of the largest admitted triangle, strictly in the plan
  * region.
  */
@@ -313,7 +313,7 @@ function largestTriangleCenter(
   return center;
 }
 
-/*
+/**
  * Which two plan interiors share area rather than only an edge or vertex.
  */
 function interiorsMeet(
@@ -337,7 +337,7 @@ function interiorsMeet(
   return false;
 }
 
-/*
+/**
  * Three corners from the admitted triangulation, starting at one index offset.
  */
 function triangle(
@@ -355,7 +355,7 @@ function triangle(
   ];
 }
 
-/*
+/**
  * Test projections onto the three normalized edge normals in local metres.
  */
 function separated(
@@ -367,7 +367,7 @@ function separated(
     const length: number = Math.hypot(b.x - a.x, b.y - a.y);
     const x: number = (a.y - b.y) / length;
     const y: number = (b.x - a.x) / length;
-    /*
+    /**
      * Project relative to the edge origin to preserve local precision.
      */
     function project(p: IAutoMovieProfilePoint): number {

@@ -2,7 +2,7 @@ import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
-/*
+/**
  * How much deeper than its reference a probe may lie in a shape, metres: the
  * skin the tangle and partner audits allow (`BUILT`) less the solver's own
  * `HUMAN_ARM_TRAJECTORY_TOLERANCE`, which a trajectory's reading admits past

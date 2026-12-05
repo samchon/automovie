@@ -26,7 +26,7 @@ import {
 import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Prepare fixed body/hand/surface/shape/options for changing world places.
  * Every query reads its actual point, normal, optional forward and current
  * posture; one original alignment and actual bend/preset are evaluated. The
@@ -101,12 +101,12 @@ export function prepareHumanHandGoal(
   };
 }
 
-/*
+/**
  * The alternatives of `HumanHandTargetPrepareGoalPlace`'s site.
  */
 type HumanHandTargetPrepareGoalPlace = "point" | "normal";
 
-/*
+/**
  * The alternatives of `HumanHandTargetPrepareGoalPlaceResult`'s site.
  */
 type HumanHandTargetPrepareGoalPlaceResult = "point" | "normal";

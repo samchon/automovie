@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeFoodPortion } from "../../props/AutoMovieArchety
  * The recipe values AutoMovieArchetypeFoodPortion publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Every kind. */
+/** Every kind. */
 const KINDS: readonly AutoMovieArchetypeFoodPortion.Kind[] = [
   "steak",
   "piece",

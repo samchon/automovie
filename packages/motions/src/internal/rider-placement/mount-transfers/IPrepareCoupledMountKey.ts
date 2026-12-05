@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * The seated posture and the verified world goals carried by both treads.
  */
 export interface IPrepareCoupledMountKey {

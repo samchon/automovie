@@ -5,7 +5,7 @@ import type {
 
 import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 
-/*
+/**
  * Read displayed placement and material at one film second. The external
  * pose and driven fallback share the same articulation state.
  */

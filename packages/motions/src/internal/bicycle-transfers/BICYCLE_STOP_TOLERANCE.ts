@@ -1,4 +1,4 @@
-/*
+/**
  * Frame comparison tolerance during the stopped transfer, in metres or
  * unit-vector length.
  */

@@ -239,7 +239,7 @@ export function laySiegeStructure(
     "winch",
   );
 
-  /*
+  /**
    * Each real rod is admitted in its carrier's complete angle domain.
    */
   function rod(
@@ -268,7 +268,7 @@ export function laySiegeStructure(
     builder.rod(id, radius, from, to, options);
   }
 
-  /*
+  /**
    * A negative lower support is a real construction refusal, without a gap
    * tolerance.
    */

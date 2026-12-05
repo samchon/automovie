@@ -33,11 +33,11 @@ export function ArchetypeMassLocal(
     : null;
 }
 
-/*
+/**
  * A supported local solid, with an optional non-axis-aligned principal frame.
  */
 type Local = NonNullable<ReturnType<typeof ArchetypeMassPrimitive>> & {
-  /*
+  /**
    * Principal-to-part unit rotation, absent for the existing axial primitives.
    */
   inertiaRotation?: IAutoMovieQuaternion;

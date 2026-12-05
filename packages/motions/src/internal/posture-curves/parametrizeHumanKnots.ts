@@ -155,7 +155,7 @@ export function parametrizeHumanKnots(
   }
 }
 
-/*
+/**
  * The constraints at every gridpoint and the TOPP-RA solve over them: each
  * gridpoint's limits its interval's, and at a knot the tighter of its two
  * intervals' and its own.
@@ -219,7 +219,7 @@ function prepareSolve(
   };
 }
 
-/*
+/**
  * The tighter of two limits, coordinate by coordinate.
  */
 function tighter(
@@ -232,7 +232,7 @@ function tighter(
   };
 }
 
-/*
+/**
  * Toppra's `GeometricPath::proposeGridpoints` from the given initial
  * gridpoints: bisect an interval longer than `HUMAN_KNOT_TIMING_MAX_SEG_LENGTH`,
  * else one whose chord error `max |0.5 q''(mid) Δs²|` exceeds the threshold,

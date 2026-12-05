@@ -7,7 +7,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-/*
+/**
  * The body's joints whose range clamp gives a record it issued back bit for
  * bit, and that no writer of a resolved posture sets outside a clamp: a
  * displayed pose resolved from its posture alone holds, at these joints, the
@@ -43,7 +43,7 @@ export function humanSettledJoints(
   );
 }
 
-/*
+/**
  * Whether the clamp of a bone's joint gives back a record it issued.
  */
 function idempotent(bone: IAutoMovieBone): boolean {
@@ -59,7 +59,7 @@ function idempotent(bone: IAutoMovieBone): boolean {
   return holdsZero(constraint.flexion) && holdsZero(constraint.abduction);
 }
 
-/*
+/**
  * Whether an axis's cone anchor is zero (`clampJointRom`'s `nearestNeutral`): a
  * range holding zero, or an immobile axis.
  */
@@ -67,7 +67,7 @@ function holdsZero(range: IAutoMovieAngleRange | null): boolean {
   return range === null || (range.min <= 0 && range.max >= 0);
 }
 
-/*
+/**
  * The bones a resolved posture's later writers set outside the clamp: the
  * digits (the digit fit) and the toes (a foot contact's toe edit).
  */

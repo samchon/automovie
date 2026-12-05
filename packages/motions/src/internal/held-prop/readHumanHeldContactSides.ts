@@ -7,7 +7,7 @@ import type {
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
 import { readHeldPropRimTurns } from "./readHeldPropRimTurns";
 
-/*
+/**
  * The effectors of an upright vessel at every side of its rim the search
  * tries (`SIDES`, the act's own side first), for an act that searches the
  * side with its own admission, as a drink does (`handToFaceVessel`).
@@ -41,7 +41,7 @@ export function readHumanHeldContactSides(
   );
 }
 
-/*
+/**
  * The alternatives of `SidesContext`'s site.
  */
 type SidesContext = "body" | "entry" | "prop";

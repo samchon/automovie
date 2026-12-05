@@ -297,7 +297,7 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
    * A refusal of a response.
    */
 function refuse(
@@ -317,7 +317,7 @@ function refuse(
   });
 }
 
-/*
+/**
    * A bar's start frame, the origin its rig link uses.
    */
 function frameOf(part: IAutoMovieModelPart): IAutoMovieTransform {
@@ -335,7 +335,7 @@ function frameOf(part: IAutoMovieModelPart): IAutoMovieTransform {
   };
 }
 
-/*
+/**
    * A limb's terminal endpoint, the far end of its last bar.
    */
 function endpoint(
@@ -357,7 +357,7 @@ function endpoint(
   );
 }
 
-/*
+/**
    * The part of an id, found where the halted model enters.
    */
 function partOf(
@@ -367,7 +367,7 @@ function partOf(
   return parts.find((part: IAutoMovieModelPart): boolean => part.id === id)!;
 }
 
-/*
+/**
    * One response's phases on the film clock.
    */
 interface ISpan<Id extends string, D extends string> {
@@ -379,7 +379,7 @@ interface ISpan<Id extends string, D extends string> {
   stood: (() => AutoMovieArchetype<Id, D>) | undefined;
 }
 
-/*
+/**
    * A bar part's length.
    */
 function height(part: IAutoMovieModelPart): number {
@@ -392,7 +392,7 @@ function height(part: IAutoMovieModelPart): number {
   throw new Error(`equine part ${part.id} is not a capsule or cylinder bar`);
 }
 
-/*
+/**
  * A named instant of a ride.
  */
 type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];

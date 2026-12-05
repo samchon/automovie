@@ -44,7 +44,7 @@ export function prepareHumanBalanceAlong(
   };
 }
 
-/*
+/**
  * An edge of the hull that the direction crosses: its first corner, its run
  * and the determinant of the direction with it.
  */

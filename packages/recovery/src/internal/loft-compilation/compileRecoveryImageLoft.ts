@@ -170,7 +170,7 @@ export function compileRecoveryImageLoft(
   }
 }
 
-/*
+/**
  * Scale each coefficient of one four-coefficient span row.
  */
 function scale4(

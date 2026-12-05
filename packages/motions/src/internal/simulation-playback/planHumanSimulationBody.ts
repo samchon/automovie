@@ -176,7 +176,7 @@ export function planHumanSimulationBody(
   };
 }
 
-/*
+/**
  * The subtrees below a set of segments, the root excepted, in code-unit order
  * of their bones.
  */
@@ -216,44 +216,44 @@ function prepareClosure(
       .map(({ bone }: IOrdered): string => bone);
 }
 
-/*
+/**
  * A segment among its profile's in code-unit order.
  */
 interface IOrdered {
-  /* Its bone. */
+  /** Its bone. */
   bone: string;
 
-  /* The places of the segment and those above it, the root excepted. */
+  /** The places of the segment and those above it, the root excepted. */
   chain: readonly number[];
 }
 
-/*
+/**
  * A grip the performer holds.
  */
 interface IBound {
-  /* The grip. */
+  /** The grip. */
   grip: IBindHumanSimulationGripsGrip;
 
-  /* The step its receiver is released at. */
+  /** The step its receiver is released at. */
   release: number;
 
-  /* Its receiver. */
+  /** Its receiver. */
   partner: string;
 
-  /* Its binding's id. */
+  /** Its binding's id. */
   id: string;
 
-  /* Its chain's segments by their places. */
+  /** Its chain's segments by their places. */
   places: readonly number[];
 }
 
-/*
+/**
  * An impulse on the performer.
  */
 interface IStruck {
-  /* Its step. */
+  /** Its step. */
   step: number;
 
-  /* The struck segment's place. */
+  /** The struck segment's place. */
   place: number;
 }

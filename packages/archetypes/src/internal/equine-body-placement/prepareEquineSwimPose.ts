@@ -153,12 +153,12 @@ export function prepareEquineSwimPose(
   }
 }
 
-/*
+/**
  * The model's lateral axis, about which every sagittal swim rotation turns.
  */
 const LATERAL: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
-/*
+/**
  * The shared quadruped tree's parent of a bone, as
  * `AutoMovieArchetypeQuadrupedSkeleton.prepareOf` builds it.
  */

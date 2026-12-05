@@ -49,7 +49,7 @@ export function prepareHumanKissAction(
   return { ...act(context), interrupts: HUMAN_KISS_INTERRUPTS };
 }
 
-/*
+/**
  * The kiss's act.
  * Parameter context: The partner, the region, the role, the side and the hold.
  * Returns: The act.
@@ -123,7 +123,7 @@ function act(
   };
 }
 
-/*
+/**
  * A shared hand kiss: the presenter's hand and the kisser's mouth meet on the
  * meeting's frame at its second.
  */
@@ -227,12 +227,12 @@ function shared(
   };
 }
 
-/*
+/**
  * The mouth of the performer, the point that travels.
  */
 const MOUTH: IAutoMovieMotionFrameTarget = { type: "site", site: "mouth" };
 
-/*
+/**
  * The regions a kiss turns the head for, so the noses stay clear.
  */
 const TURNED: readonly IAutoMovieMotionHumanKiss.IParams["region"][] = [
@@ -241,7 +241,7 @@ const TURNED: readonly IAutoMovieMotionHumanKiss.IParams["region"][] = [
   "mouth",
 ];
 
-/*
+/**
  * The kiss's instants.
  */
 type KissInstant = "start" | "approach" | "contact" | "part" | "end";

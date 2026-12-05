@@ -3,21 +3,21 @@
  * its quarter period, computed once.
  */
 export interface IPreparedMotionPendulum {
-  /* The swing's amplitude from rest, radians, signed. */
+  /** The swing's amplitude from rest, radians, signed. */
   amplitude: number;
 
-  /* `ω`, radians per second. */
+  /** `ω`, radians per second. */
   omega: number;
 
-  /* `k = sin(θ0 / 2)`, signed with the release. */
+  /** `k = sin(θ0 / 2)`, signed with the release. */
   k: number;
 
-  /* `k' = cos(θ0 / 2)`, positive. */
+  /** `k' = cos(θ0 / 2)`, positive. */
   complement: number;
 
-  /* `m = k^2`. */
+  /** `m = k^2`. */
   parameter: number;
 
-  /* `K(m)`. */
+  /** `K(m)`. */
   quarter: number;
 }

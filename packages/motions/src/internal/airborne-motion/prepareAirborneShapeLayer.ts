@@ -21,7 +21,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import type { AirborneShapeBlend } from "./AirborneShapeBlend";
 import { AIRBORNE_SHAPE_ANGLES } from "./AIRBORNE_SHAPE_ANGLES";
 
-/*
+/**
  * A shape as a layer.
  * Parameter shape: The shape.
  * Returns: The layer, named after the shape; it claims the legs or the arms
@@ -45,7 +45,7 @@ export function prepareAirborneShapeLayer(
   };
 }
 
-/*
+/**
  * A shape needs the underlying posture and fade weight at the same second
  * to move held goals along the joint arc.
  */
@@ -61,7 +61,7 @@ interface IAirborneShapeLayer {
   ): IAutoMovieMotionHumanPosture;
 }
 
-/*
+/**
  * The limb channels and posture blend for one airborne shape.
  */
 interface IAirborneShapeDefinition {
@@ -69,7 +69,7 @@ interface IAirborneShapeDefinition {
   blend: AirborneShapeBlend;
 }
 
-/*
+/**
  * Construct the clinical keys, demanded limb chains and their native blend.
  */
 function prepareAirborneShape(
@@ -223,7 +223,7 @@ function prepareAirborneShape(
   return { channels: [...claimed], blend };
 }
 
-/*
+/**
  * Each limb's upper, middle and end joints' bones.
  */
 const AIRBORNE_ARM_CHAIN: Readonly<

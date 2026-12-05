@@ -13,7 +13,7 @@ import type { ILeggedArticulationClosureGuide } from "./ILeggedArticulationClosu
 import { STRAIGHT } from "./STRAIGHT";
 import { prepareAdvance } from "./prepareAdvance";
 
-/*
+/**
  * The chain's articulation with its tip link's joint on `tip` and the tip
  * link at `rotation`, from guides on a free chain of three links or more.
  * With three, the first two links reach the tip's joint directly. A supplied
@@ -142,7 +142,7 @@ export function prepareLeggedArticulationClosure(
   };
 }
 
-/*
+/**
  * The point at `length` from `center` and `radius` from `root` nearest
  * `toward`: the two spheres' circle, toward the given point. None when the
  * spheres do not meet.
@@ -179,7 +179,7 @@ function onSpan(
   return AutoMovieEngineVector3.addScaled(centre, across, ring / size);
 }
 
-/* The least rotation carrying one direction onto another. */
+/** The least rotation carrying one direction onto another. */
 function between(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
@@ -194,7 +194,7 @@ function between(
   )((Math.atan2(sine, AutoMovieEngineVector3.dot(a, b)) * 180) / Math.PI);
 }
 
-/*
+/**
  * The first two links of a chain from guides onto a target for a point of the
  * second, by the two-link closed form bent toward end, a direction in the
  * frame carrying the pair; none when that direction lies along the line to the
@@ -254,7 +254,7 @@ function prepareBend(
   };
 }
 
-/* A three-link chain's first two links onto the tip's joint, the tip after. */
+/** A three-link chain's first two links onto the tip's joint, the tip after. */
 function prepareReachTip(
   chain: readonly IAutoMovieMotionChain.ILink[],
   side: IAutoMovieVector3,

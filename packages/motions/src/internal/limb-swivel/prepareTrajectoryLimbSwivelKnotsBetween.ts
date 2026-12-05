@@ -10,7 +10,7 @@ import type { ITrajectoryLimbSwivelKnotsRate } from "./ITrajectoryLimbSwivelKnot
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 
-/*
+/**
  * The seeds a second between two knots takes: each limb both knots fit on one
  * branch on the minimum-jerk path through its run (`rates`), the quintic
  * Hermite of the two knots' values, velocities and accelerations
@@ -84,7 +84,7 @@ export function prepareTrajectoryLimbSwivelKnotsBetween(
   };
 }
 
-/*
+/**
  * One limb's seed over an interval, none where it has none: a limb whose goal
  * begins inside the interval takes the later knot's placement.
  */
@@ -108,12 +108,12 @@ function prepareLimb(
     : prepareSeed(seed, next, p, q, h);
 }
 
-/*
+/**
  * A limb's seed at a ratio of an interval.
  */
 type Seeding = (u: number) => IAutoMovieSwivelSeed;
 
-/*
+/**
  * A limb's seed between two knots that fit it on one branch.
  */
 function prepareSeed(

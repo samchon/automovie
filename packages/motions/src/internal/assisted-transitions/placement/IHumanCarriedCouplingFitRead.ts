@@ -10,22 +10,22 @@ import type { HumanCarriedCouplingFitBones } from "./HumanCarriedCouplingFitBone
  * places. `HumanCarriedCoupling` builds the coupling on it.
  */
 
-/*
+/**
  * The successful registration and the same two bone maps it used to judge
  * reach.
  */
 export interface IHumanCarriedCouplingFitRead {
-  /*
+  /**
    * The placement from the borne key pose to the bearer's stance.
    */
   fit: IAutoMovieMotionHumanCarriedCouplingFit.IFit;
 
-  /*
+  /**
    * The borne bones at the origin in the key pose, before placement.
    */
   mine: HumanCarriedCouplingFitBones;
 
-  /*
+  /**
    * The bearer bones at the origin in the fitted stance.
    */
   theirs: HumanCarriedCouplingFitBones;

@@ -9,7 +9,7 @@ import type { IQuadrupedRidePoseGoalsGoal } from "./IQuadrupedRidePoseGoalsGoal"
  * One prepared model, reused by independent time samples.
  */
 export interface IQuadrupedRidePoseGoalsPrepared<Id extends string, Dimension extends string> {
-  /*
+  /**
    * Emit all four exact chains under one physically feasible body root.
    */
   sample: (
@@ -18,7 +18,7 @@ export interface IQuadrupedRidePoseGoalsPrepared<Id extends string, Dimension ex
     preferredRoot: number,
   ) => AutoMovieArchetype<Id, Dimension>;
 
-  /*
+  /**
    * One contact's model-space frame at the pose `sample` would reach, read from
    * its carrier's chain alone, without solving the limbs or emitting the model;
    * undefined for a contact a limb or a shoulder blade carries, or a grip a
@@ -31,7 +31,7 @@ export interface IQuadrupedRidePoseGoalsPrepared<Id extends string, Dimension ex
     id: string,
   ) => IAutoMovieTransform | undefined;
 
-  /*
+  /**
    * The hindquarters' rigid motion from the neutral model at the pose
    * `sample` would reach, model space, read from the root and the pelvis's
    * turn alone, without solving the limbs or emitting the model.

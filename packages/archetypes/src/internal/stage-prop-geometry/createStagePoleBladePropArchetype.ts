@@ -91,27 +91,27 @@ export function createStagePoleBladePropArchetype(
   );
 }
 
-/*
+/**
  * A section of the padded outline in the XY plane, normalized by display
  * height.
  */
 type Section = readonly [y: number, left: number, right: number];
 
-/*
+/**
  * Adjacent sections and the index of the lower section of the marked edge.
  */
 interface IBlade {
-  /*
+  /**
    * Cross sections from shaft to tip.
    */
   sections: readonly Section[];
-  /*
+  /**
    * First of the two sections defining the main edge mark.
    */
   edge: number;
 }
 
-/*
+/**
  * Digital silhouettes based on the Palace Museum's Qing yanyuedao, Royal
  * Armouries XXVIL.50, and Met 49.120.13. The serpent outline is a screen
  * interpretation of the literary name in Romance of the Three Kingdoms, ch. 1.
@@ -158,7 +158,7 @@ const BLADES: Readonly<
   },
 };
 
-/*
+/**
  * Side ornament sharing a narrow overlap with the axial blade.
  */
 const SIDE_BLADE: readonly Section[] = [
@@ -167,12 +167,12 @@ const SIDE_BLADE: readonly Section[] = [
   [0.855, 0.01, 0.075],
 ];
 
-/*
+/**
  * The two cutting edges a pole blade's helper records.
  */
 type BladeEdge = "edge" | "side-edge";
 
-/*
+/**
  * Extrude one small convex cell between each pair of adjacent outline sections.
  */
 function addOutline(
@@ -195,7 +195,7 @@ function addOutline(
   }
 }
 
-/*
+/**
  * Record the midpoint and outward normal of the left boundary of the marked
  * edge cell: the blade's back, facing away from its edge, so a scene can tell
  * the cutting side from the spine.
@@ -234,7 +234,7 @@ function addRear(
   });
 }
 
-/*
+/**
  * Record the midpoint and outward normal of the right edge of a silhouette
  * cell.
  */

@@ -9,10 +9,10 @@ import { LIGHT_BANDS } from "./LIGHT_BANDS";
  * The recipe values AutoMovieArchetypeLight publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Dietz globe upper diameter in metres, converted from 2 3/8 inches. */
+/** Dietz globe upper diameter in metres, converted from 2 3/8 inches. */
 const GLOBE_TOP: number = (2 + 3 / 8) * AutoMovieArchetypeUnits.INCH;
 
-/*
+/**
  * Provisionally sets a burner height of 0.09 metres, bail wire diameter
  * of 0.003 metres and globe opacity of 0.15. The blended globe leaves
  * a staged emitter visible through the glass.
@@ -24,16 +24,16 @@ const LANTERN_ESTIMATES: Readonly<AutoMovieArchetypeLight.ILanternEstimates> =
     globe: 0.15,
   };
 
-/* Authored pendant cord radius, 0.003 metres. */
+/** Authored pendant cord radius, 0.003 metres. */
 const CORD: number = 0.003;
 
-/* Standing lamp base plate thickness as 0.1 times the base diameter. */
+/** Standing lamp base plate thickness as 0.1 times the base diameter. */
 const BASE: number = 0.1;
 
-/* Standing lamp stem radius as 0.04 times the base diameter. */
+/** Standing lamp stem radius as 0.04 times the base diameter. */
 const STEM: number = 0.04;
 
-/*
+/**
  * Shade masses in kilograms for the RINGSTA table and floor forms.
  * The respective 0.19 and 0.49 kilogram values set the shade's share
  * of the standing model's total mass.
@@ -45,7 +45,7 @@ const SHADE_MASS: Readonly<
   floorLamp: 0.49,
 };
 
-/* Common units for the saved practical-light measurement tables. */
+/** Common units for the saved practical-light measurement tables. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeLight.Dimension,
@@ -65,7 +65,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Applicable finite measurements for candle, torch, pendant, standing forms and lantern.
  */
 const BANDS: Readonly<

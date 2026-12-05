@@ -8,7 +8,7 @@ import {
 import { AutoMovieEngineSoftBody } from "../../soft/AutoMovieEngineSoftBody";
 import { AutoMovieEngineSoftMaxParticles } from "../../soft/AutoMovieEngineSoftMaxParticles";
 
-/*
+/**
  * Admit a domain's tethers and skin.
  *
  * A tether may not be shorter than its rest distance, or it would pull an
@@ -169,7 +169,7 @@ export function validateSoftSkin(
   );
 }
 
-/*
+/**
  * Whether some lattice triangle around a particle has all three of its
  * particles skinned, in the triangulation `softBodySkinTargets` reads.
  */

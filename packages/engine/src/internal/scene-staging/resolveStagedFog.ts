@@ -8,7 +8,7 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineStaging } from "../../film/AutoMovieEngineStaging";
 
-/*
+/**
  * Admit the authored fog forms and produce the one canonical scene fog.
  *
  * Direct fog retains its object identity. A visibility reference solves the

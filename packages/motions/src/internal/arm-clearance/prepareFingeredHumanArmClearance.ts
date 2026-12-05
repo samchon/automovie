@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "./HUMAN_ARM_CLEARANCE_DIGITS";
 
-/*
+/**
  * A pose with one hand's fingers written at given angles, so an arm's room
  * reads the fingers it is shown with: the ones the hand holds at that
  * instant, or those it held where the arm was read.

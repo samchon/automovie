@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import type { ICrawlSwing } from "./ICrawlSwing";
 
-/*
+/**
  * Build the crawl's contact windows from what its plan prepared.
  * Parameter prepared: What the plan prepared.
  * Returns: The windows, hands and feet first, then the knees.

@@ -24,7 +24,7 @@ import {
 } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareFloorArmSampleCount } from "./prepareFloorArmSampleCount";
 
-/*
+/**
  * Prepare a transition between two fixed postures written by joint angles
  * alone: every joint's angles, the heading the short way round and the tips
  * go by the weight, and the hips joint travels on the straight line between

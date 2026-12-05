@@ -31,7 +31,7 @@ export function prepareHumanSoftGripSockets(
   return (person, side) => hands.get(person)!.get(side)!;
 }
 
-/*
+/**
  * A hand's grip socket in the world at a step.
  */
 function prepareHumanSoftGripSocket(

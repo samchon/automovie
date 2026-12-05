@@ -159,7 +159,7 @@ export function humanHeadFrontSourceOf(
   };
 }
 
-/*
+/**
  * Prepare the declared scalar without replacing a failed source.
  */
 function prepare(
@@ -172,7 +172,7 @@ function prepare(
   return sourceResult.value;
 }
 
-/*
+/**
  * Keep parameter jets even where a physical station jet is singular.
  */
 function read(

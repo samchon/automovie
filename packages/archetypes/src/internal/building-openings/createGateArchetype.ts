@@ -126,13 +126,13 @@ interface ICreateModel {
   >;
 }
 
-/*
+/**
  * A speed gate wing's lower edge above the floor, metres: the Speedlane Swing
  * elevation's 200 mm.
  */
 const WING_FOOT: number = 0.2;
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `wing`, a swing gate's wing thickness.
  */

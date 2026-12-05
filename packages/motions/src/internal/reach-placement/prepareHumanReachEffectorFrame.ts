@@ -21,7 +21,7 @@ import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { humanReachTrajectoryPartner } from "./humanReachTrajectoryPartner";
 import { humanReachTrajectoryTracked } from "./humanReachTrajectoryTracked";
 
-/*
+/**
  * The effector frame of a goal at a second on the posture so far there: the
  * target read live at that second or frozen at the hold's opening, a partner
  * read a reaction delay earlier until the contact instant, composed with the

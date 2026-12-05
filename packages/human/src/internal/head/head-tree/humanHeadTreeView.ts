@@ -38,7 +38,7 @@ export function humanHeadTreeView(part: IAutoMovieViewPart): IAutoMovieConstruct
   };
 }
 
-/*
+/**
  * The axis as the planes at the part's stations.
  */
 function axis(part: IAutoMovieViewPart): IAutoMovieConstructionAxis {
@@ -123,7 +123,7 @@ function axis(part: IAutoMovieViewPart): IAutoMovieConstructionAxis {
   };
 }
 
-/*
+/**
  * An outline's knots, in metres.
  */
 function outline(
@@ -132,7 +132,7 @@ function outline(
   return AutoMovieEngineViewOutline.scale(o, HUMAN_HEAD_TREE_METRES, HUMAN_HEAD_TREE_METRES);
 }
 
-/*
+/**
  * A shoulder law's knots, stations in metres and shares as they are.
  */
 function shares(
@@ -141,7 +141,7 @@ function shares(
   return AutoMovieEngineViewOutline.scale(o, HUMAN_HEAD_TREE_METRES, 1);
 }
 
-/*
+/**
  * The fullness owner.
  */
 function fullness(
@@ -186,7 +186,7 @@ function fullness(
   };
 }
 
-/*
+/**
  * A point or direction as the interface's vector, scaled.
  */
 function vector(p: readonly number[], scale: number): IAutoMovieVector3 {

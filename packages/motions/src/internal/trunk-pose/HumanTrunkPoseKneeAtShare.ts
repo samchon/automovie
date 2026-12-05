@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { IHumanTrunkPoseKneeShares } from "./IHumanTrunkPoseKneeShares";
 
-/*
+/**
  * A knee crouch's raw geometry bound for one set of shares, read at the
  * trunk's inclination at the lowest pose (`kneeLegs`).
  */

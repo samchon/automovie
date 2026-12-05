@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
 import { throwObject } from "./throwObject";
 import { HUMAN_THROWCATCH_GRIDIRON_SNAP } from "./presets/HUMAN_THROWCATCH_GRIDIRON_SNAP";
 
-/*
+/**
  * Gridiron snap from a folded stance. Release 22 degrees after a 0.24 s
  * windup. A farther target is a faster throw.
  */

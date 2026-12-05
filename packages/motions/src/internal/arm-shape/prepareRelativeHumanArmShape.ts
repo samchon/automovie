@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import type { IHumanRelativePlace } from "../arm-trajectory/clearance/IHumanRelativePlace";
 
-/*
+/**
  * A point carried from one placement of a shape into another's world frame,
  * holding its coordinates relative to that shape. Both placements must
  * describe the same rigid collider.

@@ -45,27 +45,27 @@ export function useToolClock(
 
 /** Prepared inputs for approach, work cycles and recovery. */
 interface IToolClockInput {
-  /*
+  /**
    * The work's kind.
    */
   kind: IAutoMovieMotionHumanToolWork.Kind;
 
-  /*
+  /**
    * The work at its point, whose radius a stir circles.
    */
   work: IHumanToolWork;
 
-  /*
+  /**
    * The reach's and the return's movement time, seconds.
    */
   travel: number;
 
-  /*
+  /**
    * The cycles worked.
    */
   cycles: number;
 
-  /*
+  /**
    * The manner's modifiers.
    */
   modifiers: IAutoMovieMotionManner.IModifiers;

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The hinge's squared span is a sinusoid of its angle (Tolani, Goswami and
  * Badler 2000, section 3.2). Read its two end stops and any interior minimum.
  * Distal twist can move the wrist by at most twice its perpendicular distance
@@ -62,7 +62,7 @@ export function humanArmWristShellRadius(
   return Math.max(0, Math.sqrt(Math.max(0, constant + least)) - travel);
 }
 
-/*
+/**
  * The two admitted unit axes that affect wrist span.
  */
 type WristAxes = Pick<IAutoMovieJointAxes, "flexion" | "twist">;

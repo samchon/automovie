@@ -330,7 +330,7 @@ export function planWorkout(
           from,
         );
 
-  /*
+  /**
    * The time-only keyed contribution, including any load owned by the
    * exercise.
    */

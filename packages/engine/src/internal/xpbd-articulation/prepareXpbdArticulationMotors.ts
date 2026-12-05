@@ -62,7 +62,7 @@ export function prepareXpbdArticulationMotors(
   };
 }
 
-/*
+/**
  * Solve one tree's motors, from its root.
  */
 function prepareSolveTree(
@@ -113,7 +113,7 @@ function prepareSolveTree(
   };
 }
 
-/*
+/**
  * Hold every free motor whose impulse `b - h c qd'` exceeds its cap on that
  * impulse's direction at the cap; true when any was newly held.
  */
@@ -157,7 +157,7 @@ function prepareClamp(
   };
 }
 
-/*
+/**
  * Lock every free axis whose rate after the solve carries its coordinate onto
  * or past one of its bounds over the substep (`reachesXpbdJointBound`), so an
  * axis moving outward at its limit is held at zero rate (prescribed motion,

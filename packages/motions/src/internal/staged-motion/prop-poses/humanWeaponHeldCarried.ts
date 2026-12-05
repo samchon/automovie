@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { plan as humanSupportCarryPlan } from "../../carrier-support/human-support-carry/plan";
 
-/*
+/**
  * A presenting plan over a carrier: carried by the support it is entered on
  * (`HumanSupportCarry`), claiming the trunk's turn and the holding arms and
  * hands, so it runs over a stand, a ride or a stance on a moving floor; a

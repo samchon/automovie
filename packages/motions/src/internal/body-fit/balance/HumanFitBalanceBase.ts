@@ -5,7 +5,7 @@ import type { IHumanFitBalanceBaseCorner } from "./IHumanFitBalanceBaseCorner";
 import type { IHumanFitBalanceBasePlanes } from "./IHumanFitBalanceBasePlanes";
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 
-/*
+/**
  * The hull of floor points and its half-planes.
  * Parameter points: The bearing points, world metres; their heights are not read.
  * Returns: The hull's corners, each with the index of the point it is, in hull
@@ -27,14 +27,14 @@ export function HumanFitBalanceBase(
   return { ...halfPlanes(corners), corners };
 }
 
-/*
+/**
  * The corners of floor points' hull.
  */
 const vertices: ReturnType<
   typeof AutoMovieEnginePlanarHull.prepareVertices<"x", "z">
 > = AutoMovieEnginePlanarHull.prepareVertices("x", "z");
 
-/*
+/**
  * The unit inward normal of a convex polygon's edge from corner `k` to the
  * next; the monotone chain leaves no edge of zero length.
  */
@@ -57,7 +57,7 @@ function inward(
     : { x: -n.x, z: -n.z };
 }
 
-/*
+/**
  * The same ordered arithmetic mean of corners previously read independently for
  * every edge.
  */
@@ -71,7 +71,7 @@ function mean(outline: readonly IMeanOutlineItem[]): IMeanResult {
   return { x, z };
 }
 
-/*
+/**
  * The half-planes whose intersection is a convex hull of floor points: a
  * polygon's edges, each with its inward normal; a segment's two sides, whose
  * intersection is its line, and an inward cap at each end; a point's four axis

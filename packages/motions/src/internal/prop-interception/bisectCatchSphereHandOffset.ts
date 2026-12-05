@@ -1,4 +1,4 @@
-/*
+/**
  * The least offset that clears, bisected between one that does not and one
  * that does; none where the two do not stand so.
  */

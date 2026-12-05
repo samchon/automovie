@@ -3,7 +3,7 @@ import type { IAutoMovieMotionJointTiming } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
 
-/*
+/**
  * Agree a mutual act's phase timing from every role's needs
  * (`IAutoMovieMotionJointTiming`): phase by phase, the longest need of the
  * roles, the first phase ending where the latest role's own set-out second plus
@@ -107,7 +107,7 @@ export function agreeMotionJointTiming(
   };
 }
 
-/*
+/**
  * One phase of the merged order: its name, and each role's least length of it,
  * seconds, in the roles' order, 0 for a role that does not name it.
  */

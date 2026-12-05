@@ -1,4 +1,4 @@
-/*
+/**
  * The pace of each mechanism's movement (provisional): a button's press in
  * 0.25 s, a knob at 180 degrees a second, a slider at 0.4 m/s, a door's
  * handle at 0.6 m/s along its arc.

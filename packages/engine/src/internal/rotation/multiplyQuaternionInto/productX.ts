@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * The original complete expressions, used whenever the sole product of their
  * component is zero.
  */

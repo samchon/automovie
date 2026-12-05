@@ -1550,7 +1550,7 @@ function placeFootwearBase(
   };
 }
 
-/*
+/**
  * Whether one refusal's miss is nearer than another's: a measured miss under
  * an unmeasured one, a smaller under a larger.
  */
@@ -1562,12 +1562,12 @@ function nearer(
   return typeof b.value !== "number" || a.value < b.value;
 }
 
-/*
+/**
  * Positive axial clearance at either end of a visible hand-foot exchange.
  */
 const AIR: number = 0.025;
 
-/*
+/**
  * Find an actual phase boundary in seconds.
  */
 function event(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
@@ -1578,7 +1578,7 @@ function event(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
   );
 }
 
-/*
+/**
  * At removal, take the heel counter's side as a pick up takes a handle
  * (`humanGraspHand`): the hand from the grip's outer side, wrapped about its
  * line, so taking off and putting on hold the footwear alike.

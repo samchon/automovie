@@ -11,7 +11,7 @@ import type {
 import { prepareHumanDrinkingArmRead } from "./drinking/prepareHumanDrinkingArmRead";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 
-/*
+/**
  * How far the arm leaves a vessel off upright at one facing, degrees.
  * Parameter body: The body.
  * Parameter side: The hand.

@@ -6,7 +6,7 @@ import type {
 import { humanReachEntityOf } from "./humanReachEntityOf";
 import { humanReachTrajectoryLive } from "./humanReachTrajectoryLive";
 
-/*
+/**
  * Whether a target is read at every second when its tracking is unstated
  * (`IAutoMovieMotionGoal.track`): one on an entity that moves on its own,
  * a performer (`live`) or a prop with its own motion
@@ -38,7 +38,7 @@ export function humanReachTrajectoryTracked(
   return humanReachTrajectoryLive(context, target) || moving(context, target);
 }
 
-/*
+/**
  * Whether a target lies on a prop that moves on its own
  * (`IAutoMovieMotionHumanProp.motion`). Its authored motion supplies the frame
  * before any grip or carry can supply one (`HumanPerformanceHold`) and

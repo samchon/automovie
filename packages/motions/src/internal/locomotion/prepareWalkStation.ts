@@ -150,37 +150,37 @@ export function prepareWalkStation(
   return prepareWalkPaced(plan, tick, clock);
 }
 
-/*
+/**
  * A stretch of a plan's way between two of its sampled seconds.
  */
 interface IStretch {
-  /*
+  /**
    * Its first second.
    */
   start: number;
 
-  /*
+  /**
    * Its last.
    */
   end: number;
 
-  /*
+  /**
    * The length travelled at its first second, metres.
    */
   from: number;
 
-  /*
+  /**
    * The length travelled at its last.
    */
   to: number;
 
-  /*
+  /**
    * Its speed, metres per second.
    */
   rate: number;
 }
 
-/*
+/**
  * The stretches of a plan's way.
  */
 function prepareWay(
@@ -203,7 +203,7 @@ function prepareWay(
   return way;
 }
 
-/*
+/**
  * The second at which a plan has travelled a length.
  */
 function prepareSecondAt(

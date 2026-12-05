@@ -40,21 +40,21 @@ import type {
  * swing leaving and joining its stances where they stand.
  */
 
-/*
+/**
  * A pelvis turned toward its stances, before it is lowered.
  */
 export interface IWalkReachPelvis {
-  /*
+  /**
    * The heading, degrees.
    */
   yaw: number;
 
-  /*
+  /**
    * Each foot's pivot turn on its toe pad, degrees.
    */
   pivots: Record<AutoMovieHumanSide, number>;
 
-  /*
+  /**
    * The hip joints, world metres.
    */
   hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;

@@ -3,7 +3,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
 import { BagBandsData } from "./BagBandsData";
 
-/*
+/**
  * The band of each free dimension of `createBag`, by kind, with the sources
  * they are read at: kept apart from the producer so each file stays within its
  * size.

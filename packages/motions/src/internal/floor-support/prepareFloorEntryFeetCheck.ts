@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Require both feet to bear before a law whose first phase crouches on them.
  * Parameter reason: The law's explanation of its entry demand.
  * Parameter fix: The law's correction for an unsupported entry.

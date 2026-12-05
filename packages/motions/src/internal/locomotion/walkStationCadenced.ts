@@ -96,7 +96,7 @@ export function walkStationCadenced(
   return { travel: prepareTravel(ratios) };
 }
 
-/*
+/**
  * The ratio of its way a walker has gone at a second, from its ratio at each
  * tick.
  */

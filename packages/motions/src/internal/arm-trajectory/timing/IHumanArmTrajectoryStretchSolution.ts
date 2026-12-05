@@ -10,32 +10,32 @@ import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human
  * grid.
  */
 export interface IHumanArmTrajectoryStretchSolution extends IHumanArmTrajectoryStretchKnots {
-  /*
+  /**
    * Each arm's coordinates at each knot.
    */
   x: number[][][];
 
-  /*
+  /**
    * Each arm's velocity and acceleration at each knot, the optimiser's.
    */
   rates?: IHumanArmTrajectoryKnotRates;
 
-  /*
+  /**
    * Exact hold positions carried through refinement and pacing.
    */
   pinned?: IHumanArmSeedHolds;
 
-  /*
+  /**
    * The optimiser's last evaluation.
    */
   evaluation: IHumanArmTrajectoryModelEvaluation;
 
-  /*
+  /**
    * The penalty it reached.
    */
   penalty: number;
 
-  /*
+  /**
    * The played interpolant's frame-grid reading.
    */
   played: IHumanArmTrajectoryReading;

@@ -6,7 +6,7 @@ import type {
 
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 
-/*
+/**
  * Selects the first usable cursor in each audit while retaining complete
  * details in the report.
  *
@@ -78,7 +78,7 @@ export function listReleaseFindings(
   return details;
 }
 
-/*
+/**
  * Formats the available output frame and film seconds without inventing an
  * audio frame.
  */

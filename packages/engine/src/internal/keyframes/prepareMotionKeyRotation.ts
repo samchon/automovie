@@ -262,7 +262,7 @@ function prepareTwoKeyPass(
   };
 }
 
-/* Flash–Hogan minimum jerk over the same signed chord or sine-weighted arc. */
+/** Flash–Hogan minimum jerk over the same signed chord or sine-weighted arc. */
 function prepareStop(
   a: IAutoMovieQuaternion,
   b: IAutoMovieQuaternion,
@@ -383,7 +383,7 @@ function parentImaginary(
   return [component(0, 1, 2), component(1, 2, 0), component(2, 0, 1)];
 }
 
-/*
+/**
  * Godot 7c97c297793ce4711679491d34693a5719a79ebe, quaternion.cpp:217–251 and
  * math_funcs.h:385–405. Expand the guarded Barry–Goldman weights at preparation.
  */

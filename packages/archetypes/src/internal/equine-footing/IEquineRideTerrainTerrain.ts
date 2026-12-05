@@ -16,15 +16,15 @@ import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
  * The prepared techniques and terrain of one ride.
  */
 export interface IEquineRideTerrainTerrain<Id extends string, D extends string> {
-  /*
+  /**
    * The admitted equine footwork.
    */
   footwork: IEquineFootworkPlan;
-  /*
+  /**
    * The authored footing, absent on level ground.
    */
   ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined;
-  /*
+  /**
    * Each hoof's foothold mover, clear of the footing's concave edges by its
    * pastern.
    */
@@ -34,14 +34,14 @@ export interface IEquineRideTerrainTerrain<Id extends string, D extends string> 
       (point: IAutoMovieVector3) => IAutoMovieVector3
     >
   >;
-  /*
+  /**
    * Each hoof's goal at a film second under the techniques, from its gait's
    * goal in the body's placement.
    */
   goal: Readonly<
     Record<AutoMovieArchetypeQuadrupedBody.Limb, EquineFootworkLimbGoal>
   >;
-  /*
+  /**
    * A posed model with its tail carried over the footing, when a bank
    * technique meets a face.
    */

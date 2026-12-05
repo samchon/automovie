@@ -22,7 +22,7 @@ export function humanSkeletonLawBody(
   return build(root, inputs);
 }
 
-/*
+/**
  * The shared body arithmetic; head and eye records are an explicit later
  * completion.
  */
@@ -177,14 +177,14 @@ function build(
   return { bones, hands };
 }
 
-/*
+/**
  * ANSUR II joint-centre stature fractions, sexes averaged
  * (`docs/anatomy/skeleton.md`): the hip, for the trunk column. The leg's own
  * joints come from `AutoMovieHumanLegBones`, which holds the knee's fraction.
  */
 const HIP: number = 0.518;
 
-/*
+/**
  * Mid-hip to cervicale as a fraction of stature, and de Leva's omphalion and
  * xiphion fractions of it.
  */

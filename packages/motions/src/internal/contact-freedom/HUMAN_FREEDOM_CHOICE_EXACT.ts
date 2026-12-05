@@ -1,4 +1,4 @@
-/*
+/**
  * How near a fitted hand's miss must be to none for a pose to count as held
  * exactly, metres, and the margin a later candidate must win by.
  */

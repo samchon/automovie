@@ -5,7 +5,7 @@ import type { IVehicleRole } from "./IVehicleRole";
  * The refusals a vehicle's ride owes before it is planned, each in the
  * trajectory's failure shape so an author fixes a ride and a trajectory the same way.
  */
-/*
+/**
  * The first link the sheet names that the rig lacks, or that names a joint
  * of the wrong type for its role.
  */

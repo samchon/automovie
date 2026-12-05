@@ -6,7 +6,7 @@ import type {
 
 import type { SupportContactForm } from "./SupportContactForm";
 
-/*
+/**
  * The target of a part stepping from one contact to another, at the top of
  * its swing: over the middle of the step, lifted by a stepping limb's rise
  * (`crawl.LIFT`) above the higher end, its surface facing as it will bear.

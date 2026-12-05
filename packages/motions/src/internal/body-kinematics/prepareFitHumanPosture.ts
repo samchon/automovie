@@ -10,7 +10,7 @@ import { prepareFitHumanDigits } from "./prepareFitHumanDigits";
 import { prepareRefitHumanPosture } from "./prepareRefitHumanPosture";
 import { prepareSelectHumanPostureGoals } from "./prepareSelectHumanPostureGoals";
 
-/*
+/**
  * Fit an assembly's limb goals in order, then its digits. The assembly's
  * records are shared with the result where the fits leave them, and never
  * written. To fit other goals on the same assembly, give it those goals as its

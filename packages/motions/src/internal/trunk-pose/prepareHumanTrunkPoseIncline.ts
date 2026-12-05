@@ -7,7 +7,7 @@ import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
 import { prepareHumanTrunkPoseAddInclination } from "./prepareHumanTrunkPoseAddInclination";
 import { prepareHumanTrunkPosePelvisPitch } from "../trunk-posture/prepareHumanTrunkPosePelvisPitch";
 
-/*
+/**
  * A trunk inclined forward by an angle shared by the lumbopelvic rhythm: the
  * pelvis pitch it takes and the spine and chest flexion added to the given
  * joints. A backward inclination is the pelvis alone, since leaning back is a

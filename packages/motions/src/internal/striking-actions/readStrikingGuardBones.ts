@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-/*
+/**
  * The canonical bone outputs needed to place both fighting guard gloves. This
  * is fixed region/shoulder metadata of an unchanged body, not posed FK.
  * Parameter body: The canonical body whose skeleton and surface table stay fixed

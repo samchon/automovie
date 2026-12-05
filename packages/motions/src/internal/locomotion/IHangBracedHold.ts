@@ -24,27 +24,27 @@ import type {
  * multi-contact search (the ladder law's method before the hang base).
  */
 
-/*
+/**
  * One hold of a braced stance.
  */
 export interface IHangBracedHold {
-  /*
+  /**
    * The contact point, world metres: a grip's point on its bar, or a foot's
    * ball on its foothold.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * The frame's outward unit normal at the hold, toward the body.
    */
   normal: IAutoMovieVector3;
 
-  /*
+  /**
    * The bar's unit axis at a hand hold.
    */
   along: IAutoMovieVector3;
 
-  /*
+  /**
    * Whether a foot stands on the floor it entered on (its entry placement).
    */
   floor: boolean;
@@ -53,7 +53,7 @@ export interface IHangBracedHold {
 
   step: boolean;
 
-  /*
+  /**
    * The support the contact window names.
    */
   support: IAutoMovieMotionHumanContactWindow["support"];

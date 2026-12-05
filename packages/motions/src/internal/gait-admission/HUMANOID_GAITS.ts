@@ -1,6 +1,6 @@
 import type { IAutoMovieGait } from "@automovie/interface";
 
-/*
+/**
  * The five canonical humanoid gaits, the locomotion the `locomote` verb's
  * `gait` enum names (`walk`/`run`/`sprint`/`sneak`/`march`), as ready
  * IAutoMovieGait data a host drops into an actor context. Same role as

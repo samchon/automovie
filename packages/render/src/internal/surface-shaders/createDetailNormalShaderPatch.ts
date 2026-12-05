@@ -4,7 +4,7 @@ import { detailNormalFragment } from "./detailNormalFragment";
 import { detailNormalVertex } from "./detailNormalVertex";
 import type { IDetailNormalShaderPatch } from "./IDetailNormalShaderPatch";
 
-/*
+/**
  * Capture one detail-normal operation and its texture-transform value. The
  * texture stays caller-owned; its updated matrix is copied so later texture
  * transform edits do not change the already registered shader uniform.

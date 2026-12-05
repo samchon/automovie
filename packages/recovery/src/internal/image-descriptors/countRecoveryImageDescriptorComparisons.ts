@@ -1,4 +1,4 @@
-/*
+/**
  * Count one directed matching traversal. A target population needs two
  * descriptors before the nearest/second-nearest test can compare any pair.
  */

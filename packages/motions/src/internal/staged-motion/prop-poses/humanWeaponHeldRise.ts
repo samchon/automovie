@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The least step along a line from a point that brings it within a distance
  * of a centre: 0 when it already is, the smaller root of `|d + s u|^2 = r^2`
  * ahead of it otherwise, with `d` the point's offset from the centre and `u`

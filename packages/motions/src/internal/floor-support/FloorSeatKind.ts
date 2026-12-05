@@ -13,7 +13,7 @@
  * flexion, which these places give a leg of equal thigh and shank).
  */
 
-/*
+/**
  * A folded sitting.
  */
 export type FloorSeatKind = "crossed" | "side";

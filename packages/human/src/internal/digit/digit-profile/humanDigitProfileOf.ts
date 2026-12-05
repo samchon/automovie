@@ -109,12 +109,12 @@ export function humanDigitProfileOf(
   };
 }
 
-/*
+/**
  * Least apex share a section half keeps convex with (`AutoMovieHumanDigitSection`'s domain is (0, 1.5]).
  */
 const APEX_MIN: number = 0.3;
 
-/*
+/**
  * Greatest apex share, the section half's domain end.
  */
 const APEX_MAX: number = 1.5;

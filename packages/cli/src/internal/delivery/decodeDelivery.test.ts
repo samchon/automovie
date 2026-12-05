@@ -60,7 +60,7 @@ describe("decodeDelivery", () => {
     "[Parsed_ashowinfo_1 @ abc] n:1 pts:3 pts_time:0.000375 fmt:flt channels:2 chlayout:stereo rate:8000 nb_samples:3 checksum:00",
   ];
 
-  /* A delivery path holding a six-sample audio movie header, under a space in its name. */
+  /** A delivery path holding a six-sample audio movie header, under a space in its name. */
   async function withDelivery(run: (file: string) => Promise<void>): Promise<void> {
     const folder: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-delivery-decode-"));
     try {
@@ -72,7 +72,7 @@ describe("decodeDelivery", () => {
     }
   }
 
-  /* Decode through a process that answers the video pass with `videoLog` and splits the audio output across chunks. */
+  /** Decode through a process that answers the video pass with `videoLog` and splits the audio output across chunks. */
   function decode(
     file: string,
     videoLog: string,

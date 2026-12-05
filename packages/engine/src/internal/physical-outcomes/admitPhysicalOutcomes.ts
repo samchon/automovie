@@ -2,7 +2,7 @@ import type { IAutoMovieAuditPhysicalOutcomes } from "@automovie/interface";
 
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
-/*
+/**
  * Refuse invalid event windows, observed times and receipt authority before
  * evaluating outcome promises.
  */

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * A tetrahedron's signed volume times six: positive when its fourth point
  * lies on the side the first three's right-hand normal faces.
  * Parameter points: The points.

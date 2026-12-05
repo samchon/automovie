@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { carryHumanPoint } from "./carryHumanPoint";
 
-/*
+/**
  * A carrier contact's world point at a film second: the carrier's own moving
  * reading, or the contact's model point under the carrier's frame where it
  * publishes none.

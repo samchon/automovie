@@ -29,7 +29,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
  * phase. All of these are provisional.
  */
 
-/*
+/**
  * The phrase law itself, for a production that states its own phrase, target
  * and hand.
  */

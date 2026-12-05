@@ -253,29 +253,29 @@ export function EquineStirrup(
   });
 }
 
-/*
+/**
  * The existing rectangular tread's depth and thickness, in metres.
  */
 const TREAD = { depth: 0.05, thickness: 0.01 };
 
-/*
+/**
  * One coarse round stock section with the thickness of the existing tread.
  */
 const STEEL_RADIUS: number = TREAD.thickness / 2;
 
-/*
+/**
  * How far a ridden foot may carry its iron out from the barrel, degrees of the
  * leather's swing about where it leaves it: an authored, provisional bound,
  * not a read figure, far beyond the swing a stock rider's foot needs.
  */
 const HANG: number = 35;
 
-/*
+/**
  * The existing coarse leather's round radius, metres.
  */
 const LEATHER_RADIUS: number = 0.008;
 
-/*
+/**
  * Traditional Fillis overall height and clear eye width, from AJ Tack.
  */
 const FILLIS = {
@@ -283,7 +283,7 @@ const FILLIS = {
   eye: 1.25 * AutoMovieArchetypeUnits.INCH,
 };
 
-/*
+/**
  * An exterior strap route from the saddle bar to the lower eye rail, its
  * centreline on the barrel oval's parallel curve one leather radius out.
  *
@@ -349,7 +349,7 @@ function outside(props: IOutsideProps): readonly IEquineStirrupSection[] {
   return points;
 }
 
-/*
+/**
  * Outer tangent polygon for a circular span. Every straight segment stays
  * outside the circle; each corner overhang is at most the leather radius.
  */

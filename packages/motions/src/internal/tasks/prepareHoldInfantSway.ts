@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A cradle's rocking: the infant swayed along the hold's sideways axis by the
  * authored amplitude on a sine of the authored frequency, starting at rest once
  * the arms have settled, so the sway never exceeds the amplitude and the hold

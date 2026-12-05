@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 export interface IStep {
   stance: IAutoMovieMotionHumanBase.IHangStance<string>;
   duration: number;
-  /*
+  /**
    * Whether the move keeps its duration under the manner (a speed bound).
    */
   fixed?: boolean;

@@ -7,7 +7,7 @@ import type { IRenderAutoMovieFilmFrameCompositors } from "./IRenderAutoMovieFil
 import { renderCrossDissolveFrames } from "./renderCrossDissolveFrames";
 import { renderFadeToBlackFrame } from "./renderFadeToBlackFrame";
 
-/*
+/**
  * Render already sampled film layers through one beauty/guide boundary.
  *
  * Layer sample fields are opaque to this owner. An optional preparation

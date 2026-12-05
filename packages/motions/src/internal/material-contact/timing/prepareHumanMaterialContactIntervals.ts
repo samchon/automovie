@@ -2,7 +2,7 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 
 import type { IHumanMaterialContactInterval } from "./IHumanMaterialContactInterval";
 
-/*
+/**
  * Bracket dry contact intervals on a sampled action clock. A nonpositive gap
  * is bearing. Playback consumes the returned immutable intervals.
  *

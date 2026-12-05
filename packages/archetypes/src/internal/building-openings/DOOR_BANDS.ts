@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchety
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { DoorBandsData } from "./DoorBandsData";
 
-/*
+/**
  * The band of each free dimension of a door, by hardware and for a sliding
  * door, with the source it was read at; `AutoMovieArchetypeDoor.BANDS` is this table.
  */

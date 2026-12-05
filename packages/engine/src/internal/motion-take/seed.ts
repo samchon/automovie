@@ -3,7 +3,7 @@ import { invalid } from "./invalid";
 import { object } from "./object";
 import { properties } from "./properties";
 
-/*
+/**
  * Check one exact seed string and return its owner key.
  */
 export function seed(value: unknown, path: string): string {

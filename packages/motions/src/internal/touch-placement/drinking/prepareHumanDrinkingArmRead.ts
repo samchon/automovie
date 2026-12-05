@@ -13,7 +13,7 @@ import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectRe
 import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservation";
 import { prepareHumanDrinkingArm } from "../../body-kinematics/prepareHumanDrinkingArm";
 
-/*
+/**
  * Prepare actual arm observations for one synchronous unchanged-body search,
  * on the posture the search is on, given where its first goal is tried.
  *

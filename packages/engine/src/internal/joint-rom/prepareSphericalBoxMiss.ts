@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
-/*
+/**
  * Prepare the spherical distance, degrees, from a unit direction to a rectangle of
  * latitudes and longitudes on the unit sphere: the directions `d(f, a) = (-sin
  * a, cos a sin f, cos a cos f)` with the middle angle `a` inside one interval
@@ -65,7 +65,7 @@ export function prepareSphericalBoxMiss(
   };
 }
 
-/*
+/**
  * One bounding meridian's outer angle.
  */
 interface IMeridian {
@@ -73,7 +73,7 @@ interface IMeridian {
   cosine: number;
 }
 
-/*
+/**
  * A value within the unit interval either way.
  */
 function clampUnit(value: number): number {

@@ -45,7 +45,7 @@ export function humanFeatureNetCreate(props: IProps): IAutoMovieLoftRelief {
   };
 }
 
-/*
+/**
  * The direction field's angle nets: at every control's Greville point (clamped into the window, where the base is read), the turn
  * `atan2(n . b, n . a)` and the tilt `asin(n . (a x b))` of the base's normal `n` from `a = axis` toward `b = turn`.
  */

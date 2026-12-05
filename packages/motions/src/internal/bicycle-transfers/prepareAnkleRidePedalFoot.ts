@@ -8,7 +8,7 @@ import type {
 
 import { prepareAnkleRidePedalFootTurn, type IAnkleRidePedalFootTurn } from "./ankleRidePedalFoot";
 
-/*
+/**
  * A foot goal turned toes-down about its contact until its ankle is within the
  * leg's reach of the hip with the knee `knee` bent, no further than `ankling`:
  * a cyclist's ankle through the bottom of the stroke (`HumanMountRider.ankled`,

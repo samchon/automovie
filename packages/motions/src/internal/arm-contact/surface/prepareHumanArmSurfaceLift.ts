@@ -11,7 +11,7 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../../arm-trajectory/human-arm-trajectory-pairs/ILocated";
 
-/*
+/**
  * Read a contact's height above the outward side of its authored surface.
  * On the usual side, the nearest supporting normal certifies that the
  * outward ray's distance is nondecreasing. A point on the far side can have

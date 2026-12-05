@@ -16,7 +16,7 @@ import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { humanRegripSite } from "./humanRegripSite";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 
-/*
+/**
  * Where a grip of another site would hold the prop, in the grip frame.
  */
 export function humanRegripShifted(

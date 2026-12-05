@@ -1,6 +1,6 @@
 import { KEYBOARD_HARDWARE_KINDS } from "./KEYBOARD_HARDWARE_KINDS";
 
-/* The original saved kind order. */
+/** The original saved kind order. */
 const KINDS: typeof KEYBOARD_HARDWARE_KINDS = KEYBOARD_HARDWARE_KINDS;
 
 /**

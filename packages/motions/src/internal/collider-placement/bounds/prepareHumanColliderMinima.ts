@@ -10,7 +10,7 @@ import {
   prepareHumanColliderPlacementMinima,
 } from "./prepareHumanColliderPlacementMinima";
 
-/*
+/**
  * Bind ordered floor minima for fixed bone-name groups. Omission requests one
  * whole-profile minimum. Each group result starts at Infinity; an actual
  * shape can update several groups in their original group order.

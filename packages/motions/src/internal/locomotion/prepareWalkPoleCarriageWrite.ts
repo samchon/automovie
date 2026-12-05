@@ -68,7 +68,7 @@ export function prepareWalkPoleCarriageWrite(
     );
 }
 
-/*
+/**
  * A carried prop's hands' goals at the walk's posture and its second.
  */
 type ICarried = (
@@ -76,7 +76,7 @@ type ICarried = (
   t: number,
 ) => IWalkPoleFrameGoal[];
 
-/*
+/**
  * A carried prop's hands' goals.
  */
 function prepareCarried({
@@ -132,7 +132,7 @@ function prepareCarried({
   };
 }
 
-/*
+/**
  * How far a prop is lowered to a plant at a second.
  */
 function prepareDropped(time: number): (t: number) => number {

@@ -18,7 +18,7 @@ import {
   prepareHumanHandMovingTarget,
 } from "../hand-kinematics/prepareHumanHandMovingTarget";
 
-/*
+/**
  * Rank the palm rolls for one catching hand by the displayed arm's strain.
  * Parameter input: The catcher and ball geometry, and any worn-glove correction.
  * Returns: Each hand's reader of the selected finger direction from the
@@ -107,38 +107,38 @@ export function prepareCatchObjectFingers(
     };
   };
 }
-/*
+/**
  * The body and ball geometry shared by the candidate rolls of one catching
  * hand.
  */
 interface ICatchObjectFingers {
-  /*
+  /**
    * The catcher.
    */
   body: IAutoMovieMotionHumanBody;
 
-  /*
+  /**
    * The standing pose on which the candidate wrist and elbow are ranked.
    */
   standing: IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The catcher's heading in degrees, used when upward lies along the palm
    * normal.
    */
   yaw: number;
 
-  /*
+  /**
    * The ball's radius in metres.
    */
   radius: number;
 
-  /*
+  /**
    * Candidate roll angles in degrees, in the law's preference order.
    */
   rolls: readonly number[];
 
-  /*
+  /**
    * Correct a world palm contact and rotation for a worn glove.
    */
   pocketPoint: (
@@ -147,7 +147,7 @@ interface ICatchObjectFingers {
   ) => IAutoMovieVector3;
 }
 
-/*
+/**
  * The record of `ICatchObjectFingersBest`'s site.
  */
 type ICatchObjectFingersBest = { fingers: IAutoMovieVector3; strain: number };

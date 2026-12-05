@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanMountedFrameContact } from "./prepareHumanMountedFrameContact";
 
-/*
+/**
  * Where a figure's held contacts are at a film second, in the carrier frame
  * then: the points the hands must keep in reach.
  * Parameter support: The carrier.

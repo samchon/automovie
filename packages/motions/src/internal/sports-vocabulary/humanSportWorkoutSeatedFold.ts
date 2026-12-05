@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * The seated forward fold of yoga, and the seated hamstring stretch. Held 20
  * s after a 2 s entry; provisional (WorkoutLying.KINDS).
  */

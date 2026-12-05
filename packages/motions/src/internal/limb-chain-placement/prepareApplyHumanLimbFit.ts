@@ -15,7 +15,7 @@ import { prepareAdmitHumanLimbGoal } from "./prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "./prepareAdmitHumanLimbReach";
 import { prepareSolveHumanLimbFit } from "./prepareSolveHumanLimbFit";
 
-/*
+/**
  * The limb fit an ordered refit applies (`refitHumanPosture`), the paired arms'
  * own fits (`HumanLimbPair`) and a leg probe (`HumanLegChain`), solved directly
  * by `prepareSolveHumanLimbFit` with no memory of earlier fits. The result shares the

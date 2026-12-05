@@ -8,7 +8,7 @@ import { HUMAN_UNSEAT_FLIGHT_TAKE } from "./HUMAN_UNSEAT_FLIGHT_TAKE";
 import { preparePosition } from "./preparePosition";
 import { HUMAN_UNSEAT_FLIGHT_FRICTION } from "./HUMAN_UNSEAT_FLIGHT_FRICTION";
 
-/*
+/**
  * Solve a flight from its release to the height `floor`.
  * Parameter origin: The root at the release.
  * Parameter velocity: Its velocity then.
@@ -62,7 +62,7 @@ export function HumanUnseatFlight(
   };
 }
 
-/*
+/**
  * The least positive root of a t^2 + b t + c = 0, if any.
  */
 function first(a: number, b: number, c: number): number | undefined {

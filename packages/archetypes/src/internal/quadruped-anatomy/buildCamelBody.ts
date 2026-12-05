@@ -75,7 +75,7 @@ export function buildCamelBody(
   });
 }
 
-/*
+/**
  * Mostafa/Khalil 2018 Table3, normal external conformation means in metres; no
  * paired height.
  */
@@ -85,18 +85,18 @@ const SEGMENTS: Readonly<ICamelLimbSegments> = {
 };
 
 interface ICamelLimbSegments {
-  /*
+  /**
    * Shoulder-elbow, elbow-carpus, carpus-fetlock and reported fore digit.
    */
   fore: readonly [number, number, number, number];
 
-  /*
+  /**
    * Hip-stifle, stifle-tarsal, tarsal-fetlock and reported hind digit.
    */
   hind: readonly [number, number, number, number];
 }
 
-/*
+/**
  * Authored rigid-bar interpretation. None of these directions is a measured
  * joint angle.
  */
@@ -117,7 +117,7 @@ const CONSTRUCTION: Readonly<ICamelConstruction> = {
 };
 
 interface ICamelConstruction extends IQuadrupedBodyProfileConstruction {
-  /*
+  /**
    * Unknown tail's authored length / withers height.
    */
   tailLength: number;

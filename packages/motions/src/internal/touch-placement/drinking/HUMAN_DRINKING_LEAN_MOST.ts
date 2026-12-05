@@ -1,4 +1,4 @@
-/*
+/**
  * The most a held vessel is leaned toward the face to let the arm hold it as
  * a drinker does, degrees: the lean that lays its wall level. A liquid at
  * rest keeps a level surface, so a vessel of height `H` and radius `r` filled

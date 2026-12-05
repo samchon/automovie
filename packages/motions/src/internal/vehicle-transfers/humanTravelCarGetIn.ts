@@ -56,7 +56,7 @@ import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Get into a car seat through its door leg first: the nearer leg in, the
  * pelvis lowered onto the seat, the trailing leg in, the head ducked under
  * the opening's top.
@@ -622,7 +622,7 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
     },
   };
 
-/*
+/**
  * The world's up, the normal of every floor, rest and seat point the entry
  * bears on.
  */

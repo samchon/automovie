@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSocial,
 } from "@automovie/interface";
 
-/*
+/**
  * A toast of four: two pairs clink at once, host with guest and third with
  * fourth, each as `toast` does. With `at`, a world point in metres, all four
  * bring their glasses to that one point (first pass: the four rims are asked
@@ -40,17 +40,17 @@ export const humanSocialToastOfFour: IAutoMovieMotionHumanMutual<
   }),
 };
 
-/*
+/**
  * The alternatives of `CastEntryItem5`'s site.
  */
 type CastEntryItem5 = "host" | "guest" | "third" | "fourth";
 
-/*
+/**
  * The alternatives of `ToastOfFourRole`'s site.
  */
 type ToastOfFourRole = "host" | "guest" | "third" | "fourth";
 
-/*
+/**
  * The alternatives of `ToastOfFour`'s site.
  */
 type ToastOfFour = "host" | "guest" | "third" | "fourth";

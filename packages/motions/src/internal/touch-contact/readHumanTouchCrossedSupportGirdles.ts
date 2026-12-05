@@ -52,17 +52,17 @@ export function readHumanTouchCrossedSupportGirdles(
   };
 }
 
-/*
+/**
  * Joint angles in the rig's flexion, abduction and twist order, in degrees.
  */
 type HumanTouchCrossedSupportAngles = readonly [number, number, number];
 
-/*
+/**
  * The alternatives of `GirdlesAtBone`'s site.
  */
 type GirdlesAtBone = "leftShoulder" | "rightShoulder";
 
-/*
+/**
  * The alternatives of `GirdlesBoundsEnd`'s site.
  */
 type GirdlesBoundsEnd = "min" | "max";

@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds between two entries of the follower's clock (provisional: under a
  * film frame).
  */

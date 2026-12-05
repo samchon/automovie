@@ -15,7 +15,7 @@ import {
   solveScaledHumanQuadraticInterior as solveScaled,
 } from "./solveScaledHumanQuadraticInterior";
 
-/*
+/**
  * Bind a convex model and its trailing hard trust rows once. A retry changes
  * only their endpoints and the primal-dual start of the numerical solve.
  */

@@ -10,7 +10,7 @@ import { AutoMovieEngineExpressionPresets } from "../../validation/AutoMovieEngi
 import { validateBufferLength } from "./validateBufferLength";
 import { validateTupleBuffer } from "./validateTupleBuffer";
 
-/*
+/**
  * Require each morph target to carry a unique name, one delta triple per
  * vertex for positions and for non-null normals, and, when driven, a skeleton
  * bone, a nonempty strictly increasing curve and a name no expression

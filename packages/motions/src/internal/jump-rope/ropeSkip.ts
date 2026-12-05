@@ -36,7 +36,7 @@ export const ropeSkip = {
     ropeSkip: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0 }],
   },
 
-  /*
+  /**
    * Plan one bipedal support, flight, and recovery cycle using the entry's
    * ground stance. Both ankle goals and the root translate together in flight.
    */

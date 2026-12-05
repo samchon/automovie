@@ -118,7 +118,7 @@ describe("render progress", () => {
 });
 
 describe("published cut", () => {
-  /* At 4 fps a 0.6 s cut falls between frames 2 and 3, so the entries live on [0, 3) and [3, 4). */
+  /** At 4 fps a 0.6 s cut falls between frames 2 and 3, so the entries live on [0, 3) and [3, 4). */
   const cut: IAutoMoviePlaybackTimeline = {
     runtime: 1,
     entries: [
@@ -224,7 +224,7 @@ describe("render checkpoint resume", () => {
 });
 
 describe("lip-sync release gate", () => {
-  /* A failed line at one 250 ms frame of lag, outside the -45 to +125 ms window. */
+  /** A failed line at one 250 ms frame of lag, outside the -45 to +125 ms window. */
   const late: IAutoMovieDialogueLipSync = {
     line: "late", actor: "ann", status: "measured", lagFrames: 1, lagMilliseconds: 250, correlation: 0.9, verdict: "fail",
   };
@@ -266,7 +266,7 @@ describe("lip-sync release gate", () => {
     return assert.fail("the late line published");
   }
 
-  /* The host's own drawing, handing the encoder the mixed sound record a sound list would produce. */
+  /** The host's own drawing, handing the encoder the mixed sound record a sound list would produce. */
   function withLipSync(host: Host, lipSync: IAutoMovieDialogueLipSync[]): Host["input"] {
     return {
       ...host.input,
@@ -289,7 +289,7 @@ describe("lip-sync release gate", () => {
 });
 
 describe("render delivery", () => {
-  /* The published folder's entries, in name order. */
+  /** The published folder's entries, in name order. */
   async function published(host: Host): Promise<string[]> {
     return (await fs.readdir(path.dirname(host.report))).sort((a: string, b: string): number => a.localeCompare(b));
   }
@@ -466,7 +466,7 @@ describe("render delivery", () => {
 });
 
 describe("control channels", () => {
-  /* Four 2 by 2 frames at 4 fps, sRGB-tagged in the given range. */
+  /** Four 2 by 2 frames at 4 fps, sRGB-tagged in the given range. */
   function header(fullRange: boolean): Buffer {
     return writeDeliveryMp4Header({
       movieTimescale: 4,
@@ -482,7 +482,7 @@ describe("control channels", () => {
     });
   }
 
-  /* A render of depth and mask guides whose encoder writes `state.encoded`. */
+  /** A render of depth and mask guides whose encoder writes `state.encoded`. */
   async function withChannels(
     run: (fixture: {
       root: string;
@@ -629,7 +629,7 @@ describe("control channels", () => {
 });
 
 describe("transparent layer", () => {
-  /* One box: its 32-bit size, its type and its payload. */
+  /** One box: its 32-bit size, its type and its payload. */
   function box(type: string, ...payload: Buffer[]): Buffer {
     const body: Buffer = Buffer.concat(payload);
     const header: Buffer = Buffer.alloc(8);
@@ -638,7 +638,7 @@ describe("transparent layer", () => {
     return Buffer.concat([header, body]);
   }
 
-  /* 32-bit big-endian words. */
+  /** 32-bit big-endian words. */
   function words(...values: number[]): Buffer {
     const out: Buffer = Buffer.alloc(values.length * 4);
     values.forEach((value: number, index: number): void => {
@@ -647,7 +647,7 @@ describe("transparent layer", () => {
     return out;
   }
 
-  /* A minimal QuickTime file of one `vide` track whose samples are `frames`, in one chunk after the movie box. */
+  /** A minimal QuickTime file of one `vide` track whose samples are `frames`, in one chunk after the movie box. */
   function writeMov(frames: Buffer[]): Buffer {
     const movie = (offset: number): Buffer =>
       box(
@@ -672,7 +672,7 @@ describe("transparent layer", () => {
     return Buffer.concat([movie(movie(0).length + 8), box("mdat", ...frames)]);
   }
 
-  /*
+  /**
    * A transparent render of a film that requires a soundtrack. The wrapper
    * stores the drawn PNG files as samples, appending a byte to the second one
    * when `state.corrupt` is set.
@@ -809,7 +809,7 @@ describe("transparent layer", () => {
   });
 });
 
-/* The mixed sound record of a silent one-second film with these lip-sync entries. */
+/** The mixed sound record of a silent one-second film with these lip-sync entries. */
 function soundRecord(lipSync: IAutoMovieDialogueLipSync[]): NonNullable<IAutoMovieDrawnVideoResult["sound"]> {
   return {
     file: "soundtrack.wav",

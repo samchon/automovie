@@ -12,7 +12,7 @@ import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
-/*
+/**
  * Inverted-hull outline pass: each mesh gets a white back-face shell extruded
  * along its model-space normals and a black fill, over black background. The
  * exposed shell forms a contour without host post-processing; it is a
@@ -125,7 +125,7 @@ export function applyEdgeMode(
   };
 }
 
-/*
+/**
  * Inverted-hull shell material: extrude by edgeWidth along the normalized
  * model-space normal after native morph targets and then skinning, the beauty
  * pass's order, then apply instance/object and camera transforms. White back
@@ -172,7 +172,7 @@ function makeEdgeShellMaterial(edgeWidth: number): THREE.ShaderMaterial {
   });
 }
 
-/*
+/**
  * Bring a shell to its mesh as the mesh stands now, by rewriting every value
  * the shallow clone took by value: the local transform, the visibility flag,
  * the morph target influences, an instanced mesh's count and instance matrices,
@@ -225,7 +225,7 @@ function followEdgeShell(
     followEdgeVolumes(mesh, shell);
 }
 
-/*
+/**
  * Copy the culling volumes of one posed mesh onto its shell.
  */
 function followEdgeVolumes(from: IPosedVolumes, to: IPosedVolumes): void {
@@ -233,17 +233,17 @@ function followEdgeVolumes(from: IPosedVolumes, to: IPosedVolumes): void {
   to.boundingBox = from.boundingBox?.clone() ?? null;
 }
 
-/*
+/**
  * The culling volumes a skinned or instanced mesh carries on itself, which a
  * plain mesh does not have.
  */
 interface IPosedVolumes {
-  /*
+  /**
    * Sphere the renderer culls the mesh by, or null until it is computed.
    */
   boundingSphere: THREE.Sphere | null;
 
-  /*
+  /**
    * Box of the posed mesh, or null until it is computed.
    */
   boundingBox: THREE.Box3 | null;

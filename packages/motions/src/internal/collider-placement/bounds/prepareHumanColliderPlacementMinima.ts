@@ -16,7 +16,7 @@ import {
   prepareHumanColliderSegmentMinimum as prepareSegmentMinimum,
 } from "./prepareHumanColliderSegmentMinimum";
 
-/*
+/**
  * Place the demanded segments and reduce their scalar bounds.
  * Parameter segments: The neutral segments, in their order.
  * Parameter selection: The groups the minima are of; the whole list when absent.
@@ -52,7 +52,7 @@ export function prepareHumanColliderPlacementMinima(
   };
 }
 
-/*
+/**
  * A demanded segment, its bone's place in the posed list and its groups.
  */
 interface IDemanded extends IPreparedSegment {

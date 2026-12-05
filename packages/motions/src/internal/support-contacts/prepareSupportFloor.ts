@@ -15,7 +15,7 @@ import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 
-/*
+/**
  * Identify inherited support at entry and record unnamed floor placements.
  * Parameter body: The same body at every key.
  * Parameter entryState: The actual displayed entry and its support report.
@@ -35,7 +35,7 @@ export function prepareSupportFloor(
   // place keeps where its first key laid it, or its entry place for a part
   // the body already rests on as it enters.
   const entry: IAutoMovieMotionHumanPosture = entryState.posture;
-  /*
+  /**
    * Read each newly held floor datum once on this exact key, preserving first
    * contact identity.
    */
@@ -139,23 +139,23 @@ export function prepareSupportFloor(
   return { inherited, laid: record([], entry, inherited), record };
 }
 
-/*
+/**
  * A support point in world metres, or an unnamed floor place.
  */
 type Point = IAutoMovieVector3 | null;
 
-/*
+/**
  * A contact the entry may hold: held outright, named and still to be compared,
  * or not held.
  */
 type Entered = true | INamed | undefined;
 
-/*
+/**
  * A placed contact compares the entry's achieved point to micrometre precision.
  */
 const SAME_PLACE: number = 1e-6;
 
-/*
+/**
  * Test the structural support frame identity, independent of point offsets and
  * event labels.
  */
@@ -180,21 +180,21 @@ function sameFrame(
   );
 }
 
-/*
+/**
  * A support sequence's own instantaneous floor targets.
  */
 interface IFloor {
-  /*
+  /**
    * The contacts the entry already holds.
    */
   inherited: readonly ISupportContactPlaced[];
 
-  /*
+  /**
    * Where the entry lays them.
    */
   laid: SupportFloorLaid;
 
-  /*
+  /**
    * The floor places with a key's newly held contacts laid on it.
    */
   record(

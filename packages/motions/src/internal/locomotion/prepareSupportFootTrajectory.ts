@@ -19,7 +19,7 @@ import {
 } from "../pool-transitions/prepareLiveHumanLegGoal";
 import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
 
-/*
+/**
  * Prepare a writer that puts one foot, flat and facing the route's heading, on
  * the straight trajectory between two toe-joint positions. Between two fitted keys
  * the joint-space blend can sweep a free foot through an edge the keys clear,

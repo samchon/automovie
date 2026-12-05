@@ -1,4 +1,4 @@
-/*
+/**
  * The share of its cruising speed under which the plan is taken to be
  * stopping (provisional).
  */

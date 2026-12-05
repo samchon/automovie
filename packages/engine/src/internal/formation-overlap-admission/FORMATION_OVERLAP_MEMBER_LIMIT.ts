@@ -1,4 +1,4 @@
-/*
+/**
  * Measure the first 4096 slots per unit; members beyond that prefix can overlap
  * without being sampled.
  */

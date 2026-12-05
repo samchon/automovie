@@ -18,7 +18,7 @@ export function rotateVectorY(
     : readRotatedVector(q, v, rotatedY, undefined);
 }
 
-/*
+/**
  * Read only Y after recovering an overflowing rotation.
  */
 function rotatedY(_x: number, y: number): number {

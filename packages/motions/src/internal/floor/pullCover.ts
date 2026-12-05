@@ -44,14 +44,14 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Events: `start`, `ready`, `gathered`, `strokeEnd` and `end`.
  */
 
-/*
+/**
  * How far above the skin the gathering hand's palm rides, metres:
  * provisional, missing the closed fist's half depth over a blanket's
  * thickness.
  */
 const OVER: number = 0.05;
 
-/*
+/**
  * The rest as the fingers close in the cloth and at the end of the way,
  * seconds: a beat, read at the performer's skill and scattered per performer
  * and occurrence.
@@ -70,7 +70,7 @@ const BEAT: IAutoMovieMotionHumanVariation.IRange = {
   scatter: [0.15, 0.08],
 };
 
-/*
+/**
  * The pace a cover is drawn along the body, metres per second, read at the
  * performer's skill and scattered per performer and occurrence.
  */
@@ -88,7 +88,7 @@ const DRAW: IAutoMovieMotionHumanVariation.IRange = {
   scatter: [0.12, 0.05],
 };
 
-/*
+/**
  * Each hand's way up the body, its own side's regions from the front of the
  * hip to the upper abdomen.
  */
@@ -97,7 +97,7 @@ const WAY: Readonly<Record<AutoMovieHumanSide, readonly AutoMovieHumanoidRegion[
   right: ["pocketFrontRight", "liver"],
 };
 
-/*
+/**
  * A pull cover's act: both arms reach the way's start, trace it while the
  * hands gather the cover, and rest there, over the lying base.
  * Parameter context: The cover, the direction and the body lying on its back.
@@ -223,12 +223,12 @@ export function pullCover(
   });
 }
 
-/*
+/**
  * The performer's own root frame, the frame the ways are laid in.
  */
 const ROOT: IAutoMovieMotionFrameTarget = { type: "root" };
 
-/*
+/**
  * A hand's way in the root's frame: each region of its side `OVER` out along
  * the region's normal, from the hip to the upper abdomen, or reversed to push the
  * cover off.
@@ -248,7 +248,7 @@ function way(
   return off ? points.reverse() : points;
 }
 
-/*
+/**
  * A region of the performer's own body, `OVER` out along its normal: where
  * the gathering palm rides over the cover there.
  */
@@ -260,7 +260,7 @@ function over(site: AutoMovieHumanoidRegion): IAutoMovieMotionFrameTarget {
   };
 }
 
-/*
+/**
  * A transform that moves to a point and turns nothing.
  */
 function place(position: IAutoMovieVector3): {
@@ -270,7 +270,7 @@ function place(position: IAutoMovieVector3): {
   return { position, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 }
 
-/*
+/**
  * The straight distance between two points, metres.
  */
 function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {

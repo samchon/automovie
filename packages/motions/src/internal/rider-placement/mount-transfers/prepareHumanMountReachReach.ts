@@ -28,7 +28,7 @@ import {
  * bringing both points within reach is found on the intersection of the
  * reachable arcs.
  */
-/*
+/**
  * How far a seated rider leans the trunk forward to reach what the hands
  * hold: the least flexion of the spine, up to `LEAN`, that brings each
  * shoulder within `ARM` of its arm's length of its point, as a cyclist leans
@@ -233,7 +233,7 @@ export function prepareHumanMountReachReach(
   };
 }
 
-/*
+/**
  * Squared distance in excess of the hand's reach along the shoulder arc.
  */
 interface IHumanMountReachArc {
@@ -242,38 +242,38 @@ interface IHumanMountReachArc {
   sin: number;
 }
 
-/*
+/**
  * A shoulder's circle under the spine's flexion, `a + b cos θ + c sin θ`,
  * world metres, and the arm's reach, metres.
  */
 interface IHumanMountReachCircle {
-  /*
+  /**
    * The circle's centre.
    */
   a: IAutoMovieVector3;
 
-  /*
+  /**
    * Its cosine radius.
    */
   b: IAutoMovieVector3;
 
-  /*
+  /**
    * Its sine radius.
    */
   c: IAutoMovieVector3;
 
-  /*
+  /**
    * The side of the arm.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * The ratio `ARM` of the arm's length, shoulder to wrist.
    */
   reach: number;
 }
 
-/*
+/**
  * The circle `a + b cos θ + c sin θ` through three points at three angles:
  * per coordinate, the 3 by 3 linear system of the samples, solved by Cramer's
  * rule.

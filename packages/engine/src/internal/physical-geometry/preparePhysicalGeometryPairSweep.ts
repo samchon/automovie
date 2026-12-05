@@ -66,7 +66,7 @@ export function preparePhysicalGeometryPairSweep(
   const keys: number[] = [];
   let poses: readonly Pose[] = [];
 
-  /* Every cross-owner pair, for a provider whose contact cannot be culled. */
+  /** Every cross-owner pair, for a provider whose contact cannot be culled. */
   const listAll = (): void => {
     for (let first: number = 0; first < count; ++first)
       for (let second: number = first + 1; second < count; ++second)

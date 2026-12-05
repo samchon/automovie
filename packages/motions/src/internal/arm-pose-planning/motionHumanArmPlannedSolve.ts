@@ -26,7 +26,7 @@ import type { ISolved as IHumanArmTrajectorySolved } from "../arm-trajectory/hum
 import { solve as humanArmTrajectorySolve } from "../arm-trajectory/human-arm-trajectory/solve";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 
-/*
+/**
  * The solve of an arms' plan (`humanArmPlannedPlanned`): the
  * laid trajectory kept when admitted; otherwise independent paths for a pair with
  * separate sites whose trajectory fails on collision, certified together; otherwise
@@ -239,7 +239,7 @@ export function motionHumanArmPlannedSolve(
     });
   }
 
-  /*
+  /**
    * Try separate paths while keeping the coupled clock and borrowing
    * completed inputs only.
    */

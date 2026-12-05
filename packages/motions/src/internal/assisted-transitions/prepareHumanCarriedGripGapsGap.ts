@@ -16,7 +16,7 @@ import {
 } from "../hand-kinematics/prepareHumanHandMovingTarget";
 import { humanCarriedWristCircle } from "./humanCarriedWristCircle";
 
-/*
+/**
  * Distance in metres beyond the bearing arm's real wrist reach, or at most
  * zero within reach. The changing palm normal places its wrist while the fixed
  * hand geometry is shared.

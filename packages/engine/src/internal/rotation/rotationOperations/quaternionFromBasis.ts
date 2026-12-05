@@ -5,7 +5,7 @@ import {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { readBasisQuaternion } from "../readBasisQuaternion";
 
-/*
+/**
  * Own and normalize the completed basis quaternion in glTF component order.
  */
 function normalizedRecord(

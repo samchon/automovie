@@ -1,11 +1,11 @@
 import type { AutoMovieHumanoidBone, IAutoMovieAxisFrame, IAutoMovieRestFrame } from "@automovie/interface";
 
-/*
+/**
  * A reversed axis at the rig's own rest.
  */
 const REVERSED: IAutoMovieAxisFrame = { sign: -1, neutral: 0 };
 
-/*
+/**
  * A left hand or finger segment, read on the hand's basis.
  */
 const LEFT_HAND: IAutoMovieRestFrame = {
@@ -13,7 +13,7 @@ const LEFT_HAND: IAutoMovieRestFrame = {
   abduction: REVERSED,
 };
 
-/*
+/**
  * A right leg's bone: abduction about Z and twist about Y.
  */
 const RIGHT_LEG: IAutoMovieRestFrame = {

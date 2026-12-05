@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../../physics/AutoMovieEnginePhysicalCoupledTargetError";
 import { preparePlanPhysicalCoupledTargets } from "./preparePlanPhysicalCoupledTargets";
 
-/*
+/**
  * Fit the declared members against one scene snapshot. Failure carries the
  * interval's named report and publishes no motor goals.
  */

@@ -27,7 +27,7 @@ import { WALK_FOOT_LEVEL } from "./WALK_FOOT_LEVEL";
 import { WALK_FOOT_STIFF } from "./WALK_FOOT_STIFF";
 import { prepareWalkFootTakeoff } from "./prepareWalkFootTakeoff";
 
-/*
+/**
  * Prepare a swing whose body, endpoint stances and initial rates are fixed.
  * The returned reader accepts its ratio in any order and owns no sample
  * cache.

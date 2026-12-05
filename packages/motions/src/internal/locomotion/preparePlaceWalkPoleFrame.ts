@@ -13,7 +13,7 @@ import type { IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
 import type { IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
 import type { IWalkPoleFramePole } from "../pole-vault/IWalkPoleFramePole";
 
-/*
+/**
  * Each holding hand's goal for the prop placed by its line.
  * Parameter pole: The prop and its hands.
  * Returns: One goal per holding hand, the carrying one first, read at the
@@ -112,24 +112,24 @@ export function preparePlaceWalkPoleFrame(
   };
 }
 
-/*
+/**
  * A holding hand as the prop's line places it.
  */
 interface IHolding extends Pick<
   IWalkPoleFrameHand,
   "side" | "grip" | "socket"
 > {
-  /*
+  /**
    * The hand's rotation in the prop's frame.
    */
   inverse: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The unit way from the wrist toward the elbow, in the prop's frame.
    */
   forearm: IAutoMovieVector3;
 
-  /*
+  /**
    * Its grip from the carrying hand's, in the prop's frame.
    */
   arm: IAutoMovieVector3;

@@ -6,7 +6,7 @@ import type { IHumanCaneSweepTouchesTouch } from "./IHumanCaneSweepTouchesTouch"
 import type { IHumanCaneSweepTouchesTip } from "./IHumanCaneSweepTouchesTip";
 import { HUMAN_CANE_SWEEP_TOUCHES_LIFT } from "./HUMAN_CANE_SWEEP_TOUCHES_LIFT";
 
-/*
+/**
  * Prepare the tip at a second: resting on the first touch's place before it
  * and on the last's after it, and between two touches crossing on a
  * minimum-jerk share, lifted at most `LIFT` (two-point) or sliding on the
@@ -51,7 +51,7 @@ export function prepareHumanCaneSweepTouchesTip(
   };
 }
 
-/*
+/**
  * A touch's second and the sign of its side, 1 for the left.
  */
 interface IHumanCaneSweepTouchesMark {

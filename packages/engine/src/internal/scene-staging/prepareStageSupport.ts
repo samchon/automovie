@@ -11,7 +11,7 @@ import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import type { IStageGround } from "./IStageGround";
 
-/*
+/**
  * Prepare each cited footprint once for actor-scoped staging and performance
  * queries.
  */
@@ -112,7 +112,7 @@ export function prepareStageSupport(
   });
 }
 
-/*
+/**
  * One cited surface: when it becomes available, whether it covers a plan point
  * and its ground height there.
  */

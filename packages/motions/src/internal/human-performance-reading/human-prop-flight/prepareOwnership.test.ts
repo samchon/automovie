@@ -57,7 +57,7 @@ const GRIP: number = 0.875;
 const RELEASE = { prop: "ball", time: 0 } as IAutoMovieMotionPropLaunch;
 const LATER = { prop: "ball", time: 0 } as IAutoMovieMotionPropLaunch;
 
-/*
+/**
  * A launcher releases the ball at 0 s in its first action and again at 1 s
  * in its second; a grip at 0.875 s takes the ball between them. The sweep
  * records each horizon it is asked through.

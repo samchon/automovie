@@ -20,7 +20,7 @@ export function createJumpRopeArchetype(
       seed,
       params,
     );
-  /*
+  /**
    * One of Rogue's lists, given or picked whole.
    */
   function pick<Name extends string>(
@@ -111,7 +111,7 @@ interface ICreateHandle {
   figures: Figures;
 }
 
-/*
+/**
  * One read cable's or handle's figures, metres.
  */
 type Figures = Readonly<

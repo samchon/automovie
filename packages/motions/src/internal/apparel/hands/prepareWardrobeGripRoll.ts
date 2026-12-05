@@ -8,7 +8,7 @@ import type {
 
 import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
 
-/*
+/**
  * Prepare the roll of a rounded grip around the actual hand contact while the
  * model aligns.
  * Parameter body: The body.
@@ -51,7 +51,7 @@ export function prepareWardrobeGripRoll(
   };
 }
 
-/*
+/**
  * Zero displacement before a rounded grip starts to roll.
  */
 const STILL: IAutoMovieRigidTransform = {

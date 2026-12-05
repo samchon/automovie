@@ -1,4 +1,4 @@
-/*
+/**
  * How far out from a held limb's surface the palm lies, metres: a hand's
  * thickness (provisional).
  */

@@ -7,7 +7,7 @@ import { EQUINE_SWIM_STROKE_EVENTS } from "./EQUINE_SWIM_STROKE_EVENTS";
 import type { IEquineSwimStrokeJoint } from "./IEquineSwimStrokeJoint";
 
 /** Prepare the horse's fore and hind swimming strokes. */
-/*
+/**
  * The included joint angles of one horse limb at a phase of its swimming
  * stroke.
  *
@@ -59,7 +59,7 @@ export function prepareEquineSwimStroke(end: EquineSwimStrokeEnd): (phase: numbe
   };
 }
 
-/*
+/**
  * One joint's angle on its two minimum-jerk segments between its extremes.
  */
 function prepareCycle(
@@ -79,7 +79,7 @@ function prepareCycle(
   };
 }
 
-/*
+/**
  * A phase difference in [0, 1).
  */
 function wrap(value: number): number {

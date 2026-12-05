@@ -42,7 +42,7 @@ import { AutoMovieRenderSpaceGroupName } from "../../scene/buildSpace";
  * only such a production sees its frames change.
  */
 export function applyShadowParticipation(root: THREE.Object3D): void {
-  /*
+  /**
    * Say which objects cast a shadow and which receive one.
    *
    * `stageScene` validates a light's `castShadow` and refuses shadow settings

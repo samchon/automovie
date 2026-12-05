@@ -20,7 +20,7 @@ export function createPullingBoatArchetype(
   return BoatConstruction("launch", params, seed, outfit);
 }
 
-/*
+/**
  * Record this hull's fixed seats.
  */
 function outfit(

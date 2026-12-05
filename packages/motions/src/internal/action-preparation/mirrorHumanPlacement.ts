@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A foot's place reflected across the vertical plane through a centre that
  * contains the facing: the ankle mirrored, and the rotation reflected, its
  * axis's part along the plane's normal kept and the rest reversed.

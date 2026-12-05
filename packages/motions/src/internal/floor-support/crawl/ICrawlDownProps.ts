@@ -7,32 +7,32 @@ import type {
 
 import type { ICrawlTuckedFoot } from "./ICrawlTuckedFoot";
 
-/*
+/**
  * What the way down onto all fours (`crawlDown`) is built from.
  */
 export interface ICrawlDownProps {
-  /*
+  /**
    * The body.
    */
   body: IAutoMovieMotionHumanBody;
 
-  /*
+  /**
    * The standing posture the body gets down from, its feet on their goals.
    */
   standing: IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The pose the entry displays, whose arms the way down starts from.
    */
   entry: IAutoMoviePose;
 
-  /*
+  /**
    * Seconds the sit onto the knees takes; the rest of the way down goes at its
    * pace.
    */
   sit: number;
 
-  /*
+  /**
    * The crawl's posture where the way down ends, its hips `back` metres behind
    * their place over the knees and its trunk at `lean` of its pitch, the feet
    * tucked on their goals and the palms on theirs.
@@ -50,22 +50,22 @@ export interface ICrawlDownProps {
     palms?: boolean,
   ): IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The crawl's trunk pitch, degrees.
    */
   pitch: number;
 
-  /*
+  /**
    * Each foot tucked behind its knee where the way down ends.
    */
   tucks: Record<AutoMovieHumanSide, ICrawlTuckedFoot>;
 
-  /*
+  /**
    * Whether the knees hover and the tucked toes bear before the palms land.
    */
   hover: boolean;
 
-  /*
+  /**
    * Whether the hips own a balance window over the way down, so its balanced
    * keys are solved as it is built (`crawlDown`).
    */

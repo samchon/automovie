@@ -74,7 +74,7 @@ const POSTURE = {} as IAutoMovieMotionHumanPosture;
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * A three-stroke saw composed as the tool planner composes it: the slopes
  * ranked by strain, then the cycle's four knots, each bend counted where it
  * is solved. `retain` keeps the winning slope's bend for the contact knot.

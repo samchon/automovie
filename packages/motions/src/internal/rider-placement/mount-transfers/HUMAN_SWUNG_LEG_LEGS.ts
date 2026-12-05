@@ -2,7 +2,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 import type { IHumanSwungLegLegBone } from "./IHumanSwungLegLegBone";
 
-/*
+/**
  * A leg's bones, hip to toes.
  */
 export const HUMAN_SWUNG_LEG_LEGS: Record<AutoMovieHumanSide, readonly IHumanSwungLegLegBone[]> = {

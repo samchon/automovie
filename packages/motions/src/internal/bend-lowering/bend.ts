@@ -8,7 +8,7 @@ import { plan as bendPlan } from "./bend/plan";
 import { prepareLowering } from "./bend/prepareLowering";
 import { choose as bendChoose } from "./bend/choose";
 
-/*
+/**
  * Bending down to bring a hand to a low point (the floor, a low shelf, a note
  * on the ground) with the feet planted, by a stoop, a squat or a semi-squat,
  * then straightening up.

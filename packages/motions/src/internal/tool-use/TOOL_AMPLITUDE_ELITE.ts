@@ -1,4 +1,4 @@
-/*
+/**
  * The coefficient of variation of a stroke's amplitude at elite path skill
  * (provisional; experts vary less, Bril et al. 2010).
  */

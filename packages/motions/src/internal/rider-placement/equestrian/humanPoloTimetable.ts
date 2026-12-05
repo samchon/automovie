@@ -6,7 +6,7 @@ import {
 } from "./HumanPoloForm";
 import type { IHumanPoloTimetableTimetable } from "./IHumanPoloTimetableTimetable";
 
-/*
+/**
  * A polo stroke's timetable around its authored contact
  * (`HumanPoloForm.PHASES`): the take-away a down-swing and a take-away before
  * the contact, the top a down-swing before it, the finish a follow-through

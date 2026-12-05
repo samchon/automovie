@@ -12,16 +12,16 @@
  * the arms' own `TURN`, which reaches behind the rider's shoulders, short of
  * dead astern: there the horse must turn.
  */
-/*
+/**
  * The trunk turn a body can take to each side.
  */
 export interface IHumanMountedPresentationRange {
-  /*
+  /**
    * The largest turn to the performer's left, degrees, at least 0.
    */
   left: number;
 
-  /*
+  /**
    * The largest turn to the performer's right, degrees, at most 0.
    */
   right: number;

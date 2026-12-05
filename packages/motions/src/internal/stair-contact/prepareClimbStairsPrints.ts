@@ -18,7 +18,7 @@ import type { IClimbStairsPrintsPrint } from "./IClimbStairsPrintsPrint";
 import type { IClimbStairsPrintsPrints } from "./IClimbStairsPrintsPrints";
 import { prepareClimbStairsPrintsHeelOnTread } from "./prepareClimbStairsPrintsHeelOnTread";
 
-/*
+/**
  * Prepare the footprints.
  * Parameter body: The canonical motion body.
  * Parameter entered: The entry's foot placements, the floor's footprints.
@@ -55,7 +55,7 @@ export function prepareClimbStairsPrints(
   };
 }
 
-/*
+/**
  * One foot's share of the prepared footprints.
  */
 interface IFoot {
@@ -65,7 +65,7 @@ interface IFoot {
   required: IClimbStairsPrintsPrints["required"]["left"];
 }
 
-/*
+/**
  * Prepare one foot's footprints.
  */
 function prepareFoot(

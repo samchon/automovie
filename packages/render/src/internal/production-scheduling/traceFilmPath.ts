@@ -92,7 +92,7 @@ function routePoints(
   );
 }
 
-/*
+/**
  * Interpolate the baked baseline between the two keyframes around `time`.
  * Facing blends through the unit tangent rather than the yaw angle, which
  * would wrap at a half turn.

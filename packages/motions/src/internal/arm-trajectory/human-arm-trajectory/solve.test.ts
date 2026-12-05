@@ -57,7 +57,7 @@ describe("solve", async () => {
   const pose: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
   const base = { pose, others: [] };
 
-  /*
+  /**
    * A stationary shoulder whose wrist is held at the resting arm's site at the
    * second key and at a moved arm's site at the third, over a fast clock of two
    * frames and a slow one of ten seconds.

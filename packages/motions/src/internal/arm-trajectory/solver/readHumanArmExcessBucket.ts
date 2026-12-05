@@ -1,4 +1,4 @@
-/*
+/**
  * The excess bucket of one arm's pairs whose moving side one of its segments
  * carries: a probe of the segment, or one of its shapes a corner or a solid
  * is read against (`IHumanArmExcess`).

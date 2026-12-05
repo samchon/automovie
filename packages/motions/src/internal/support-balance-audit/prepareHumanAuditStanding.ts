@@ -88,17 +88,17 @@ function prepareArriving(
 }
 
 interface ITaking {
-  /*
+  /**
    * Its first film second.
    */
   start: number;
 
-  /*
+  /**
    * Whether it is a foot's.
    */
   foot: boolean;
 
-  /*
+  /**
    * The windows of the same part.
    */
   same: readonly IHumanAuditBalanceContact[];

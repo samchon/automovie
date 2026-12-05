@@ -1,4 +1,4 @@
-/*
+/**
  * How far the angle between a two-bone chain's first bone and its line to the
  * end ranges while that line's length lies between two lengths, radians (the
  * law of cosines). It is greatest, where the first bone is the longer, at the

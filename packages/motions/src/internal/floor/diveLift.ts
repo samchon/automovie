@@ -3,7 +3,7 @@ import type { IPrepared as IDiveLiftPrepared } from "./dive-lift/IPrepared";
 import type { Lift as DiveLift } from "../body-kinematics/dive/Lift";
 import { SECANT as DIVE_SECANT } from "../body-kinematics/dive/SECANT";
 
-/*
+/**
  * Each foot's toe-off roll, solved by secant steps on the planted take-off
  * itself from the flat take-off's dorsiflexion past the unloaded limit
  * (`AutoMovieEngineAnkleDorsiflexion.unloaded`); none for a slide, whose feet stay on the

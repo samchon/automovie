@@ -15,7 +15,7 @@ import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
 import { model as gymnasticsFlightModel } from "../airborne-motion/gymnastics-flight/model";
 import { PASSES as GYMNASTICS_TAKEOFF_DATA_PASSES } from "./gymnastics-takeoff-data/PASSES";
 
-/*
+/**
  * Plan a take-off at the velocity a law asks for.
  * Parameter context: The action's context.
  * Parameter aim: The launch velocity asked, m/s, given the take-off centre, world
@@ -98,7 +98,7 @@ export function planTakeoff(
   return taken!;
 }
 
-/*
+/**
  * The record of `IOfRead`'s site.
  */
 type IOfRead = { centre: IAutoMovieVector3; velocity: IAutoMovieVector3 };

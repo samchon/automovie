@@ -481,12 +481,12 @@ function buildMotionTrajectoryLegs(
   };
 }
 
-/* A published instant, and whether the entity leaves rest there. */
+/** A published instant, and whether the entity leaves rest there. */
 interface IInstant extends IAutoMovieMotionTrajectory.IPlanInstant {
   departs: boolean;
 }
 
-/* One leg with its speed mark, its stretch of the profile and its curvature. */
+/** One leg with its speed mark, its stretch of the profile and its curvature. */
 interface IWalkedLeg {
   row: IMotionTrajectoryPathLeg;
   mark: number | undefined;
@@ -494,7 +494,7 @@ interface IWalkedLeg {
   curvature: number;
 }
 
-/* One row's first distance and its state reader. */
+/** One row's first distance and its state reader. */
 interface IRowState {
   from: number;
   state: (

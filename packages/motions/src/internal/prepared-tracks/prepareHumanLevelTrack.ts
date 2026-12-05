@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPreparedLevel } from "@automovie/interface";
 import type { IHumanLevelTrackKeys } from "./IHumanLevelTrackKeys";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 
-/*
+/**
  * A bone's axis kept on world up, or another world direction, as a level track.
  */
 export function prepareHumanLevelTrack(

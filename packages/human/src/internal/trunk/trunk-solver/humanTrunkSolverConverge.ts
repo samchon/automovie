@@ -32,13 +32,13 @@ export function humanTrunkSolverConverge(
   return st;
 }
 
-/*
+/**
  * Passes closing the tapes and the paths together; the second only corrects
  * what the first moved.
  */
 const PASSES: number = 2;
 
-/*
+/**
  * The start of the solve: the population's landmark places and rings a tenth
  * wider than circles of the tapes.
  * Parameter ctx: The context.

@@ -38,12 +38,12 @@ export function prepareHumanTouchFelt<
   };
 }
 
-/*
+/**
  * The record of `IFeltResult`'s site.
  */
 type IFeltResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
 
-/*
+/**
  * The alternatives of `Felt`'s site.
  */
 type Felt = "prepareAim" | "performer";

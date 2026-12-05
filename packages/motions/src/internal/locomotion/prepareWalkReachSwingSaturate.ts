@@ -1,4 +1,4 @@
-/*
+/**
  * A span carried smoothly to a limit: unchanged up to `from`, then the
  * exponential approach `limit - w exp(-(d - from) / w)` with `w = limit -
  * from`, which meets the identity there with the same value and slope and

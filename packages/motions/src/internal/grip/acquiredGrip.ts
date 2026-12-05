@@ -4,7 +4,7 @@ import type { IAutoMovieMotionFrameTargetSite, IAutoMovieRigidTransform, IAutoMo
 import type { IGrasp } from "./IGrasp";
 import type { readGripSocket } from "./readGripSocket";
 
-/* Bind an acquisition's whole displayed wrist frame to its prop site. */
+/** Bind an acquisition's whole displayed wrist frame to its prop site. */
 export function acquiredGrip(
   grasp: IGrasp,
   site: IAutoMovieMotionFrameTargetSite,

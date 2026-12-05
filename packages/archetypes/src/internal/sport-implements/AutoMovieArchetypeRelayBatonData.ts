@@ -1,4 +1,4 @@
-/*
+/**
  * The World Athletics rule as read.
  */
 const RULE: string =

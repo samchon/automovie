@@ -6,6 +6,6 @@ import type { IHumanEvaluated } from "./IHumanEvaluated";
  * What the tracks so far show at a second.
  */
 export interface IRead extends IHumanEvaluated {
-  /* What each posture track laid, by its slot. */
+  /** What each posture track laid, by its slot. */
   laid: readonly (IPreparedPostureLaid | undefined)[];
 }

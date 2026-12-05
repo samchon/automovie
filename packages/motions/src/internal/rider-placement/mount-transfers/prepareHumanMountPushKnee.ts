@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
 
-/*
+/**
  * The pole-vector knee of the two-link leg from a hip to an ankle, the knee
  * `bend` reads the ankle by and the limb fit places.
  * Parameter body: The body, whose thigh and shank lengths are read.

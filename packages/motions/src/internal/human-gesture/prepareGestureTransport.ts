@@ -10,7 +10,7 @@ import type {
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * Measure the farthest entry-to-stroke hand transport while sharing the fixed
  * action-entry pose's FK, posed once. Named and varied stroke probes still
  * evaluate every actual goal.
@@ -65,7 +65,7 @@ export function prepareGestureTransport(
   };
 }
 
-/*
+/**
  * The record of `IPrepareGestureTransportGoalsResult`'s site.
  */
 type IPrepareGestureTransportGoalsResult = {

@@ -10,7 +10,7 @@ import {
 } from "./prepareHumanPerformancePerformer";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 
-/*
+/**
  * The reader of another performer a placed action's context gives
  * (`IAutoMovieMotionHumanActionContext.performer`): the performer's body, and
  * its bones, root and posture at a film second as the performance shows them, a

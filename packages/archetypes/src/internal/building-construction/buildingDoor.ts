@@ -218,7 +218,7 @@ export function buildingDoor(
   };
 }
 
-/*
+/**
  * Re-express a door-local transform in the leaf frame.
  */
 function relativeToFrame(

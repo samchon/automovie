@@ -17,7 +17,7 @@ import { humanRegripStill } from "./humanRegripStill";
 import { prepareHumanRegripLine } from "./prepareHumanRegripLine";
 import { prepareHumanRegripShape } from "./prepareHumanRegripShape";
 
-/*
+/**
  * A twist's arm goal at a progress: the hand turned rigidly about the axis
  * line of the prop's site `axis` (its +X), right-handed, by `angle` degrees
  * times the minimum-jerk progress. The axis point is the goal's contact, so

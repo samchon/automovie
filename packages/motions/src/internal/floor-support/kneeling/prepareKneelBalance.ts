@@ -14,7 +14,7 @@ import type { IKneelFootKey } from "./IKneelFootKey";
 import type { IKneelKey } from "./IKneelKey";
 import type { KneelWriter } from "./KneelWriter";
 
-/*
+/**
  * Resolve the fixed heading's initial centre and the middle of the planted
  * soles. Each moving phase follows its original target from its original start
  * through the last observable cubic interval.
@@ -91,7 +91,7 @@ export function prepareKneelBalance(props: IFixed): IKneelBalance {
   };
 }
 
-/*
+/**
  * A root offset in metres along the kneeling step.
  */
 type Trajectory = (t: number) => number;
@@ -108,7 +108,7 @@ interface IKneelBalance {
   trajectory: (write: KneelWriter) => Solver;
 }
 
-/*
+/**
  * The two neighbouring key numbers and the progress between them.
  */
 interface IKeyPair {

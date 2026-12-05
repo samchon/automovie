@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeSurfboard } from "../../sport/AutoMovieArchetype
  * The recipe values AutoMovieArchetypeSurfboard publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeSurfboard.Dimension,
@@ -21,7 +21,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * Each board's figures, metres, the default first: Lost Driver 2.0 size
  * chart, 5'10 x 18.75 x 2.36 in, 6'0 x 19.18 x 2.40 in, 6'2 x 19.50 x 2.50 in
  * (https://lostsurfboards.com/surfboards/driver/).
@@ -49,7 +49,7 @@ const MODELS: Readonly<
   },
 };
 
-/* The band of the free dimension. */
+/** The band of the free dimension. */
 const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> = {
   mass: AutoMovieArchetypeBand.of(
     "kg",

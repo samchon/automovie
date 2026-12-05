@@ -3,7 +3,7 @@ import type * as THREE from "three";
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 
-/*
+/**
  * Release owned tier geometry, material objects and every declared gait table.
  * Host-owned promoted heroes and model input declarations are never disposed.
  * Shared material identities are released once across the supplied tiers.

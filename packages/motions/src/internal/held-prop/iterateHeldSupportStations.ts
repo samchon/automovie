@@ -4,7 +4,7 @@ import type { IHeldSupportStation } from "./IHeldSupportStation";
 import { HUMAN_GRASP_TURNS } from "./HUMAN_GRASP_TURNS";
 import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
 
-/*
+/**
  * Try the authored station before extending the search along its measured
  * material span. The caller admits each station with the same material and
  * whole-arm bounds and keeps the first station with a clear grip.

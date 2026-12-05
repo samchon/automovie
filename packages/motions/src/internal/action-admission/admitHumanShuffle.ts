@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanShuffle } from "../locomotion-shuffle/IHumanShuffle";
 
-/*
+/**
  * Refuse steps that move nothing, repeat a part of a time, or ask a pivot foot
  * to travel or step.
  */

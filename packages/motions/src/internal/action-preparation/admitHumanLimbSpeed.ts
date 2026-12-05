@@ -50,19 +50,19 @@ export function admitHumanLimbSpeed(
     });
 }
 
-/*
+/**
  * The equal ratios a segment's squared speed is read at.
  */
 const RATIOS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(
   (i: number): number => i / 8,
 );
 
-/*
+/**
  * The refinement's tolerance, shares of a segment.
  */
 const TOLERANCE: number = 1e-9;
 
-/*
+/**
  * A segment's greatest speed, metres per second.
  */
 function fastest(
@@ -88,7 +88,7 @@ function fastest(
   );
 }
 
-/*
+/**
  * A segment's squared speed at a ratio of it.
  */
 function prepareSquared(

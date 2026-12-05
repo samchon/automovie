@@ -33,7 +33,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Seat each ladder grip of the access route on its staged point throughout its
  * window, including while another limb moves, and ease the hand onto and off it
  * over up to `SEAT` seconds outside the window, never past half the gap to that
@@ -282,7 +282,7 @@ export function seatLadderAccessGrips(
   return { posture: preparePosture(), preparePosture };
 }
 
-/*
+/**
  * Each arm's hand, forearm and upper-arm bones and its limb.
  */
 const ARMS: Record<
@@ -303,53 +303,53 @@ const ARMS: Record<
   },
 };
 
-/*
+/**
  * The longest easing onto or off a grip outside its window, seconds
  * (provisional).
  */
 const SEAT: number = 0.12;
 
-/*
+/**
  * A grip with its window and easing in plan seconds.
  */
 interface ISeat {
-  /*
+  /**
    * The prepared grip writer of this hand for this rung.
    */
   target: ReturnType<ReturnType<ReturnType<typeof prepareHangHands>>>;
 
-  /*
+  /**
    * The grip.
    */
   grip: ILadderAccessGrip;
 
-  /*
+  /**
    * Its window's start, seconds.
    */
   start: number;
 
-  /*
+  /**
    * Its window's end, seconds.
    */
   end: number;
 
-  /*
+  /**
    * The easing onto it before the start, seconds.
    */
   prepare: number;
 
-  /*
+  /**
    * The easing off it after the end, seconds.
    */
   leave: number;
 
-  /*
+  /**
    * The route's wrist position, wrist rotation and elbow position over the
    * easing onto the grip (`hand`).
    */
   onto: (t: number) => number[];
 
-  /*
+  /**
    * The same over the easing off it.
    */
   off: (t: number) => number[];

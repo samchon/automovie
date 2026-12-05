@@ -20,7 +20,7 @@ import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * The standing plan carried over the carrier.
  * Parameter plan: The standing plan.
  * Parameter context: The action's context, its carrier present.

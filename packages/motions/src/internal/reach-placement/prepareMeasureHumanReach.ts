@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The reach from a root joint to a point.
  * Parameter length: The limb's two segments laid straight, metres.
  * Returns: The check of a limb's root joint and the point its end is asked to

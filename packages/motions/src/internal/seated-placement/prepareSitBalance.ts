@@ -23,7 +23,7 @@ import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepar
 import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 
-/*
+/**
  * Prepare the backward socket travel that precedes seat contact. The absolute
  * event bounds include the preliminary foot placements while the lowering's
  * evaluator reads descent-local seconds.
@@ -173,7 +173,7 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
 
 type Event = IAutoMovieMotionHumanActionPlan["events"][number];
 
-/*
+/**
  * Descent geometry and the seat approach's offset on the action clock.
  */
 interface ISeatDescent {
@@ -189,7 +189,7 @@ interface ISeatDescent {
   lowered(t: number, back: number): IAutoMovieMotionHumanPosture;
 }
 
-/*
+/**
  * Seat travel evaluated against the original action-local balance window.
  */
 interface ISeatTrajectory {

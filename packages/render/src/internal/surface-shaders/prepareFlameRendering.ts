@@ -213,7 +213,7 @@ function sameFlameSize(
   }
 }
 
-/*
+/**
  * A Three geometry over an engine mesh's positions, normals and indices.
  */
 function toGeometry(mesh: IAutoMovieMesh): THREE.BufferGeometry {
@@ -230,7 +230,7 @@ function toGeometry(mesh: IAutoMovieMesh): THREE.BufferGeometry {
   return geometry;
 }
 
-/*
+/**
  * A bound flame's colour and luminance from the light its binding drives: the
  * light clip with the binding's id names the light by its intensity pointer
  * `/lights/<id>/intensity`, whose escaped id is unescaped per RFC 6901.

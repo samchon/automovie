@@ -211,7 +211,7 @@ export function layEquinePack(
     builder.rod(id, r, from, to, { color: CANVAS, share });
 }
 
-/*
+/**
  * Pack canvas and its straps.
  */
 const CANVAS: string = "#6b5d45";

@@ -1,4 +1,4 @@
-/*
+/**
  * How far a row may miss unpriced, metres (radians for a rotation): half the
  * fit's tolerance.
  */

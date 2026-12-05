@@ -9,7 +9,7 @@ import type {
 
 import { humanCarriedCouplingSeatMean } from "./humanCarriedCouplingSeatMean";
 
-/*
+/**
  * Where a second bearer stands so its locks carry their borne regions:
  * turned to the heading its key gives it about the borne body, and moved so
  * its palms lie on those regions in the least squares.
@@ -43,7 +43,7 @@ export function prepareHumanCarriedCouplingSeatStand(): (
   };
 }
 
-/*
+/**
  * A lock of the second bearer: its borne region's world point and its palm's
  * place.
  */

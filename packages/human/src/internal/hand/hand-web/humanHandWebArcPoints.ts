@@ -21,12 +21,12 @@ export function humanHandWebArcPoints(
   );
 }
 
-/*
+/**
  * How far it stands past every point of its arcs, mm of the form.
  */
 const ARC_CLEARANCE: number = 2;
 
-/*
+/**
  * Samples of each arc read for that clearance.
  */
 const ARC_SAMPLES: number = 32;

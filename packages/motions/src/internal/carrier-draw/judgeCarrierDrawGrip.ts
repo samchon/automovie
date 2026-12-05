@@ -15,7 +15,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { CARRIER_DRAW_GRIP_SAMPLES } from "./CARRIER_DRAW_GRIP_SAMPLES";
 import { CARRIER_DRAW_GRIP_SLACK } from "./CARRIER_DRAW_GRIP_SLACK";
 
-/*
+/**
  * Judge a draw's fitted hands against their planned wrists: at each of `JUDGED`
  *
  * - 1 even samples of the draw the plan's posture is resolved, and the drawing

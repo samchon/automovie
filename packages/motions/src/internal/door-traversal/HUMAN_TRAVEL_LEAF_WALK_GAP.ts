@@ -1,4 +1,4 @@
-/*
+/**
  * The least horizontal move between two way points, metres: closer readings
  * add no way point.
  */

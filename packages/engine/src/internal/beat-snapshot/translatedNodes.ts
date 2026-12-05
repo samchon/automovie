@@ -1,6 +1,6 @@
 import { IAutoMovieClip } from "@automovie/interface";
 
-/*
+/**
  * Ids of every node an object-motion track translates.
  */
 export function translatedNodes(clips: readonly IAutoMovieClip[]): Set<string> {

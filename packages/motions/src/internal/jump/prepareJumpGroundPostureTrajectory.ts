@@ -12,7 +12,7 @@ import {
 import { JUMP_ARMS } from "./JUMP_ARMS";
 import { prepareRanged } from "./prepareRanged";
 
-/*
+/**
  * Prepare the arm clearance hints over a fixed push or landing phase.
  */
 export function prepareJumpGroundPostureTrajectory(

@@ -1,6 +1,6 @@
 import type { IFixedSeatHarmonicHarmonic } from "./IFixedSeatHarmonicHarmonic";
 
-/*
+/**
  * Prepare the turn within `[−half, half]` where the greater of two harmonics
  * is least: at an end, at either harmonic's own extremum or where the two
  * cross, whichever reads least, the incoming turn kept on a tie.

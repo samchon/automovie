@@ -1,4 +1,4 @@
-/*
+/**
  * The ratio of the way past which a key lies beside the arrival: its
  * allowance is no less than the arrival's own room.
  */

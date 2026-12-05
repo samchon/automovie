@@ -29,7 +29,7 @@ import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
 import { publishRenderAttempt } from "./publishRenderAttempt";
 
-/*
+/**
  * Renders one subject and publishes an approved film beside its shared report.
  * Every measurable audit runs on the drawn frames or the exact staged encoded
  * bytes. The decoded audio's integrated loudness and true peak, measured by the
@@ -489,7 +489,7 @@ export async function renderVideoImplementation(
   }
 }
 
-/*
+/**
  * Move a file when it exists: true when moved, false when there was none.
  */
 async function move(from: string, to: string): Promise<boolean> {
@@ -502,63 +502,63 @@ async function move(from: string, to: string): Promise<boolean> {
   }
 }
 
-/*
+/**
  * Scene and encoded evidence from a single release attempt on the output
  * directory.
  */
 interface IDeliveryReport {
-  /*
+  /**
    * The rendered subject's name.
    */
   subject: string | null;
 
-  /*
+  /**
    * The production's source revision, as `readRevisionImplementation` reads it.
    */
   revision: ReturnType<typeof AutoMovieCliProduction.readRevision>;
 
-  /*
+  /**
    * The draw session's backend.
    */
   backend: string;
 
-  /*
+  /**
    * `published` when the film beside the report is this attempt's, `blocked`
    * when an audit refused it, `failed` when a phase threw.
    */
   status: "published" | "blocked" | "failed";
 
-  /* Latest requests and acknowledgments observed by the host. */
+  /** Latest requests and acknowledgments observed by the host. */
   progress: IRenderProgress;
 
-  /* Verified saved source frames visited during this attempt. */
+  /** Verified saved source frames visited during this attempt. */
   checkpoint?: Awaited<ReturnType<typeof openRenderCheckpoint>>["receipt"];
 
-  /*
+  /**
    * The file this attempt published beside the report; null unless published.
    */
   video: "film.mp4" | "film.mov" | null;
 
-  /*
+  /**
    * The refused cut an audit blocked, kept beside the report for review and
    * never delivered: its bytes are `source.sha256`. Null unless `status` is
    * `blocked` after the encode.
    */
   candidate: "film.blocked.mp4" | "film.blocked.mov" | null;
 
-  /*
+  /**
    * Present for a transparent render: its `film.mov` is a layer with straight
    * alpha and writes no audio track, because the film it is composited into
    * keeps the soundtrack.
    */
   layer?: IDeliveryReportLayer;
 
-  /*
+  /**
    * The FFmpeg arguments of the encode; empty until drawing finished.
    */
   args: readonly string[];
 
-  /*
+  /**
    * Each drawn frame's index, film second and pixel hash.
    */
   frames: Pick<
@@ -566,17 +566,17 @@ interface IDeliveryReport {
     "index" | "seconds" | "hash"
   >[];
 
-  /*
+  /**
    * Available scene inspection, including incomplete coverage on draw failure.
    */
   diagnostics: IAutoMovieDrawnVideoResult["diagnostics"] | null;
 
-  /*
+  /**
    * The soundtrack mixed from the subject's sound list: its digest, each line's
    * PCM digest and the master's measurements.
    */
   sound: IAutoMovieDrawnVideoResult["sound"] | null;
-  /*
+  /**
    * The film's cut, one row per sequence entry with the output frames it is
    * live in; absent when the subject supplied no cut. It describes the
    * `film.mp4` beside this report only when `status` is `published` and
@@ -584,24 +584,24 @@ interface IDeliveryReport {
    */
   cut?: IAutoMovieDrawnVideoResult["cut"];
 
-  /*
+  /**
    * The content audit of the decoded file against the drawn frames and the
    * encoded soundtrack; null until the audit ran.
    */
   delivery: IAutoMovieDeliveryContentAudit.IResult | null;
 
-  /*
+  /**
    * How the encoded file differs from its video and audio profiles; empty when
    * it conforms, null when not checked.
    */
   profile: IAutoMovieDeliveryProfileFinding[] | null;
 
-  /*
+  /**
    * The staged encoded file and its SHA-256; null until the audit ran.
    */
   source: IAutoMovieDeliveryContentAudit.ISource | null;
 
-  /*
+  /**
    * The phase that blocked or failed and its message; absent when published.
    */
   failure?: IDeliveryReportFailure;
@@ -624,7 +624,7 @@ interface IRenderProgress {
   elapsedMilliseconds: number;
 }
 
-/*
+/**
  * Delivery encoding uses the drawn subject's own clock and raster.
  */
 const SPEC: IAutoMovieRenderDrawnVideoProps["spec"] = {
@@ -635,7 +635,7 @@ const SPEC: IAutoMovieRenderDrawnVideoProps["spec"] = {
   crf: 18,
 };
 
-/*
+/**
  * Defaults measure long enough intervals to distinguish them from a transient
  * frame or sample.
  */
@@ -655,7 +655,7 @@ const THRESHOLDS: IAutoMovieDeliveryContentAudit.IThresholds = {
   },
 };
 
-/*
+/**
  * Writes a control folder's `record.json`, the file a generation request names
  * and a manifest digests.
  */

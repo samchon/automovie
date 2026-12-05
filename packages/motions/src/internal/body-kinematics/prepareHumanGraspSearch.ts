@@ -26,7 +26,7 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IHumanGraspPlacement } from "../grasp/IHumanGraspPlacement";
 import { graspPlacement } from "../grasp/graspPlacement";
 
-/*
+/**
  * The search of a symmetric grip's turns and tilts by the error the arm's fit
  * leaves over the grasp and its stroke, prepared for one body and arm.
  *
@@ -289,7 +289,7 @@ export function prepareHumanGraspSearch(
   };
 }
 
-/*
+/**
  * One key pose fitted, at the key, its reference and whether the whole body is
  * read.
  */
@@ -324,7 +324,7 @@ function prepareFit(
   const resolveBody: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
 
-  /*
+  /**
    * The hand's characteristic length a rotation's miss is carried over,
    * millimetres.
    */
@@ -414,7 +414,7 @@ function prepareFit(
   };
 }
 
-/*
+/**
  * A turn and a tilt tried, degrees.
  */
 interface IPair {
@@ -422,7 +422,7 @@ interface IPair {
   tilt: number;
 }
 
-/*
+/**
  * The best candidate so far: its reach, its cost, whether it holds the required
  * measure and that measure.
  */
@@ -434,12 +434,12 @@ interface IBest {
   use: GraspUseReader | undefined;
 }
 
-/* Keep the use reader only after the search has reached its key. */
+/** Keep the use reader only after the search has reached its key. */
 function reached({ reach, use }: IBest): GraspReach {
   return reach === undefined || use === undefined ? reach! : { ...reach, use };
 }
 
-/*
+/**
  * A fitted placement whose grasp error bounds every subsequent stroke.
  */
 interface ICandidate extends IHumanGraspPlacement {
@@ -447,7 +447,7 @@ interface ICandidate extends IHumanGraspPlacement {
   floor: number;
 }
 
-/*
+/**
  * A query's stroke keys, built lazily from the asked and the displayed grasp
  * wrists.
  */
@@ -469,23 +469,23 @@ type GraspReach = IAutoMovieMotionHumanGrasp.IReach & {
   use?: GraspUseReader;
 };
 
-/*
+/**
  * What a grip must hold before its cost counts: a measure and its upper bound,
  * in the caller's unit.
  */
 interface IRequired {
-  /*
+  /**
    * Largest accepted value of the measure.
    */
   bound: number;
-  /*
+  /**
    * The measure of a candidate's per-key errors, judgements and declared
    * bounds.
    */
   measure: (keys: readonly IAutoMovieMotionHumanGrasp.IKeyReading[]) => number;
 }
 
-/*
+/**
  * One search: goal of a turn and a tilt, the tilts, the stroke, the turns, the
  * required measure and the admission.
  */
@@ -503,38 +503,38 @@ type IGoal =
   | ((turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist)
   | readonly IHumanGraspPlacement[];
 
-/*
+/**
  * The displayed result and scalar reports of one key fit.
  */
 interface IFitted {
-  /*
+  /**
    * The canonical pose after all coupled limb and digit fits.
    */
   pose: IAutoMoviePose;
 
-  /*
+  /**
    * The displayed wrist frame, world metres and rest-relative rotation.
    */
   shown: IAutoMovieMotionHumanHand.IWrist;
 
-  /*
+  /**
    * The wrist's position error plus the hand's rotation error carried as an arc
    * over the hand's length, millimetres.
    */
   miss: number;
 
-  /*
+  /**
    * The elbow's turn from the hint about the shoulder-to-wrist line, degrees.
    */
   departure: number;
 
-  /*
+  /**
    * The key's own judgement, or zero when it declares none.
    */
   judged: number;
 }
 
-/*
+/**
  * The elbow's turn from the key's hint about the shoulder-to-wrist line,
  * degrees; 0 when either side is degenerate.
  */
@@ -574,7 +574,7 @@ function departureOf(
     : 0;
 }
 
-/*
+/**
  * An offset less its part along a line; the offset itself for a line of no
  * length.
  */
@@ -594,7 +594,7 @@ function radial(
     : from;
 }
 
-/*
+/**
  * The rotation angle, degrees, of a unit quaternion whose absolute dot with the
  * asked one is `dot`.
  */

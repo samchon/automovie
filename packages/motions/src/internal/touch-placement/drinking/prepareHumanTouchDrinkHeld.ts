@@ -26,7 +26,7 @@ import { prepareHumanDrinkingLeanLeast } from "./prepareHumanDrinkingLeanLeast";
 import { prepareHumanTouchLaidRest } from "../prepareHumanTouchLaidRest";
 import { prepareHumanTouchUprightTip } from "../prepareHumanTouchUprightTip";
 
-/*
+/**
  * The least lean toward the face at which a vessel the hand holds by a kept
  * grasp is brought to the region by a drinking arm, and the wrist's goal
  * there. The grasp fixes the vessel in the hand, so only its lean is free:

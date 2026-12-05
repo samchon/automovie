@@ -23,7 +23,7 @@ import { measurePlacedObligation } from "../collision-inspection/measurePlacedOb
 export function observePlacedScene(
   props: IAutoMovieRenderObservePlacedSceneProps,
 ): IAutoMovieRenderObservePlacedSceneResult {
-  /*
+  /**
    * Audit the actual visible native placement and any independent source rules.
    * Default coverage reads active native transforms and the available physical
    * snapshot. Unavailable source intent is reported as optional coverage.
@@ -128,17 +128,17 @@ export function observePlacedScene(
   return { findings, coverage };
 }
 
-/*
+/**
  * Check name of the native placement and physical frame findings.
  */
 const NATIVE_CHECK: string = "placed-transform";
 
-/*
+/**
  * Check name of a rule's received contact evidence.
  */
 const RECEIVED_CHECK: string = "received-contact";
 
-/*
+/**
  * Check name of each obligation kind.
  */
 const CHECK_NAMES: Readonly<Record<IInput["kind"], string>> = {
@@ -152,7 +152,7 @@ const CHECK_NAMES: Readonly<Record<IInput["kind"], string>> = {
   track: "authored-track",
 };
 
-/*
+/**
  * Source checks reported as optional and unsupported when no rule supplies
  * them.
  */
@@ -173,7 +173,7 @@ type IIdentity = {
   readonly paths?: readonly string[];
 };
 
-/*
+/**
  * The optional coverage row of a rule's received contact evidence at this
  * clock: checked when measured or confirmed absent under complete observation,
  * unsupported with the producer's reason when the pair was unobservable.
@@ -197,7 +197,7 @@ function receivedCoverage(
     : { ...identity, success: true };
 }
 
-/*
+/**
  * The witness with the rule's received evidence at this clock: a zero contact
  * count when confirmed absent, the received separation when measured, and the
  * normal impulse when the measured pair touched with solver evidence.
@@ -234,7 +234,7 @@ function withReceivedContact(
   };
 }
 
-/*
+/**
  * Append one confirmed finding per distinct violation of a rule, merging the
  * expectations of violations that share kind, path and severity, and ranking
  * each by the magnitude of the measure its path names.

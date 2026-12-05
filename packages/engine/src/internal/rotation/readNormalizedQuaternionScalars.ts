@@ -1,6 +1,6 @@
 import { quaternionNormalizationDivisor } from "./quaternionNormalizationDivisor";
 
-/*
+/**
  * Normalization of four already completed scalar components.
  *
  * Read the same normalized X/Y/Z/W from completed scalar inputs. Zero length
@@ -36,7 +36,7 @@ export function readNormalizedQuaternionScalars<Result, Context>(
   return read(a * inv, b * inv, c * inv, d * inv, context);
 }
 
-/*
+/**
  * Wide binary64 norm bounds proving the original component gate returns one.
  */
 const ORDINARY_SQUARED_MIN: number = 2 ** -1000;

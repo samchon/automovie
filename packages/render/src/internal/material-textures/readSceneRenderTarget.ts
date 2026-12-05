@@ -19,7 +19,7 @@ export function readSceneRenderTarget(
   target: THREE.RenderTarget,
   transmissionScope?: string,
 ): IAutoMovieRenderTextureTarget {
-  /*
+  /**
    * Read a host-owned 2D target's complete attachment profile before drawing.
    * Cube targets retain six color/depth faces; array and volume targets stay
    * unknown. Depth without a custom texture uses the r186 D24/D24S8 four-byte

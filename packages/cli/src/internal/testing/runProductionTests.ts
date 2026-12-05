@@ -9,7 +9,7 @@ export async function runProductionTests(
   root: string,
   args: readonly string[],
 ): Promise<number> {
-  /*
+  /**
    * Run a production's exported test functions and resolve to the exit code.
    *
    * Test files are the `test_*.ts` files anywhere under `<root>/test/features`,
@@ -115,12 +115,12 @@ function describe(error: unknown): string {
  * One failed case or file and what it threw.
  */
 interface ITestFailure {
-  /*
+  /**
    * The test function's name, or the file's path when its import failed.
    */
   name: string;
 
-  /*
+  /**
    * The thrown value.
    */
   error: unknown;

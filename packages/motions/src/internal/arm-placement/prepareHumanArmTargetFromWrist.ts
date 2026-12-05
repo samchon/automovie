@@ -7,7 +7,7 @@ import type {
 
 import { assembleHumanArmTarget } from "../../internal/arm-targeting/assembleHumanArmTarget";
 
-/*
+/**
  * Keep an already placed wrist and its actual elbow hint as a contact goal.
  * Parameter contact: Original hand-local surface offset in metres.
  * Returns: The reader of a fresh goal wrapper borrowing these numerical

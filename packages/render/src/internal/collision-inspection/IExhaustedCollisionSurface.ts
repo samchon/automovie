@@ -1,4 +1,4 @@
-/*
+/**
  * A surface whose vertices exceed the remaining posing allowance.
  */
 export interface IExhaustedCollisionSurface {

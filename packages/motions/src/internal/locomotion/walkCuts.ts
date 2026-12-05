@@ -4,7 +4,7 @@ import { WALK_BLEND } from "./WALK_BLEND";
 import { WALK_JUMP_BLEND } from "./WALK_JUMP_BLEND";
 import { WALK_SETTLED } from "./WALK_SETTLED";
 
-/*
+/**
  * The walk's cancel table (`walk.interrupts`). Another walk, a run, an
  * approach, a jump or a stop may cut any step: a stance foot is always planted,
  * and each plans from the entry feet. A standing action (looking, gesturing,

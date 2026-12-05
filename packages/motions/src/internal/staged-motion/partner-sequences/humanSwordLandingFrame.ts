@@ -20,7 +20,7 @@ import { HUMAN_SWORD_LANDING_ROLL_STEP } from "./HUMAN_SWORD_LANDING_ROLL_STEP";
 import { HUMAN_SWORD_LANDING_LEAN_STEP } from "./HUMAN_SWORD_LANDING_LEAN_STEP";
 import { HUMAN_SWORD_LANDING_TURN_STEP } from "./HUMAN_SWORD_LANDING_TURN_STEP";
 
-/*
+/**
  * The hand frame of a cut's contact.
  * Parameter context: The action's context.
  * Parameter props: The blade, the landing part, the target, the line, the travel

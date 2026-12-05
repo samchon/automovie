@@ -15,7 +15,7 @@ import { prepareWalkLegLeanBounded } from "./prepareWalkLegLeanBounded";
 import { prepareWalkLegRise } from "./prepareWalkLegRise";
 import { prepareWalkRockerReachBoundary } from "./prepareWalkRockerReachBoundary";
 
-/*
+/**
  * Prepare a foot's rocker search: the pitch a planted foot takes about its
  * toes' joint once its shank leans past the ankle's dorsal limit, for the
  * forefoot rocker begins where the ankle can bend no further (Perry and
@@ -79,7 +79,7 @@ export function prepareWalkLegHeelRise(
   };
 }
 
-/*
+/**
  * The room a planted foot's ankle keeps before its dorsal limit (`dorsal`,
  * less `ANKLE`) at a shank's lean and a pitch, degrees: what `heelRise`
  * keeps.

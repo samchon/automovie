@@ -15,7 +15,7 @@ import type { IProjectileDragSearch } from "./IProjectileDragSearch";
 import { PROJECTILE_DRAG_INTEGRATION } from "./PROJECTILE_DRAG_INTEGRATION";
 import { projectileDragSearchStart } from "./projectileDragSearchStart";
 
-/*
+/**
  * A projectile's flight under gravity and quadratic drag, read by time: `dx/dt
  * = v`, `dv/dt = gravity - k |vRel| vRel` with `k = rho Cd A / (2 m)` and
  * `vRel = v - wind`, solved by the engine's fixed-step integrator
@@ -325,7 +325,7 @@ export function prepareProjectileDragFlight(
 
 type Chunk = IAutoMovieIntegrateMotionTrajectory.ITrajectory;
 
-/*
+/**
  * Reject an unbounded chunk request before allocation; finite prelaunch reads
  * hold the launch.
  */

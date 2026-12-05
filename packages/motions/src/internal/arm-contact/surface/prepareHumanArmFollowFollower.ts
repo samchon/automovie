@@ -45,7 +45,7 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "../../arm-traj
  * than the plan's own pace leaves it room for.
  */
 
-/*
+/**
  * The arm of a planned carry that follows its goal.
  *
  * The correction is zero at `start`; on the reach the goal's motion counts by
@@ -127,7 +127,7 @@ export function prepareHumanArmFollowFollower(
   };
 }
 
-/*
+/**
  * The correction between two grid frames.
  */
 function interpolated(
@@ -144,7 +144,7 @@ function interpolated(
   );
 }
 
-/*
+/**
  * One grid frame's correction, at its time and the frame before it.
  */
 function prepareFrame(
@@ -333,7 +333,7 @@ function prepareFrame(
   };
 }
 
-/*
+/**
  * The fastest probe's travel between two configurations on one frame.
  */
 function prepareTravel(
@@ -368,7 +368,7 @@ function prepareTravel(
   };
 }
 
-/*
+/**
  * The place of a contact in a placed arm's hand.
  */
 function contact(
@@ -381,67 +381,67 @@ function contact(
   );
 }
 
-/*
+/**
  * The sum of two configurations.
  */
 function add(a: readonly number[], b: readonly number[]): number[] {
   return a.map((v: number, i: number): number => v + b[i]!);
 }
 
-/*
+/**
  * Whether a correction is exactly zero.
  */
 function still(c: readonly number[]): boolean {
   return c.every((v: number): boolean => v === 0);
 }
 
-/*
+/**
  * One grid frame of the correction.
  */
 interface IFrame {
-  /*
+  /**
    * Its time, seconds.
    */
   time: number;
 
-  /*
+  /**
    * The correction there.
    */
   correction: readonly number[];
 
-  /*
+  /**
    * Whether the correction has returned to zero for good.
    */
   settled: boolean;
 
-  /*
+  /**
    * The plan's own fastest probe travel over a frame, metres, once a frame has
    * stepped.
    */
   pace: number | undefined;
 
-  /*
+  /**
    * The goal's fastest travel over a frame so far, metres.
    */
   tracked: number;
 
-  /*
+  /**
    * The motion the goal asked of the correction, once it asked one.
    */
   aimed: IAutoMovieVector3 | undefined;
 
-  /*
+  /**
    * The planned arm there, where the frame read it.
    */
   planned: readonly number[] | undefined;
 }
 
-/*
+/**
  * No correction.
  */
 const ZERO: readonly number[] = new Array<number>(HUMAN_ARM_DIMENSIONS).fill(0);
 
-/*
+/**
  * The probes whose travel is bounded.
  */
 const PROBES: readonly number[] = [
@@ -450,7 +450,7 @@ const PROBES: readonly number[] = [
   HUMAN_ARM_TIP_PROBE,
 ];
 
-/*
+/**
  * The correction's grid, seconds: the frame grid the planner's hold is sampled
  * on (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */

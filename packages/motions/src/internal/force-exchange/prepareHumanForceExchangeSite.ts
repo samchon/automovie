@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A force site's world point on resolved bones.
  */
 export function prepareHumanForceExchangeSite(

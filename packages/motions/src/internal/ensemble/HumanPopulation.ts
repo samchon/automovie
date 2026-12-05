@@ -3,7 +3,7 @@ import { design as humanPopulationDesign } from "./human-population/design";
 import { cycle as humanPopulationCycle } from "./human-population/cycle";
 import { standing as humanPopulationStanding } from "./human-population/standing";
 
-/*
+/**
  * Background members handed to the instanced population layer: their places as
  * one formation design, and their motion as a cycle of a performed template
  * member's own displayed poses, so a background soldier marches the march the

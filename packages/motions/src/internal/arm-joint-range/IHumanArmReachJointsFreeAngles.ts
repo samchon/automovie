@@ -9,21 +9,21 @@ import type { IAutoMovieJointPose } from "@automovie/interface";
  * arm is solved as its mirror image's right) and named on the arm's own side.
  */
 
-/*
+/**
  * The free angles of one family: the root, the hinge and the wrist.
  */
 export interface IHumanArmReachJointsFreeAngles {
-  /*
+  /**
    * The root joint.
    */
   upper: IAutoMovieJointPose;
 
-  /*
+  /**
    * The mid joint, its hinge only.
    */
   lower: IAutoMovieJointPose;
 
-  /*
+  /**
    * The end joint, its twist the distal twist the forearm takes.
    */
   effector: IAutoMovieJointPose;

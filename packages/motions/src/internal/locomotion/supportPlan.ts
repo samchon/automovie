@@ -224,7 +224,7 @@ export function supportPlan(
   // A moving material still advances when the eased ratio rounds to an end.
   const material: boolean = trajectory?.material !== undefined;
 
-  /*
+  /**
    * Carry a support interval after the containing transfer has been selected.
    */
   function prepareInterval({ a, b }: ISpan, index: number): Interval {
@@ -260,7 +260,7 @@ export function supportPlan(
     };
   }
 
-  /*
+  /**
    * Carry a support interval, its hanging arms let out of the legs and trunk
    * the keys move under them (`prepareHumanArmSwing`).
    */
@@ -349,7 +349,7 @@ export function supportPlan(
   return supportBalance(context, unbalanced);
 }
 
-/*
+/**
  * Whether a hand lies on something at either of an interval's keys.
  */
 function lays(
@@ -363,7 +363,7 @@ function lays(
   );
 }
 
-/*
+/**
  * A support interval's two keys.
  */
 interface ISpan {
@@ -371,7 +371,7 @@ interface ISpan {
   b: ISupportPlanKey;
 }
 
-/*
+/**
  * A support interval at a second.
  */
 type Interval = (

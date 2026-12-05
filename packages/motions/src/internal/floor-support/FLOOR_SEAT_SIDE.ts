@@ -1,7 +1,7 @@
 import type { IFloorSeatSIDEEntryItem } from "./IFloorSeatSIDEEntryItem";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-/*
+/**
  * Side sitting, by leg: both ankles to the right, the left one ahead of the
  * right hip and the right one out beside it, both knees ahead and to the
  * left, low (provisional).

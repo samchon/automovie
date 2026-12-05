@@ -687,17 +687,17 @@ interface IOriginalAddressReplacement {
  * The points a mark picks and what draws them.
  */
 interface IReviewPick {
-  /*
+  /**
    * The points as the `pick` request key spells them.
    */
   points: string;
 
-  /*
+  /**
    * The subject module, production-relative.
    */
   module: string;
 
-  /*
+  /**
    * The props file handed to the module, or null for none.
    */
   props: string | null;
@@ -707,32 +707,32 @@ interface IReviewPick {
  * One pick's cell: the points, the subject and second, and where it goes.
  */
 interface IDrawPicksProps {
-  /*
+  /**
    * The points and module.
    */
   pick: IReviewPick;
 
-  /*
+  /**
    * The production root.
    */
   root: string;
 
-  /*
+  /**
    * The published subject's name.
    */
   subject: string;
 
-  /*
+  /**
    * The film second drawn.
    */
   seconds: number;
 
-  /*
+  /**
    * The capture folder, inside the mark's own.
    */
   out: string;
 
-  /*
+  /**
    * The capture that draws the cell.
    */
   capture: AutoMovieCliReviewTypes.PickCapture;

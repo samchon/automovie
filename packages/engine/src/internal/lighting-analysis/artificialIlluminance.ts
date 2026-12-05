@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineEnvironment } from "../../analysis/AutoMovieEngineEnvironment";
 
-/*
+/**
  * Sum the point-light illuminance `I * cos / r^2` of every luminaire that faces
  * a workplane point and reaches it without obstruction.
  *
@@ -69,7 +69,7 @@ export function artificialIlluminance(
   return total;
 }
 
-/*
+/**
  * Distances this short or shorter put a fitting on the sample point.
  */
 const EPSILON: number = 1e-12;

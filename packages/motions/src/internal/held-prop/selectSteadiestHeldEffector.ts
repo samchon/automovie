@@ -18,7 +18,7 @@ import { HUMAN_HELD_PROP_LEVEL } from "./HUMAN_HELD_PROP_LEVEL";
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
 import { readHeldPropRimTurns } from "./readHeldPropRimTurns";
 
-/*
+/**
  * The effector of a held prop on the side its arm holds best: for an upright
  * vessel, whose round rim meets a region on any side, the side of `SIDES` at
  * which the arm that brings the rim to the region leaves the vessel least
@@ -131,12 +131,12 @@ export function selectSteadiestHeldEffector(
   return best;
 }
 
-/*
+/**
  * The alternatives of `SteadiestPlace`'s site.
  */
 type SteadiestPlace = "point" | "normal";
 
-/*
+/**
  * The alternatives of `SteadiestContext`'s site.
  */
 type SteadiestContext = "body" | "entry" | "prop";

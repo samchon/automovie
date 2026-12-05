@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_STIR_STROKES } from "./phrases/HUMAN_GESTURE_PHRASE_STIR_STROKES";
 
-/*
+/**
  * Stirring: the fist that holds the spoon circles out and in over the pot.
  */
 export const stirStrokes: IAutoMovieMotionHumanActionLaw<

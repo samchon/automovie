@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { productGjkUpper } from "./productGjkUpper";
 import { sumGjkUpper } from "./sumGjkUpper";
 
-/* Read the directed upper endpoint of a binary64 vertex's projection. */
+/** Read the directed upper endpoint of a binary64 vertex's projection. */
 export function projectGjkUpper(
   x: number,
   y: number,

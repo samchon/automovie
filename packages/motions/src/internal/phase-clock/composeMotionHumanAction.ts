@@ -128,7 +128,7 @@ export function composeMotionHumanAction(
   ];
   const base: IAutoMovieMotionHumanActionPlan = props.base;
 
-  /*
+  /**
    * The completed demanded prefixes of one evaluation's second, shared by its
    * writers within that one call.
    */
@@ -136,7 +136,7 @@ export function composeMotionHumanAction(
     projection: Projection;
     base: BaseReader;
 
-    /*
+    /**
      * The explicit context the plan's posture was called with, which every
      * primitive's write of this evaluation receives.
      */
@@ -148,13 +148,13 @@ export function composeMotionHumanAction(
     /** Whether the requested second reads the outgoing side of its boundary. */
     outgoing: boolean;
 
-    /*
+    /**
      * That second's completed prefixes.
      */
     first: Prefixes;
   }
 
-  /*
+  /**
    * One second's completed prefixes: how many primitives each holds, then the
    * mask of the channels asked of it.
    */
@@ -162,12 +162,12 @@ export function composeMotionHumanAction(
     completed: IAutoMovieMotionHumanPosture[][];
   }
 
-  /* The active synchronous read of one prepared chain. */
+  /** The active synchronous read of one prepared chain. */
   interface IEvaluationScope {
     current: Evaluation | undefined;
   }
 
-  /*
+  /**
    * Fixed-claim posture merge retained by each primitive's plan.
    */
   type Merger = (
@@ -175,13 +175,13 @@ export function composeMotionHumanAction(
     written: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * Genuine direct ROM metadata borrowed with the same synchronous query.
    */
   type Projection = IAutoMovieMotionHumanPosture.Projection | undefined;
   type BaseReader = (demand: number) => IAutoMovieMotionHumanActionPlan.Read;
 
-  /*
+  /**
    * A prefix of the composition at a clamped second, on an evaluation and for
    * the mask of the channels asked of it.
    */
@@ -191,7 +191,7 @@ export function composeMotionHumanAction(
     demand: number,
   ) => IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * A primitive as the composition writes it, with the reader of the posture
    * before it and the channels it writes: its claimed ones and the hands it
    * plays (`IAutoMovieMotionHumanPrimitive.plays`), taken from its write as the
@@ -204,7 +204,7 @@ export function composeMotionHumanAction(
     spansAction: boolean;
   }
 
-  /*
+  /**
    * Primitives written in order, and the prefix that holds them all.
    */
   interface IChain {
@@ -388,7 +388,7 @@ export function composeMotionHumanAction(
   };
   return plan;
 
-  /*
+  /**
    * A second of the action, the nearest end outside it.
    */
   function clamped(t: number): number {
@@ -430,7 +430,7 @@ export function composeMotionHumanAction(
     };
   }
 
-  /*
+  /**
    * A prefix's reader: in the caller's evaluation, or in its own during
    * preparation or when lent a different projector.
    */
@@ -469,7 +469,7 @@ export function composeMotionHumanAction(
     };
   }
 
-  /*
+  /**
    * Publish only the active query while its callbacks run. Another second or
    * a reentrant public query gets its own prefixes and restores this scope
    * after returning or throwing.
@@ -491,7 +491,7 @@ export function composeMotionHumanAction(
     }
   }
 
-  /*
+  /**
    * A prefix completed once for a second and a demand of an evaluation; a
    * failed read publishes no result.
    */
@@ -515,7 +515,7 @@ export function composeMotionHumanAction(
     };
   }
 
-  /*
+  /**
    * Plan and place writers in order.
    * The prefix for each writer already contains its predecessors at this stage.
    */
@@ -579,7 +579,7 @@ export function composeMotionHumanAction(
     return { writers: written, prefix, base, choices, scope };
   }
 
-  /*
+  /**
    * Preparation replaces the writer. Claims and authored contacts belong to
    * the primitive supplied to the composition, including its caller's additions.
    */
@@ -655,7 +655,7 @@ export function composeMotionHumanAction(
     };
   }
 
-  /*
+  /**
    * Prepare the enumerable base demands by tracing each set through the
    * prefix that receives it. An active writer may ask for the whole posture
    * at its preceding prefix, independent of its direct input demand.
@@ -694,7 +694,7 @@ export function composeMotionHumanAction(
       readers[mask] ?? preparePosture.call(source, channelsOf(mask));
   }
 
-  /*
+  /**
    * One primitive written on the prefix before it, where it contributes to the
    * demand. A write may replace a channel without reading it; only its declared
    * prerequisites propagate backward.
@@ -746,13 +746,13 @@ export function composeMotionHumanAction(
   }
 }
 
-/* A composition can supply its outgoing posture to another plan. */
+/** A composition can supply its outgoing posture to another plan. */
 interface IComposedHumanActionPlan extends IAutoMovieMotionHumanActionPlan {
   prepareOutgoing(): IAutoMovieMotionHumanActionPlan.Read;
   prepare?(): IComposedHumanActionPlan;
 }
 
-/*
+/**
  * A primitive as the composition orders it: its place in the list, the mask of
  * its claimed channels and its rank.
  */
@@ -763,7 +763,7 @@ interface IClaim {
   rank: number;
 }
 
-/*
+/**
  * Whether a primitive's window holds a second of an action: the last instant of
  * the action belongs to the windows that end with it, and a window of no length
  * is its instant.
@@ -779,7 +779,7 @@ function prepareHolds(
   return (t: number): boolean => start <= t && t < end;
 }
 
-/*
+/**
  * The channel mask a primitive reads at a second of its window.
  */
 function prepareReads(
@@ -797,7 +797,7 @@ function prepareReads(
   return { read: (): number => fixed, options: [fixed] };
 }
 
-/*
+/**
  * A primitive's prepared prerequisites and its known demand alternatives.
  */
 interface IReads {
@@ -805,7 +805,7 @@ interface IReads {
   options: readonly number[];
 }
 
-/*
+/**
  * The mask of channels: nine owned channels fit in one integer, each on the bit
  * of its place in HUMAN_CHANNEL_ORDER.
  */
@@ -815,14 +815,14 @@ function maskOf(channels: readonly AutoMovieMotionHumanChannel[]): number {
   return result;
 }
 
-/*
+/**
  * A channel's bit, on its place in the order.
  */
 function bitOf(channel: AutoMovieMotionHumanChannel): number {
   return 1 << HUMAN_CHANNEL_ORDER.indexOf(channel);
 }
 
-/*
+/**
  * The channels of a mask, in their order.
  */
 function channelsOf(mask: number): AutoMovieMotionHumanChannel[] {
@@ -832,19 +832,19 @@ function channelsOf(mask: number): AutoMovieMotionHumanChannel[] {
   );
 }
 
-/*
+/**
  * The mask of every channel.
  */
 const ALL: number = (1 << HUMAN_CHANNEL_ORDER.length) - 1;
 
-/*
+/**
  * Whether a primitive solves what it reads of other performers once placed.
  */
 function readies(p: IAutoMovieMotionHumanPrimitive): boolean {
   return p.ready !== undefined;
 }
 
-/*
+/**
  * The mask of the channels that move the root, the trunk or a leg, which a leg
  * fit reads.
  */

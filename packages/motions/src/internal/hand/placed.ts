@@ -1,7 +1,7 @@
 import type { IAutoMovieCurlChainUntilContact, IAutoMoviePhysicalShape } from "@automovie/interface";
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 
-/* Placed collider segments as closure colliders. */
+/** Placed collider segments as closure colliders. */
 export function placed(
   parts: readonly IHumanColliderPlacementPlaced[],
 ): IAutoMovieCurlChainUntilContact.ICollider[] {

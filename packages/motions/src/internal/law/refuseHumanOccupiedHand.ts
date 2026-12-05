@@ -2,7 +2,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/* Report an action that needs a hand still carrying a different prop. */
+/** Report an action that needs a hand still carrying a different prop. */
 export function refuseHumanOccupiedHand(
   action: string,
   side: AutoMovieHumanSide,

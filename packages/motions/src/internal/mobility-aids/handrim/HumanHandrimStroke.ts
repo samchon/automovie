@@ -57,7 +57,7 @@ import {
 } from "./humanHandrimStrokePhases";
 import { point as seatedPoint } from "../../seated-placement/seated/point";
 
-/*
+/**
  * One single-handed or bilateral handrim engagement over a seated ride.
  * Register the law and give the chair a circumferential contact reader, such as
  * a rim riding its wheel's spin. The hands approach, follow the rotating rim
@@ -87,7 +87,7 @@ export const HumanHandrimStroke: IAutoMovieMotionHumanActionLaw<IAutoMovieMotion
     plan: planHumanHandrimStroke,
   };
 
-/*
+/**
  * One single-handed or bilateral handrim engagement over a seated ride.
  * Register the law and give the chair a circumferential contact reader, such as
  * a rim riding its wheel's spin. The hands approach, follow the rotating rim
@@ -241,7 +241,7 @@ function planHumanHandrimStroke(
     const rimAt: ReturnType<NonNullable<typeof chair.prop.point>> | undefined =
       chair.prop.point?.(rim);
 
-    /*
+    /**
      * Read the point supplied by the rotating part and its tangent in world
      * metres.
      */
@@ -342,7 +342,7 @@ function planHumanHandrimStroke(
       support: { kind: "prop", subject: on },
     }),
   );
-  /*
+  /**
    * Compose the carried seated posture and the selected wrist targets.
    */
   const approaching: (t: number) => number = prepareMotionIntervalProgress(
@@ -459,30 +459,30 @@ function planHumanHandrimStroke(
   };
 }
 
-/*
+/**
  * The phase endpoints and live reader for one of the riding hands.
  */
 interface IHand {
-  /*
+  /**
    * The hand controlled by this rim.
    */
   side: AutoMovieHumanSide;
-  /*
+  /**
    * Read the rim's material point at an action second.
    */
   gripAt: (
     t: number,
     frame: IAutoMovieRigidTransform,
   ) => IHumanHandrimStrokeDataGrip;
-  /*
+  /**
    * The catch grip in the chair's catch placement, solved with the plan.
    */
   caught: IHumanHandrimStrokeDataGrip;
-  /*
+  /**
    * The release grip in the chair's release placement, solved with the plan.
    */
   released: IHumanHandrimStrokeDataGrip;
-  /*
+  /**
    * The continuations of the rim's material motion past the window's
    * boundaries, by the signed time from each.
    */
@@ -490,44 +490,44 @@ interface IHand {
     catch: ReturnType<typeof prepareHandrimMaterialTransferAdvance>;
     release: ReturnType<typeof prepareHandrimMaterialTransferAdvance>;
   };
-  /*
+  /**
    * Finger joint angles fitted to the chair's coarse collider.
    */
   closed: IAutoMovieMotionHumanPosture["joints"];
-  /*
+  /**
    * The hand's hold on a grip.
    */
   hold: ReturnType<typeof prepareHumanMountRiderHold>;
 }
 
-/*
+/**
  * A rim's material rotation rates at the grip window's ends, radians per
  * second.
  */
 interface IRimRates {
-  /*
+  /**
    * The rate at the catch.
    */
   catch: number;
-  /*
+  /**
    * The rate at the release.
    */
   release: number;
 }
 
-/*
+/**
  * One hand's declared wheel geometry before building its contact reader.
  */
 interface IRim {
-  /*
+  /**
    * The side of the named wheel.
    */
   side: AutoMovieHumanSide;
-  /*
+  /**
    * The wheel's affordance id.
    */
   rim: string;
-  /*
+  /**
    * Its declared axle frame.
    */
   geometry: IAutoMovieAffordance;

@@ -65,7 +65,7 @@ export function humanF1NativeRootLawCalibrate(
 
 const turn: number = 2 * Math.PI;
 
-/*
+/**
  * Direct complete native source adapter used only by the existing original clock calculation.
  */
 function surface(

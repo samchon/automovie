@@ -2,7 +2,7 @@ import { KNEEL_TOE_STRIKE_SHARE } from "./KNEEL_TOE_STRIKE_SHARE";
 import type { IKneelFootKey } from "./IKneelFootKey";
 import { isKneelFootStill } from "./isKneelFootStill";
 
-/*
+/**
  * When a foot's trajectory ends, as a share of its phase: `STRIKE` for a foot
  * that moves and lands heel up on its toes, the phase's end otherwise.
  * Parameter from: The foot's entry key.

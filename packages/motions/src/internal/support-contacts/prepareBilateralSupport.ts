@@ -20,7 +20,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
 
-/*
+/**
  * When both hands and feet take homologous, fully placed sites, transfer the
  * better supported side's clinical angles to the other. The translation fits
  * all four material sites in least squares. The whole-body solver independently
@@ -166,7 +166,7 @@ type Target = IAutoMovieMotionHumanBodyFitTypes.ITarget;
 
 type Angles = NonNullable<IAutoMovieMotionHumanPosture["joints"]["hips"]>;
 
-/*
+/**
  * World displacement of the named material point to its actual goal.
  */
 function prepareError({

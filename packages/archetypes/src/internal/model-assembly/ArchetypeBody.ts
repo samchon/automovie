@@ -33,7 +33,7 @@ export function ArchetypeBody(
     ...(props.contact === null ? {} : { contact: { ...props.contact } }),
   };
 }
-/*
+/**
  * The existing scalar body metadata and the mass properties it describes.
  */
 type Props<Physical extends AutoMovieArchetypeMass.IProperties | null> = Pick<

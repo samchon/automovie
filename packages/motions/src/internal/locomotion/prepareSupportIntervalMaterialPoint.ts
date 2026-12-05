@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Carry two achieved endpoint points in their common material frame. Their
  * residual at each solved key stays the same, while the material carries the
  * interval point through its actual intermediate translations and turns.

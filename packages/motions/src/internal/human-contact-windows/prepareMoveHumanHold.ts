@@ -12,7 +12,7 @@ import type {
 
 import { displaceHumanHold } from "./displaceHumanHold";
 
-/*
+/**
  * A span's offset at a film second, from the one it holds and the one it
  * arrives at.
  *
@@ -61,7 +61,7 @@ export function prepareMoveHumanHold(
   };
 }
 
-/* The eased share of a grip that sets the prop on a socket. */
+/** The eased share of a grip that sets the prop on a socket. */
 function prepareArrivalShare(w: IAutoMovieMotionHumanPerformanceState.IGrip): (t: number) => number {
   const { start, end } = w;
   const { share }: ReturnType<
@@ -71,5 +71,5 @@ function prepareArrivalShare(w: IAutoMovieMotionHumanPerformanceState.IGrip): (t
     share(Math.min(1, Math.max(0, (t - start) / (end - start))));
 }
 
-/* A grip's offset given its displayed hand at the read's second. */
+/** A grip's offset given its displayed hand at the read's second. */
 type Move = (t: number, hand: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;

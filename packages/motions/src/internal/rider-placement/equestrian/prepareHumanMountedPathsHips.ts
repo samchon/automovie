@@ -8,7 +8,7 @@ import type {
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "./prepareHipJoints";
 
-/*
+/**
  * The middle of a posture's hip joints.
  * Parameter body: The body.
  * Returns: A reader of the posture, giving the point in the posture's frame.

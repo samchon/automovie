@@ -110,7 +110,7 @@ export function createSnowboardArchetype(
   return builder.build(mass);
 }
 
-/*
+/**
  * Length, waist and binding spacing of the Burton Custom Camber 154, in metres.
  */
 const SIZE: Readonly<ISize> = {
@@ -119,7 +119,7 @@ const SIZE: Readonly<ISize> = {
   stance: 0.53,
 };
 
-/*
+/**
  * Provisional edge appearance, section thickness and tip rise, in metres.
  */
 const FORM: Readonly<IForm> = {

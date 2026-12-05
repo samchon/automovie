@@ -11,7 +11,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
-/*
+/**
  * Prepare the seeding of a chain's straight singularity with the shared triangle
  * solver, through bounded coordinates only.
  * Parameter fixed: The profile, the chain and its tolerance.
@@ -66,7 +66,7 @@ export function prepareSeedPhysicalChainTarget(
   ): void => seed({ ...fixed, ...moment }, carriers, anchors, endpoint);
 }
 
-/*
+/**
  * Seed one fit's targets.
  */
 function seed(
@@ -186,14 +186,14 @@ function seed(
   );
   if (tip && originalTip) fit(2, originalTip);
 
-  /*
+  /**
    * Resolve actual anchors, including off-centre primitive origins.
    */
   function point(place: number): IAutoMovieVector3 {
     return anchors[place]!(input.targets);
   }
 
-  /*
+  /**
    * Project the analytic orientation of one of the distinct anchors' bones
    * through only the declared bounded motor axes.
    */

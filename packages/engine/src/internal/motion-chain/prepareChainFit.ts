@@ -22,7 +22,7 @@ import { prepareOrientChainEffector } from "./prepareOrientChainEffector";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 import type { IArticulation as IPrepareChainFitArticulation } from "./prepare-chain-fit/IArticulation";
 
-/*
+/**
  * Prepare the unchanged dependencies of several target fits for one chain. The
  * caller owns the lifetime and keeps the rig, source/reference poses, topology,
  * clinical tables and callbacks unchanged until the fits finish. An optional
@@ -94,7 +94,7 @@ export function prepareChainFit(
         joint.bone !== props.chain.upper && joint.bone !== props.chain.lower,
     );
 
-  /*
+  /**
    * Preserve raw FK admission unless the caller supplies its genuine immutable
    * rig.
    */
@@ -120,7 +120,7 @@ export function prepareChainFit(
   const readReference: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
     prepareBones([props.chain.lower]);
 
-  /*
+  /**
    * The effector of the source pose, admitting every joint of it.
    */
   const authored: () => IAutoMovieVector3 =
@@ -136,7 +136,7 @@ export function prepareChainFit(
           poseResolution,
         );
 
-  /*
+  /**
    * The source's pose with the chain's two articulations replaced.
    */
   function pose(
@@ -180,7 +180,7 @@ export function prepareChainFit(
   };
 }
 
-/*
+/**
  * A pose's last record of each of the chain's two bones, or null angles where
  * it has none.
  */

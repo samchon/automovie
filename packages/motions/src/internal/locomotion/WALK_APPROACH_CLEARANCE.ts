@@ -2,7 +2,7 @@
  * Plan chest-relative stops and optional pursuit on the common stepping path.
  */
 
-/*
+/**
  * Lateral clearance a walker keeps from a person it passes, metres: the
  * lateral half axis of the elliptical personal space walkers keep while
  * circumventing a person, 0.48 m on average (Gerin-Lajoie, Richards and

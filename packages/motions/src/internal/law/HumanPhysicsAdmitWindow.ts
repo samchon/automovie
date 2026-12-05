@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanBalance } from "@automovie/interface";
 import type { IShift as IHumanPhysicsShift } from "./human-physics/IShift";
 
-/*
+/**
  * Fit the requested edge durations to a numeric window, preserving their ratio.
  */
 export function HumanPhysicsAdmitWindow(

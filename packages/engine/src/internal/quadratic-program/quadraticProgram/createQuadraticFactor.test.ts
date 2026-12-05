@@ -5,7 +5,7 @@ import { assembleQuadraticProgram } from "./assembleQuadraticProgram";
 import { createQuadraticConicProgram } from "./createQuadraticConicProgram";
 import { createQuadraticFactor } from "./createQuadraticFactor";
 
-/*
+/**
  * Minimize x0^2 + 4 x1^2 subject to x0 + x1 = 3. The KKT system [[2, 0, 1],
  * [0, 8, 1], [1, 1, -c]] against (0, 0, 3) solves at cone diagonal c = 0 to
  * (2.4, 0.6, -4.8) and at c = 1 to (12 / 13, 3 / 13, -24 / 13).

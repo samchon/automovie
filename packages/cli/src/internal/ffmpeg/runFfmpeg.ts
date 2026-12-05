@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 
 import type { AutoMovieCliFfmpeg } from "../../ffmpeg/AutoMovieCliFfmpeg";
 
-/*
+/**
  * Run FFmpeg once with the given arguments, resolving with its error output
  * when it exits as `accept` allows and rejecting otherwise.
  *
@@ -76,7 +76,7 @@ export function runFfmpeg(
   );
 }
 
-/*
+/**
  * Lines of FFmpeg's error output kept for a failure message.
  */
 const TAIL: number = 12;

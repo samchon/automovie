@@ -2,7 +2,7 @@ import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
 
-/*
+/**
  * Admit the indexed triangle before measuring the registered millimetre face.
  * A collapsed face has no positive area.
  */

@@ -30,7 +30,7 @@ import { humanPostureRawEligible } from "./humanPostureRawEligible";
 import { prepareHumanPosturePreparationSource } from "./prepareHumanPosturePreparationSource";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * The fits and physical gates of a free-leg curve (`prepareHumanFreeCurve`):
  * the ordinary cold solve, the independent observation of a native output with
  * its ROM admission, and the correction of an actual target from a prior anchor
@@ -53,7 +53,7 @@ export function prepareHumanFreeCurveFit(
   const both: IObserved = prepareObserved(body, [LEFT, RIGHT]);
   const prepare: ReturnType<typeof humanPosturePreparationPrepare> =
     humanPosturePreparationPrepare(body, "continuous");
-  /*
+  /**
    * Actual current admission/solve remains the ordinary owner in every
    * fallback.
    */
@@ -64,7 +64,7 @@ export function prepareHumanFreeCurveFit(
     return prepare(raw, {});
   }
 
-  /*
+  /**
    * Observe native output independently; no seed or fitted endpoint is a target
    * substitute.
    */
@@ -178,7 +178,7 @@ export function prepareHumanFreeCurveFit(
     return { seeds, rotations };
   }
 
-  /*
+  /**
    * Whether a joint's coordinates lie within its range of motion.
    */
   function legal(
@@ -193,7 +193,7 @@ export function prepareHumanFreeCurveFit(
     );
   }
 
-  /*
+  /**
    * Fit this actual target and retain the original physical and local-basin
    * gates.
    */
@@ -247,7 +247,7 @@ export function prepareHumanFreeCurveFit(
     return { kind: "accepted", prepared, anchor: value };
   }
 
-  /*
+  /**
    * Whether a limb's fit stays on the prior branch inside its one-step bracket.
    */
   function interior(seed: Seed, before: Seed): boolean {
@@ -268,7 +268,7 @@ type Seeds = IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
 
 type Seed = Seeds[AutoMovieHumanLimb];
 
-/*
+/**
  * A leg: its bones, their indices, and its goal and seed among a posture's.
  */
 interface ILeg {
@@ -300,7 +300,7 @@ const RIGHT: ILeg = {
   seed: (seeds) => seeds.rightLeg,
 };
 
-/*
+/**
  * Some legs' bound demand, and the prepared postures' observation of it.
  */
 interface IObserved extends IHumanFreeCurveFitObserved {

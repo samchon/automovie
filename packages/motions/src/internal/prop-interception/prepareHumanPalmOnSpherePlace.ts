@@ -10,7 +10,7 @@ import type {
 import type { IHumanPalmOnSphereAxes } from "./IHumanPalmOnSphereAxes";
 import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
 
-/*
+/**
  * The place moved round the sphere by two turns of its contact direction.
  * Parameter radius: The sphere's radius, metres.
  * Parameter named: The turns' axes a law names; across and along the
@@ -61,7 +61,7 @@ export function prepareHumanPalmOnSpherePlace(
   };
 }
 
-/*
+/**
  * The default turns of a contact direction: across the fingers, then along
  * them, each square to the direction.
  */

@@ -14,7 +14,7 @@ import { preparePlacePreparedBone } from "./preparePlacePreparedBone";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 import { prepareTurnPreparedJoint } from "./prepareTurnPreparedJoint";
 
-/*
+/**
  * Turn a bone of the posture read by the shortest arc that brings its axis onto
  * the world direction it keeps, by the track's weight of that arc. The
  * evaluation owns the posture's joint record.

@@ -10,16 +10,16 @@ import type { IQuadrupedRideClockHold } from "../quadruped-placement/IQuadrupedR
  * A ride's admitted route.
  */
 export interface IQuadrupedTimedRouteRoute {
-  /*
+  /**
    * The plan the ride samples.
    */
   plan: AutoMovieArchetypeTrajectory.IPlan;
-  /*
+  /**
    * The trajectory of legs its admission and clock read.
    */
   trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory;
 
-  /*
+  /**
    * Each timed halt from its stop to the next departure, which holds the hoof
    * clock; none for a trajectory of legs.
    */

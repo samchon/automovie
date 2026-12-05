@@ -26,7 +26,7 @@ import { REACH as THROW_OBJECT_BALANCE_REACH } from "./throw-object-balance/REAC
 import { DROP as THROW_OBJECT_BALANCE_DROP } from "./throw-object-balance/DROP";
 import { AHEAD as THROW_OBJECT_BALANCE_AHEAD } from "./throw-object-balance/AHEAD";
 
-/*
+/**
  * The balance arm's primitive.
  * Parameter context: The delivery's context.
  * Parameter clock: The delivery's clock: `windup`, `cocked`, `recover` and `end`.
@@ -66,7 +66,7 @@ export function throwObjectBalance(
   ];
 }
 
-/*
+/**
  * The balance hand's target under a posture.
  */
 function prepareTarget(
@@ -120,7 +120,7 @@ function prepareTarget(
   };
 }
 
-/*
+/**
  * The balance hand's weight: in over the windup and out over the recovery.
  */
 function prepareWeight(clock: IAutoMovieMotionClock): (t: number) => number {
@@ -130,7 +130,7 @@ function prepareWeight(clock: IAutoMovieMotionClock): (t: number) => number {
   return (t: number): number => jerk(rise(t)) * (1 - jerk(fall(t)));
 }
 
-/*
+/**
  * The alternatives of `OfContext`'s site.
  */
 type OfContext = "body" | "entry" | "params";

@@ -36,7 +36,7 @@ import type { IAutoMovieMotionHumanBalance } from "@automovie/interface";
  * `seatOnHeels` for sitting back, `settled`, and when it rises `kneeOff` and
  * `stood`.
  */
-/*
+/**
  * The pelvis travels over the supporting legs during the requested interval.
  */
 export const KNEEL_BALANCE: IAutoMovieMotionHumanBalance = { by: "hips" };

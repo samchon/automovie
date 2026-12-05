@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
-/*
+/**
  * The root's height that flexes both knees `KNEE` degrees over the feet:
  * each leg's hip-to-ankle span at that flexion by the law of cosines on the
  * thigh and the shank, its vertical part over the foot's horizontal offset
@@ -47,7 +47,7 @@ export function prepareHumanStanceSink(
 
 const HUMAN_STANCE_KNEE: number = 32;
 
-/*
+/**
  * The root's height at which a leg of a span, its hip joint at rest given,
  * stands on an ankle.
  */

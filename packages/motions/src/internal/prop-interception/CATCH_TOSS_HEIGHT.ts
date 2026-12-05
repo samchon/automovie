@@ -1,4 +1,4 @@
-/*
+/**
  * The height a self-tossed object is caught at on its way down, a share of
  * the stature: the lower chest (provisional).
  */

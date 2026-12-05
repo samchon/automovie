@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
 } from "@automovie/interface";
 
-/*
+/**
  * A group for arms moved together.
  * Parameter handover: The action's handover between its plans
  * (`IHumanActionContext.handover`): the group reads the last plan's

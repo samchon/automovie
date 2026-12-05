@@ -280,12 +280,12 @@ export function layEquineHarness(
   });
 }
 
-/*
+/**
  * Harness leather.
  */
 const LEATHER: string = "#1f1a17";
 
-/*
+/**
  * Buckles, rings and the bit.
  */
 const METAL: string = "#b9bcc0";

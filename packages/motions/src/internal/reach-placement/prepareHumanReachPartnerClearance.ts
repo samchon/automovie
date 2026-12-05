@@ -5,7 +5,7 @@ import type {
 
 import { prepareTouchPartnerRest } from "../partner-contact/prepareTouchPartnerRest";
 
-/* The partner's placed obstacles and the region a hand can rest on. */
+/** The partner's placed obstacles and the region a hand can rest on. */
 export function prepareHumanReachPartnerClearance(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionTargetPerson,

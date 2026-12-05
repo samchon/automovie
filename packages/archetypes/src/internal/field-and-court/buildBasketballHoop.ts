@@ -113,19 +113,19 @@ export function buildBasketballHoop(
   });
 }
 
-/*
+/**
  * How far the backboard's bottom edge lies below the ring's top, metres: FIBA
  * Basketball Equipment 1.1.5, the rectangle's base level with the ring's top
  * and 150 mm above the backboard's bottom edge.
  */
 const BOARD_BELOW_RING: number = 0.15;
 
-/*
+/**
  * How many rods a basketball ring is drawn with.
  */
 const RING_RODS: number = 16;
 
-/*
+/**
  * How many rods round the ring from its front the side bars `rimLeft` and
  * `rimRight` lie: 45 degrees, so their middles are 0.33 m apart on a 0.45 m
  * ring, about the biacromial breadth (0.37 to 0.41 m, Gordon et al. 1989,

@@ -11,7 +11,7 @@
  * a held vessel by its attitude.
  */
 
-/*
+/**
  * The most the shoulder is flexed while the vessel is at the face, degrees:
  * the healthy drinkers' greatest flexion in the drinking phase, 53.5 ± 7.0
  * (Alt Murphy et al. 2006, Table 2), plus two standard deviations, the range

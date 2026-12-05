@@ -11,7 +11,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieViewAxis } from "@automovie/inter
  * derivative law.
  */
 export interface IHumanF1RootAffine {
-  /*
+  /**
    * Transform only the path origin and its actual derivatives; keep
    * original section bases.
    */

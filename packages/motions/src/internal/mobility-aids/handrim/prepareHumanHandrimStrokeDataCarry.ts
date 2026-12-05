@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import type { IHumanHandrimStrokeDataGrip } from "./IHumanHandrimStrokeDataGrip";
 
-/*
+/**
  * Carry a sampled grip from one chair placement into another.
  */
 export function prepareHumanHandrimStrokeDataCarry(

@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/* The nearest point on a two-bone elbow circle toward a given direction. */
+/** The nearest point on a two-bone elbow circle toward a given direction. */
 export function prepareElbowCircle(
   upper: number,
   fore: number,

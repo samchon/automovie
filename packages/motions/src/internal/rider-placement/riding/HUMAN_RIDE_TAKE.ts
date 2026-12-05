@@ -21,7 +21,7 @@
  * or turn over one shoulder on a film cue. The ride passes its original seat on
  * as its base for dismounting.
  */
-/*
+/**
  * Seconds by which both hands hold the points they are to hold and a placed
  * foot bears on its rest (provisional). Skill and seed time each hand's
  * reach within it (`humanRideReach`).

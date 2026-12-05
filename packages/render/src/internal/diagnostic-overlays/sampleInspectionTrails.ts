@@ -6,7 +6,7 @@ import { matchInspectionPath } from "../inspection-identity/matchInspectionPath"
 import type { IInspectionTrailRead } from "./IInspectionTrailRead";
 import type { IInspectionTrailSegmentMotion } from "./IInspectionTrailSegmentMotion";
 
-/*
+/**
  * Read the selected paths after each awaited placement. The seek may return
  * the actual playback occurrence. Occurrence, object and ancestor changes
  * and missing samples end the current segment. An explicit supported remount
@@ -140,7 +140,7 @@ const MAXIMUM_TRACKS: number = 64;
 
 const STILL: number = 1e-6;
 
-/* Both sampled nodes must occupy the same supported anchor at this handoff. */
+/** Both sampled nodes must occupy the same supported anchor at this handoff. */
 function compatibleRemount(
   positions: readonly number[],
   origin: THREE.Vector3,
@@ -184,7 +184,7 @@ function samePoint(
   );
 }
 
-/* Resolve the shallowest match of each pattern and share overlapping paths. */
+/** Resolve the shallowest match of each pattern and share overlapping paths. */
 function selectTracks(
   scene: THREE.Scene,
   patterns: readonly string[],

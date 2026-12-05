@@ -5,7 +5,7 @@ import { prepareHumanArmSiteStepFeasible } from "./prepareHumanArmSiteStepFeasib
 
 type Box = Parameters<ReturnType<typeof prepareHumanArmSiteStepFeasible>>[1];
 
-/*
+/**
  * The form -x0 + 0.5 x1 on x0 ∈ [0, 3], x1 ∈ [-2, 2] ranges over [-4, 1]: its
  * low end takes x0's upper and x1's lower endpoint, its high end the others.
  */

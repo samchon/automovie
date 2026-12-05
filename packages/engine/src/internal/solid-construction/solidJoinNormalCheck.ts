@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineSolidBlend } from "../../geometry/AutoMovieEngineSolidBlend";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 
-/*
+/**
  * Observe the join's original consecutive-normal dot predicate at its sampled
  * columns, preserving the rail/blend reads and their evaluation order.
  * Parameter columns: Already admitted columns, in their original traversal order.
@@ -67,7 +67,7 @@ export function solidJoinNormalCheck(
       if (previous !== null) {
         const alignment: number = AutoMovieEngineSolidVector.dot(previous, n);
         if (alignment <= 0) {
-          /*
+          /**
            * Encode only this failed observation's three already evaluated
            * components.
            */
@@ -75,7 +75,7 @@ export function solidJoinNormalCheck(
             return [...value];
           }
 
-          /*
+          /**
            * Identify actual kept-rail addresses without reevaluating either
            * surface.
            */
@@ -103,7 +103,7 @@ export function solidJoinNormalCheck(
             };
           }
 
-          /*
+          /**
            * A normal with its exact operands and norm.
            */
           function observation(
@@ -167,7 +167,7 @@ export function solidJoinNormalCheck(
   return null;
 }
 
-/*
+/**
  * Only the original neighbouring-rail or sampled-normal premise can fail here.
  */
 type IFailure = {

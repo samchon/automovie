@@ -24,7 +24,7 @@ import { readGltfClipDuration } from "../gltf/animation/readGltfClipDuration";
 import { accessorValues } from "./accessorValues";
 import { readGltfNodeTransform } from "./readGltfNodeTransform";
 
-/*
+/**
  * Components per keyframe for each fixed-width path; `weights` varies.
  */
 const COMPONENTS: Readonly<Record<AutoMovieNodeTrackPath, number | null>> = {
@@ -104,7 +104,7 @@ export function ingestGltfDocument(doc: Document): IAutoMovieIngestResult {
 
 type AutoMovieNodeTrackPath = "translation" | "rotation" | "scale" | "weights";
 
-/*
+/**
  * Map each item to its decimal list index.
  */
 function indexIds<T>(items: T[]): Map<T, string> {

@@ -14,7 +14,7 @@ import type { IGrasp } from "./IGrasp";
 import { readGripSocket } from "./readGripSocket";
 import { acquiredGrip } from "./acquiredGrip";
 
-/* Verify the material digits on the wrist the prepared arm displays. */
+/** Verify the material digits on the wrist the prepared arm displays. */
 export function prepareAcquisition<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,

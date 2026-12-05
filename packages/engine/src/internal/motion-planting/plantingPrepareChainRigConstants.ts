@@ -64,7 +64,7 @@ export function plantingPrepareChainRigConstants(
     AutoMovieEngineHumanoidJointAxes,
   );
 
-  /*
+  /**
    * The swing-twist frame of a gated bone, prepared with its region.
    */
   function rangeOf(

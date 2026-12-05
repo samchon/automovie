@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/*
+/**
  * Resolves and validates a required comparison directory.
  */
 export function directory(root: string, property: string): string {

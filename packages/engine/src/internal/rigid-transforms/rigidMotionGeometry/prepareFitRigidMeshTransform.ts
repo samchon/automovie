@@ -3,7 +3,7 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
 import { repeats } from "../../numeric-search/repeats";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
-/*
+/**
  * One centroid sum or centred difference, refused where it overflows.
  */
 function admitCentroidTerm(result: number): number {
@@ -12,7 +12,7 @@ function admitCentroidTerm(result: number): number {
   return result;
 }
 
-/*
+/**
  * The centroid of the selected vertices of one cloud.
  */
 function rigidCentroid(
@@ -29,7 +29,7 @@ function rigidCentroid(
   return centre;
 }
 
-/*
+/**
  * The largest coordinate of the selected vertices about their centre.
  */
 function rigidScale(

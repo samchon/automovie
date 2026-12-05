@@ -1,7 +1,7 @@
 import { FLAT } from "./FLAT";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-/*
+/**
  * Prepare the crawl's flat fingers without constructing palm goals. This
  * serves descent phases whose joint-space arm writer replaces both goals
  * immediately, while retaining the laid posture's finger fallback.

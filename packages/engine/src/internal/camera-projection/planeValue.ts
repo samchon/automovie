@@ -2,7 +2,7 @@ import { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaneValueFrustum } from "./IPlaneValueFrustum";
 
-/*
+/**
  * One of the six frustum half-spaces at a camera-local point, written so the
  * inside is `<= 0`: near, far, right, left, top, bottom in that order.
  */

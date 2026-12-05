@@ -11,7 +11,7 @@ import { wallRunHumanWallRun } from "../../terrain/wallRunHumanWallRun";
  * `jump` with a backward somersault. Register `HumanWallRun.wallRun` to use
  * it.
  */
-/*
+/**
  * Step on or run up a named wall's face. It cancels no other action and
  * leaves no channel to overlays.
  */

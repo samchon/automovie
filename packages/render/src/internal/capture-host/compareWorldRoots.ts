@@ -356,12 +356,12 @@ function sameSource(recorded: IAutoMovieRetainedWorldRootComparison.ISource, sea
   );
 }
 
-/* The fraction of a declared interval an output second lies at. */
+/** The fraction of a declared interval an output second lies at. */
 function phaseOf(interval: IAutoMovieRetainedWorldRootComparison.IPhaseInterval, seconds: number): number {
   return (seconds - interval.from) / (interval.to - interval.from);
 }
 
-/*
+/**
  * A JSON object read from UTF-8 bytes, or null when the bytes are not UTF-8,
  * not JSON or not an object. Only those decode failures, the strict decoder's
  * `TypeError` and the parser's `SyntaxError`, are taken as null.

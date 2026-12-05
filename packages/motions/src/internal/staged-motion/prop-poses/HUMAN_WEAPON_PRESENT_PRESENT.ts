@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds to present the weapon from where the hand holds it, novice and
  * elite (provisional).
  */

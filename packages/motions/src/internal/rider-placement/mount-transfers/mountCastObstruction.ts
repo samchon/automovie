@@ -7,7 +7,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Enclose the obstructed part of one finite translation of a fixed convex
  * solid. Its intersecting placements are the line through the convex
  * configuration-space obstacle (the other solid plus the moving solid
@@ -96,7 +96,7 @@ export function mountCastObstruction(
   return from < to ? [from, to] : undefined;
 }
 
-/*
+/**
  * An interval of material-axis translation, metres.
  */
 type Span = readonly [number, number];

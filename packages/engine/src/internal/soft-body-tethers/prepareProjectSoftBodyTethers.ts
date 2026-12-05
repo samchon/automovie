@@ -1,4 +1,4 @@
-/*
+/**
  * Prepare a tether set's projection, which moves every free particle that lies
  * beyond its tether onto the tether's sphere about its root, in place, and adds
  * the projection's multiplier to `lambda`; the root does not move.

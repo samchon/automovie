@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
-/*
+/**
  * The last placed segment entered by a film second, in placement order, a
  * segment entered at its entry second; none before any entry. State construction
  * and placement own the dense segment list.

@@ -17,7 +17,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
  * solve settles its lowering on (`walkReach.ground`'s `tilt`).
  */
 
-/*
+/**
  * A pelvis tilted with the trunk about the hips, as
  * `HumanTrunkPose.pivot` tilts a posture: the hips bone stays and
  * the hip joints turn about it.

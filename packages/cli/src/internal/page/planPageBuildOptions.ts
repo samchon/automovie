@@ -1,6 +1,6 @@
 import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovieCliProductionPageTypes";
 
-/*
+/**
  * The bundling options every AutoMovie page build applies over the
  * production's own Vite configuration: `automovie build` for the production's
  * page and the capture host's draw page. Vite merges an inline configuration

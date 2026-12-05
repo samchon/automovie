@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A set of framed colliders grown by a clearance; the set itself for no clearance.
  */
 function grownSet<T extends IAutoMovieMotionHumanColliders.IFramed>(
@@ -32,7 +32,7 @@ function grownSet<T extends IAutoMovieMotionHumanColliders.IFramed>(
 
 export { grownSet as prepareClearedHumanLimbGoals };
 
-/*
+/**
  * A shape grown by a distance, containing its Minkowski sum with a ball of that
  * radius.
  */

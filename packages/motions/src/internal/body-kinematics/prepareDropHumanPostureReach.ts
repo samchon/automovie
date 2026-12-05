@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanPostureReach } from "./IHumanPostureReach";
 
-/*
+/**
  * The lowering one leg asks of the root at current points, metres: the strict
  * horizontal reach refusal (`-Infinity`) first, then the hip's height over the
  * ankle against the leg's vertical reach, by Pythagoras. A hard reach (`width`

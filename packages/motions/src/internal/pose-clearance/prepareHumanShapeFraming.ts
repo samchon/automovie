@@ -12,7 +12,7 @@ import type {
 import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
 import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
 
-/*
+/**
  * A placed shape's bounding sphere (`sphere`) and, for a hull, its face planes,
  * the world point its frame is centred on and the rotation into that frame. A
  * sweep frames its colliders once, when it prepares its room
@@ -48,7 +48,7 @@ export function prepareHumanShapeFraming(
   });
 }
 
-/*
+/**
  * A hull's face planes packed four numbers each, the normal then the offset, in
  * the hull's own frame: the same for every posed frame of the same hull (a fit
  * frames a fresh pose's colliders, the planes do not move with it).

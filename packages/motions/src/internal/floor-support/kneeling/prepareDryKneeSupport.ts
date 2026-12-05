@@ -36,7 +36,7 @@ import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/pre
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Measure the held knee/shin exterior at the nominal landing, stance and
  * release of a kneel or crawl. Prepare a small pelvis correction where an
  * actual surface receives it, leaving toe and hand IK goals on their existing
@@ -293,7 +293,7 @@ export function prepareDryKneeSupport(
   };
 }
 
-/*
+/**
  * A fixed body and its articulated support snapshot at the action's start.
  */
 type Context = Pick<
@@ -301,12 +301,12 @@ type Context = Pick<
   "body" | "prop" | "offset"
 >;
 
-/*
+/**
  * A potential point of bearing measured on the knee/shin exterior.
  */
 type Measure = NonNullable<IAutoMovieMotionHumanContactWindow["material"]>;
 
-/*
+/**
  * Displayed channels needed by the actual knee and shin.
  */
 const CHANNELS: readonly AutoMovieMotionHumanChannel[] = [
@@ -316,42 +316,42 @@ const CHANNELS: readonly AutoMovieMotionHumanChannel[] = [
   "rightLeg",
 ];
 
-/*
+/**
  * One declared window, prepared to measure its displayed support.
  */
 interface IContact {
-  /*
+  /**
    * The admitted support's frame.
    */
   window: IAutoMovieMotionHumanContactWindow;
-  /*
+  /**
    * The side bearing.
    */
   side: AutoMovieHumanSide;
-  /*
+  /**
    * Window bounds on the action clock.
    */
   start: number;
   end: number;
-  /* Place this shin on the caller's resolved pose. */
+  /** Place this shin on the caller's resolved pose. */
   bones: IHumanPoseBones;
-  /* Read the displayed clearance in the prepared support frame. */
+  /** Read the displayed clearance in the prepared support frame. */
   sample(bones: IAutoMovieResolvedBones): Measure | undefined;
-  /*
+  /**
    * Return the copied point in world metres.
    */
   world(point: IAutoMovieVector3): IAutoMovieVector3;
-  /*
+  /**
    * World-Y normal component used by the pelvis correction.
    */
   up: number;
-  /*
+  /**
    * Optional moving finite support.
    */
   site?: IHumanMaterialContactSite;
 }
 
-/*
+/**
  * Translate the pelvis vertically without reauthoring any world IK targets.
  */
 function translate(

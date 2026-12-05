@@ -9,7 +9,7 @@ import type {
 
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 
-/*
+/**
  * Place a world point in the displayed face's coordinate frame.
  */
 export function prepareHumanMaterialContactLocal(

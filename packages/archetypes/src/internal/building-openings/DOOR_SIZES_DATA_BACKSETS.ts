@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchety
 
 import type { DoorSizesDataFigures } from "./DoorSizesDataFigures";
 
-/*
+/**
  * A cylindrical lock's backsets, the Schlage ND's, which a lever and a knob
  * share and a sliding door's pull is set at.
  */

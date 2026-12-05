@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderApplySectionPlanesProps } from "../../scene/IAutoMovieRenderApplySectionPlanesProps";
 
-/*
+/**
  * Put an inspection-owned section on an already-built scene and return the same
  * world-space planes assigned to its materials.
  *

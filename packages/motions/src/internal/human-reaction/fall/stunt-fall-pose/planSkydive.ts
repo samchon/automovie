@@ -57,7 +57,7 @@ import { HANG as SKYDIVE_POSES_HANG } from "../../../airborne/skydive-poses/HANG
 import type { IKey as ISkydivePosesKey } from "../../../airborne/skydive-poses/IKey";
 import { PLF as SKYDIVE_POSES_PLF } from "../../../airborne/skydive-poses/PLF";
 
-/*
+/**
  * Plan a parachute jump from a named edge to the ground at the world floor: the
  * hips follow `skydivePath`, and the body turns from the stance at the edge
  * into the arch, opens into the hang, turns the canopy with the toggles (each
@@ -421,7 +421,7 @@ export function planSkydive(
   };
 }
 
-/*
+/**
  * An airborne shape and its root under the current heading and hip placement.
  */
 interface IAirbornePose {
@@ -429,7 +429,7 @@ interface IAirbornePose {
   root: (at: ISkydivePathAt) => IAutoMovieVector3;
 }
 
-/*
+/**
  * An arm's pull at a time, and the joints the pull brings from the hang to the
  * flare.
  */
@@ -442,7 +442,7 @@ interface IArm {
   }[];
 }
 
-/*
+/**
  * Each arm's upper and lower bones, by side.
  */
 const ARM_BONES: Record<
@@ -453,27 +453,27 @@ const ARM_BONES: Record<
   right: ["rightUpperArm", "rightLowerArm"],
 };
 
-/*
+/**
  * Seconds the exit takes to turn from standing into the arch (provisional).
  */
 const EXIT_TURN: number = 1;
 
-/*
+/**
  * Seconds a toggle takes to come down or go back up (provisional).
  */
 const PULL: number = 0.3;
 
-/*
+/**
  * Seconds of the parachute landing fall (provisional).
  */
 const PLF: number = 1.2;
 
-/*
+/**
  * Seconds a stand-up landing takes to absorb (provisional).
  */
 const ABSORB: number = 0.5;
 
-/*
+/**
  * The landing fall's events in order.
  */
 const POINTS: readonly string[] = ["calf", "thigh", "buttock", "pushUp"];

@@ -6,7 +6,7 @@ import type {
 
 import { motionClock } from "./motionClock";
 
-/*
+/**
  * A clock from phases laid end to end: each phase's name is the instant that
  * opens it, and the duration is the sum of the lengths.
  * Parameter phases: The phases in order.

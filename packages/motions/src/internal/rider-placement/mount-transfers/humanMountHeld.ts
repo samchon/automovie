@@ -8,7 +8,7 @@ import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
 
-/*
+/**
  * Where an entry foot is, as a placement to hold or to leave from: its
  * displayed ankle and heading, and the knee's aim the entry posture gave it,
  * or straight ahead of the ankle when that posture set none in the world.

@@ -162,21 +162,21 @@ export function prepareWalkStepFootSchedule(
   };
 }
 
-/*
+/**
  * A footfall of a foot's schedule with the stance before it.
  */
 interface IScheduled {
-  /*
+  /**
    * The footfall; none after the last.
    */
   step: IWalkStepFootStep | undefined;
 
-  /*
+  /**
    * The stance it leaves.
    */
   stance: (t: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
 
-  /*
+  /**
    * Where its swing starts and ends; none after the last.
    */
   swing:
@@ -187,7 +187,7 @@ interface IScheduled {
     | undefined;
 }
 
-/*
+/**
  * Ease a previously scheduled landing into its new gait about the same sole
  * datum.
  */

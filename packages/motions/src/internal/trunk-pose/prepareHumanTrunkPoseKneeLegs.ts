@@ -33,7 +33,7 @@ import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
 
-/*
+/**
  * A knee crouch's legs at the shares of its movement: the shank's tilt by
  * the ankle's share and the knee's flexion by the knee's, the thigh taking
  * the knee's flexion less the shank's tilt, the heel risen about the toes'
@@ -296,7 +296,7 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
   };
 }
 
-/*
+/**
  * A forward trunk inclination whose pelvis keeps its own time: the pelvis
  * takes the rhythm's share of the whole inclination by its own share of the
  * movement, within the room the legs leave it, and the spine takes the rest

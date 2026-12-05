@@ -12,7 +12,7 @@ import { readHumanPolygonPosition } from "./readHumanPolygonPosition";
 import { zipHumanPolygonRings } from "./zipHumanPolygonRings";
 import type { IHumanPolygonSection } from "./IHumanPolygonSection";
 
-/*
+/**
  * Assemble one rigid display module from its already selected sections.
  *
  * The caller owns shape selection, shared boundaries, materials and every
@@ -103,7 +103,7 @@ export function buildHumanPolygonModule(
     diagnostic.add(new THREE.LineLoop(lines, lineMaterial));
   }
 
-  /*
+  /**
    * Preserve triangle orientation selected from the actual source ring winding.
    *
    * Principled implementation: Appends original triangle indices and reverses
@@ -317,12 +317,12 @@ export function buildHumanPolygonModule(
   return { group, diagnostic, part };
 }
 
-/*
+/**
  * Explicit polygon LOD, independent of body dimensions.
  */
 const SIDES: number = 8;
 
-/*
+/**
  * The sine of the angle between two rings' planes under which they count as
  * parallel: the rounding of one rest frame shared by both rings, far below
  * any pitch a module gives a ring on purpose.

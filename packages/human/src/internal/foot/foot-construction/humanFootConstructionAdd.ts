@@ -45,7 +45,7 @@ export function humanFootConstructionAdd(
   };
 }
 
-/*
+/**
  * One side's chains, events and poles.
  */
 interface IFoot {
@@ -55,7 +55,7 @@ interface IFoot {
   nails: IAutoMovieHumanNailWindow[];
 }
 
-/*
+/**
  * One side's foot: the left construction with this side's dimensions, reflected.
  * Parameter d: The side's dimensions.
  * Parameter side: Which side.

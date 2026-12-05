@@ -37,7 +37,7 @@ export function readHumanJointStrength(
   return { toMaximum: torque(motions[0]), toMinimum: torque(motions[1]) };
 }
 
-/*
+/**
  * Peak joint torque models of Harbo, Brincks and Andersen (2012), "Maximal
  * isokinetic and isometric muscle strength of major muscle groups related to
  * age, body mass, height, and sex in 178 healthy subjects", Eur J Appl Physiol
@@ -111,7 +111,7 @@ const HARBO: Readonly<Record<string, IMotion>> = {
   },
 };
 
-/*
+/**
  * Peak isometric hip torques per kilogram of body mass, N m/kg, for the motions
  * Harbo et al. did not measure: McNabb, Sanchez, Selfe, Reeves and Callaghan
  * (2024), "Handheld dynamometry: Validity and reliability of measuring hip
@@ -129,7 +129,7 @@ const MCNABB: Readonly<Record<string, number>> = {
   hipExternalRotation: 0.66,
 };
 
-/*
+/**
  * The clinical channels the models cover, by the bone the joint moves: the
  * motion toward the channel's clinical maximum, then toward its minimum. The
  * rig's clinical signs (`AutoMovieEngineDefaultHumanoidRom`, `AutoMovieEngineHumanoidRestFrame`) put
@@ -155,21 +155,21 @@ const COVERED: Readonly<
   Hand: { flexion: ["wristExtension", "wristFlexion"] },
 };
 
-/*
+/**
  * A sex-specific peak-torque regression: intercept, age, height and mass
  * coefficients.
  */
 type Model = readonly [number, number, number, number];
 
-/*
+/**
  * One motion's male and female models.
  */
 interface IMotion {
-  /*
+  /**
    * Men.
    */
   male: Model;
-  /*
+  /**
    * Women.
    */
   female: Model;

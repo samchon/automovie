@@ -70,7 +70,7 @@ export function prepareAdmitArticulatedRotation(
   };
 }
 
-/*
+/**
  * A rotation's swing and twist, degrees.
  */
 interface ISwingTwistAngles {
@@ -78,7 +78,7 @@ interface ISwingTwistAngles {
   twist: number;
 }
 
-/*
+/**
  * Prepare the swing and twist angles, degrees, of a rotation about a unit twist
  * axis: the twist is the rotation's projection onto the axis, the swing what
  * remains.

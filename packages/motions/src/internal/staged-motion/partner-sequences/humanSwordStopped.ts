@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The share of its path an attack runs: all of it, a feint's shown share, or,
  * parried, as far as the parry meets it: a parry closes its line with the
  * hand a forearm ahead of the shoulders (`HumanSwordParry`'s guard), across
@@ -52,7 +52,7 @@ export function humanSwordStopped(
   return s1 < guard ? Math.min(1, (s0 - guard) / (s0 - s1)) : 1;
 }
 
-/*
+/**
  * The alternatives of `StoppedContext`'s site.
  */
 type StoppedContext = "body" | "params";

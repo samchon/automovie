@@ -18,7 +18,7 @@ import { prepareTravelHumanJoint } from "./prepareTravelHumanJoint";
 import { prepareTravelHumanLimb } from "./prepareTravelHumanLimb";
 import { prepareTravelHumanRoot } from "./prepareTravelHumanRoot";
 
-/*
+/**
  * How far a bone can move over a span: its parent's travel, the turn of its own
  * joint and the lever its parent's turn has on it, or its limb's closing where
  * a limb track closes it. The motion bound of an articulated chain (fcl
@@ -90,7 +90,7 @@ export function prepareTravelHumanBone(
   };
 }
 
-/*
+/**
  * The root's travel over a span.
  */
 function prepareRooted(
@@ -102,16 +102,16 @@ function prepareRooted(
   return (span: IHumanTravelSpan): IHumanTravel => root(span.start, span.end);
 }
 
-/*
+/**
  * A limb track that closes the bone.
  */
 interface IClosing {
-  /* Its window's first second. */
+  /** Its window's first second. */
   start: number;
 
-  /* Its last. */
+  /** Its last. */
   end: number;
 
-  /* The bone's travel over a span it closes the limb in. */
+  /** The bone's travel over a span it closes the limb in. */
   travel: (span: IHumanTravelSpan) => IHumanTravel;
 }

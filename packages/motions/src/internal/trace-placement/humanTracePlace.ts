@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A point of a frame, world metres.
  */
 export function humanTracePlace(

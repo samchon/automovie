@@ -1,4 +1,4 @@
-/*
+/**
  * The rolls about the bore tried after none, degrees, inside `IReady.roll`
  * (search resolution).
  */

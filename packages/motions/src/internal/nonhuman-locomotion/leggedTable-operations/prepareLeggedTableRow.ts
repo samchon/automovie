@@ -7,7 +7,7 @@ import { readLeggedTableGait } from "./readLeggedTableGait";
 import { readLeggedTableLead } from "./readLeggedTableLead";
 import { wrapLeggedTablePhase } from "./wrapLeggedTablePhase";
 
-/*
+/**
  * A gait's footfall row for a lead at a speed, in the table's limb order:
  * each foot's touchdown share, 0 mapped to 1 so a stride ends with its
  * reference foot's touchdown, and its duty factor. A right lead mirrors a

@@ -49,7 +49,7 @@ export function humanHandJointsJointsOf(
   return joints;
 }
 
-/*
+/**
  * Turns in which the knuckles and the frame standing on them settle: each moves the frame a tenth as much.
  */
 const FRAME_PASSES: number = 3;

@@ -4,7 +4,7 @@ import type * as THREE from "three";
 import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 
-/*
+/**
  * Write an already-authoritative sample table to borrowed Three scene objects.
  *
  * Transforms use engine vector/quaternion order and write parent-local fields;
@@ -44,7 +44,7 @@ export function applySampledObjectMotion(
   }
 }
 
-/*
+/**
  * Write a sampled `weights` vector onto every morphable mesh under `object`.
  *
  * The fourth node path was the last one this helper dropped in silence (#1357):

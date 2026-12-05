@@ -2,7 +2,7 @@
  * The excursions and spans of a stepping take's unconstrained root.
  */
 
-/*
+/**
  * The hip height of an average adult, metres, at which gait measurements of
  * ordinary adults are stated and scaled to a body by dynamic similarity:
  * Winter's greater-trochanter height, 0.530 of stature (Winter, Biomechanics

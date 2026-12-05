@@ -5,7 +5,7 @@ import {
 
 import { propBoxAxisIsSound } from "./propBoxAxisIsSound";
 
-/*
+/**
  * Report every axis of a declared box that is not a positive extent.
  */
 export function validateBox(

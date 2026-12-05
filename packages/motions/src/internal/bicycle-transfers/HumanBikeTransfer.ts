@@ -27,7 +27,7 @@ import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated
 import { plan as sitPlan } from "../seated-placement/sit/plan";
 import { popliteal as seatedPopliteal } from "../seated-placement/seated/popliteal";
 
-/*
+/**
  * Enter or leave the same stopped bicycle at a race boundary, using the
  * high-seat transfer and its displayed floor contacts. World Triathlon
  * Competition Rules §7.1(h,j) require a complete ground foot contact past the
@@ -47,7 +47,7 @@ export const HumanBikeTransfer: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionH
     plan: planHumanBikeTransfer,
   };
 
-/*
+/**
  * Enter or leave the same stopped bicycle at a race boundary, using the
  * high-seat transfer and its displayed floor contacts. World Triathlon
  * Competition Rules §7.1(h,j) require a complete ground foot contact past the
@@ -168,7 +168,7 @@ function planHumanBikeTransfer(
 
   const beyond: (sole: readonly IAutoMovieVector3[]) => boolean =
     prepareHumanBikeTransferLine(line, mount);
-  /*
+  /**
    * Whether an entire displayed sole is on the floor on the required side of
    * the line.
    */

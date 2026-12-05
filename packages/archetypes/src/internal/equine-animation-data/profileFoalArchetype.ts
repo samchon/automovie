@@ -43,7 +43,7 @@ export function profileFoalArchetype(
   };
 }
 
-/*
+/**
  * Heart girth over withers height: the horse producer's default figures' ratio,
  * 2.04 m over 1.72 m.
  */

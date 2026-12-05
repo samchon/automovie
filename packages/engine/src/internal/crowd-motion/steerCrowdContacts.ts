@@ -9,7 +9,7 @@ import type { IResult as ISteerCrowdContactsResult } from "./steer-crowd-contact
 import { finalGoal as steerAutoMovieCrowdGeometryFinalGoal } from "./steer-auto-movie-crowd-geometry/finalGoal";
 import type { Distance as SteerCrowdContactsDistance } from "./steer-crowd-contacts/Distance";
 
-/*
+/**
  * The arrivals and the contacts of a steered crowd, read at the integration's
  * knots (`steerCrowd`): an agent arrives at the first knot its centre
  * lies within its radius of its destination, and a pair of agents, or an agent
@@ -148,12 +148,12 @@ export function steerCrowdContacts(
   return { arrival, contacts };
 }
 
-/*
+/**
  * The depth, metres, past which two outlines overlap.
  */
 const OVERLAP: number = 1e-9;
 
-/*
+/**
  * One agent's fixed steering data and its position at the current knot.
  */
 interface IAgent {
@@ -165,7 +165,7 @@ interface IAgent {
   z: number;
 }
 
-/* Consecutive overlap state, indexed by agent and the other agent or obstacle. */
+/** Consecutive overlap state, indexed by agent and the other agent or obstacle. */
 type ContactKnot = (Map<number, IOverlap> | undefined)[];
 
 interface IOverlap {

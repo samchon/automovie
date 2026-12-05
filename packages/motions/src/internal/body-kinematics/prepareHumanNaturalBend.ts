@@ -12,7 +12,7 @@ import type {
 
 import { preparePoseBones } from "./preparePoseBones";
 
-/*
+/**
  * The elbow's bend hint for a free reach to a wrist: the elbow circle's
  * middle moved along the natural pole (Kim, Li, Milutinović and Rosen 2012,
  * Eq. 13-15; `AutoMovieEngineHingedArmSwivel.natural`), from the shoulder and

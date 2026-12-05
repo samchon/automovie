@@ -7,7 +7,7 @@ import {
 } from "../camera-calibration/createRecoveryCameraChart";
 import type { IRecoveryCameraViewSet } from "./IRecoveryCameraViewSet";
 
-/*
+/**
  * Admit shared scene assertions and the ordered resident view set. Apply both
  * pixel bounds before any chart is built, and build exactly one chart per
  * admitted source. The caller owns schema, view count and work policy admission.

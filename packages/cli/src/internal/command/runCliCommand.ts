@@ -370,7 +370,7 @@ function packageVersion(commandDirectory: string): string {
  * The field of this package's `package.json` the command reads.
  */
 interface IAutoMovieCliManifest {
-  /*
+  /**
    * The package's version, as `npm` publishes it.
    */
   version: string;

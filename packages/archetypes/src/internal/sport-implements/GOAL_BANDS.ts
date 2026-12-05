@@ -3,7 +3,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
 import { GoalBandsData } from "./GoalBandsData";
 
-/*
+/**
  * The band of each free dimension of createGoal, by kind.
  */
 export const GOAL_BANDS: Readonly<

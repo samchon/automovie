@@ -1,6 +1,6 @@
 import { AutoMovieGrammarStyleIntent } from "@automovie/interface";
 
-/*
+/**
  * Shot and intent as one lookup key.
  *
  * Separated by a character no declared intent carries, so two distinct claims

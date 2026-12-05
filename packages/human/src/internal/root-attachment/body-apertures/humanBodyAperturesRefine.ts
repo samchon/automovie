@@ -41,7 +41,7 @@ export function humanBodyAperturesRefine(
   return humanBodyAperturesSplit(heights, near);
 }
 
-/*
+/**
  * Distance around an opening's outline that still counts as near, mm.
  */
 const REACH: number = 2;

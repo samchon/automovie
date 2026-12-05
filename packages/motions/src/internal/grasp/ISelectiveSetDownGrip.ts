@@ -9,6 +9,6 @@ export interface ISelectiveSetDownGrip {
   retained: IAutoMovieRigidTransform;
   joints: IAutoMovieMotionHumanPosture["joints"];
 
-  /* The middle, ring and little fingers tucked while the pinch works alone. */
+  /** The middle, ring and little fingers tucked while the pinch works alone. */
   tucked: IAutoMovieMotionHumanPosture["joints"];
 }

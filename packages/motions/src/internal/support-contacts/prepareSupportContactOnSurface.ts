@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
-/*
+/**
  * Where a contact on the action's surface (`on`) lies: on its own side of the
  * surface's point (a hand out by the shoulder's half width, a foot or a knee
  * by the hip's, the trunk at its middle) and in from the edge along the

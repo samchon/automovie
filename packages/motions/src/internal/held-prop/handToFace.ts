@@ -6,7 +6,7 @@ import { ROWS as HAND_TO_FACE_ROWS } from "./hand-to-face/ROWS";
 import { turnResolution as handToFaceTurnResolution } from "./hand-to-face/turnResolution";
 import { plan as handToFacePlan } from "./hand-to-face/plan";
 
-/*
+/**
  * A hand-to-face task of daily living while standing: drinking, sipping, eating
  * with a spoon, biting held food, a phone at the ear, reading a held sheet,
  * brushing the teeth, combing the hair, washing the face and wiping the mouth.

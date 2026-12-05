@@ -18,22 +18,22 @@ import type {
  * driven only by an action that holds its prop, the ride grips the prop for its
  * length and leaves it held.
  */
-/*
+/**
  * The seated posture with each held hand kept, and what keeps its prop held.
  */
 export interface IHeldRideArmsKept {
-  /*
+  /**
    * The seated posture to carry, each held hand's arm a goal where the entry
    * displays it.
    */
   posture: IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * A grip window on each held prop through the ride.
    */
   contacts: IAutoMovieMotionHumanContactWindow[];
 
-  /*
+  /**
    * The hold each held prop is left in.
    */
   holds: IAutoMovieMotionPropHold[];

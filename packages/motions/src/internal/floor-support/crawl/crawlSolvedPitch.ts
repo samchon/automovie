@@ -4,7 +4,7 @@ import {
   prepareHumanFramePoint,
 } from "../../reference-frames/prepareHumanFramePoint";
 
-/*
+/**
  * The trunk's pitch that puts the posed shoulders an arm at `ARM` of its length
  * over the wrists and the hip joints a thigh over the knees (`crawlPitch`),
  * with the bones it read.

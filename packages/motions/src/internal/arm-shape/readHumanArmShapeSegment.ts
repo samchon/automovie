@@ -10,7 +10,7 @@ import type { HumanArmSegment } from "./HumanArmSegment";
  * another arm is read against, and one shape's outward normal and signed
  * distance.
  */
-/*
+/**
  * The arm's segment a probe lies on.
  * Parameter at: The frame.
  * Parameter probe: The probe.

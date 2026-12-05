@@ -79,68 +79,68 @@ export function prepareProjectXpbdJointTree(
   };
 }
 
-/*
+/**
  * A joint of the tree with its parent and child nodes.
  */
 interface IVisit {
-  /*
+  /**
    * The joint.
    */
   joint: AutoMovieEngineXpbdJoint;
 
-  /*
+  /**
    * Its parent body.
    */
   parent: AutoMovieEngineXpbdBody;
 
-  /*
+  /**
    * Its child body.
    */
   child: AutoMovieEngineXpbdBody;
 
-  /*
+  /**
    * The place of the joint into its parent body; -1 at the tree's root.
    */
   above: number;
 }
 
-/*
+/**
  * One joint's linearised rows at the present poses.
  */
 interface IJointRows {
-  /*
+  /**
    * The rows' Jacobian on the parent's `(dx, dtheta)`, row-major.
    */
   parent: number[][];
 
-  /*
+  /**
    * The rows' Jacobian on the child's `(dx, dtheta)`, row-major.
    */
   child: number[][];
 
-  /*
+  /**
    * The rows' right-hand side, `-C`.
    */
   right: number[];
 }
 
-/*
+/**
  * One Newton step, solved and not yet taken.
  */
 interface IStep {
-  /*
+  /**
    * Its Newton decrement in position units, `1/2 dx^T M dx` over the trace of
    * `M`; over `h^4` it is MuJoCo's acceleration decrement.
    */
   decrement: number;
 
-  /*
+  /**
    * Take the step: displace every dynamic body of the tree.
    */
   apply(): void;
 }
 
-/*
+/**
  * A node waiting in the walk, with the place of the joint into it.
  */
 interface IWaiting {
@@ -148,7 +148,7 @@ interface IWaiting {
   above: number;
 }
 
-/*
+/**
  * The tree's joints, parents before children.
  */
 function visit(
@@ -171,7 +171,7 @@ function visit(
   return out;
 }
 
-/*
+/**
  * A joint's rows at the present poses: the three anchor rows; one row per
  * locked coordinate, always; one per free coordinate while it lies past one of
  * its bounds, MuJoCo's per-degree-of-freedom joint limit
@@ -310,22 +310,22 @@ function prepareRowsOf(
   };
 }
 
-/*
+/**
  * A row on the relative turn: `n . (dtheta_c - dtheta_p) = value`.
  */
 interface ITurnRow {
-  /*
+  /**
    * Its direction `n`, in the parent's anchor frame.
    */
   local: IAutoMovieVector3;
 
-  /*
+  /**
    * The turn it asks, radians.
    */
   value: number;
 }
 
-/*
+/**
  * The dual basis of three directions: the rows of the inverse of the matrix
  * whose columns they are; none when they are dependent.
  */
@@ -350,7 +350,7 @@ function inverse(
   });
 }
 
-/*
+/**
  * Prepare the Newton steps over one tree: its nodes are each dynamic body (6)
  * and each joint (its rows), the root body first, then each joint followed by
  * its child body, so joint `j`'s node is `base + 2 j` and its child's the next.
@@ -389,7 +389,7 @@ function prepareSolve(
   };
 }
 
-/*
+/**
  * Prepare one substep's Newton steps, its mass blocks given.
  */
 function prepareStep(
@@ -495,27 +495,27 @@ function prepareStep(
   };
 }
 
-/*
+/**
  * One joint of the prepared tree with its child body.
  */
 interface ITreeJoint {
-  /*
+  /**
    * Its child body.
    */
   body: AutoMovieEngineXpbdBody;
 
-  /*
+  /**
    * The joint's node.
    */
   index: number;
 
-  /*
+  /**
    * The joint's parent node; -1 at the fixed base.
    */
   parent: number;
 }
 
-/*
+/**
  * A body's node before the elimination.
  */
 function bodyNode(
@@ -534,42 +534,42 @@ function bodyNode(
   };
 }
 
-/*
+/**
  * One node of the elimination: a body or a joint.
  */
 interface INode {
-  /*
+  /**
    * Its diagonal block, reduced by its eliminated children.
    */
   matrix: number[][];
 
-  /*
+  /**
    * Its right-hand side, reduced likewise.
    */
   right: number[];
 
-  /*
+  /**
    * Its parent node's index; -1 at a root.
    */
   parent: number;
 
-  /*
+  /**
    * Its block to the parent node, its rows by the parent's columns.
    */
   coupling: number[][];
 
-  /*
+  /**
    * The body a body node moves; absent for a joint.
    */
   body?: AutoMovieEngineXpbdBody;
 
-  /*
+  /**
    * A body node's own mass block, before elimination; absent for a joint.
    */
   mass?: number[][];
 }
 
-/*
+/**
  * A body's mass block on `(dx, dtheta)`: `m E` and its world inertia, the
  * inverse of the substep's frozen inverse inertia.
  */
@@ -604,7 +604,7 @@ function mass(body: AutoMovieEngineXpbdBody): number[][] {
   ];
 }
 
-/*
+/**
  * A matrix's transpose.
  */
 function transpose(rows: readonly (readonly number[])[]): number[][] {
@@ -613,14 +613,14 @@ function transpose(rows: readonly (readonly number[])[]): number[][] {
   );
 }
 
-/*
+/**
  * MuJoCo's default solver tolerance (`opt.tolerance`, google-deepmind/mujoco,
  * `src/engine/engine_init.c` line 60 at
  * c6ac13326758a41e3c04c07ef7e7afb38d50b1ea, Apache-2.0).
  */
 const TOLERANCE: number = 1e-8;
 
-/*
+/**
  * MuJoCo's default solver iteration cap (`opt.iterations`, the same file, line
  * 95): a bound on the cost, not a convergence rule.
  */

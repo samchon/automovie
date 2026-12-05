@@ -62,7 +62,7 @@ export function humanLegBonesOf(
   };
 }
 
-/*
+/**
  * Euclidean distance.
  */
 function distance(a: readonly number[], b: readonly number[]): number {

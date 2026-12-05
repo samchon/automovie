@@ -11,7 +11,7 @@ import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStriki
 import { readStrikingTargetLine } from "../../striking-target/readStrikingTargetLine";
 import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
 
-/*
+/**
  * Read an attack's target, line and advance: the target named, or with none a
  * stand-in opponent of the performer's own measure whose sternum lies
  * straight ahead at the arm's `REACH` and the landing part's span from the
@@ -126,7 +126,7 @@ export function humanSwordAim(
   };
 }
 
-/*
+/**
  * The bisections of an advance's travel down to the least that reaches: the
  * full travel's 2^-20, under a micrometre.
  */

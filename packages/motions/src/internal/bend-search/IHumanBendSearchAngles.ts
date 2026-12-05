@@ -8,17 +8,17 @@
 
 /** A joint's flexion, abduction, and twist in degrees. */
 export interface IHumanBendSearchAngles {
-  /*
+  /**
    * Flexion.
    */
   flexion: number;
 
-  /*
+  /**
    * Abduction.
    */
   abduction: number;
 
-  /*
+  /**
    * Twist.
    */
   twist: number;

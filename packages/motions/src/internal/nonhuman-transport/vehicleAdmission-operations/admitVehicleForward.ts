@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionVehicleDriveFailure,
 } from "@automovie/interface";
 
-/*
+/**
  * A reversed stretch under a chain drive: a bicycle freewheels backward, so
  * its crank would not turn with it. The stretch is found at each knot
  * interval's middle, where the state is smooth.
@@ -30,7 +30,7 @@ export function admitVehicleForward(
   return null;
 }
 
-/*
+/**
  * The trajectory field a distance falls on: the leg whose span holds it, or the
  * samples of a timed trajectory.
  */

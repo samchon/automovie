@@ -11,7 +11,7 @@ import type {
 import { type IHumanLanceCouchCarriageCarriage } from "./HumanLanceCouchCarriage";
 import type { IHumanLanceCouchClearHorseBody } from "./HumanLanceCouchClear";
 
-/*
+/**
  * Whether a carriage keeps its grip, the middle of its forearm and its elbow
  * clear of the horse's shapes by `CLEAR`.
  * Parameter horse: The horse's body.
@@ -37,13 +37,13 @@ export function prepareHumanLanceCouchClear(
   };
 }
 
-/*
+/**
  * How near the horse's shapes a hand, forearm or elbow may come, metres: half a
  * hand's thickness with the skin (provisional).
  */
 const CLEAR: number = 0.06;
 
-/*
+/**
  * A point's least signed distance from shapes in their common frame, metres:
  * exact for a sphere, a capsule and a box, and from a hull's bounding sphere
  * about its centroid, which never reads a hull nearer than it is.

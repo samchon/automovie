@@ -23,7 +23,7 @@ import { HUMAN_MOUNTED_SEATS_OUT } from "./HUMAN_MOUNTED_SEATS_OUT";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 
-/*
+/**
  * The side-saddle seat: the pelvis turned square to the carrier's front on
  * the seat bones it entered on, the right thigh over the fixed head with the
  * shank hanging clear of the carrier on the near side, and the ball of the
@@ -182,7 +182,7 @@ export function humanMountedSeatsAside(
   };
 }
 
-/*
+/**
  * The alternatives of `AsideAttitude`'s site.
  */
 type AsideAttitude = "yaw" | "pitch" | "roll";

@@ -72,12 +72,12 @@ export async function admitFilmDialogue(
   return lines;
 }
 
-/*
+/**
  * The mixer's fixed rate; every adopted line is decoded to it.
  */
 const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
 
-/*
+/**
  * The line as the sound plan places it, over its speech span.
  */
 function span(

@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
 import { throwObject } from "./throwObject";
 import { HUMAN_THROWCATCH_PUSH_PASS } from "./presets/HUMAN_THROWCATCH_PUSH_PASS";
 
-/*
+/**
  * A one-hand push pass, a free throw or a shot put (the two-hand chest and
  * bounce passes are `ballSport` kinds `chestPass` and `bouncePass`): a push
  * from before the chest. The leap of a jump shot and the glide of a shot put

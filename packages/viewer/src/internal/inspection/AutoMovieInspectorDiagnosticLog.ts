@@ -4,7 +4,7 @@ import { AutoMovieRenderInspectionMarks } from "@automovie/render";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorPlayhead } from "./IInspectorPlayhead";
 
-/*
+/**
  * Report confirmed problems when first seen and summarize observed multi-sample
  * spans.
  *
@@ -21,7 +21,7 @@ export class AutoMovieInspectorDiagnosticLog {
   private readonly recent: ISeen[] = [];
   private previous: IPrevious | undefined;
 
-  /*
+  /**
    * The presentation owner supplies how to publish a new incident and a closed
    * observed span.
    */
@@ -32,7 +32,7 @@ export class AutoMovieInspectorDiagnosticLog {
     >,
   ) {}
 
-  /*
+  /**
    * Read the confirmed findings of one successfully painted pose, with the
    * playhead state it was painted at.
    */
@@ -117,7 +117,7 @@ export class AutoMovieInspectorDiagnosticLog {
     this.previous = { scope, time, ...playhead };
   }
 
-  /*
+  /**
    * Report outstanding measured spans when the mount ends and release all
    * retained state.
    */
@@ -128,7 +128,7 @@ export class AutoMovieInspectorDiagnosticLog {
     this.previous = undefined;
   }
 
-  /*
+  /**
    * Report a closed span only if it joins more than one sample and includes a
    * new observation.
    */
@@ -143,7 +143,7 @@ export class AutoMovieInspectorDiagnosticLog {
     });
   }
 
-  /*
+  /**
    * Remember one actual sample, returning whether this is a new visit in the
    * recent history.
    */
@@ -175,12 +175,12 @@ export class AutoMovieInspectorDiagnosticLog {
   }
 }
 
-/*
+/**
  * Maximum recent ranges retained for replay deduplication per mounted subject.
  */
 const HISTORY_LIMIT: number = 128;
 
-/*
+/**
  * How the current sample continues the previous one: by uninterrupted playback,
  * by the next output frame, or not at all.
  */
@@ -206,7 +206,7 @@ function linkOf(
     : undefined;
 }
 
-/*
+/**
  * A run of observations while its last and worst witness can still advance.
  */
 interface IOpen {
@@ -221,7 +221,7 @@ interface IOpen {
   fresh: boolean;
 }
 
-/*
+/**
  * The previous painted sample and how the playhead reached it.
  */
 interface IPrevious {
@@ -231,7 +231,7 @@ interface IPrevious {
   jump: number;
 }
 
-/*
+/**
  * Previously seen sample coordinates used only to deduplicate reporting.
  */
 type ISeen = ISeenFrames | ISeenSecond;

@@ -14,7 +14,7 @@ import { prepareFiniteQuaternionDot } from "../../internal/rotation/prepareFinit
 import { prepareClinicalAxis } from "../hinged-arm-fit/prepareClinicalAxis";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
 
-/*
+/**
  * Prepare the box objective's fixed-rig coefficients for actual fixed outputs.
  * Numeric immobile outputs mean clinical zero, as the ordinary clamp emits; an
  * explicitly null output instead means rig zero, as joint composition reads.
@@ -58,7 +58,7 @@ export function prepareJointRotationCoefficientDots(
   }
   const variants: IVariant[] = [];
 
-  /*
+  /**
    * Original four coefficient masks, with only fixed rig representation
    * varying.
    */
@@ -135,97 +135,97 @@ export function prepareJointRotationCoefficientDots(
   );
 }
 
-/*
+/**
  * Actual fixed-rig inputs, already selected by the projector's box eligibility
  * gate.
  */
 interface IProps {
-  /*
+  /**
    * Original normalized clinical axes.
    */
   basis: IAutoMovieJointAxes;
-  /*
+  /**
    * Original clinical affine frame, unchanged for this operation.
    */
   frame: IAutoMovieRestFrame | undefined;
-  /*
+  /**
    * Null-ROM coordinates collected at the projector's original range-read site.
    */
   immobile: readonly AutoMovieClinicalAxis[];
-  /*
+  /**
    * Positive-width coordinates in the original F/A/T ordering.
    */
   mobile: readonly AutoMovieClinicalAxis[];
-  /*
+  /**
    * Canonical numeric-zero immobile seed, or each numeric fixed range's
    * minimum.
    */
   fixed: IAutoMovieJointPose;
-  /*
+  /**
    * Original actual quaternion factor order.
    */
   order: readonly AutoMovieClinicalAxis[];
 }
 
-/*
+/**
  * One factor of the product, in its original order.
  */
 type IFactor = IFixed | IMobile;
 
-/*
+/**
  * A coordinate the coefficient mask turns.
  */
 interface IMobile {
   kind: "mobile";
 
-  /*
+  /**
    * Its bit of the mask.
    */
   bit: number;
 
-  /*
+  /**
    * The rig's axis.
    */
   direction: IAutoMovieVector3;
 }
 
-/*
+/**
  * One source-fixed factor and its optional distinct null-rest factor.
  */
 interface IFixed {
   kind: "fixed";
 
-  /*
+  /**
    * Fixed clinical coordinate whose actual reference representation selects the
    * factor.
    */
   read: (joint: IAutoMovieJointPose) => number | null;
 
-  /*
+  /**
    * Original numeric-coordinate factor, composed at its original preparation
    * site.
    */
   factor: IAutoMovieQuaternion;
-  /*
+  /**
    * Null-mode bit, zero when null has the same exact rig angle or is not
    * admitted.
    */
   bit: number;
-  /*
+  /**
    * Lazy actual rig-zero factor; never an incoming target or scored result.
    */
   rest: IAutoMovieQuaternion;
 }
 
-/*
+/**
  * One source-fixed coefficient basis and its structured Gram cross term.
  */
 interface IVariant {
-  /*
+  /**
    * Four original coefficient dot readers in mask order.
    */
   dots: readonly IAutoMoviePrepareJointRotationCoefficientDots.IDot[];
-  /*
+  /**
    * The swivel roots under C1 dot C2, equal to minus C0 dot C3 for this product
    * family.
    */

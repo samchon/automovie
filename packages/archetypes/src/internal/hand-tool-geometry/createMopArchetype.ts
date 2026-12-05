@@ -64,7 +64,7 @@ export function createMopArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The pad block's height, metres.
  */
 const PAD: number = 0.03;

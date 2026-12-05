@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { preparePrepareMountTransferRestrict } from "./preparePrepareMountTransferRestrict";
 
-/*
+/**
  * Closest point to the preferred root in the intersection of two leg reaches.
  */
 export function prepareMountTransfer(

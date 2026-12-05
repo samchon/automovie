@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The turn that leans a vessel's axis from the world's up toward a region by
  * `lean` degrees: about the level line across the region's level normal, so
  * the vessel's top tips toward the body the region lies on.

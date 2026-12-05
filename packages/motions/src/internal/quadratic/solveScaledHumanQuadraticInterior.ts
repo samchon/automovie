@@ -83,7 +83,7 @@ function solveScaled(
 
 export { solveScaled as solveScaledHumanQuadraticInterior };
 
-/*
+/**
  * The ends: 2r is row r's upper end, 2r + 1 its lower. An end is live when it
  * is finite, its row holds a variable and, soft, it costs. A row fixing its
  * variable has no live end. Undefined where a hard row holds no variable and
@@ -130,7 +130,7 @@ function endsOf(
   return { live, soft, free, bound, pairs };
 }
 
-/*
+/**
  * Each fixed variable at its equation's value, where every start puts it.
  */
 function held(
@@ -143,7 +143,7 @@ function held(
   return out;
 }
 
-/*
+/**
  * The cold start: the origin, every slack at least a unit, every product at
  * most a unit, so the iterates begin away from every bound in the equilibrated
  * units; each fixed variable at its value.
@@ -171,7 +171,7 @@ function coldStart(
   return { x: held(new Float64Array(n), fixed), t, lambda, e, nu };
 }
 
-/*
+/**
  * The variables a single row fixes (`fixing[i]` that row, at least 0), each
  * with its row, coefficient and value `b / a`.
  */
@@ -200,7 +200,7 @@ function fixedOf(
   return out;
 }
 
-/*
+/**
  * The rows' ends (`endsOf`).
  */
 type IEnds = Omit<
@@ -208,7 +208,7 @@ type IEnds = Omit<
   "s" | "fixed"
 >;
 
-/*
+/**
  * A run's start and its end.
  */
 type IStart = Parameters<

@@ -30,7 +30,7 @@ export function preparePitchEquineBankArchetype(
   };
 }
 
-/*
+/**
    * A slide's span with the reader of its share.
    */
 interface IPitchSpan extends IEquineBankSpan {

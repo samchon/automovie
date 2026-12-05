@@ -46,7 +46,7 @@ import { prepareJumpAirborneKnee } from "./prepareJumpAirborneKnee";
 import { prepareJumpEndpoints } from "./prepareJumpEndpoints";
 import { prepareJumpTakeoff } from "./prepareJumpTakeoff";
 
-/*
+/**
  * Plan a jump.
  * Parameter context: The action's context.
  * Parameter supportFoot: The optional planted foot named by a composing sport
@@ -287,7 +287,7 @@ export function planJump(
   });
 }
 
-/*
+/**
  * Push-off duration, seconds (provisional; take-off contact of a one-foot
  * jump from walking).
  */
@@ -300,31 +300,31 @@ interface IJumpTakeoffSupportRefusalNearest {
   distance: number;
 }
 
-/*
+/**
  * How far the take-off root rises above the entry root, hip heights
  * (provisional).
  */
 const TAKEOFF_RISE: number = 0.03;
 
-/*
+/**
  * How far the take-off root lies ahead of the pushing ball, hip heights
  * (provisional).
  */
 const TAKEOFF_AHEAD: number = 0.25;
 
-/*
+/**
  * The withdrawn free ankle's height above the rig origin, hip heights
  * (provisional).
  */
 const TUCK_HEIGHT: number = 0.3;
 
-/*
+/**
  * The withdrawn free ankle's distance ahead of the rig origin, hip heights
  * (provisional).
  */
 const TUCK_AHEAD: number = 0.1;
 
-/*
+/**
  * On an unsupported cut, read the nearest actual plant or pivot interval
  * from the predecessor's full ground plan. The range answers support at
  * the cut; the remaining take-off and landing checks still run on retry.

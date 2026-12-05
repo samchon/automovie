@@ -1,4 +1,4 @@
-/*
+/**
  * The twelve edges of any eight-corner box, as index pairs.
  *
  * Both corner lists below are built by nesting three two-valued choices, so a

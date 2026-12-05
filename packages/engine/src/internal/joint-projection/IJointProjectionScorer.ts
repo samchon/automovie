@@ -6,7 +6,7 @@ import type {
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 
-/*
+/**
  * Rank a box projector query's admitted candidate pairs and return the
  * nearest-reference winner among those tied with the best dot.
  */

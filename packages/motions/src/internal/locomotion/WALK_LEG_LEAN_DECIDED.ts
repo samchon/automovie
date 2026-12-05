@@ -1,4 +1,4 @@
-/*
+/**
  * How far apart, radians, two swings' magnitudes read by `x - 2 pi round(x / 2
  * pi)` must lie for that reading to decide which of their exact wraps
  * (`atan2(sin x, cos x)`) is nearer zero: each reading of an angle within three

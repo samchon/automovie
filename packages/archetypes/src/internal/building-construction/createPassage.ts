@@ -216,7 +216,7 @@ export function createPassage(
 
 type IEndpoint = string | AutoMovieArchetypeEnvironment.IPassageOpeningEndpoint;
 
-/*
+/**
  * Normalize a tagged plain anchor to the saved bare path, the single form the
  * landing resolver reads for that mode.
  */
@@ -227,14 +227,14 @@ function admitEndpoint(
   return input.type === "anchor" ? input.anchor : input;
 }
 
-/*
+/**
  * Read the declared endpoint's exact anchor path for diagnostics.
  */
 function landingName(endpoint: IEndpoint): string {
   return typeof endpoint === "string" ? endpoint : endpoint.opening;
 }
 
-/*
+/**
  * Center on a physical opening's admitted clear section or use the ordinary
  * anchor.
  */
@@ -271,7 +271,7 @@ function landing(
   };
 }
 
-/*
+/**
  * One slab section in the span frame, ordered along local Z and measured in
  * metres.
  */
@@ -282,7 +282,7 @@ interface ILeg {
   readonly toHeight: number;
 }
 
-/*
+/**
  * Construct oppositely wound caps and four planar exterior faces.
  */
 function slabFaces(
@@ -304,7 +304,7 @@ function slabFaces(
   return faces;
 }
 
-/*
+/**
  * Place a support corner with the same frame as the staged solid.
  */
 function place(

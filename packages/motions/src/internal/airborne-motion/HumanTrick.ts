@@ -33,7 +33,7 @@ import { prepareHumanUnseatPoseReach } from "../rider-placement/equestrian/Human
 import { type IHumanTrickSchedule, type IHumanTrickFigureAt } from "./humanTrickSchedule";
 import { prepareHumanTrickSchedule } from "./prepareHumanTrickSchedule";
 
-/*
+/**
  * Trick-riding figures (`IAutoMovieMotionHumanTrick`): each figure is a key
  * posture in the seat contact's moving frame whose feet and hands are bound to
  * the trick saddle's own straps, horn and handholds (or a pickup's prop) read
@@ -48,31 +48,31 @@ export const HumanTrick: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTri
     plan: planHumanTrick,
   };
 
-/*
+/**
  * The law's context.
  */
 type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTrick>;
-/*
+/**
  * The alternatives of `BindLimb`'s site.
  */
 type BindLimb = "leftLeg" | "rightLeg" | "leftArm" | "rightArm";
 
-/*
+/**
  * A limb's binding to a carrier contact in a figure.
  */
 interface IBind {
-  /*
+  /**
    * The limb.
    */
   limb: BindLimb;
 
-  /*
+  /**
    * The carrier contact, or `object` for a pickup's prop.
    */
   contact: string;
 }
 
-/*
+/**
  * A figure's key: its posture in the seat's frame and its limbs' bindings.
  */
 interface IBound {
@@ -81,18 +81,18 @@ interface IBound {
 }
 
 interface IKey {
-  /*
+  /**
    * The posture, in the seat contact's frame.
    */
   posture: IAutoMovieMotionHumanPosture;
 
-  /*
+  /**
    * The limbs bound to contacts.
    */
   binds: IBind[];
 }
 
-/*
+/**
  * Admit the figures, lay each key once, then sample.
  */
 function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
@@ -315,7 +315,7 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
   );
 }
 
-/*
+/**
  * A posture with its leg goals only: the arms are laid by the act's trajectory,
  * never by goals carried from the entry.
  */
@@ -335,7 +335,7 @@ function legsOnly(
   };
 }
 
-/*
+/**
  * A figure's key posture in the seat's frame and its bindings.
  */
 function key(

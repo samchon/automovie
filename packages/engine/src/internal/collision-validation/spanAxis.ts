@@ -3,7 +3,7 @@ import { IAutoMovieVector3 } from "@automovie/interface";
 import type { IFloatInterval } from "./IFloatInterval";
 import type { ISweepSample } from "./ISweepSample";
 
-/*
+/**
  * Enclose the projection of a moving segment using its four corners.
  */
 export function spanAxis(

@@ -68,7 +68,7 @@ export function humanHeadEarFrameOf(
   };
 }
 
-/*
+/**
  * Normalize a nondegenerate geometric vector.
  */
 function unit(v: [number, number, number]): [number, number, number] {
@@ -78,7 +78,7 @@ function unit(v: [number, number, number]): [number, number, number] {
   return [v[0] / length, v[1] / length, v[2] / length];
 }
 
-/*
+/**
  * Remove the component along a unit vector.
  */
 function reject(

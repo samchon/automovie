@@ -162,7 +162,7 @@ export function plan(
     body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone ===
     toes;
 
-  /*
+  /**
    * Rock about the sole's ball and keep the toe at its original height.
    */
   const mtpOf: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
@@ -239,7 +239,7 @@ export function plan(
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
-  /*
+  /**
    * Whether the solved rig realizes a rotation and retains the forefoot.
    */
   function fits(angle: number): boolean {

@@ -2,7 +2,7 @@ import type { IEvidenceReference } from "@wrtnlabs/evidence";
 
 import { referenceLocation } from "../referenceLocation";
 
-/*
+/**
  * Creates a reference to one parent story unit.
  *
  * Each child host cites one parent, each parent has one child, and neither may

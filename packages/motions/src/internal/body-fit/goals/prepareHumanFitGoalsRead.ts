@@ -8,7 +8,7 @@ import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
 import { prepareHumanFitBalanceCentre } from "../balance/prepareHumanFitBalanceCentre";
 import { prepareHumanFitGoalsAngle } from "./prepareHumanFitGoalsAngle";
 
-/*
+/**
  * Read the goals on resolved bones.
  * Parameter body: The body and its mass model.
  * Parameter angles: The angle goals.

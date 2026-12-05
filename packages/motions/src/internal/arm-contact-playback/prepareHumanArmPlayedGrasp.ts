@@ -32,7 +32,7 @@ import { prepareHumanArmPlayedDigits } from "./prepareHumanArmPlayedDigits";
  * give positions alone.
  */
 
-/*
+/**
  * A hand's finger state at one instant of the plan, in joint space.
  * Parameter body: The body.
  * Parameter side: The hand.
@@ -68,7 +68,7 @@ export function prepareHumanArmPlayedGrasp(
   };
 }
 
-/*
+/**
  * A hand's digit joints as a pose has them, by bone; a digit the pose sets no
  * joint for is absent.
  */
@@ -109,7 +109,7 @@ function prepareFingers(
   };
 }
 
-/*
+/**
  * A pose with one arm's joints at given clinical angles, every other joint as
  * it was; an arm joint the pose lacks is added.
  */
@@ -158,7 +158,7 @@ function prepareArmed(
   };
 }
 
-/*
+/**
  * A joint at given clinical angles.
  */
 function turned(

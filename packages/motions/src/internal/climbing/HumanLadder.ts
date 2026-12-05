@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { UPRIGHT as HUMAN_LADDER_UPRIGHT } from "./human-ladder/UPRIGHT";
 import { RUNG as HUMAN_LADDER_RUNG } from "./human-ladder/RUNG";
 
-/*
+/**
  * The ladder a prop declares, where it stands at the action's start.
  * Parameter context: The action's context.
  * Parameter subject: The ladder's prop subject.
@@ -186,7 +186,7 @@ export function HumanLadder(
   };
 }
 
-/*
+/**
  * The alternatives of `OfContext`'s site.
  */
 type OfContext = "prop" | "offset";

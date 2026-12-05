@@ -35,7 +35,7 @@ export function rotateVectorInto(
   return readRotatedVector(q, v, writeRotated, out);
 }
 
-/*
+/**
  * Write a completed rotation into the caller's record.
  */
 function writeRotated(

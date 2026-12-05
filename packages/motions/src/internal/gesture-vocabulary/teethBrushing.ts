@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_TEETH_BRUSHING } from "./phrases/HUMAN_GESTURE_PHRASE_TEETH_BRUSHING";
 
-/*
+/**
  * Brushing the teeth: the hand that holds the brush oscillates before the
  * mouth.
  */

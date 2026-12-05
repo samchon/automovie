@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-/*
+/**
  * The joints a duck bows, lumbar to the head: people getting into a car
  * flex the trunk and the neck and drop the head under the roof's edge. A duck
  * flexes each by one share of the flexion its range leaves

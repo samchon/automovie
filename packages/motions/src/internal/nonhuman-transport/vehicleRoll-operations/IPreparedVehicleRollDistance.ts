@@ -1,4 +1,4 @@
-/* An unsigned distance and its monotone event clock. */
+/** An unsigned distance and its monotone event clock. */
 export interface IPreparedVehicleRollDistance {
   at(t: number): number;
   rate(t: number): number;

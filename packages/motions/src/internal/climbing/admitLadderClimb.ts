@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import type { IAdmitted as IAdmitLadderClimbAdmitted } from "./admit-ladder-climb/IAdmitted";
 
-/*
+/**
  * Admit a standing entry before a fixed ladder (`climbLadder`): facing it
  * within the defaults key `ladder.facing`, the toes within `ladder.near` of
  * the rungs, the feet between the rails and on every rung they climb, and

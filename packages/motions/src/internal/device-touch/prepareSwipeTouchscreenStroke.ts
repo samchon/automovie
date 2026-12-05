@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { ISwipeTouchscreenStroke } from "./ISwipeTouchscreenStroke";
 import type { ISwipeTouchscreenStrokeProps } from "./ISwipeTouchscreenStrokeProps";
 
-/*
+/**
  * Prepare the touchscreen stroke's clock and its straight path. The hand
  * approaches from rest, presses along the screen and withdraws to rest. Those
  * phases remain distinct at the action's actual film time.

@@ -22,7 +22,7 @@ import {
 } from "../pose-shape-blend/prepareMixHumanPostureShapeFrom";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 
-/*
+/**
  * Settle a change of stroke in the water around the displayed hips.
  */
 export function prepareSurfaceSwimTransfer(
@@ -188,12 +188,12 @@ export function prepareSurfaceSwimTransfer(
   };
 }
 
-/*
+/**
  * The time for a swimmer to change their surface posture, seconds.
  */
 const CHANGE: number = 0.65;
 
-/*
+/**
  * The angle of a stroke's long axis from the upright root, degrees.
  */
 const PITCH: Readonly<

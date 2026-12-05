@@ -10,7 +10,7 @@ import { manipulateLaw } from "./manipulateLaw";
 import { planManipulateAction } from "./planManipulateAction";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * Texting with a thumb. Over a carrier, give the sites in `contacts` and hold
  * the prop beforehand with the thumb free. A site without travel is pressed
  * on its surface. The carrier must yield the holding thumb. As a standalone

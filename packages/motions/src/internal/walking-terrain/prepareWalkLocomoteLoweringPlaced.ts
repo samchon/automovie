@@ -11,7 +11,7 @@ import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
 import { prepareWalkReachGround } from "./prepareWalkReachGround";
 import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
 
-/*
+/**
  * A walk's pelvis at a second under its prepared lowering: the stances placed
  * under the lowered hips, a swinging foot's claim kept only as the mark that
  * it bears no stance.
@@ -67,7 +67,7 @@ export function prepareWalkLocomoteLoweringPlaced(
   };
 }
 
-/*
+/**
  * The two scheduled feet at an action second.
  */
 type Feet = Record<
@@ -75,7 +75,7 @@ type Feet = Record<
   IAutoMovieMotionHumanWalkFoot.IScheduled
 >;
 
-/*
+/**
  * The pelvis's three joint angles at an action second, degrees.
  */
 type Hips = readonly [number, number, number];

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGesture } from "@automovie/interface";
 
-/*
+/**
  * The values the `gestureBow` row of `HumanGestureRows` fixes on `gesture`,
  * spread into its parameters. `gesture` of kind `bow`: the trunk goes down at
  * about 50 degrees a second, is held 0.95 s at the deepest (Kawabata et al.

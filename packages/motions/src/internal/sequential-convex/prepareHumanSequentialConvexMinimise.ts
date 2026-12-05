@@ -136,17 +136,17 @@ interface IProblem<
   E extends IAutoMovieMotionHumanSequentialConvex.IEvaluation,
   S,
 > {
-  /*
+  /**
    * The point of the hard set nearest an iterate.
    */
   closest(x: X): X;
 
-  /*
+  /**
    * An iterate's exact reading.
    */
   evaluate(x: X): E;
 
-  /*
+  /**
    * The convex model about an iterate at a merit coefficient, from the state
    * the last solve left.
    */
@@ -162,12 +162,12 @@ interface IProblem<
  * A convex model about an iterate.
  */
 interface IModel<X, S> {
-  /*
+  /**
    * The state its first solve takes.
    */
   state?: S;
 
-  /*
+  /**
    * The solution inside a box, from the state the last solve left.
    */
   solve(box: number, state: S | undefined): IStep<X, S>;
@@ -189,27 +189,27 @@ type ISqpStart<X, E, S> = Omit<ISqp<X, E, S>, "status">;
  * Where one coefficient's SQP loop left the solve.
  */
 interface ISqp<X, E, S> {
-  /*
+  /**
    * The iterate.
    */
   x: X;
 
-  /*
+  /**
    * Its exact reading.
    */
   current: E;
 
-  /*
+  /**
    * The box.
    */
   box: number;
 
-  /*
+  /**
    * The state the last solve left.
    */
   state: S | undefined;
 
-  /*
+  /**
    * How the SQP loop ended.
    */
   status: IAutoMovieMotionHumanSequentialConvex.Status;

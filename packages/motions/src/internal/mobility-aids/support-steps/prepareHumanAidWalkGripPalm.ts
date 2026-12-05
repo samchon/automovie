@@ -12,7 +12,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareRefitHumanPosture } from "../../body-kinematics/prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Observe the palm for one synchronous candidate search. A leg with a world
  * goal is fitted before the arms in the ordinary solve, so every candidate
  * can start from that exact placed stance when no other limb couples it.

@@ -11,7 +11,7 @@ import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseShoulder } from "./prepareHumanTrunkPoseShoulder";
 
-/*
+/**
  * The least forward hinge about the hip joints' axis that brings one wrist
  * within its reach of its shoulder on a posture, in the closed form `least`
  * describes, with no bound from the hips' range.

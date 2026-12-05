@@ -24,7 +24,7 @@ export function humanF1NativeCalibrationReadReference(
   originals: ReadonlyMap<string, IAutoMovieViewPart>,
   onRead?: () => void,
 ): IReference {
-  /*
+  /**
    * Count attempts immediately before the same actual complete-source caliper
    * reader.
    */
@@ -36,7 +36,7 @@ export function humanF1NativeCalibrationReadReference(
     return humanNativeCalipersRead(part, station);
   }
 
-  /*
+  /**
    * Nominal material site is fixed on the original family, independent of
    * current rail phase.
    */

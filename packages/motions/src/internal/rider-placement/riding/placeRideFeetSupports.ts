@@ -27,7 +27,7 @@ import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
 import { placeRideFeetRetain } from "./placeRideFeetRetain";
 
-/*
+/**
  * Distinguish acquired supports from an existing plant or pedal.
  */
 export function placeRideFeetSupports(
@@ -110,7 +110,7 @@ export function placeRideFeetSupports(
   return { pedals, placed, retained };
 }
 
-/*
+/**
  * Resolve an explicitly acquired support to its live pedal or tread surface.
  */
 function placeRideFeetPlacedRideFoot(
@@ -167,7 +167,7 @@ function placeRideFeetPlacedRideFoot(
   };
 }
 
-/*
+/**
  * The ball of a foot as the ride's entry displays it, world metres.
  */
 function enteringBall(

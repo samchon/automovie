@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The exact original rigid point height, omitting only unread X/Z outputs.
  */
 export function prepareHumanFootPlacedHeight(

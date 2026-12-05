@@ -11,7 +11,7 @@ import { tread } from "./tread";
 /*
  * Prepared mounted pose and its associated contact goals.
  */
-/*
+/**
  * Whether one side's tread admits the settled rider's level foot: the same
  * finite bearing check the fit makes before it publishes any support, its
  * ball on the tread inside the iron and clear of every other solid of the

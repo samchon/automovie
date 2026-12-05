@@ -3,7 +3,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import type { prepareHumanArmTrajectoryEffector } from "../kinematics/prepareHumanArmTrajectoryEffector";
 
-/*
+/**
  * Lay each arm on its carrier-relative contact path. A gap outside its
  * articulated domain follows the playback Hermite interpolant between the
  * surrounding reachable configurations. The caller admits the entire path.
@@ -73,16 +73,16 @@ export function prepareHumanArmTrajectoryBridge(
   };
 }
 
-/*
+/**
  * A frame whose contact the arm reaches.
  */
 interface IReachedFrame {
-  /*
+  /**
    * The frame's second.
    */
   time: number;
 
-  /*
+  /**
    * The arm's coordinates there.
    */
   pose: number[];

@@ -22,7 +22,7 @@ import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Prepare contact forms for one unchanged body operation. Foot normals come
  * from the original quiet stance at the first requested foot normal; only the
  * two resulting local vectors survive that measurement.
@@ -113,7 +113,7 @@ export function prepareSupportContactForm(
   };
 }
 
-/*
+/**
  * Where a contact is aimed: its point, whether that lies on the floor, and the
  * axes the point constrains.
  */
@@ -123,7 +123,7 @@ interface IAimed {
   axes: readonly ("x" | "y" | "z")[];
 }
 
-/*
+/**
  * One side's bones, bearing parts and prepared toe normal.
  */
 interface ISide {
@@ -140,7 +140,7 @@ interface ISide {
 
 type Region = IAutoMovieMotionHumanBody["surfaces"]["regions"]["seat"];
 
-/*
+/**
  * World down in a toe's local rotation; none for a rig without the toe.
  */
 function toeDown(
@@ -154,7 +154,7 @@ function toeDown(
       );
 }
 
-/*
+/**
  * The canonical heel socket stays on the same datum at the fitted keys and
  * in point-only reads for the retained leg.
  */
@@ -177,7 +177,7 @@ function prepareHeel(
   });
 }
 
-/*
+/**
  * A foot's form, its sole laid on a named target's normal.
  */
 function prepareFoot(
@@ -209,7 +209,7 @@ function prepareFoot(
   });
 }
 
-/*
+/**
  * A trunk part's form.
  */
 function prepareTrunk(
@@ -220,7 +220,7 @@ function prepareTrunk(
   return prepareBone("hips", region, bearing, normals);
 }
 
-/*
+/**
  * The form of a part that bears by its bone on the floor and by its region
  * above it.
  */
@@ -248,7 +248,7 @@ function prepareBone(
         };
 }
 
-/*
+/**
  * A hand's form.
  */
 function prepareHand(

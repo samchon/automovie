@@ -13,34 +13,34 @@ import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArc
 import { prepareAnnularFitting } from "../equine-equipment/prepareAnnularFitting";
 import { emitAnnularFitting as annularFittingEmit } from "../equine-equipment/emitAnnularFitting";
 
-/*
+/**
  * One admitted collar/lead assembly, prepared without changing a model builder.
  */
 export class QuadrupedLeadPlan {
-  /*
+  /**
    * Collar ends, metres in the model frame.
    */
   readonly #from: IAutoMovieVector3;
   readonly #to: IAutoMovieVector3;
-  /*
+  /**
    * The collar's fixed local material surrounding the open neck passage.
    */
   readonly #collar: readonly AutoMovieArchetypeConvexCell.ICell[];
-  /*
+  /**
    * Straight lead endpoints, metres.
    */
   readonly #attached: IAutoMovieVector3;
   readonly #end: IAutoMovieVector3;
-  /*
+  /**
    * Authored lead radius and length, metres.
    */
   readonly #radius: number;
   readonly #length: number;
-  /*
+  /**
    * Lead diameter, metres, read as grip width from the rein affordance.
    */
   readonly #aperture: number;
-  /*
+  /**
    * Midpoint grasp of that same real lead.
    */
   readonly #frame: IAutoMovieTransform;

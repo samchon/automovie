@@ -64,7 +64,7 @@ export function prepareShapeLocalQuery(
     const ends: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined =
       roundEnds?.(centre, rotation);
 
-    /*
+    /**
      * The segment in the shape's frame, located at the parameter its nearest
      * point lies at.
      */
@@ -201,7 +201,7 @@ export function prepareShapeLocalQuery(
   };
 }
 
-/*
+/**
  * Form the untapered round shape's two axis endpoints.
  */
 function prepareRoundEnds(
@@ -223,7 +223,7 @@ function prepareRoundEnds(
   };
 }
 
-/*
+/**
  * A shape's proximity to points of its own frame.
  */
 function prepareSolid(
@@ -376,7 +376,7 @@ function prepareBoxMinimum(
   };
 }
 
-/*
+/**
  * The nearest surface point, outward normal and signed distance of an
  * origin-centred box to a point in the box's frame: outside, the point clamped
  * to the box; inside, the projection onto the nearest face.
@@ -425,7 +425,7 @@ function prepareBox(h: IAutoMovieVector3): ISolid {
   };
 }
 
-/*
+/**
  * The nearest surface point, outward normal and signed distance of an
  * origin-centred Y capsule (a sphere when its half length is 0) to a point in
  * its frame: the axis point nearest the point, moved out by the radius; the
@@ -459,50 +459,50 @@ function prepareRound(half: number, radius: number): ISolid {
   };
 }
 
-/*
+/**
  * The share of a segment's length its nearest point is located to: under a
  * nanometre on a limb's segment. A box's or a hull's gap has kinks where the
  * nearest feature changes, so a coarser stop would err to first order in it.
  */
 const ALONG: number = 1e-9;
 
-/*
+/**
  * A shape-local proximity reading before its point and normal return to world
  * space.
  */
 interface ILocal {
-  /*
+  /**
    * Signed metres, negative inside the local shape.
    */
   distance: number;
 
-  /*
+  /**
    * Nearest surface point in the composed shape's local frame, metres.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * Outward unit normal in that same local frame.
    */
   normal: IAutoMovieVector3;
 }
 
-/*
+/**
  * A shape's proximity to points of its own frame.
  */
 interface ISolid {
-  /*
+  /**
    * The contact reading of a point.
    */
   local(p: IAutoMovieVector3): ILocal;
 
-  /*
+  /**
    * Its signed distance alone, metres.
    */
   distance(p: IAutoMovieVector3): number;
 }
 
-/*
+/**
  * A point's place against an origin-centred box.
  */
 interface IBoxGap {
@@ -511,21 +511,21 @@ interface IBoxGap {
   depth: number;
 }
 
-/*
+/**
  * A segment's nearest point in the shape's frame.
  */
 interface ILocated {
-  /*
+  /**
    * Its ratio of the segment.
    */
   parameter: number;
 
-  /*
+  /**
    * The point itself, shape-local metres.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * The radius the segment is widened by there, metres.
    */
   widened: number;

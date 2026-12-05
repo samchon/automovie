@@ -1,4 +1,4 @@
-/*
+/**
  * Colour and banding references for the fictional scenery.
  */
 const OAK_AND_IRON: string =

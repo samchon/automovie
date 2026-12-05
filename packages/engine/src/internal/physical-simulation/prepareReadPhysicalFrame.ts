@@ -9,7 +9,7 @@ import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
 
-/*
+/**
  * Prepare a bound world's frames, each a copy of the display state at its second
  * without retaining solver bodies or changing solver order.
  */
@@ -44,7 +44,7 @@ export function prepareReadPhysicalFrame(
   };
 }
 
-/*
+/**
  * One segment's state.
  */
 function read(

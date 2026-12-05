@@ -7,7 +7,7 @@ import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotio
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 import { pushViolation } from "../validation-shared/pushViolation";
 
-/*
+/**
  * Inspect carried camera-clearance status, camera identity and sample-plan
  * evidence.
  */
@@ -137,7 +137,7 @@ export function appendCameraClearanceArtifact(
   );
 }
 
-/*
+/**
  * Count shared-clock intervals without allocating a hostile-sized grid.
  */
 function clearanceIntervalCount(

@@ -13,7 +13,7 @@ export interface IPrepareQuadrupedPosePrepared<
   Id extends string,
   Dimension extends string,
 > extends IQuadrupedPosePlanPrepared<Id, Dimension> {
-  /*
+  /**
    * Admit exact achieved geometry for independent emission by its owning
    * operation.
    */

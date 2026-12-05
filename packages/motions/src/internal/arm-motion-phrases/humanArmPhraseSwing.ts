@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-/*
+/**
  * A swing: the arm hangs from the shoulder and swings about it as a pendulum,
  * by joint angles and with no goal for the hand (the arm swing of a walk, a
  * run, a jump). The arm's limb goal is released for the window.

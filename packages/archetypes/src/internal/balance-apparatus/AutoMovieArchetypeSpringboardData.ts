@@ -1,4 +1,4 @@
-/*
+/**
  * What the figures come from.
  */
 const FIG: string =

@@ -30,7 +30,7 @@ export function walkWindows(
   };
 }
 
-/*
+/**
  * Prepare a foot's stances. Returns the reader of one stance's windows: a
  * `plant`, but a `pivot` for each span in which the foot spins on its ball.
  */
@@ -79,13 +79,13 @@ function prepareStance(
   };
 }
 
-/* A stance's windows, from its first and its last second. */
+/** A stance's windows, from its first and its last second. */
 type ReadStance = (
   first: number,
   end: number,
 ) => IAutoMovieMotionHumanContactWindow[];
 
-/*
+/**
  * The distinct events and contact windows on a gait's clock.
  */
 interface IWindows {

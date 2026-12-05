@@ -121,11 +121,11 @@ export function courtRacketWrist(
  * The racket face at contact and the grip-preserving goal on a wrist path.
  */
 interface IRacketWrist {
-  /*
+  /**
    * World displacement from the wrist to the face at the contact orientation.
    */
   readonly faceOffset: IAutoMovieVector3;
-  /*
+  /**
    * Fit the strike approach and carry the entry wrist with the moving chest
    * during recovery.
    */

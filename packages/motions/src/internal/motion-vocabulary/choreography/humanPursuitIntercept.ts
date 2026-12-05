@@ -14,7 +14,7 @@ import { planRun } from "../../gait-admission/planRun";
 import { walkApproachChest } from "../../locomotion/walkApproachChest";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Head a moving person off: a run to where they will be when the runner gets
  * there, stopping at arm's length of that place (the handing gap of
  * `AutoMovieMotionHumanStep.gap`), not to where they are when it begins.

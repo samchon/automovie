@@ -1,6 +1,6 @@
 import type { IWalkRange } from "./IWalkRange";
 
-/*
+/**
  * The admitted step-length scale (`IAutoMovieMotionHumanWalkParams.stride`):
  * inclusive, dimensionless.
  */

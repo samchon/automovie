@@ -55,7 +55,7 @@ export function readTrueTypeNames(
   };
 }
 
-/*
+/**
  * Decode UTF-16BE code units, surrogate pairs included.
  */
 function utf16(reader: TrueTypeByteReader, at: number, length: number): string {

@@ -12,7 +12,7 @@ import type {
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
 import { prepareProjectPhysicalTargets } from "../physical-simulation/prepareProjectPhysicalTargets";
 
-/*
+/**
  * Prepare one body's fit seeds, each selected at a cached interval from its
  * current plans. A support or balance plan applies only at the same step and
  * revision.

@@ -9,7 +9,7 @@ import type {
 import type { ISupport } from "./ISupport";
 import type { VehicleFittedRide } from "./VehicleFittedRide";
 
-/*
+/**
  * Probe the fixed support points once and fit them to the surface at each time.
  * A strut uses the ordered residual pass, including heights at earlier contacts.
  */

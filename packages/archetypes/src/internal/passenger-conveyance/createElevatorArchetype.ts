@@ -218,7 +218,7 @@ export function createElevatorArchetype(
   return builder.build(d.mass);
 }
 
-/*
+/**
  * A landing call station's faceplate, metres: KONE KSS 280's landing call
  * station, 58 wide, 180 high and 15 thick
  * (https://www.kone.com.au/Images/KONE%20KSS280%20Signalisation_tcm46-17878.pdf).
@@ -229,7 +229,7 @@ const STATION: Readonly<IStation> = {
   depth: 0.015,
 };
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `wall`, the car's wall and roof thickness;
  * `leaf`, a door leaf's thickness; `across`, the call station's place across

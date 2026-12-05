@@ -14,7 +14,7 @@ import type {
  * hand's goal, never a state carried between seconds.
  */
 
-/*
+/**
  * The frame a destination names, for the hand's goal and for measuring the
  * reach to it: a resting frame as given, a worn prop's bone or region with
  * the authored offset, a mount's receiving socket.

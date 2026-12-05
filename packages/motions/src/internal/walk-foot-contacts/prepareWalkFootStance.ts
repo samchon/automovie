@@ -18,7 +18,7 @@ import { WALK_FOOT_STANCE_RISE } from "./WALK_FOOT_STANCE_RISE";
 import { WALK_FOOT_STANCE_STRIKE } from "./WALK_FOOT_STANCE_STRIKE";
 import { walkFootStanceSpan } from "./walkFootStanceSpan";
 
-/*
+/**
  * Prepare a foot in stance on a footprint: heel rocker after its strike, flat,
  * forefoot rocker before its toe-off.
  *
@@ -188,7 +188,7 @@ export function prepareWalkFootStance(
   };
 }
 
-/*
+/**
  * A fixed foot point's place at a placement.
  */
 type Point = (

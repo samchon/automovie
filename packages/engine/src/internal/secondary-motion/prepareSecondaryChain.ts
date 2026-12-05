@@ -14,7 +14,7 @@ import type { ProjectSecondaryCollider } from "./prepare-project-secondary-colli
 import type { IState as IDampedOscillatorState } from "./damped-oscillator/IState";
 import { prepareDampedOscillator } from "./damped-oscillator/prepareDampedOscillator";
 
-/*
+/**
  * Prepare a dangling chain's response to its anchor once, then read its pose
  * at any second.
  *
@@ -191,25 +191,25 @@ export function prepareSecondaryChain(
   return { success: true, value: { sample } };
 }
 
-/*
+/**
  * One segment's readers.
  */
 interface IJoint {
   /** The segment's rest offset after the live scale and rotation. */
   rest: (frame: IAutoMovieTransform) => IAutoMovieVector3;
 
-  /*
+  /**
    * Its displacement from its carriage, centre space, at a second.
    */
   displacement: (index: number, t: number) => IAutoMovieVector3;
 
-  /*
+  /**
    * Its collision radius, metres.
    */
   radius: number;
 }
 
-/*
+/**
  * A knot interval's length and its inverse for preparing the drive slope.
  */
 interface IKnotStep {
@@ -217,7 +217,7 @@ interface IKnotStep {
   inverse: number;
 }
 
-/*
+/**
  * The anchor and centre space read at a knot.
  */
 interface IKnot {
@@ -232,7 +232,7 @@ interface ICentre {
   inverse: IAutoMovieQuaternion;
 }
 
-/*
+/**
  * A segment's knot drives and the states they carry it through.
  */
 function prepareDisplacement(
@@ -333,7 +333,7 @@ function prepareGravity(
   return (knot: number): IAutoMovieVector3 => pulls[knot]!;
 }
 
-/*
+/**
  * The second difference of knot positions at one knot: central inside, the
  * four-point one-sided form `(2 p0 - 5 p1 + 4 p2 - p3) / h²` at either end.
  * The knots are evenly spaced but for the last interval's rounding, which the
@@ -376,7 +376,7 @@ function prepareAcceleration(
   };
 }
 
-/*
+/**
  * A reader of a point of a frame's space in the world, by the frame.
  */
 function preparePlace(
@@ -402,30 +402,30 @@ function prepareOffset({
     });
 }
 
-/*
+/**
  * A refusal of a chain outside the oscillator's domain.
  */
 function refuse(reason: string): IAutoMovieSecondaryChain.IFailure {
   return { success: false, reason };
 }
 
-/*
+/**
  * The fewest knot intervals: the four knots the one-sided second difference
  * reads.
  */
 const INTERVALS: number = 3;
 
-/*
+/**
  * Weights of the central second difference.
  */
 const CENTRAL: readonly number[] = [1, -2, 1];
 
-/*
+/**
  * Weights of the four-point one-sided second difference.
  */
 const ONE_SIDED: readonly number[] = [2, -5, 4, -1];
 
-/*
+/**
  * The zero vector, never mutated.
  */
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

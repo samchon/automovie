@@ -21,7 +21,7 @@ import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepar
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * Start a static support solve from its predecessor aligned onto the new keyed
  * contact. Knee and trunk contacts move the root, since those sites have no
  * wrist or ankle chain ending at them. Held hands and feet then counter that
@@ -181,24 +181,24 @@ export function prepareSupportSeed(
 
 type Target = IAutoMovieMotionHumanBodyFitTypes.ITarget;
 
-/*
+/**
  * A limb a contact rides at its end, its bones with their indices and its goal
  * in a posture's limbs.
  */
 interface ILimb {
-  /*
+  /**
    * Its wrist or ankle.
    */
   end: AutoMovieHumanoidBone;
   endAt: number;
 
-  /*
+  /**
    * Its elbow or knee.
    */
   middle: AutoMovieHumanoidBone;
   middleAt: number;
 
-  /*
+  /**
    * Its shoulder or hip.
    */
   start: AutoMovieHumanoidBone;
@@ -253,39 +253,39 @@ const RIGHT_LEG: ILimb = {
   written: (limbs, goal) => ({ ...limbs, rightLeg: goal }),
 };
 
-/*
+/**
  * An articulated contact that the body fit must bring to its target.
  */
 interface IEffector {
-  /*
+  /**
    * The side's arm or leg, if the contact rides its endpoint.
    */
   limb: ILimb | undefined;
 
-  /*
+  /**
    * The point for the static fit, in its declared goal frame.
    */
   target: Target;
 
-  /*
+  /**
    * The target bone's index.
    */
   index: number;
 
-  /*
+  /**
    * The world coordinates the target constrains.
    */
   x: boolean;
   y: boolean;
   z: boolean;
 
-  /*
+  /**
    * A floor-bearing foot supplies its own sole height when y is implicit.
    */
   floor: boolean;
 }
 
-/*
+/**
  * A contact's effector; a target without axes constrains all world coordinates.
  */
 function effectorOf(
@@ -321,7 +321,7 @@ function effectorOf(
   };
 }
 
-/*
+/**
  * An effector and how far it lies from its target, world metres.
  */
 interface IMoved {
@@ -329,7 +329,7 @@ interface IMoved {
   correction: IAutoMovieVector3;
 }
 
-/*
+/**
  * How far an effector lies from its target on posed bones.
  */
 function corrected(
@@ -359,12 +359,12 @@ function corrected(
   };
 }
 
-/*
+/**
  * An optional additional starting pose for a severely displaced support.
  */
 type Seed = IAutoMovieMotionHumanPosture | undefined;
 
-/*
+/**
  * A directional upper bound on the hip placement sphere.
  */
 interface ICap {
@@ -372,17 +372,17 @@ interface ICap {
   limit: number;
 }
 
-/*
+/**
  * A geometrically available root displacement.
  */
 type SeedPoint = IAutoMovieVector3 | undefined;
 
-/*
+/**
  * Floating-point guard on the unit-vector dot products.
  */
 const SPHERE_ROUNDOFF: number = 8 * Number.EPSILON;
 
-/*
+/**
  * A direction every cap admits, and how near it lies to the original.
  */
 interface IBest {
@@ -390,7 +390,7 @@ interface IBest {
   score: number;
 }
 
-/*
+/**
  * A placed knee leaves its hip a sphere of thigh radius. Holding each other
  * endpoint within its chain's length cuts the sphere by a plane:
  *
@@ -472,7 +472,7 @@ function kneePlacement(
       );
 }
 
-/*
+/**
  * The directions nearest the original on one cap's circle, and where two caps'
  * circles meet.
  */

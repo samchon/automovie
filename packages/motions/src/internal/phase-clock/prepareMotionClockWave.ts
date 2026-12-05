@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
-/*
+/**
  * Whole cycles of a sine over a window, grown in over the first half cycle
  * and out over the last by minimum-jerk shares, read through the clock's own
  * `linear` (a wave, a pump, a nod).

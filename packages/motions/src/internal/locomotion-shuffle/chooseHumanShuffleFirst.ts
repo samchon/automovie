@@ -6,7 +6,7 @@ import type {
 import type { IHumanShuffle } from "./IHumanShuffle";
 
 
-/*
+/**
  * The foot that moves first: the foot that is not the pivot, else an airborne
  * entry foot, which lands first, else the old rear foot of a lead change, else
  * the foot farther along the travel, or along the facing in place.

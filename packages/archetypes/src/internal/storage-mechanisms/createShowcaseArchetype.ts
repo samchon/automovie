@@ -70,7 +70,7 @@ export function createShowcaseArchetype(
   return builder.build(model.figures.mass!);
 }
 
-/*
+/**
  * A Full Vision showcase's depth and height, metres, the same for both models:
  * the sheet's "20" deep x 38" high".
  */

@@ -1,6 +1,6 @@
 import type { IHumanBoardAdmitDataBOUNDSEntryItem } from "./IHumanBoardAdmitDataBOUNDSEntryItem";
 
-/*
+/**
  * Bounds of an admitted boarding, in the seat's moving frame (provisional): the
  * most the performer moves relative to the seat at the take-off, metres per
  * second; the farthest level way; the most it rises and drops.

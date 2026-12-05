@@ -24,7 +24,7 @@ import { prepareHumanTouchLaidLie } from "./prepareHumanTouchLaidLie";
 import { prepareHumanTouchUprightTip } from "./prepareHumanTouchUprightTip";
 import { prepareMotionClockWave } from "../phase-clock/prepareMotionClockWave";
 
-/*
+/**
  * The goal a touch's arm is carried toward at each second: the effector laid on
  * the region, lifted along its normal by `lift sin^2(pi n u)` and moved along
  * its tangent by the clock's windowed wave of `n` cycles between `strokeStart`

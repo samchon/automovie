@@ -14,7 +14,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
 
-/*
+/**
  * The swivels of one bend branch at which a prepared chain's distally twisting
  * mid segment (a forearm) can take, inside its twist range, the twist a
  * requested effector rotation leaves it (`AutoMovieEngineDistalTwistSwivelRange`), read from

@@ -17,7 +17,7 @@ import { validateBox } from "./validateBox";
 import { validateBuildingTarget } from "./validateBuildingTarget";
 import { validatePropAffordanceTarget } from "./validatePropAffordanceTarget";
 
-/*
+/**
  * The relation, box and clearance-id rules of one placement.
  */
 export function validatePlacement(

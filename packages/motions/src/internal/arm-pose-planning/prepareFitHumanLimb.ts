@@ -22,7 +22,7 @@ import { prepareAdmitHumanLimbGoal } from "../limb-chain-placement/prepareAdmitH
 import { prepareAdmitHumanLimbReach } from "../limb-chain-placement/prepareAdmitHumanLimbReach";
 import { prepareSolveHumanLimbFit } from "../limb-chain-placement/prepareSolveHumanLimbFit";
 
-/*
+/**
  * The fit of one limb by the engine's two-bone solver; with a contact, the
  * end joint is re-aimed until the contact stays put, within
  * `refineHumanLimbSocketContact.TOLERANCE`, under the rotation the limb actually reached
@@ -96,7 +96,7 @@ export function prepareFitHumanLimb(
     );
 }
 
-/*
+/**
  * A fit of a goal whose hand may turn freely about an axis
  * (`IAutoMovieHumanLimbGoal.freedom`, `humanContactFreedomAxis`): where no
  * swivel takes the asked turn (`IAutoMovieSwivelSeed.unreached`), the asked
@@ -177,7 +177,7 @@ function rolled(
   return first;
 }
 
-/*
+/**
  * The coarse step of the free twist's search (`rolled`), degrees.
  */
 const ROLL_STEP: number = 15;

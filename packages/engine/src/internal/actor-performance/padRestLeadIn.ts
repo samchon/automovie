@@ -5,7 +5,7 @@ import {
 
 import { BOUNDARY_EPSILON } from "./BOUNDARY_EPSILON";
 
-/*
+/**
  * Hold rest before a late-starting composite, preventing clamp sampling from
  * extending its first pose across the lead-in. Step easing holds rest up to the
  * optional short linear boundary segment.

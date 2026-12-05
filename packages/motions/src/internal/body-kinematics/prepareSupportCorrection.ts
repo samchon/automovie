@@ -35,7 +35,7 @@ import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
 import { BEARING as HUMAN_CONTACT_WINDOW_BEARING } from "../mobility-aids/crutches/human-contact-window/BEARING";
 
-/*
+/**
  * Fit the requested mass displacement while preserving a support key's active
  * anchors. Only an unsupported centre starts a constrained fit. The selected
  * hips or lumbar variables and the joints of limbs pinned to their places are
@@ -141,7 +141,7 @@ interface IPhase {
   fit: ReturnType<typeof prepareHumanBodyFitFit>;
 }
 
-/*
+/**
  * Lay the half-open contact phases in normalized plan time. A phase with the
  * same ordered set of coordinates reads the same prepared fitter. Its
  * posture, centre and anchor goals still come from the sampled pose.
@@ -194,7 +194,7 @@ function preparePhases(
   return (ratio) => phases[after(ratio) - 1];
 }
 
-/*
+/**
  * A contact window of the correction: whether it lasts at a ratio of the plan,
  * whether it bears, the bones of the limb it lets move and its target on posed
  * bones.
@@ -211,7 +211,7 @@ interface IContact {
   ) => IAutoMovieMotionHumanBodyFitTypes.ITarget;
 }
 
-/*
+/**
  * A variable the correction may move, and whether it may at a ratio of the
  * plan.
  */
@@ -220,7 +220,7 @@ interface IMovable {
   open: (ratio: number) => boolean;
 }
 
-/*
+/**
  * The selected lumbar joint or the pelvis's place and the pinned limbs' joints,
  * always, and those of each contact's limb while it lasts.
  */
@@ -321,7 +321,7 @@ function prepareContact(
   };
 }
 
-/*
+/**
  * A bone kept where it is: the bones of its leg that move and its target on posed
  * bones.
  */

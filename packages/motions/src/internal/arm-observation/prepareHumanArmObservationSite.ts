@@ -12,7 +12,7 @@ import type {
 import { prepareHumanLimbGoalWorld } from "../limb-chain-placement/prepareHumanLimbGoalWorld";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
 
-/*
+/**
  * Convert an arm goal to its physical contact site on the actual pose.
  */
 export function prepareHumanArmObservationSite(

@@ -5,7 +5,7 @@ import {
 
 import type { IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
 
-/*
+/**
  * The fraction of body weight the right foot bears along the stair clock. A
  * single support bears all the weight. During double support the performer
  * transfers it between the two feet, entering and leaving in a balanced stand.
@@ -45,7 +45,7 @@ export function prepareClimbStairsWeight(
   return (t: number): number => segments[find(t)]!(t);
 }
 
-/*
+/**
  * The load from one support boundary to the next.
  */
 function prepareSegment(
@@ -60,7 +60,7 @@ function prepareSegment(
     from.right + change * ease((t - from.time) / span);
 }
 
-/*
+/**
  * One support boundary in local seconds with a dimensionless right-foot weight
  * share.
  */

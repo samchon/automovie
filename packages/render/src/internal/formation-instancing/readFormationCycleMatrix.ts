@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/* Read the common table layout in exact or adjacent-sample mode. */
+/** Read the common table layout in exact or adjacent-sample mode. */
 export function readFormationCycleMatrix(props: IMatrixRead): THREE.Matrix4 {
   const { matrices, part, samples, sample, blend }: IMatrixRead = props;
   function entry(address: number, sampleIndex: number): number {

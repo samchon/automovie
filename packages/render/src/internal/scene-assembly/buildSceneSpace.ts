@@ -49,7 +49,7 @@ export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
   return group;
 }
 
-/*
+/**
  * One surface footprint as a triangulated planar patch, or `null` when the
  * footprint encloses no area.
  */

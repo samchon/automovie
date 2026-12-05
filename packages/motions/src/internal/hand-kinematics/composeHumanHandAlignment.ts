@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * Keep normalization outside the same ordered world-times-inverse-rest product.
  */
 function composed(

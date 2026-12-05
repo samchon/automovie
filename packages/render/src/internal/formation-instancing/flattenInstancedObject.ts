@@ -3,7 +3,7 @@ import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderMo
 import { flattenRigidParts } from "./flattenRigidParts";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 
-/*
+/**
  * Flatten one already-loaded rigid generated or imported model prototype.
  *
  * The merged geometry is owned by the returned representation. Its material

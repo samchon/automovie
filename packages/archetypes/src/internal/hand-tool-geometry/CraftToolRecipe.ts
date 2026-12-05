@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeCraftTool } from "../../props/AutoMovieArchetype
  * The recipe values AutoMovieArchetypeCraftTool publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Every kind. */
+/** Every kind. */
 const KINDS: readonly AutoMovieArchetypeCraftTool.Kind[] = [
   "paintbrush",
   "baton",

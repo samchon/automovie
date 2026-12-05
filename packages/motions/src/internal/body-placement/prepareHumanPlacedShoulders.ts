@@ -12,7 +12,7 @@ import type {
 import { HUMAN_BONES_SHOULDERS } from "../body-kinematics/HUMAN_BONES_SHOULDERS";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 
-/*
+/**
  * The midpoint of the two shoulder joints on a posture, world metres.
  * Parameter body: The body.
  * Returns: The reader of the point on a posture, as written so far.

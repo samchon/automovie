@@ -37,7 +37,7 @@ import { cast as humanPerformanceMeetingCast } from "../human-performance-readin
 import { plays as humanPerformanceMeetingPlays } from "../human-performance-reading/human-performance-meeting/plays";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 
-/*
+/**
  * What one placed intent prepares from: its performer's entry state and the
  * performance's readers, each a closure over data alone.
  */
@@ -238,7 +238,7 @@ export function prepareHumanContext(
   }
 }
 
-/* Project a carried prop on the pose the overlay is laid over. */
+/** Project a carried prop on the pose the overlay is laid over. */
 function prepareCarrierBones(
   body: IAutoMovieMotionHumanBody,
   carrier: IAutoMovieMotionHumanComposed,
@@ -257,7 +257,7 @@ function prepareCarrierBones(
   };
 }
 
-/*
+/**
  * A placed action's context, for preparing it again on the placed film: a
  * mutual act reads the meeting and the timing its roles agreed while they were
  * placed, the first recorded that lies ahead of its own start, and records
@@ -326,14 +326,14 @@ function settleHumanContext(
   };
 }
 
-/*
+/**
  * The other performers of a mutual act.
  */
 type Partner = NonNullable<
   Parameters<IAutoMovieMotionHumanActionContext["meeting"]>[2]
 >;
 
-/*
+/**
  * For each person, in the performance's order, a partner of an open group whose
  * part still waits: the end of their placed actions, past which their last
  * placed pose is read held; none for any other.
@@ -356,7 +356,7 @@ function waiting(
   );
 }
 
-/*
+/**
  * The carrier's motion on the overlay's own seconds.
  */
 function beneath(
@@ -377,7 +377,7 @@ function beneath(
   };
 }
 
-/*
+/**
  * A planned entity's own reader, which the playing must declare it reads; any
  * other entity as the engine's frame reader takes it.
  */

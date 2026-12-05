@@ -7,7 +7,7 @@ import type {
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
 
-/*
+/**
  * Bind unchanged body/socket geometry once; each actual toe angle creates one
  * exact local offset and a height reader for that angle's placement trials.
  * Release the angle reader with its synchronous query and the fixed reader

@@ -8,7 +8,7 @@ import { plan as risePlan } from "./plan";
 import { interrupts as riseInterrupts } from "./interrupts";
 import { balance as riseBalance } from "./balance";
 
-/* Prepare the rise with its planned clock, seat-off events and cuts. */
+/** Prepare the rise with its planned clock, seat-off events and cuts. */
 export function template(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRise.IParams>,
 ): IAutoMovieMotionHumanPrepared {

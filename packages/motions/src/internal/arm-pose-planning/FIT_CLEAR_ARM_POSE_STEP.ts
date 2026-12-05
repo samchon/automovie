@@ -2,7 +2,7 @@
  * Companion types and constants of `fitClearArmPose`.
  */
 
-/*
+/**
  * The hold's span, seconds: one frame of the 120 Hz grid the planner admits
  * on.
  */

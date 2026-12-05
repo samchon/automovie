@@ -273,7 +273,7 @@ export function humanLegProximalCreate(
   return { outline: { knots, parameter: original.parameter }, contact };
 }
 
-/*
+/**
  * Solve the same implicit X/Z contact equations, rejecting degeneracy.
  */
 function solve(

@@ -14,7 +14,7 @@ import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/Au
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * A reader of the source hinge's swing as a model-space metre displacement. The end is
  * resolved at the source flexion and one degree more through the actual
  * clinical convention; their difference gives the authored bend-plane side
@@ -79,7 +79,7 @@ export function preparePosedHingeSwing(
   };
 }
 
-/*
+/**
  * A pose's first record of a bone, or clinical zero where it has none.
  */
 function posed(

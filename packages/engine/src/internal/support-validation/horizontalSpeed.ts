@@ -1,6 +1,6 @@
 import type { ITimedPosition } from "./ITimedPosition";
 
-/*
+/**
  * Divide XZ displacement magnitude by the two samples' elapsed seconds.
  *
  * This measures horizontal skating without treating vertical motion as a slide.

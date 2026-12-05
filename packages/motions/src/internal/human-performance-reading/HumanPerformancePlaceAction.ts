@@ -8,7 +8,7 @@ import {
   findHumanAnchor,
 } from "../action-placement";
 
-/*
+/**
  * An action's reader of the anchored actions placed before it
  * (`HumanPerformancePlace.place`). An anchored action a later part of an open
  * group holds is placed first (`IAutoMovieScheduleContext.demandAnchor`), as a

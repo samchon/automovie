@@ -3,7 +3,7 @@ import { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 import type { IHandoffVelocities } from "./IHandoffVelocities";
 import { keyStepVelocity } from "./keyStepVelocity";
 
-/*
+/**
  * The child's velocity at both ends of one baked follow: the first and last key
  * steps of its translation track.
  *

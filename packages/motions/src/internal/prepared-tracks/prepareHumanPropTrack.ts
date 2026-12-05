@@ -4,7 +4,7 @@ import type { IHumanPropTrackKeys } from "./IHumanPropTrackKeys";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 
-/*
+/**
  * A prop's place and rotation as a prop track. In the frame of the hand that
  * holds it, its keys are the in-hand motion: a pen turned in the fingers, a
  * coin rolled across them.

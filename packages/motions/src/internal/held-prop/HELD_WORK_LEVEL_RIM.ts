@@ -1,4 +1,4 @@
-/*
+/**
  * A level prop's rim points, metres out from its origin along its own level
  * axes.
  */

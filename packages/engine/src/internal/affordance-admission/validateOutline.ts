@@ -7,7 +7,7 @@ import {
 import { OUTLINE_TOLERANCE } from "./OUTLINE_TOLERANCE";
 import { segmentsMeet } from "./segmentsMeet";
 
-/*
+/**
  * Admit a surface's drawable outline: on a sized `surface`, at least three
  * XZ points inside its rectangle, positive area, and no two non-adjacent
  * edges meeting.

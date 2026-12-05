@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanSharedCarry } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse a shared carry episode on its prop's axis (`sharedCarry.<prop>`),
  * with the reason it fails and the one fix every such refusal shares.
  */

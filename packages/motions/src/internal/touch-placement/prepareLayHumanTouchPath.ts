@@ -15,7 +15,7 @@ import { prepareHumanTouchPathElbowOf } from "./prepareHumanTouchPathElbowOf";
  * whose transport is a joint-space carry and so needs no path of its own.
  */
 
-/*
+/**
  * The direction an effector's along axis lies on a region when the arm
  * chooses it: from the elbow to the place, across the region's normal. The
  * hand then continues the forearm that reaches the place, so a palm on the

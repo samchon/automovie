@@ -88,7 +88,7 @@ export function createPlatformRailCarriageArchetype(
   return builder.build(CONCRETE_DENSITY * depth * length * height);
 }
 
-/*
+/**
  * Nominal concrete density for the schematic slab, kilograms per cubic metre.
  */
 const CONCRETE_DENSITY: number = 2_400;

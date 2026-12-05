@@ -27,7 +27,7 @@ import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
 import { prepareSolveHumanLimbChain } from "./prepareSolveHumanLimbChain";
 import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
 
-/*
+/**
  * Solve one limb fit directly, every time, with no memory of earlier fits.
  *
  * The fit runs on the records it reads and no others (`prepareHumanLimbView`): its

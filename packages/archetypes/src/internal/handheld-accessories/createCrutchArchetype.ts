@@ -123,7 +123,7 @@ export function createCrutchArchetype(
   return builder.build(0.5528);
 }
 
-/*
+/**
  * Visual simplifications for the shaft, tip and cuff section, in metres.
  */
 const SHAPE: Readonly<ICrutchShape> = {
@@ -134,31 +134,31 @@ const SHAPE: Readonly<ICrutchShape> = {
   topSetback: 0.06,
 };
 
-/*
+/**
  * The crutch's drawn proportions, metres.
  */
 interface ICrutchShape {
-  /*
+  /**
    * The shaft's radius.
    */
   shaft: number;
 
-  /*
+  /**
    * The rubber tip's radius.
    */
   baseRadius: number;
 
-  /*
+  /**
    * The rubber tip's height.
    */
   baseHeight: number;
 
-  /*
+  /**
    * The cuff band's section.
    */
   cuffSection: number;
 
-  /*
+  /**
    * How far the cuff's top stands behind the grip.
    */
   topSetback: number;

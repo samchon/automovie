@@ -16,7 +16,7 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  * the aimed movement time) and never branches on the target's kind.
  */
 
-/*
+/**
  * The bones a posture places without solving a limb (`resolveHumanTrunk`): a
  * region of the performer's own body is read on the posture only on these;
  * one on any other bone rides a limb not solved yet.

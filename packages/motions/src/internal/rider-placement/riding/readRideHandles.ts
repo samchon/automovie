@@ -10,7 +10,7 @@ import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
 import { preparePlaceRideReinPalm } from "../equestrian/preparePlaceRideReinPalm";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Read the support's points a ride's hands are told to hold (`HumanRideHands`):
  * each point's rest geometry and declaration, and for a rein the body's own
  * palm frame the hand meets it with.

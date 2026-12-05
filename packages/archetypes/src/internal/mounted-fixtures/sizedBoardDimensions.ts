@@ -28,7 +28,7 @@ export function sizedBoardDimensions(
   );
 }
 
-/*
+/**
  * Each standard size read, height and width in inches: Ghent M1's by its own
  * figures, Claridge's and Ghent 059's by their feet.
  */

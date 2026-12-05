@@ -8,7 +8,7 @@ import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
 import type { IStagedProp } from "./IStagedProp";
 import { soundBox } from "./soundBox";
 
-/*
+/**
  * Refuse every declared keep-out volume another staged prop's occupancy enters.
  */
 export function validateClearances(

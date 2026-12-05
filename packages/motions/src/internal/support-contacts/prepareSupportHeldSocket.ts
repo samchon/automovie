@@ -13,7 +13,7 @@ import type { PrepareSupportHeldFramesSocket } from "../locomotion/PrepareSuppor
 import type { SupportContactForm } from "./SupportContactForm";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
-/*
+/**
  * The sole socket each floor foot holds through its window: its ball, the point
  * a turning foot pivots on, unless at the key it is set down on the ball is off
  * the floor above a bearing heel (`HUMAN_FOOT_BEARING`), when its heel. A foot

@@ -34,7 +34,7 @@ import { kneelFootArrival } from "./kneelFootArrival";
 import { prepareKneelLiftedFoot } from "./prepareKneelLiftedFoot";
 import type { prepareKneelPhases } from "./prepareKneelPhases";
 
-/*
+/**
  * A kneel's body at a second (`kneel.plan`): while it stands on its feet the
  * hips run their trajectory along the heading and ride as high as the less extended
  * leg reaches its foot, capped after the foot lands, the pelvis tipped to keep
@@ -299,7 +299,7 @@ interface IKneelWriteFrame {
   fixed: IAutoMovieVector3 | undefined;
 }
 
-/*
+/**
  * A foot's course between two keys: whether it stays, and the shares of the
  * phase at which it lifts off and strikes.
  */

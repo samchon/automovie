@@ -3,7 +3,7 @@ import {
   type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 
-/*
+/**
  * A lower bound on the signed distance from every probe of a segment to a
  * convex shape. A cast, the solid the segment's shapes sweep between two read
  * waypoints widened by their stray (`AutoMovieEnginePhysics.physicalShapeGjkCast`), bounds every

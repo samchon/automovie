@@ -1,4 +1,4 @@
-/*
+/**
  * Combine two little-endian bytes for WebP dimension fields.
  *
  * The endian rule is separate from variant bit masks.

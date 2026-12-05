@@ -48,7 +48,7 @@ export function planEquineComfortRows<Id extends string, D extends string>(
   return equineCampOutPlan(body, start, cue);
 }
 
-/*
+/**
  * The standing rest: load the locked hind, tilt the hips about its hip joint
  * and set the resting hoof down on its toe.
  */
@@ -162,7 +162,7 @@ function rest<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * A trunk shake: whole roll cycles over four planted hooves through the hold.
  */
 function shake<Id extends string, D extends string>(
@@ -215,18 +215,18 @@ function shake<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * The zero vector.
  */
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/*
+/**
  * The share of a lifting row's entry spent moving the weight off the hoof
  * before it leaves the floor: authored.
  */
 const LOAD: number = 0.35;
 
-/*
+/**
  * A resting hind hoof's tip onto its toe, its terminal bar's lower end turned
  * this many degrees behind vertical so the rim's front is lowest; its forward
  * set and lift, metres; the hips' tilt, degrees: authored.
@@ -238,46 +238,46 @@ const REST: Readonly<IRestShape> = {
   arc: 0.04,
 };
 
-/*
+/**
  * A trunk shake's roll, degrees, and rate, Hz: authored.
  */
 const SHAKE: Readonly<IShakeShape> = { roll: 6, hertz: 3 };
 
-/*
+/**
  * The standing rest's authored shape.
  */
 interface IRestShape {
-  /*
+  /**
    * Degrees behind vertical the resting hoof's terminal bar points down.
    */
   tip: number;
 
-  /*
+  /**
    * Metres it is set forward.
    */
   forward: number;
 
-  /*
+  /**
    * Degrees the hips tilt to the resting side.
    */
   tilt: number;
 
-  /*
+  /**
    * Metres it is lifted on its way.
    */
   arc: number;
 }
 
-/*
+/**
  * The trunk shake's authored shape.
  */
 interface IShakeShape {
-  /*
+  /**
    * Degrees of roll.
    */
   roll: number;
 
-  /*
+  /**
    * Rolls per second.
    */
   hertz: number;

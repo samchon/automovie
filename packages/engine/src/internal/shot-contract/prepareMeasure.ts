@@ -4,7 +4,7 @@ import {
   type IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
 
-/*
+/**
  * The scalar a predicate compares; throws when a reference does not resolve.
  */
 export function prepareMeasure(

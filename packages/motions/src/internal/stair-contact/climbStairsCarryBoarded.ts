@@ -8,7 +8,7 @@ import type {
  * Companions of prepareClimbStairsCarry.
  */
 
-/*
+/**
  * Whether the body already stands on the moving prop at the climb's start, a
  * rider on an escalator's steps rather than one boarding from the floor: its
  * feet stand raised off the world floor, which only the prop beneath them
@@ -24,16 +24,16 @@ export function climbStairsCarryBoarded({
   return feet.left.ankle.y > floor && feet.right.ankle.y > floor;
 }
 
-/*
+/**
  * What `boarded` reads: the entry ankles and the ankle's own height.
  */
 interface IClimbStairsCarryBoarding {
-  /*
+  /**
    * The entry's feet.
    */
   entry: IClimbStairsCarryBoardingEntry;
 
-  /*
+  /**
    * The body's ankle height.
    */
   body: IClimbStairsCarryBoardingBody;
@@ -41,7 +41,7 @@ interface IClimbStairsCarryBoarding {
 
 /** The `entry` of `IBoarding`. */
 interface IClimbStairsCarryBoardingEntry {
-  /*
+  /**
    * Each foot's ankle.
    */
   feet: Record<
@@ -55,7 +55,7 @@ interface IClimbStairsCarryBoardingBody {
   measure: Pick<IAutoMovieBodyMeasure, "ankleHeight">;
 }
 
-/*
+/**
  * How far above the world floor a standing ankle's own height may lie and
  * still stand on it, metres (provisional: a sole's give).
  */

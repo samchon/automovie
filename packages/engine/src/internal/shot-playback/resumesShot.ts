@@ -3,7 +3,7 @@ import {
   type IAutoMoviePlaybackEntry,
 } from "@automovie/interface";
 
-/*
+/**
  * Whether the incoming entry hard-cuts into the same shot at the source second
  * where the outgoing one stopped.
  */

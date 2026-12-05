@@ -12,7 +12,7 @@ import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
-/*
+/**
  * Where support parts bear in one posture, dropped to the floor: the places
  * contacts without one keep, in the parts' order.
  */
@@ -34,7 +34,7 @@ export function prepareSupportContactOnFloors(
     );
 }
 
-/*
+/**
  * Observe one candidate's part-origin frames without a goal or offset
  * substitution.
  */
@@ -58,7 +58,7 @@ function preparePinnedMany(
   };
 }
 
-/*
+/**
  * The bone whose origin a part is read at.
  */
 function originOf(

@@ -9,7 +9,7 @@ import type {
 
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 
-/*
+/**
  * Keep the toes of each planted foot that bears on its toe's own socket at the
  * angles they had before a transition's offset.
  *
@@ -69,24 +69,24 @@ export function prepareBearPreparedToes(
   };
 }
 
-/*
+/**
  * A foot whose toe carries its own socket.
  */
 interface IFoot {
-  /* The side. */
+  /** The side. */
   side: AutoMovieHumanSide;
 
-  /* Its leg. */
+  /** Its leg. */
   leg: "leftLeg" | "rightLeg";
 
-  /* Its toes' bone. */
+  /** Its toes' bone. */
   toes: Extract<AutoMovieHumanoidBone, "leftToes" | "rightToes">;
 
-  /* Where its toe's socket lies, at the toes' flexion. */
+  /** Where its toe's socket lies, at the toes' flexion. */
   offset: ReturnType<typeof prepareHumanFootOffset>;
 }
 
-/*
+/**
  * Both sides.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

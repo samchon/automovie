@@ -1,4 +1,4 @@
-/*
+/**
  * The maker's pram, read.
  */
 const BUGABOO: string =

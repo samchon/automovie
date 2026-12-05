@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Copy original demands and apply one world-metre displacement per goal.
  */
 export function prepareHumanPostureRawTranslated(

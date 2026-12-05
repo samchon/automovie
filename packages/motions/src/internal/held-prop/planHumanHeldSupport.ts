@@ -61,7 +61,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
 import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 
-/*
+/**
  * Plan the support grip while the primary arm holds a tool at its use.
  *
  * The lead arm is already solved and its displayed wrist carries the tool. The
@@ -501,7 +501,7 @@ export function planHumanHeldSupport(
   ];
 }
 
-/*
+/**
  * The record of `IPlanHumanHeldSupportSelected`'s site.
  */
 type IPlanHumanHeldSupportSelected = {
@@ -513,12 +513,12 @@ type IPlanHumanHeldSupportSelected = {
   digits: IAutoMovieMotionHumanPosture["joints"];
 };
 
-/*
+/**
  * The alternatives of `PlanHumanHeldSupportLimb`'s site.
  */
 type PlanHumanHeldSupportLimb = "leftArm" | "rightArm";
 
-/*
+/**
  * The record of `IPlanHumanHeldSupportProps`'s site.
  */
 type IPlanHumanHeldSupportProps = {
@@ -527,7 +527,7 @@ type IPlanHumanHeldSupportProps = {
   span: IAutoMovieMotionHumanArmPlanned.ISpan;
 };
 
-/*
+/**
  * The alternatives of `PlanHumanHeldSupportProps`'s site.
  */
 type PlanHumanHeldSupportProps = "context" | "key" | "goal" | "weight";

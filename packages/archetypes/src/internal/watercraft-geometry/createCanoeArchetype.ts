@@ -18,7 +18,7 @@ export function createCanoeArchetype(
   return BoatConstruction("canoe", params, seed, outfit);
 }
 
-/*
+/**
  * Record this hull's fixed seats.
  */
 function outfit(

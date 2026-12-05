@@ -7,7 +7,7 @@ import { motionClockPhrase } from "../staged-motion/partner-sequences/motionCloc
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
 import type { IForm as IMartialArtStanceFormsForm } from "./martial-art-stance-forms/IForm";
 
-/*
+/**
  * A stance form's timetable: the lead step in (`ready`), the forward transfer
  * (`stroke`), the back transfer (`strokeEnd`), the held second stance (`relax`)
  * and the step back, each span the form's own (`MartialArtStanceForms.FORM`),

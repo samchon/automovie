@@ -6,7 +6,7 @@ import { HUMAN_LUNGE_PIVOT_TRIGGER } from "./HUMAN_LUNGE_PIVOT_TRIGGER";
 import type { IHumanLungePivotFoot } from "./IHumanLungePivotFoot";
 import { prepareHumanLungePivotFoot } from "./prepareHumanLungePivotFoot";
 
-/*
+/**
  * Plan the steps that follow a bearing.
  * Parameter bearing: The bearing at seconds since the action's start, degrees,
  * continuous (unwrapped).

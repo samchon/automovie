@@ -4,7 +4,7 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 
-/*
+/**
  * Admit a joint through a projector query's clamp. The exact native arrow
  * can read the joint directly because it never retains or mutates its input.
  * A foreign clamp keeps the props receiver. Copy its four output fields

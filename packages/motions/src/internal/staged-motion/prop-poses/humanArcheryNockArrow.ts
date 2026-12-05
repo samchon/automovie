@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanHandling } from "../../../handling/AutoMovieMotionHumanHandling";
 import { byNock } from "./byNock";
 
-/*
+/**
  * Set the arrow's nock on the bow's string: the arrow's own `nock` socket is
  * the one laid on the receiver when the composition names no other, so the
  * placement holds that socket on the string (a contact task) where the wrist

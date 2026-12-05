@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieEngineSound } from "../../sound/AutoMovieEngineSound";
 
-/*
+/**
  * Lower one caption into a dialogue line: over its speech span when the caption
  * has adopted speech, over its caption window otherwise.
  *

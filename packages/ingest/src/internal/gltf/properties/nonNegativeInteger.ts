@@ -1,4 +1,4 @@
-/*
+/**
  * Require a safe nonnegative glTF byte offset.
  */
 export function nonNegativeInteger(value: unknown, path: string): void {

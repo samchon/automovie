@@ -77,12 +77,12 @@ export function createGroomingBrushArchetype(
   return builder.build(MASS);
 }
 
-/*
+/**
  * The brush's back thickness, metres: authored, neither listing gives it.
  */
 const BACK: number = 0.02;
 
-/*
+/**
  * The brush's mass, kilograms: authored, neither listing gives it.
  */
 const MASS: number = 0.2;

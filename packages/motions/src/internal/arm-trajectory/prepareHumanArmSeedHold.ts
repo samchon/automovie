@@ -33,7 +33,7 @@ import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "./human
 import { preparePad as humanArmTrajectoryPairsPreparePad } from "./human-arm-trajectory-pairs/preparePad";
 import type { ILocated as IHumanArmTrajectoryPairsLocated } from "./human-arm-trajectory-pairs/ILocated";
 
-/*
+/**
  * The arms' configuration at one waypoint of the hold with every hand on its
  * site and every arm clear.
  * Parameter problem: The hold's problem.
@@ -319,7 +319,7 @@ export function prepareHumanArmSeedHold(
   };
 }
 
-/*
+/**
  * Whether a reading meets every term.
  */
 function meets({
@@ -328,14 +328,14 @@ function meets({
   return worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE;
 }
 
-/*
+/**
  * Each arm's coordinates at a solved instant's own waypoint.
  */
 function middles(at: IInstantAt): number[][] {
   return at.x.map((arm: number[][]): number[] => arm[1]!);
 }
 
-/*
+/**
  * The nearer of two solved instants to meeting every term, the first on a tie.
  */
 function nearer(
@@ -348,27 +348,27 @@ function nearer(
     : closest;
 }
 
-/*
+/**
  * A start's outcome: the configuration it admits, or the solve it ended at.
  */
 interface IAttempt {
-  /*
+  /**
    * Each arm's admitted coordinates.
    */
   admitted?: number[][];
 
-  /*
+  /**
    * The solve.
    */
   at?: IInstantAt;
 }
 
-/*
+/**
  * An arm's swivel circle on its site.
  */
 type ContactCircle = ReturnType<typeof prepareHumanArmTrajectoryContactCircle>;
 
-/*
+/**
  * A still solve's waypoints about one configuration: the rest, the
  * configuration in its ranges between, and the return.
  */
@@ -396,7 +396,7 @@ function prepareFrame(
     );
 }
 
-/*
+/**
  * A still solve with its contact held exactly, at its projection or at a point
  * selected within the region.
  */
@@ -407,7 +407,7 @@ function prepareHard(
   return prepareOptimise(c, undefined, undefined, contact);
 }
 
-/*
+/**
  * How far past what the arm and the contact reach a site lies, its disc
  * included, millimetres.
  */
@@ -450,12 +450,12 @@ function beyondReach(
   return 1000 * (Math.max(required - reach, radial) - site.disc);
 }
 
-/*
+/**
  * The record of `IInstantAt`'s site.
  */
 type IInstantAt = { x: number[][][]; evaluation: IHumanArmTrajectoryModelEvaluation };
 
-/*
+/**
  * Predict the next hold pose using the site and the carried pose in this knot's
  * frames. A riding site is read from the other arm in the same pose. Correct a
  * proposed pose towards the nearest region point so a nearly admitted contact
@@ -556,30 +556,30 @@ function prepareFollow(
     };
 }
 
-/*
+/**
  * What following a site reads of one arm: the site, its place on the arms
  * placed, the contact's point on the arm placed and the arm's step toward a
  * displacement.
  */
 interface IFollowArm {
-  /*
+  /**
    * The site.
    */
   site: IHumanArmTrajectoryModelSite;
 
-  /*
+  /**
    * The site as the arms placed put it.
    */
   locate: ReturnType<
     ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>
   >;
 
-  /*
+  /**
    * The contact's point on the arm placed.
    */
   pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad>;
 
-  /*
+  /**
    * The arm's coordinates' step toward a displacement of the contact.
    */
   step: ReturnType<

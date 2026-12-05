@@ -9,7 +9,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { ReadStationaryHumanDisplay as ReadDisplay } from "../ReadStationaryHumanDisplay";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
 
-/*
+/**
  * Certify a closed film window of settled authored display and bind its bone
  * read. A provisional placement or a window that can move has no reader.
  * The reader resolves one composed pose before any separately baked simulation.

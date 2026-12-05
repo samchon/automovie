@@ -10,7 +10,7 @@ import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajecto
 import type { IRest as IHumanArmTrajectoryModelRest } from "./human-arm-trajectory-model/IRest";
 import { turn as humanArmMirrorTurn } from "./human-arm-mirror/turn";
 
-/*
+/**
  * A problem in the mirror image of its world: every arm on the other side,
  * its sites, rests and bases mirrored.
  * Parameter problem: The problem.
@@ -61,7 +61,7 @@ export function mirrorHumanArmTrajectory(
   };
 }
 
-/*
+/**
  * A site's mirror image across the world's x = 0 plane.
  */
 function mirroredSite(

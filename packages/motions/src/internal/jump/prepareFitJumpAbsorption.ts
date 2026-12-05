@@ -26,7 +26,7 @@ import { prepareJumpPath } from "./prepareJumpPath";
 import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
 import { prepareJumpState } from "./prepareJumpState";
 
-/*
+/**
  * Fit a rotating floor landing's absorption to its planted soles.
  *
  * The incoming downward speed can drive the knee and ankle through more flexion
@@ -86,7 +86,7 @@ export function prepareFitJumpAbsorption(
     root: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanPosture)[] = times.map(demand);
 
-  /*
+  /**
    * Maximum sampled sole residual minus the existing metre budget, of one
    * acceleration, at a depth.
    */
@@ -118,7 +118,7 @@ export function prepareFitJumpAbsorption(
       return miss - limit;
     };
   }
-  /*
+  /**
    * At one acceleration, return the deepest verified endpoint in the bracket.
    */
   function fit(acceleration: number): IFitJumpAbsorptionPath | undefined {
@@ -147,7 +147,7 @@ export function prepareFitJumpAbsorption(
   return fit((-4 * velocity.y) / end) ?? authored;
 }
 
-/*
+/**
  * The greater of a miss and one sole's, its height above the floor and its
  * distance from its footprint.
  */

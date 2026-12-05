@@ -15,7 +15,7 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { HUMAN_ELBOW_POLE_FLEX } from "../arm-trajectory/HUMAN_ELBOW_POLE_FLEX";
 import { HUMAN_ELBOW_POLE_POLE } from "../arm-trajectory/HUMAN_ELBOW_POLE_POLE";
 
-/*
+/**
  * The pole of an arm.
  * Parameter body: The body.
  * Parameter side: The arm, its forearm's joint the elbow.

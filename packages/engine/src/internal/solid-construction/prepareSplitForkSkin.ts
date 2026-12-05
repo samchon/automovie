@@ -236,7 +236,7 @@ function fork(
   return { origin: root.p, normal, plane, read, seamDistance };
 }
 
-/* Hestenes reflection with two kept-side samples supplies the same 2-jet at station zero. */
+/** Hestenes reflection with two kept-side samples supplies the same 2-jet at station zero. */
 function extend(
   host: IAutoMovieSolidSurface,
   station: number,

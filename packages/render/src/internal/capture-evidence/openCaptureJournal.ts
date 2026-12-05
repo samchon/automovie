@@ -10,7 +10,7 @@ import type { ICaptureJournal } from "./ICaptureJournal";
 import type { ICaptureJournalReuse } from "./ICaptureJournalReuse";
 import type { CaptureJournalDrawnRow } from "./CaptureJournalDrawnRow";
 
-/*
+/**
  * The resume journal of one capture: an entry `<cell>.resume.json` per drawn
  * still, and the proof that lets a later run of the same capture reuse it.
  *
@@ -91,35 +91,35 @@ export function openCaptureJournal(
   };
 }
 
-/* The journal format; a change makes every older entry foreign. */
+/** The journal format; a change makes every older entry foreign. */
 const VERSION: string = "automovie-capture-resume-1";
 
-/* An entry: the capture it belongs to, and the still's row and diagnostics. */
+/** An entry: the capture it belongs to, and the still's row and diagnostics. */
 interface IEntry {
   identity: string;
   content: IContent;
   numbers: NumberSpelling[];
 }
 
-/* What a reused still restores. */
+/** What a reused still restores. */
 interface IContent {
   row: CaptureJournalDrawnRow;
   diagnostics?: IAutoMovieInspectionDiagnostics;
 }
 
-/*
+/**
  * A number of the content JSON cannot spell: the keys and indices leading to
  * it, and `Infinity`, `-Infinity` or `-0`, which `Number` reads back.
  */
 type NumberSpelling = [path: (string | number)[], spelling: string];
 
-/* An entry as written, sealed by the digest of its content's JSON. */
+/** An entry as written, sealed by the digest of its content's JSON. */
 interface ISealedEntry {
   seal: string;
   entry: IEntry;
 }
 
-/*
+/**
  * Reuse the cell's still only when its entry is sealed, names this capture,
  * index and still, and the still's bytes hash to the recorded SHA-256.
  *
@@ -168,7 +168,7 @@ async function prove(
   };
 }
 
-/*
+/**
  * A journal file's bytes, or null when the folder cannot read them. The
  * folder port rejects a missing file and a storage failure alike, and either
  * leaves the still unproven; a storage that fails for good is reported by the
@@ -185,7 +185,7 @@ async function readStored(
   }
 }
 
-/*
+/**
  * A sealed entry decoded from its text, or null when the text is not JSON or
  * not an object with a string seal and an object entry. Only the parser's
  * `SyntaxError` is taken as null.
@@ -205,7 +205,7 @@ function decodeSealed(text: string): ISealedEntry | null {
     : null;
 }
 
-/*
+/**
  * The numbers of the content JSON would spell as another value. This spells
  * them, it does not refuse them: `Infinity` keeps its IEEE meaning through
  * the journal. The walk follows what `JSON.stringify` writes, an array's
@@ -230,7 +230,7 @@ function spellNumbers(content: IContent): NumberSpelling[] {
   return spelled;
 }
 
-/* Put each spelled number back where JSON left `null` or `0`. */
+/** Put each spelled number back where JSON left `null` or `0`. */
 function restoreNumbers(
   content: IContent,
   numbers: readonly NumberSpelling[],

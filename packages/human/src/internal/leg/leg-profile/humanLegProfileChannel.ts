@@ -22,7 +22,7 @@ export function humanLegProfileChannel(
   k: number,
   ends: IAutoMovieHumanLegProfile.IEnds = {},
 ): IAutoMovieHumanLegProfile.Channel {
-  /*
+  /**
    * The channel's value in a row; a row shorter than the channel index
    * leaves the index unset.
    */

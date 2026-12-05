@@ -10,7 +10,7 @@ import { type SupportContactPlace } from "./SupportContactPlace";
 import { isSupportTrajectoryFoot as foot } from "../locomotion/isSupportTrajectoryFoot";
 import { supportTrajectorySide as side } from "../locomotion/supportTrajectorySide";
 
-/*
+/**
  * The free-foot stretches of a step that passes waypoints, by their index:
  * stretch 0 runs from the old place to the first waypoint, stretch k from
  * waypoint k to k + 1, and stretch `steps` to the new place.
@@ -59,7 +59,7 @@ export function prepareSupportTrajectorySwings(
     });
 }
 
-/*
+/**
  * A foot that swings over its waypoints, between its contacts.
  */
 interface ISwinging {

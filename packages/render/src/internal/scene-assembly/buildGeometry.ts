@@ -11,7 +11,7 @@ import { AutoMovieRenderGeometryPhysicalVertices } from "../../scene/AutoMovieRe
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
 import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
 
-/*
+/**
  * Build a `three.js` geometry from a automovie geometry node: tessellating a
  * parametric primitive or bicubic atlas through its engine owner, or uploading
  * raw mesh arrays. Finite partial atlas output remains drawable with its

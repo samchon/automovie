@@ -1,4 +1,4 @@
-/*
+/**
  * How far a fingertip's pulp yields where its pad bears on a rigid surface,
  * metres: 1.83 mm, the index pulp's displacement at 1 N pressed by a flat
  * plate at 0 deg, tapping at 0.5 Hz (Serina, Mote and Rempel 1997, J.

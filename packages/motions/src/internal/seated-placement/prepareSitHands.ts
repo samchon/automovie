@@ -6,7 +6,7 @@ import type {
 
 import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
 
-/*
+/**
  * Prepare a body's hands, which straighten each one's digits as it travels to its
  * resting surface in a sit.
  * Each side has its own progress because an armrest is reached before an
@@ -43,7 +43,7 @@ export function prepareSitHands(
   };
 }
 
-/*
+/**
  * One hand and its seated flat shape.
  */
 interface ISitHand {
@@ -54,7 +54,7 @@ interface ISitHand {
   ) => IAutoMovieMotionHumanPosture;
 }
 
-/*
+/**
  * Both hands, left first.
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

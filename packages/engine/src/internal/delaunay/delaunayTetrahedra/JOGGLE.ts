@@ -1,4 +1,4 @@
-/*
+/**
  * Qhull's default joggle, in machine epsilons of the largest coordinate
  * (`qh_JOGGLEdefault`).
  */

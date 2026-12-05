@@ -12,39 +12,39 @@
  * gives the clearances, the trunk inclinations or the knee flexion, so each is
  * provisional and named in `profile`.
  */
-/*
+/**
  * How an out-of-saddle seat stands over its stirrups.
  */
 export interface IHumanMountedStirrupsProfile {
-  /*
+  /**
    * The seat socket above the saddle, thigh lengths; absent where `knee` sets
    * the height.
    */
   clear?: number;
 
-  /*
+  /**
    * The knee flexion that sets the height, degrees; absent where `clear`
    * does.
    */
   knee?: number;
 
-  /*
+  /**
    * The pelvis's forward inclination, degrees.
    */
   pitch: number;
 
-  /*
+  /**
    * How far the hips stand behind the stirrups, thigh lengths.
    */
   back: number;
 
-  /*
+  /**
    * The share of the carrier's rise and fall the pelvis is kept out of, 0
    * carried with the saddle to 1 level in space.
    */
   decouple: number;
 
-  /*
+  /**
    * How far up the reins toward the bit the hands take them, forearm lengths:
    * the shortened reins of a rider out of the saddle, the hands forward on
    * the neck.

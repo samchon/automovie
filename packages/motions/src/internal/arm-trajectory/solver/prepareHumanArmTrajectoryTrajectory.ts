@@ -26,7 +26,7 @@ import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArm
 import { sameHumanArmFitInput } from "../../arm-targeting/sameHumanArmFitInput";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 
-/*
+/**
  * The group's trajectory: its trajectories and whether the model admits them;
  * none when the span holds no instant on the hold, or where the hold's
  * continued fit loses its elbow path (`HumanLimbVanishedRefusal`), which
@@ -185,53 +185,53 @@ export function prepareHumanArmTrajectoryTrajectory(
   return HumanArmTrajectoryContactContinuation(held, read, props.tempo);
 }
 
-/*
+/**
  * The arms an instant's fit laid, the seeds it reports for each and the pose
  * they stand in.
  */
 interface ISolved {
-  /*
+  /**
    * Each arm's clinical triples, in the group's order.
    */
   arms: IAutoMovieMotionHumanArmClearance.IArm[];
 
-  /*
+  /**
    * Each fitted arm's seed, refined to the cold sweep's resolution.
    */
   near: IAutoMovieMotionHumanResolveHumanPosture.INear;
 
-  /*
+  /**
    * The pose with every arm fitted.
    */
   pose: IAutoMoviePose;
 }
 
-/*
+/**
  * What one hold instant is fitted on.
  */
 interface IKnot {
-  /*
+  /**
    * The instant's time, seconds.
    */
   t: number;
 
-  /*
+  /**
    * Each arm's goal, in the group's order.
    */
   goals: readonly IAutoMovieHumanLimbGoal[];
 
-  /*
+  /**
    * The base pose, the group's arms left out.
    */
   pose: IAutoMoviePose;
 
-  /*
+  /**
    * The captured goal and base data.
    */
   input: ReturnType<typeof captureHumanArmFitInput>;
 }
 
-/*
+/**
  * One arm of the group as its fit reads it: its place in the group and its side.
  */
 interface IFitted {
@@ -242,7 +242,7 @@ interface IFitted {
   placeArm: ReturnType<typeof preparePosedHumanArmClearance>;
 }
 
-/*
+/**
  * The posture solve of every arm's goal at an instant, continued from (or
  * placed at) the seeds given.
  */
@@ -333,14 +333,14 @@ function prepareSolver(
   };
 }
 
-/*
+/**
  * A limb's seed as a continued fit takes it.
  */
 type Near = NonNullable<
   IAutoMovieMotionHumanResolveHumanPosture.INear["leftArm"]
 >;
 
-/*
+/**
  * One arm of the group and its reader of the seed its rest shows, where the
  * hold has no reach before it.
  */
@@ -353,23 +353,23 @@ interface IMember extends IDeclaredArm {
   seed?: ReturnType<typeof prepareReadHumanLimbSeed>;
 }
 
-/*
+/**
  * What a hold's first instant continues: the seeds of its arms' fits, and the
  * arms posed in first where they stand on the trajectory's own arms.
  */
 interface IEntered {
-  /*
+  /**
    * Each continued arm's seed.
    */
   near: IAutoMovieMotionHumanResolveHumanPosture.INear;
 
-  /*
+  /**
    * The arms posed in before the fit, in the group's order; none when absent.
    */
   arms?: readonly IAutoMovieMotionHumanArmClearance.IArm[];
 }
 
-/*
+/**
  * What a hold's first instant continues. An arm whose law gives the seed of its
  * own fit of the hold's first goal (`hold`, the grasp the law chose) continues
  * that fit, one model between the law's search and its trajectory. With no reach

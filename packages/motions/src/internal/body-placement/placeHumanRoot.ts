@@ -16,7 +16,7 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
  * knees when the root sinks.
  */
 
-/*
+/**
  * A posture displaced in its own floor frame: the root moved along the
  * heading it had, then the heading turned.
  * Parameter posture: The posture.

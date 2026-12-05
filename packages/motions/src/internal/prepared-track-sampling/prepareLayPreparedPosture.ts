@@ -16,7 +16,7 @@ import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 import type { IOpenTrack as IPrepareLayPreparedPostureOpenTrack } from "./prepare-lay-prepared-posture/IOpenTrack";
 import type { IPostureWithSample as IPrepareLayPreparedPosturePostureWithSample } from "./prepare-lay-prepared-posture/IPostureWithSample";
 
-/*
+/**
  * Write a motion's root and joints on the posture read, each joint clamped and
  * a bone it leaves out at zero. Its limbs' goals close at its goals'
  * track (`prepareClosePreparedPosture`).
@@ -104,18 +104,18 @@ export function prepareLayPreparedPosture(
   };
 }
 
-/*
+/**
  * A posture track laid.
  */
 interface ILaid {
-  /* The posture with its root and joints written. */
+  /** The posture with its root and joints written. */
   posture: IAutoMovieMotionHumanPosture;
 
-  /* What its goals close from. */
+  /** What its goals close from. */
   laid: IPreparedPostureLaid;
 }
 
-/*
+/**
  * A joint's writer.
  */
 type Mix = ReturnType<typeof prepareMixPreparedJoint>;

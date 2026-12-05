@@ -1,6 +1,6 @@
 import { between } from "./between";
 
-/*
+/**
  * Tests one UTF-8 continuation byte without accepting absent bytes.
  */
 export function continuation(byte: number | undefined): boolean {

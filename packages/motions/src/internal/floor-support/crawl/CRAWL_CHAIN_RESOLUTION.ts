@@ -27,7 +27,7 @@ import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
  * plank stand the hands nearly as far from the feet, so the distance cannot
  * tell them apart.
  */
-/*
+/**
  * The resolution of the fold's flexion, degrees: the film's angle
  * refinement (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`), which moves
  * a thigh's front about 2 mm against the abdomen.

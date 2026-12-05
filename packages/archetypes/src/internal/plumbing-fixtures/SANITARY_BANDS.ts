@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArc
 import "../../architecture/AutoMovieArchetypeTap";
 import { SanitaryBandsData } from "./SanitaryBandsData";
 
-/*
+/**
  * The band of each free dimension of createSanitary, by kind.
  */
 export const SANITARY_BANDS: Readonly<

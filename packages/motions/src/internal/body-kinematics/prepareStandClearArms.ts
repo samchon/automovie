@@ -26,7 +26,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareReadHumanDigitDepth } from "../hand-kinematics/prepareReadHumanDigitDepth";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * The relaxed hanging arms of a body over the stance it actually stands in: the
  * quiet stance's relaxed arms (`standRelaxed`), each shoulder abducted further
  * by the least angle that leaves that hand's digits clear of the body in this
@@ -105,7 +105,7 @@ export function prepareStandClearArms(
   };
 }
 
-/*
+/**
  * Whether a side's hand, hung at an abduction, sinks its digits into the body
  * in one stance.
  */
@@ -114,7 +114,7 @@ interface ISinks {
   right: (abduction: number) => boolean;
 }
 
-/*
+/**
  * The digit-depth reader of a stance: resolved once, a candidate re-clamping
  * one upper arm's record.
  */
@@ -226,7 +226,7 @@ function prepareSinking(
   };
 }
 
-/*
+/**
  * A digit's bone.
  */
 const DIGIT: RegExp = /(Thumb|Index|Middle|Ring|Little)/;

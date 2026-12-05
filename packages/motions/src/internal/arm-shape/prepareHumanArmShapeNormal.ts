@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * One shape's outward normal at a point near it: the gradient of its distance
  * there (`physicalShapeNormal`).
  * Parameter at: The frame.

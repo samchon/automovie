@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Credit the pinfall of a baked bowling delivery: the pins down at the end of
  * its cache, in rack order.
  *
@@ -46,12 +46,12 @@ export function readToppled(
     .map((pin: IAutoMovieMotionHumanPrecisionDeck.IRigid): string => pin.id);
 }
 
-/*
+/**
  * World up, the axis of an upright pin.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * The tilt, radians, at which a standing pin's centre of mass passes over the
  * rim of its base.
  */

@@ -96,7 +96,7 @@ describe("prepared section field", () => {
   });
 });
 
-/*
+/**
  * Extents (3, 2, 3, 2) with shoulders sqrt 2 - 1 are an exact ellipse; extents
  * (3, 2, 4, 1) with uneven shoulders have active G2 ends. Each extent v has
  * derivatives v / 5 and -v / 7.

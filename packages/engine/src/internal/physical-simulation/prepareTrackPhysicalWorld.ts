@@ -37,7 +37,7 @@ import { prepareSamplePhysicalAuthoredTargets } from "../physical-contact-target
 import type { IPhysicalContactTrackingBody } from "../physical-contact-tracking/IPhysicalContactTrackingBody";
 import { prepareTrackPhysicalCoupledTargets } from "../physical-contact-tracking/prepareTrackPhysicalCoupledTargets";
 
-/*
+/**
  * Prepare the trackers of a bound world's bodies.
  * Returns: The reader of one substep of a step, which applies bounded PD forces
  * and equal-opposite joint torques before the fixed step; each body leaves the
@@ -112,7 +112,7 @@ export function prepareTrackPhysicalWorld(
   };
 }
 
-/*
+/**
  * The scene bodies' poses by body and bone.
  */
 type PhysicalScene = Record<string, Record<string, IAutoMovieRigidTransform>>;
@@ -123,7 +123,7 @@ type SupportReceipts = (
   t: number,
 ) => readonly IAutoMovieContactReceipt[];
 
-/*
+/**
  * Track one body at one substep of a step, given the interval's scene read so
  * far, and return the scene it leaves.
  */
@@ -135,7 +135,7 @@ type PhysicalBodyTrack = (
   scene: PhysicalScene | undefined,
 ) => PhysicalScene | undefined;
 
-/*
+/**
  * Prepare the tracker of one body, given its position in the input.
  */
 function prepareTrackPhysicalBody(
@@ -656,7 +656,7 @@ interface IPhysicalBodyCenterPoint extends IPhysicalBodyPoint {
   share: number;
 }
 
-/*
+/**
  * Prepare the planted poses of a body's segments: authored, each support limb's
  * carriers moved by the offset a landed recovery step left it.
  */
@@ -695,7 +695,7 @@ function preparePlantedPoses(
   };
 }
 
-/*
+/**
  * One support limb and the segments that carry its contacts.
  */
 interface IPlantedLimb {
@@ -703,7 +703,7 @@ interface IPlantedLimb {
   carriers: readonly string[];
 }
 
-/*
+/**
  * No balance posture is excluded when that controller is inactive.
  */
 const NO_POSTURE: readonly string[] = [];

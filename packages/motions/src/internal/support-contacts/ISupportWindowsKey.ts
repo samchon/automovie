@@ -5,15 +5,15 @@ import { type ISupportContactPlaced } from "./ISupportContactPlaced";
  * belongs to. The contact identity keeps separate placements and targets.
  */
 
-/*
+/**
  * A solved instant of the support sequence.
  */
 export interface ISupportWindowsKey {
-  /*
+  /**
    * Seconds since the sequence began.
    */
   time: number;
-  /*
+  /**
    * Contacts bearing at the solved instant.
    */
   contacts: readonly ISupportContactPlaced[];

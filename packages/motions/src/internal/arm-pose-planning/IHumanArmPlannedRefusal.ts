@@ -5,17 +5,17 @@
  * span.
  */
 
-/*
+/**
  * The group of a plan whose solve refused (`within`).
  */
 export interface IHumanArmPlannedRefusal {
-  /*
+  /**
    * The refusing group's handover key (`IWarm`'s key with its ordinal);
    * absent until a group of the plan refuses.
    */
   group?: string;
 
-  /*
+  /**
    * What that group's solve threw.
    */
   error?: unknown;

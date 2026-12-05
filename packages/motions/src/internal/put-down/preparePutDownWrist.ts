@@ -28,7 +28,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { PUT_DOWN_HEADINGS } from "./PUT_DOWN_HEADINGS";
 import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up-posture/prepareReaches";
 
-/*
+/**
  * The wrist a put down lays its prop with: the rigid hand-to-prop offset the
  * grip keeps (the displayed hand and prop at the start), then the hand that
  * holds the prop at its destination by that offset. A declared resting attitude

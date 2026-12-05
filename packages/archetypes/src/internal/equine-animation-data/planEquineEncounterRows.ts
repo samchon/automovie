@@ -144,34 +144,34 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * A rearing strike's trunk pitch about the hips, degrees: authored.
  */
 const STRIKE_PITCH: number = 30;
 
-/*
+/**
  * A double-barrel kick's trunk pitch down about the shoulders, degrees:
  * authored.
  */
 const KICK_PITCH: number = 15;
 
-/*
+/**
  * The folded foreleg's joint turns in a strike, degrees, shoulder first: the
  * stance rows' rear fold.
  */
 const TUCK: readonly [number, number, number, number] = [-40, -10, 100, 20];
 
-/*
+/**
  * A moving hoof's path height, metres: authored.
  */
 const LIFT: number = 0.08;
 
-/*
+/**
  * The zero vector.
  */
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/*
+/**
  * A limb end of the body.
  */
 type End = "Fore" | "Hind";

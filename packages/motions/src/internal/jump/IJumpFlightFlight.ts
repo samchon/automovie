@@ -10,31 +10,31 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * (`v = d / T - g T / 2`, as the engine's ballistic solvers).
  */
 
-/*
+/**
  * The flight solved.
  */
 export interface IJumpFlightFlight {
-  /*
+  /**
    * The apex above take-off, metres.
    */
   apex: number;
 
-  /*
+  /**
    * The vertical take-off speed, metres per second.
    */
   vy: number;
 
-  /*
+  /**
    * The flight's seconds.
    */
   T: number;
 
-  /*
+  /**
    * The centre's velocity at take-off, metres per second.
    */
   launch: IAutoMovieVector3;
 
-  /*
+  /**
    * The centre's velocity at touchdown, metres per second.
    */
   land: IAutoMovieVector3;

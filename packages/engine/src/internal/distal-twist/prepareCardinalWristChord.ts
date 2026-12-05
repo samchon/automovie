@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { IAutoMovieEngineMotionWristChord } from "../../motion/IAutoMovieEngineMotionWristChord";
 
-/*
+/**
  * Prepare a squared chord lower bound on the local wrist rotation error for
  * exactly cardinal crossed flexion and abduction axes with zero rig twist. The
  * original rotation is abduction times flexion in either factor order once the
@@ -75,7 +75,7 @@ export function prepareCardinalWristChord(
   };
 }
 
-/*
+/**
  * The readers of the cardinal coordinates in quaternion-vector order.
  */
 const COMPONENTS: readonly ((vector: IAutoMovieVector3) => number)[] = [
@@ -84,18 +84,18 @@ const COMPONENTS: readonly ((vector: IAutoMovieVector3) => number)[] = [
   (vector: IAutoMovieVector3): number => vector.z,
 ];
 
-/*
+/**
  * Enclose signed sector tests made from rounded endpoint and direction
  * components.
  */
 const SECTOR_ROUNDOFF: number = 32 * Number.EPSILON;
 
-/*
+/**
  * Enclose evaluated dot ceilings and the displayed cardinal factor composition.
  */
 const DOT_ROUNDOFF: number = 128 * Number.EPSILON;
 
-/*
+/**
  * Read the coordinate of an actual signed cardinal vector, or decline.
  */
 function cardinal(axis: IAutoMovieVector3): number {
@@ -105,7 +105,7 @@ function cardinal(axis: IAutoMovieVector3): number {
   return -1;
 }
 
-/*
+/**
  * The largest dot of a planar direction with any point on a short unit arc.
  */
 function prepareArc(

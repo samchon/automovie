@@ -1,7 +1,7 @@
 import type { ILieDownShiftPrepared } from "./ILieDownShiftPrepared";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The root's floor shift that keeps a standing entry's feet in place: the stood
  * pelvis less a pelvis, the one at the posture through the first phase and the
  * landed one after it.

@@ -1,6 +1,6 @@
 import { encodeDrawBase64 } from "./encodeDrawBase64";
 
-/*
+/**
  * Turn the bytes WebGL read from a drawn target into the base64 text a draw
  * page returns: rows flipped to start at the top, and a supersampled target
  * reduced to the picture's size by averaging each `factor` by `factor` block.

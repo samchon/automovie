@@ -5,7 +5,7 @@ import type {
 import { prepareHumanShapeFramingSphere } from "../pose-clearance/prepareHumanShapeFramingSphere";
 import type { ReadBoundedHumanArmShape } from "./ReadBoundedHumanArmShape";
 
-/*
+/**
  * A placed shape with its bounding sphere (`prepareHumanShapeFramingSphere`).
  * Parameter bone: The bone its segment rides on.
  * Parameter part: The audit's part, -1 for another body's.

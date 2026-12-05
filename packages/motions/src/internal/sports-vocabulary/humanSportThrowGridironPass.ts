@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
 import { throwObject } from "./throwObject";
 import { HUMAN_THROWCATCH_GRIDIRON_PASS } from "./presets/HUMAN_THROWCATCH_GRIDIRON_PASS";
 
-/*
+/**
  * Overarm gridiron pass. Release 17 degrees after a 0.45 s windup. A farther
  * target is a faster throw.
  */

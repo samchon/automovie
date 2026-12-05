@@ -6,7 +6,7 @@ import type {
 import type { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
-/*
+/**
  * The swivel at which a hinged chain's end joint needs the least articulation
  * to take a requested world rotation, in closed form.
  *
@@ -77,7 +77,7 @@ export function prepareHingedRotationStart(
   };
 }
 
-/*
+/**
  * A reader of the end joint's articulation by the root's rotation.
  */
 function prepareLocal(

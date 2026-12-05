@@ -155,7 +155,7 @@ interface IProps {
   modifiers: IAutoMovieMotionManner.IModifiers;
 }
 
-/*
+/**
  * Where a second lies in its cycle, in [0, 1), offset by a ratio of the cycle.
  */
 function preparePhase(
@@ -168,7 +168,7 @@ function preparePhase(
   };
 }
 
-/*
+/**
  * The root of a treading body, its mouth above the plane.
  */
 function prepareUpright(
@@ -188,7 +188,7 @@ function prepareUpright(
   });
 }
 
-/*
+/**
  * The root of a crawling body: prone, its hips under the plane, rolling about
  * its long axis.
  */
@@ -244,7 +244,7 @@ function prepareProne(
   };
 }
 
-/*
+/**
  * The body's roll about its long axis, a whole-body rotation about the
  * hips: toward the right at the right arm's mid recovery. Degrees.
  */
@@ -257,7 +257,7 @@ function prepareRoll(period: number): (t: number) => number {
     Math.sin(2 * Math.PI * (phase(t) - recovered + 0.25));
 }
 
-/*
+/**
  * The hips' depth: a chest's half depth, or as shallow as the breathing mouth
  * needs.
  */
@@ -288,7 +288,7 @@ function crawlDepth(
   return Math.min(body.measure.chestDepth / 2, rise - SURFACE_SWIM_CYCLE_CLEAR);
 }
 
-/*
+/**
  * A joint's angles, at rest when absent, turned by more.
  */
 function added(
@@ -300,7 +300,7 @@ function added(
   return [base[0] + by[0], base[1] + by[1], base[2] + by[2]];
 }
 
-/*
+/**
  * The legs' kicks, by joint angles with their goals released.
  */
 function prepareKicks(
@@ -377,7 +377,7 @@ function prepareKicks(
   ];
 }
 
-/*
+/**
  * A kicking leg's joint angles, degrees.
  */
 interface IKick {
@@ -386,7 +386,7 @@ interface IKick {
   foot: [number, number, number];
 }
 
-/*
+/**
  * A crawling arm: the pull under the water, then the recovery over it.
  */
 function prepareCrawl(period: number, offset: number): Swing {
@@ -414,7 +414,7 @@ function prepareCrawl(period: number, offset: number): Swing {
   };
 }
 
-/*
+/**
  * A treading arm's sculling.
  */
 function prepareScull(period: number): Swing {
@@ -428,7 +428,7 @@ function prepareScull(period: number): Swing {
   });
 }
 
-/*
+/**
  * An arm's swing at a second.
  */
 type Swing = (
@@ -436,7 +436,7 @@ type Swing = (
   t: number,
 ) => IAutoMovieMotionHumanArmPhrase.ISwing;
 
-/*
+/**
  * The head's turn for a breath over the recovery.
  */
 function prepareBreath(

@@ -17,7 +17,7 @@ import type { IPhysicalShapePenetration } from "../physical-shape/penetration/IP
 import { physicalContactPatchRadius } from "./physicalContactPatchRadius";
 import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
 
-/*
+/**
  * Find the overlapping pairs at the predicted poses and their manifolds: each
  * responding pair contributes one contact per point of its patch
  * (`physicalShapeContactManifold`, features within `band` of the deepest
@@ -148,7 +148,7 @@ export function prepareDetectXpbdContacts(
   };
 }
 
-/*
+/**
  * Prepare fixed geometry once and keep any refusal at the first candidate
  * that reaches the pair's narrow phase.
  */
@@ -165,7 +165,7 @@ function prepareContact(
   }
 }
 
-/*
+/**
  * Two polytopes are tested by GJK and, when they overlap, measured by EPA
  * (physicalShapePenetration).
  */
@@ -185,7 +185,7 @@ function measurePolytopePair(
       };
 }
 
-/*
+/**
  * A world witness as a body-frame offset from the centre.
  */
 function local(

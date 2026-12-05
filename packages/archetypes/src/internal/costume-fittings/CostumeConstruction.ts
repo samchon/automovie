@@ -119,7 +119,7 @@ export function CostumeConstruction(
   });
 }
 
-/*
+/**
  * Admit only the body's dimensions this kind uses, without inventing
  * anthropometric bands.
  */

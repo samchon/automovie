@@ -51,7 +51,7 @@ import { AutoMovieRenderCaptureRecord } from "../../capture/AutoMovieRenderCaptu
  * ```
  */
 export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
-  /*
+  /**
    * Where files are read and written.
    */
   private readonly storage: IAutoMovieCaptureStorage;
@@ -71,17 +71,17 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
   /** Path of the compared round's folder, or null without a comparison. */
   public readonly reference: string | null;
 
-  /*
+  /**
    * Names claimed so far, in the order claimed.
    */
   private readonly claimed: Set<string>;
 
-  /*
+  /**
    * Names written so far, in the order written.
    */
   private readonly written: Set<string>;
 
-  /*
+  /**
    * The previous capture's files a resumed folder kept, until the first claim
    * deletes those it does not name; null once claimed or when not resumed.
    * The previous record owns them meanwhile, so an interruption before that
@@ -89,7 +89,7 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
    */
   private kept: readonly string[] | null;
 
-  /*
+  /**
    * Hold an opened folder; `open` prepares it.
    */
   private constructor(props: IOpenedFolder) {
@@ -294,17 +294,17 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
   }
 }
 
-/*
+/**
  * The record's file name.
  */
 const RECORD: string = "record.json";
 
-/*
+/**
  * The folder of kept rounds beneath the root.
  */
 const ROUNDS: string = "rounds";
 
-/*
+/**
  * Read and parse a record, rejecting text that is not one.
  */
 async function readRecord(

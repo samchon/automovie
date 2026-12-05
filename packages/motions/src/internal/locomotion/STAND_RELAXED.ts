@@ -4,7 +4,7 @@ import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { STAND_ELBOW } from "../jump/STAND_ELBOW";
 import { STAND_RELAXED_ABDUCTION } from "./STAND_RELAXED_ABDUCTION";
 
-/*
+/**
  * Relaxed hanging arms with no body, clinical degrees: 5 degrees of shoulder
  * abduction, 12 of elbow flexion and the hands at rest. Kept only for the
  * laws whose key tables do not yet take the body; each is moving to

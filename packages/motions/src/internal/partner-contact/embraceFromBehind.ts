@@ -97,7 +97,7 @@ export const embraceFromBehind: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionH
     plan: planEmbraceFromBehind,
   };
 
-/*
+/**
  * Embrace a partner from behind. The stance and the head are one problem,
  * solved once (`solve`): the chin on the partner's shoulder, toward the
  * shoulder's region, and the chest on the partner's back, each contact collider
@@ -545,7 +545,7 @@ function planEmbraceFromBehind(
   return withContacts(traced);
 }
 
-/*
+/**
  * The nearest orientation to across the abdomen whose flat fingertips stay
  * on the palm's side. The anatomical ray fixes the abdominal point and its
  * normal before any arm moves. Rodrigues' fixed-axis rotation (Lynch and
@@ -637,7 +637,7 @@ function embraceForward(
   );
 }
 
-/*
+/**
  * The first nonnegative angle outside the union of the open intervals.
  */
 function firstOpenTurn(ranges: [number, number][]): number {

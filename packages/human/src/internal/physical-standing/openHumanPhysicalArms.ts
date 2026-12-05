@@ -50,17 +50,17 @@ export function openHumanPhysicalArms(
   return true;
 }
 
-/*
+/**
  * The arm opening's resolution, degrees.
  */
 const RESOLUTION: number = 1e-9;
 
-/*
+/**
  * A probe turn that tells outward from inward, degrees.
  */
 const PROBE: number = 1;
 
-/*
+/**
  * Open one arm; false when no abduction in range clears it.
  */
 function openArm(
@@ -191,7 +191,7 @@ function openArm(
   return true;
 }
 
-/*
+/**
  * The bones a joint's child carries: itself and every bone below it.
  */
 function carried(profile: Profile, root: string): Set<string> {
@@ -207,7 +207,7 @@ function carried(profile: Profile, root: string): Set<string> {
   return out;
 }
 
-/*
+/**
  * The profile one standing transfer reads.
  */
 type Profile = IAutoMovieFitHumanPhysicalStandingPose.IInput["profile"];

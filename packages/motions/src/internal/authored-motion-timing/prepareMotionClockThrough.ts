@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
-/*
+/**
  * Progress of a movement that passes a point at speed: a minimum-jerk
  * movement from `from` to `to` scaled so it is 1 at `at`, the instant the
  * point is passed, and more than 1 after it. When `to` is at `at` the

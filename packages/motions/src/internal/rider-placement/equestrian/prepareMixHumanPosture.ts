@@ -13,7 +13,7 @@ import type {
 
 import { HUMAN_POSTURE_DIGITS } from "../../hand-kinematics/HUMAN_POSTURE_DIGITS";
 
-/*
+/**
  * A posture part of the way from one to another: the weight of an additive
  * layer, as an animator's layer weight scales what the layer adds.
  *
@@ -98,7 +98,7 @@ export function prepareMixHumanPosture(
   };
 }
 
-/*
+/**
  * A number between two, by weight.
  */
 function prepareLerp(a: number, b: number): (weight: number) => number {
@@ -106,7 +106,7 @@ function prepareLerp(a: number, b: number): (weight: number) => number {
   return (weight: number): number => a + apart * weight;
 }
 
-/*
+/**
  * A point between two, by weight.
  */
 function prepareMove(
@@ -118,7 +118,7 @@ function prepareMove(
     AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(apart, weight));
 }
 
-/*
+/**
  * The joints either posture sets, the other's an absent zero: the first's, then
  * those the second alone sets.
  */
@@ -145,7 +145,7 @@ function prepareJoints(
   };
 }
 
-/*
+/**
  * A limb goal both postures set, moved by the weight; the one that is set where
  * only one of them sets it.
  */
@@ -164,7 +164,7 @@ function prepareLimb(
   });
 }
 
-/*
+/**
  * A digit goal both postures set, moved by the weight; the one that is set where
  * only one of them sets it.
  */
@@ -181,7 +181,7 @@ function prepareDigit(
   });
 }
 
-/*
+/**
  * A whole-body turn between two.
  */
 function prepareRotation(

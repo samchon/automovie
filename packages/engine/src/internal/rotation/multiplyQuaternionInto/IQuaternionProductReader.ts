@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * A raw Hamilton product read without an output record.
  */
 export type IQuaternionProductReader = <Result, Context>(

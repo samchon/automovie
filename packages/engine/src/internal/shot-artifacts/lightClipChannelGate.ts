@@ -11,7 +11,7 @@ import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { pushViolation } from "../validation-shared/pushViolation";
 
-/*
+/**
  * Create a gate for canonical light pointers and shared property value types,
  * optionally checking staged light presence and kind.
  */

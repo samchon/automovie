@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import { CarModelsData } from "./CarModelsData";
 
-/*
+/**
  * The read car models by class: each model's figures whole, the ranges a single
  * model's source states inside it, and the tyres a model is offered on, picked
  * as their own axis.

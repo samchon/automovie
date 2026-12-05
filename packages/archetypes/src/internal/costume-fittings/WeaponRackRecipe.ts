@@ -7,19 +7,19 @@ import type { AutoMovieArchetypeWeaponRack } from "../../weapons/AutoMovieArchet
  * The recipe values AutoMovieArchetypeWeaponRack publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/*
+/**
  * The base's height, metres: Medieval Extreme's read 3 cm, applied to
  * Gladney's, whose page gives none; an estimate.
  */
 const BASE: number = 0.03;
 
-/* The slots along the base: the makers' six. */
+/** The slots along the base: the makers' six. */
 const SLOTS: number = 6;
 
-/* The posts' and the rail's section, metres: an estimate. */
+/** The posts' and the rail's section, metres: an estimate. */
 const POST: number = 0.04;
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeWeaponRack.Dimension,
@@ -32,7 +32,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/*
+/**
  * The stands whole, the default first: Medieval Extreme's 66 x 23 cm base and
  * 84 cm high
  * (https://medievalextreme.com/medieval-furniture/wooden-sword-display-stand-for-6-swords-6-slot-sword-holder/),
@@ -49,7 +49,7 @@ const MODELS: Readonly<
   gladney: { width: 0.695, depth: 0.22, height: 0.66 },
 };
 
-/* The band of the dimension a stand leaves. */
+/** The band of the dimension a stand leaves. */
 const BANDS: Readonly<
   Partial<
     Record<AutoMovieArchetypeWeaponRack.Dimension, IAutoMovieArchetypeBand>

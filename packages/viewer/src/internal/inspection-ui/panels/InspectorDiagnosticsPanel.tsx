@@ -7,7 +7,7 @@ import type { AutoMovieViewerInspectorPlayhead } from "../../../inspector/AutoMo
 import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
 
-/*
+/**
  * Diagnostics: the confirmed errors this mount has reported, newest first, each with buttons that show its evidence.
  *
  * A first visit offers its witness; a span offers its first and its worst witness and says whether consecutive frames or uninterrupted playback joined it. A button stops the playhead at the witness and locates the request there through `AutoMovieViewerInspector.showFinding`, so the picture, the address and the capture command name that second with the finding's drawn entities labelled. The checkbox shows or hides the witness cubes and the status line; checks and reports continue either way.
@@ -160,7 +160,7 @@ export function InspectorDiagnosticsPanel(props: IInspectorDiagnosticsPanelProps
   );
 }
 
-/*
+/**
  * A clock as seconds to the millisecond and, when it has one, its exact output frame; navigation still uses the exact seconds.
  */
 function clock(time: IAutoMovieInspectionDiagnostics.ITime): string {
@@ -171,37 +171,37 @@ function clock(time: IAutoMovieInspectionDiagnostics.ITime): string {
 }
 
 interface IInspectorDiagnosticsPanelProps {
-  /*
+  /**
    * Reported incidents, newest first.
    */
   incidents: readonly IAutoMovieViewerInspectorScene.IIncident[];
 
-  /* Current path text and original records matched by it. */
+  /** Current path text and original records matched by it. */
   coveragePath: string;
   selectedCoverage: AutoMovieRenderInspectionMarks.ISelectedDiagnostics | null;
   onCoveragePath: (path: string) => void;
 
-  /*
+  /**
    * The identity paths the scene draws.
    */
   paths: readonly string[];
 
-  /*
+  /**
    * Whether the witness cubes and the status line are shown.
    */
   witnesses: boolean;
 
-  /*
+  /**
    * Show or hide the witnesses.
    */
   onWitnesses: (show: boolean) => void;
 
-  /*
+  /**
    * The playhead a located finding stops at.
    */
   playhead: AutoMovieViewerInspectorPlayhead;
 
-  /*
+  /**
    * Where edits go.
    */
   dispatch: (action: IAutoMovieViewerInspectorAction) => void;

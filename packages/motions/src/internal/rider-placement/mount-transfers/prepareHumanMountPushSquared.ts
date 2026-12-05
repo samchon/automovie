@@ -7,7 +7,7 @@ import type {
 import { prepareHumanMountPushTwist } from "./prepareHumanMountPushTwist";
 import type { IHumanMountPushTwist } from "./IHumanMountPushTwist";
 
-/*
+/**
  * A leg's goal with its foot turned about the shank to a given turn out of
  * the knee's plane (`twist`), the ankle kept where it is: a law easing the
  * turn between two feasible ends keeps the knee's closed-form root on its own

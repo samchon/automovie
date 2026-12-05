@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The body's segmental centre in world metres.
  * Parameter body: The body and its physical profile.
  * Returns: The reader of the world metres from the resolved bones.

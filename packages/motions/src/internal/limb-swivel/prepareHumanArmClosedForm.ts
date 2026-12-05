@@ -91,7 +91,7 @@ export function prepareHumanArmClosedForm(
   };
 }
 
-/*
+/**
  * A target's bend branch: its index, its shortfall and its poser by swivel.
  */
 interface IBranch {
@@ -100,7 +100,7 @@ interface IBranch {
   posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult;
 }
 
-/*
+/**
  * A branch posed at a swivel, degrees.
  */
 function posedAt(branch: IBranch, swivel: number): IHumanArmClosedFormPose {

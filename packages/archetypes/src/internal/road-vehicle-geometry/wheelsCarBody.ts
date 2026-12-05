@@ -112,17 +112,17 @@ export function wheelsCarBody(
   }
 }
 
-/*
+/**
  * A tyre's colour.
  */
 const TYRE: string = "#22262b";
 
-/*
+/**
  * Bright metal's colour.
  */
 const METAL: string = "#c9ccd1";
 
-/*
+/**
  * Each road wheel's spin knob.
  */
 const SPIN: Readonly<

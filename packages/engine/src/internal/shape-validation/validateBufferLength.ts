@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-/*
+/**
  * Require exact scalar count against the supplied per-vertex cardinality.
  *
  * The attribute/skin owner supplies the semantic expected length/message.

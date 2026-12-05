@@ -32,7 +32,7 @@ import type { IOverheadSweep } from "./IOverheadSweep";
 import type { IOverheadHandGapProps } from "./IOverheadHandGapProps";
 import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 
-/*
+/**
  * Clearance of both grip shapes against the recipient's upper body.
  */
 export function placeOverHeadHandGap(
@@ -187,12 +187,12 @@ export function placeOverHeadHandGap(
   }
 }
 
-/*
+/**
  * Roundoff in locating the wear socket on an adjoining collider surface.
  */
 const SHAPE_ROUNDING: number = 1e-9;
 
-/*
+/**
  * Prepared witnesses are read in the frame of the loop or the wrist.
  */
 function nearest(
@@ -253,7 +253,7 @@ function prepareShape(
   };
 }
 
-/*
+/**
  * The local frame on which the two rigid grasps are laid.
  */
 const ORIGIN: IAutoMovieRigidTransform = {
@@ -261,7 +261,7 @@ const ORIGIN: IAutoMovieRigidTransform = {
   rotation: AutoMovieEngineQuaternion.identity(),
 };
 
-/*
+/**
  * The partner-facing colliders bordering the loop's descent past the neck.
  */
 const SHOULDERS: readonly AutoMovieHumanoidBone[] = [
@@ -273,12 +273,12 @@ const SHOULDERS: readonly AutoMovieHumanoidBone[] = [
   "rightUpperArm",
 ];
 
-/*
+/**
  * The head, neck and shoulders that bracket the whole descent.
  */
 const UPPER: readonly AutoMovieHumanoidBone[] = [...SHOULDERS, "neck", "head"];
 
-/*
+/**
  * The tangle model's own hand and digit probes in the wrist's frame.
  */
 function probes(
@@ -309,7 +309,7 @@ function probes(
   );
 }
 
-/*
+/**
  * One grip shape: its bounds at the loop's own frame, whether it clasps the wear
  * socket and its prepared distance to each shape of the partner's upper body.
  */
@@ -319,7 +319,7 @@ interface IGripPart {
   obstacles: IObstacle[];
 }
 
-/*
+/**
  * One shape of the partner's upper body as a grip shape meets it: whether its
  * piece is the neck, its parent pose and the prepared distance.
  */
@@ -332,7 +332,7 @@ interface IObstacle {
   ) => number;
 }
 
-/*
+/**
  * The conservative world bounds and exact signed distance for one shape.
  */
 interface IShapeReading {

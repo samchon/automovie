@@ -25,7 +25,7 @@ import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
 
-/*
+/**
  * The posture moves of a touch stance
  * (`AutoMovieMotionHumanTouchStance.solve`): the working girdle lifted and the
  * heels raised, the trunk turned about its long axis, the turn toward a wrist
@@ -146,7 +146,7 @@ export function prepareMotionHumanTouchStanceMoves(
     )(0.5);
   }
 
-  /*
+  /**
    * Fits the same raised feet for the planned key and for display.
    */
   const leftGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
@@ -196,7 +196,7 @@ export function prepareMotionHumanTouchStanceMoves(
   return { moved, twisted, toward, angleTo, shoulders, planted };
 }
 
-/*
+/**
  * The spine's bones a turn of the trunk toward a wrist off to the side twists,
  * the lumbar and the thoracic spine: the full range of each in one sense, their
  * sum, and the sum of their sizes.

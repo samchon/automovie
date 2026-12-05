@@ -1,6 +1,6 @@
 import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
 
-/*
+/**
  * The greatest curvature, at the middle.
  * Parameter m: The parameter.
  * Parameter length: The arc, metres.

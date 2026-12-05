@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
 
-/*
+/**
  * The base a body is on as it leaves an action at a share of it.
  * Parameter props: The action's declared base.
  * Returns: The reader of the base the next action is entered on, at the base
@@ -37,7 +37,7 @@ export function prepareHumanBaseAfter(
   };
 }
 
-/*
+/**
  * The base the open supports show: a seat before a lie before a knee, each
  * read off the supports in one pass.
  */

@@ -1,4 +1,4 @@
-/*
+/**
  * Render a thrown value, falling back when its inspection or coercion throws.
  */
 export function errorText(error: unknown): string {

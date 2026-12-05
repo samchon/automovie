@@ -496,7 +496,7 @@ export function InspectorPage(
 /*
  * No labels, the state before a paused picture places any.
  */
-/*
+/**
  * Plain words for why a requested label is missing, so the omission reads
  * without hue or the picture.
  */
@@ -516,23 +516,23 @@ const UNLABELLED: IAutoMovieViewerInspectorScene.ILabels = {
   droppedLabels: [],
 };
 
-/*
+/**
  * Side of a picked point's marker in CSS pixels: room for a two-digit order.
  */
 const PICK_MARKER: number = 16;
 
-/*
+/**
  * Below this width, in pixels, the sections move under the transport.
  */
 const NARROW: number = 900;
 
-/*
+/**
  * Most recent incidents the Diagnostics section keeps; the console keeps every
  * one.
  */
 const INCIDENT_LIMIT: number = 50;
 
-/*
+/**
  * One collapsible section of the column: a heading that says what is active,
  * over its panel.
  */
@@ -555,7 +555,7 @@ function Section(props: ISectionProps): JSX.Element {
   );
 }
 
-/*
+/**
  * Describe a sample's clock to the millisecond without inventing an output
  * frame; the logged object keeps the exact seconds.
  */
@@ -566,7 +566,7 @@ function describeTime(time: IAutoMovieInspectionDiagnostics.ITime): string {
     : `${seconds} (frame ${time.outputFrame})`;
 }
 
-/*
+/**
  * Display the named parts and the checker-owned measurements of one finding.
  */
 function describeFinding(
@@ -585,7 +585,7 @@ function describeFinding(
   ].join(" · ");
 }
 
-/*
+/**
  * Show the strongest current finding and any limits on what this sample could
  * check.
  */

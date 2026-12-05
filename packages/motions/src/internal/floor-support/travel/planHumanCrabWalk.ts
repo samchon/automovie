@@ -35,12 +35,12 @@ import { planCrabWalkContacts } from "./planCrabWalkContacts";
 import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 
-/*
+/**
  * The world's down.
  */
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
-/*
+/**
  * Plan a crab walk.
  * Parameter context: The action's context.
  * Returns: The plan.
@@ -289,29 +289,29 @@ export function planHumanCrabWalk<Instant extends string>(
   };
 }
 
-/*
+/**
  * One limb of the crawl: its contact part, its diagonal group and where it
  * stands from the pelvis.
  */
 interface ILimb {
-  /*
+  /**
    * The contact part at its end.
    */
   part: IAutoMovieMotionHumanContactWindow["part"];
 
-  /*
+  /**
    * Its phase in the stride cycle: 0 for the right hand and the left foot, one
    * half for the other pair.
    */
   phase: number;
 
-  /*
+  /**
    * Its end's stance from the pelvis in the crawl's frame (`+z` the travel),
    * metres.
    */
   stance: IAutoMovieVector3;
 
-  /*
+  /**
    * Its middle joint's hint from the end, in the same frame, metres.
    */
   bend: IAutoMovieVector3;

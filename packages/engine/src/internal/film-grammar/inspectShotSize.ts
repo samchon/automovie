@@ -7,7 +7,7 @@ import {
 import type { Framing } from "./Framing";
 import type { ShotSizeOf } from "./ShotSizeOf";
 
-/*
+/**
  * Files a shot-size finding when either boundary misses the declared size.
  */
 export function inspectShotSize(

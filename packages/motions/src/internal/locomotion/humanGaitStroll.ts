@@ -36,7 +36,7 @@ import { walk } from "./walk";
  *   lowered and the arms held close (provisional values; no study of stealthy
  *   gait has been read).
  */
-/*
+/**
  * The stroll: the walk with the stroll preset's pace, step and arm swing
  * fixed (`HUMAN_GAIT_STROLL`, `AutoMovieMotionHumanGait.STROLL`).
  */

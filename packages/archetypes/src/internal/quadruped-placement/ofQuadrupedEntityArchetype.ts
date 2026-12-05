@@ -212,7 +212,7 @@ function haunches(
   };
 }
 
-/*
+/**
  * The links' bodies: each bar's link carries its own bar and the accessories
  * that ride it (`QuadrupedCarriage`), the nodding tack on the head and the
  * rest on the trunk; its mass is the sum of its parts' masses as the producer
@@ -297,19 +297,19 @@ function bodies<Affordance extends string, Dimension extends string>(
   return result;
 }
 
-/* The world origin. */
+/** The world origin. */
 const IDENTITY: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-/*
+/**
  * A sole's attitude at rest in the model's frame: a half turn about the
  * forward axis, so its +Y points down out of the sole and its +Z stays forward.
  */
 const SOLE: IAutoMovieQuaternion = { x: 0, y: 0, z: 1, w: 0 };
 
-/*
+/**
  * The lowest point of a bar's lower end at rest: the end's centre, moved by a
  * capsule's cap radius straight down, or for a tilted cylinder to the point of
  * its end rim that sits lowest, so a standing animal's sole is the point on
@@ -347,7 +347,7 @@ function lowest(
       );
 }
 
-/*
+/**
  * The sine of a cylinder's tilt below which its end counts as level: its rim's
  * lowest point then lies less than a billionth of the radius, under a
  * nanometre for any limb, below the end's centre, far under every film bound,
@@ -355,7 +355,7 @@ function lowest(
  */
 const LEVEL: number = 1e-9;
 
-/* A model-frame transform re-expressed in a link's rest frame. */
+/** A model-frame transform re-expressed in a link's rest frame. */
 function local(
   link: IAutoMovieRigidTransform,
   frame: IAutoMovieRigidTransform,

@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHeldUseGrip } from "./prepareHeldUseGrip";
 
-/*
+/**
  * The key of an act that keeps the grasp a held tool was taken up by, or null
  * when it keeps none: the act's statement checked, then `key`.
  * Parameter context: The action's context.

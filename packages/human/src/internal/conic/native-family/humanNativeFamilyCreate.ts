@@ -113,7 +113,7 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
     prior.knots.every((s: number): boolean => spec.station(s) === s) &&
     original.stations.every((s: number): boolean => spec.station(s) === s);
   let prepared: IPreparedSource | undefined;
-  /*
+  /**
    * The caller cap/scalar scope is prepared once, independently of tessellation.
    */
   function prepareSource(family: IAutoMovieHumanConicLoft.IFamily): IPreparedSource {
@@ -479,7 +479,7 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
   return made;
 }
 
-/*
+/**
  * Encode every affine original point/tangent back into its unchanged native layout. With a centre off the chart origin each point
  * becomes centre + scale·(point - centre); a section that stands on its median line has no v to move.
  */
@@ -568,7 +568,7 @@ function vector(
   return result;
 }
 
-/*
+/**
  * Invocation-local canonical controls, cap binding and independent density estimate.
  */
 interface IPreparedSource {
@@ -577,11 +577,11 @@ interface IPreparedSource {
   layout: IAutoMovieHumanConicSection.ILayout;
   tips: IAutoMovieHumanConicLoft.IFamily["tips"];
   source: IAutoMovieViewPart;
-  /*
+  /**
    * Selected name/source identity participates in this local cache.
    */
   selected: IAutoMovieViewPart | undefined;
-  /*
+  /**
    * Named source identity in the same invocation cache.
    */
   name: string;

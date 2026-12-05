@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryFeatureChartCuts,
 } from "@automovie/interface";
 
-/*
+/**
  * Create stable incident-fan labeling for declared feature edges.
  */
 export function RecoveryFeatureChartCutsFans(

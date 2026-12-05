@@ -1,4 +1,4 @@
-/*
+/**
  * The step frequency's rise in pendulum units per unit Froude number
  * (provisional fit, rising toward a sprint, Cavagna et al. 1988).
  */

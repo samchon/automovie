@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/*
+/**
  * A grip target on a candidate loop frame.
  */
 export type ReadOverheadHandGapTarget = (

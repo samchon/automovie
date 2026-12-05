@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import { HolsterBandsData } from "./HolsterBandsData";
 
-/*
+/**
  * The band of each free dimension of `createHolster` a ride or a blade leaves,
  * by kind, with the sources they are read at: kept apart from the producer,
  * with the blades its scabbards are made to, so each file stays within its

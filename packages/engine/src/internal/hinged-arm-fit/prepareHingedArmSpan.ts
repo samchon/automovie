@@ -4,7 +4,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IHingedArmSpanChain } from "./IHingedArmSpanChain";
 import { readHingedArmSpan } from "./readHingedArmSpan";
 
-/*
+/**
  * Prepare the segment-length gate and the admitted chain's fixed span.
  */
 export function prepareHingedArmSpan(

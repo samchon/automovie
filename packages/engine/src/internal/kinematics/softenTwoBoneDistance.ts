@@ -1,4 +1,4 @@
-/*
+/**
  * Round the last part of a chain's reach with ozz-animation's SoftenTarget.
  * ozz-animation 744eb9d, src/animation/runtime/ik_two_bone_job.cc, MIT.
  * The caller admits distance above onset and positive remaining reach.

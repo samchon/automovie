@@ -11,7 +11,7 @@ import type {
 
 import { prepareHumanMountPushTwist } from "./HumanMountPush";
 
-/*
+/**
  * A leg goal whose knee pole is turned about the leg's line, the hip to the
  * ankle, until the foot's turn out of the knee's plane is nil
  * (`HumanMountPush.twist`): the knee then bends in the plane the foot's ankle

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
 import { admitFixtureRange } from "./admitFixtureRange";
 
-/*
+/**
  * A landing index outside the landings.
  */
 export function admitFixtureLanding(

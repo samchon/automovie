@@ -1,4 +1,4 @@
-/*
+/**
  * Recognize a safe integer inside a zero-based inventory.
  */
 export function validNodeIndex(value: unknown, length: number): boolean {

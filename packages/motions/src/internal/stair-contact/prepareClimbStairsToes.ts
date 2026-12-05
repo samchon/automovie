@@ -16,7 +16,7 @@ import type { IClimbStairsRockerFoot } from "./IClimbStairsRockerFoot";
 import type { IClimbStairsToesFrame } from "./IClimbStairsToesFrame";
 import type { IClimbStairsToesScope } from "./IClimbStairsToesScope";
 
-/*
+/**
  * A stair climb's toe extension at each second: as the other foot takes the
  * weight, the heel can rise around its fixed forefoot before toe-off, and the
  * same rocker (`climbStairsRocker`) follows the swing and settles as the newly
@@ -68,7 +68,7 @@ interface IToeSample {
   load: number;
 }
 
-/*
+/**
  * The toe extension a foot's rocker takes under its share of the weight.
  */
 type RockedFlexion = (

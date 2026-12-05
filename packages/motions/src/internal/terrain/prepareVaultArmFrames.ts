@@ -45,7 +45,7 @@ export function prepareVaultArmFrames(
   };
 }
 
-/*
+/**
  * Both arms' sample of the preceding support at a second.
  */
 function prepareSample(
@@ -65,7 +65,7 @@ function prepareSample(
   };
 }
 
-/*
+/**
  * One arm's contiguous sample: the wrist, the elbow and the wrist's two axes.
  */
 function prepareArmSample(
@@ -88,7 +88,7 @@ function prepareArmSample(
   };
 }
 
-/*
+/**
  * One arm's frame from a prepared curve's sample.
  */
 function prepareArm(
@@ -114,7 +114,7 @@ function prepareArm(
   };
 }
 
-/*
+/**
  * World frames of the wrists and elbows at one prepared support sample.
  */
 const ARMS: readonly AutoMovieHumanoidBone[] = [
@@ -124,24 +124,24 @@ const ARMS: readonly AutoMovieHumanoidBone[] = [
   "rightLowerArm",
 ];
 
-/*
+/**
  * Axis pair used to sample orientation without quaternion sign changes.
  */
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
-/*
+/**
  * The other measured axis of each wrist's orthonormal frame.
  */
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * Flatten a vector into this prepared curve's contiguous sample.
  */
 function components(v: IAutoMovieVector3): [number, number, number] {
   return [v.x, v.y, v.z];
 }
 
-/*
+/**
  * Read one vector from a prepared curve's sample.
  */
 function prepareAt(

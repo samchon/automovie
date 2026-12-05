@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
-/*
+/**
  * Whether a frame target reads the acting performer's own body: one of its
  * frames names no entity, which is the acting one, or names them.
  */

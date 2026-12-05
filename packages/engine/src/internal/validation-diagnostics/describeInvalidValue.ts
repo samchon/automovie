@@ -1,4 +1,4 @@
-/*
+/**
  * Render a refused value for diagnostic text without letting its string
  * conversion replace the finding with an exception.
  *

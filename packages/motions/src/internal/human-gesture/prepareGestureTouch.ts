@@ -14,7 +14,7 @@ import { prepareOscillation } from "./gesture-signal/prepareOscillation";
 import { prepareRise as gestureSignalPrepareRise } from "./gesture-signal/prepareRise";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
-/*
+/**
  * A self-touch goal: the fingertip on a face region, palm toward the face,
  * fingers up.
  * Parameter kind: The self-touch gesture.
@@ -82,18 +82,18 @@ export function prepareGestureTouch(
   };
 }
 
-/*
+/**
  * The alternatives of `TouchKind`'s site.
  */
 type TouchKind = "touchFace" | "pushGlasses" | "scratchHead";
 
-/*
+/**
  * The outward elbow hint of a hand touching the face, a share of the upper arm
  * (provisional: read from no measured source).
  */
 const TOUCH_OUT: number = 0.15;
 
-/*
+/**
  * The face region a self-touch kind touches: the nose bridge for `pushGlasses`,
  * the hand's temple for `scratchHead`, the asked one otherwise.
  */

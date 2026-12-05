@@ -9,7 +9,7 @@ import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 
-/*
+/**
  * The forward hinge about the hip joints' axis that carries a point of the
  * trunk nearest a goal, within the hip flexion the legs leave: the point
  * moves on a circle about the axis, so the nearest place is where its part

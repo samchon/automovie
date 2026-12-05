@@ -18,7 +18,7 @@ import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 
-/*
+/**
  * Resolve a mounted prop's closure frame and incoming translation before
  * planning the grasp.
  * Parameter context: The pickup's action context and displayed prop reader.
@@ -31,7 +31,7 @@ export function pickUpIntercept(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUpMoving>,
   closeAt: number,
 ): IPickUpInterceptResult {
-  /*
+  /**
    * Report what the authored closure could not intercept.
    */
   function refuse(reason: string): never {
@@ -201,33 +201,33 @@ export function pickUpIntercept(
   };
 }
 
-/*
+/**
  * The provisional maximum supported conveyor speed, in m/s.
  */
 const maximumSpeed: number = 0.25;
 
-/*
+/**
  * The provisional interception horizon, seconds.
  */
 const maximumTime: number = 2;
 
-/*
+/**
  * The record of `IPickUpInterceptResult`'s site.
  */
 type IPickUpInterceptResult = {
-  /*
+  /**
    * The grasp, including colliders, at closure.
    */
   target: IAutoMovieMotionHumanGrasp.ITarget;
-  /*
+  /**
    * The prop's displayed world frame at closure.
    */
   frame: IAutoMovieRigidTransform;
-  /*
+  /**
    * Seconds from action time zero to closure.
    */
   time: number;
-  /*
+  /**
    * The support's horizontal velocity in world metres per second.
    */
   velocity: IAutoMovieVector3;

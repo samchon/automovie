@@ -10,7 +10,7 @@ import {
   HUMAN_SURFACE_DATA_YIELDS,
 } from "./HumanSurfaceData";
 
-/*
+/**
  * Run alongside a roundabout with a hand on its moving grab bar.
  */
 export function humanSurfaceRoundaboutPush(

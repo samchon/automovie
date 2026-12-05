@@ -1,4 +1,4 @@
-/*
+/**
  * The ankle's lift above its standing height at the middle of the swing, hip
  * heights. The swing's middle, 80 % of the gait cycle, is the middle of Perry
  * and Burnfield's mid-swing (73 to 87 %), between initial swing's end (hip

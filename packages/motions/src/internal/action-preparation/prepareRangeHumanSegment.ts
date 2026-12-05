@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import { bernstein } from "../prepared-tracks/bernstein";
 import { preparePowerHumanSegment } from "./preparePowerHumanSegment";
 
-/*
+/**
  * How far one value of a curve's segment ranges between two seconds of it: the
  * width of its Bernstein coefficients there, which bound it without sampling
  * (Farin 2002, "Curves and Surfaces for CAGD", 5th ed., sections 4.2 and 5.8;

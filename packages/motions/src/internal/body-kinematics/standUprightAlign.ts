@@ -25,7 +25,7 @@ import { STAND_UPRIGHT_NECK } from "../locomotion/STAND_UPRIGHT_NECK";
 import { STAND_UPRIGHT_TRUNK } from "../locomotion/STAND_UPRIGHT_TRUNK";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
 
-/*
+/**
  * Solve a body's alignment: the plumb-line trunk and neck, the level head,
  * then the lean. The body's record reads it once, on its first use
  * (`IAutoMovieMotionHumanBody.upright`).
@@ -119,14 +119,14 @@ interface IBisectClosed {
   high: number;
 }
 
-/*
+/**
  * Two joints' middle along z, metres.
  */
 function middle(a: IAutoMovieResolvedBone, b: IAutoMovieResolvedBone): number {
   return (a.worldPosition.z + b.worldPosition.z) / 2;
 }
 
-/*
+/**
  * The head joint, at the atlanto-occipital joint near the ear's height,
  * standing for the ear.
  */
@@ -134,7 +134,7 @@ function ear(map: IAutoMovieResolvedBones): number {
   return map[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
 }
 
-/*
+/**
  * The angle of the pure fixed-body cost's low on [lo, hi] degrees, by Brent's
  * method (`bracketedMinimum`), to within `LOW` of it: Brent's stopping rule
  * places its point within about three tolerances of the low, so the tolerance
@@ -153,7 +153,7 @@ function minimum(
   ).at;
 }
 
-/*
+/**
  * The zero of a monotonic residual on [-range, range] degrees, or the end
  * nearer to it when it has none there: the bracket closed to the width 40
  * bisections leave, by false position on the residual and bisection for

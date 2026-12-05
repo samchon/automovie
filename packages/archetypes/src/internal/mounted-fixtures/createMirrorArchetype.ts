@@ -125,7 +125,7 @@ interface ICreateSize {
   >;
 }
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `panel`, a standing mirror's frame thickness;
  * `foot`, its feet's height.

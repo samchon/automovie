@@ -1,6 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
-/*
+/**
  * Prepare the phase between adjacent touchdowns, at rest outside the track.
  * Parameter touchdowns: The touchdowns, ride seconds, increasing.
  * Returns: The reader of 0 to 1, from ride seconds.

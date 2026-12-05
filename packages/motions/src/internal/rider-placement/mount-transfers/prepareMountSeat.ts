@@ -22,7 +22,7 @@ import { seatPrecision } from "./seatPrecision";
 import type { Span } from "./Span";
 import { prepareBearsPatch } from "./prepareBearsPatch";
 
-/*
+/**
  * A centred astride position supported on the actual seat deck. The pelvis
  * rests on its lowest feature and slides only along the deck's sagittal line.
  * A translated solid sweeps exactly its two-placement convex hull
@@ -115,7 +115,7 @@ export function prepareMountSeat(
   return undefined;
 }
 
-/*
+/**
  * A box's oriented feature axes, in the seat's material axes.
  */
 function boxFaces(
@@ -132,7 +132,7 @@ function boxFaces(
   );
 }
 
-/*
+/**
  * Remove the interior of the remaining obstructed interval.
  */
 function without(range: Span, from: number, to: number): Span[] {

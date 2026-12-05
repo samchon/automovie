@@ -63,7 +63,7 @@ export function humanHeadLipPartOf(
       i === 0 || i === INTERVALS ? 0 : height * Math.sin(angle),
     ),
   );
-  /*
+  /**
    * The border height in the engine's two-pole parameter; endpoints are exact
    * shared corners.
    */
@@ -95,7 +95,7 @@ export function humanHeadLipPartOf(
   const stations: number[] = [...sites.keys()].sort(
     (a: number, b: number): number => a - b,
   );
-  /*
+  /**
    * Supporting curve at every named section, handed unchanged to the engine.
    */
   function outline(read: (s: number) => number): IAutoMovieViewPart.IOutline {
@@ -124,7 +124,7 @@ export function humanHeadLipPartOf(
   let cachedStation: number | undefined;
   let cachedSection: IAutoMovieHumanHeadLipContact.ISection | undefined;
 
-  /*
+  /**
    * Retain just the last actual section for paired value/jet and polar reads.
    */
   function section(
@@ -214,13 +214,13 @@ export function humanHeadLipPartOf(
   };
 }
 
-/*
+/**
  * Hidden depth inside the face, mm; the existing lip-root construction
  * allowance.
  */
 const INSET: number = 3;
 
-/*
+/**
  * Angular intervals in the pole parameter; the named peaks and centre are
  * included independently.
  */

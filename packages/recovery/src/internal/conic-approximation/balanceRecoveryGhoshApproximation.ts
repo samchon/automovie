@@ -28,12 +28,12 @@ export function balanceRecoveryGhoshApproximation(
    * unwitnessed extrema; exhausted exchange or an invalid normal returns absent.
    * Source endpoints have displacement zero by exact endpoint interpolation.
    */
-  /*
+  /**
    * A cached source point/normal already expressed in the tangent triangle.
    */
   type Coordinate = IAutoMovieGhoshConicApproximationDisplacement.ICoordinate;
 
-  /*
+  /**
    * A fitting witness has a source parameter so its neighboring peaks can be
    * bracketed.
    */
@@ -42,7 +42,7 @@ export function balanceRecoveryGhoshApproximation(
     coordinate: Coordinate;
   }
 
-  /*
+  /**
    * One observed normal displacement, signed in the source's orientation.
    */
   interface Observation {
@@ -58,7 +58,7 @@ export function balanceRecoveryGhoshApproximation(
     Number.EPSILON *
     Math.max(Math.abs(domain[0]), Math.abs(domain[1]), domain[1] - domain[0]);
 
-  /*
+  /**
    * Reuse deterministic borrowed callbacks, retaining only call-local
    * snapshots.
    */
@@ -70,7 +70,7 @@ export function balanceRecoveryGhoshApproximation(
     return value;
   }
 
-  /*
+  /**
    * Every candidate uses the same normal graph and triangle-branch admission.
    */
   function observe(t: number, rho: number): number | undefined {
@@ -83,7 +83,7 @@ export function balanceRecoveryGhoshApproximation(
         );
   }
 
-  /*
+  /**
    * A signed-lobe sum vanishes precisely at the witnessed equioscillation.
    */
   function imbalance(rho: number): readonly [number, number] | undefined {
@@ -101,7 +101,7 @@ export function balanceRecoveryGhoshApproximation(
     return [positive + negative, Math.max(positive, -negative)];
   }
 
-  /*
+  /**
    * Refine an observed local absolute maximum without increasing a fixed grid.
    */
   function peak(

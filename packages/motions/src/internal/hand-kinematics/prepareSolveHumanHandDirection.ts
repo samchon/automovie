@@ -10,7 +10,7 @@ import type { IHumanHandAxes } from "./IHumanHandAxes";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { readHumanHandAxes } from "./readHumanHandAxes";
 
-/*
+/**
  * The world unit vector of a named direction for a hand of a performer heading
  * `yaw`.
  * Parameter side: The acting hand, which `out` and `in` mirror by.
@@ -37,7 +37,7 @@ export function prepareSolveHumanHandDirection(
   }
 }
 
-/*
+/**
  * The direction's unit vector on the hand's own axes.
  */
 function unitOf(
@@ -75,7 +75,7 @@ function unitOf(
     : AutoMovieEngineVector3.normalize(local);
 }
 
-/*
+/**
  * The tagged source of a direction. An axis name is the shorthand of the axis
  * form, and the untagged geometries predate the tag; the type gives each saved
  * form the other's fields as `never`, so its own field tells them apart.

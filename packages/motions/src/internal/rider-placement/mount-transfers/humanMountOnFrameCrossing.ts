@@ -1,4 +1,4 @@
-/*
+/**
  * The seconds the pelvis crosses to the seat over: late astride, after the
  * far leg has left the floor, to the contact at 80 % of the climb; from the
  * start onto a seat sat with the legs ahead.

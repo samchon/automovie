@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/*
+/**
  * Inventories Markdown paths without following directory symlinks.
  */
 export function markdownFiles(

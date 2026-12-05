@@ -5,7 +5,7 @@ import type {
 import { approach } from "../motion-vocabulary/choreography/approach";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * The follower of a walking partner dance: at the leader's right, 0.4 m off
  * (provisional, a promenade's side-by-side hold), walking at the leader's
  * speed (the slow walk, IAutoMovieMotionHumanWalkParams.pace) by the

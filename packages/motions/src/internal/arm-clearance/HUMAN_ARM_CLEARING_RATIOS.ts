@@ -1,4 +1,4 @@
-/*
+/**
  * The ratios of the way at which a carry's clearing is solved: the tenths,
  * and the twentieths beside both ends (provisional: each a few centimetres of
  * a hand's way).

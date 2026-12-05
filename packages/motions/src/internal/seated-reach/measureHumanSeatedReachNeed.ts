@@ -59,7 +59,7 @@ export function measureHumanSeatedReachNeed(
   };
 }
 
-/*
+/**
  * Find a reachable witness on the flexion arc, or its closest approach if it
  * misses.
  */

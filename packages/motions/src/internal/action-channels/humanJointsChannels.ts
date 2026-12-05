@@ -13,7 +13,7 @@ import { motionHumanChannel } from "./motionHumanChannel";
  * girdle's shrug, the spine's slump).
  */
 
-/*
+/**
  * The channels a set of angles is written on.
  * Parameter angles: Angles by bone.
  * Returns: The channels of its bones, in

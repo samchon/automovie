@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
 import { humanFitVariablesReach } from "./humanFitVariablesReach";
 import { humanFitVariablesUnit } from "./humanFitVariablesUnit";
 
-/*
+/**
  * Whether a step, in solved units, reached the edge of its trust region.
  * Parameter variables: The variables.
  * Returns: The reader of whether some variable moved to within a hundredth of

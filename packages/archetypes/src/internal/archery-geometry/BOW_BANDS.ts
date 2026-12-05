@@ -6,7 +6,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { BowBandsData } from "./BowBandsData";
 
-/*
+/**
  * The band of each free dimension of createBow a kind's model and draw
  * weight leave, by kind, with the sources they are read at: kept apart from the
  * producer so each file stays within its size. Read only as `createBow.BANDS`;

@@ -7,7 +7,7 @@ import {
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
 
-/*
+/**
  * Prepare the clip's root at `t`, folded through the node's staged placement.
  */
 export function prepareRootVelocityOfWorldRootAt(

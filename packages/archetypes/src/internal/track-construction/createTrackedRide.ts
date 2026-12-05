@@ -136,7 +136,7 @@ export function createTrackedRide(
       articulation: null,
     };
 
-    /*
+    /**
      * Compose the same local path with the occurrence's assigned world frame.
      */
     function at(distance: number): IAutoMovieTransform {
@@ -234,25 +234,25 @@ export function createTrackedRide(
     };
   };
 }
-/*
+/**
  * Lateral and forward axes of the authored threshold.
  */
 const LOCAL_X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
 const LOCAL_Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-/*
+/**
  * Match the engine's unit-rotation admission scale when checking boarding
  * frames.
  */
 const LEVEL_TOLERANCE: number = 1e-6;
 
-/*
+/**
  * Usable waiting width beside the car, in metres.
  */
 const PLATFORM_WIDTH: number = 1.5;
 
-/*
+/**
  * The endpoint of a closed path owns the same platform and anchor as its
  * start.
  */
@@ -263,7 +263,7 @@ function placeDistance(
   return path.closed && distance === path.length ? 0 : distance;
 }
 
-/* Hold the first and last distances and retain each authored key exactly. */
+/** Hold the first and last distances and retain each authored key exactly. */
 function prepareRailDistance(
   keys: readonly IAutoMovieTrackedRide.IMark[],
 ): (t: number) => number {
@@ -283,7 +283,7 @@ function prepareRailDistance(
   };
 }
 
-/*
+/**
  * Put one time key at each explicitly authored mark and crossed rail station.
  */
 function trackKeys(
@@ -323,7 +323,7 @@ function trackKeys(
   return keys;
 }
 
-/*
+/**
  * Place a visible walkable platform directly alongside its level threshold.
  */
 function createPlatform(

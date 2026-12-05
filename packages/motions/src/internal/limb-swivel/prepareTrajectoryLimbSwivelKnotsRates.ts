@@ -15,7 +15,7 @@ import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnots
  * knots takes.
  */
 
-/*
+/**
  * Each knot's limb rates on the minimum-jerk path through the knots (Flash
  * and Hogan 1985, J Neurosci 5:1688, `HumanMinimumJerkSpline`): for each
  * limb, every run of consecutive knots that fit it on one branch is one path,
@@ -58,7 +58,7 @@ export function prepareTrajectoryLimbSwivelKnotsRates(
   );
 }
 
-/*
+/**
  * One limb's rates at each knot, none where no run holds it.
  */
 function rates(
@@ -113,7 +113,7 @@ function rates(
   return out;
 }
 
-/*
+/**
  * A limb's rates at a knot, none where no run holds it.
  */
 type Rate = ITrajectoryLimbSwivelKnotsRate | undefined;

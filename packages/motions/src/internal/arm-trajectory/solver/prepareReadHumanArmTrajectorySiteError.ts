@@ -95,12 +95,12 @@ export function prepareReadHumanArmTrajectorySiteError(
  * The error at one point: the slide's excess and the offsets.
  */
 interface IValue {
-  /*
+  /**
    * The slide past the disc, millimetres.
    */
   excess: number;
 
-  /*
+  /**
    * The offsets along the free axes, millimetres.
    */
   offsets: number[];

@@ -7,7 +7,7 @@ import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame"
 import type { IHumanMountOffSupportsRead } from "./IHumanMountOffSupportsRead";
 import { prepareHumanMountOffSupportsFrame } from "./prepareHumanMountOffSupportsFrame";
 
-/*
+/**
  * Read the named material when one is declared. A stationary interval is
  * borrowed only when the original rigid carrier proves the whole hold.
  */

@@ -11,7 +11,7 @@ import { preparePutDownRestingDemand } from "../put-down/preparePutDownRestingDe
 import { preparePutDownSocketTarget } from "../put-down/preparePutDownSocketTarget";
 import { putDownTargetTrack } from "../put-down/putDownTargetTrack";
 
-/*
+/**
  * Resolve the placement geometry at the earlier action's entry. The grasp
  * search then supplies only its particular hold and posture.
  */

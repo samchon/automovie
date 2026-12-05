@@ -14,7 +14,7 @@ import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/Au
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
 
-/*
+/**
  * Prepare one joint, given as its bone and its range, for the projection of its
  * three clinical angles into that range: the projection `clampJointRom`
  * documents, read from the angles themselves so a writer that has them (a posture's assembly) makes the
@@ -160,7 +160,7 @@ export function prepareClampJointRomValues(
   };
 }
 
-/*
+/**
  * The input record where the projected angles are its own, else a fresh record
  * of them.
  */
@@ -171,7 +171,7 @@ type IJointRecord = (
   input: IAutoMovieJointPose | undefined,
 ) => IAutoMovieJointPose;
 
-/*
+/**
  * Prepare one bone's records.
  */
 function prepareRecord(bone: AutoMovieHumanoidBone): IJointRecord {
@@ -189,7 +189,7 @@ function prepareRecord(bone: AutoMovieHumanoidBone): IJointRecord {
       : { bone, flexion, abduction, twist };
 }
 
-/*
+/**
  * Prepare one axis for its interval: null rest stays null, an immobile axis (no
  * interval) goes to neutral.
  */
@@ -210,7 +210,7 @@ function prepareClampAxis(
           : angle;
 }
 
-/*
+/**
  * The point of `allowed` closest to neutral: neutral itself when the range
  * brackets it, else the nearer bound. This is the swing cone's pull target: the
  * joint's most-retracted reachable articulation on that axis.

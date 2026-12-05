@@ -2,7 +2,7 @@ import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
 import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
 
-/*
+/**
  * The foot flat on its print, at rest.
  */
 export function flatWalkFootKey(print: IHumanWalkPrint, time: number): IHumanWalkFootKey {

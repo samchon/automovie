@@ -5,21 +5,21 @@ import type {
 
 import type { IPlacedPhysicalGeometryShape } from "../physical-geometry/IPlacedPhysicalGeometryShape";
 
-/*
+/**
  * A finite world box prepared once for this part.
  */
 export interface IPreparedPart {
-  /*
+  /**
    * Borrowed evaluated geometry and stable path.
    */
   source: IAutoMovieSceneCollision.IPart;
-  /*
+  /**
    * Conservative box used only to reject candidate pairs.
    */
   bounds: IAutoMovieSubjectBox;
-  /* Raw bounds and reusable narrow-phase geometry of a solid part. */
+  /** Raw bounds and reusable narrow-phase geometry of a solid part. */
   shape: IPlacedPhysicalGeometryShape | null;
-  /*
+  /**
    * Native-query precision margin in metres at this coordinate scale.
    */
   margin: number;

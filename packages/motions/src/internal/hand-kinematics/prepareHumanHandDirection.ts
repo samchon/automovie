@@ -8,7 +8,7 @@ import type { IHumanHandAxes } from "./IHumanHandAxes";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { readHumanHandAxes } from "./readHumanHandAxes";
 
-/*
+/**
  * Prepare a fixed hand's named axes for changing actual headings.
  * Parameter side: The unchanged acting hand; the ordinary right-side
  * fallback is preserved.

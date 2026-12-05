@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHuma
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { RUMMAGE } from "./RUMMAGE";
 
-/*
+/**
  * Search the bag floor. A found-item request adds a pickup.
  * Parameter chain: The searcher's chain, standing within reach of the bag's
  * opening.

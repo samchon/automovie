@@ -32,7 +32,7 @@ import { prepareHumanFrame } from "./prepareHumanFrame";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import { standQuietKey } from "../../locomotion/standQuietKey";
 
-/*
+/**
  * Plan an inchworm.
  * Parameter context: The crawl's context.
  * Returns: The plan.
@@ -252,7 +252,7 @@ export function prepareInchwormCrawl(
   });
 }
 
-/*
+/**
  * The limb's step number and the stance it arrives at.
  */
 type IStep = {
@@ -261,7 +261,7 @@ type IStep = {
   stance: number;
 };
 
-/*
+/**
  * One limb's step of the walk: its count, its length along the heading and
  * the event its stance names.
  */
@@ -272,7 +272,7 @@ type IWalkStep = {
   event: string | undefined;
 };
 
-/*
+/**
  * The record of `IPlanResult`'s site.
  */
 type IPlanResult = {

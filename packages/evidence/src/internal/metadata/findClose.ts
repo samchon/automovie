@@ -1,4 +1,4 @@
-/*
+/**
  * Finds the first HTML closing marker, including a malformed inline close.
  */
 export function findClose(lines: string[], start: number): number {

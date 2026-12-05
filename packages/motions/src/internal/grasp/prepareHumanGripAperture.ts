@@ -16,7 +16,7 @@ import type {
 
 import { prepareHumanGripChain } from "./prepareHumanGripChain";
 
-/*
+/**
  * Prepare the thumb and index geometry for one synchronous aperture search.
  * Parameter body: The body and its digit capsules, unchanged through the search.
  * Parameter side: The hand whose shapes are searched.
@@ -47,10 +47,10 @@ export function prepareHumanGripAperture(
   };
 }
 
-/* A digit's tip, world metres, on the resolved bones. */
+/** A digit's tip, world metres, on the resolved bones. */
 type ITip = (resolved: IAutoMovieResolvedBones) => IAutoMovieVector3;
 
-/*
+/**
  * Prepare a digit's tip: its distal bone and the tip's place on it.
  */
 function prepareTip(chain: IAutoMovieCurlChainUntilContact.IChain): ITip {

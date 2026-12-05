@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_MOUNT_ON } from "../mount-transfers/HumanMount";
 
-/*
+/**
  * The ball a foot pivots about between two keys: the foot planted on its ball
  * in both, the ball on the same place within the campaign's 5 mm contact
  * bound (`HumanMount.ON`), as a foot kept in its stirrup while the seat

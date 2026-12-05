@@ -61,7 +61,7 @@ import { humanSabreCharge, humanSabreChargeEvents } from "./humanSabreCharge";
 import { latency as humanResponseLatency } from "../../seeded-variation/human-response/latency";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * A sabre's slope and engage from the saddle (`IAutoMovieMotionHumanSabre`):
  * carried on the seat contact, the right hand closes on the held sabre's grip
  * and is placed by the sabre's own geometry (`StrikingHeld`) at stations laid
@@ -88,38 +88,38 @@ export const HumanSabre: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSab
     plan: planHumanSabre,
   };
 
-/*
+/**
  * The law's context.
  */
 type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSabre>;
 
-/*
+/**
  * A carriage's station in the seat frame: the grip's place, the way the blade
  * points and the way its true edge faces.
  */
 interface IStation {
-  /*
+  /**
    * The grip's place, metres.
    */
   grip: IAutoMovieVector3;
 
-  /*
+  /**
    * The way the blade points, a unit vector.
    */
   axis: IAutoMovieVector3;
 
-  /*
+  /**
    * The way the true edge faces.
    */
   edge: IAutoMovieVector3;
 }
 
-/*
+/**
  * The alternatives of `StationsEntryItem`'s site.
  */
 type StationsEntryItem = "slope" | "engage";
 
-/*
+/**
  * Admit the carriage and the charge, lay both stations, then sample.
  */
 function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {

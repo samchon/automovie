@@ -23,7 +23,7 @@ export function prepareHumanObjectFrame(): (
   };
 }
 
-/*
+/**
  * The tagged frame of a placement, for authored props and sampled placement
  * callbacks alike. Untagged frames predate the tag; the type gives each the
  * other frame's fields as `never`, so its `position` tells them apart. The

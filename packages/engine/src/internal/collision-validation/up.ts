@@ -1,6 +1,6 @@
 import { BITS } from "../texture-admission/BITS";
 
-/*
+/**
  * Return the next larger binary64 value, including at zero and overflow.
  * Not `adjacentFloat64`: interval bounds keep Infinity as a sentinel and round
  * outward into it, where the shared finite stepper throws.

@@ -7,7 +7,7 @@ import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoi
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-/*
+/**
  * Prepare the root that puts a tilted posture's hip joints' middle at a
  * place.
  * Parameter body: The body.

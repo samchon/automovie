@@ -2,7 +2,7 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 import type { IProp as ILadderAccessSurfaceProp } from "./ladder-access-surface/IProp";
 import type { ISurface as ILadderAccessSurfaceSurface } from "./ladder-access-surface/ISurface";
 
-/*
+/**
  * Read the fixed rectangular support that admits a ladder landing.
  */
 export function ladderAccessSurface(

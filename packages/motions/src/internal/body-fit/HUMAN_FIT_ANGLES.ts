@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-/*
+/**
  * The joint angles of the whole body a fit moves: the trunk, the neck, the
  * head and the four limbs, each a bone and its axis (flexion, abduction,
  * twist). The trunk is the spine and the chest: the polygon man's rig carries

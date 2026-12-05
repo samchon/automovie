@@ -68,28 +68,28 @@ import type { IHumanBendUnmadeBoundProps } from "./IHumanBendUnmadeBoundProps";
 
 /** Inputs for bounding elbow strain over a swivel interval. */
 export interface IHumanBendBoundProps {
-  /*
+  /**
    * The upper arm's clinical basis, admitted and normalized.
    */
   basis: IAutoMovieJointAxes;
 
-  /*
+  /**
    * The upper arm's rest frame, lifting rest-relative degrees to clinical
    * ones.
    */
   frame: IAutoMovieRestFrame | undefined;
 
-  /*
+  /**
    * The upper arm's range, whose half widths the strain divides by.
    */
   range: IAutoMovieJointConstraint | null;
 
-  /*
+  /**
    * The hanging arm's clinical shoulder angles, degrees.
    */
   neutral: IHumanBendSearchAngles;
 
-  /*
+  /**
    * The hand's turn the strain adds, whose unmade excess bounds an unmade
    * place from below (`AutoMovieMotionHumanBendUnmadeBound`); absent where
    * the goal asks no rotation.

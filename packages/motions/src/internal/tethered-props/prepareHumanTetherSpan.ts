@@ -69,7 +69,7 @@ export function prepareHumanTetherSpan(
   };
 }
 
-/*
+/**
  * The line out at a second.
  */
 function prepareHumanTetherOut(

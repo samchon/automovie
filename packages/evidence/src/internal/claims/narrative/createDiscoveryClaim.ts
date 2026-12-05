@@ -7,7 +7,7 @@ import { productionLayers } from "../../manuscript/productionLayers";
 import { createDiscoveryReferences } from "../../contracts/references/createDiscoveryReferences";
 import { createContractRoot } from "../../contracts/createContractRoot";
 
-/*
+/**
  * Creates the open-world discovery claim for one layer.
  *
  * Discovery asks what this work needs that no shared contract states, so the

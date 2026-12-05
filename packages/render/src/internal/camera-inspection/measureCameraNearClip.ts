@@ -18,7 +18,7 @@ import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsSto
 import { readDrawnRanges } from "./readDrawnRanges";
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 
-/*
+/**
  * Measure how far a required subject's drawn surface reaches in front of the
  * delivery near plane inside the delivered frame.
  *
@@ -194,7 +194,7 @@ export function measureCameraNearClip(
   };
 }
 
-/*
+/**
  * Signed distance from the plane to the box corner deepest against its normal.
  */
 function leastDistance(box: Box3, plane: Plane): number {
@@ -207,7 +207,7 @@ function leastDistance(box: Box3, plane: Plane): number {
   );
 }
 
-/*
+/**
  * The same plane facing the other way.
  */
 function flip(plane: Plane): Plane {

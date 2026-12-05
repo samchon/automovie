@@ -10,7 +10,7 @@ import type {
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
 
-/*
+/**
  * Prepare the original heading/up choice of a hand's rotation.
  */
 function prepareOriented(
@@ -43,7 +43,7 @@ function prepareOriented(
 
 export { prepareOriented as prepareOrientedHumanHandTarget };
 
-/*
+/**
  * The original cosine beyond which the current heading counts as along the
  * normal.
  */

@@ -17,7 +17,7 @@ import type { IHumanMountPushBend } from "./IHumanMountPushBend";
 import type { IHumanMountPushPitch } from "./IHumanMountPushPitch";
 import { HUMAN_MOUNT_PUSH_DORSAL } from "./HUMAN_MOUNT_PUSH_DORSAL";
 
-/*
+/**
  * The pushing foot as the pelvis rises over it: where the shank, in the
  * knee's own plane, would bend the flat foot's ankle past `DORSAL`, its heel
  * rolls up about the ball until the ankle, the knee following it, is bent by

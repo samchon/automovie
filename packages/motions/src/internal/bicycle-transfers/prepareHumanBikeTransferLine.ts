@@ -10,7 +10,7 @@ import type {
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { BICYCLE_FLOOR_TOLERANCE } from "./humanBikeTransferLine";
 
-/*
+/**
  * The race line a bicycle transfer meets (World Triathlon Competition Rules
  * §7.1(h, j)): a mount counts a sole wholly on the floor, within `FLOOR`, past
  * the mount line along its heading; a dismount one wholly on the floor short of

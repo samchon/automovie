@@ -106,7 +106,7 @@ export function prepareToolPlayback<Plan extends IAutoMovieMotionHumanActionPlan
   };
 }
 
-/*
+/**
  * Once the native writer supplies the arm, read its base and acquired grip.
  */
 function prepareUnderTool(
@@ -129,7 +129,7 @@ function prepareUnderTool(
   };
 }
 
-/*
+/**
  * A reader of whether a posture stands on the frame.
  */
 function prepareSameFrame(
@@ -145,7 +145,7 @@ function prepareSameFrame(
     Object.is(posture.roll, roll);
 }
 
-/*
+/**
  * A reader of the side's arm goal.
  */
 function prepareArmGoal(
@@ -158,7 +158,7 @@ function prepareArmGoal(
     : ({ rightArm }) => rightArm;
 }
 
-/*
+/**
  * The record of `IPrepareToolPlaybackProps`'s site.
  */
 type IPrepareToolPlaybackProps<
@@ -187,7 +187,7 @@ type IPrepareToolPlaybackProps<
   work?: IToolPlaybackWork;
 };
 
-/*
+/**
  * One real displayed pose and the work constraint it carries at its second.
  */
 interface IWaypoint {
@@ -197,7 +197,7 @@ interface IWaypoint {
   site: IHumanArmTrajectoryModelSite | undefined;
 }
 
-/*
+/**
  * Lay the native trajectory and refine only intervals with a measured face miss.
  */
 function prepareTrajectory(

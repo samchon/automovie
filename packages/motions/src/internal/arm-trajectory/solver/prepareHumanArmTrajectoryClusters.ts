@@ -8,7 +8,7 @@ import type {
   IHumanArmTrajectoryClustersCluster,
 } from "./IHumanArmTrajectoryClustersCluster";
 
-/*
+/**
  * The runs of a frame's body corners that share a part, each with the sphere
  * about its corners (`HumanArmTrajectoryOverlap.embedded`'s first level of its
  * bounding-volume hierarchy).

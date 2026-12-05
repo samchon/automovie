@@ -15,7 +15,7 @@
  * - anything else: the whole frame held.
  */
 
-/*
+/**
  * How far a hooked bar may lie off square across the fingers, degrees either
  * way: a sculler's forearm meets the shaft at about 40 to 45 degrees at the
  * catch with the wrist flat and the fingers hooked over the handle (row2k,

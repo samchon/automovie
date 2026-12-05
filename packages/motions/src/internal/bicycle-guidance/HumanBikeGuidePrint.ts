@@ -5,7 +5,7 @@ import type {
 
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 
-/*
+/**
  * A footprint landing at a second, not yet lifted.
  */
 export function HumanBikeGuidePrint(

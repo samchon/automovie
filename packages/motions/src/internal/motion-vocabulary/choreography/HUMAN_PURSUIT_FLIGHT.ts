@@ -1,4 +1,4 @@
-/*
+/**
  * How far a flight runs when no distance is given, hip heights (provisional:
  * about eight metres for an adult, out of a room's reach).
  */

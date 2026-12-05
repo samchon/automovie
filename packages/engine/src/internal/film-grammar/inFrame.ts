@@ -7,7 +7,7 @@ import {
 import { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection";
 import type { INdcPoint } from "../camera-projection/INdcPoint";
 
-/*
+/**
  * Whether `point` is inside the camera's frustum, near and far included.
  */
 export function inFrame(

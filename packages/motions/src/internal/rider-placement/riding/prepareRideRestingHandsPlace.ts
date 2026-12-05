@@ -10,7 +10,7 @@ import type {
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IRideRestingHandsRest } from "./IRideRestingHandsRest";
 
-/*
+/**
  * Prepare a resting hand's arm goal on a posture: its wrist, its turn and its
  * elbow carried by the posture's root and heading.
  * Parameter rest: The hand's wrist and elbow in the seated root frame.

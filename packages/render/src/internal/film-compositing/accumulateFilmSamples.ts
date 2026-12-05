@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../../draw/IAutoMovieRenderAccumulateFilmSamplesProps";
 
-/*
+/**
  * Place and draw every sub-frame sample of one frame into the film response
  * stage's running average, then place the frame's own second again.
  *
@@ -70,7 +70,7 @@ export async function accumulateFilmSamples(
   return samples;
 }
 
-/*
+/**
  * Copy `base` into `scratch`, move its eye by `eye` metres along `base`'s world
  * right and up axes, and shear its projection so the plane at `focusDistance`
  * projects as it did from `base`.

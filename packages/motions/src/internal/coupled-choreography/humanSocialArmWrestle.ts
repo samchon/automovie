@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSocial,
 } from "@automovie/interface";
 
-/*
+/**
  * Arm wrestling across a table: both perform `armWrestle` on one point of the
  * table's top, `table` in world metres, and `winner` pins the other after
  * `seconds` of struggle (3 when absent), the forearms ending `pin` degrees
@@ -44,17 +44,17 @@ export const humanSocialArmWrestle: IAutoMovieMotionHumanMutual<
   },
 };
 
-/*
+/**
  * The alternatives of `CastEntryItem3`'s site.
  */
 type CastEntryItem3 = "one" | "other";
 
-/*
+/**
  * The alternatives of `ArmWrestleRole`'s site.
  */
 type ArmWrestleRole = "one" | "other";
 
-/*
+/**
  * The alternatives of `ArmWrestle`'s site.
  */
 type ArmWrestle = "one" | "other";

@@ -13,7 +13,7 @@ import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { prepareCorrectXpbdContactRow } from "./prepareCorrectXpbdContactRow";
 import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
 
-/*
+/**
  * One position pass over the contacts.
  * Parameter h: The substep, seconds.
  * Parameter allowed: The depth left uncorrected, metres.
@@ -188,7 +188,7 @@ export function prepareSolveXpbdContactPositions(
   };
 }
 
-/*
+/**
  * Where a body-frame offset was at the start of the step.
  */
 function previous(
@@ -202,7 +202,7 @@ function previous(
   );
 }
 
-/*
+/**
  * One static torsional friction correction of a patch: the pair's relative
  * turn about the normal since the substep's start, `theta`, is undone by the
  * multiplier change `dlambda = -theta / w` (Mueller et al. 2020, eq. 4 with
@@ -248,7 +248,7 @@ function twist(
   }
 }
 
-/*
+/**
  * A body's turn since the substep's start as a rotation vector, `2 vec(q
  * q_prev^-1)` on the shorter arc, the rotation its derived angular velocity
  * carries (`AutoMovieEngineXpbdIntegration.derive`), radians.
@@ -262,7 +262,7 @@ function turn(body: AutoMovieEngineXpbdBody): IAutoMovieVector3 {
   return { x: sign * dq.x, y: sign * dq.y, z: sign * dq.z };
 }
 
-/*
+/**
  * A patch's torsional row: a unit moment about the normal on the first body
  * and its opposite on the second. A jointed body takes it through its tree
  * as a couple, two opposite unit impulses half a metre either side of the
@@ -358,7 +358,7 @@ function prepareTwistRow(
   };
 }
 
-/*
+/**
  * The zero displacement of a pure turn.
  */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

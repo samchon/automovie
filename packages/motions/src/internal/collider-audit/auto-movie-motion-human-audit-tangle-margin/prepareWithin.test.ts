@@ -42,7 +42,7 @@ function corners(h: IAutoMovieVector3): IAutoMovieVector3[] {
   return out;
 }
 
-/*
+/**
  * Two segments of one body: a cube of 0.1 m (the chest) at the origin, and a
  * bar of 0.6 x 0.1 x 0.1 m (the right forearm) turned 45 degrees about its
  * length. Its lower edge runs along X `DEPTH` below the cube's top face, where

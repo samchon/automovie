@@ -1,6 +1,6 @@
 import { IAutoMovieKeyframe, IAutoMoviePose } from "@automovie/interface";
 
-/*
+/**
  * Prepare the keys of one easing: each key eases out of itself.
  */
 export function prepareKey(

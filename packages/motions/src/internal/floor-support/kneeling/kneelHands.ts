@@ -16,7 +16,7 @@ import {
 } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareBendFloorHand } from "../../bend-lowering/prepareBendFloorHand";
 
-/*
+/**
  * A kneel's hands (`kneel.plan`): onto the thighs while the hips lower and off
  * them as the body starts to rise, the arms laid in one group, the hands opened
  * flat as the palms come to the thighs (`bendFloorHand`). Read from the plan's

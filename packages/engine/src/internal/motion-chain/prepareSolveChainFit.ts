@@ -13,7 +13,7 @@ import { prepareOrientChainBend } from "./prepareOrientChainBend";
 import { prepareSeedChainTwist } from "./prepareSeedChainTwist";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 
-/*
+/**
  * A reader that fits a reachable two-bone chain to a model-frame target under the rig's
  * effective ROM, retaining authored non-chain joints. A deterministic finite
  * bend-plane search scores clamped FK and keeps the source bend-stage pose

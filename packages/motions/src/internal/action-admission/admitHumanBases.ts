@@ -4,7 +4,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse two parts that end the motion on different bases.
  */
 export function admitHumanBases(parts: readonly IAutoMovieMotionHumanPreparedPart[]): void {

@@ -32,7 +32,7 @@ import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { prepareSupportKeyHeels } from "../body-kinematics/prepareSupportKeyHeels";
 import { prepareSupportSeed } from "../body-kinematics/prepareSupportSeed";
 
-/*
+/**
  * The key posture on a set of contacts, refused where a contact misses.
  * Parameter body: The body.
  * Parameter miss: How far a contact may miss its target, millimetres.
@@ -266,7 +266,7 @@ export function prepareSupportKeySolved(
   };
 }
 
-/*
+/**
  * A contact with no authored or previously laid world position yet.
  */
 type ContactPoint = IAutoMovieVector3 | null;

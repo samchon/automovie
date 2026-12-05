@@ -5,7 +5,7 @@ import type {
 import { WORKOUT_LAW } from "../workout-planning/WORKOUT_LAW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * One turn of a hammer or discus thrower.
  */
 export const humanSportWorkoutHammerTurn: IAutoMovieMotionHumanActionLaw<

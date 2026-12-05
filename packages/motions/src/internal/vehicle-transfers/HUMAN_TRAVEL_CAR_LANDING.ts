@@ -1,4 +1,4 @@
-/*
+/**
  * The share of the turn from the entry's heading to the seat's the body has
  * made as the pelvis lands; the rest comes as the seated body swivels while
  * the trailing leg swings in (provisional, not read from a study: the

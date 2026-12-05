@@ -24,7 +24,7 @@ import { humanTabletopPick } from "./humanTabletopPick";
  * their own (provisional: no study of tabletop speeds). A chess move is one
  * pick and one place, a deal one pair per seat.
  */
-/*
+/**
  * Move a chess piece to a square, first setting a captured piece aside.
  * Parameter chain: The chain the move continues.
  * Parameter params: The board, piece, target, board state and capture.

@@ -27,7 +27,7 @@ import { prepareFingersHumanBehindHead } from "../head-placement/prepareFingersH
 import { prepareRayHumanBehindHead } from "../head-placement/prepareRayHumanBehindHead";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
-/*
+/**
  * The turn about the head's vertical, from straight behind toward a side, at
  * which a palm lies behind the head, radians: the least at which a flat hand
  * laid there, palm into the head and fingers as `prepareFingersHumanBehindHead`

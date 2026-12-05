@@ -9,7 +9,7 @@ import type {
 
 import { prepareHumanRiseFoot } from "./prepareHumanRiseFoot";
 
-/*
+/**
  * How far the root moves with the ankles of a rise: the mean of both ankles'
  * travel.
  * Parameter body: The body.
@@ -38,7 +38,7 @@ export function prepareHumanRiseLift(
     );
 }
 
-/*
+/**
  * How far a foot's ankle travels with the heel's raise, degrees.
  */
 function prepareTravel(

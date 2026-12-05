@@ -180,7 +180,7 @@ export function prepareClimbStairsCarry(
   return preparePlan(plan);
 }
 
-/*
+/**
  * A limb's goal moved by a carry; one attached to a bone rides it already.
  */
 function carriedGoal(
@@ -203,7 +203,7 @@ function carriedGoal(
   };
 }
 
-/*
+/**
  * How far the weight has passed onto the prop at a ratio of the climb, from the
  * first tread touchdown to the last floor print's lift.
  */
@@ -219,7 +219,7 @@ function preparePassed(
     ease(Math.max(0, Math.min(1, (ratio - first) / span)));
 }
 
-/*
+/**
  * How far the trunk turns with the prop at a ratio of the climb, from the last
  * floor print's lift to the end.
  */
@@ -231,7 +231,7 @@ function prepareTurning(last: number): (ratio: number) => number {
     ease(Math.max(0, Math.min(1, (ratio - last) / span)));
 }
 
-/*
+/**
  * The carry of a foot at a second, of a goal's point there.
  */
 type FootCarry = (
@@ -240,7 +240,7 @@ type FootCarry = (
   now: IAutoMovieMotionHumanSupportCarry.ICarry,
 ) => IAutoMovieMotionHumanSupportCarry.ICarry;
 
-/*
+/**
  * A foot's plant, its ends ratios of the climb, and what carries it.
  */
 interface IBorne {
@@ -253,7 +253,7 @@ interface IBorne {
   ) => IAutoMovieMotionHumanSupportCarry.ICarry;
 }
 
-/*
+/**
  * A foot's carry: its plants', and between two of them from the one to the
  * other.
  */
@@ -288,7 +288,7 @@ function prepareFootCarry(
   };
 }
 
-/*
+/**
  * A foot passing from one plant's carry to the next's over its swing.
  */
 function prepareFootSwing(before: IBorne, next: IBorne): FootCarry {
@@ -306,7 +306,7 @@ function prepareFootSwing(before: IBorne, next: IBorne): FootCarry {
         );
 }
 
-/*
+/**
  * A foot's plant windows, in order.
  */
 function footPlants(

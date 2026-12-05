@@ -184,7 +184,7 @@ function prepareDemandedSkinFaces(
 }
 
 
-/*
+/**
  * One weight of a skinned particle: its bone's index, its share of the blend
  * and the particle's offset in the bone's frame at the bind, metres.
  */
@@ -194,7 +194,7 @@ interface IWeight {
   offset: IAutoMovieVector3;
 }
 
-/* One lattice face in winding order and the normals it contributes to. */
+/** One lattice face in winding order and the normals it contributes to. */
 interface IFace {
   order: number;
   corners: readonly [number, number, number];

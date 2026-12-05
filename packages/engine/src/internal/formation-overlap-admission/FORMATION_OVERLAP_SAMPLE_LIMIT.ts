@@ -1,4 +1,4 @@
-/*
+/**
  * Interior sample budget of 16; every authored endpoint remains even when
  * endpoint count exceeds the budget.
  */

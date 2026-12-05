@@ -15,7 +15,7 @@ import type {
 import { prepareHumanLegGeometry } from "./prepareHumanLegGeometry";
 import { prepareHumanLegSwivel } from "../limb-swivel/prepareHumanLegSwivel";
 
-/*
+/**
  * The leg posed from a held branch and swivel, its ankle at a target.
  * Parameter body: The body.
  * Parameter side: The leg.
@@ -52,7 +52,7 @@ export function preparePlaceHumanLeg(
   };
 }
 
-/*
+/**
  * Actual leg FK shared by ordinary and fixed-source posing.
  */
 function placed(

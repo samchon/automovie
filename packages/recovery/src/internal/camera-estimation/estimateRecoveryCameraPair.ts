@@ -17,7 +17,7 @@ import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
 import { admitRecoveryCameraPair } from "./admitRecoveryCameraPair";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 
-/*
+/**
  * Observe automatic image correspondences and estimate a calibrated relative
  * pose. Two unchanged RGB charts, corrected supplied intrinsics and a static
  * scene are caller premises. Integer coordinates denote pixel centres.

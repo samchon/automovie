@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/* Measure the shared proximal region of two adjacent neutral fingers. Only
+/** Measure the shared proximal region of two adjacent neutral fingers. Only
  * the two first phalanges may overlap at their measured depth and extent.
  */
 export function prepareHumanGripRestOverlap(
@@ -51,7 +51,7 @@ export function prepareHumanGripRestOverlap(
   };
 }
 
-/* Distance to the other core is convex along this core. The fixed base is
+/** Distance to the other core is convex along this core. The fixed base is
  * inside its contact distance, so there is at most one exit to bracket.
  */
 function overlapShare(
@@ -81,7 +81,7 @@ function overlapShare(
       }).high;
 }
 
-/* The distance of a point along one core to the other core, less the contact
+/** The distance of a point along one core to the other core, less the contact
  * distance.
  */
 function prepareGap(

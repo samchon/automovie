@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds between two readings of the handle's path, and between two
  * entries of the walk's clock.
  */

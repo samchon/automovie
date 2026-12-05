@@ -17,7 +17,7 @@ import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFra
 import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
 import { putDownTargetTrack } from "./putDownTargetTrack";
 
-/*
+/**
  * Admit horizontal translation of a directly placed rigid receiver. The
  * displayed socket is checked at intervals of at most 1/120 s, including when
  * it rides an authored track through initial prop mounts. Fixed sockets keep

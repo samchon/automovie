@@ -108,7 +108,7 @@ export function humanHandParentReadLocate(
   return best;
 }
 
-/*
+/**
  * The same actual parent-frame result used by the attachment owner.
  */
 type Frame = ReturnType<IAutoMovieViewPart["axis"]["at"]>;

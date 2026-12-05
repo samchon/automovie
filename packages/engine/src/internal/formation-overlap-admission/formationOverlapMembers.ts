@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { FORMATION_OVERLAP_MEMBER_LIMIT } from "./FORMATION_OVERLAP_MEMBER_LIMIT";
 import type { IFormationMemberPoint } from "../validation-shared/IFormationMemberPoint";
 
-/*
+/**
  * Enumerate the first min(count,4096) designed slot points.
  *
  * This caps crowd placement work while preserving slot identities.

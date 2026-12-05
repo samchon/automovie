@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The load shares of point supports under a borne centre: the least-norm
  * shares that sum to one with their weighted centre under the centre, `w =
  * A^T (A A^T)^+ b` for the rows (1, x, z) in plan. Collinear supports share
@@ -38,7 +38,7 @@ export function humanCarriedCouplingLoadShares(
   }
 }
 
-/*
+/**
  * The least-norm shares of points, summing to one, whose weighted centre lies
  * under a centre in plan (`shares` states the method); one point bears all.
  */
@@ -93,7 +93,7 @@ function leastNorm(
   );
 }
 
-/*
+/**
  * A plan offset's part along the line at an angle, radians.
  */
 function prepareAlong(angle: number): (x: number, z: number) => number {

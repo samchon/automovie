@@ -10,7 +10,7 @@ import { WALK_REACH_STANCE_SIDE } from "./WALK_REACH_STANCE_SIDE";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { prepareWalkReachSwing } from "./prepareWalkReachSwing";
 
-/*
+/**
  * Prepare fixed body and foot geometry that hold a swinging foot inside its
  * leg's ranges under a settled pelvis: the ankle within reach and no further
  * behind the hip than a thigh `EXTENSION` degrees back and the knee's bend

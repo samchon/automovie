@@ -48,7 +48,7 @@ import { FORM as MARTIAL_ART_STANCE_FORMS_FORM } from "./martial-art-stance-form
 import type { IGuard as IMartialArtStanceFormsGuard } from "./martial-art-stance-forms/IGuard";
 import { GUARDS as MARTIAL_ART_STANCE_FORMS_GUARDS } from "./martial-art-stance-forms/GUARDS";
 
-/*
+/**
  * A lead step into two linked planted weight shifts and a return to entry. The
  * karate form links a front and back stance with a chambered fist and a
  * switching arm path. Tai chi links a forward shift and a rollback with open

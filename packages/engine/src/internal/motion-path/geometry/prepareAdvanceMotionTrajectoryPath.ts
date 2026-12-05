@@ -114,7 +114,7 @@ export function prepareAdvanceMotionTrajectoryPath(
   };
 }
 
-/* Radians per degree. */
+/** Radians per degree. */
 const DEGREE: number = Math.PI / 180;
 
 /**

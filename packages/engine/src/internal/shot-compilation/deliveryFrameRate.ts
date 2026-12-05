@@ -6,7 +6,7 @@ import {
 
 import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
 
-/*
+/**
  * The exact delivery rate, or undefined when no `fps` is stated or it is
  * refused.
  */

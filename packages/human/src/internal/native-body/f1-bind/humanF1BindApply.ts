@@ -193,7 +193,7 @@ export function humanF1BindApply(
   return { positions, moved: receipts };
 }
 
-/*
+/**
  * The share a step gives at a value of its own measure.
  */
 function prepareStep(

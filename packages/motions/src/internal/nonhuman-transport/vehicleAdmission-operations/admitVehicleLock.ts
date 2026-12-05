@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { RADIANS } from "./RADIANS";
 
-/*
+/**
  * A bend tighter than an Ackermann vehicle's lock. The least trajectory radius
  * at lock is closed form: the bicycle model's wheel at `lock / ratio`
  * degrees turns the rear axle on `wheelbase / tan`, and the root `rear`

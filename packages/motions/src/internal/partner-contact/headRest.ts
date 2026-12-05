@@ -78,7 +78,7 @@ export const headRest: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeadR
     plan: planHeadRest,
   };
 
-/*
+/**
  * Rest the head on a partner. The resting head's own region, the temple on the
  * side the partner's region lies unless named, is brought to the partner's
  * region. The body leans from the hips as a kiss does (`kissBody`, seated or on
@@ -342,7 +342,7 @@ function planHeadRest(
   };
 }
 
-/*
+/**
  * The share of the body's weight a resting head lays on the partner: `RESTING`
  * of the head and neck segments' share of the body's own mass model.
  */
@@ -365,7 +365,7 @@ function load(body: IAutoMovieMotionHumanActionContext["body"]): number {
   return (HEAD_REST_RESTING * head) / model.mass;
 }
 
-/*
+/**
  * The aim at each second. A bearing contact reads current material, whereas
  * free transport gradually restores the feedback delay.
  */
@@ -390,7 +390,7 @@ function prepareFollowing(
   };
 }
 
-/*
+/**
  * The temple on the side of the performer the partner's region lies.
  */
 function side(
@@ -414,12 +414,12 @@ function side(
     : "templeRight";
 }
 
-/*
+/**
  * The alternatives of `PlanAddedBone`'s site.
  */
 type PlanAddedBone = "neck" | "head";
 
-/*
+/**
  * The alternatives of `PlanHeadRestPlanLimb`'s site.
  */
 type PlanHeadRestPlanLimb = "leftArm" | "rightArm";

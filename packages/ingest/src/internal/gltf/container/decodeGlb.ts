@@ -1,7 +1,7 @@
 import type { IParsedContainer } from "./IParsedContainer";
 import { decodeJson } from "./decodeJson";
 
-/*
+/**
  * Decode one GLB 2.0 container's mandatory JSON and optional BIN chunk.
  */
 export function decodeGlb(

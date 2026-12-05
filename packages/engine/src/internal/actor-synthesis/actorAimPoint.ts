@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Lift the selected actor's placement point by its eye height for lookAt.
  * Staged nodes without a context keep their borrowed placement point.
  */

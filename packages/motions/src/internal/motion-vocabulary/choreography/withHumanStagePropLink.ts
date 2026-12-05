@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import type { IWithHumanStagePropLinkKey } from "./IWithHumanStagePropLinkKey";
 
-/*
+/**
  * Attach an authored swing and settle to a digital stage prop's link hinge.
  *
  * Keyframes give hinge travel in degrees at seconds relative to a film instant.
@@ -62,7 +62,7 @@ export function withHumanStagePropLink(
   return { ...prop, tracks: [...(prop.tracks ?? []), track] };
 }
 
-/* Prepare the segment search and easing for the admitted hinge keys. */
+/** Prepare the segment search and easing for the admitted hinge keys. */
 function prepareTravel(
   samples: readonly IWithHumanStagePropLinkKey[],
   last: IWithHumanStagePropLinkKey,

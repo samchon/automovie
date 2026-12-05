@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The world point of an item-local point on an item frame.
  * Parameter frame: The item's world frame.
  * Parameter local: The point in the item's frame, metres.

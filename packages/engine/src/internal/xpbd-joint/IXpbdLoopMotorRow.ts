@@ -6,12 +6,12 @@ import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint
  * One motor row of a joint's velocity block.
  */
 export interface IXpbdLoopMotorRow {
-  /*
+  /**
    * The free axis in world space.
    */
   axis: IAutoMovieVector3;
 
-  /*
+  /**
    * The axis's motor.
    */
   motor: AutoMovieEngineXpbdJoint.IMotor;

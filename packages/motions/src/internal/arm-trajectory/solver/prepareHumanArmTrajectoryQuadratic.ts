@@ -69,7 +69,7 @@ export function prepareHumanArmTrajectoryQuadratic(
   };
 }
 
-/* Bind the sparse structure for a model with or without paid violations. */
+/** Bind the sparse structure for a model with or without paid violations. */
 function prepareProgram(
   model: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   soft: boolean,

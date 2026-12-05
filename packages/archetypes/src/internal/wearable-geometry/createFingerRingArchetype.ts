@@ -72,7 +72,7 @@ export function createFingerRingArchetype(
   return builder.build(d.mass);
 }
 
-/*
+/**
  * How many straight pieces draw the band's circle.
  */
 const PIECES: number = 12;

@@ -7,7 +7,7 @@ import { EXERCISE_INTERRUPTS } from "../workout-planning/EXERCISE_INTERRUPTS";
 import { exercisePlan } from "../workout-planning/exercisePlan";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * The A-skip in place: the knees driven up in turn.
  */
 export const humanSportWorkoutASkip: IAutoMovieMotionHumanActionLaw<

@@ -45,7 +45,7 @@ const CARBON: string = "#282d34";
 
 const WALL: number = 0.009;
 
-/*
+/**
  * The two sides' heights of work above the seat, metres (`scull`).
  */
 const WORK: Readonly<IWork> = {
@@ -53,16 +53,16 @@ const WORK: Readonly<IWork> = {
   low: 0.155,
 };
 
-/*
+/**
  * The two sides' heights of work (`WORK`).
  */
 interface IWork {
-  /*
+  /**
    * The higher lock's, the left scull's, metres.
    */
   high: number;
 
-  /*
+  /**
    * The lower lock's, the right scull's, metres.
    */
   low: number;
@@ -85,7 +85,7 @@ const PLATE: Readonly<IPlate> = {
   tilt: 37,
 };
 
-/*
+/**
  * Loft thin polygonal walls along one shared section family, with deck caps
  * outside the two footwells.
  */
@@ -146,7 +146,7 @@ function shell(builder: Build, length: number, beam: number): void {
   }
 }
 
-/*
+/**
  * Build one seat on two rails, the angled feet and a pair of articulated
  * sculls.
  */
@@ -259,7 +259,7 @@ function station(
   }
 }
 
-/*
+/**
  * A scull's swivel, dip, shaft, blade and handle are attached to the same
  * oarlock pivot.
  */

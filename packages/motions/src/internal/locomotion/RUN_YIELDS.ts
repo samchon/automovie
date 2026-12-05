@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
 
-/*
+/**
  * What a run lets an overlay take: the arms it would swing, the hands, the
  * head, and the trunk a throw, a pass or a shot on the run turns (Wagner et
  * al. 2011: the trunk's rotation carries an overarm throw's speed), while the

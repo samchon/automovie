@@ -3,7 +3,7 @@ import { STAND_ELBOW } from "./STAND_ELBOW";
 import { standAbduction } from "../locomotion/standAbduction";
 import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "./JUMP_JOINTS_SHOULDER_PER_ELBOW";
 
-/*
+/**
  * The jump's relaxed hands, upright trunk and arm swing at their authored
  * flexions. Push, flight and their endpoint readers use this same table.
  * Parameter body: The actual body whose resting fingers and arm separation are

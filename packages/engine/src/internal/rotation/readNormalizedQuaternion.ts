@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { quaternionNormalizationDivisor } from "./quaternionNormalizationDivisor";
 
-/*
+/**
  * Read normalized quaternion components synchronously without a unit record.
  * The visitor receives the original normalization's X/Y/Z/W values, the raw
  * quaternion and caller context. Context transfers existing inputs without

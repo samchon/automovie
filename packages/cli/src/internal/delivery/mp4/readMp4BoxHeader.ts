@@ -1,6 +1,6 @@
 import type { IMp4Box } from "./IMp4Box";
 
-/*
+/**
  * Decode one box header given the bytes available after its first byte: a
  * 32-bit size, a 64-bit size when the 32-bit one is 1, or the rest of the
  * parent when it is 0.

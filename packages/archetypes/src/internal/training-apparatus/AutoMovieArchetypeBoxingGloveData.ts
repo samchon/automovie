@@ -1,4 +1,4 @@
-/*
+/**
  * The boxing rules, read.
  */
 const IBA: string =

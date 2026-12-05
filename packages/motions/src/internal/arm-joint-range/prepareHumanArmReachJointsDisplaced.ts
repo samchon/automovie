@@ -9,7 +9,7 @@ import type { IHumanArmReachJointsClamps } from "./IHumanArmReachJointsClamps";
 import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDisplaced";
 import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeAngles";
 
-/*
+/**
  * Each joint axis's displacement by the rig's own clamp at the free angles:
  * the shoulder, the forearm with the wrist's distal twist, and the hand
  * without it, in that order, three axes each.
@@ -47,7 +47,7 @@ export function prepareHumanArmReachJointsDisplaced(
   };
 }
 
-/*
+/**
  * One joint's three axes' displacements by its clamp, at its angles in the
  * fit's frame; the joint is its bone without the side prefix.
  */

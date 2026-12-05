@@ -1,4 +1,4 @@
-/*
+/**
  * Construction sizes no source read gives, provisional.
  */
 const ESTIMATE: string =

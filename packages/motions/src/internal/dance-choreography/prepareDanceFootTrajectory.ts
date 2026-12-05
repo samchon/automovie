@@ -81,12 +81,12 @@ export function prepareDanceFootTrajectory(
  * A fixed floor offset in metres: x to the performer's left, z forward.
  */
 interface IOffset {
-  /*
+  /**
    * Metres to the performer's left.
    */
   x: number;
 
-  /*
+  /**
    * Metres forward.
    */
   z: number;
@@ -96,17 +96,17 @@ interface IOffset {
  * One existing held or travelling fixed-endpoint foot trajectory.
  */
 interface IInterval {
-  /*
+  /**
    * The preceding footfall's local offset.
    */
   from: IOffset;
 
-  /*
+  /**
    * The arriving footfall's local offset.
    */
   at: IOffset;
 
-  /*
+  /**
    * Actual rigid departure and arrival placements, borrowed unchanged.
    */
   placements: readonly [
@@ -114,7 +114,7 @@ interface IInterval {
     IAutoMovieMotionHumanFoot.IPlacement,
   ];
 
-  /*
+  /**
    * The swing's arc between the two placements, prepared with the trajectory.
    */
   arc: ReturnType<typeof prepareHumanLegArc>;
@@ -124,12 +124,12 @@ interface IInterval {
  * A current interval selection; it is released with this one observation.
  */
 interface IReading {
-  /*
+  /**
    * The existing held or travelling pair.
    */
   interval: IInterval;
 
-  /*
+  /**
    * Original half-beat progress, or one while held.
    */
   swing: number;
@@ -144,17 +144,17 @@ type IPrepareDanceFootTrajectoryReadNext = { beat: number; at: IOffset };
  * The record of `IPrepareDanceFootTrajectoryResult`'s site.
  */
 type IPrepareDanceFootTrajectoryResult = {
-  /*
+  /**
    * Current local offset in metres, with the original unclipped interpolation.
    */
   along: (t: number) => IOffset;
 
-  /*
+  /**
    * Fresh current world ankle and foot rotation from the native arc.
    */
   placed: (t: number) => IAutoMovieMotionHumanFoot.IPlacement;
 
-  /*
+  /**
    * Whether the original half-beat swing has completed.
    */
   planted: (t: number) => boolean;

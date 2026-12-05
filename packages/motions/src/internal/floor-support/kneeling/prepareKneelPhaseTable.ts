@@ -7,7 +7,7 @@ import { WALK_ROOT_REFERENCE_HIP } from "../../locomotion/WALK_ROOT_REFERENCE_HI
 import { KNEEL_PHASE_SECONDS } from "./KNEEL_PHASE_SECONDS";
 import type { IKneelPhase } from "./IKneelPhase";
 
-/*
+/**
  * A kneel's phase table: down through its keys (`stepBack`, `lowering`,
  * `kneeContact`, `secondKnee`, each `kneel.PHASES` long scaled by the square
  * root of the hip height over the walk's reference, Alexander 1984), the kind's

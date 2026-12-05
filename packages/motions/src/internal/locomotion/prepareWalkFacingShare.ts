@@ -8,7 +8,7 @@ import type {
 
 import { WALK_FACING_BACKWARD } from "./WALK_FACING_BACKWARD";
 
-/*
+/**
  * The share of its walking speed and step a walk keeps going a way it does
  * not face.
  * Parameter body: The body.

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanRange } from "@automovie/interface";
 
-/*
+/**
  * The tagged source of an amount. A level name is the shorthand of the level
  * form, and untagged scaled and explicit amounts predate the tag; the type
  * gives each the other's fields as `never`, so its `level` tells them apart.

@@ -6,7 +6,7 @@ import type {
 import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
 import { WALK_REACH_SHORT_KNEE } from "./WALK_REACH_SHORT_KNEE";
 
-/*
+/**
  * Prepare the fixed body's knee-flexed reach for repeated lowering claims.
  * Parameter body: The body whose measured thigh/shank determine reach, fixed
  * while the reader is used.

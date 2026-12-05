@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The point the hips swing about between two keys: the middle of the ankles
  * when both feet stay planted where they are in both keys, as on their
  * stirrups; none otherwise.

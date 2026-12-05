@@ -11,7 +11,7 @@ import type { IRouteAdmission } from "./IRouteAdmission";
 import { ROUTE_ADMISSION } from "./ROUTE_ADMISSION";
 import { admitsRoute } from "./admitsRoute";
 
-/* Read optional source facts and the selected native node without another pose solve. */
+/** Read optional source facts and the selected native node without another pose solve. */
 export function readMotionTrailSample(
   subject: IReadMotionTrailSampleSubject,
   query: IAutoMovieRenderMotionTrailSource.ISample,
@@ -76,7 +76,7 @@ export function readMotionTrailSample(
   };
 }
 
-/* Use the delivery camera placed for this point, including its own clip depth. */
+/** Use the delivery camera placed for this point, including its own clip depth. */
 function project(
   camera: THREE.PerspectiveCamera,
   origin: THREE.Vector3,
@@ -103,7 +103,7 @@ function project(
   };
 }
 
-/* Read one author-bound socket and its displayed support frame from the same pose. */
+/** Read one author-bound socket and its displayed support frame from the same pose. */
 function observeSupport(
   scene: THREE.Scene,
   binding: NonNullable<IAutoMovieRenderMotionTrailSource.IObservation["support"]>,

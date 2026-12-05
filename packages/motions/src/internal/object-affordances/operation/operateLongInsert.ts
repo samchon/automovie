@@ -55,7 +55,7 @@ import { standing as operateLongInsertStepStanding } from "./operate-long-insert
 import { prepareGrips as operateLongInsertStepPrepareGrips } from "./operate-long-insert-step/prepareGrips";
 import type { ISegment as IOperateLongInsertTrajectorySegment } from "./operate-long-insert-trajectory/ISegment";
 
-/*
+/**
  * A staff driven down a bore deeper than one grip reaches, `operate`'s
  * long-insert mode: a sponge or a rammer down a gun's bore, as a gun crew's No.
  * 1 slides his hands along the staff and steps in toward the muzzle.
@@ -566,7 +566,7 @@ export function operateLongInsert(
   }
 }
 
-/*
+/**
  * A segment with its length and, for a step, its walk and the posture the walk
  * ends on.
  */
@@ -577,7 +577,7 @@ interface IPlanned {
   ended?: IAutoMovieMotionHumanPosture;
 }
 
-/*
+/**
  * A planned segment on the clock: where it starts and ends in seconds, its
  * length as the easing reads it, and the differences between its ends.
  */

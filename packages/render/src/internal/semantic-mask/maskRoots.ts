@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-/*
+/**
  * Objects whose whole subtree belongs to one entry.
  *
  * Staged nodes are matched positionally because buildScene adds one
@@ -48,17 +48,17 @@ export function maskRoots(
 }
 
 interface IMaskRootsProps {
-  /*
+  /**
    * Built scene whose initial children follow the design node order.
    */
   scene: THREE.Scene;
 
-  /*
+  /**
    * Staged node identities used to resolve anonymous top-level groups.
    */
   design: IAutoMovieScene;
 
-  /*
+  /**
    * Palette from the same production, also indexed by named descendants.
    */
   mask: IAutoMovieSemanticMask;

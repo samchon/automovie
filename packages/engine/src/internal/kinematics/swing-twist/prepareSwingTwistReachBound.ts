@@ -157,12 +157,12 @@ export function prepareSwingTwistReachBound(
  * A closed interval of degrees.
  */
 interface IInterval {
-  /*
+  /**
    * Its least.
    */
   low: number;
 
-  /*
+  /**
    * Its greatest.
    */
   high: number;

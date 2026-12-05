@@ -4,7 +4,7 @@ import { PNG_SIGNATURE } from "./PNG_SIGNATURE";
 import { ascii } from "./ascii";
 import { beUint32 } from "./beUint32";
 
-/*
+/**
  * Read width/height from the24-byte PNG signature/IHDR prefix.
  *
  * Fixed offsets isolate this container's dimension extraction.

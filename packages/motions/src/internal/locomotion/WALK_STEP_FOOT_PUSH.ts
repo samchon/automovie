@@ -5,7 +5,7 @@
  * the rockers of each stance being `walkFoot`'s.
  */
 
-/*
+/**
  * The toe-off pitch of a straight step, degrees toes-down: the toes' joints
  * are extended about 55° at the end of pre-swing, the toes still flat on the
  * floor and the knee 40° bent (Perry and Burnfield). A shallower foot leaves

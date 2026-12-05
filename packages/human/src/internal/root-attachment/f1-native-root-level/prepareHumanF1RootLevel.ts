@@ -329,31 +329,31 @@ export function prepareHumanF1RootLevel(
   };
 }
 
-/*
+/**
  * Current immutable native inputs; no other part or loft is built.
  */
 interface IInput {
-  /*
+  /**
    * Shared original source calibration.
    */
   original: IAutoMovieHumanF1NativeRoot.ICalibration;
-  /*
+  /**
    * Reused original metric/derivative preparation.
    */
   prepared: IAutoMovieHumanF1NativeRoot.ILevelOriginal;
-  /*
+  /**
    * Current actual parent descriptor.
    */
   parent: IAutoMovieViewPart;
-  /*
+  /**
    * Its already prepared full source reader.
    */
   reader: IAutoMovieLoftViewFullSource.IReader;
-  /*
+  /**
    * Current independently generated child descriptor.
    */
   candidate: IAutoMovieViewPart;
-  /*
+  /**
    * Independent positive root-caliper ratios.
    */
   scale: readonly [number, number];

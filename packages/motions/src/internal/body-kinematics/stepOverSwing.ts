@@ -29,7 +29,7 @@ import type { IPlan as IStepOverPathPlan } from "../foot-support/step-over-path/
 import type { Swing as StepOverSwingSwing } from "./step-over-swing/Swing";
 import { LeadClearanceRefusal } from "./step-over-swing/LeadClearanceRefusal";
 
-/*
+/**
  * The free foot during a step over, from the hips lowered to its supports.
  * Fit its ankle and toe attitude, turn the trail landing about its ball,
  * and raise or advance the free sole where it needs obstacle clearance.
@@ -319,7 +319,7 @@ export function stepOverSwing(
   }
 }
 
-/*
+/**
  * The lead ankle and its articulated sole are corrected together at a key.
  * Unlike the three-pass flat-foot rocker, obstacle callbacks also read the
  * changed fore and aft world locations against the kerb ramps. Bound this

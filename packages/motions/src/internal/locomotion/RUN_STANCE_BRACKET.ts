@@ -1,4 +1,4 @@
-/*
+/**
  * The knee flexion at the mid-stance search's deep end, degrees: well past
  * `MIDDLE` and inside the knee's range.
  */

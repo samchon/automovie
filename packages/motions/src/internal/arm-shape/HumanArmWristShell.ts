@@ -12,7 +12,7 @@ import type {
 import { humanArmWristShellRadius } from "../../internal/arm-shape/humanArmWristShellRadius";
 import { prepareClampHumanArmJoint } from "../arm-trajectory/kinematics/prepareClampHumanArmJoint";
 
-/*
+/**
  * The native wrist's inner reach radius. A flexion hinge with locked abduction
  * and a distal forearm twist has a proven radius. Other rigs use zero, the
  * lower bound valid without those assumptions.

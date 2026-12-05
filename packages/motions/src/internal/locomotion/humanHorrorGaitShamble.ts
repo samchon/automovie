@@ -10,7 +10,7 @@ import { HUMAN_HORROR_GAIT_SCATTER } from "./HUMAN_HORROR_GAIT_SCATTER";
 import { prepareHumanHorrorGaitGait } from "./prepareHumanHorrorGaitGait";
 import { HUMAN_HORROR_GAIT_SHAMBLE } from "./HUMAN_HORROR_GAIT_SHAMBLE";
 
-/*
+/**
  * A shamble: a dragged stiff leg stood on briefly, the trunk leaning and the
  * arms hanging.
  */

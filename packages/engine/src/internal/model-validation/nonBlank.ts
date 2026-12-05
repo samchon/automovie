@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-/*
+/**
  * Reject an empty trimmed profile/trait label.
  *
  * Capability metadata shares one nonblank identity/name predicate.

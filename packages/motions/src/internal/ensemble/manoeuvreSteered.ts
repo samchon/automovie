@@ -14,7 +14,7 @@ import { steer as humanCrowdSteer } from "../gait-admission/human-crowd/steer";
 import { STEERED as HUMAN_MANOEUVRE_STEERED } from "../locomotion/human-manoeuvre/STEERED";
 import { STEP as HUMAN_CROWD_STEP } from "../gait-admission/human-crowd/STEP";
 
-/*
+/**
  * Each member's way to its new slot through the crowd's steering pass
  * (`HumanCrowd.steer`), the members walking from where they stand at the word:
  * the steered trajectory sampled every `STEERED` seconds, ending on the slot. The

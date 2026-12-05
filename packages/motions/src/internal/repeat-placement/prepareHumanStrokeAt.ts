@@ -4,7 +4,7 @@ import type { IHumanStrokeAt } from "./IHumanStrokeAt";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 
-/*
+/**
  * Where a second falls on the clock: the first cycle's start before the
  * window, the last cycle's end after it.
  * Parameter clock: The clock.
@@ -54,7 +54,7 @@ export function prepareHumanStrokeAt(
   };
 }
 
-/*
+/**
  * A cycle of the clock: its amplitude, its start and its length, seconds.
  */
 interface ICycle {

@@ -96,7 +96,7 @@ export function ofQuadrupedCarriage(
   return { parts, contacts };
 }
 
-/*
+/**
  * A missing identity cannot name an explicit carrier.
  */
 function identity(value: string | undefined, label: string): string {
@@ -105,7 +105,7 @@ function identity(value: string | undefined, label: string): string {
   return value;
 }
 
-/*
+/**
  * Optional producer selectors are a vocabulary, not an assertion that tack
  * was built.
  */

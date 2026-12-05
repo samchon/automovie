@@ -7,7 +7,7 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { IWritingSplay } from "./IWritingSplay";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 
-/*
+/**
  * The turns about the surface's normal that set two held tools' grips a hand
  * apart: the stroking tool's and the steadying one's, each through its
  * working point, its handle swung toward its own hand's side.
@@ -149,16 +149,16 @@ export function prepareWritingSplay(
   return turns(hi);
 }
 
-/*
+/**
  * A held tool's working point and its lever from the wrist.
  */
 interface IStrokeLever {
-  /*
+  /**
    * The working point's target, world metres.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * The working point from the wrist, world-turned, metres.
    */
   lever: IAutoMovieVector3;

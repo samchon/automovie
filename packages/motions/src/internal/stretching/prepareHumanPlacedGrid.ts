@@ -16,7 +16,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanTargetFallback } from "../reference-frames/prepareHumanTargetFallback";
 import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
 
-/*
+/**
  * A named grid place of the air around a posture, world metres: the heights
  * are the standing body's above the floor, and the distance and the lateral
  * are read from the floor point the pelvis stands over.

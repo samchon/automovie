@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
-/*
+/**
  * Where a hand holding nothing hangs: beside the hip, a quarter metre out and
  * a tenth below the root, turned by the posture's heading.
  * Parameter side: The hand.

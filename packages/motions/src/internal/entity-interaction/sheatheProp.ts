@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Seat a blade in a carrier and derive, on the carrier's mouth axis, the seat
  * where the blade's frame sits, the entry where it sits once drawn, a slider
  * from the seat toward the entry and a socket riding it, the carrier's guide.
@@ -151,7 +151,7 @@ export function sheatheProp(
   };
 }
 
-/*
+/**
  * The seat on the mouth, turned half about its `X` so a blade's `+Y` runs into
  * the carrier; the entry the withdrawal out along the mouth's `+Y`; the slider
  * from the seat toward the entry, its `+X` along that line; and the slide
@@ -240,7 +240,7 @@ function prepareSockets(
   };
 }
 
-/*
+/**
  * The named affordance of a prop, or a refusal naming the ones it has.
  */
 function find(
@@ -268,19 +268,19 @@ function find(
   return found;
 }
 
-/* The carrier socket a seated blade's frame coincides with. */
+/** The carrier socket a seated blade's frame coincides with. */
 const SEAT: string = "sheathSeat";
 
-/* The carrier socket a drawn blade's frame coincides with. */
+/** The carrier socket a drawn blade's frame coincides with. */
 const ENTRY: string = "sheathEntry";
 
-/* The carrier's slider from the seat toward the entry, travel in metres. */
+/** The carrier's slider from the seat toward the entry, travel in metres. */
 const SLIDER: string = "sheathSlider";
 
-/* The carrier socket that rides the slider and guides the blade out. */
+/** The carrier socket that rides the slider and guides the blade out. */
 const SLIDE: string = "sheathSlide";
 
-/*
+/**
  * The largest angle between the blade's tip direction and its +Y, radians: a
  * blade whose tip leaves its own axis by more cannot slide along the mouth's.
  */

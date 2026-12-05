@@ -2,7 +2,7 @@
  * Shares over the spinal joints within their ranges
  * ---------------------------------------------------------------------- */
 
-/*
+/**
  * An angle shared over joints by weights, each within the room its range
  * leaves on the angle's side: the joints take the angle in proportion to
  * their weights; where one fills its room, it keeps that and the rest is
@@ -58,7 +58,7 @@ export function prepareHumanTrunkPoseDistribute(
   };
 }
 
-/*
+/**
  * One joint of a shared angle: its weight, its room, the share it has taken
  * and whether it still takes more.
  */

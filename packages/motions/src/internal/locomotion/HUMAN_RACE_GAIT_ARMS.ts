@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
 
-/*
+/**
  * The arms' pump: shoulder swing, the elbow's mean flexion and its swing,
  * degrees (provisional).
  */

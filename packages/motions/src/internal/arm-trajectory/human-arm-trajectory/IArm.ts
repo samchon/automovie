@@ -8,21 +8,21 @@ import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-tra
  * One arm's task.
  */
 export interface IArm {
-  /*
+  /**
    * The arm.
    */
   side: AutoMovieHumanSide;
-  /*
+  /**
    * The arm at the first waypoint, and at the last unless `back` is given.
    */
   rest: IAutoMovieMotionHumanArmClearance.IArm;
-  /*
+  /**
    * The arm at the last waypoint, where it returns to another arm than it
    * left (a gesture that leaves from the entry and returns to the rest);
    * `rest` when absent.
    */
   back?: IAutoMovieMotionHumanArmClearance.IArm;
-  /*
+  /**
    * The arm at the last waypoint where the trajectory ends as its hold begins and
    * the law fixes the arm there (its own fit of the hold's first goal, swivel
    * and branch included, `IAutoMovieMotionHumanArmCarry.ICarry.hold`): with
@@ -31,20 +31,20 @@ export interface IArm {
    * site like any waypoint of a hold when absent.
    */
   end?: IAutoMovieMotionHumanArmClearance.IArm;
-  /*
+  /**
    * Its site at each waypoint, on the hold.
    */
   sites: readonly (IHumanArmTrajectoryModelSite | undefined)[];
-  /*
+  /**
    * The arm the goal's own solution gives at the hold's start, where its
    * inverse kinematics starts first (`HumanArmSeed`).
    */
   guess?: IAutoMovieMotionHumanArmClearance.IArm;
-  /*
+  /**
    * Its segments' declared rests over the hold (M.IRest).
    */
   rests?: readonly IHumanArmTrajectoryModelRest[];
-  /*
+  /**
    * Its segments that grasp one object with the other arm over the action
    * (`HumanArmTrajectoryModel.IContext.grasped`).
    */

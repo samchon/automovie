@@ -38,7 +38,7 @@ import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
 
-/*
+/**
  * The free hand working a contact of a prop the other hand holds still: the
  * hand that pushes an umbrella's runner up its shaft.
  *
@@ -257,7 +257,7 @@ export function prepareHeldWorkPush(
   };
 }
 
-/*
+/**
  * The free hand's grip of the contact on the held prop at a frame: it closes
  * round the contact's line (its `+X`) as a power grip takes any handle
  * (`humanGraspHand`), arriving along the contact's own `-Y`, then rolls about
@@ -317,7 +317,7 @@ function grasp(
   };
 }
 
-/*
+/**
  * How a prop whose contact the free arm cannot reach is brought before the
  * body: the contact's start goes onto the performer's midline at the free
  * elbow's height when the upper arm hangs, a forearm ahead of the shoulder,
@@ -375,7 +375,7 @@ function presentation(
   };
 }
 
-/*
+/**
  * The holding arm bringing the prop before the body and keeping it there.
  */
 function present(

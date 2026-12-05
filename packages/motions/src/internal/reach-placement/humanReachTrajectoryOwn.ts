@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-/*
+/**
  * The bone of the performer's own body a target rides (an own link, segment
  * or region, or an offset from one), or none.
  * Parameter context: The occurrence's context.

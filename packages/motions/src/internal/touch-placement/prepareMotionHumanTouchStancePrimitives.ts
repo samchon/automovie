@@ -11,7 +11,7 @@ import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPo
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import type { IHumanTouchStancePrimitivesScope } from "./IHumanTouchStancePrimitivesScope";
 
-/*
+/**
  * The primitives of a solved touch stance
  * (`IAutoMovieMotionHumanTouchStance.IStance.primitives`): the girdle, the
  * heels, the turn and the lean written over the stroke's envelope, with an

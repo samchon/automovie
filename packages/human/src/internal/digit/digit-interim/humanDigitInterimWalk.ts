@@ -47,7 +47,7 @@ export function humanDigitInterimWalk(
   };
 }
 
-/*
+/**
  * The sites of a three-bone digit walk, by the joint law each takes.
  */
 const SITES: Readonly<Record<string, "near" | "mean" | "far">> = {

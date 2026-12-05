@@ -4,11 +4,11 @@ import type {
   IHumanPosturePreparationPlaced,
 } from "./IHumanPosturePreparationPlaced";
 
-/*
+/**
  * The readers of postures with a flight's rotation.
  */
 export interface IJumpAirborneTurningReaders {
-  /*
+  /**
    * A posture in flight with the rotation handed back, unchanged outside the
    * flight; from touchdown the landing's offset (`landed`) carries it.
    * Parameter placed: The posture placed in flight, with its solve.
@@ -20,7 +20,7 @@ export interface IJumpAirborneTurningReaders {
     t: number,
   ) => IHumanPosturePreparationPlaced;
 
-  /*
+  /**
    * A landing posture carrying the flight's touchdown attitude away: the
    * laws' own rule at a change of motion (Bollo 2018, inertialization). The
    * turn the flight hands back at touchdown, its residual from the landing's

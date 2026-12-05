@@ -1,4 +1,4 @@
-/*
+/**
  * Weight of a squared millimetre the hand stands off its site along the
  * normal: the lift is the least that clears.
  */

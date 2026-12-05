@@ -10,7 +10,7 @@ import { prepareHumanFitGoalsLandmark } from "./prepareHumanFitGoalsLandmark";
 import { prepareHumanFitGoalsRays } from "./prepareHumanFitGoalsRays";
 import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 
-/*
+/**
  * The included angle's analytic derivative per posture-variable unit.
  * Parameter moves: The bones each variable moves, in motion order.
  * Parameter target: The three landmarks.
@@ -74,7 +74,7 @@ export function prepareHumanFitGoalsSlopes(
   };
 }
 
-/*
+/**
  * Mean current rigid-point velocity: the bones give each world point, and
  * every motion reads the same points.
  */

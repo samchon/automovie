@@ -1,4 +1,4 @@
-/*
+/**
  * The identity path of an inspection path that carries no object of its own,
  * such as a mark's path, which extends the path of the object it belongs to.
  *

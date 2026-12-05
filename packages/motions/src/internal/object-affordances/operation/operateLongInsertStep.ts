@@ -14,7 +14,7 @@ import { planWalk } from "../../gait-admission/planWalk";
 import { stance as operateLongInsertStepStance } from "./operate-long-insert-step/stance";
 import { standing as operateLongInsertStepStanding } from "./operate-long-insert-step/standing";
 
-/*
+/**
  * One step of a long insertion's stance along the bore's line: the walk law's
  * own plan from the stance it leaves to the one it reaches, the body keeping
  * its heading (`IAutoMovieMotionHumanWalkParams.facing`) and its arms to the

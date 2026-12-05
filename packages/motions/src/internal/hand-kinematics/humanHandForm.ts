@@ -7,7 +7,7 @@ import type {
 
 import { humanHandShape } from "./humanHandShape";
 
-/*
+/**
  * A hand formed into a shape and released: the weight rises over one window
  * and falls over another on the clock's envelope, and the hand is written
  * from the first instant to the last.

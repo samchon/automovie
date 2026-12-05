@@ -4,7 +4,7 @@ import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { project } from "./project";
 import { normalOf } from "./normalOf";
 
-/* Place a frame at the closest point in its tangent disc. */
+/** Place a frame at the closest point in its tangent disc. */
 export function prepareMotionFrameSurfaceNearest(
   radius: number,
 ): (

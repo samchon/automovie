@@ -68,7 +68,7 @@ export function createEnvironment(
   const resolved: Map<string, IAutoMovieEnvironmentContribution> = new Map();
   const stack: Set<string> = new Set();
 
-  /*
+  /**
    * Read a referenced item's origin or named anchor with the caller's
    * diagnostic path.
    */
@@ -88,7 +88,7 @@ export function createEnvironment(
     return entries[name]!;
   }
 
-  /*
+  /**
    * Require a declared item, keeping the referring source path in a refusal.
    */
   function requireItem(key: string, caller: string): IAutoMovieEnvironmentItem {
@@ -98,7 +98,7 @@ export function createEnvironment(
     return item;
   }
 
-  /*
+  /**
    * Track one active dependency and release it even when a producer refuses.
    */
   function withTask<Value>(
@@ -118,7 +118,7 @@ export function createEnvironment(
     }
   }
 
-  /*
+  /**
    * Resolve an item's world pose independently of geometry built at that pose.
    */
   function place(key: string, caller: string): IAutoMovieTransform {
@@ -154,7 +154,7 @@ export function createEnvironment(
     });
   }
 
-  /*
+  /**
    * Resolve one contribution, evaluating its definition at most once.
    */
   function resolve(
@@ -332,7 +332,7 @@ export function createEnvironment(
   };
 }
 
-/*
+/**
  * Report a JSON-style item path even for source keys containing spaces or
  * quotes.
  */
@@ -340,7 +340,7 @@ function itemPath(key: string): string {
   return `$input.items[${JSON.stringify(key)}]`;
 }
 
-/*
+/**
  * Every authored path has at least one nonblank segment and no implicit
  * trimming.
  */
@@ -356,7 +356,7 @@ function requirePath(value: string, path: string): void {
     throw new Error(`${path}: invalid environment path "${value}"`);
 }
 
-/*
+/**
  * Admit stable nonblank identities within a population of owned records.
  */
 function requireUnique<Value>(
@@ -373,7 +373,7 @@ function requireUnique<Value>(
   }
 }
 
-/*
+/**
  * Keep the first error at the canonical support or prop gate's diagnostic path.
  */
 function requireValid(validation: IAutoMovieValidation): void {

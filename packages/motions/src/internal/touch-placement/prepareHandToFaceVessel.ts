@@ -17,7 +17,7 @@ import { prepareHumanDrinkingPool } from "./drinking/prepareHumanDrinkingPool";
 import { prepareHumanTouchDrinkDrinking } from "./drinking/prepareHumanTouchDrinkDrinking";
 import type { IVessel as IHandToFaceVesselVessel } from "../face-gestures/hand-to-face-vessel/IVessel";
 
-/*
+/**
  * The first side whose drink is admitted.
  * Parameter body: The body.
  * Parameter side: The hand.
@@ -86,7 +86,7 @@ export function prepareHandToFaceVessel(
   };
 }
 
-/*
+/**
  * One side of the rim: its effector and the search that drinks with it.
  */
 interface ICandidate {
@@ -94,7 +94,7 @@ interface ICandidate {
   drinking: ReturnType<typeof prepareHumanTouchDrinkDrinking>;
 }
 
-/*
+/**
  * The alternatives of `OfPlace`'s site.
  */
 type OfPlace = "point" | "normal";

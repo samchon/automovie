@@ -1,6 +1,6 @@
 import type { IOwnSlot } from "./IOwnSlot";
 
-/*
+/**
  * Own-slot order: base color, metallic-roughness, normal, detail normal,
  * occlusion, emissive, then thickness.
  */

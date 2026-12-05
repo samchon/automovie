@@ -37,7 +37,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * `lateralLeft`, `prone` or `lateralRight`) and `settled` when the turn ends.
  */
 
-/*
+/**
  * Seconds of each quarter turn, read at the performer's skill and scattered
  * per performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
  */
@@ -55,7 +55,7 @@ const QUARTER: IAutoMovieMotionHumanVariation.IRange = {
   scatter: [0.12, 0.05],
 };
 
-/*
+/**
  * The named lying positions' turns about the long axis, degrees
  * (`IAutoMovieMotionHumanPose.ILying.turn`).
  */
@@ -67,7 +67,7 @@ const TURNS: Readonly<Record<IAutoMovieMotionHumanTurnOver.Position, number>> =
     lateralRight: -90,
   };
 
-/*
+/**
  * The limb postures at each quarter turn, from the back over the left side.
  */
 const KEYS: readonly IAutoMovieMotionHumanPosture["joints"][] = [
@@ -77,7 +77,7 @@ const KEYS: readonly IAutoMovieMotionHumanPosture["joints"][] = [
   LIE_DOWN_POSES.lateralRight.joints,
 ];
 
-/*
+/**
  * A turn over's act: the quarter turns' keys over the lying base, resting on
  * the support with the pelvis kept in place, then the position held.
  * Parameter context: The authored position, side, hold, support and manner.
@@ -183,7 +183,7 @@ export function turnOver(
   });
 }
 
-/*
+/**
  * The turn the body ends at: the named position's turn nearest the current
  * one, a half turn going over the named side.
  */
@@ -201,7 +201,7 @@ function toward(
   return via === "left" ? current + 180 : current - 180;
 }
 
-/*
+/**
  * The surface the body lies on: the named prop's lying surface, or the floor
  * under the body.
  */

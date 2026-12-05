@@ -7,7 +7,7 @@ import {
   prepareHumanEquestrianRhythmJumping,
 } from "./humanEquestrianRhythm";
 
-/*
+/**
  * A rider's response to the horse at a second of an equestrian ride. Collected
  * walk and trot pitch the pelvis against the saddle in early stance, twice a
  * stride, 1.5 and 2.5 degrees (Byström et al., PMID 20525053 and 19469236);

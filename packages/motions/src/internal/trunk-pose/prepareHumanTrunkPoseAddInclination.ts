@@ -1,6 +1,6 @@
 import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
 
-/*
+/**
  * Add a share of the spine's flexion to one bone, keeping its abduction
  * and twist (incline).
  * Parameter part: The bone's share of the spine's flexion, 0 to 1.

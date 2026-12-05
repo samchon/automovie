@@ -4,7 +4,7 @@ import {
   type IAutoMoviePlaybackEvent,
 } from "@automovie/interface";
 
-/*
+/**
  * One play of `event` by `entry`, stamped with its projected `globalTime`.
  */
 export function placed(

@@ -6,7 +6,7 @@ import { armPhrase } from "../human-gesture/armPhrase";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GESTURE_PHRASE_HEAD_SCRATCH } from "./phrases/HUMAN_GESTURE_PHRASE_HEAD_SCRATCH";
 
-/*
+/**
  * Scratching the head: the forefinger's tip oscillates on the crown.
  */
 export const headScratch: IAutoMovieMotionHumanActionLaw<

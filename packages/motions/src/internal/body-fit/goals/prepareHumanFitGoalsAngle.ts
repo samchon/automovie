@@ -8,7 +8,7 @@ import type {
 import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
 import { prepareHumanFitGoalsRays } from "./prepareHumanFitGoalsRays";
 
-/*
+/**
  * The actual unsigned angle, radians.
  * Parameter target: The three landmarks and valid desired angle.
  * Returns: The reader of the included angle, radians, from the resolved bones.

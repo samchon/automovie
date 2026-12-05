@@ -23,7 +23,7 @@ import {
   type IStageBladeFootworkScheduleSchedule,
 } from "./stageBladeFootworkSchedule";
 
-/*
+/**
  * Shift a performer's stance between two floor marks on a blade set. A fenced
  * stage uses lifted steps, the kendo profile moves the travelling foot along
  * the floor, and an armoured cast can use a deliberate cadence. These are
@@ -46,7 +46,7 @@ export const stageBladeFootwork: IAutoMovieMotionHumanActionLaw<IAutoMovieMotion
     plan,
   };
 
-/*
+/**
  * Resolve the parameters once and transport the carried upper posture over the
  * same floor frame as the two foot paths.
  */
@@ -142,7 +142,7 @@ function plan(
   };
 }
 
-/* The knee offset, foot rotation and bearing socket stay fixed as the foot travels. */
+/** The knee offset, foot rotation and bearing socket stay fixed as the foot travels. */
 function prepareLeg(
   body: IAutoMovieMotionHumanActionContext["body"],
   side: AutoMovieHumanSide,
@@ -164,7 +164,7 @@ function prepareLeg(
     );
 }
 
-/*
+/**
  * The lifted swing or low glide from a displayed entry footprint.
  */
 function preparePlacement(
@@ -184,14 +184,14 @@ function preparePlacement(
   };
 }
 
-/*
+/**
  * A travel envelope that starts and settles at zero.
  */
 function pulse(ratio: number): number {
   return 4 * ratio * (1 - ratio);
 }
 
-/*
+/**
  * A clamped travel ratio is at its plant before or after its moving phase.
  */
 function settled(ratio: number): boolean {

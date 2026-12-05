@@ -81,7 +81,7 @@ export function admitEquineLateral(
   }
   return { kind: technique.kind, from, to, blend: technique.blend, yaw };
 
-  /*
+  /**
    * Report the leg that cannot carry the figure.
    */
   function refuse(reason: string): never {

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Read the original three world axes, then apply the same degree atan2/asin
  * formulas in order.
  */
@@ -58,7 +58,7 @@ export function humanPostureHeadingAngles(
   };
 }
 
-/*
+/**
  * The horizontal length of the forward axis below which the pitch is read as a
  * quarter turn. Above it the yaw's atan2 of two components of this size keeps
  * its error below the components' rounding (about 1e-16) over their length,

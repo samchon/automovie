@@ -16,7 +16,7 @@ import type { IHumanShapeFramingFramed } from "../../pose-clearance/IHumanShapeF
 import { prepareHumanArmOvershootRoom } from "./prepareHumanArmOvershootRoom";
 import { prepareHumanShapeFramingBeyond } from "../../pose-clearance/prepareHumanShapeFramingBeyond";
 
-/*
+/**
  * How far a forearm lies inside the room it needs, as degrees of upper arm
  * turn, the unit a range of motion overshoot has: varying elbow and wrist
  * candidates read against one unchanged room. The lists, their placed geometry,
@@ -87,27 +87,27 @@ export function prepareHumanArmOvershoot(
     );
 }
 
-/*
+/**
  * One sample of a forearm's axis.
  */
 interface ISample {
-  /*
+  /**
    * Its share of the way from the elbow to the wrist.
    */
   s: number;
 
-  /*
+  /**
    * The clearance it needs, metres.
    */
   needed: number;
 }
 
-/*
+/**
  * An opaque fixed-geometry reader with no retained point or distance.
  */
 type IDistanceReader = AutoMovieEnginePhysics.ISegmentDistance;
 
-/*
+/**
  * Candidates read against one unchanged room. A hinged fit reads every
  * candidate: the near shapes and the axis samples are the call's own, and the
  * room's distance readers are prepared once, one a shape in the room's order.
@@ -238,27 +238,27 @@ function prepareCandidates(
   };
 }
 
-/*
+/**
  * A shape of the room and its distance reader.
  */
 interface IShapeReader {
-  /*
+  /**
    * The shape.
    */
   shape: IHumanArmOvershootRoomShape;
 
-  /*
+  /**
    * Its distance to a segment.
    */
   distance: IDistanceReader;
 
-  /*
+  /**
    * Whether a point lies beyond a bound outside its framed shape.
    */
   beyond: (p: IAutoMovieVector3, bound: number) => boolean;
 }
 
-/*
+/**
  * A point's signed offset from the chest's median plane toward the arm's side,
  * metres.
  */
@@ -274,14 +274,14 @@ function own(
   );
 }
 
-/*
+/**
  * A depth as degrees of turn at the shoulder, over the upper arm's length.
  */
 function degrees(metres: number, upperArm: number): number {
   return ((metres / upperArm) * 180) / Math.PI;
 }
 
-/*
+/**
  * A point's distance from a segment, metres, by the clamped projection.
  */
 function along(
@@ -310,14 +310,14 @@ function along(
   );
 }
 
-/*
+/**
  * How far, metres, a bound must clear what it is compared with before a query
  * is spared: far above the rounding of a body-scale distance, far below
  * anything a forearm's room reads.
  */
 const MARGIN: number = 1e-9;
 
-/*
+/**
  * The intervals a forearm's axis is sampled in, from the elbow to short of the
  * wrist.
  */

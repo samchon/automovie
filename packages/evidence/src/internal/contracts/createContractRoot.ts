@@ -2,7 +2,7 @@ import type { IContractLocation } from "../IContractLocation";
 import { createReferenceRoot } from "../createReferenceRoot";
 import { createContractDirectory } from "./createContractDirectory";
 
-/*
+/**
  * Resolves the reference root of the contract tree owning one family.
  *
  * Bundled references such as `principles/screenplay.md` start at the skills

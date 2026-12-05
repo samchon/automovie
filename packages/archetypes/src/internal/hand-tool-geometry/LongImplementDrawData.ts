@@ -1,10 +1,10 @@
-/*
+/**
  * Broom and mop handles from a maker's listings seen in search results.
  */
 const HANDLES: string =
   "Rubbermaid Commercial broom handle, 60 in by 15/16 in, and mop handles, 54 in by 1 in, listings seen only in search results";
 
-/*
+/**
  * D-handle shovels from retailer listings seen in search results.
  */
 const SHOVEL: string =

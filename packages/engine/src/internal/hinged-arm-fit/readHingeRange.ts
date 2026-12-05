@@ -11,7 +11,7 @@ import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMov
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * The mid joint's flexion range as rotation about its own hinge, radians: what
  * `hingedArmArticulation` takes as `range`. The clinical flexion of a pure
  * hinge rotation is linear in the hinge angle, with a sign and an offset that

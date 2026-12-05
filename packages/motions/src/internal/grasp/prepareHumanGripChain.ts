@@ -14,7 +14,7 @@ import type {
 
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 
-/*
+/**
  * A digit's curl chain from its declared capsules: each phalanx's own radius
  * and the distal capsule's far core end in the distal bone's frame.
  * Parameter body: The body.
@@ -71,12 +71,12 @@ export function prepareHumanGripChain(
   };
 }
 
-/*
+/**
  * The record of `IChainDistal`'s site.
  */
 type IChainDistal = { kind: "capsule" };
 
-/*
+/**
  * The record of `IChainCapsule`'s site.
  */
 type IChainCapsule = { kind: "capsule" };

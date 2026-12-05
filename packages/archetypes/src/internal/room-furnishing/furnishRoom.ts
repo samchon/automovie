@@ -226,7 +226,7 @@ export function furnishRoom(
   };
 }
 
-/*
+/**
  * Fill the grid's missing roles slot by slot: a slot is taken when the whole
  * group box fits the room and every missing member's box enters no blocked
  * rectangle. A group with no slot left refuses the count, giving the groups
@@ -313,7 +313,7 @@ function placeGrid(
   }
 }
 
-/*
+/**
  * Build the role of one occurrence from its group's stable ordinal and the
  * part's local suffix.
  */
@@ -321,7 +321,7 @@ function roleAt(prefix: string, index: number, part: string): string {
   return part === "" ? `${prefix}-${index}` : `${prefix}-${index}/${part}`;
 }
 
-/*
+/**
  * Name the failing count and the count already available when grid placement
  * stops, which furnishes because the same slots take its groups.
  */
@@ -348,16 +348,16 @@ function capacityError(
   });
 }
 
-/*
+/**
  * One member of the repeated group, placed at the group's own origin.
  */
 interface IGroupPart {
-  /*
+  /**
    * Local role suffix; empty selects the group role.
    */
   role: string;
 
-  /*
+  /**
    * The member's placement relative to the group origin.
    */
   placement: IFurnishingRectPlacement;

@@ -3,7 +3,7 @@ import {
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
-/*
+/**
  * The environment a prop's `in-space` relation names, when declared exactly
  * once.
  */

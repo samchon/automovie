@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanCustodyUpright } from "./prepareHumanCustodyUpright";
 
-/*
+/**
  * A posture with the hand's arm goal kept upright, when the arm is goal-led.
  */
 export function prepareHumanCustodyUprightPosture(

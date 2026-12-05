@@ -4,7 +4,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-/*
+/**
  * Prepare reachPose's numeric clinical arm axes for a scalar envelope. Zero weight
  * returns an empty articulation; root remains null. This internal helper
  * assumes all supplied reach joints have numeric axes.

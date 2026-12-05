@@ -90,7 +90,7 @@ export function meetHumanSeatedReachGoal<Side extends IGoal, Result = IAutoMovie
   return at(ratio);
 }
 
-/*
+/**
  * The record of `IGoal`'s site.
  */
 type IGoal = { shoulder: IAutoMovieVector3 };

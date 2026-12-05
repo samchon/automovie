@@ -12,7 +12,7 @@ import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
 
-/*
+/**
  * Prepare one exact heading through a foot's repeated ankle-clearance trials:
  * a foot that bears no weight, its rotation kept inside the unloaded ankle's
  * range relative to its shank (`AutoMovieEngineAnkleDorsiflexion.unloaded` and `PLANTAR`),
@@ -55,7 +55,7 @@ export function prepareWalkLegAnkleRange(
   };
 }
 
-/*
+/**
  * The unloaded ankle's clamp of a foot's pitch against its shank's lean,
  * under a prepared heading.
  */

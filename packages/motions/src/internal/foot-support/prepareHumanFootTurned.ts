@@ -4,7 +4,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-/*
+/**
  * A placement turned on the floor about its ankle's vertical.
  * Parameter foot: The placement.
  * Returns: The reader of the turned placement from the turn about +Y, degrees;
@@ -24,7 +24,7 @@ export function prepareHumanFootTurned(
         };
 }
 
-/*
+/**
  * The unchanged world-up axis shared only as axis-angle scalar preparation.
  */
 const YAW: (angleDeg: number) => IAutoMovieQuaternion =

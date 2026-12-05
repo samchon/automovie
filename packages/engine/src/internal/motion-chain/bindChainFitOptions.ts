@@ -2,7 +2,7 @@ import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngi
 import { prepareChainFit } from "./prepareChainFit";
 import { prepareChainFitReaders } from "./prepareChainFitReaders";
 
-/*
+/**
  * Prepare one set of goal options over a prepared source. A binding owns its
  * reference/weight admission, continuity, cold/near and callback scope, and
  * shares the source geometry, merged axes, admitted bases, clamps and projector

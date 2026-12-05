@@ -49,7 +49,7 @@ import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/pre
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
-/*
+/**
  * Shift a court-supported seat by pressing on one stationary palm, then release
  * the palm and bring both forearms to a receive platform. The torso support
  * remains on the court during play, as in World ParaVolley Rule 9.4.1, without
@@ -71,7 +71,7 @@ export const HumanSittingVolley: IAutoMovieMotionHumanActionLaw<IAutoMovieMotion
     yields: ["head"],
     plan: planHumanSittingVolley,
   };
-/*
+/**
  * Shift a court-supported seat by pressing on one stationary palm, then release
  * the palm and bring both forearms to a receive platform. The torso support
  * remains on the court during play, as in World ParaVolley Rule 9.4.1, without
@@ -185,7 +185,7 @@ function planHumanSittingVolley(
     ),
   );
 
-  /*
+  /**
    * Place the inclined torso and carry the floor-seated leg pose.
    */
   const torso = (
@@ -505,7 +505,7 @@ function planHumanSittingVolley(
   };
 }
 
-/*
+/**
  * A finger joint of the flat hand and its angles there.
  */
 interface IFlat {
@@ -513,7 +513,7 @@ interface IFlat {
   finish: readonly [number, number, number];
 }
 
-/*
+/**
  * One side's fixed rest bone, platform wrist and platform turn.
  */
 interface IStation {
@@ -529,7 +529,7 @@ interface IStation {
   solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve>;
 }
 
-/*
+/**
  * The record of `IPlanHumanSittingVolleyMissesItem`'s site.
  */
 type IPlanHumanSittingVolleyMissesItem = {

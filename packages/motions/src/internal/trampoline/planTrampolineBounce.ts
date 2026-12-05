@@ -345,28 +345,28 @@ interface ISpan {
  * One phase of the routine.
  */
 interface IPhase {
-  /*
+  /**
    * What it is.
    */
   kind: Phase;
 
-  /*
+  /**
    * Its first and last action seconds.
    */
   start: number;
   end: number;
 
-  /*
+  /**
    * A contact's deflection, metres, or a flight's apex.
    */
   depth: number;
 
-  /*
+  /**
    * A contact's seconds going down.
    */
   down: number;
 
-  /*
+  /**
    * The speed it is entered at and left at, metres per second.
    */
   inSpeed: number;

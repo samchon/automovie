@@ -1,7 +1,7 @@
 import { HUMAN_MERSENNE_TWISTER_N } from "./HUMAN_MERSENNE_TWISTER_N";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 
-/*
+/**
  * A generator seeded with a word (`init_genrand`).
  * Parameter seed: The seed, a 32-bit unsigned integer.
  * Returns: The generator's state.

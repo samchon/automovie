@@ -19,7 +19,7 @@ import { humanLimbChain } from "./humanLimbChain";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * Admit an exact goal (`IAutoMovieHumanLimbGoal.reach`) only within the
  * limb's reach: its end-joint point no farther from the limb's root joint
  * (shoulder or hip), as the pose before the fit places it, than the limb's
@@ -85,7 +85,7 @@ export function prepareAdmitHumanLimbReach(
   };
 }
 
-/*
+/**
  * How far past the limb's reach an exact goal may lie before it is refused,
  * metres: the millimetre the fit and the planner read positions to.
  */

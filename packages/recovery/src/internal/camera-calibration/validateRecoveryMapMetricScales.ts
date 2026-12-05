@@ -1,4 +1,4 @@
-/*
+/**
  * Validate every original column scale as positive.
  */
 export function validateRecoveryMapMetricScales(

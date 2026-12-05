@@ -20,7 +20,7 @@ import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBone
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * Read the prop a hand holds at an action's entry.
  * Parameter context: The action's context.
  * Parameter side: The holding hand.

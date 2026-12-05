@@ -42,7 +42,7 @@ export function humanConicReliefList(
   return out;
 }
 
-/*
+/**
  * Tag an untagged stored entry once, so `list` reads only the tag. Generated
  * family data still writes nets and twins untagged; an untagged entry is a
  * twin exactly when it names the net it reflects.

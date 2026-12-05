@@ -1,4 +1,4 @@
-/*
+/**
  * Toothbrush sizes, from a listing and two patents.
  */
 export const CARE_ITEM_BANDS_DATA_BRUSH: string =

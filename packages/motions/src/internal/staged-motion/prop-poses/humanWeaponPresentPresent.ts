@@ -42,7 +42,7 @@ import { HUMAN_WEAPON_PRESENT_TURN } from "./HUMAN_WEAPON_PRESENT_TURN";
 import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 
-/*
+/**
  * Present the weapon: bring the muzzle onto the line from the eye to the
  * target, or to a ready position, by `stroke`, and hold it. A target more
  * than `TURN` degrees off the heading is refused on `target`, a long gun in

@@ -118,7 +118,7 @@ export function planBuiltRoute(
     (a: IRouteEntry, b: IRouteEntry): boolean =>
       a.cost < b.cost || (a.cost === b.cost && a.node.key < b.node.key),
   );
-  /*
+  /**
    * Offer a node a cost through one step, keeping only a strictly cheaper one.
    */
   function relax(node: IRouteNode, reach: number, step: IRouteStep): void {
@@ -221,17 +221,17 @@ interface IRouteNode {
   key: string;
   floor: IBuiltRouteFloor;
 
-  /*
+  /**
    * The clear plan point, `y = 0`.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * The connector stop it stands beside, or null for an end.
    */
   stop: IRouteStop | null;
 
-  /*
+  /**
    * Its place among all the nodes, and its group among those sharing its floor
    * and its connector, each -1 until the search gathers the nodes.
    */
@@ -247,17 +247,17 @@ interface IRouteStop {
   connector: IAutoMovieBuiltConnector;
   geometry: IConnectorGeometry;
 
-  /*
+  /**
    * Index into the connector's stops: from, landings, to.
    */
   index: number;
 
-  /*
+  /**
    * Arc-length fraction of the route.
    */
   at: number;
 
-  /*
+  /**
    * The authored route point there.
    */
   point: IAutoMovieVector3;
@@ -296,7 +296,7 @@ interface IRouteFloorLeg {
   type: "floor";
   floor: IBuiltRouteFloor;
 
-  /*
+  /**
    * Plan points, ends included.
    */
   path: IAutoMovieVector3[];
@@ -314,23 +314,23 @@ interface IRouteConnectorLeg {
  * The part of a connector route between two of its stops.
  */
 interface IConnectorSpan {
-  /*
+  /**
    * Authored route points from the first stop to the second, both included.
    */
   points: IAutoMovieVector3[];
 
-  /*
+  /**
    * 3D arc length between the stops, metres.
    */
   length: number;
 
-  /*
+  /**
    * Least usable width over the span, metres; Infinity when the connector
    * states no section.
    */
   width: number;
 
-  /*
+  /**
    * Least clear height over the span, metres; Infinity when the connector
    * states no section.
    */
@@ -344,7 +344,7 @@ interface IConnectorSpan {
 interface ISpaceFloors {
   available: IBuiltRouteFloor[];
 
-  /*
+  /**
    * Floors not yet available, each with the second it becomes so.
    */
   later: ILaterFloor[];
@@ -931,7 +931,7 @@ function unreachable(
   for (const node of nodes)
     if (settled[node.place]) reachedSpace[spaceAt(node.floor.space)] = true;
   const reached = (space: string): boolean => reachedSpace[spaceAt(space)] === true;
-  /*
+  /**
    * Does the connector lead from a reached space to an unreached one?
    */
   function frontier(connector: IAutoMovieBuiltConnector): boolean {
@@ -943,7 +943,7 @@ function unreachable(
       stops.some((space: string): boolean => !reached(space))
     );
   }
-  /*
+  /**
    * May the run be travelled from some reached stop to some unreached one?
    */
   function leadsOut(connector: IAutoMovieBuiltConnector): boolean {

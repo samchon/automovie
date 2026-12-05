@@ -1,4 +1,4 @@
-/*
+/**
  * The optional dimensions of an affordance, each a positive length in metres,
  * angle in degrees or load in newtons when present.
  */

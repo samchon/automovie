@@ -1,4 +1,4 @@
-/*
+/**
  * BWF Laws of Badminton, §2.2, feathered shuttle.
  */
 const BWF: string =

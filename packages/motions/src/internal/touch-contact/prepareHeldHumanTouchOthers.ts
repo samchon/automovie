@@ -54,12 +54,12 @@ export function prepareHeldHumanTouchOthers(
   };
 }
 
-/*
+/**
  * The record of `IPerceivedTarget`'s site.
  */
 type IPerceivedTarget = { subject: string; region: AutoMovieHumanoidRegion };
 
-/*
+/**
  * The alternatives of `OthersContext`'s site.
  */
 type OthersContext = "performer" | "offset" | "body";

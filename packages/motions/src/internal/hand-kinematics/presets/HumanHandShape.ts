@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
-/*
+/**
  * The finger joints of a hand shape, clinical degrees.
  * Parameter side: The hand.
  * Parameter form: The shape.
@@ -68,17 +68,17 @@ export function HumanHandShape(
       };
 }
 
-/*
+/**
  * A finger's flexion at its three joints, degrees, from the knuckle on.
  */
 type Finger = readonly [number, number, number];
 
-/*
+/**
  * A finger curled into the fist.
  */
 const CURLED: Finger = [85, 95, 90];
 
-/*
+/**
  * The flat hand's thumb carpometacarpal flexion, degrees: the retroposition
  * that lays the rest thumb in the palm's plane (measured on the rig: the thumb
  * tip 22-26 mm palmar of the knuckles' plane at 0, 3 mm at this angle), inside

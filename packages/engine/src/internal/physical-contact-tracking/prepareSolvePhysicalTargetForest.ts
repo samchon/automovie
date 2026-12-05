@@ -11,7 +11,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
 
-/*
+/**
  * Prepare the fit of metre residuals across one or more fixed-root articulation
  * trees. The caller supplies admitted topology and globally unique joint and
  * bone names. Coordinates are bounded joint radians. The projected poses keep
@@ -280,7 +280,7 @@ export function prepareSolvePhysicalTargetForest(
   };
 }
 
-/*
+/**
  * Admit a residual's dimension.
  */
 function admitResidual(residual: number[]): number[] {
@@ -289,7 +289,7 @@ function admitResidual(residual: number[]): number[] {
   return residual;
 }
 
-/*
+/**
  * A bone and every bone below it, depth first.
  */
 function subtree(
@@ -304,7 +304,7 @@ function subtree(
   ];
 }
 
-/*
+/**
  * Prepare the poses of a candidate. They admit the seed once, then own only
  * branches changed from the accepted pose. The shared setter replaces vectors on
  * mutable pose shells, so unchanged accepted branches remain borrowed and
@@ -388,7 +388,7 @@ function prepareBuild(
   };
 }
 
-/*
+/**
  * Admitted articulation trees with unique names in the same candidate pose map.
  */
 type IPhysicalTargetForestInput = Omit<
@@ -399,7 +399,7 @@ type IPhysicalTargetForestInput = Omit<
   readonly joints: readonly IAutoMoviePhysicalJoint[];
 };
 
-/*
+/**
  * The best finite candidate and its number of attempted bounded updates.
  */
 type IPhysicalTargetForestResult =
@@ -408,7 +408,7 @@ type IPhysicalTargetForestResult =
   };
 
 interface ISolvePhysicalTargetForestCoordinate {
-  /*
+  /**
    * The joint's position among the selected joints.
    */
   at: number;

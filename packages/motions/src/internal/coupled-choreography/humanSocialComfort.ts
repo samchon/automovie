@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { HUMAN_TOUCH_SOCIAL_COMFORT } from "./presets/HUMAN_TOUCH_SOCIAL_COMFORT";
 
-/*
+/**
  * A comforting hand held on the partner. Held 2 s after the reach
  * (provisional); condolence, reassurance.
  */

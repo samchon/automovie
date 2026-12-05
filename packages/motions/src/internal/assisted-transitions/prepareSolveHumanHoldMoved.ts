@@ -5,7 +5,7 @@ import { prepareMoveHumanHold } from "../human-contact-windows/prepareMoveHumanH
 import { solveHumanHoldArrival } from "../human-contact-windows/solveHumanHoldArrival";
 import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
 
-/*
+/**
  * A span's offset at a film second, solved from the actions placed so far: the
  * seat it keeps (`solveHumanHoldSeat`), moved to the socket its hand sets the
  * prop on (`solveHumanHoldArrival`).

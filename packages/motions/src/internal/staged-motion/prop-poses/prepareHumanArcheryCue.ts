@@ -21,7 +21,7 @@ import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { motionClock } from "../../phase-clock/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Hand the staged arrow or bolt to a scene-authored animation carrier on the
  * same cue that returns the visible string to its rest pose. The carrier
  * supplies all post-cue prop movement. The performer keeps the carrier's pose.
@@ -157,13 +157,13 @@ export function prepareHumanArcheryCue(
   };
 }
 
-/*
+/**
  * Provisional screen-continuity allowance between the two displayed contact
  * points, in metres.
  */
 const SEATING_TOLERANCE: number = 0.002;
 
-/*
+/**
  * Place an authored local mark on a displayed prop frame.
  */
 function worldPoint(
@@ -176,7 +176,7 @@ function worldPoint(
   );
 }
 
-/*
+/**
  * Report a missing or inconsistent subject in the staged transfer.
  */
 function refusal(value: string, reason: string): AutoMovieMotionHumanRefusal {

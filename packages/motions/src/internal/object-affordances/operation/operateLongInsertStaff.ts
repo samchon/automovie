@@ -8,7 +8,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IRun as IOperateLongInsertStaffRun } from "./operate-long-insert-staff/IRun";
 
-/*
+/**
  * A long insertion's staff: its grippable run, metres behind its working point,
  * from the longest handle or bar it declares (a sponge and rammer's `shaft`),
  * read along the staff's line from the working point, and that grip's width

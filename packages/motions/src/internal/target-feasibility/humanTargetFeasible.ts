@@ -1,7 +1,7 @@
 import type { IHumanTargetFeasible } from "./IHumanTargetFeasible";
 import { chooseHumanTouchStance } from "../touch-placement/chooseHumanTouchStance";
 
-/*
+/**
  * The first feasible of a law's candidate sites or grips (Miller and Allen
  * 2004, IEEE Robotics and Automation Magazine 11(4):110-122, "Future
  * Directions", p. 122: each candidate grasp "is tested ... and if the grasp

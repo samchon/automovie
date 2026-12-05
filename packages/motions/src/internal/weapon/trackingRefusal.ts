@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/* A prescribed hinge or a feint reach has no superposed strike delivery. */
+/** A prescribed hinge or a feint reach has no superposed strike delivery. */
 export function trackingRefusal(path: "head strike" | "feint"): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
     kind: "parameter",

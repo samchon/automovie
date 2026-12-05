@@ -8,7 +8,7 @@ import { RUN_NAME } from "./RUN_NAME";
 import { RUN_YIELDS } from "./RUN_YIELDS";
 import { planRun } from "../gait-admission/planRun";
 
-/* The base law for the named run rows. */
+/** The base law for the named run rows. */
 export const run: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRun.IParams> =
   {
     name: RUN_NAME,

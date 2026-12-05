@@ -71,7 +71,7 @@ export function prepareHumanReachVariationAimed(
   };
 }
 
-/*
+/**
  * An aimed move's progress, with the defaults and the variations it used.
  */
 interface IAimed {

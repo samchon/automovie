@@ -284,7 +284,7 @@ export function rideEquineLungeArchetype<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
    * Half the hooves' lateral spacing at rest, metres: the fore pair's.
    */
 function halfTrack<Id extends string, D extends string>(
@@ -298,7 +298,7 @@ function halfTrack<Id extends string, D extends string>(
   );
 }
 
-/*
+/**
    * A limb's terminal endpoint in the model's space: the far end of its last
    * bar.
    */
@@ -330,7 +330,7 @@ function endpoint(
   );
 }
 
-/*
+/**
    * A placement's heading, degrees, 0 along +Z, positive toward +X.
    */
 function headingOf(placement: IAutoMovieTransform): number {
@@ -341,7 +341,7 @@ function headingOf(placement: IAutoMovieTransform): number {
   return (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
 }
 
-/*
+/**
    * A refusal of a malformed lunge.
    */
 function refuse(
@@ -361,21 +361,21 @@ function refuse(
   });
 }
 
-/*
+/**
  * A named instant of a ride.
  */
 type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];
 
-/*
+/**
  * One rein's ride and the film second it takes over.
  */
 interface ISegment<Id extends string, D extends string> {
-  /*
+  /**
    * The film second the rein begins.
    */
   from: number;
 
-  /*
+  /**
    * The rein's ride, its halt and turns included.
    */
   ride: AutoMovieArchetypeRide.IRide<Id, D>;

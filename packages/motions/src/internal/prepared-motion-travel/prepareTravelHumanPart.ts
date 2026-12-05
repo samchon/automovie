@@ -9,7 +9,7 @@ import type { IHumanTravel } from "./IHumanTravel";
 import type { IHumanTravelSpan } from "./IHumanTravelSpan";
 import { prepareTravelHumanBone } from "./prepareTravelHumanBone";
 
-/*
+/**
  * How far any point of one of the body's audited parts can move over a span,
  * metres: its bone's travel and the turn of the farthest point it carries.
  */

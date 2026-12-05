@@ -1,10 +1,10 @@
-/*
+/**
  * Measured warmbloods.
  */
 const JENSEN: string =
   "Jensen et al. 2019, Acta Vet Scand 61, Table 2, 38 adult warmbloods (https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6933663/fullTextXML)";
 
-/*
+/**
  * Stirrup leather lengths by rider height.
  */
 const LEATHERS: string =

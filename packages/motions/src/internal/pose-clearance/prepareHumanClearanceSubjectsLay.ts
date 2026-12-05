@@ -17,7 +17,7 @@ import {
   prepareHumanClearanceSubjectsObstacles,
 } from "./prepareHumanClearanceSubjectsObstacles";
 
-/*
+/**
  * A subject's colliders at a film second, split as the arm planner takes
  * them.
  * Parameter context: The occurrence's context.

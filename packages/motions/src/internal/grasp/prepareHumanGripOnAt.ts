@@ -33,7 +33,7 @@ import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
  * its owner.
  */
 
-/*
+/**
  * The grip at a second.
  * Parameter context: The action's context, for the prop.
  * Parameter body: The body.

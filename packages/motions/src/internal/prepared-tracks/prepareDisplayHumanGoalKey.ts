@@ -6,7 +6,7 @@ import type {
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import type { IHumanGoalKey } from "./IHumanGoalKey";
 
-/*
+/**
  * One key posture as it is displayed, its goals fitted once.
  */
 export function prepareDisplayHumanGoalKey(

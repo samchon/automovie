@@ -1,4 +1,4 @@
-/*
+/**
  * Seconds either side a carrier's surge is read over when it declares no
  * stride (provisional).
  */

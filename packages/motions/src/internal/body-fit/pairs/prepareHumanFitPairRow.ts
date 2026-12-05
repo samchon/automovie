@@ -12,7 +12,7 @@ import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";
 import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
 
-/*
+/**
  * A pair's row of one step: its gap kept at or above minus `band`, in
  * millimetres per solved unit, linearised by the closest points' velocities
  * along the line from the second to the first.

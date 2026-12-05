@@ -7,7 +7,7 @@ import type { IWaveClock } from "./IWaveClock";
 import type { IWaveResult } from "./IWaveResult";
 import type { ITransversePoint } from "./ITransversePoint";
 
-/* Sfakiotakis, Lane and Davies (1999), DOI 10.1109/48.757275, §III-A and
+/** Sfakiotakis, Lane and Davies (1999), DOI 10.1109/48.757275, §III-A and
  * Fig. 5(a), describe body waves by wavelength and amplitude envelope.
  * Sample Barrett et al.'s midline form as in Chowdhury et al. (2014),
  * DOI 10.1186/s40638-014-0015-2, and differentiate it for the rates.

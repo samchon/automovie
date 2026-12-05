@@ -14,7 +14,7 @@ import type {
  * its depth inside a shape.
  */
 
-/*
+/**
  * Carry probes from one placed segment's frame into another's.
  * Parameter a: The source segment's current placement.
  * Parameter b: The target segment's current placement.

@@ -87,12 +87,12 @@ function prepareLowestFromShapeFrame(
   throw new Error("Unknown physical shape kind");
 }
 
-/*
+/**
  * Fixed unit directions are read without mutation by quaternion rotation.
  */
 const AXIS_X: Readonly<IAutoMovieVector3> = { x: 1, y: 0, z: 0 };
 
-/*
+/**
  * Third oriented-box column, shared without caller-owned geometry.
  */
 const AXIS_Z: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 1 };

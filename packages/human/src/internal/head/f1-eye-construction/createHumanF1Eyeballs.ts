@@ -53,7 +53,7 @@ export function createHumanF1Eyeballs(
 // Topographical transition between the cornea and sclera, in the biometric model.
 const LIMBAL_WIDTH_MM: number = 1.5;
 
-/* Connect the cornea and sclera across the limbal span with their actual 2-jets. */
+/** Connect the cornea and sclera across the limbal span with their actual 2-jets. */
 function globeAnterior(
   globe: IAutoMovieHumanEyeGlobe.IDerived,
 ): (radius: number) => number {

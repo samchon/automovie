@@ -23,7 +23,7 @@ import type {
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { preparePhysicalTargetSampler } from "../physical-contact-targets/preparePhysicalTargetSampler";
 
-/*
+/**
  * Create the world's bodies, colliders and joints for every admitted body, or
  * reconnect a restored world's in creation order. A segment is dynamic when its
  * first target selects it, kinematic otherwise; it carries the profile's mass
@@ -345,7 +345,7 @@ export function bindPhysicalWorld(
   return bound;
 }
 
-/*
+/**
  * Preserve the original leaf sweep: visit ready joints in profile order, and
  * defer a parent to the next pass if any child came after it in this pass.
  */
@@ -372,7 +372,7 @@ function gravityOrder(
   return ordered.flat();
 }
 
-/* The solid collider inside a compliant sensor's admitted outer shape. */
+/** The solid collider inside a compliant sensor's admitted outer shape. */
 function rigidCore(
   solid: IAutoMoviePhysicalShape,
   depth: number,

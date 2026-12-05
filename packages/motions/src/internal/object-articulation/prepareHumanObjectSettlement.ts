@@ -68,7 +68,7 @@ export function prepareHumanObjectSettlement(
   };
 }
 
-/* Prepare the latest begun writer of each degree, in first-writer order. */
+/** Prepare the latest begun writer of each degree, in first-writer order. */
 function prepareSettledHumanObjectTravel(
   ordered: readonly IHumanObjectWriter[],
 ): IAutoMovieMotionHumanPerformanceState.IPropState["travel"] {
@@ -103,10 +103,10 @@ function prepareSettledHumanObjectTravel(
   };
 }
 
-/* An independently driven articulation writer on the film clock. */
+/** An independently driven articulation writer on the film clock. */
 type IHumanObjectWriter = IAutoMovieMotionHumanPerformanceState.IWriter;
 
-/* The writer state admitted for one prop. */
+/** The writer state admitted for one prop. */
 interface IHumanObjectSettlement {
   state: IAutoMovieMotionHumanPerformanceState.IPropState;
   all: readonly IHumanObjectWriter[];

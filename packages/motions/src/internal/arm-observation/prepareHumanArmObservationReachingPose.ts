@@ -9,7 +9,7 @@ import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRat
 import { prepareHumanArmObservationArcs } from "./prepareHumanArmObservationArcs";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 
-/*
+/**
  * Measure the original blended-arm reach duration on an actual solved base. A
  * planner that already resolved its only planned arm's removed-goal base may
  * use that same complete pose instead of resolving it again.

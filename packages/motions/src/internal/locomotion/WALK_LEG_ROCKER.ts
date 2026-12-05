@@ -1,4 +1,4 @@
-/*
+/**
  * The room left to a stance's ankle before its dorsal limit, degrees, under
  * which a stepping foot's heel begins to rise (provisional): the heel is
  * leaving the floor by 10° of dorsiflexion (Perry and Burnfield), a third of

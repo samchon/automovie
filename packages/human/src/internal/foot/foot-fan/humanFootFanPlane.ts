@@ -34,7 +34,7 @@ export function humanFootFanPlane(
   };
 }
 
-/*
+/**
  * The yaw and turn angles at a station.
  */
 function angles(

@@ -49,7 +49,7 @@ import {
 import { humanLassoAdmit, humanLassoAdmitWristReach } from "./humanLassoAdmit";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Rope from the saddle (`IAutoMovieMotionHumanLasso`): carried on the saddle,
  * the rider's wrist circles over the right shoulder, one turn per stride of the
  * horse's own stride cue (or per second); the hand takes the turn its arm
@@ -66,7 +66,7 @@ export const HumanLasso: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLas
     plan: planHumanLasso,
   };
 
-/*
+/**
  * Admit the throw, lay the swing and the launch, then sample.
  */
 function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
@@ -432,7 +432,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
   );
 }
 
-/*
+/**
  * The law's context.
  */
 type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLasso>;

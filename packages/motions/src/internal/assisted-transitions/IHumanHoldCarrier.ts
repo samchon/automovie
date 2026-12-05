@@ -4,13 +4,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/*
+/**
  * A span's carrier frame at a film second: the hand's grip socket, the bone it
  * is worn on or the other prop's socket it is mounted on
  * (`prepareHumanHoldCarrier`).
  */
 export interface IHumanHoldCarrier {
-  /*
+  /**
    * Parameter t: Film seconds.
    * Parameter supplied: The performer reading the prop and their own bones,
    * for a socket on a prop they carry.

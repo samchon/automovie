@@ -7,7 +7,7 @@ import type {
 import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
 import type { IPreparedPart } from "./IPreparedPart";
 
-/*
+/**
  * Apply the native query's coordinate-scale allowance before culling.
  */
 export function preparePart(part: IAutoMovieSceneCollision.IPart): IPreparedPart | null {

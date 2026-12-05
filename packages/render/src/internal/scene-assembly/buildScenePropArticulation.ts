@@ -54,7 +54,7 @@ import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderMo
 export function buildScenePropArticulation(
   props: IAutoMovieRenderBuildPropArticulationProps,
 ): IAutoMovieRenderBuiltPropArticulation {
-  /*
+  /**
    * Build the moving parts of a shot's props into the scene a host assembled.
    *
    * A prop's articulation is data everywhere else in the pipeline: `forgeProp`
@@ -198,26 +198,26 @@ export function buildScenePropArticulation(
   };
 }
 
-/*
+/**
  * One prop joint's rest placement, restored before every frame.
  */
 interface IJointRest {
-  /*
+  /**
    * Joint object mutated by playback and restored before the next sample.
    */
   object: THREE.Object3D;
 
-  /*
+  /**
    * Owned clone of the joint's rest-local metre translation.
    */
   position: THREE.Vector3;
 
-  /*
+  /**
    * Owned clone of the rest-local orientation.
    */
   quaternion: THREE.Quaternion;
 
-  /*
+  /**
    * Owned clone of its dimensionless rest-local scale.
    */
   scale: THREE.Vector3;

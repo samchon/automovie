@@ -36,7 +36,7 @@ import type { IOptimised as IHumanArmOptimiserOptimised } from "../timing/human-
 import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
 import { angle as humanArmTrajectoryPairsAngle } from "../human-arm-trajectory-pairs/angle";
 
-/*
+/**
  * Trace each feasible endpoint swivel component towards an admitted hold in
  * both time directions. Uses the original trajectory's physical limits, including
  * its time-dependent pace, for the final whole-trajectory admission. Every frame
@@ -405,46 +405,46 @@ export function HumanArmTrajectoryContactContinuation(
   return candidate.admitted ? candidate : trajectory;
 }
 
-/*
+/**
  * A trajectory with one end's component followed into it.
  */
 interface IFollowed {
-  /*
+  /**
    * The waypoint it meets the trajectory at.
    */
   join: number;
 
-  /*
+  /**
    * Each arm's coordinates at each waypoint.
    */
   x: number[][][];
 }
 
-/*
+/**
  * One frame step of a followed span.
  */
 interface IInterval {
-  /*
+  /**
    * The step's own context, which its reading and a local solve read.
    */
   local: IHumanArmTrajectoryModelContext;
 
-  /*
+  /**
    * The waypoint the step starts at.
    */
   from: number;
 
-  /*
+  /**
    * The waypoint it ends at.
    */
   k: number;
 
-  /*
+  /**
    * The waypoint after it, along the span.
    */
   next: number;
 
-  /*
+  /**
    * Readers bound on first use with this step's fixed geometry and clock.
    */
   evaluate?: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>;
@@ -453,28 +453,28 @@ interface IInterval {
   freeSiteSteps?: (ReturnType<typeof prepareFreeSiteStep> | undefined)[];
   optimise?: ReturnType<typeof prepareOptimise>;
 
-  /*
+  /**
    * The speed of the original trajectory as it leaves this step's end.
    */
   departure?: number;
 }
 
-/*
+/**
  * An arm's seed over one frame step.
  */
 interface ISeed {
-  /*
+  /**
    * Its coordinates at the step's start and end.
    */
   pair: number[][];
 
-  /*
+  /**
    * Whether no clear swivel keeps its held contact's frame.
    */
   unpinned: boolean;
 }
 
-/*
+/**
  * A trajectory's coordinates with a path's first rows in their places, from its
  * terminal on.
  */
@@ -519,7 +519,7 @@ function prepareFreeSiteStep(
   };
 }
 
-/*
+/**
  * Whether a frame's coordinates keep the hand's frame its site asks, or turn it
  * no farther off than the ones they replace.
  */
@@ -548,7 +548,7 @@ function prepareKeeps(
   return (q: readonly number[]): boolean => turned(q) <= most;
 }
 
-/*
+/**
  * How far, degrees, an arm's hand at a frame turns off the rotation its site
  * asks.
  */
@@ -566,7 +566,7 @@ function prepareTurned(
     humanArmTrajectoryPairsAngle(resolve(q).hand, rotation);
 }
 
-/*
+/**
  * Sample one Hermite segment, matching the source's adjacent coordinate rates
  * in seconds.
  */
@@ -624,27 +624,27 @@ function prepareEndpointCurve(
     );
 }
 
-/*
+/**
  * One arm's fixed end of a curve and the rates it runs between.
  */
 interface ICurveEnd {
-  /*
+  /**
    * The arm's coordinates where the curve ends.
    */
   row: number[];
 
-  /*
+  /**
    * Its rates where the curve starts, units a second.
    */
   startRates: readonly number[];
 
-  /*
+  /**
    * Its rates where the curve ends.
    */
   endRates: readonly number[];
 }
 
-/*
+/**
  * Peak native probe speed across one tested transition in either direction.
  */
 function prepareFastest(

@@ -3,7 +3,7 @@ import type { IHumanMountedFrameReader } from "./IHumanMountedFrameReader";
 import { humanMountedFrameMove } from "./humanMountedFrameMove";
 import { HUMAN_MOUNTED_FRAME_LOCAL } from "./HUMAN_MOUNTED_FRAME_LOCAL";
 
-/*
+/**
  * Lay a carried plan's arms in the carrier's own frame: the plan's world
  * postures are brought into the carrier contact's frame, where a held hold
  * barely moves, the arms are laid there by `lay` (a planned arm trajectory), and

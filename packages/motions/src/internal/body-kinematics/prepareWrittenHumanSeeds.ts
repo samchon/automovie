@@ -11,7 +11,7 @@ import type {
 import { prepareReadHumanLimbSeed } from "./prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * The placement a resolve of a posture's limb goals takes where no fit of an
  * earlier second is at hand: each goal limb at the swivel and bend branch the
  * posture's own joints give it (`readHumanLimbSeed`, in closed form on the

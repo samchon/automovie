@@ -10,7 +10,7 @@ import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 
-/*
+/**
  * A bow: the trunk pitched by a share of a peak, and with the balance option
  * (`IAutoMovieMotionHumanBalance`, off by default) the hips moved back by the
  * balance shift solved once at the peak (humanBalanceShift) and

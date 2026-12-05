@@ -13,7 +13,7 @@ import { prepareClinicalAxis } from "../hinged-arm-fit/prepareClinicalAxis";
 import { preparePairJointProjection } from "./preparePairJointProjection";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
 
-/*
+/**
  * A reader that projects one target by refining a clinical coordinate at a time, for a
  * domain the analytic box ranking does not cover: at most four sweeps, none
  * after a sweep that moves nothing.
@@ -101,48 +101,48 @@ export function prepareSolveJointByCoordinateSweep({
   };
 }
 
-/*
+/**
  * What every query of one projector shares.
  */
 interface ICoordinateSweepFixed {
-  /*
+  /**
    * The authored joint rest frame, when available.
    */
   frame: IAutoMovieRestFrame | undefined;
 
-  /*
+  /**
    * The projector's composer on the joint's basis and that frame.
    */
   compose: AutoMovieEngineKinematicsJointRotation.IComposer;
 }
 
-/*
+/**
  * One query.
  */
 interface ICoordinateSweepInput {
-  /*
+  /**
    * The normalized local target.
    */
   local: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The target's own clinical reading.
    */
   raw: IAutoMovieJointPose;
 
-  /*
+  /**
    * The query's clamp state, whose reference is the search's start and every
    * tie's keeper.
    */
   clamp: IJointProjectionClamp;
 
-  /*
+  /**
    * Whether the caller asked for the raw composition too.
    */
   requested: boolean;
 }
 
-/*
+/**
  * What one query's lines read.
  */
 interface ICoordinateSweepQuery {
@@ -151,32 +151,32 @@ interface ICoordinateSweepQuery {
   composed: (joint: IAutoMovieJointPose) => IComposed;
 }
 
-/*
+/**
  * One admitted joint with its composition and its error.
  */
 interface IComposed {
-  /*
+  /**
    * Exact clinical coordinates from this query.
    */
   joint: IAutoMovieJointPose;
 
-  /*
+  /**
    * Original joint composition, with its multiplication order unchanged.
    */
   quaternion: IAutoMovieQuaternion;
 
-  /*
+  /**
    * One minus the absolute normalized dot with the target.
    */
   error: number;
 }
 
-/*
+/**
  * The golden-section ratio.
  */
 const RATIO: number = (Math.sqrt(5) - 1) / 2;
 
-/*
+/**
  * A reader of a joint composed and scored against the target.
  */
 function prepareComposition(
@@ -197,7 +197,7 @@ function prepareComposition(
     };
 }
 
-/*
+/**
  * A reader of one coordinate's least-error joint by the held joint, null where
  * the clamp holds the coordinate.
  */
@@ -230,7 +230,7 @@ function prepareLine(
   };
 }
 
-/*
+/**
  * A reader of the coordinate's admitted span, clamped to a half turn either
  * way; null where the clamp holds it.
  */
@@ -247,7 +247,7 @@ function prepareSpan(
   };
 }
 
-/*
+/**
  * The line's least-error joint read at its sinusoid's stationary values and
  * the span's ends; null where the clamp moves a candidate off the line.
  */
@@ -297,7 +297,7 @@ function lined(
   return best;
 }
 
-/*
+/**
  * The line's joint after forty golden-section steps of its span.
  */
 function searched(
@@ -328,7 +328,7 @@ function searched(
   return at((lo + hi) / 2);
 }
 
-/*
+/**
  * One minus the absolute normalized dot with the target.
  */
 function unsignedMiss(
@@ -342,7 +342,7 @@ function unsignedMiss(
   return 1 - Math.abs(x * local.x + y * local.y + z * local.z + w * local.w);
 }
 
-/*
+/**
  * The signed normalized dot with the target.
  */
 function signedDot(

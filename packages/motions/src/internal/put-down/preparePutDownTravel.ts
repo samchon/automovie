@@ -12,7 +12,7 @@ import { preparePrehensionTransport } from "../prehension/preparePrehensionTrans
 import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
 import { readPrehensionDuration } from "../prehension/readPrehensionDuration";
 
-/*
+/**
  * Time the loaded placement and the reverse of the empty-hand exit.
  */
 export function preparePutDownTravel(
@@ -140,7 +140,7 @@ export function preparePutDownTravel(
   };
 }
 
-/*
+/**
  * Read the active minimum-jerk span on the local clock of the whole path.
  */
 function joinRoute(
@@ -174,16 +174,16 @@ function joinRoute(
   };
 }
 
-/*
+/**
  * The route segment active at a path second and the second on its own clock.
  */
 interface IActiveSpan {
-  /*
+  /**
    * The active segment.
    */
   span: IAutoMovieMotionHumanPrehension.ITransport;
 
-  /*
+  /**
    * Seconds since that segment began.
    */
   local: number;

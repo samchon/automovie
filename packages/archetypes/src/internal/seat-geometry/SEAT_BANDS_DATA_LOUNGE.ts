@@ -1,4 +1,4 @@
-/*
+/**
  * Seat heights of chairs and lounge chairs reviewed by Blackler et al. 2018.
  */
 export const SEAT_BANDS_DATA_LOUNGE: string =

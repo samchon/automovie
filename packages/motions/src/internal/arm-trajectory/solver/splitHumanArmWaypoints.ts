@@ -1,4 +1,4 @@
-/*
+/**
  * A trajectory's interpolant between its waypoints and subdivision of the
  * intervals whose played geometry fails admission.
  *

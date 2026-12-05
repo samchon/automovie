@@ -54,7 +54,7 @@ import type { ILieOnSurfaceSeatKey } from "./ILieOnSurfaceSeatKey";
 import { prepareLieOnSurfaceSeatKey } from "./prepareLieOnSurfaceSeatKey";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
 
-/*
+/**
  * The base plan of a transition between sitting on a raised surface's long
  * edge and lying on it (`AutoMovieMotionHumanBase.lieOn`).
  *
@@ -516,19 +516,19 @@ export function motionHumanLieOn<Instant extends string>(
   };
 }
 
-/*
+/**
  * The room left past the body's head and to either side on the surface,
  * metres: provisional, missing the margin people keep from a bed's edges.
  */
 const MARGIN: number = 0.05;
 
-/*
+/**
  * How far behind the seat's edge the hips sit when rising onto it, metres:
  * provisional, missing the seated depth of a person perched on a bed's edge.
  */
 const BEHIND: number = 0.15;
 
-/*
+/**
  * Whether a material bears.
  */
 function near(
@@ -539,7 +539,7 @@ function near(
   );
 }
 
-/*
+/**
  * The one value of a reader of one channel.
  */
 function first(
@@ -548,7 +548,7 @@ function first(
   return (ratio: number): number => read(ratio)[0]!;
 }
 
-/*
+/**
  * One stage's clock: where it starts, seconds, and its ratio at a time.
  */
 interface IClock {
@@ -556,7 +556,7 @@ interface IClock {
   ratio: (t: number) => number;
 }
 
-/*
+/**
  * One stage of the route: its clock, the root's heights at its two keys,
  * whether it lies at both, whether it leaves from the entry's lying height, and
  * its posture at a ratio.
@@ -569,7 +569,7 @@ interface IStage extends IClock {
   placed: (ratio: number) => IAutoMovieMotionHumanPosture;
 }
 
-/*
+/**
  * One key of the route: the body's tilt and joints, the heading they are
  * written under, the hips joint's world point and whether the body lies on
  * the surface there.

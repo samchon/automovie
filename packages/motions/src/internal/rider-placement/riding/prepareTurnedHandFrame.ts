@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A hand frame turned about a line through a point: its point carried round
  * the line and its rotation turned with it, so a tool held on the line stays
  * on it.

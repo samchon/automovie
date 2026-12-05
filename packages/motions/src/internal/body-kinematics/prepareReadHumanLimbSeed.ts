@@ -23,7 +23,7 @@ import { prepareHumanLimbRequest } from "../../internal/limb-chain-placement/pre
 import { prepareHumanLimbView } from "../../internal/limb-chain-placement/prepareHumanLimbView";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
-/*
+/**
  * The swivel and branch of a posed limb.
  * Parameter body: The performer's body.
  * Parameter limb: The limb.
@@ -74,7 +74,7 @@ export function prepareReadHumanLimbSeed(
   };
 }
 
-/*
+/**
  * A bone's last record in a pose, clinical zero where it has none.
  */
 function prepareJoint(
@@ -84,7 +84,7 @@ function prepareJoint(
     joint ?? { bone, flexion: 0, abduction: 0, twist: 0 };
 }
 
-/*
+/**
  * A goal that rides no bone, for a reading that has none: only its absent
  * attachment is read.
  */

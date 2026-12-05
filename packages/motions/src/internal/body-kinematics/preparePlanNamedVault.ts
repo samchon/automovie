@@ -52,7 +52,7 @@ import { ARC as PLAN_NAMED_VAULT_DATA_ARC } from "../terrain/plan-named-vault-da
 import { EASE as PLAN_NAMED_VAULT_DATA_EASE } from "../terrain/plan-named-vault-data/EASE";
 import type { IFrame as IPrepareVaultArmFramesFrame } from "../terrain/prepare-vault-arm-frames/IFrame";
 
-/*
+/**
  * Cross a raised fixed top with one palm and the opposite foot bearing on it:
  * the step vault (`stepVaultSupport`) staged on the named surface. The stepping
  * foot passes waypoints above the near and far edges, the top holds the
@@ -252,7 +252,7 @@ export function preparePlanNamedVault(
   };
 }
 
-/*
+/**
  * Whether a window is the bearing palm's on the named prop.
  */
 function prepareBears(
@@ -266,7 +266,7 @@ function prepareBears(
     window.support.subject === subject;
 }
 
-/*
+/**
  * The posture layer over the support plan: the bearing palm eased onto its
  * point from the displayed wrist before its window, held flat there through it
  * and peeled off after it, and the free hand lifted clear of the top. Every
@@ -490,7 +490,7 @@ function prepareVaultLayer(
   };
 }
 
-/*
+/**
  * Blend the hand's joints toward a shape by a weight.
  */
 function prepareBlendJoints(
@@ -523,7 +523,7 @@ function prepareBlendJoints(
   };
 }
 
-/*
+/**
  * The angles of a joint a posture leaves out.
  */
 const ZERO: readonly [number, number, number] = [0, 0, 0];

@@ -95,22 +95,22 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
   };
 }
 
-/*
+/**
  * The review overlay uses red, in sRGB.
  */
 const COLOR: number = 0xff0000;
 
-/*
+/**
  * Possible errors that have a located point appear in amber.
  */
 const POSSIBLE_COLOR: number = 0xe6a300;
 
-/*
+/**
  * Half the side of a witness cube, in world metres.
  */
 const HALF_SIDE_METRES: number = 0.025;
 
-/*
+/**
  * Endpoints of each edge, relative to the cube centre.
  */
 const EDGES: readonly (readonly [
@@ -135,7 +135,7 @@ const EDGES: readonly (readonly [
   [1, 1, -1, 1, 1, 1],
 ];
 
-/*
+/**
  * The cubes built for one sequence of colours and stroke.
  */
 interface IKept {
@@ -151,7 +151,7 @@ interface IKeptInspectionMark {
   color: number;
 }
 
-/*
+/**
  * The located error witnesses of the sample's own time, in finding order, with
  * their colours.
  */
@@ -176,7 +176,7 @@ function select(
   return out;
 }
 
-/*
+/**
  * Legend entries for the confirmed and possible cubes drawn.
  */
 function legendOf(
@@ -197,7 +197,7 @@ function legendOf(
   return legend;
 }
 
-/*
+/**
  * The twelve edges of one cube, centred on a measured world point.
  */
 function cube(
@@ -219,7 +219,7 @@ function cube(
   return mark;
 }
 
-/*
+/**
  * Rewrite a cube's segment coordinates in place around a new centre.
  */
 function place(mark: IAutoMovieMark, centre: IAutoMovieVector3): void {

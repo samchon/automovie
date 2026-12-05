@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeStandingLamp } from "../../props/AutoMovieArchet
  * The recipe values AutoMovieArchetypeStandingLamp publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* The two accepted standing forms in table-then-floor order. */
+/** The two accepted standing forms in table-then-floor order. */
 const KINDS: readonly AutoMovieArchetypeStandingLamp.IParams["kind"][] =
   ["tableLamp", "floorLamp"];
 

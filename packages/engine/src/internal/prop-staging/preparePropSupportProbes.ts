@@ -7,7 +7,7 @@ import {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineSpace } from "../../space/index";
 
-/*
+/**
  * The ground-plan points where a staged prop's footprint and a face are probed
  * for contact, from both sides.
  *
@@ -35,7 +35,7 @@ export function preparePropSupportProbes(
   ];
 }
 
-/*
+/**
  * Whether a ground-plan point stands under a staged prop's own footprint.
  */
 function underFootprint(
@@ -50,7 +50,7 @@ function underFootprint(
   );
 }
 
-/*
+/**
  * The five ground-plan points a footprint is judged to bear on.
  */
 function footprintProbes(bounds: IAutoMoviePropBox): IAutoMovieVector3[] {

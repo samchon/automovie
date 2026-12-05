@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 import { withProductionImports } from "./withProductionImports";
 
-/* Import a TypeScript or JavaScript entry through Node, relative to its production. */
+/** Import a TypeScript or JavaScript entry through Node, relative to its production. */
 export async function importProductionModule<T>(
   root: string,
   entry: string,

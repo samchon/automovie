@@ -5,7 +5,7 @@ import {
 
 import { AutoMovieEngineSpace } from "../../space";
 
-/*
+/**
  * Ask hole vertices against the outer ring and outer vertices against the hole
  * for boundary classification.
  *

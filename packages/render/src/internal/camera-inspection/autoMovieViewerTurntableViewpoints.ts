@@ -38,7 +38,7 @@ export function autoMovieViewerTurntableViewpoints(
   return viewpoints;
 }
 
-/*
+/**
  * Signed whole degrees as a fixed-width label, so ids sort as they read.
  */
 function degreeLabel(degrees: number): string {

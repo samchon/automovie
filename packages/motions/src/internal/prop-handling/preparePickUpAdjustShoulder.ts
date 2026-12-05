@@ -7,7 +7,7 @@ import type {
 
 import type { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
 
-/*
+/**
  * Actual holding shoulder through its same-body fixed-name reader, world
  * metres.
  * Parameter side: The arm.

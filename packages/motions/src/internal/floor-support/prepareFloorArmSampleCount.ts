@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * The evenly spaced shares of a blend between two postures a reading keeps
  * every arm within the audit's self-penetration allowance between
  * (`samples`): never fewer than `SCAN`.

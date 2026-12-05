@@ -12,7 +12,7 @@ import {
   HUMAN_SURFACE_DATA_YIELDS,
 } from "./HumanSurfaceData";
 
-/*
+/**
  * Traverse a snow plane through an edge change or a Nordic pole stroke.
  */
 export function humanSurfaceSnowGlide(

@@ -1,6 +1,6 @@
 import type { IHumanHorrorGaitFactors } from "./IHumanHorrorGaitFactors";
 
-/*
+/**
  * The stalk's factors (provisional): the prowl's crouch with a hunched trunk.
  */
 export const HUMAN_HORROR_GAIT_STALK: IHumanHorrorGaitFactors = {

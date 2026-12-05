@@ -27,5 +27,5 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRA
  * Its records stay inside the private layer: no public command returns them.
  */
 
-/* How deep a closing digit may end in the object, metres: the arm solver's tolerance. */
+/** How deep a closing digit may end in the object, metres: the arm solver's tolerance. */
 export const HUMAN_GRIP_CANDIDATES_CONTACT: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;

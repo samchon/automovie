@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A pull as the force input's sustained records, one per grip site, spread
  * equally over them and constant over the window; none for no site.
  */

@@ -8,7 +8,7 @@ import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetG
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import { prepareHumanKnotTrajectory } from "../posture-curves/prepareHumanKnotTrajectory";
 
-/*
+/**
  * Prepare a choku-zuki fist's path over the punch's progress `u` in [0, 1]: its
  * shares of the way from the chamber to the aim, `[inward, ahead]`, the inward
  * share moving the fist across toward the midline and the ahead share moving it

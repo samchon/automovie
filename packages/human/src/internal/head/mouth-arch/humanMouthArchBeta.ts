@@ -16,7 +16,7 @@ export function humanMouthArchBeta(
   return BETA * a.depth * q ** HUMAN_MOUTH_PRIOR_ARCH_POWER;
 }
 
-/*
+/**
  * Normalisation of the beta arch, so its front lies at its depth (Braun et
  * al. 1998).
  */

@@ -7,7 +7,7 @@ import {
   prepareHumanColliderPlacementLowest,
 } from "./prepareHumanColliderPlacementLowest";
 
-/*
+/**
  * Exact floor minimum from every current placed shape, world metres.
  */
 export function prepareLowestHumanColliders(

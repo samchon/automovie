@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-/*
+/**
  * Read a completed solve's multipliers by its original row keys. Rows without
  * keys are absent, and the last multiplier of a repeated key wins.
  */

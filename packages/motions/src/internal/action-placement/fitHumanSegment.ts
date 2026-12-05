@@ -25,7 +25,7 @@ import type { IOpenTrack as IPrepareLayPreparedPostureOpenTrack } from "../prepa
 import type { ISegment as IComposeHumanSegmentSegment } from "../part-composition/compose-human-segment/ISegment";
 import type { IPostureWithSample as IPrepareLayPreparedPosturePostureWithSample } from "../prepared-track-sampling/prepare-lay-prepared-posture/IPostureWithSample";
 
-/*
+/**
  * Solve what a placed action's limb goals are closed from, once, on the action
  * as its own tracks compose it: the root and the trunk as every track of it
  * leaves them, and the goals its posture leaves open, less a limb that a track
@@ -104,7 +104,7 @@ export function fitHumanSegment(
   };
 }
 
-/*
+/**
  * The action's posture at one of its own seconds with its goals open, less an
  * arm that follows a partner live then, whose follower plans it there.
  */
@@ -194,7 +194,7 @@ function prepareOpened(
   };
 }
 
-/*
+/**
  * Read the plan without its live follower channels while seeding the other
  * limbs. A follow through the action's end also applies at the clamped end.
  */
@@ -251,7 +251,7 @@ function prepareReadUnfollowed(
     (demands[after(t) - 1]?.read ?? read)(t, projection, evaluation);
 }
 
-/*
+/**
  * Gather closure windows for the posture's limbs from the action's limb tracks
  * and the posture's live follows.
  */
@@ -289,7 +289,7 @@ function prepareClosed(
   }
 }
 
-/*
+/**
  * Whether a track besides a posture moves what its legs' fit reads.
  */
 function moved(
@@ -309,30 +309,30 @@ function moved(
   );
 }
 
-/*
+/**
  * The action seconds a limb is closed over.
  */
 interface IWindow {
-  /* The first. */
+  /** The first. */
   start: number;
 
-  /* The one it is open again at. */
+  /** The one it is open again at. */
   end: number;
 }
 
-/* A read with the channel demand that begins at this second. */
+/** A read with the channel demand that begins at this second. */
 interface IFollowDemand {
   time: number;
   read: IAutoMovieMotionHumanPreparedPosture["read"];
 }
 
-/*
+/**
  * A limb whose goal the posture may leave open.
  */
 interface IOpened {
-  /* The limb. */
+  /** The limb. */
   limb: AutoMovieHumanLimb;
 
-  /* The windows in which it is closed. */
+  /** The windows in which it is closed. */
   windows: IWindow[];
 }

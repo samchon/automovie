@@ -46,7 +46,7 @@ import {
 } from "./humanCaneSweepTouches";
 import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 
-/*
+/**
  * Sweep a long cane while walking, performed over the walk. The cane hand is
  * held at the midline, `AHEAD` of the forearm before the hips at the waist's
  * height (the hand's place in the walker's moving frame). The walk's own steps
@@ -84,7 +84,7 @@ export const HumanCaneSweep: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
     plan: planHumanCaneSweep,
   };
 
-/*
+/**
  * Sweep a long cane while walking, performed over the walk. The cane hand is
  * held at the midline, `AHEAD` of the forearm before the hips at the waist's
  * height (the hand's place in the walker's moving frame). The walk's own steps

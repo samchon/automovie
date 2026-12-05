@@ -146,12 +146,12 @@ export function prepareHumanTouchRegionReader(
   };
 }
 
-/*
+/**
  * The alternatives of `ReaderContext`'s site.
  */
 type ReaderContext = "prepareAim" | "body" | "prop" | "series" | "offset";
 
-/*
+/**
  * The displacement of a site along a prop's contact, as the prop moves.
  * Parameter context: The action's context.
  * Parameter target: The first hand's target, a prop's contact.
@@ -168,7 +168,7 @@ function prepareAlong(
   return prepareHumanTouchSiteSpan(context, prop.subject, prop.point, along);
 }
 
-/*
+/**
  * Whether a self region rides a leg, which a lean moves with the hips.
  */
 function onLeg(bone: AutoMovieHumanoidBone): boolean {

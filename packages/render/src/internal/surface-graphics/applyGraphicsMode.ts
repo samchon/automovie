@@ -6,7 +6,7 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
 
-/*
+/**
  * The `graphics` pass: surface graphics alone, drawn exactly as the beauty pass
  * draws them, over a transparent background.
  *
@@ -60,7 +60,7 @@ export function applyGraphicsMode(
   };
 }
 
-/*
+/**
  * The holdout of one material: for a blended material below full opacity, a
  * depth-free material that multiplies the colour and alpha beneath it by one
  * minus that opacity; for any other, a depth-only material.

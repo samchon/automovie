@@ -9,7 +9,7 @@ import { SWORD_BANDS_DATA_RAPIER } from "./SWORD_BANDS_DATA_RAPIER";
 import { SWORD_BANDS_DATA_SABRE } from "./SWORD_BANDS_DATA_SABRE";
 import { guessSwordBandsData } from "./guessSwordBandsData";
 
-/*
+/**
  * The band of each free dimension of a blade that its kind's read model leaves,
  * by kind, with the source it was read at; `createSword.BANDS` is this table.
  *

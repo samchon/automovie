@@ -49,7 +49,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
  * window's fade; it does not follow the carrier's stride.
  */
 
-/*
+/**
  * The whole body tipped about the midpoint of its planted feet: the inverted
  * pendulum a carrier's balance turns. The planted leg goals stay in the
  * world, so the ankles take the tip and the joints the posture holds are

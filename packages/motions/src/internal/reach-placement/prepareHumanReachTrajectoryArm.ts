@@ -60,7 +60,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  * each join.
  */
 
-/*
+/**
  * An arm goal's read: the wrist goal that puts the hand surface or the held
  * prop's point on the effector frame. With no elbow named, the elbow takes
  * the place of least strain (`IAutoMovieHumanLimbGoal.elbow`), the hanging
@@ -210,7 +210,7 @@ export function prepareHumanReachTrajectoryArm(
   });
 }
 
-/*
+/**
  * An arm's limb goal from its hand target: the wrist placed for the surface,
  * the elbow by its rule (the least strain where the law names none; a level
  * upper arm or forearm placed by the bend law for the goal's wrist), and the
@@ -272,7 +272,7 @@ function prepareArmGoal(
   });
 }
 
-/*
+/**
  * The performer's own segment a hand goal lays the hand on, declared as its
  * rest (`IAutoMovieHumanLimbGoal.restsOwn`) so the hand's placement on it is
  * not read as a collision; none for any other target.
@@ -288,7 +288,7 @@ function rested(
   return bone === undefined ? {} : { restsOwn: [bone] };
 }
 
-/*
+/**
  * The elbow's hint at a second: the named preset's place, the pole's origin,
  * or the hanging arm's place for an elbow placed by a rule.
  */
@@ -317,7 +317,7 @@ function prepareHint(
   return AutoMovieMotionHumanBend.prepareHang(context.body, props.side);
 }
 
-/*
+/**
  * A held or worn prop's point in the arm's hand frame at the entry: the
  * custody or wear offset composed with the point's frame on the prop, so the
  * hand moves by its inverse. A prop worn on the forearm (a strapped shield)
@@ -386,7 +386,7 @@ function held(
   };
 }
 
-/*
+/**
  * A held prop's line from one site to another, a unit vector in the holding
  * hand's frame at the entry.
  */
@@ -418,7 +418,7 @@ function heldLine(
   );
 }
 
-/*
+/**
  * The least turn that takes one unit direction onto another; half a turn
  * about the given perpendicular when they are opposed.
  */
@@ -439,7 +439,7 @@ function onto(
   )((Math.atan2(sine, cosine) * 180) / Math.PI);
 }
 
-/*
+/**
  * Whether the performer wears a prop on an arm's hand or forearm.
  */
 function wears(

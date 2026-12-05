@@ -25,7 +25,7 @@ export function createVolleyballNetArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The builder for this field or court apparatus.
  */
 type Builder = AutoMovieArchetypeBuilder<
@@ -33,44 +33,44 @@ type Builder = AutoMovieArchetypeBuilder<
   AutoMovieArchetypeGoal.Dimension
 >;
 
-/*
+/**
  * The saved goal dimensions in their local units.
  */
 type Drawn = Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>;
 
-/*
+/**
  * The half side line spacing of a volleyball court, metres: the net's side
  * bands 9 m apart (FIVB 2.2, its 9.50 m less two 25 cm).
  */
 const VOLLEYBALL_SIDE: number = 4.5;
 
-/*
+/**
  * How far a volleyball antenna stands above the net, metres: FIVB 2.4, its top
  * 80 cm; it reaches the net's lower edge below.
  */
 const ANTENNA_ABOVE: number = 0.8;
 
-/*
+/**
  * The shape of ESTIMATES.
  */
 interface IEstimates {
-  /*
+  /**
    * The `post` entry.
    */
   post: number;
 
-  /*
+  /**
    * The `mesh` entry.
    */
   mesh: number;
 
-  /*
+  /**
    * The `antenna` entry.
    */
   antenna: number;
 }
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `post`, a volleyball post's diameter; `mesh`, a
  * net's thickness; `antenna`, half of FIVB's 10 mm antenna.
@@ -81,7 +81,7 @@ const ESTIMATES: Readonly<IEstimates> = {
   antenna: 0.005,
 };
 
-/*
+/**
  * Build a volleyball net: the posts outside the side lines, the net hung from
  * its top at the drawn height with its top band, and an antenna over each side
  * line; `top` is the net's top, a ledge along `X`, and the posts are bars.

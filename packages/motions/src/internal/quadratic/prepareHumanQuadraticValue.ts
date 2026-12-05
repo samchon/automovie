@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-/*
+/**
  * Evaluate the existing quadratic and exact soft-interval l1 objective.
  * Omitting x means the exact zero vector of an already admitted problem:
  * every curvature/linear term and ordered row product then adds only signed
@@ -83,7 +83,7 @@ export function prepareHumanQuadraticValue(
   };
 }
 
-/*
+/**
  * A variable's linear, diagonal and coupled terms.
  */
 interface IVariable {
@@ -92,7 +92,7 @@ interface IVariable {
   coupled: readonly IEntry[];
 }
 
-/*
+/**
  * A nonzero coefficient and its variable.
  */
 interface IEntry {
@@ -100,7 +100,7 @@ interface IEntry {
   coefficient: number;
 }
 
-/*
+/**
  * A soft row and its nonzero coefficients.
  */
 interface ISoft {

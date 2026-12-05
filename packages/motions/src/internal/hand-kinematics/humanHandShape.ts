@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanHandFingers } from "./prepareHumanHandFingers";
 
-/*
+/**
  * A hand shaped by a weight.
  * Parameter props: The hand, the shape, the window and the weight.
  * Returns: The primitive, on the hand's channel.

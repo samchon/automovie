@@ -12,7 +12,7 @@ import type { IEndpointDomain } from "../affordance-admission/IEndpointDomain";
  * The kinds whose travel moves parts and riding affordances.
  */
 
-/*
+/**
  * Admit one follower's coupling, its invertibility when requested, and its
  * acyclic follows chain.
  * Parameter follower: The affordance that declares `follows`.

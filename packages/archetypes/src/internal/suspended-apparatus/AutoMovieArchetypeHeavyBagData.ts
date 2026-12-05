@@ -1,4 +1,4 @@
-/*
+/**
  * The bags, from a search only.
  */
 const EVERLAST: string =

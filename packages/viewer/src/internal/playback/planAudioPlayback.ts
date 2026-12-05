@@ -1,6 +1,6 @@
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 
-/* Plan source starts in wall time for one film instant. */
+/** Plan source starts in wall time for one film instant. */
 export function planAudioPlayback(
   request: AutoMovieViewerAudio.IPlanPlaybackRequest,
 ): AutoMovieViewerAudio.IStart[] {

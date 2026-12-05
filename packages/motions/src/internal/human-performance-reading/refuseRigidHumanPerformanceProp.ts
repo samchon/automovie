@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Report the available soft props for one that declares none.
  */
 function refuseRigid(

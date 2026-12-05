@@ -12,7 +12,7 @@ import {
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
 
-/*
+/**
  * How a rider's hands reach the grips a ride names, within the ride's take:
  * both hands hold by `take` seconds at every skill, so a law that wraps the
  * ride and grips from the take on stays true, and skill and seed act inside
@@ -91,22 +91,22 @@ export function prepareHumanRideReach(
   };
 }
 
-/*
+/**
  * One hand's trajectory: when it sets off and how long it takes, seconds.
  */
 interface ITrajectory {
-  /*
+  /**
    * Seconds into the ride the hand sets off.
    */
   start: number;
 
-  /*
+  /**
    * The length of the hand's trajectory to its grip, seconds.
    */
   span: number;
 }
 
-/*
+/**
  * The alternatives of `OfContext`'s site.
  */
 type OfContext = "skill" | "random";

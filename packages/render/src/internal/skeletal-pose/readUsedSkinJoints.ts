@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/*
+/**
  * Skeleton slots with a nonzero weight on some vertex, ascending.
  */
 export function readUsedSkinJoints(

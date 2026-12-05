@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { IInspectionSurface } from "./IInspectionSurface";
 
-/*
+/**
  * Whether a triangle the ray along `direction` hits is drawn from that side.
  *
  * Three culls by the side a triangle shows: a `FrontSide` material draws a

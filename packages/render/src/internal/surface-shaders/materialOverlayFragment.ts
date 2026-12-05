@@ -1,7 +1,7 @@
 import { AutoMovieRenderDetailNormalShading } from "../../scene/AutoMovieRenderDetailNormalShading";
 import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/IAutoMovieRenderMaterialOverlayShape";
 
-/*
+/**
  * The fragment shader compositing each overlay's colour, roughness and slopes.
  */
 export function materialOverlayFragment(

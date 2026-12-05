@@ -11,7 +11,7 @@ import type {
 import type { IHumanWindow } from "../action-admission/IHumanWindow";
 import { clipHumanSpans } from "./clipHumanSpans";
 
-/*
+/**
  * A part kept to the seconds `start` to `end` of its motion: each windowed datum, a
  * track, contact, claim, limit, weapon or force, is clipped to them and dropped
  * where nothing of it is left; each instant, an event, cue or launch, is kept

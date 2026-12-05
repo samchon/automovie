@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/*
+/**
  * Prepare one bone for its composition through the same parent-first FK used by resolvePose.
  * Rotations must be unit quaternions; rest scale is ignored. All returned
  * transforms are newly owned, including when an input is an identity.

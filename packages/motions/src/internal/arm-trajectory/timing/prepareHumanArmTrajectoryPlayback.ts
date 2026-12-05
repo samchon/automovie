@@ -11,7 +11,7 @@ import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm
 import { prepareHumanArmBranch } from "../solver/prepareHumanArmBranch";
 import { prepareSolveHumanArmShoulder } from "../../arm-placement/prepareSolveHumanArmShoulder";
 
-/*
+/**
  * One arm's reader of a trajectory's knots: the arm at any second, the knots'
  * C² quintic Hermite interpolant (`prepareHumanArmKnotPositions`) as
  * clinical triples. It owns only the playback's inputs, so a returned reader

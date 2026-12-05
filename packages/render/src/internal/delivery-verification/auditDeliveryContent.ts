@@ -3,7 +3,7 @@ import type {
   IAutoMovieDeliveryContentAuditDecodedStream,
 } from "@automovie/interface";
 
-/*
+/**
  * Checks the decoded presentation and classifies each black, frozen and silent
  * interval: inside an authored allowance it is intentional; where the encoder's
  * own input (the drawn frames or the padded soundtrack, measured the same way)
@@ -177,7 +177,7 @@ const MEDIA: readonly IAutoMovieDeliveryContentAudit.Media[] = [
   "audio",
 ];
 
-/*
+/**
  * Checks the decoded audio's measured loudness against the targets: integrated
  * loudness outside the tolerance blocks, and so does a true peak over the
  * maximum. A stream without a measurement, or whose blocks all fall under the
@@ -220,7 +220,7 @@ function loudnessFindings(
   return findings;
 }
 
-/*
+/**
  * Checks that decoded evidence starts at zero and continuously covers the
  * commissioned presentation.
  */
@@ -240,7 +240,7 @@ function coversFilm(
   );
 }
 
-/*
+/**
  * Indexes the drawn source's own detector intervals for one medium, clipped to
  * the film. Returns null when the reference does not completely cover the film,
  * so no interval can be attributed to it.
@@ -275,7 +275,7 @@ function referenceWindows(
   return mergeAllowances(windows, filmEnd);
 }
 
-/*
+/**
  * Splits one measured interval at every allowance and reference boundary and
  * labels each piece: allowed pieces are intentional, the rest are drawn when
  * the reference shows the same condition, unexpected when the reference is
@@ -319,7 +319,7 @@ function classify(
   return pieces;
 }
 
-/*
+/**
  * Whether a sorted list of half-open windows contains an instant.
  */
 function contains(windows: readonly Interval[], instant: IAutoMovieDeliveryContentAudit.ITimestamp): boolean {
@@ -329,7 +329,7 @@ function contains(windows: readonly Interval[], instant: IAutoMovieDeliveryConte
   );
 }
 
-/*
+/**
  * Checks that both components of a native clock are positive: a zero
  * numerator or denominator leaves no rational time to compare.
  */
@@ -337,28 +337,28 @@ function validRatio(ratio: IAutoMovieDeliveryContentAudit.Ratio): boolean {
   return ratio.every((value) => value > 0);
 }
 
-/*
+/**
  * Guards exact conversion of a timestamp into a rational number.
  */
 function validTimestamp({ timeBase }: IAutoMovieDeliveryContentAudit.ITimestamp): boolean {
   return validRatio(timeBase);
 }
 
-/*
+/**
  * Returns the numerator of a timestamp expressed in seconds.
  */
 function numerator({ ticks, timeBase }: IAutoMovieDeliveryContentAudit.ITimestamp): bigint {
   return BigInt(ticks) * BigInt(timeBase[0]);
 }
 
-/*
+/**
  * Returns the denominator of a timestamp expressed in seconds.
  */
 function denominator({ timeBase }: IAutoMovieDeliveryContentAudit.ITimestamp): bigint {
   return BigInt(timeBase[1]);
 }
 
-/*
+/**
  * Orders two timestamps without rounding either clock.
  */
 function compare(left: IAutoMovieDeliveryContentAudit.ITimestamp, right: IAutoMovieDeliveryContentAudit.ITimestamp): number {
@@ -367,7 +367,7 @@ function compare(left: IAutoMovieDeliveryContentAudit.ITimestamp, right: IAutoMo
   return delta < 0n ? -1 : delta > 0n ? 1 : 0;
 }
 
-/*
+/**
  * Checks an interval against a duration without rounding its boundaries.
  */
 function durationAtLeast(
@@ -383,7 +383,7 @@ function durationAtLeast(
   );
 }
 
-/*
+/**
  * Checks the native video endpoint or the two nearest audio sample boundaries.
  */
 function matchesEnd(
@@ -408,7 +408,7 @@ function matchesEnd(
   );
 }
 
-/*
+/**
  * Locates the authored delivery frame containing a measured video boundary.
  */
 function outputFrame(timestamp: IAutoMovieDeliveryContentAudit.ITimestamp, [frames, seconds]: IAutoMovieDeliveryContentAudit.Ratio): number {
@@ -418,7 +418,7 @@ function outputFrame(timestamp: IAutoMovieDeliveryContentAudit.ITimestamp, [fram
   );
 }
 
-/*
+/**
  * Indexes authored half-open windows and joins overlapping or adjoining ranges.
  */
 function mergeAllowances(

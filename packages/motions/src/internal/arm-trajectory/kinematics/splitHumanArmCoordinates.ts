@@ -1,6 +1,6 @@
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 
-/*
+/**
  * Each arm's coordinates from a concatenation.
  */
 export function splitHumanArmCoordinates(q: readonly number[]): number[][] {

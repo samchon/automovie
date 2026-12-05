@@ -7,7 +7,7 @@ import type { IHumanGazeModifier } from "../../gaze/IHumanGazeModifier";
 import { prepareHumanGazeLayer } from "../../gaze/prepareHumanGazeLayer";
 import { HUMAN_PURSUIT_SEARCH } from "./HUMAN_PURSUIT_SEARCH";
 
-/*
+/**
  * The looks of a search: at each stop the eyes
  * and the head turn `SEARCH.aside` degrees to the left for the first half of
  * the stop and to the right for the second, then return ahead. Each is
@@ -60,7 +60,7 @@ export function humanPursuitSweeps(
   );
 }
 
-/* A search stop's anchor window and its internal gaze modifier factory. */
+/** A search stop's anchor window and its internal gaze modifier factory. */
 interface IScheduledGaze {
   start: IAutoMovieMotionHumanScheduledInstantSavedReference;
   end: IAutoMovieMotionHumanScheduledInstantSavedReference;

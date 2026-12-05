@@ -11,7 +11,7 @@ import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHuma
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanTrunkBonesInput } from "../trunk-pose/IHumanTrunkBonesInput";
 
-/*
+/**
  * The trunk and head of a posture placed in the world without solving its
  * limbs: forward kinematics of the root and the directly set joints only.
  *

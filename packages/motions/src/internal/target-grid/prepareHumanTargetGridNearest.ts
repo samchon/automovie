@@ -13,7 +13,7 @@ import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
 import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
 
-/*
+/**
  * The names of the place a world point falls in, for the acting side: the
  * nearest `Height`, `Lateral` and `Distance` of the body as it stands in the
  * posture.
@@ -74,7 +74,7 @@ export function prepareHumanTargetGridNearest(
   };
 }
 
-/*
+/**
  * A name of the grid with its length, metres.
  */
 interface ILength<T extends string> {
@@ -82,7 +82,7 @@ interface ILength<T extends string> {
   length: number;
 }
 
-/*
+/**
  * The name whose length is nearest to a value; the first listed wins a tie.
  */
 function closest<T extends string>(

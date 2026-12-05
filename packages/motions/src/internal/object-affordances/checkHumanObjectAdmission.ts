@@ -131,7 +131,7 @@ export function checkHumanObjectAdmission(
   return { success: true };
 }
 
-/*
+/**
  * What a prop is to a hand: a fixture when declared fixed, a ball when it is
  * one sphere, and portable otherwise.
  */
@@ -144,20 +144,20 @@ function readHumanObjectPropKind(
     : "portable";
 }
 
-/*
+/**
  * How far an articulation's travel may stand from the one checked, in its own
  * unit (`IAutoMovieAffordance.travel`): the film's site attitude for a turn,
  * its site distance for a run.
  */
 interface IHumanObjectTravelTolerance {
-  /* The tolerance. */
+  /** The tolerance. */
   within: number;
 
-  /* Its unit. */
+  /** Its unit. */
   unit: "deg" | "m";
 }
 
-/*
+/**
  * The tolerance of each articulation kind; none for a kind that does not
  * articulate.
  */

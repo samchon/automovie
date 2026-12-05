@@ -10,7 +10,7 @@ import { prepareHumanArmSwing } from "./swing/prepareHumanArmSwing";
 import { prepareHumanArmCarryHungEntering } from "./prepareHumanArmCarryHungEntering";
 import { prepareHumanArmCarryHungRested } from "./prepareHumanArmCarryHungRested";
 
-/*
+/**
  * A planned carry whose rest ends are the arm hanging where its span leaves and
  * regains it: its rest let out by `HumanArmSwing.of` on the posture so far at
  * the span's start, and, where the span returns and names no arm of its own to
@@ -48,7 +48,7 @@ export function motionHumanArmCarryHung(
   };
 }
 
-/*
+/**
  * A carry's rest arm hanging in a posture: its upper arm let out by the least
  * abduction that keeps it clear (`HumanArmSwing.of`).
  * Parameter member: The carry.

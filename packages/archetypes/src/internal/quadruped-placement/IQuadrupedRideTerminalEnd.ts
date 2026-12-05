@@ -10,11 +10,11 @@ import type { IQuadrupedLimbOriented } from "../quadruped-anatomy/IQuadrupedLimb
  * offset.
  */
 export interface IQuadrupedRideTerminalEnd {
-  /*
+  /**
    * Chain with its terminal direction constrained by a pose goal.
    */
   solver: IQuadrupedLimbOriented;
-  /*
+  /**
    * Endpoint height above the terminal primitive's lowest surface, metres.
    */
   clearance: number;

@@ -38,7 +38,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
 
-/*
+/**
  * Plan keyed presses by the free thumb of the hand that holds a prop.
  *
  * The carrier keeps the existing rigid hold and finger joints. Each press is
@@ -306,33 +306,33 @@ export function manipulateHeld(
   };
 }
 
-/*
+/**
  * Midpoint of the outward and inward tap means, seconds. Trudeau et al. (2012),
  * doi:10.1177/0018720811423660, measured 0.28 s and 0.30 s.
  */
 const TAP_INTERVAL: number = (0.28 + 0.3) / 2;
 
-/*
+/**
  * Maximum fingertip error, metres, from the keyed-contact specification.
  */
 const CONTACT_BOUND: number = 0.002;
 
-/*
+/**
  * One sampled configuration of the three thumb joints.
  */
 interface IKnot {
-  /*
+  /**
    * Time from the overlay's start, seconds.
    */
   time: number;
 
-  /*
+  /**
    * Clinical angles in the same joint order as the isolated thumb rig.
    */
   angles: readonly (readonly [number, number, number])[];
 }
 
-/*
+/**
  * Read the samples in rig order, with absent joints using their rest
  * articulation.
  */

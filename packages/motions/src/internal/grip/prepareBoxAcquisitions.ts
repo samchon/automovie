@@ -9,7 +9,7 @@ import { readGripSocket } from "./readGripSocket";
 import { prepareHandBackTurn } from "./prepareHandBackTurn";
 import { acquiredGrip } from "./acquiredGrip";
 
-/* A rigid box offers opposed faces at the material grip's declared aperture. */
+/** A rigid box offers opposed faces at the material grip's declared aperture. */
 export function prepareBoxAcquisitions<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,

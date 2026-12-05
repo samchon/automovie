@@ -6,7 +6,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-/*
+/**
  * A body's rootless pose holding a posture's clinical joint degrees.
  * Parameter body: The body whose skeleton the pose names.
  * Returns: The reader of the pose from each bone's flexion, abduction and twist,

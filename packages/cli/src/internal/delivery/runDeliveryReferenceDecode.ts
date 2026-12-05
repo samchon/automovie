@@ -5,7 +5,7 @@ import { planDeliveryDecode } from "./planDeliveryDecode";
 import { readDeliveryDecode } from "./readDeliveryDecode";
 import { runDeliverySourceAudioDecode } from "./runDeliverySourceAudioDecode";
 
-/*
+/**
  * Measures what the encoder was given, with the same detectors and thresholds
  * as the delivered file: the drawn image sequence and the soundtrack as the
  * encoder pads and cuts it. The audit attributes a delivered black, frozen or
@@ -76,7 +76,7 @@ export async function runDeliveryReferenceDecode(
   return { video, audio };
 }
 
-/*
+/**
  * Reads the picture input, its frame rate, an optional soundtrack and the cut
  * from an encoder vector.
  */

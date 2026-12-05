@@ -45,7 +45,7 @@ export function humanFeatureTemplateUnion(templates: readonly AutoMovieHumanFeat
   return field;
 }
 
-/*
+/**
  * The part of the cubic smooth maximum `max(a, b) + (k - |a - b|)^3 / (6 k^2)` above `a`, as a function of `d = b - a`.
  */
 function above(d: number, k: number): number {

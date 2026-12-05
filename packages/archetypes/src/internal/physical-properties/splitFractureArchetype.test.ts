@@ -167,7 +167,7 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   );
 }
 
-/*
+/**
  * Three equal boxes in a row; the end boxes break off as sets `a` and `b`.
  */
 function boxes(
@@ -184,7 +184,7 @@ function boxes(
   );
 }
 
-/*
+/**
  * Four coincident unit boxes with the given part masses, breaking at 1 J as one
  * set or as four.
  */
@@ -199,7 +199,7 @@ function units(weights: readonly number[], grouped: boolean): AutoMovieArchetype
   );
 }
 
-/*
+/**
  * Rest data with authored part masses, bypassing the builder's total-mass
  * admission so the split's own admission is reached.
  */

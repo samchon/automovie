@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanFormation } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { create as humanFormationCreate } from "./human-formation/create";
 
-/*
+/**
  * Compose density-sensitive walking slots around the centre of a pedestrian
  * group's trajectory. For the two- to four-person groups measured by Moussaïd et
  * al. (2010, https://doi.org/10.1371/journal.pone.0010047, Table 1 and Fig. 4),
@@ -117,17 +117,17 @@ export function humanCrowdGroupFormation(
   return humanFormationCreate({ frame, blocks });
 }
 
-/*
+/**
  * The observed street density of population A, pedestrians per square metre.
  */
 const LOW_DENSITY: number = 0.03;
 
-/*
+/**
  * The observed street density of population B, pedestrians per square metre.
  */
 const MODERATE_DENSITY: number = 0.25;
 
-/*
+/**
  * The adjacent-member distances in metres and moderate-density bearings in
  * degrees clockwise from travel, from Moussaïd et al. (2010), Table 1. Both
  * populations' pairs are abreast, so their bearing is 90 degrees.
@@ -145,7 +145,7 @@ const OBSERVATIONS: readonly (readonly Observation[])[] = [
   ],
 ];
 
-/*
+/**
  * One observed adjacent pair, with distances in metres and bearing in degrees.
  */
 type Observation = readonly [

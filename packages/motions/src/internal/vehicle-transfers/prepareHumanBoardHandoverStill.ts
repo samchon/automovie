@@ -27,7 +27,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import type { IHumanBoardHandoverHold } from "./HumanBoardHandover";
 import { prepareHumanUnseatPoseReach } from "../rider-placement/equestrian/HumanUnseatPose";
 
-/*
+/**
  * Whether a boarding holds a set of hands on a partner at a second: the holds
  * as the plan's posture writes a hand on the partner (the hand reached to its
  * point on the boarding, the partner's body as the audit's one model segments

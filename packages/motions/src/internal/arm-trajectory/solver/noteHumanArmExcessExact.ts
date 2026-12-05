@@ -1,6 +1,6 @@
 import { noteHumanArmExcess } from "./noteHumanArmExcess";
 
-/*
+/**
  * A bucket's bound after an exact reading: its excess while the probe or corner
  * lies outside the shape, no bound otherwise.
  * Parameter noted: The bucket's bound before it, millimetres.

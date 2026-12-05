@@ -1,4 +1,4 @@
-/*
+/**
  * Radians to degrees.
  */
 export function walkPoleCarriageDegrees(angle: number): number {

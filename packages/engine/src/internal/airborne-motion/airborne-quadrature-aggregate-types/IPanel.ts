@@ -9,15 +9,15 @@
  * the panel contract.
  */
 export interface IPanel {
-  /*
+  /**
    * First second, ordering exact-score ties.
    */
   start: number;
-  /*
+  /**
    * Finite corrected integral coordinates.
    */
   value: readonly number[];
-  /*
+  /**
    * Absolute componentwise truncation estimates.
    */
   error: readonly number[];

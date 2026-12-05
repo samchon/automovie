@@ -64,7 +64,7 @@ export async function runCandidateCommand(
   });
 }
 
-/* A missing file is the state before intake. */
+/** A missing file is the state before intake. */
 async function readRecord(
   file: string,
 ): Promise<IAutoMovieCliCandidateRecord | null> {

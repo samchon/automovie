@@ -6,7 +6,7 @@ import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
  * A foot as reached.
  */
 export interface IWalkPostureReached extends IWalkFootEnd {
-  /*
+  /**
    * Its contact point in its own frame; none while it swings.
    */
   contact?: IAutoMovieVector3;

@@ -9,7 +9,7 @@ import type {
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
 import { prepareHumanMountPushTurned } from "./prepareHumanMountPushTurned";
 
-/*
+/**
  * The knee's pole for a swinging foot, a thigh off the leg's middle and
  * square to the leg: a pole carried as a point could cross the leg as the hip
  * moves over the seat, and the knee would flip. Its direction starts where an

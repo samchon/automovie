@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
 
-/*
+/**
  * The pelvis's mean drop below a walk's and its vertical oscillation, hip
  * heights (provisional: race walkers flatten the centre of mass's path).
  */

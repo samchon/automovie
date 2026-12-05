@@ -5,7 +5,7 @@ import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbd
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
 
-/*
+/**
  * A contact's positional correction (Mueller et al. 2020, section 3.3.1)
  * through the pair's row (`pairXpbdContactRow`): `dlambda = (c - alphaTilde
  * lambda) / (w + alphaTilde)`, the spring's compliance `w / omega^2` so the

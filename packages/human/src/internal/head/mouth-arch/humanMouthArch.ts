@@ -52,7 +52,7 @@ export function humanMouthArch(
   return sized((lo + hi) / 2);
 }
 
-/*
+/**
  * Half arc length of an arch, mm, walked in 2000 chords.
  */
 function halfLength(a: IAutoMovieHumanMouthArch.IArch): number {

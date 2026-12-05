@@ -4,7 +4,7 @@ import type { IHumanLanceCouchPickOption } from "./IHumanLanceCouchPickOption";
 import type { IHumanLanceCouchPickPick } from "./IHumanLanceCouchPickPick";
 import { HUMAN_LANCE_COUCH_PICK_TRIES } from "./HUMAN_LANCE_COUCH_PICK_TRIES";
 
-/*
+/**
  * The least-turning carriage the arm's own fit holds within
  * `STRIKING_ROLL_LIMITS.MISS`, of the first `HumanLanceCouchPick.TRIES`, or undefined,
  * with the least miss read, which a refusal reports.

@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The refusal of a strike, a defence or a stopped limb's ride that is read back
  * while it is being planned: planning it reads another performer, and placing
  * that performer reads this action again at the same instant, most often

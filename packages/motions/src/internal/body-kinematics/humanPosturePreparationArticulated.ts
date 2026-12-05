@@ -5,7 +5,7 @@ import type {
 
 import type { IHumanPosturePreparationPlaced } from "../jump/IHumanPosturePreparationPlaced";
 
-/*
+/**
  * A placed posture as the articulation its solve reached: the placed root,
  * heading and turn, every bone at the solve's clinical angles and no goal, so
  * a reader evaluates it by forward kinematics alone instead of solving the

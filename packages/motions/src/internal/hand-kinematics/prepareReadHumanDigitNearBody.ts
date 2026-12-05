@@ -15,7 +15,7 @@ import type {
   IHumanDigitColliderPlacement,
 } from "./IHumanDigitColliderPlacement";
 
-/*
+/**
  * The body's colliders near a hand, in the world: every shape but its own
  * hand's and forearm's whose bounding sphere lies within a hand's length of the
  * hand.

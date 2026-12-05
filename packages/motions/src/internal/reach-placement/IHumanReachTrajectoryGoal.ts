@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-/*
+/**
  * What a goal's read needs besides the goal: the limb, the bend, the hand
  * shape, the hold's opening (a frozen target's reading second), the contact
  * instant (when a partner's reaction delay stops), a distance back along the

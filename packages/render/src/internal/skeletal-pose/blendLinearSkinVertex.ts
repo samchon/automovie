@@ -1,4 +1,4 @@
-/*
+/**
  * Weighted sum of `K_j p` over the four influences at offsets `a..d`, Three's
  * linear blend over normalized weights. Writes three numbers into `out` at
  * `at`.
@@ -36,7 +36,7 @@ export function blendLinearSkinVertex(
     affine(t, d, 2, px, py, pz) * wd;
 }
 
-/*
+/**
  * Row `row` of the joint at `o` applied to the point, `(K_j p)[row]`.
  */
 function affine(

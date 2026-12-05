@@ -1,4 +1,4 @@
-/*
+/**
  * Absolute slack for normalized UV spans and relative multiplier slack for
  * surface-metre tile comparisons.
  */

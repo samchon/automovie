@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-/*
+/**
  * Prepare a scene's environment image for Three's equirectangular conversion.
  *
  * A texture already mapped as an equirectangular reflection in the requested

@@ -89,7 +89,7 @@ import { ratio as seatedRatio } from "../../seated-placement/seated-2/ratio";
 import type { Pose as SitCarriedPose } from "../../action-preparation/sit-carried/Pose";
 import { prepare as sitCarriedPrepare } from "../../action-preparation/sit-carried/prepare";
 
-/*
+/**
  * Plan getting onto a seat.
  * Parameter context: The sit's context.
  * Parameter seat: The seat.
@@ -1008,7 +1008,7 @@ export function HumanMountOnPlan(
     : { ...planned, drives: [...(planned.drives ?? []), ...drives] };
 }
 
-/* A requested event must agree with the fitted support transition. */
+/** A requested event must agree with the fitted support transition. */
 function admitContactTime(
   axis: "commit" | "seatContact",
   proposed: number | undefined,
@@ -1025,12 +1025,12 @@ function admitContactTime(
   });
 }
 
-/*
+/**
  * The alternatives of `PlanPart`'s site.
  */
 type PlanPart = "leftFoot" | "rightFoot";
 
-/*
+/**
  * The sit parameters the climb uses.
  */
 type IPlanContext = Pick<IAutoMovieMotionHumanSit.IParams, "hold" | "manner">;

@@ -6,7 +6,7 @@ import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pac
 import { handover as preparePaceHumanMotionHandover } from "./prepare-pace-human-motion/handover";
 import { results as preparePaceHumanMotionResults } from "./prepare-pace-human-motion/results";
 
-/*
+/**
  * A motion prepared at the time it needs: a motion that moves a hand faster
  * than its speed bound is prepared again slower, by the factor its refusal
  * names, the span it needs over the span it had.
@@ -104,44 +104,44 @@ interface IRefusedGroup {
   error: unknown;
 }
 
-/*
+/**
  * One refusing source: its replans so far, and its last refusal's span at the
  * time scale it was prepared at.
  */
 interface ISource {
-  /* The refusing arm group; none for any other refusal. */
+  /** The refusing arm group; none for any other refusal. */
   group: string | number | undefined;
 
-  /* How many replans it has had. */
+  /** How many replans it has had. */
   replans: number;
 
-  /* The time scale. */
+  /** The time scale. */
   tempo: number;
 
-  /* The span it had, seconds. */
+  /** The span it had, seconds. */
   had: number;
 }
 
-/*
+/**
  * A speed refusal's span: what it had and what it needs, seconds.
  */
 interface ISpan {
-  /* The refusing arm group; none for any other refusal. */
+  /** The refusing arm group; none for any other refusal. */
   group: number | undefined;
 
-  /* The span it had. */
+  /** The span it had. */
   had: number;
 
-  /* The least span it needs. */
+  /** The least span it needs. */
   needs: number;
 }
 
-/*
+/**
  * How many times a motion is prepared slower before its action is refused.
  */
 const REPLANS: number = 2;
 
-/*
+/**
  * The span a speed refusal had and the span it needs, seconds; none for any
  * other refusal.
  */

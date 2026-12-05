@@ -5,7 +5,7 @@
  * rein again `REACH` seconds after, a jockey's stroke in rhythm with the stride
  * the author's cue track marks.
  */
-/*
+/**
  * Seconds the striking hand takes from its rein to the stroke's contact and
  * back again (provisional).
  */

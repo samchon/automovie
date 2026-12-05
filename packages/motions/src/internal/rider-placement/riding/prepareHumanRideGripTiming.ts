@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 import type { IHumanRideGripTimingTiming } from "./humanRideGripTiming";
 
-/*
+/**
  * The hands' grip on a ride's implement over an overlay (`HumanHoldHandles`,
  * `HumanLeadHorse`, `HumanTendHorse`): the hands acquire it over the
  * transition, hold it, and release it over a last transition, the fingers'

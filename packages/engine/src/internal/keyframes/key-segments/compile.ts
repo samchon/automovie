@@ -250,7 +250,7 @@ function prepareLane(input: ILaneInput, spans: readonly IMotionKeyFraction[]): I
   return { ...input, positions, slopes, incoming, outgoing };
 }
 
-/* Godot 7c97c297793ce4711679491d34693a5719a79ebe, animation.cpp:2519–2531. */
+/** Godot 7c97c297793ce4711679491d34693a5719a79ebe, animation.cpp:2519–2531. */
 function fit(a: IMotionKeyFraction, b: IMotionKeyFraction, c: IMotionKeyFraction, d: IMotionKeyFraction): number {
   function weight(next: IMotionKeyFraction, prev: IMotionKeyFraction): IMotionKeyFraction {
     return addMotionKeyFractions(
@@ -284,7 +284,7 @@ function coefficients(slope: IMotionKeyFraction, m0: IMotionKeyFraction, m1: IMo
   };
 }
 
-/* Fritsch and Carlson 1980, Lemma 2, without normalized-slope rounding. */
+/** Fritsch and Carlson 1980, Lemma 2, without normalized-slope rounding. */
 function monotone(slope: IMotionKeyFraction, m0: IMotionKeyFraction, m1: IMotionKeyFraction): boolean {
   if (slope.numerator === 0n) return m0.numerator === 0n && m1.numerator === 0n;
   if (slope.numerator < 0n)

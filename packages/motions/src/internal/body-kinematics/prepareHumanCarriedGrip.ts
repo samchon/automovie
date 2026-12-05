@@ -34,7 +34,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { humanCarriedWristCircle } from "../assisted-transitions/humanCarriedWristCircle";
 
-/*
+/**
  * Choose a supporting hand's tangent at its held point in the bearer's anchor.
  * The nominal tangent is kept when the displayed fingers clear the borne body.
  */
@@ -282,7 +282,7 @@ export function prepareHumanCarriedGrip(
   };
 }
 
-/*
+/**
  * A tangent tried: its violation, its own world tangent and the hand's radius
  * over it and the tangents tried before it, metres.
  */

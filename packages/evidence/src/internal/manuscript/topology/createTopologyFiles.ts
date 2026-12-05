@@ -1,7 +1,7 @@
 import type { AutoMovieEvidenceNarrativeScope } from "../../../narrative/AutoMovieEvidenceNarrativeScope";
 import type { NarrativeLayer } from "../NarrativeLayer";
 
-/*
+/**
  * Captures indexes and misplaced files without widening an exact pilot slice.
  */
 export function createTopologyFiles(

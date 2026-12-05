@@ -292,12 +292,12 @@ export function readHumanMotionVerdicts(
   return { clean: findings.length === 0, findings, unended };
 }
 
-/*
+/**
  * The action a finding lies in.
  */
 type Place = Pick<IAutoMovieMotionHumanVerdicts.IFinding, "act" | "instance">;
 
-/*
+/**
  * The action that has taken a person over at a film second, and which of its
  * name it is.
  */
@@ -322,7 +322,7 @@ function preparePlace(
   };
 }
 
-/*
+/**
  * Whether an action carries a person in water at a film second: the action that
  * has taken the body over names its water in its params, as the surface's world
  * height (`IAutoMovieMotionHumanAquatic.IParams.water`) or as the water itself
@@ -351,7 +351,7 @@ interface IWateredSpan {
   present: boolean;
 }
 
-/*
+/**
  * Whether a params' water names a surface: a height, or a water with one.
  */
 function surface(water: IWatered["water"]): boolean {
@@ -361,22 +361,22 @@ function surface(water: IWatered["water"]): boolean {
   );
 }
 
-/*
+/**
  * An action's params as the water reading sees them.
  */
 interface IWatered {
-  /*
+  /**
    * The water, by its surface's world height or as the water itself.
    */
   water?: WaterParam;
 }
 
-/*
+/**
  * The two shipped ways an action names its water.
  */
 type WaterParam = number | Partial<IAutoMovieMotionHumanWater>;
 
-/*
+/**
  * The performance as the motion the audits read.
  */
 function prepareMotion(
@@ -429,7 +429,7 @@ function prepareMotion(
   };
 }
 
-/*
+/**
  * A performer's prepared declarations and the spans their audits read.
  */
 interface IPlayed {
@@ -448,7 +448,7 @@ interface IAuditAction extends Omit<
     IAutoMovieMotionHumanAuditTiming.ISpanPlan;
 }
 
-/*
+/**
  * Adapt the prepared motion's declarations once, keeping windows on the
  * action clock for clipping, simulation overrides and balance.
  */

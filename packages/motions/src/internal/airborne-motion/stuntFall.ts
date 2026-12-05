@@ -9,7 +9,7 @@ import { planStuntFall } from "../human-reaction/fall/planStuntFall";
  * onto a pad or the ground (`planStuntFall`). Register
  * `HumanStuntFall.stuntFall` to use it.
  */
-/*
+/**
  * Fall down a staircase or from a ledge. It cancels no other action and
  * leaves no channel to overlays.
  */

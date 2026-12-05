@@ -10,7 +10,7 @@ export function extractRecoveryImageFeatures(
   policy: IAutoMovieRecoveryCameraPairInput["policy"],
   budget: IAutoMovieRecoveryCameraPairInput["budget"],
 ): IAutoMovieRecoveryImageFeaturesExtraction.IResult {
-  /*
+  /**
    * Observe bounded multiscale Harris points and oriented gradient histograms.
    * Harris derivative sigma 1, integration 1.5 and average-gradient orientation
    * sigma 4.5 follow Brown, Szeliski and Winder (2005):

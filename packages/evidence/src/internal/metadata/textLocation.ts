@@ -1,7 +1,7 @@
 import type { ITextLocation } from "./ITextLocation";
 import { locate } from "./locate";
 
-/*
+/**
  * Formats one UTF-16 string index as source line, column, and UTF-8 byte.
  */
 export function textLocation(text: string, index: number): string {

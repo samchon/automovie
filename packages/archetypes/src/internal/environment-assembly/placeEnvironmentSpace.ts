@@ -42,7 +42,7 @@ export function placeEnvironmentSpace(
   if (frame.rotation.x !== 0 || frame.rotation.z !== 0)
     throw new Error(`${id}.space: local support requires an upright frame`);
 
-  /*
+  /**
    * Project a footprint vertex into world XZ, whose ring Y carries no height.
    */
   function point(vertex: IAutoMovieVector3): IAutoMovieVector3 {
@@ -54,7 +54,7 @@ export function placeEnvironmentSpace(
     return { x: placed.x, y: 0, z: placed.z };
   }
 
-  /*
+  /**
    * Namespace every reference to a surface in the placed space.
    */
   function surfaceId(key: string): string {
@@ -92,7 +92,7 @@ export function placeEnvironmentSpace(
   };
 }
 
-/*
+/**
  * Re-express a model-local height rule in a world pose that preserves its kind.
  */
 function placeHeight(

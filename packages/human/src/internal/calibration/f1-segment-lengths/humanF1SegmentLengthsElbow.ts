@@ -41,7 +41,7 @@ export function humanF1SegmentLengthsElbow(
   );
 }
 
-/*
+/**
  * The arm path's shoulder turn in the humerus's frame on f1.
  */
 const TURN: AutoMovieVector3Tuple = humanSegmentFrameToLocal(

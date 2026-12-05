@@ -91,7 +91,7 @@ export function lowerWetZoneDrainage(
   };
 }
 
-/*
+/**
  * Resolve the lattice cell a node stands over, refusing one that stands off it.
  */
 function cellOf(
@@ -117,7 +117,7 @@ function cellOf(
   return { column, row };
 }
 
-/*
+/**
  * Name a derived inflow or outflow, refusing to shadow an authored one.
  */
 function derivedId(

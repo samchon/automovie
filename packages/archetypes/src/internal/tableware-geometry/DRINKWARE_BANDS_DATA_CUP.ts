@@ -1,4 +1,4 @@
-/*
+/**
  * A maker's porcelain cup, read.
  */
 export const DRINKWARE_BANDS_DATA_CUP: string =

@@ -8,7 +8,7 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
  * The part of a fixture builder that writes a particular set of contacts.
  */
 export interface IFixtureDrawContactWriter<Id extends string> {
-  /*
+  /**
    * Record an affordance with one of this helper's contact identifiers.
    * Parameter contact: The frame and fields produced for the stated identifier.
    */

@@ -4,7 +4,7 @@ import type { Framing } from "./Framing";
 import type { ShotSizeOf } from "./ShotSizeOf";
 import { measureGrammarShotSize } from "./measureGrammarShotSize";
 
-/*
+/**
  * A size reader that measures each shot boundary at most once per read; the
  * shot-size check, the jump-cut comparison and both re-establishing checks ask
  * for the same boundaries.

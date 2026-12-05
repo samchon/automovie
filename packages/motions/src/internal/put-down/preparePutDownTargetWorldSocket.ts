@@ -8,7 +8,7 @@ import type {
 import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
 import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
 
-/*
+/**
  * Read the socket in world metres at a film second. A receiver that publishes
  * its contacts' displayed frames (a horse's head, a carrier on a moving body)
  * is read there, so the socket follows what moves within the prop; otherwise

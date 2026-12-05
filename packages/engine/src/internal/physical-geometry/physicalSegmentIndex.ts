@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
 
-/*
+/**
  * The position of a bone's segment in its profile, -1 for a bone it does not
  * declare. A list of native segments follows the profile's order.
  */

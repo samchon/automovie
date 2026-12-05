@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 
-/* Keep each mobility plan's clock, events and contacts in its prepared body. */
+/** Keep each mobility plan's clock, events and contacts in its prepared body. */
 export function prepareMobilityPlan<P extends object>(
   context: IAutoMovieMotionHumanActionContext<P>,
   action: IAutoMovieMotionHumanActionLaw<P>,

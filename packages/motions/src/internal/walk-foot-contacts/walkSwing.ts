@@ -87,7 +87,7 @@ export function walkSwing(
   };
 }
 
-/*
+/**
  * A scheduled swing: its heel strike, action seconds, and its reader.
  */
 interface IScheduled {
@@ -95,17 +95,17 @@ interface IScheduled {
   read: ReadSwing;
 }
 
-/*
+/**
  * Swing endpoints in action seconds.
  */
 type Swing = Pick<IWalkLocomoteSwingsSwing, "place" | "off" | "on">;
 
-/*
+/**
  * A swing evaluated at its normalized time from toe-off to heel strike.
  */
 type ReadSwing = (ratio: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
 
-/*
+/**
  * Prepare a foot's swings from their endpoints.
  * Parameter body: The plan's fixed body.
  * Parameter gait: The gait's lift, straight leg and landing rule.
@@ -199,14 +199,14 @@ function prepareSide(
   };
 }
 
-/* A swing's bow, from its ankles and the stance foot it passes. */
+/** A swing's bow, from its ankles and the stance foot it passes. */
 type Passing = (
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
   stance: IWalkFootEnd,
 ) => IAutoMovieVector3 | undefined;
 
-/*
+/**
  * Prepare how far a swing bows out from the stance foot it passes: on a curve
  * the straight chord between a foot's footprints cuts in toward the other foot, so
  * where it passes the stance foot it is brought out to the nearer of the two

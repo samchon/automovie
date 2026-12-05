@@ -8,7 +8,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanArmSweepHalfStepCarry } from "./prepareHumanArmSweepHalfStepCarry";
 import type { IHumanArmTrajectoryLinksStep } from "../kinematics/IHumanArmTrajectoryLinksStep";
 
-/*
+/**
  * The motion bound the arm's sweeps (`HumanArmTrajectorySweep.links`) certify
  * frame steps by, prepared once per trajectory: conservative advancement
  * (Mirtich 1996, "Impulse-based Dynamic Simulation of Rigid Body Systems",

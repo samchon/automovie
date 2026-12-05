@@ -5,7 +5,7 @@ import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionH
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Open a refrigerator's fresh-food door by its handle, let go and look at one
  * of its shelves. Stage a standing performer with the handle in reach and a
  * sightline to the chosen shelf after opening. The fixed prop uses the

@@ -25,7 +25,7 @@ import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFoot
 import type { IHumanMountedSeatsContext } from "./IHumanMountedSeatsContext";
 import { HUMAN_MOUNTED_SEATS_BENCH } from "./HUMAN_MOUNTED_SEATS_BENCH";
 
-/*
+/**
  * The vaulter's bench: both knees a shank's radius over the pad with the
  * thighs upright, the feet tucked on their toes behind, the pelvis inclined
  * `BENCH.pitch` and the spine flexed `BENCH.spine` further toward the
@@ -170,7 +170,7 @@ export function humanMountedSeatsBench(
   };
 }
 
-/*
+/**
  * The alternatives of `BenchAttitude`'s site.
  */
 type BenchAttitude = "yaw" | "pitch" | "roll";

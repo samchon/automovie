@@ -217,7 +217,7 @@ export function applySceneSemanticMask(
   }
 }
 
-/*
+/**
  * Prefix of the viewer group name a compiled instance set is built under.
  */
 const INSTANCE_SET_PREFIX: string = "instance-set:";

@@ -10,7 +10,7 @@ import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryIn
 import { prepareHumanArmJointCarry } from "../arm-trajectory/prepareHumanArmJointCarry";
 import { prepareHumanArmJointTrajectory } from "./prepareHumanArmJointTrajectory";
 
-/*
+/**
  * A plan's joint-space carrier: a plan that carries its arms by
  * `prepareHumanArmJointCarry` inside its posture carries them through
  * this instead. Its `prepare` solves the knot trajectory from the plan's own

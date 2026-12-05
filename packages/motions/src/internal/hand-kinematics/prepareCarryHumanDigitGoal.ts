@@ -14,7 +14,7 @@ import type {
 import type { IHumanDigitCarried } from "./IHumanDigitCarried";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * A goal's point and normal carried from a bone's posed frame into the world.
  */
 export function prepareCarryHumanDigitGoal(

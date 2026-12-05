@@ -11,7 +11,7 @@ import type { IHumanMountOnTrajectoriesProps } from "./IHumanMountOnTrajectories
 import type { IProps as ISitHandMeetProps } from "../../seated-placement/sit-hand-meet/IProps";
 import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/seated-hands/prepareArms";
 
-/*
+/**
  * The limb trajectories laid over a climb onto a high seat (`HumanMountOn`): a
  * swinging leg is keyed in joint space where its world trajectory leaves the leg's
  * range (`HumanSwungLeg`), since a trajectory over a saddle asks the ankle past

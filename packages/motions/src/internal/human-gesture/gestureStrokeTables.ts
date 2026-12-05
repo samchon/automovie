@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanTiming,
 } from "@automovie/interface";
 
-/*
+/**
  * The tables every gesture is read from by its kind: its timing and which hands
  * it moves, total records over `gestureStroke.Kind`, split from the stroke so
  * each file holds one responsibility.
@@ -78,12 +78,12 @@ export const gestureStrokeTables: {
   },
 };
 
-/*
+/**
  * The alternatives of `HANDSEntryItem`'s site.
  */
 type HANDSEntryItem = "one" | "both" | "none";
 
-/*
+/**
  * The record of `IRHYTHMEntryItem`'s site.
  */
 type IRHYTHMEntryItem = {

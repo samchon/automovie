@@ -208,28 +208,28 @@ export function installAutoMovieDraw<Props = unknown>(
   );
 }
 
-/*
+/**
  * Side of the block the beauty pass is drawn at and averaged down from, so its
  * edges are antialiased by area: two, the supersampling the motion harness drew
  * its stills at.
  */
 const SUPERSAMPLE = 2 as const;
 
-/*
+/**
  * The created subject and the page's renderer.
  */
 interface ILoaded {
-  /*
+  /**
    * The subject's name.
    */
   name: string;
 
-  /*
+  /**
    * The created subject.
    */
   scene: IAutoMovieRenderDrawScene;
 
-  /*
+  /**
    * The renderer, on a canvas never attached to the document.
    */
   renderer: THREE.WebGLRenderer;
@@ -237,7 +237,7 @@ interface ILoaded {
   /** Logical renderer size read before each raster configuration. */
   rasterSize: THREE.Vector2;
 
-  /*
+  /**
    * The subject's placement, inspection and dialogue mouths.
    */
   placement: AutoMovieRenderDrawPlacement;
@@ -245,20 +245,20 @@ interface ILoaded {
   /** Stock inspection reuse for consecutive draws on this page. */
   inspection: ReturnType<typeof createDrawInspection>;
 
-  /*
+  /**
    * The beauty pass's stages and a transition's held layers; they allocate
    * nothing for a subject that never asks for them.
    */
   beauty: AutoMovieDrawBeauty;
 
-  /* The shown picture, including its picks and camera record. */
+  /** The shown picture, including its picks and camera record. */
   resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;
 
-  /* Preparation draws a held transition layer or shutter samples. */
+  /** Preparation draws a held transition layer or shutter samples. */
   resolvePreparedView: typeof AutoMovieRenderInspectionCamera.resolveView;
 }
 
-/*
+/**
  * Draw one call on the loaded page, as `installDraw` states.
  */
 async function drawCall(

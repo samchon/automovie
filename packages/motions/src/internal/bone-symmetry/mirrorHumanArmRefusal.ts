@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * A refusal read in the mirror image, told in the author's world: every side
  * it names, an arm's, a bone's or a region's, is the mirror image's, so each
  * is the other side of the author's body.

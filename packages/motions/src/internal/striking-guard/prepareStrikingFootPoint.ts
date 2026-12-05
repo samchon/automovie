@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 
-/*
+/**
  * A stepping foot pointed in the air: its toes turned down by `POINT` degrees
  * at the step's middle, so the ankle eases out of a stance's dorsiflexion while
  * the foot bears nothing, and the ankle raised by what pointing lowers the

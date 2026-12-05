@@ -61,7 +61,7 @@ export function humanFootWebLineOf(
   };
 }
 
-/*
+/**
  * The dorsum's height over the floor at a cleft's own across place, foot
  * lengths. The forefoot's dorsal arc runs from the crest, where its tangent
  * is level, to the lateral border, where it stands upright: a quarter, so its
@@ -80,7 +80,7 @@ function height(crest: number, uc: number, u: number): number {
   return yl + (crest - yl) * Math.sqrt(1 - x * x);
 }
 
-/*
+/**
  * The yaw axis beyond the lateral border, in foot breadths. Convention: far enough that no plane of the fan meets the foot.
  */
 const PIVOT: number = 1;

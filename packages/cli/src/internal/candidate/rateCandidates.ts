@@ -32,7 +32,7 @@ export function rateCandidates(
   return rates;
 }
 
-/* Count one group's outcomes, requests, elapsed time and cost. */
+/** Count one group's outcomes, requests, elapsed time and cost. */
 function summarizeCandidateGroup(
   production: IAutoMovieCliCandidateRecord.Production,
   commission: IAutoMovieCliCandidateRecord.Commission,

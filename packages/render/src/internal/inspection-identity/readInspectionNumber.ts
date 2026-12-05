@@ -1,4 +1,4 @@
-/*
+/**
  * Read a numeric literal within the safe integer magnitude, or null.
  */
 export function readInspectionNumber(text: string): number | null {
@@ -8,7 +8,7 @@ export function readInspectionNumber(text: string): number | null {
   return Math.abs(value) <= Number.MAX_SAFE_INTEGER ? value : null;
 }
 
-/*
+/**
  * Decimal literals and unsigned binary, octal, and hexadecimal integers.
  */
 const NUMERIC: RegExp =

@@ -22,7 +22,7 @@ import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded
 import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
-/*
+/**
  * How far the arms' configuration at a waypoint passes the tangle audit's
  * clearance (with the skin `evaluate` refuses past) or a joint's range: the
  * configuration is valid where this is within `TOLERANCE`. One reading serves
@@ -212,27 +212,27 @@ interface IValidityReading extends IHumanArmViolation {
 
 type IChain = Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes">;
 
-/*
+/**
  * An arm's task points at a hold waypoint.
  */
 interface ITask {
-  /*
+  /**
    * The site that names them.
    */
   site: IHumanArmTrajectoryModelSite;
 
-  /*
+  /**
    * Their readings.
    */
   limits: ReturnType<typeof prepareHumanArmTrajectoryLimits>;
 
-  /*
+  /**
    * The site as the arms placed put it.
    */
   locate: ReturnType<ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>>;
 }
 
-/*
+/**
  * The larger of a violation and a term, the violation where they are equal.
  */
 function worse(

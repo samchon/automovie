@@ -19,7 +19,7 @@ import { preparePreparedLimbGeometry } from "./preparePreparedLimbGeometry";
 import { preparePreparedLimbHinge } from "./preparePreparedLimbHinge";
 import { preparePreparedLimbMiddle } from "./preparePreparedLimbMiddle";
 
-/*
+/**
  * The goal a posed limb closes to: `prepareClosePreparedLimb`'s inverse for
  * joints in range, so a limb held where it stands needs no fit. `parent` is the
  * world frame of the bone the limb hangs from.

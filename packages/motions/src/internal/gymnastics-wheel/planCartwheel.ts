@@ -175,7 +175,7 @@ export function planCartwheel(
     },
     { name: "relax", time: duration },
   ];
-  /*
+  /**
    * Read the current wheel angle and its interpolated support root.
    */
   function carried(t: number): IAutoMovieMotionHumanPosture {
@@ -209,7 +209,7 @@ export function planCartwheel(
   function turning(t: number): IAutoMovieMotionHumanPosture {
     return lay(carried(t), t);
   }
-  /*
+  /**
    * The landing shape restarts at zero angle on the final support row.
    */
   const landed: IAutoMovieMotionHumanPosture = lay(

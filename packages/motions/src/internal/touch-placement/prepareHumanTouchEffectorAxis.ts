@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A hand axis at rest, in the hand's rest frame: the rig rests in a T pose
  * with the palms down, so the fingers point out to the hand's side, the palm
  * faces down and the thumb points forward. The grasp axis is the thumb's
@@ -33,7 +33,7 @@ export function prepareHumanTouchEffectorAxis(
   };
 }
 
-/*
+/**
  * How far a held cylinder's axis leans from the thumb's toward the fingers,
  * degrees (provisional).
  */

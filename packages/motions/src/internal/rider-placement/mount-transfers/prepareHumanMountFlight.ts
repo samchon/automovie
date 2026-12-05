@@ -23,7 +23,7 @@ import type { IHumanMountFlightProps, IHumanMountFlightFlown } from "./HumanMoun
 import { type IHumanMountOnFrameFrame } from "./HumanMountOnFrame";
 import { type IHumanMountPushRoll, prepareHumanMountPushPole } from "./HumanMountPush";
 
-/*
+/**
  * The flight's reader of each leg.
  * Parameter props: What the flight reads from the climb.
  * Returns: Each leg's goal at a second of the climb; each ankle's distance from

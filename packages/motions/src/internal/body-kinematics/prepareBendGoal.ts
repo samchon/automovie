@@ -27,7 +27,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Prepare a flat palm's contact frame and any carried target surface.
  */
 export function prepareBendGoal(
@@ -124,12 +124,12 @@ export function prepareBendGoal(
   };
 }
 
-/*
+/**
  * Displayed world frames of a single resolved posture.
  */
 type Bones = IAutoMovieResolvedBones;
 
-/*
+/**
  * The reached wrist and palm contact in the actual lower body's frame.
  */
 type Goal = (

@@ -8,7 +8,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanCarriedCouplingPoseStance } from "./prepareHumanCarriedCouplingPoseStance";
 
-/*
+/**
  * A bearer's bones in its planted stance (`stance`), including at zero: every
  * trial is resolved by the same whole-body kinematics.
  * Parameter body: The bearer's body.

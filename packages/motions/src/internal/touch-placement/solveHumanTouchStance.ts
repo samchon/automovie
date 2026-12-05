@@ -41,7 +41,7 @@ import { prepareMotionHumanTouchStancePrimitives } from "./prepareMotionHumanTou
  * that side and neither crosses the body.
  */
 
-/*
+/**
  * Solve the stance of a stroke.
  * Parameter props: The body, the standing posture, the feet, the hand, the share
  * and the wrist's goal.
@@ -195,72 +195,72 @@ export function solveHumanTouchStance(
   };
 }
 
-/*
+/**
  * The most the heels rise, degrees (provisional, the kiss law's limit: past
  * it the foot stands on the toes' tips).
  */
 const HUMAN_TOUCH_STANCE_RAISE: number = 35;
 
-/*
+/**
  * The share of the shoulder girdle's range of elevation a reach lifts it by
  * at most (provisional: Inman, Saunders and Abbott 1944 give the scapula a
  * third of the arm's elevation; the share was not read from a source).
  */
 const HUMAN_TOUCH_STANCE_GIRDLE: AutoMovieMotionHumanRangeLevel = "half";
 
-/*
+/**
  * The two facings a one-handed stance is chosen between.
  */
 type Facing = "ahead" | "turned";
 
-/*
+/**
  * A stance's trunk turn and the lean solved on it.
  */
 interface ITurned {
-  /*
+  /**
    * The trunk's turn, degrees.
    */
   turn: number;
 
-  /*
+  /**
    * The lean on the turned trunk.
    */
   lean: IAutoMovieMotionHumanLeanInto.ILean;
 
-  /*
+  /**
    * The lean's pitch at the stroke's start.
    */
   arrival: number;
 }
 
-/*
+/**
  * The most turn-and-lean passes a two-handed facing takes before it keeps its
  * last turn (provisional).
  */
 const FACING: number = 6;
 
-/*
+/**
  * The change of turn below which a facing has settled, degrees (provisional).
  */
 const SETTLED: number = 0.5;
 
-/*
+/**
  * A wrist's place against the arm on a posture, metres: beyond the kept share
  * of the arm's length, and above the shoulder joint.
  */
 interface IReach {
-  /*
+  /**
    * How far the wrist lies beyond the kept share; not positive within it.
    */
   beyond: number;
 
-  /*
+  /**
    * How far the wrist lies above the shoulder joint; negative below it.
    */
   above: number;
 }
 
-/*
+/**
  * The least angle of one freedom that closes a reach upward, degrees: 0 when
  * the wrist is within the share, not above the shoulder, or no nearer at the
  * limit; the limit when even it leaves the wrist beyond the share and above the

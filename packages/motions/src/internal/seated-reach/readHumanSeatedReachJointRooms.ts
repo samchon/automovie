@@ -101,7 +101,7 @@ export function readHumanSeatedReachJointRooms(
   );
 }
 
-/*
+/**
  * The alternatives of `RoomsRole`'s site.
  */
 type RoomsRole = "body" | "posture" | "bones" | "seated";

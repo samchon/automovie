@@ -2,7 +2,7 @@ import { IAutoMovieModel } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
+/**
  * Longest root-to-bone translation sum over the bones geometry rides.
  */
 export function maximumRigReach(model: IAutoMovieModel): number {

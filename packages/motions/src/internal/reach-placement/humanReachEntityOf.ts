@@ -5,7 +5,7 @@ import type {
 
 import { HUMAN_REACH_BODY_PLACES } from "./HUMAN_REACH_BODY_PLACES";
 
-/*
+/**
  * The entity a target names through any offsets, the acting performer for
  * its own root, link, site or segment, or none for a world frame, a place, a
  * surface or a held prop.

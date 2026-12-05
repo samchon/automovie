@@ -51,11 +51,11 @@ export function partsMassArchetype(
   );
 }
 
-/* The parts' weights, normalized before they are summed. */
+/** The parts' weights, normalized before they are summed. */
 interface IPartsNormalized {
-  /* The largest weight, which every weight is divided by. */
+  /** The largest weight, which every weight is divided by. */
   scale: number;
 
-  /* The sum of each weight divided by `scale`, dimensionless. */
+  /** The sum of each weight divided by `scale`, dimensionless. */
   total: number;
 }

@@ -31,11 +31,11 @@ export function motionSeaArchetype(
   };
 }
 
-/* The surface's slope under a floating body. */
+/** The surface's slope under a floating body. */
 interface IMotionSlope {
-  /* The surface's rise per metre along `X`. */
+  /** The surface's rise per metre along `X`. */
   x: number;
 
-  /* The surface's rise per metre along `Z`. */
+  /** The surface's rise per metre along `Z`. */
   z: number;
 }

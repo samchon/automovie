@@ -118,40 +118,40 @@ export function createStageFittedCarrierArchetype(
   return builder.build(MASS);
 }
 
-/*
+/**
  * Authored clearance around the rounded foam display profile, in metres.
  */
 const GAP: number = 0.006;
 
-/*
+/**
  * Thickness of the visible digital channel walls, in metres.
  */
 const WALL: number = 0.012;
 
-/*
+/**
  * Authored mass of the lightweight stand-in, in kilograms.
  */
 const MASS: number = 0.25;
 
-/*
+/**
  * The axis-aligned envelope read from the generated padded foam parts.
  */
 interface IEnvelope {
-  /*
+  /**
    * Leading cap's furthest extent along the display's +Y.
    */
   tip: number;
-  /*
+  /**
    * Crossguard's furthest extent along the display's +Y.
    */
   guardTop: number;
-  /*
+  /**
    * Greatest perpendicular radius of the cap and shaft.
    */
   radius: number;
 }
 
-/*
+/**
  * Read the admitted padded silhouette's centred cap, shaft and crossguard.
  */
 function envelope(
@@ -194,7 +194,7 @@ function envelope(
   return { tip, guardTop, radius };
 }
 
-/*
+/**
  * Describe a duplicate or incompatible padded display.
  */
 function invalidEnvelope(

@@ -1,4 +1,4 @@
-/*
+/**
  * How far a rising trot lifts the seat off the saddle, thigh lengths
  * (provisional: no rider kinematics were read).
  */

@@ -56,7 +56,7 @@ export function prepareEquineExpressionPose(
   };
 }
 
-/*
+/**
  * The rig's own bones, which carry themselves.
  */
 const BONES: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [

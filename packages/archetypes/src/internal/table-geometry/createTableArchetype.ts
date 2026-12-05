@@ -157,7 +157,7 @@ export function createTableArchetype(
   return builder.build(d.mass!);
 }
 
-/*
+/**
  * The readable name of each kind.
  */
 const NAMES: Readonly<Record<AutoMovieArchetypeTable.Kind, string>> = {
@@ -172,7 +172,7 @@ const NAMES: Readonly<Record<AutoMovieArchetypeTable.Kind, string>> = {
   altar: "altar",
 };
 
-/*
+/**
  * A bar counter's knee space under its top's front, metres: NKBA Guideline 9's
  * 12 in (305 mm) for a 42 in counter.
  */

@@ -27,22 +27,22 @@ export function createAtmArchetype(
   return cabinet.builder.build(cabinet.mass);
 }
 
-/*
+/**
  * The shape of SHELF.
  */
 interface IShelf {
-  /*
+  /**
    * The `height` entry.
    */
   height: number;
 
-  /*
+  /**
    * The `out` entry.
    */
   out: number;
 }
 
-/*
+/**
  * An ATM's shelf, metres: its top 763 mm up, protruding 174 mm from the fascia
  * (NCR SS32 p. 9).
  */
@@ -51,37 +51,37 @@ const SHELF: Readonly<IShelf> = {
   out: 174 * AutoMovieArchetypeUnits.MILLIMETRE,
 };
 
-/*
+/**
  * The fascia items NCR's guide places.
  */
 type AtmItem = "key5" | "cardReader" | "cash" | "receipt";
 
-/*
+/**
  * One fascia item's placement, in millimetres and clock hours.
  */
 interface IAtmItem {
-  /*
+  /**
    * Height above the base.
    */
   height: number;
 
-  /*
+  /**
    * Depth from the shelf's front.
    */
   depth: number;
 
-  /*
+  /**
    * Distance from the No. 5 key on the front elevation.
    */
   distance: number;
 
-  /*
+  /**
    * Clock position from the No. 5 key.
    */
   clock: number;
 }
 
-/*
+/**
  * An ATM's fascia items, from NCR's guide: each one's height from the base and
  * depth from the shelf's front (pp. 14-15), and its distance on the front
  * elevation and clock position from the No. 5 key (pp. 17-18), in millimetres
@@ -94,27 +94,27 @@ const ITEMS: Readonly<Record<AtmItem, Readonly<IAtmItem>>> = {
   receipt: { height: 1154, depth: 170, distance: 472, clock: 1 },
 };
 
-/*
+/**
  * The shape of SCREEN.
  */
 interface IScreen {
-  /*
+  /**
    * The `height` entry.
    */
   height: number;
 
-  /*
+  /**
    * The `depth` entry.
    */
   depth: number;
 
-  /*
+  /**
    * The `size` entry.
    */
   size: number;
 }
 
-/*
+/**
  * An ATM's 15 in touchscreen, from NCR's guide: its height from the base and
  * depth from the shelf's front, millimetres (pp. 14-15), on the keypad's centre
  * line as drawn, and its 381 mm diagonal. The depth is the source value of the
@@ -127,22 +127,22 @@ const SCREEN: Readonly<IScreen> = {
   size: 381,
 };
 
-/*
+/**
  * The shape of ESTIMATES.
  */
 interface IEstimates {
-  /*
+  /**
    * The `shelf` entry.
    */
   shelf: number;
 
-  /*
+  /**
    * The `aspect` entry.
    */
   aspect: number;
 }
 
-/*
+/**
  * The construction values no source read gives, each an estimate no act reads
  * and no band declares: `shelf`, an ATM shelf's thickness in metres; `aspect`,
  * the screen's width over its height, 4:3, the shape of a 1024 × 768 panel,
@@ -150,7 +150,7 @@ interface IEstimates {
  */
 const ESTIMATES: Readonly<IEstimates> = { shelf: 0.03, aspect: 4 / 3 };
 
-/*
+/**
  * Build an ATM's shelf and its fascia items' contacts: the shelf across the
  * fascia's foot, and each item at its read height and depth, across the fascia
  * from the No. 5 key by the remaining leg of its elevation distance after its

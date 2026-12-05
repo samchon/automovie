@@ -86,7 +86,7 @@ import { prepareHandshakeArm } from "./prepareHandshakeArm";
  * end and the prop stays held into the giver's next action, as a hold the law
  * leaves. The finger opening (0.2 s) is the put down's provisional value.
  */
-/*
+/**
  * Plan the giver's half.
  * Parameter context: The action's context.
  * Returns: The plan.
@@ -434,7 +434,7 @@ export function planHandOver(
     : plan;
 }
 
-/*
+/**
  * The record of `IPlanLean`'s site.
  */
 type IPlanLean = {

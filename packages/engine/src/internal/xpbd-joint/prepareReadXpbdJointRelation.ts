@@ -3,7 +3,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 
-/*
+/**
  * A joint's relation at the present poses: the child's anchor frame relative to
  * the parent's, normalised, the rotation its admission and its coordinates
  * read.

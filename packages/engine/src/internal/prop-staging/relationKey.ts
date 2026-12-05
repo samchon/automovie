@@ -5,7 +5,7 @@ import {
 
 import { targetId } from "./targetId";
 
-/*
+/**
  * JSON-encode the relation kind and its closed target fields without delimiter
  * ambiguity in authored string identities.
  */

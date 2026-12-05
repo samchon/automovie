@@ -1,4 +1,4 @@
-/*
+/**
  * The turns a grasp's search tries by default, degrees: a quarter turn either
  * way in steps of 15.
  */

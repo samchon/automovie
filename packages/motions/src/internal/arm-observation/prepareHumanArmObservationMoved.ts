@@ -14,7 +14,7 @@ import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLim
 import { prepareHumanArmObservationSite } from "./prepareHumanArmObservationSite";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
 
-/*
+/**
  * How far a planned arm's goal has moved at a time of its hold since the
  * plan perceived it: the site the goal puts the hand on now (a person one
  * frame behind), less the site the plan used for that time, both on the

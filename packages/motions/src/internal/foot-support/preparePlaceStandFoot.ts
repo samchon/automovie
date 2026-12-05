@@ -8,7 +8,7 @@ import { prepareHumanFootPivotPlacement } from "./prepareHumanFootPivotPlacement
 import type { IHumanStandFoot } from "./IHumanStandFoot";
 import type { IStandFootPlacement } from "./IStandFootPlacement";
 
-/*
+/**
  * A stance foot at a ratio of its settling, 0 at the entry and 1 flat: its
  * ankle and rotation, its toes' flexion in degrees and its bearing offset.
  */

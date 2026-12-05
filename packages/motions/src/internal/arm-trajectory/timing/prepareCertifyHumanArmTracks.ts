@@ -16,7 +16,7 @@ import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPl
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
 
-/*
+/**
  * Read independently prepared arms as one trajectory on its original frame
  * grid.
  * Parameter context: The complete coupled context, including its pace and swept

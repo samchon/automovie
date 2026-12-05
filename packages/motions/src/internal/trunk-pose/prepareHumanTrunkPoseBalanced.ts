@@ -10,7 +10,7 @@ import { prepareHumanBalanceMargin } from "../balance-reading/prepareHumanBalanc
 import { prepareHumanBalanceOffset } from "../balance-reading/prepareHumanBalanceOffset";
 import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
 
-/*
+/**
  * The hips' backward shift along the heading that puts the centre of mass of
  * an extended posture over the feet where they bear (`humanBalanceShift`
  * within `HUMAN_BALANCE_REACH`).

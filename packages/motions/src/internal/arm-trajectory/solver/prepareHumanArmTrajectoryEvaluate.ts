@@ -51,7 +51,7 @@ import type { IPair as IHumanArmTrajectoryPairsPair } from "../human-arm-traject
 import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "../human-arm-trajectory-overlap/IEmbedded";
 import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-trajectory-model/IWorst";
 
-/*
+/**
  * The objective and the constraints' violations of an arms' trajectory at an
  * iterate (`HumanArmTrajectoryModel.evaluate`, which states the terms).
  *
@@ -653,7 +653,7 @@ export function prepareHumanArmTrajectoryEvaluate(
   }
 }
 
-/*
+/**
  * A reading's violations added up in the order they were noted.
  */
 function tally(
@@ -728,60 +728,60 @@ function tally(
   };
 }
 
-/*
+/**
  * One violation a reading notes.
  */
 interface INote {
-  /*
+  /**
    * How far past its bound, millimetres or coordinate units; none at or below
    * zero.
    */
   excess: number;
 
-  /*
+  /**
    * The term it breaks.
    */
   term: HumanArmTrajectoryEvaluateNoteTerm;
 
-  /*
+  /**
    * The waypoint it is placed at.
    */
   at: number;
 
-  /*
+  /**
    * The last waypoint of the interval that one starts; -1 for a reading at it
    * alone.
    */
   other: number;
 
-  /*
+  /**
    * What the excess may be before it refuses.
    */
   slack: number;
 
-  /*
+  /**
    * Its words, read only for a refusal.
    */
   what: () => string;
 }
 
-/*
+/**
  * What every reading reads of one arm.
  */
 interface IArm {
-  /*
+  /**
    * Whether it has native material encounters.
    */
   native: boolean;
 
-  /*
+  /**
    * The arm placed in each waypoint's frame, from its coordinates.
    */
   placing: readonly ReturnType<ReturnType<typeof preparePlaceHumanArm>>[];
 
   colliders: readonly ReturnType<typeof preparePlacedHumanArmColliders>[];
 
-  /*
+  /**
    * A probe's step from each waypoint to the next, in the waypoint's base;
    * none at the last waypoint or on a still configuration.
    */
@@ -790,17 +790,17 @@ interface IArm {
     | undefined
   )[];
 
-  /*
+  /**
    * How far a waypoint's coordinates are out of their ranges.
    */
   excess: ReturnType<typeof prepareHumanArmTrajectoryRangeExcess>;
 
-  /*
+  /**
    * How far the hand's far end moves a degree of its turn, millimetres.
    */
   lever: number;
 
-  /*
+  /**
    * Its pairs at each read waypoint.
    */
   deepest: readonly (
@@ -808,7 +808,7 @@ interface IArm {
     | undefined
   )[];
 
-  /*
+  /**
    * Its embedded corners at each read waypoint.
    */
   embedded: readonly (
@@ -816,7 +816,7 @@ interface IArm {
     | undefined
   )[];
 
-  /*
+  /**
    * Its collider probes' sweeps over the interval each read waypoint starts.
    */
   links: readonly (
@@ -824,68 +824,68 @@ interface IArm {
     | undefined
   )[];
 
-  /*
+  /**
    * Its site at each waypoint solved for; none where the hand holds none.
    */
   held: readonly (IHeldSite | undefined)[];
 
-  /*
+  /**
    * Its native encounters over the interval each read waypoint starts.
    */
   material: readonly (MaterialSweep | undefined)[];
 }
 
-/*
+/**
  * A site an arm's hand holds at a waypoint.
  */
 interface IHeldSite {
-  /*
+  /**
    * The site.
    */
   site: IHumanArmTrajectoryModelSite;
 
-  /*
+  /**
    * Its task points.
    */
   limits: ReturnType<typeof prepareHumanArmTrajectoryLimits>;
 
-  /*
+  /**
    * The site as the arms placed put it.
    */
   locate: ReturnType<ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>>;
 
-  /*
+  /**
    * The contact's point on an arm placed.
    */
   pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad>;
 
-  /*
+  /**
    * The rotation the hand is held at; none for a site that asks none.
    */
   held: ReturnType<typeof humanArmTrajectoryPairsPrepareHeld> | undefined;
 }
 
-/*
+/**
  * An interval's native encounters.
  */
 type MaterialSweep = ReturnType<typeof prepareHumanArmTrajectoryMaterialSweep>;
 
-/*
+/**
  * A probe whose travel the speed bounds.
  */
 interface ISpeedProbe {
-  /*
+  /**
    * The probe.
    */
   probe: number;
 
-  /*
+  /**
    * Whether its travel is of the path's objective too.
    */
   path: boolean;
 }
 
-/*
+/**
  * The speed-bounded probes, in their order.
  */
 const PROBES: readonly ISpeedProbe[] = HUMAN_ARM_TRAJECTORY_SPEED.map(
@@ -897,7 +897,7 @@ const PROBES: readonly ISpeedProbe[] = HUMAN_ARM_TRAJECTORY_SPEED.map(
   }),
 );
 
-/*
+/**
  * The alternatives of `HumanArmTrajectoryEvaluateNoteTerm`'s site.
  */
 type HumanArmTrajectoryEvaluateNoteTerm =
@@ -911,7 +911,7 @@ type HumanArmTrajectoryEvaluateNoteTerm =
   | "embedded"
   | "crossing";
 
-/*
+/**
  * The record of `IHumanArmTrajectoryEvaluateKept`'s site.
  */
 type IHumanArmTrajectoryEvaluateKept = {
@@ -919,7 +919,7 @@ type IHumanArmTrajectoryEvaluateKept = {
   laid: readonly boolean[];
 };
 
-/*
+/**
  * Placements of immutable waypoints, indexed by arm and waypoint.
  */
 type FixedPlacements = readonly (readonly (
@@ -927,17 +927,17 @@ type FixedPlacements = readonly (readonly (
   | undefined
 )[])[];
 
-/*
+/**
  * The strongest reading other than a site's at one waypoint: its excess,
  * millimetres or coordinate units, and its words.
  */
 interface IBearing {
-  /*
+  /**
    * The excess past its slack.
    */
   value: number;
 
-  /*
+  /**
    * Its words, read only for a refusal.
    */
   what: () => string;

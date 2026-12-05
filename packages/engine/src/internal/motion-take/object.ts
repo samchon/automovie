@@ -1,6 +1,6 @@
 import { invalid } from "./invalid";
 
-/*
+/**
  * Require a JSON record before reading its fields.
  */
 export function object(value: unknown, path: string): Record<string, unknown> {

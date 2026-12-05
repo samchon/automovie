@@ -1,4 +1,4 @@
-/*
+/**
  * The fastest a member's dress deviation swings, hertz (provisional: once in
  * about two strides of a march at quick time).
  */

@@ -28,7 +28,7 @@ export function arcQuadrupedBarrel(section: IQuadrupedBarrelSection, angle: numb
   return total;
 }
 
-/*
+/**
  * Five-point Gauss-Legendre nodes on [-1, 1] and their weights.
  */
 const GAUSS: readonly (readonly [number, number])[] = [
@@ -39,7 +39,7 @@ const GAUSS: readonly (readonly [number, number])[] = [
   [Math.sqrt(5 + 2 * Math.sqrt(10 / 7)) / 3, (322 - 13 * Math.sqrt(70)) / 900],
 ];
 
-/*
+/**
  * Quadrature panels over an arc.
  */
 const PANELS: number = 8;

@@ -1,4 +1,4 @@
-/*
+/**
  * The handle diameters hands rated most comfortable in a power grip.
  */
 const POWER: string =

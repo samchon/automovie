@@ -32,7 +32,7 @@ import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
-/*
+/**
  * The flat-heel knee crouch read at its full share. Its anatomical shank and
  * thigh tilts move the hips together over the declared foot plants. Test
  * flexion and inclination in increasing order within the crouch's domain,

@@ -19,7 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Exclude two wrist goals only when the same grounded pelvis and thorax cannot
  * reach both.
  * Parameter body: The rig supplying bone lengths, clinical ranges and the seat
@@ -248,12 +248,12 @@ export function prepareFixedSeatGripReach(
   };
 }
 
-/*
+/**
  * The law asks about both actual wrist positions in the seat's entry world.
  */
 type CurrentSeat = () => IAutoMovieRigidTransform | undefined;
 
-/*
+/**
  * Each check can confirm a moving seat in the same reference frame.
  */
 type Check = (
@@ -262,7 +262,7 @@ type Check = (
   placed?: CurrentSeat,
 ) => void;
 
-/*
+/**
  * A rig or seat without the necessary articulated frame gives no exclusion.
  */
 type OptionalCheck = Check | undefined;
@@ -271,14 +271,14 @@ const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
 const RAD: number = Math.PI / 180;
 
-/*
+/**
  * Clamp normalized dot products at the endpoints of the inverse cosine.
  */
 function angle(dot: number): number {
   return Math.acos(Math.max(-1, Math.min(1, dot)));
 }
 
-/*
+/**
  * Greatest excursion of one clinical coordinate in radians.
  */
 function excursion(range: IAutoMovieAngleRange | null): number {
@@ -290,14 +290,14 @@ function excursion(range: IAutoMovieAngleRange | null): number {
       );
 }
 
-/*
+/**
  * Rotation of the bone's lateral axis due to its fixed bind transform.
  */
 function restTurn(bone: IAutoMovieBone): number {
   return angle(AutoMovieEngineQuaternion.rotateVector(bone.rest.rotation, X).x);
 }
 
-/*
+/**
  * Maximum deviation of a trunk's lateral axis from its parent's lateral axis.
  */
 function trunkTurn(
@@ -325,7 +325,7 @@ function trunkTurn(
   );
 }
 
-/*
+/**
  * A clavicle's allowed cone about the chest's outward lateral axis.
  */
 function clavicleCone(

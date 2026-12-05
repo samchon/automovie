@@ -1,4 +1,4 @@
-/*
+/**
  * The lectern read.
  */
 const SAFCO: string =

@@ -7,10 +7,10 @@ import type { AutoMovieArchetypeTightrope } from "../../gym/AutoMovieArchetypeTi
  * The recipe values AutoMovieArchetypeTightrope publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* A post's radius, metres. An estimate, not read at a source. */
+/** A post's radius, metres. An estimate, not read at a source. */
 const POST: number = 0.06;
 
-/* Each dimension's unit. */
+/** Each dimension's unit. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeTightrope.Dimension,
@@ -23,7 +23,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each free dimension. */
+/** The band of each free dimension. */
 const BANDS: Readonly<
   Record<AutoMovieArchetypeTightrope.Dimension, IAutoMovieArchetypeBand>
 > = {

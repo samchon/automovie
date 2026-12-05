@@ -7,7 +7,7 @@ import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdB
 import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "../../physics/IAutoMovieEnginePhysicalSimulationCheckpointCapture";
 import { physicalContactKey } from "../physical-contact-targets/physicalContactKey";
 
-/*
+/**
  * Keep, after one completed fixed step, everything a later edit resumes from
  * (`restorePhysicalSimulationCheckpoint` reads it back): the native world's
  * snapshot, the controller's contact and target state and the balance
@@ -106,7 +106,7 @@ export function capturePhysicalSimulationCheckpoint(
   cache.balanceCheckpoints[step] = structuredClone(cache.recovery);
 }
 
-/*
+/**
  * The values that are present, as the checkpoint's record by body id or bone.
  */
 function byName<Value>(

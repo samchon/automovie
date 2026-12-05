@@ -13,7 +13,7 @@ import type {
 import { prepareHumanTouchArmReference } from "./prepareHumanTouchArmReference";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 
-/*
+/**
  * The arm of a touch laid on its region, solved once on the entry posture
  * with the elbow's hint: the reference every second's fit of the touch is
  * held to (`ITouch.reference`), its forearm twist kept `MARGIN` degrees

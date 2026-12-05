@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanHandShape,
 } from "@automovie/interface";
 
-/*
+/**
  * The finger joints of an emblem shape, clinical degrees (every angle
  * provisional: set from the shape's description, no measured source read).
  * Parameter side: The hand.

@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanSide,
 } from "@automovie/interface";
 
-/*
+/**
  * Each hand's digits, thumb first, as the posture names their goals.
  */
 export const HUMAN_ARM_PLAYED_HAND_DIGITS: Readonly<

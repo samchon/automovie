@@ -9,7 +9,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { ProjectSecondaryCollider } from "./prepare-project-secondary-collider/ProjectSecondaryCollider";
 
-/*
+/**
  * A segment's tip moved out of one collider over the sphere of the segment's
  * length about its base, so the segment keeps its length while it clears.
  *
@@ -71,7 +71,7 @@ export function prepareProjectSecondaryCollider(
   };
 }
 
-/*
+/**
  * The tip moved onto the rim of the cap `direction · inward > rim` of the
  * length sphere, when it lies inside the cap.
  */
@@ -105,7 +105,7 @@ function cap(
   );
 }
 
-/*
+/**
  * The tip turned out of a capsule on the arc toward the length sphere's point
  * straight away from the capsule's axis.
  */
@@ -174,7 +174,7 @@ function prepareCapsule({
   };
 }
 
-/*
+/**
  * A reader of the point of a segment nearest a point.
  */
 function prepareNearest(
@@ -197,7 +197,7 @@ function prepareNearest(
   };
 }
 
-/*
+/**
  * A fixed unit direction normal to a nonzero direction.
  */
 function perpendicular(direction: IAutoMovieVector3): IAutoMovieVector3 {
@@ -211,7 +211,7 @@ function perpendicular(direction: IAutoMovieVector3): IAutoMovieVector3 {
   );
 }
 
-/*
+/**
  * Halvings of the capsule's escape arc: the arc's share falls below binary64's
  * resolution of one.
  */

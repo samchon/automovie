@@ -165,7 +165,7 @@ interface ICreateModel {
   >;
 }
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `wheel`, a wheel's width; `baseplate`, a truck's
  * block along the deck.

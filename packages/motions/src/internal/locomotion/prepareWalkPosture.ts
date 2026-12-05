@@ -189,7 +189,7 @@ export function prepareWalkPosture(
       );
 }
 
-/*
+/**
  * A stepping take's posture at a second, for the legs and the channels asked.
  */
 type PreparePosture = (
@@ -199,7 +199,7 @@ type PreparePosture = (
 
 type ReadPosture = (t: number, film?: number) => IAutoMovieMotionHumanPosture;
 
-/*
+/**
  * A leg's goal at its foot as reached.
  */
 type ILeg = (
@@ -207,7 +207,7 @@ type ILeg = (
   foot: IWalkPostureReached,
 ) => IAutoMovieHumanLimbGoal;
 
-/*
+/**
  * A leg's goals, its knee's rest given in the body's frame.
  */
 function prepareLeg(rest: IAutoMovieVector3): ILeg {

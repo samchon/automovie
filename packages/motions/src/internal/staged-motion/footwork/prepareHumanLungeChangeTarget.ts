@@ -4,7 +4,7 @@ import type { IHumanLungeChangeTimeline } from "./IHumanLungeChangeTimeline";
 import type { IHumanLungeChangeTarget } from "./IHumanLungeChangeTarget";
 import { HUMAN_LUNGE_CHANGE_GAP } from "./HUMAN_LUNGE_CHANGE_GAP";
 
-/*
+/**
  * A hand's target at a second.
  * Parameter timeline: The hands' timeline.
  * Parameter side: The hand.

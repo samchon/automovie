@@ -1,7 +1,7 @@
 import type { IHumanBikeGuidePath } from "./IHumanBikeGuidePath";
 import { BIKE_GUIDE_SWING_SECONDS } from "./BIKE_GUIDE_SWING_SECONDS";
 
-/*
+/**
  * The path distances at which the athlete comes to a stop: the start of each
  * pause of at least the swing time, and the path's end.
  */

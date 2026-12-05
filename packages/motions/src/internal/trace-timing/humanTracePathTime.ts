@@ -8,7 +8,7 @@ import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 import { partitionHumanTracePath } from "./partitionHumanTracePath";
 
-/*
+/**
  * Time a path through its via points under one limit box, rest to rest, and
  * at rest at every pen transition.
  *
@@ -80,20 +80,20 @@ export function humanTracePathTime(
   };
 }
 
-/*
+/**
  * The greatest chord error of a timing grid interval, metres: a tenth of a
  * millimetre, below the contact tolerance (`contact.point`).
  */
 const HUMAN_TRACE_PATH_PRECISION: number = 1e-4;
 
-/*
+/**
  * The greatest share by which a rate or acceleration may pass its limit
  * between TOPP-RA's gridpoints.
  */
 const HUMAN_TRACE_PATH_OVERSHOOT: number = 0.02;
 
 
-/*
+/**
  * One rest-to-rest piece of a timed path: its stretch of the timing, its
  * curve, and whether its via points all lie on the surface.
  */

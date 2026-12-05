@@ -18,7 +18,7 @@ import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoa
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 
-/*
+/**
  * A demanded pose as a key of the grasp's choice, fitted and judged as the
  * demanding action fits and judges its pose (`prepareStrikingReachMiss`): its own
  * goal for the held tool (`prepareStrikingHeldGoal`), the elbow at the place of

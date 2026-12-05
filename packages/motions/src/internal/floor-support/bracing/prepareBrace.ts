@@ -37,7 +37,7 @@ import type { IScope as IBraceBodyScope } from "./brace-body/IScope";
 import type { BodyAt as BraceBodyBodyAt } from "./brace-body/BodyAt";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 
-/*
+/**
  * Bracing for an expected impact, push or a falling body: the stance widens and
  * staggers along the line of the coming force, the body lowers and leans into
  * it, and the hands come up in front, all set before the force arrives.
@@ -326,62 +326,62 @@ export function prepareBrace(
   };
 }
 
-/*
+/**
  * Knee flexion of the set posture, degrees (provisional: a slightly bent
  * ready stance, read from no measured source).
  */
 const KNEE: number = 25;
 
-/*
+/**
  * How far the rear foot steps back along the force's line, leg lengths
  * (provisional).
  */
 const STAGGER: number = 0.3;
 
-/*
+/**
  * The swing's share of the lead to the set. The everyday lead is 0.5 s,
  * giving a 0.4 s swing (Perry and Burnfield 2010, Gait Analysis, ch. 1;
  * Pachi and Ji 2005, Struct Eng 83(3):36).
  */
 const SWING_SHARE: number = 0.8;
 
-/*
+/**
  * The stepping foot's lift at mid-swing, metres (provisional: a shuffle's
  * clearance, read from no measured source).
  */
 const LIFT: number = 0.03;
 
-/*
+/**
  * The trunk's inclination into a force from straight ahead, degrees
  * (provisional).
  */
 const LEAN: number = 10;
 
-/*
+/**
  * How far ahead of the sternum the palms come up, a share of the arm (upper
  * arm and forearm) (provisional: the elbows bent, not reaching).
  */
 const AHEAD: number = 0.55;
 
-/*
+/**
  * How far out from the sternum each palm stands, a share of the half shoulder
  * width (provisional: just inside the shoulders).
  */
 const SPREAD: number = 0.9;
 
-/*
+/**
  * How far below the sternum the palms come to receive a falling body, a share
  * of stature (provisional).
  */
 const RECEIVE: number = 0.1;
 
-/*
+/**
  * The elbows' outward hint, a share of the upper arm (provisional: read from
  * no measured source).
  */
 const ELBOW_OUT: number = 0.2;
 
-/*
+/**
  * Aim the mass centre at the centroid of the set hull while preserving the
  * old directional reaches. Each hull edge moves inward by the greatest
  * outward projection of those reaches. The original hull stays hard if the
@@ -457,7 +457,7 @@ function braceSupportShift(
   return { x: point.x, y: 0, z: point.y };
 }
 
-/* The set boundary and end on the command's clock, and the prepared options. */
+/** The set boundary and end on the command's clock, and the prepared options. */
 interface IBrace {
   set: number;
   end: number;
@@ -468,7 +468,7 @@ interface IBrace {
 
 type FootPart = "leftFoot" | "rightFoot";
 
-/*
+/**
  * The record of `IPlanFootAt`'s site.
  */
 type IPlanFootAt = { ankle: IAutoMovieVector3; planted: boolean };

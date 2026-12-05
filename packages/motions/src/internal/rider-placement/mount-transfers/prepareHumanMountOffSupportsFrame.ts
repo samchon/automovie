@@ -13,7 +13,7 @@ import type {
 import type { IHumanMountOffSupportsRead } from "./IHumanMountOffSupportsRead";
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
 
-/*
+/**
  * Keep a displayed pose in the material's coordinates until release. The
  * actual release is prepared once, so a free pose never reads the carrier.
  */
@@ -74,7 +74,7 @@ export function prepareHumanMountOffSupportsFrame(
   };
 }
 
-/*
+/**
  * A stationary frame has neither linear nor angular motion.
  */
 const HUMAN_MOUNT_OFF_SUPPORTS_STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

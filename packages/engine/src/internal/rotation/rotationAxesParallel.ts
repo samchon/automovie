@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A rounded-zero cross gives the same zero terms in the finite chart.
  */
 export function rotationAxesParallel(

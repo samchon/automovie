@@ -1,4 +1,4 @@
-/*
+/**
  * The sword point's peak speed in an attack, metres a second, novice and
  * elite: 2.6 and 3.2 in the lunge (Chen et al. 2017, PLoS ONE, a scoping
  * review of fencing biomechanics, as the research records it). A cut's edge
@@ -11,7 +11,7 @@ export const HUMAN_SWORD_SPEED: Readonly<
   Record<SPEEDEntryItem, readonly [number, number]>
 > = { thrust: [2.6, 3.2], cut: [6, 10] };
 
-/*
+/**
  * The alternatives of `SPEEDEntryItem`'s site.
  */
 type SPEEDEntryItem = "thrust" | "cut";

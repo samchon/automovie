@@ -34,7 +34,7 @@ export function humanHandHeelPrepareCreaseJet(
   };
 }
 
-/*
+/**
  * Step of the phase for the crease jet's derivatives, radians.
  */
 const PHASE_STEP: number = 1e-3;

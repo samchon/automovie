@@ -19,7 +19,7 @@ import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCoup
 import { prepareHumanCarriedGripGapsGap } from "../prepareHumanCarriedGripGapsGap";
 import { prepareHumanCarriedStraddleGaps } from "../prepareHumanCarriedStraddleGaps";
 
-/*
+/**
  * Prepare the fixed palm geometry once for every active hand in the key-pose
  * fit.
  * Returns: Each active hand's gap past its arm on a reading, then the planted
@@ -57,7 +57,7 @@ export function prepareHumanCarriedGripGaps(
   ];
 }
 
-/*
+/**
  * Prepare one hand's gap past its arm at the borne region it grips.
  */
 function prepareHand(
@@ -92,7 +92,7 @@ function prepareHand(
   };
 }
 
-/*
+/**
  * Prepare a planted contact's height past its own, above and below.
  */
 function preparePlanted(
@@ -108,7 +108,7 @@ function preparePlanted(
   };
 }
 
-/* The heights of a reading with no planted contact. */
+/** The heights of a reading with no planted contact. */
 function none(): number[] {
   return [];
 }

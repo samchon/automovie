@@ -1,7 +1,7 @@
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
-/*
+/**
  * The radius of an arm's chart disc in coordinate units: the chart's unit
  * disc, widened to the rest and the back arm's own swing.
  * Parameter c: The context.

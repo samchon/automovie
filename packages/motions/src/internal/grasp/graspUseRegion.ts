@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanGraspUse,
 } from "@automovie/interface";
 
-/*
+/**
  * The region a grasp use presents its tool's working point to; none ahead of
  * the body. The place names are shorthands of their tagged forms, and an
  * untagged region predates the tag.

@@ -4,7 +4,7 @@ import type {
   IAutoMoviePointerChannel,
 } from "@automovie/interface";
 
-/*
+/**
  * Read a channel's fixed component width, leaving weights undefined.
  */
 export function channelValueWidth(
@@ -15,7 +15,7 @@ export function channelValueWidth(
     : CHANNEL_VALUE_WIDTHS[channel.valueType];
 }
 
-/*
+/**
  * Per-keyframe value width of the channels that fix one. `weights` is absent
  * from both tables on purpose: a morph-target vector is as wide as the model
  * has targets, so no width can be asserted for it.

@@ -5,7 +5,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { UP } from "./UP";
 import { AHEAD } from "./AHEAD";
 
-/* The grip socket and its normal-and-forward turn in the hand's rest frame. */
+/** The grip socket and its normal-and-forward turn in the hand's rest frame. */
 export function readGripSocket(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,

@@ -1,4 +1,4 @@
-/*
+/**
  * How far the carrying forearm may be raised above level, degrees, level
  * first (provisional: up to the half right angle, a cup held toward the
  * chest).

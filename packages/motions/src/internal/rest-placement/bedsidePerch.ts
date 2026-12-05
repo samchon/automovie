@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { template as riseTemplate } from "../floor-support/recovery/rise/template";
 
-/*
+/**
  * Sit on a fixed bed's long edge, pause, then stand. Enter facing away from the
  * chosen edge with the feet on the floor within reach of the seat. The bed
  * supplies the edge's position, outward heading and depth. The ordinary sit and
@@ -53,7 +53,7 @@ export function bedsidePerch(
     });
 }
 
-/*
+/**
  * The record of `IBedsidePerchPlacement`'s site.
  */
 type IBedsidePerchPlacement = { yaw: number };

@@ -192,7 +192,7 @@ export function resolveFurnishingPieces(
   return { placed, walls };
 }
 
-/*
+/**
  * The heading and run coordinates of one wall of a `width` by `depth` room.
  */
 function wallFrame(
@@ -211,7 +211,7 @@ function wallFrame(
   return { heading: 90, at: (u: number, v: number) => [-w + v, d - u] };
 }
 
-/*
+/**
  * Check and block each clearance rectangle of a placed piece.
  *
  * A rectangle reaches `depth` out from the chosen face of the piece's local box
@@ -282,32 +282,32 @@ function reserve(
   }
 }
 
-/*
+/**
  * A wall's heading and its map from run and inward distance to room XZ.
  */
 interface IWallFrame {
-  /*
+  /**
    * The heading that faces a piece's front into the room.
    */
   heading: number;
 
-  /*
+  /**
    * The room-frame X and Z of a point `u` metres along the run from its start
    * corner and `v` metres out from the wall's inner face.
    */
   at: (u: number, v: number) => readonly [x: number, z: number];
 }
 
-/*
+/**
  * One wall piece's run interval, for an `after` relation.
  */
 interface IRun {
-  /*
+  /**
    * The wall the piece stands on.
    */
   wall: AutoMovieFurnishingWall;
 
-  /*
+  /**
    * Distance in metres from the run's start corner to the box's far end.
    */
   end: number;

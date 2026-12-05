@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * A posture's limb goals without some limbs, the others in the order the
  * goals list them.
  * Parameter omitted: The limbs left out.

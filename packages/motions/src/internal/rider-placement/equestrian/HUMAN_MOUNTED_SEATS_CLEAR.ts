@@ -1,4 +1,4 @@
-/*
+/**
  * The clearance the hanging right shank keeps from the carrier's colliders
  * beyond its own radius, metres (the campaign's 10 mm contact budget).
  */

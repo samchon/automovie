@@ -13,7 +13,7 @@ import type {
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
-/*
+/**
  * A posture tipped forward about the hips.
  * Parameter body: The body.
  * Returns: The reader of the tipped posture from a posture, the forward pitch

@@ -1,4 +1,4 @@
-/*
+/**
  * The share of a leg's straight reach a foot's joint may lie from the leg's
  * first joint. A leg laid flat has no bend for FABRIK to converge on, so its
  * reach misses and drops the sole's attitude; the body sinks instead. Ozz

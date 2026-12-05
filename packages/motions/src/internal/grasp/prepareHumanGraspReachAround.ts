@@ -3,7 +3,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 
-/*
+/**
  * A target turned about its wrapped axis through the axis point, as a
  * cylinder's grip may be taken from any side; all its fields are kept and only
  * its approach turns.

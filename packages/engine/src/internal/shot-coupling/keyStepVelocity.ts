@@ -1,6 +1,6 @@
 import { IAutoMovieTrack, IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The velocity of a linear vector track between key `index` and the next.
  */
 export function keyStepVelocity(

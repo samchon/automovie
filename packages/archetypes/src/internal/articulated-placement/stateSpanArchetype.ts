@@ -81,7 +81,7 @@ export function stateSpanArchetype(
   };
 }
 
-/*
+/**
    * A held extension is a physical length, never a missing or negative anchor.
    */
 function overhang(archetype: string, id: string, end: AutoMovieArchetypeSpan.IEnd): number {
@@ -99,7 +99,7 @@ function overhang(archetype: string, id: string, end: AutoMovieArchetypeSpan.IEn
   return value;
 }
 
-/*
+/**
    * One existing refusal type carries the original physical request.
    */
 function refuse(

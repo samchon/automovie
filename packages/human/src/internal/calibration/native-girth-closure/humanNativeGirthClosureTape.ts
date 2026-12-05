@@ -34,7 +34,7 @@ export function humanNativeGirthClosureTape(values: readonly number[], layout: I
   return AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
 }
 
-/*
+/**
  * Phases a section is sampled at for its tape. A chord of an inscribed polygon falls short of its arc by the arc's length times
  * `(length x curvature)^2 / 24`; at 1,440 phases a trunk section of 200 mm reach is sampled every 0.9 mm, under 1e-5 of its girth
  * short wherever its radius of curvature is over 10 mm.

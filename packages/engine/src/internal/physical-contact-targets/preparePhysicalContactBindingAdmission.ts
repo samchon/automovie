@@ -13,7 +13,7 @@ import { isPhysicalActuatorChain } from "./isPhysicalActuatorChain";
 import { physicalSupportIdentity } from "../physical-balance/physicalSupportIdentity";
 import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTargetBones";
 
-/*
+/**
  * Index the scene once and prepare only the bodies whose target rows an owner
  * admits. Binding receivers retain first-match lookup; point bounds retain
  * the original last profile for a repeated ID.
@@ -46,7 +46,7 @@ export function preparePhysicalContactBindingAdmission(
   };
 }
 
-/*
+/**
  * Fix the witness and coordinate budgets before sampling individual targets.
  * Preserve validation order when a budget's preparation itself cannot finish.
  */
@@ -160,7 +160,7 @@ function hasRelationships(target: Target): boolean {
   return !!(target?.bindings?.length || target?.pointBounds?.length);
 }
 
-/*
+/**
  * Keep the same first matching bone, collider and material within each profile.
  */
 function collider(
@@ -214,7 +214,7 @@ function witnessRows(body: Body, hasSelf: boolean): number {
   return rows;
 }
 
-/*
+/**
  * A row selects the chains that can move its relationships. Their joint-axis
  * counts are fixed, and self-avoidance selects all of them unconditionally.
  */
@@ -244,7 +244,7 @@ function prepareCoordinates(body: Body, hasSelf: boolean): Coordinates {
   };
 }
 
-/*
+/**
  * Retain a preparation failure for the original admission checkpoint.
  */
 function deferred<T>(prepare: () => T): () => T {

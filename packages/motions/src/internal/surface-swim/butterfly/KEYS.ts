@@ -1,7 +1,7 @@
 import type { IButterflyKey } from "./IButterflyKey";
 import { PERIOD } from "./PERIOD";
 
-/*
+/**
  * One bilateral cycle under World Aquatics, Part Two, 8.2 and 8.3 (June 2025).
  * https://resources.fina.org/fina/document/2025/07/01/ed3110a4-2291-411d-8526-6f641bd9237a/Competition-Regulations_June-2025_Clean-updated-01.07.2025-.pdf#page=76
  *

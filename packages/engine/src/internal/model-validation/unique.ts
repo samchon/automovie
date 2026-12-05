@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-/*
+/**
  * Report an already-seen string, then record it in the supplied set.
  *
  * The caller chooses profile-wide or per-profile trait scope.

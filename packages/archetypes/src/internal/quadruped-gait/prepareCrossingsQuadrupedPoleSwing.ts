@@ -107,7 +107,7 @@ interface IClearance {
   across: (at: IAutoMovieVector3) => ICrossing;
 }
 
-/*
+/**
  * The apex a swing needs to clear the poles it crosses.
  * Parameter poles: The footing's prepared pole clearances.
  * Parameter knots: The swing's fixed samples with their eased shares and rises.
@@ -144,23 +144,23 @@ function apex(
   return needed;
 }
 
-/*
+/**
  * A point's horizontal distance to a pole's axis, and the axis's height at
  * its point nearest it.
  */
 interface ICrossing {
-  /*
+  /**
    * Horizontal distance, metres.
    */
   distance: number;
 
-  /*
+  /**
    * The pole axis's world height there, metres.
    */
   height: number;
 }
 
-/*
+/**
  * A point's horizontal distance to a pole's axis and the axis's height at its
  * nearest point.
  */
@@ -183,7 +183,7 @@ function prepareAcross(
   };
 }
 
-/*
+/**
  * A limb's terminal radius: its round bar's, as the ride pose admits it.
  */
 function round(
@@ -203,7 +203,7 @@ function round(
   return terminal.geometry.shape.radius;
 }
 
-/*
+/**
  * The ground's model height beneath a goal's footprint: its support plane's
  * there, the nominal floor when absent.
  */
@@ -217,13 +217,13 @@ function floor(goal: IEquineFlightClockAim, x: number): number {
   );
 }
 
-/*
+/**
  * Shares of a swing read for its pole crossings: about two per centimetre of a
  * metre-long swing's arc.
  */
 const SHARES: number = 48;
 
-/*
+/**
  * Points read along the terminal bar's axis at each share, its ends included.
  */
 const BAR: number = 4;

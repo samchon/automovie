@@ -11,7 +11,7 @@ import type {
 import { PREPARE_MOUNT_SEAT_DATA_DOWN } from "./PrepareMountSeatData";
 import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
 
-/*
+/**
  * The real contact patch and its supported socket projection at one pose.
  */
 export function prepareBearsPatch(

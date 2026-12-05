@@ -65,7 +65,7 @@ export function prepareHumanObstacleBlocking(
   };
 }
 
-/*
+/**
  * Why a path that enters an obstacle is blocked by it, or null when it goes
  * through an opening that clears the body.
  */
@@ -119,7 +119,7 @@ function prepareHumanObstacleJudgment(
   };
 }
 
-/*
+/**
  * The share of a path at which it enters a convex footprint, or null when it
  * misses it.
  */
@@ -166,11 +166,11 @@ function prepareHumanObstacleEntry(
   };
 }
 
-/*
+/**
  * An obstacle low enough to meet the body.
  */
 interface ISolid {
-  /*
+  /**
    * The share of a path at which it enters the footprint, from its start and
    * its run; null when it misses it.
    */
@@ -180,7 +180,7 @@ interface ISolid {
     dz: number,
   ) => number | null;
 
-  /*
+  /**
    * Why a path that enters it is blocked; null when it clears the body.
    */
   judged: (
@@ -190,21 +190,21 @@ interface ISolid {
   ) => IAutoMovieMotionHumanObstacle.IBlock | null;
 }
 
-/*
+/**
  * An edge of a footprint: its corner and its run to the next.
  */
 interface IEdge {
-  /*
+  /**
    * The corner.
    */
   p: IAutoMovieVector3;
 
-  /*
+  /**
    * The run along x, metres.
    */
   ex: number;
 
-  /*
+  /**
    * The run along z, metres.
    */
   ez: number;

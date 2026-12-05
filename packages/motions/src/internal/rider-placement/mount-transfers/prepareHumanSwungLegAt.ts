@@ -8,7 +8,7 @@ import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
 import { HUMAN_SWUNG_LEG_LEGS } from "./HUMAN_SWUNG_LEG_LEGS";
 import { humanSwungLegBounds } from "./humanSwungLegBounds";
 
-/*
+/**
  * The leg's joints a share of the way through its window: each angle on the
  * quadratic through the three keys, `from + (to - from) s + 4 s (1 - s)
  * (apex
@@ -77,7 +77,7 @@ export function prepareHumanSwungLegAt(
   };
 }
 
-/*
+/**
  * A bone's three keys and each axis's bounds, low and high.
  */
 interface IHumanSwungLegBoneKeys {
@@ -92,7 +92,7 @@ interface IHumanSwungLegBoneKeys {
   ];
 }
 
-/*
+/**
  * The alternatives of `AtAngleAxis`'s site.
  */
 type AtAngleAxis = 0 | 1 | 2;

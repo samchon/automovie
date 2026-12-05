@@ -29,7 +29,7 @@ export function shapeEquineGaitedProfileArchetype(
   };
 }
 
-/*
+/**
    * The band's provenance.
    */
 const BAND: string =

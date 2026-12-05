@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-/*
+/**
  * The trunk's bones, in axial order: the segments trunk filtering and the
  * arm's obstacle demand both read as the trunk.
  */

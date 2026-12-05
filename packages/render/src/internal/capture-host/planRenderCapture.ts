@@ -241,7 +241,7 @@ export function planRenderCapture(
   };
 }
 
-/*
+/**
  * Each unit the sweep pattern matches, alone and with its neighbours.
  */
 function planCaptureSweep(
@@ -278,7 +278,7 @@ function planCaptureSweep(
   );
 }
 
-/*
+/**
  * One completed stage of a build-up, with the colours its present parts take
  * and the legend that names them.
  */
@@ -287,13 +287,13 @@ interface IStaged {
   hide: string[];
   color: IAutoMovieInspectionColorAssignment[];
 
-  /*
+  /**
    * The stage labels and colour names, ready for a coloured cell's caption.
    */
   legend: string;
 }
 
-/*
+/**
  * Every stage of the subject's build-up as the engine resolves it.
  *
  * A part pattern must match a drawable by its path or by one of its identity
@@ -392,7 +392,7 @@ function planCaptureStage(
   });
 }
 
-/*
+/**
  * Whether a pass draws `color` assignments: only the beauty and clay shades
  * do, because every other shade encodes a quantity in colour and the
  * inspection refuses a colour assignment there.
@@ -401,7 +401,7 @@ function colors(pass: AutoMovieInspectionShade): boolean {
   return pass === "beauty" || pass === "clay";
 }
 
-/*
+/**
  * The plan's inspection with a cell's pass, selection and stage.
  *
  * A stage hides its absent parts after the request's own hides, and its stage
@@ -429,7 +429,7 @@ function inspect(
   };
 }
 
-/*
+/**
  * A view text as a file-name part: runs of other characters than letters,
  * digits, `_` and `-` become `_`.
  */
@@ -437,7 +437,7 @@ function slug(text: string): string {
   return text.replace(/[^A-Za-z0-9_-]+/gu, "_");
 }
 
-/*
+/**
  * What a sheet cell says: frame and second, the named instant's label, then
  * whatever varies in the plan.
  */

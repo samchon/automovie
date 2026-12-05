@@ -8,7 +8,7 @@ import { MOTION_MANNER_PRESETS } from "../phase-clock/MOTION_MANNER_PRESETS";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
 
-/*
+/**
  * A light, quick flick of the fingertips on the partner, as brushing lint off
  * a shoulder (Laban's flick: light, sudden, indirect); the composition gives
  * the region. One stroke lasting a flick's 0.151 s, a proxy from a flick

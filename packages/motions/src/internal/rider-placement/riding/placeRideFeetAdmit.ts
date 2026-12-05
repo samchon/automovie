@@ -20,7 +20,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 
-/*
+/**
  * Refuse an exact-support request when the displayed sole cannot meet its
  * named surface.
  */

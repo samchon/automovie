@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/* Exponentiate a rotation vector with its magnitude already known, in radians. */
+/** Exponentiate a rotation vector with its magnitude already known, in radians. */
 export function readRotationVectorExponential(
   vector: IAutoMovieVector3,
   angle: number,

@@ -12,7 +12,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanWeaponHeldHand } from "./humanWeaponHeldHand";
 
-/*
+/**
  * Read the weapon once per plan: the tool as the hand holds it, a long gun
  * refused in one hand, and the support hand's place.
  * Parameter context: The action's parameters, props and body.
@@ -125,12 +125,12 @@ export function humanWeaponHeldSetup(
   };
 }
 
-/*
+/**
  * The alternatives of `SetupHands`'s site.
  */
 type SetupHands = 1 | 2;
 
-/*
+/**
  * The alternatives of `SetupContext`'s site.
  */
 type SetupContext = "params" | "prop" | "body";

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-/*
+/**
  * One value of a curve's segment at a second: its polynomial in the segment's
  * own seconds by Horner's rule, held at the curve's ends outside its keys.
  */

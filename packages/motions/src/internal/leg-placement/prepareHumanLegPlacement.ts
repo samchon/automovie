@@ -10,7 +10,7 @@ import type {
 
 import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
 
-/*
+/**
  * Prepare fixed foot-rotation geometry for varying ankle and bearing goals.
  * Parameter body: The unchanged body supplying rest knee/toe geometry.
  * Parameter side: The leg.

@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * The act of dressing a partner (`dressPartner`), with a slack tie from the
  * worn item when it binds (`bindPartner`): the reach aimed at the partner's
  * region, the item laid and worn there (`AutoMovieMotionHumanCustody.place`),

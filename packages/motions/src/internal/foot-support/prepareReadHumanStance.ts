@@ -14,7 +14,7 @@ import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
 
-/*
+/**
  * The posture beneath with the feet it stands on as planted leg goals, for a
  * fit that keeps them: each foot a part beneath closes on its ankle at the
  * second, or the entry plants.
@@ -61,7 +61,7 @@ export function prepareReadHumanStance(
   };
 }
 
-/* A foot planted where it stands, its knee where it bends. */
+/** A foot planted where it stands, its knee where it bends. */
 function goal(
   foot: IAutoMovieResolvedBone,
   knee: IAutoMovieResolvedBone,

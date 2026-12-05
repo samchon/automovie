@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { LIE_DOWN_POSES } from "../recovery/LIE_DOWN_POSES";
 
-/*
+/**
  * Seconds of each half turn, read at the performer's skill and scattered per
  * performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
  */
@@ -34,7 +34,7 @@ const HALF: IAutoMovieMotionHumanVariation.IRange = {
   scatter: [0.12, 0.05],
 };
 
-/*
+/**
  * The straight log: legs extended, arms overhead along the long axis,
  * provisional angles, missing: the joint angles of a log roll's straight
  * body.
@@ -157,7 +157,7 @@ export function prepareBaseLogRoll(
   return { phases, base, part };
 }
 
-/*
+/**
  * The authored destination as one tagged variant: saved vocabulary
  * parameters carry the count or the place without the tag.
  */
@@ -189,7 +189,7 @@ function admit(input: IRawInput): IAutoMovieMotionHumanLogRoll {
   });
 }
 
-/*
+/**
  * The half turns: the count, or as many as bring the pelvis nearest the
  * place, rounded to the end's parity (a half turn flips the back and the
  * front).
@@ -222,7 +222,7 @@ function count(
     : raw + 1;
 }
 
-/*
+/**
  * The parameters as authored or saved, the destination's tag optional.
  */
 interface IRawInput extends Pick<

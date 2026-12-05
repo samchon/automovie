@@ -1,4 +1,4 @@
-/*
+/**
  * The interior packaging standard.
  */
 export const CAR_BANDS_DATA_J1100: string =

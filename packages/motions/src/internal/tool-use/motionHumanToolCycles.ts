@@ -66,7 +66,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
 
-/* Prepare a held tool's measured reach, recurring work and return once. */
+/** Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
 ): IAutoMovieMotionHumanUseTool.IPlan {
@@ -323,7 +323,7 @@ export function motionHumanToolCycles(
     const u: number = strokes - k;
     return edges[k]! + (edges[k + 1]! - edges[k]!) * u * u * (3 - 2 * u);
   }
-  /*
+  /**
    * The complete grip goal on the target-side frame.
    */
   const target: (
@@ -344,7 +344,7 @@ export function motionHumanToolCycles(
     context,
     duration,
   );
-  /*
+  /**
    * Compose the unchanged transport around a current or prepared target
    * reader.
    */
@@ -379,7 +379,7 @@ export function motionHumanToolCycles(
     side === "left" ? "leftArm" : "rightArm";
   const handChannel: "leftHand" | "rightHand" =
     side === "left" ? "leftHand" : "rightHand";
-  /*
+  /**
    * Keep the acquired fingers and the rigid contact on the transported hand.
    */
   function finish(
@@ -478,7 +478,7 @@ export function motionHumanToolCycles(
   return plan;
 }
 
-/*
+/**
  * The hand's palm in its own rest axes, the direction `HumanHand.rotation`
  * turns onto the asked palm.
  */

@@ -12,7 +12,7 @@ import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 import { prepareReadAuthoredHumanDisplay } from "./prepareReadAuthoredHumanDisplay";
 import { prepareReadHumanDisplay } from "./prepareReadHumanDisplay";
 
-/*
+/**
  * A person at a film second: what the last action entered shows. It is the only
  * place a performance evaluates a person, and it keeps nothing between reads.
  *

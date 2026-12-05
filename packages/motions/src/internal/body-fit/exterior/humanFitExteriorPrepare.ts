@@ -15,7 +15,7 @@ import type { HumanFitExteriorReader } from "./HumanFitExteriorReader";
 import type { IHumanFitExteriorClearance } from "./IHumanFitExteriorClearance";
 import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
 
-/*
+/**
  * Bind the scene geometry once and query candidate pairs at each pose.
  * Parameter obstacles: The fixed world scene shapes, unchanged during the fit.
  * Parameter influence: Positive distance above which a pair has no row, metres.
@@ -174,7 +174,7 @@ export function humanFitExteriorPrepare(
   };
 }
 
-/*
+/**
  * Resolve each named part to its actual shapes independently of AABB order.
  */
 function bindContacts(
@@ -232,7 +232,7 @@ function bindContacts(
   return { groups, members };
 }
 
-/*
+/**
  * Read one exact signed witness for both ordinary and designated pairs.
  */
 function prepareMeasurePair(
@@ -259,12 +259,12 @@ function prepareMeasurePair(
   });
 }
 
-/*
+/**
  * One pair's witness at the moving segment's pose.
  */
 type MeasurePair = (pose: IAutoMovieRigidTransform) => IHumanFitExteriorPair;
 
-/*
+/**
  * An ordinary obstacle of one moving shape.
  */
 interface IMovingPair {
@@ -272,7 +272,7 @@ interface IMovingPair {
   measure: MeasurePair;
 }
 
-/*
+/**
  * One moving shape, the contacts it can hold and its ordinary obstacles in the
  * scene's order.
  */
@@ -283,47 +283,47 @@ interface IMovingShape {
   ordinary: IMovingPair[];
 }
 
-/*
+/**
  * A fixed scene shape and the geometry shared by the fit's trial poses.
  */
 interface IObstacle {
-  /*
+  /**
    * Stable ordinal of the shape in the supplied scene.
    */
   index: number;
 
-  /*
+  /**
    * The owning subject in the scene.
    */
   subject: string;
 
-  /*
+  /**
    * The material part of that subject.
    */
   part: string;
 
-  /*
+  /**
    * The world frame and its shape.
    */
   pose: IAutoMovieRigidTransform;
 
-  /*
+  /**
    * The actual physical shape in that frame.
    */
   shape: IAutoMoviePhysicalShape;
 
-  /*
+  /**
    * World axis bounds for conservative influence filtering.
    */
   bounds: IAutoMoviePhysicalShapeBounds.IResult;
 
-  /*
+  /**
    * The fixed world core and radius used for GJK.
    */
   solid: AutoMovieEnginePhysicsGjkTypes.ISolid;
 }
 
-/*
+/**
  * A designated collider, the moving bone that holds it and the groups whose
  * minima it can supply.
  */
@@ -333,20 +333,20 @@ interface IHeldMember {
   obstacle: IObstacle;
 }
 
-/*
+/**
  * One prepared group, irrespective of the order the caller named its bones.
  */
 type IHeldGroup = Pick<
   IAutoMovieMotionHumanBodyFitTypes.IExteriorContact,
   "subject" | "part"
 > & {
-  /*
+  /**
    * Each of the distinct bones allowed to carry the contact.
    */
   bones: readonly AutoMovieHumanoidBone[];
 };
 
-/*
+/**
  * Contact declarations, one member a moving bone and a material shape.
  */
 interface IHeld {

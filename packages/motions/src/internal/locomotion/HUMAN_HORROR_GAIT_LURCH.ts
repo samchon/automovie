@@ -1,6 +1,6 @@
 import type { IHumanHorrorGaitFactors } from "./IHumanHorrorGaitFactors";
 
-/*
+/**
  * The lurch's factors (provisional).
  */
 export const HUMAN_HORROR_GAIT_LURCH: IHumanHorrorGaitFactors = {

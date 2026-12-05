@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { admitHumanWindow } from "./admitHumanWindow";
 import type { IHumanShuffle } from "../locomotion-shuffle/IHumanShuffle";
 
-/*
+/**
  * Refuse steps whose windows are reversed, overlap where a step must land first,
  * or outlast the phases. Instants are sums of the phases' lengths, so each is
  * compared within the rounding those sums can carry.

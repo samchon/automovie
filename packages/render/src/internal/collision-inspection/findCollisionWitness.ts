@@ -10,7 +10,7 @@ import type { ICollisionDepth } from "./ICollisionDepth";
 import type { IEdgeQueryResult } from "./IEdgeQueryResult";
 import type { ICollisionSolid } from "./ICollisionSolid";
 
-/*
+/**
  * Search the drawn surface of each part of a candidate pair for a point inside
  * the other part's solid deeper than the allowance at that point.
  *
@@ -75,7 +75,7 @@ export function findCollisionWitness(
       : { success: false, type: "incomplete" };
 }
 
-/*
+/**
  * Test one part's drawn vertices, then its drawn edges, against the other's
  * solid.
  */
@@ -143,7 +143,7 @@ function searchDirection(
   return { success: true, type: "clear" };
 }
 
-/*
+/**
  * A witness outcome with a plain point.
  */
 function witness(
@@ -158,7 +158,7 @@ function witness(
   };
 }
 
-/*
+/**
  * Pose error plus the single-precision allowance at these coordinates.
  */
 function tolerance(error: number, ...points: THREE.Vector3[]): number {

@@ -15,7 +15,7 @@ import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * The goal with its elbow placed toward a pole.
  * Parameter body: The body.
  * Parameter side: The arm.

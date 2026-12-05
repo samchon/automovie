@@ -16,7 +16,7 @@ import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLE
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
 import { prepareHumanBalanceReading } from "./prepareHumanBalanceReading";
 
-/*
+/**
  * The hips' backward shift that puts the whole-body centre of mass over the
  * base of support along the heading, the feet where they bear
  * (`readHumanFoot`): over its middle (`offset`), or a stated distance ahead
@@ -160,7 +160,7 @@ export function prepareHumanBalanceShift(
   };
 }
 
-/*
+/**
  * The record of `IShiftFirst`'s site.
  */
 type IShiftFirst = { found: boolean; back: number };

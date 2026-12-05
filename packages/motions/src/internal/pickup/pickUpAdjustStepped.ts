@@ -27,7 +27,7 @@ import { STATURE as PICK_UP_ADJUST_STATURE } from "./pick-up-adjust/STATURE";
 import { LATERAL as PICK_UP_ADJUST_LATERAL } from "./pick-up-adjust/LATERAL";
 import { STEPPING as PICK_UP_ADJUST_STEPPING } from "./pick-up-adjust/STEPPING";
 
-/*
+/**
  * A stance that takes one adjustment step toward a grip its arm still misses, a
  * foot stepping toward the wrist's place: the least step whose half, the pelvis
  * riding midway between the feet, brings the shoulder within the arm, up to
@@ -125,7 +125,7 @@ export function pickUpAdjustStepped(
   }
   return best === null ? null : best.stance;
 
-  /*
+  /**
    * The least step of a foot that reaches, and its stance; null when one step
    * does not.
    */
@@ -296,37 +296,37 @@ export function pickUpAdjustStepped(
   }
 }
 
-/*
+/**
  * A ready stance and the distance its adjustment foot travels, metres.
  */
 interface IStep {
-  /*
+  /**
    * Foot travel along the floor, metres.
    */
   length: number;
 
-  /*
+  /**
    * The body and its retained step schedule.
    */
   stance: IPickUpPostureStance;
 }
 
-/*
+/**
  * The requested adjustment may lie beyond a single step.
  */
 type Step = IStep | null;
 
-/*
+/**
  * The opposite ankle is absent when the entry has no placement for it.
  */
 type Ankle = IAutoMovieHumanLimbGoal | undefined;
 
-/*
+/**
  * Whether another admitted reach adjustment can use the stepped base.
  */
 type Accept = (posture: IAutoMovieMotionHumanPosture) => boolean;
 
-/*
+/**
  * A leg goal addressed by the side of its support.
  */
 type Leg = `${AutoMovieHumanSide}Leg`;

@@ -12,7 +12,7 @@ import type { IFormationTierRepresentation } from "./IFormationTierRepresentatio
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 
-/*
+/**
  * Construct the tier resources and bind their declared repertoire once. A
  * rejected model or cue releases tiers already constructed before refusing;
  * chunk instances are created only after this boundary succeeds.

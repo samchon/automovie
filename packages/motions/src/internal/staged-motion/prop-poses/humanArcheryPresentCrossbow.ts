@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanActionRow } from "../../../law/AutoMovieMotionHumanActionRow";
 import { humanWeaponPresentPresent } from "./HumanWeaponPresent";
 
-/*
+/**
  * Present the crossbow at the cheek with the prop's fixed rail mark.
  */
 export const humanArcheryPresentCrossbow: IAutoMovieMotionHumanActionLaw<
@@ -41,12 +41,12 @@ export const humanArcheryPresentCrossbow: IAutoMovieMotionHumanActionLaw<
     }),
 };
 
-/*
+/**
  * The alternatives of `CrossbowMarksContext`'s site.
  */
 type CrossbowMarksContext = "params" | "prop";
 
-/*
+/**
  * Read the modeled presentation marks when the caller leaves them open.
  * Planning and grasp prediction see the same defaults.
  */

@@ -442,9 +442,9 @@ interface ICrutch {
    */
   moves: ICrutchWalkTrajectoryAdvance[];
 
-  /* Its frame at an action second. */
+  /** Its frame at an action second. */
   frameAt: (t: number) => IAutoMovieRigidTransform;
 
-  /* The grip displacement from its support chord at the requested second. */
+  /** The grip displacement from its support chord at the requested second. */
   gripOffset: (t: number) => IAutoMovieVector3;
 }

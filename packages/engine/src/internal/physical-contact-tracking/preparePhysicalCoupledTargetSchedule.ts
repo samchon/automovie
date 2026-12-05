@@ -11,7 +11,7 @@ import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_L
 import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
 import { preparePhysicalContactTargetBones } from "../physical-contact-targets/preparePhysicalContactTargetBones";
 
-/*
+/**
  * Admit explicit coupled groups on top of the already admitted individual
  * motion inputs. Returns undefined when no output interval requested a group.
  */
@@ -81,7 +81,7 @@ type Body = IAutoMoviePhysicalSimulationInput.IBody;
 
 type Target = IAutoMoviePhysicalSimulationInput.ITarget;
 
-/*
+/**
  * A step's group as its members declare it, in the bodies' order.
  */
 interface IDeclaredGroup {
@@ -89,7 +89,7 @@ interface IDeclaredGroup {
   bodies: Body[];
 }
 
-/*
+/**
  * Establish the group's fixed identities and count its movable coordinates.
  */
 function admitGroup(
@@ -184,7 +184,7 @@ function admitGroup(
   return result;
 }
 
-/*
+/**
  * Name a member policy the shared fit cannot honour for the whole interval.
  * Native tracking writes balance and support plans during each body's own turn,
  * so a group fit on an earlier member's turn would miss a later member's plans

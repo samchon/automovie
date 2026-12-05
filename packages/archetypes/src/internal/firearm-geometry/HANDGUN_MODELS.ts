@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
 
-/*
+/**
  * Each frame's pistols whole, the default first, each from its own maker's
  * table:
  *

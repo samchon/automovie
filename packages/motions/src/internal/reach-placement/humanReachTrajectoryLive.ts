@@ -6,7 +6,7 @@ import type {
 import { humanReachEntityOf } from "./humanReachEntityOf";
 import { humanReachPerforms } from "./humanReachPerforms";
 
-/*
+/**
  * Whether a target lies on a performer, the acting one's own body included,
  * whose pose moves it on its own. The reach's recourse reads this to pass
  * over goals on the acting body, which the posture beneath them moves; a

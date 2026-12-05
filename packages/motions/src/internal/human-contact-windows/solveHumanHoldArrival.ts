@@ -12,7 +12,7 @@ import type { IHumanHoldSeat } from "../assisted-transitions/IHumanHoldSeat";
 import { prepareHumanHoldCarrier } from "../assisted-transitions/prepareHumanHoldCarrier";
 import { solveHumanHoldSeat } from "../assisted-transitions/solveHumanHoldSeat";
 
-/*
+/**
  * The offset that puts a hand's prop on the socket it is set exactly on as the
  * hand's span ends; none for a span that ends otherwise.
  */

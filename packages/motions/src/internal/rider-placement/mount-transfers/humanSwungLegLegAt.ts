@@ -1,6 +1,6 @@
 import type { IHumanSwungLegLegBone } from "./IHumanSwungLegLegBone";
 
-/*
+/**
  * A leg's bones laid out by their index in the rig.
  */
 export function humanSwungLegLegAt(list: readonly IHumanSwungLegLegBone[]): (IHumanSwungLegLegBone | undefined)[] {

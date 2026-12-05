@@ -9,7 +9,7 @@ import { AutoMovieCliReview } from "../../../review/AutoMovieCliReview";
 import type { IAutoMovieCliReviewObservation } from "../../../review/IAutoMovieCliReviewObservation";
 import { sameReviewFile } from "../../review/sameReviewFile";
 
-/*
+/**
  * Check the existing review owner's explicit observation of the exact file. Its
  * author, activity, actual frame scope and decision are all required. A machine
  * locator or a still satisfies no playback or listening check.

@@ -15,7 +15,7 @@ import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up
 import { choose as humanReachStanceChoose } from "./human-reach-stance/choose";
 import { entered as humanReachStanceEntered } from "./human-reach-stance/entered";
 
-/*
+/**
  * The body a hand works from when its wrist must reach a set of stops, chosen
  * as a pick up chooses the body it grasps from (`pickUpStance`): the entry's
  * where its arm reaches every stop, else the entry lowered toward the farthest
@@ -82,7 +82,7 @@ export function humanReachStance(
   }).stance;
 }
 
-/*
+/**
  * The shares of the arm's length the stance's lowering asks the shoulder to
  * come within of the farthest stop, in turn: the arm's own length, then the
  * bend law's reach (`BEND_LOWER_REACH`, where people reaching as they like

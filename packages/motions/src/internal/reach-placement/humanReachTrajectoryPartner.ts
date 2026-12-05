@@ -6,7 +6,7 @@ import type {
 import { humanReachEntityOf } from "./humanReachEntityOf";
 import { humanReachPerforms } from "./humanReachPerforms";
 
-/*
+/**
  * The other performer a target reads, whose reaction delay applies, or none.
  * Parameter context: The occurrence's context.
  * Parameter target: The target.

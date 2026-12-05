@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-/*
+/**
  * The swing a tread hangs from: the first independent hinge up the tread's
  * chain of `rides`, past the iron's level, which follows the swing.
  * Parameter affordances: The mount's contacts.
@@ -23,7 +23,7 @@ export function prepareMountHangSwing(
   return found;
 }
 
-/*
+/**
  * A named hinge, or undefined for any other or missing affordance.
  */
 function articulation(
@@ -35,7 +35,7 @@ function articulation(
   return found?.kind === "hinge" ? found : undefined;
 }
 
-/*
+/**
  * The affordance first declared under an id.
  */
 function declared(

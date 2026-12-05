@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The one goal field assembly; preparation may share the fixed contact
  * decision.
  */

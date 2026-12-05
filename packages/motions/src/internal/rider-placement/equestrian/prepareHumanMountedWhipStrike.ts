@@ -8,7 +8,7 @@ import type { IHumanMountedWhipStroke } from "./IHumanMountedWhipStroke";
 import { prepareHumanMountedWhipWeight } from "./prepareHumanMountedWhipWeight";
 import { prepareHumanMountedWhipTarget } from "./prepareHumanMountedWhipTarget";
 
-/*
+/**
  * Move each striking arm toward its stroke's target by the stroke's weight,
  * leaving its rein for the stroke and returning to it; an arm with no goal is
  * left alone.

@@ -23,7 +23,7 @@ import { kneelPlace } from "./kneelPlace";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareKneelTrailingFoot } from "./prepareKneelTrailingFoot";
 
-/*
+/**
  * Solve the key states.
  * Parameter body: The body.
  * Parameter standing: The standing posture the kneel starts from.
@@ -188,7 +188,7 @@ export function solveKneelKeys(
   };
 }
 
-/*
+/**
  * The alternatives of `SolveKind`'s site.
  */
 type SolveKind = "one" | "both" | "sitBack";

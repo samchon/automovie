@@ -1,4 +1,4 @@
-/*
+/**
  * Degrees of shoulder flexion per degree of elbow flexion the swinging arm
  * adds to the relaxed elbow (provisional).
  */

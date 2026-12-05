@@ -1,6 +1,6 @@
 import { canBlendDifference } from "./linear-channels/canBlendDifference";
 
-/*
+/**
  * Interpolate admitted channel arrays of equal width without mutating them.
  */
 export function lerpChannelValues(

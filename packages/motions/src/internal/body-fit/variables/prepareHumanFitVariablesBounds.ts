@@ -9,7 +9,7 @@ import type {
 import { humanFitVariablesReach } from "./humanFitVariablesReach";
 import { humanFitVariablesUnit } from "./humanFitVariablesUnit";
 
-/*
+/**
  * Each variable's rows for one step, in solved units: within its range and
  * the trust region. An axis the table locks, or one set outside its range
  * (which the resolver clamps), does not move.
@@ -55,7 +55,7 @@ export function prepareHumanFitVariablesBounds(
     );
 }
 
-/*
+/**
  * A variable's range: unbounded for the root, the table's for a joint, null
  * for an axis the table locks.
  */
@@ -76,7 +76,7 @@ function range(
   return span ?? null;
 }
 
-/*
+/**
  * One private read-only interval for root variables; joint intervals remain
  * the current table's own records.
  */

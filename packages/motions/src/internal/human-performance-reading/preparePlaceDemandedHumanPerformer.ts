@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Place a person a waiting part of an open parallel group holds before a read
  * of them at a second their placed actions do not cover.
  *
@@ -82,7 +82,7 @@ export function preparePlaceDemandedHumanPerformer(
   };
 }
 
-/*
+/**
  * The reader of a refusal's axis, read only when the read is refused.
  */
 type DemandAxis = () => string;

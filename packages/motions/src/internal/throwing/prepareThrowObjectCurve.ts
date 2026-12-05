@@ -1,7 +1,7 @@
 import { AutoMovieEngineStationHermite } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Prepare a throw's Hermite segment with its fixed endpoints and velocities.
  * Parameter a: The first world point, metres.
  * Parameter va: Its world velocity, metres per second.

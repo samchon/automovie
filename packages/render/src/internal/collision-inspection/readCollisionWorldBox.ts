@@ -1,7 +1,7 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
 
-/*
+/**
  * Enclose an affinely placed local box by its eight transformed corners.
  * Parameter local: A box in the matrix's source space.
  * Parameter matrix: The placement.

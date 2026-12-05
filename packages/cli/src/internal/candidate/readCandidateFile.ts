@@ -6,7 +6,7 @@ import { isProductionCheckPathWithin } from "../production/imports/isProductionC
 import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
 import type { ICandidateSource } from "./ICandidateSource";
 
-/*
+/**
  * Identify the presented file. A render report binds the file it published
  * beside itself by SHA-256. A plain file uses the commissioned output as its
  * subject. Both variants record paths relative to the production.
@@ -57,7 +57,7 @@ export async function readCandidateFile(
   };
 }
 
-/* The published report fields used to record a presented artifact. */
+/** The published report fields used to record a presented artifact. */
 interface IRenderReport {
   readonly subject: string;
   readonly revision: string;
@@ -66,7 +66,7 @@ interface IRenderReport {
   readonly source: IRenderReportSource | null;
 }
 
-/* The video's digest at publication. */
+/** The video's digest at publication. */
 interface IRenderReportSource {
   readonly sha256: string;
 }

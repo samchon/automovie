@@ -24,7 +24,7 @@ import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human
 import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
 import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
 
-/*
+/**
  * Linearise the limited points' distance bounds at one hold waypoint.
  * Parameter c: The trajectory context.
  * Parameter a: The arm.
@@ -123,21 +123,21 @@ export function prepareHumanArmTrajectoryLimitRows(
   };
 }
 
-/*
+/**
  * The arm a site rides on, as its rows read it.
  */
 interface IParent {
-  /*
+  /**
    * The arm.
    */
   arm: number;
 
-  /*
+  /**
    * The segment the site rides.
    */
   owner: HumanArmSegment;
 
-  /*
+  /**
    * Its variables at the waypoint.
    */
   variables: readonly number[];

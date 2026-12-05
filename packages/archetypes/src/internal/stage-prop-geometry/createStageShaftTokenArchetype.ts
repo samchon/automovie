@@ -97,7 +97,7 @@ export function createStageShaftTokenArchetype(
   });
 }
 
-/*
+/**
  * How far ahead of the nock the fingers pinch the shaft to nock it, metres: a
  * fingertip pad's width (provisional).
  */

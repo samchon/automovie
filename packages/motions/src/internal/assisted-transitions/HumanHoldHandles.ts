@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Keep both of a walker's hands on a moving implement's two handles, as a
  * ploughman holds a walking plough.
  *
@@ -94,7 +94,7 @@ export function HumanHoldHandles(
   });
 }
 
-/*
+/**
  * The hold's phase instants: the reach from the start, the hold from `held`,
  * the release from `letGo`.
  */

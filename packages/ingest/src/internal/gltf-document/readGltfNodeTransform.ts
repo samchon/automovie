@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 import type { Node, vec3, vec4 } from "@gltf-transform/core";
 
-/*
+/**
  * A node's local translation, rotation and scale as one TRS record.
  */
 export function readGltfNodeTransform(node: Node): IAutoMovieTransform {

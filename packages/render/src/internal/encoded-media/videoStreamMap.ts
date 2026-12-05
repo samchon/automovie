@@ -1,4 +1,4 @@
-/* The ordinal fallback and an explicit absolute index address the same FFmpeg input. */
+/** The ordinal fallback and an explicit absolute index address the same FFmpeg input. */
 export function videoStreamMap(streamIndex: number | undefined): string {
   if (streamIndex === undefined) return "0:v:0";
   if (streamIndex < 0)

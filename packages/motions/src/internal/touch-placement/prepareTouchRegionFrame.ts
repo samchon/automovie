@@ -16,7 +16,7 @@ import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS
 import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
 import { prepareResolveHumanTarget } from "../reference-frames/prepareResolveHumanTarget";
 
-/*
+/**
  * A region of a target as a frame: a person's region or a prop's point through
  * the context's aim, a trunk or head region of the performer on the posture,
  * and a limb region of the performer on the entry pose, which a touch that does

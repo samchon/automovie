@@ -20,7 +20,7 @@ import { declareHumanPolygonBody } from "./declareHumanPolygonBody";
 import { prepareHumanPolygonPresentation } from "./prepareHumanPolygonPresentation";
 import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";
 
-/*
+/**
  * Draw a rigid polygon blockout from the generated skeleton, in metres.
  *
  * Every module is procedural and comes from the skeleton alone: joint
@@ -72,7 +72,7 @@ export function buildHumanPolygon(
   const placements: ReadonlyMap<string, IAutoMovieHumanBonePlacement> =
     indexHumanPolygonPose(output.posed, required);
 
-  /*
+  /**
    * Resolve an original construction joint or refuse its missing identity.
    *
    * Principled implementation: Reads the fixed rest map by exact bone id and
@@ -120,7 +120,7 @@ export function buildHumanPolygon(
     | undefined;
   let retirementFailure: IBuildHumanPolygonRetirementFailure | undefined;
 
-  /*
+  /**
    * Guard the existing palette lifetime before replacing display colours.
    *
    * Principled implementation: Refuses a disposed drawing and delegates RGB
@@ -139,7 +139,7 @@ export function buildHumanPolygon(
     palette.setPartColors(colors);
   }
 
-  /*
+  /**
    * Register the original module's actual surface and diagnostic bone frames.
    *
    * Principled implementation: Calls the unchanged module assembler with the
@@ -190,7 +190,7 @@ export function buildHumanPolygon(
     return group;
   }
 
-  /*
+  /**
    * Preserve original one-attempt resource retirement and sticky failures.
    *
    * Principled implementation: Attempts every owned geometry/material/palette
@@ -347,16 +347,16 @@ interface IBuildHumanPolygonFrame {
 }
 
 interface IBuildHumanPolygonOptions {
-  /*
+  /**
    * RGB hex overrides for matching emitted parts; omitted parts retain clay.
    */
   partColors?: Readonly<Record<string, number>>;
-  /*
+  /**
    * Source pose, actor frame and authored polygon cues for optional
    * time-based drawing.
    */
   presentation?: AutoMovieRenderHumanPolygon.IPresentation;
-  /*
+  /**
    * The body's contact profile, whose never-colliding segment pairs the
    * drawing declares for the placed-scene collision check
    * (`declareHumanPolygonBody`).

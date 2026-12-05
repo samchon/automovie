@@ -8,7 +8,7 @@ import type {
 import { prepareRefitHumanPosture } from "./prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
-/*
+/**
  * The pose a posture displays, as a performance's evaluator shows it: the
  * posture resolved (`prepareResolveHumanPosture`), every joint projected into
  * the body's range of motion (`IAutoMovieMotionHumanBody.projection`), then

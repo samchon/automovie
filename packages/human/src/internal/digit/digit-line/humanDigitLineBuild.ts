@@ -68,7 +68,7 @@ export function humanDigitLineBuild(
   return { points, step: h, length: total, joints, at, tangent };
 }
 
-/*
+/**
  * Unit vector; zero stays zero.
  */
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
@@ -76,7 +76,7 @@ function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return AutoMovieEngineSolidVector.unit(a) ?? [0, 0, 0];
 }
 
-/*
+/**
  * Half step of a tangent read on the line, mm.
  */
 const TANGENT: number = 0.2;

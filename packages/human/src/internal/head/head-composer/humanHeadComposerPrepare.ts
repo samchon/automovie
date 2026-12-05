@@ -49,7 +49,7 @@ export function humanHeadComposerPrepare(
       return canonical.result;
     },
     closed: canonical.closed,
-    /*
+    /**
      * Observe only this preparation's existing raw result, without preparing
      * one.
      */

@@ -7,7 +7,7 @@ import {
 import { AutoMovieEngineProductionValidation } from "../../validation/AutoMovieEngineProductionValidation";
 import { MIN_RAMP_AXIS } from "./MIN_RAMP_AXIS";
 
-/*
+/**
  * Require exactly one height rule or anchor/rampTo statement and check a nondegenerate
  * ramp axis.
  *

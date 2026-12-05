@@ -1,4 +1,4 @@
-/*
+/**
  * Fixed settings of room-tone generation, `mixProductionRoomTone`.
  *
  * `bandsHz` are the base-two octave band centres of IEC 61260-1, 1 kHz × 2^k
@@ -19,17 +19,17 @@ export const AUTOMOVIE_ROOM_TONE: Readonly<IAutomovieRoomTone> = {
 };
 
 interface IAutomovieRoomTone {
-  /*
+  /**
    * Octave band centres in Hz.
    */
   bandsHz: readonly number[];
 
-  /*
+  /**
    * Crossfade and free-edge fade length, in seconds.
    */
   crossfadeSeconds: number;
 
-  /*
+  /**
    * Filter warm-up before a bed's first sample, in seconds.
    */
   warmUpSeconds: number;

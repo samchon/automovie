@@ -1,4 +1,4 @@
-/*
+/**
  * Returns a line without consuming its exact ending.
  */
 export function withoutEnding(line: string): string {

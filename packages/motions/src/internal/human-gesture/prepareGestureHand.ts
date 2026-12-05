@@ -12,7 +12,7 @@ import { prepareGestureStrokeUpright } from "./prepareGestureStrokeUpright";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import type { IGestureStrokeBend } from "./IGestureStrokeBend";
 
-/*
+/**
  * A hand's goal at a share of the stroke.
  * Parameter kind: The gesture.
  * Parameter body: The body.
@@ -42,7 +42,7 @@ export function prepareGestureHand(
     carried(upright(u, input), input, posed);
 }
 
-/*
+/**
  * A hand's goal in the heading frame, carried with the body's tilt and the
  * spine's bend.
  */
@@ -122,7 +122,7 @@ function carried(
   };
 }
 
-/*
+/**
  * The gesture kinds whose hand goals read the posed trunk already.
  */
 const TRUNK_POSED: readonly IAutoMovieMotionHumanGestureStroke.Kind[] = [

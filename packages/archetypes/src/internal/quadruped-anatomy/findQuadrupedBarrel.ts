@@ -23,7 +23,7 @@ export function findQuadrupedBarrel(animal: IQuadrupedBarrelAnimal, id: string):
   return published(barrel, id) ? posedQuadrupedBarrel(animal, id) : undefined;
 }
 
-/*
+/**
  * Whether the record publishes a barrel of the part.
  */
 function published(

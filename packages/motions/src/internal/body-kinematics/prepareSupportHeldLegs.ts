@@ -16,7 +16,7 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
 import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
 
-/*
+/**
  * A reader of the lowest collider of a support interval's held legs as their
  * goals fit them, reading only their chains (`prepareSupportInterval`), with
  * the legs' seeds at a posture and their swivels carried between two seeds.
@@ -85,12 +85,12 @@ export function prepareSupportHeldLegs(
   };
 }
 
-/*
+/**
  * The limbs' seeds a resolve reports.
  */
 type Seeds = IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
 
-/*
+/**
  * A leg's bones, whose colliders its floor lift clears.
  */
 const LEFT: readonly AutoMovieHumanoidBone[] = [
@@ -107,7 +107,7 @@ const RIGHT: readonly AutoMovieHumanoidBone[] = [
   "rightToes",
 ];
 
-/*
+/**
  * The continuation of a leg's seed.
  */
 function near(
@@ -122,7 +122,7 @@ function near(
       };
 }
 
-/*
+/**
  * A leg's swivel the shorter way round on its ends' common branch; a leg whose
  * ends differ in branch, or lack a seed, is swept as before.
  */

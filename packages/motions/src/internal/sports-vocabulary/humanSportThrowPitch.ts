@@ -20,7 +20,7 @@ import { HUMAN_THROWCATCH_PITCH } from "./presets/HUMAN_THROWCATCH_PITCH";
  * and the row says so; a high jump's arch over the bar is
  * `HumanGymnastics.fosburyFlop`.
  */
-/*
+/**
  * A baseball pitch, a crow-hop throw or a javelin throw: overarm. The windup
  * is not planned. Overarm: release 20 degrees above the horizontal after a
  * 0.5 s windup. A farther target is a faster throw.

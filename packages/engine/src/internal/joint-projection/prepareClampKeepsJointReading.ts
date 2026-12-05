@@ -6,7 +6,7 @@ import type {
 import { prepareClinicalAxis } from "../hinged-arm-fit/prepareClinicalAxis";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
 
-/*
+/**
  * A reader of whether the clamp left the asked reading as it is on every axis,
  * to the coordinate sweep's own 1e-9 degrees. A null coordinate reads as its
  * axis's clinical zero.
@@ -21,7 +21,7 @@ export function prepareClampKeepsJointReading(
     flexion(shown, raw) && abduction(shown, raw) && twist(shown, raw);
 }
 
-/*
+/**
  * Whether one coordinate is left as it was asked.
  */
 interface IKept {

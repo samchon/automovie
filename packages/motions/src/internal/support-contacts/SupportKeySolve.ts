@@ -6,7 +6,7 @@ import type {
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type SupportContactPlace } from "./SupportContactPlace";
 
-/*
+/**
  * The solver of one key.
  * Parameter preferred: The posture kept nearest.
  * Parameter from: The key before, the seed.

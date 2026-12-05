@@ -4,7 +4,7 @@ import type { ISweepCell } from "./ISweepCell";
 import { down } from "./down";
 import { spanAxis } from "./spanAxis";
 
-/*
+/**
  * Accumulate an outward-rounded lower squared distance between both swept
  * boxes.
  */

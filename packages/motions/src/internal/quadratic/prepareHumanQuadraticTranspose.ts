@@ -1,6 +1,6 @@
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
-/*
+/**
  * Prepare column gathers in the original CSR contribution order. Each column
  * retains increasing row and original entry positions, including duplicates, so
  * a scalar accumulator sees exactly the original scatter sequence. Coefficients

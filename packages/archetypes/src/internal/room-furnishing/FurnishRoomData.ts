@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Room-frame point on each wall's inner face and its unit normal into the room.
  */
 const WALL_FACES: Readonly<

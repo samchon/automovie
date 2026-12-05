@@ -5,7 +5,7 @@ import type {
 import type { ICrutchWalkTrajectoryAdvance } from "./ICrutchWalkTrajectoryAdvance";
 import { CRUTCH_WALK_TRAJECTORY_LIFT } from "./CRUTCH_WALK_TRAJECTORY_LIFT";
 
-/* The shared frame between the two planted poses of one advance. */
+/** The shared frame between the two planted poses of one advance. */
 export function prepareAdvancing(
   share: (u: number) => number,
 ): (

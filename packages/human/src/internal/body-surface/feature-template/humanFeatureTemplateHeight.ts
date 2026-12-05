@@ -34,7 +34,7 @@ export function humanFeatureTemplateHeight(template: AutoMovieHumanFeatureTempla
   return template.height * profile(template, r);
 }
 
-/*
+/**
  * A varying ridge's sizes at one place of its line.
  */
 interface ISizes {
@@ -45,7 +45,7 @@ interface ISizes {
   sides: [number, number];
 }
 
-/*
+/**
  * A varying ridge's height and half widths at `x` along its line from the middle: the natural cubic through the landmarks' values in
  * their arc length, read at the nearest point of the line (its ends past them).
  */
@@ -70,7 +70,7 @@ function sized(template: AutoMovieHumanFeatureTemplate.ITemplate, x: number): IS
   };
 }
 
-/*
+/**
  * The half width on a side of the centre line.
  */
 function half(template: AutoMovieHumanFeatureTemplate.ITemplate, y: number): number {
@@ -81,7 +81,7 @@ function half(template: AutoMovieHumanFeatureTemplate.ITemplate, y: number): num
       : template.sides[1];
 }
 
-/*
+/**
  * The height's share at footprint radius `r`: the bump `(1 - r^2)^3`, or the plateau to `flat` with its quintic ramp to the edge.
  */
 function profile(template: AutoMovieHumanFeatureTemplate.ITemplate, r: number): number {
@@ -91,7 +91,7 @@ function profile(template: AutoMovieHumanFeatureTemplate.ITemplate, r: number): 
   return 1 - readHumanQuinticShare((r - template.flat) / (1 - template.flat));
 }
 
-/*
+/**
  * A ridge's share along its line: whole to within its half width of each end, then down by the quintic ramp to the end. An end
  * that joins another template holds the whole height up to the end and ramps out past it over the same half width.
  */

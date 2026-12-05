@@ -66,7 +66,7 @@ export function planEquineCuttingArchetype(
   });
   return marks;
 
-  /*
+  /**
    * Refuse an unanswerable cut.
    */
   function refuse(axis: string, value: unknown, need: string): never {

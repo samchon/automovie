@@ -43,7 +43,7 @@ import { wardrobeSleeve } from "./wardrobeSleeve";
 import type { IWardrobeSleeve } from "./IWardrobeSleeve";
 import { wardrobeZip } from "./wardrobeZip";
 
-/*
+/**
  * Put coarse stage wearables onto or take them off a real performer.
  *
  * A previously held open-front jacket is carried into position while the other
@@ -131,7 +131,7 @@ const METADATA: Pick<
   },
 };
 
-/*
+/**
  * Transport the held jacket and thread the free hand before attaching it.
  */
 function jacket(
@@ -261,7 +261,7 @@ function jacket(
   };
 }
 
-/*
+/**
  * The grip that brings the jacket in, stays until the jacket is worn and
  * returns over the interval after it.
  */
@@ -276,7 +276,7 @@ function prepareHolding(
     t < start ? bring(t / arrival) : back((t - start) / returning);
 }
 
-/*
+/**
  * The grip that reaches the sleeve's near end and then passes through it.
  */
 function prepareCrossing(
@@ -289,12 +289,12 @@ function prepareCrossing(
     t < arrival ? approach(t / arrival) : pass((t - arrival) / across);
 }
 
-/*
+/**
  * The grip at a second, or at a ratio of a path.
  */
 type Path = (t: number) => IAutoMovieRigidTransform;
 
-/*
+/**
  * The prop a hand holds at the entry.
  */
 function heldIn(
@@ -304,7 +304,7 @@ function heldIn(
   return side === "left" ? holds.left : holds.right;
 }
 
-/*
+/**
  * Pass a free hand through a sleeve on the staged jacket in either direction.
  */
 function thread(
@@ -425,7 +425,7 @@ function thread(
   });
 }
 
-/*
+/**
  * Use the unoccupied opposite limb.
  */
 function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {

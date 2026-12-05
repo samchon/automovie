@@ -122,7 +122,7 @@ export function buildRayHierarchy(
   };
 }
 
-/*
+/**
  * One triangle's centroid coordinate on one axis. A mean of finite values stays
  * bounded by them even when their plain sum overflows, so an overflowing sum is
  * averaged after scaling by the largest magnitude.

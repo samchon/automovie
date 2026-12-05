@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A foot's place turned about a vertical axis through a centre, degrees, and
  * moved.
  */
@@ -43,7 +43,7 @@ export function prepareTurnHumanPlacement(
   };
 }
 
-/*
+/**
  * The turn about the world's up.
  */
 const YAW: (degrees: number) => IAutoMovieQuaternion =

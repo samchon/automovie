@@ -39,7 +39,7 @@ import type { IPlant as IHumanSupportStepPlantsPlant } from "./human-support-ste
 import { EASE as HUMAN_SUPPORT_STEP_DATA_EASE } from "./human-support-step-data/EASE";
 import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "./human-support-step-data/UP";
 
-/*
+/**
  * Step from one support to another, either of which may move: from a fixed
  * landing onto an escalator tread or a walkway band, or off it onto the
  * landing. The walk (`walk`) is planned on the support left as it stood at the
@@ -72,7 +72,7 @@ export function HumanSupportStep(
   const { to, from, onto }: IAutoMovieMotionHumanSurface.ISupportStepParams =
     context.params;
 
-  /*
+  /**
    * Resolve the current displayed material frame when the plant named one.
    */
   function prepareFrame(
@@ -610,7 +610,7 @@ export function HumanSupportStep(
   };
 }
 
-/*
+/**
  * A plant as the step carries it: its window in seconds of the step, the ratios
  * between it and the plant before, and the readers of its point's place and its
  * support's turn at a second.
@@ -624,7 +624,7 @@ interface IBore {
   turned(t: number): number;
 }
 
-/*
+/**
  * The active prop surface's live frame relative to its touchdown.
  */
 interface IMaterial {
@@ -632,7 +632,7 @@ interface IMaterial {
   turn(t: number): number;
 }
 
-/*
+/**
  * A vertical translation of a plan.
  * Parameter dy: The rise, metres.
  * Returns: The carry.

@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieRenderProductionAacProfile } from "../../delivery/AutoMovieRenderProductionAacProfile";
 
-/*
+/**
  * Refuse a probed MP4 audio track that is not the AAC profile the delivery
  * encoder writes.
  *

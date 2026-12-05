@@ -10,7 +10,7 @@ import type {
 
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 
-/*
+/**
  * A goal given in a frame, in the world: its point and bend placed by the
  * frame, its rotation composed after the frame's.
  */

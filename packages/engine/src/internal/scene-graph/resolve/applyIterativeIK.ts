@@ -69,19 +69,19 @@ export function applyIterativeIK(
   writeChain(d, world, matrices, before, after, childrenById, localById);
 }
 
-/*
+/**
  * Default finite iteration budget when the driver leaves iterations null. It
  * bounds solver work without promising convergence for every chain.
  */
 const DEFAULT_ITERATIONS: number = 10;
 
-/*
+/**
  * Tip-to-goal early-out tolerance in metres; this numeric residual does not
  * certify a visual threshold or joint range of motion.
  */
 const CONVERGENCE_EPSILON: number = 1e-6;
 
-/*
+/**
  * Deterministic fallback direction for the measure-zero degenerate where a
  * FABRIK pass lands two adjacent joints on the same point (the segment
  * direction is undefined). Any fixed unit vector restores totality without
@@ -98,7 +98,7 @@ function readIterations(iterations: number | null): number {
   return iterations;
 }
 
-/*
+/**
  * Cyclic coordinate descent: back-to-front, rotate each joint so the tip swings
  * toward the goal, positions only (rotations are lowered afterward).
  */
@@ -143,7 +143,7 @@ function solveCcd(
   return p;
 }
 
-/*
+/**
  * FABRIK: alternate backward (tip pinned to the goal) and forward (root pinned
  * home) passes that re-place each joint at its exact segment length. A goal
  * beyond total reach resolves directly as full extension toward it: FABRIK's
@@ -220,7 +220,7 @@ function solveFabrik(
   return p;
 }
 
-/*
+/**
  * Unit vector of `v`, or the deterministic fallback when `v` is degenerate.
  */
 function unitOr(v: IAutoMovieVector3): IAutoMovieVector3 {
@@ -233,7 +233,7 @@ function unitOr(v: IAutoMovieVector3): IAutoMovieVector3 {
 // promoted there (#643) so the iterative solvers, the analytic twoBone
 // lowering, and the aim driver all share one deadzone-free implementation.
 
-/*
+/**
  * Lower the positional solve into the world map: each non-tip joint's rotation
  * gets its segment's shortest-arc delta, everything blends by `influence`, and
  * the tip's subtree recomposes (the two-bone convention).

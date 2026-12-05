@@ -208,27 +208,27 @@ interface IBinding {
   inverse: IAutoMovieQuaternion;
 }
 
-/*
+/**
    * A bar part's axis and radius, model space.
    */
 interface IBar {
-  /*
+  /**
    * Its start.
    */
   from: IAutoMovieVector3;
 
-  /*
+  /**
    * Its end.
    */
   to: IAutoMovieVector3;
 
-  /*
+  /**
    * Its radius, metres.
    */
   radius: number;
 }
 
-/*
+/**
    * Read a bar part's axis.
    */
 function bar(part: IAutoMovieModelPart): IBar {

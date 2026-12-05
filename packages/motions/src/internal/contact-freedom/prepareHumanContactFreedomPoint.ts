@@ -12,7 +12,7 @@ import { humanContactFreedomUnresolved } from "../../internal/contact-freedom/hu
 import { prepareHumanContactFreedomCone } from "../../internal/contact-freedom/prepareHumanContactFreedomCone";
 import { prepareHumanContactFreedomTwisted } from "../../internal/contact-freedom/prepareHumanContactFreedomTwisted";
 
-/*
+/**
  * The site's point moved by the hand's free slide: what the contact's miss
  * is read against. A palm on a ball (`ISphere.round`) moves round the
  * ball's centre, which lies `radius` along the asked palm normal from the

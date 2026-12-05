@@ -39,7 +39,7 @@ export function prepareHumanF1RootContact(
   return derived(current, source, oldSource, old, hostFace, host);
 }
 
-/*
+/**
  * The seed where the cutter's declared seed line, its phase over its material window shares, enters the host source.
  */
 function derived(

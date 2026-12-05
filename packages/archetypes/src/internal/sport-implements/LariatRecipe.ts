@@ -9,16 +9,16 @@ import { AutoMovieArchetypeLariatData } from "./AutoMovieArchetypeLariatData";
  * The recipe values AutoMovieArchetypeLariat publishes. Its builders read them here, so
  * no builder imports the owner that imports it.
  */
-/* Rods a circle of rope is drawn with. */
+/** Rods a circle of rope is drawn with. */
 const SEGMENTS: number = 16;
 
-/* The hondo's length along the rope, metres: an estimate. */
+/** The hondo's length along the rope, metres: an estimate. */
 const HONDO: number = 0.06;
 
-/* The coil's radius, metres: an estimate, a hand's coils. */
+/** The coil's radius, metres: an estimate, a hand's coils. */
 const COIL: number = 0.18;
 
-/* Each dimension's unit. */
+/** Each dimension's unit. */
 const UNITS: Readonly<
   Record<
     AutoMovieArchetypeLariat.Dimension,
@@ -32,7 +32,7 @@ const UNITS: Readonly<
   mass: "kg",
 };
 
-/* The band of each free dimension. */
+/** The band of each free dimension. */
 const BANDS: Readonly<
   Record<AutoMovieArchetypeLariat.Dimension, IAutoMovieArchetypeBand>
 > = {

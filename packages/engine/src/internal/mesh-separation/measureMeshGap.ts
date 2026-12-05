@@ -34,12 +34,12 @@ export function measureMeshGap(
   return Math.sqrt(best.distance2);
 }
 
-/*
+/**
  * A node of a prepared surface's hierarchy.
  */
 type INode = IAutoMovieMeshQueryHierarchy<IMeshGapTriangle>;
 
-/*
+/**
  * Squared distance between two boxes, a lower bound for anything inside them.
  */
 function boxDistance2(
@@ -58,7 +58,7 @@ function boxDistance2(
   return total;
 }
 
-/*
+/**
  * Walk two hierarchies together. A pair of nodes no nearer than the running
  * least distance is skipped; otherwise the node with more entries below it, a
  * branch before a leaf, is split and its children are visited nearest first,
@@ -107,7 +107,7 @@ function visit(first: INode, second: INode, best: IMeshGapBest): void {
   }
 }
 
-/*
+/**
  * A box's extents summed over its axes, which decides which node to split.
  */
 function boxSpan(node: INode): number {
@@ -121,7 +121,7 @@ function boxSpan(node: INode): number {
   );
 }
 
-/*
+/**
  * Squared distance between two triangles that do not cross.
  */
 function triangleDistance2(a: Float64Array, b: Float64Array): number {
@@ -146,7 +146,7 @@ function triangleDistance2(a: Float64Array, b: Float64Array): number {
   return least;
 }
 
-/*
+/**
  * Squared distance from the point at `p[at..at+2]` to the interior of triangle
  * `t`, or Infinity when the point does not project inside it or the triangle
  * has no area; its edges answer those cases.
@@ -185,7 +185,7 @@ function faceDistance2(p: Float64Array, at: number, t: Float64Array): number {
   return (offset * offset) / nn;
 }
 
-/*
+/**
  * Squared distance between segment `p[i]`-`p[j]` and segment `q[k]`-`q[l]`, by
  * Ericson's clamped closest-point parameters; a segment of zero length is read
  * as its point.

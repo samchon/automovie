@@ -8,7 +8,7 @@ import type {
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
-/*
+/**
  * The stance's feet about its middle on the floor: each on its hip's track,
  * the lead half the stance's length ahead along the line and the rear half
  * behind, the lead toe turned toward the body's turn and the rear toe out.
@@ -85,7 +85,7 @@ export function prepareHumanStanceFeet(
  * foot the entry leaves in the air first), each lifted by the clearance; a
  * foot already within 1 cm of its place stays planted.
  */
-/*
+/**
  * The stance's length along its line, in shoulder widths.
  */
 const HUMAN_STANCE_LENGTH: number = 1.2;

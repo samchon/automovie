@@ -51,7 +51,7 @@ import { HUMAN_SWORD_THRUST_NEAR } from "./HUMAN_SWORD_THRUST_NEAR";
 import { HUMAN_SWORD_THRUST_CHAMBER } from "./HUMAN_SWORD_THRUST_CHAMBER";
 import { humanSwordThrustRoll } from "./humanSwordThrustRoll";
 
-/*
+/**
  * Thrust: the point driven straight onto the target at the decisive instant
  * (`stroke`), with a step or a lunge when asked, then recovered. A target
  * beyond the arm with the chosen advance, or so near that the hand would land
@@ -333,7 +333,7 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
     },
   };
 
-/*
+/**
  * How far the chamber draws the hand back from its landing along the stroke's
  * line, metres: as deep as the hilt's chamber by the side lies along the line,
  * but never nearer the shoulder than that chamber holds the hand.

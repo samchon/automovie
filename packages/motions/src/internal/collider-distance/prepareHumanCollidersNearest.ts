@@ -16,7 +16,7 @@ import { prepareHumanColliderDistanceShape } from "./prepareHumanColliderDistanc
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanPlacedColliderDistance } from "./prepareHumanPlacedColliderDistance";
 
-/*
+/**
  * Where a segment comes nearest a posed body: the signed distance and the
  * bone of `distanceToSegment`, with the point of that bone's colliders
  * nearest the segment and their outward normal there, read by the engine's
@@ -90,7 +90,7 @@ export function prepareHumanCollidersNearest(
   };
 }
 
-/*
+/**
  * A shape's nearest-point reader, prepared with its segment.
  */
 type INearer = (

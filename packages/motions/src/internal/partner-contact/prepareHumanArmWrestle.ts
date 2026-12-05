@@ -525,7 +525,7 @@ export function prepareHumanArmWrestle(
   return plan;
 }
 
-/*
+/**
  * A proposed pad cannot bear the displayed elbow through the contest.
  */
 function padRefusal(point: string | undefined): AutoMovieMotionHumanRefusal {

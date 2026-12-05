@@ -8,7 +8,7 @@ import type {
 
 import { prepareClampPreparedJoint } from "./prepareClampPreparedJoint";
 
-/*
+/**
  * The angles that turn a placed bone in the world by a rotation R: its own rotation J becomes
  * J W^-1 R W, so its world rotation W becomes R W, clamped into its range
  * (ozz-animation `744eb9d`, `src/animation/runtime/ik_aim_job.cc`).

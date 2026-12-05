@@ -82,7 +82,7 @@ export function admitEquineJump(
     obstacles,
   };
 
-  /*
+  /**
    * Report the leg that cannot carry the technique.
    */
   function refuse(reason: string): never {

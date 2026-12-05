@@ -6,7 +6,7 @@ import type {
 import { AutoMovieRenderMp4SrgbColour } from "../../delivery/AutoMovieRenderMp4SrgbColour";
 import { AutoMovieRenderMp4UnityMatrix } from "../../delivery/AutoMovieRenderMp4UnityMatrix";
 
-/*
+/**
  * Resolve an authored raster and exact frame rate to the one H.264-in-MP4
  * picture profile a video deliverable must carry.
  *

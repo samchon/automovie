@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { prepareHumanMountRiderClosed } from "../mount-transfers/HumanMountRider";
 import type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip";
 
-/*
+/**
  * Close each holding hand's fingers once on the support's own colliders where
  * the hold begins (`HumanMountRider.closed`), for the ride's hands
  * (`HumanRideHands`).

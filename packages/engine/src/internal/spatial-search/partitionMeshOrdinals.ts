@@ -65,7 +65,7 @@ export function partitionMeshOrdinals(
   }
 }
 
-/* Swap two entries of the ordinal range during partitioning. */
+/** Swap two entries of the ordinal range during partitioning. */
 function swapMeshOrdinals(order: Int32Array, i: number, j: number): void {
   const ordinal: number = order[i]!;
   order[i] = order[j]!;

@@ -1,4 +1,4 @@
-/*
+/**
  * A pair of a fore and a hind whose touchdowns differ by less than this many
  * strides lands together, and the two feet of a pair whose touchdowns are
  * within this many strides of half a stride apart are evenly spaced. Every

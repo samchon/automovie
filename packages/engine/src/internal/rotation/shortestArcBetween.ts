@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { prepareShortestArcTurn } from "./prepareShortestArcTurn";
 
-/*
+/**
  * Shortest-arc rotation from finite vector `a` to finite vector `b`, using
  * atan2 without a near-parallel identity deadzone. Iterative world-driver IK
  * and analytic two-bone aiming share this direction and collinearity

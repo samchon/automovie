@@ -67,13 +67,13 @@ import type { IGestureStrokeBend } from "./IGestureStrokeBend";
  * together, none for the rest; provisional, read from no measured source).
  * Every value above without a source is provisional.
  */
-/*
+/**
  * The interface stroke input with the bend of the trunk the gesture was
  * entered on, which belongs to motions and so extends the dependency-free
  * contract here instead of entering it.
  */
 export interface IGestureStrokeInput extends IAutoMovieMotionHumanGestureStroke.IInput {
-  /*
+  /**
    * The bend of the trunk the gesture was entered on, read once per plan
    * (`bend`); a straight trunk when absent.
    */

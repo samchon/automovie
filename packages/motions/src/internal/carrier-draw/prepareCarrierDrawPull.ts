@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * The other hand's pull, when the draw asks for one: the hand already holds the
  * worn carrier at its throat, and the carrier hangs from a bone of this
  * performer.

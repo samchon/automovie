@@ -1,4 +1,4 @@
-/*
+/**
  * How far beyond the fingertip the ring lines up before it slides on, metres
  * (provisional: clear of the fingertip by a ring's width).
  */

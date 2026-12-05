@@ -1,6 +1,6 @@
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
 
-/*
+/**
  * One owned retirement with one completion, shared by repeated and reentrant
  * requests. Every operation starts independently, so a synchronous failure or a
  * pending asynchronous owner cannot prevent another owner from being asked to
@@ -17,13 +17,13 @@ export function createResourceRetirement(
   operations: readonly ((() => void) | (() => Promise<void>))[],
   primary: ICreateResourceRetirementPrimary,
 ): () => Promise<never>;
-/*
+/**
  * Create an idempotent retirement operation without a primary failure.
  */
 export function createResourceRetirement(
   operations: readonly ((() => void) | (() => Promise<void>))[],
 ): () => Promise<void>;
-/*
+/**
  * Shared implementation for the retirement overloads.
  */
 export function createResourceRetirement(

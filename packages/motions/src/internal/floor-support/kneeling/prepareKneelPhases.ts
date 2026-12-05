@@ -9,7 +9,7 @@ import type { IKneelKey } from "./IKneelKey";
 import { prepareKneelFootTurn } from "./prepareKneelFootTurn";
 import { prepareKneelFoot } from "./prepareKneelFoot";
 
-/*
+/**
  * Prepare the two foot trajectories and fixed root line or seated-back arc for each
  * existing kneeling phase. The clock and body solves retain their owners.
  * Parameter body: The unchanged body used by every phase.
@@ -58,31 +58,31 @@ export function prepareKneelPhases(
   });
 }
 
-/*
+/**
  * Fixed key indices for one existing kneeling clock interval.
  */
 interface IPair {
-  /*
+  /**
    * The starting key's index.
    */
   from: number;
 
-  /*
+  /**
    * The destination key's index.
    */
   to: number;
 }
 
-/*
+/**
  * Body-derived geometry prepared for one kneeling interval.
  */
 interface IPhase {
-  /*
+  /**
    * Each foot's unchanged pivot/arc owner.
    */
   feet: Record<AutoMovieHumanSide, ReturnType<typeof prepareKneelFoot>>;
 
-  /*
+  /**
    * The fixed line or seated-back arc, absent while the dynamic balance trajectory
    * owns the root.
    */

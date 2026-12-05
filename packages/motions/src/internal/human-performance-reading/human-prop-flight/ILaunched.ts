@@ -4,12 +4,12 @@ import type { IAutoMovieMotionHumanPropFlight, IAutoMovieMotionPropLaunch } from
  * A published launch, placed.
  */
 export interface ILaunched {
-  /* Its film second. */
+  /** Its film second. */
   time: number;
 
-  /* Its action, with its performer. */
+  /** Its action, with its performer. */
   source: IAutoMovieMotionHumanPropFlight.IFlight["source"];
 
-  /* The launch. */
+  /** The launch. */
   launch: IAutoMovieMotionPropLaunch;
 }

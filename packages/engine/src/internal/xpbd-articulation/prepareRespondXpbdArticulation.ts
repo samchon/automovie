@@ -65,12 +65,12 @@ export function prepareRespondXpbdArticulation(): (
   };
 }
 
-/*
+/**
  * A tree's factor for an instant's impulse.
  */
 type Factor = ReturnType<typeof prepareXpbdArticulationFactor>;
 
-/*
+/**
  * A tree a contact touches, by its preparation: null once it cannot be
  * factored.
  */
@@ -78,21 +78,21 @@ interface ITouched {
   prepared: IPrepared | null;
 }
 
-/*
+/**
  * A tree built and factored for one position pass.
  */
 interface IPrepared {
-  /*
+  /**
    * The tree.
    */
   tree: AutoMovieEngineXpbdArticulation.ITree;
 
-  /*
+  /**
    * Propagation at `h = 0`, with the axes held so far.
    */
   propagate: ReturnType<typeof prepareXpbdArticulationPropagation>;
 
-  /*
+  /**
    * Each edge's free coordinates as the pass has moved them
    * (`readXpbdJointCoordinate`); none for an axis with no coordinate of its
    * own.
@@ -100,22 +100,22 @@ interface IPrepared {
   coordinates: (number | null)[][];
 }
 
-/*
+/**
  * A response's velocity changes and joint rates, per unit multiplier.
  */
 interface IMove {
-  /*
+  /**
    * Each state's spatial velocity change.
    */
   change: number[][];
 
-  /*
+  /**
    * Each edge's free-axis rate changes.
    */
   rates: number[][];
 }
 
-/*
+/**
  * Build and factor one tree for a position pass; none when singular.
  */
 function build(
@@ -146,7 +146,7 @@ function build(
   };
 }
 
-/*
+/**
  * The response of the impulses' trees to the impulses acting together: one
  * propagation per impulse through its tree's factor, summed per tree, and the
  * row's generalised inverse mass read from the sum.
@@ -222,7 +222,7 @@ function prepareRespond(
   };
 }
 
-/*
+/**
  * Hold every free axis a move by a multiplier would carry onto or past one of
  * its bounds and factor its tree again; a tree that turns singular answers none
  * for the rest of the pass. True when any axis was newly held.
@@ -270,7 +270,7 @@ function prepareLimit(
   };
 }
 
-/*
+/**
  * Take each tree's move by a multiplier in joint space: the root by its own
  * change, every other body placed by its joint's model at its new position
  * variables, parents first (Featherstone 2008, chapter 4: a body's pose is its
@@ -319,7 +319,7 @@ function prepareAdvance(
   };
 }
 
-/*
+/**
  * A joint's relation at the present poses.
  */
 function relate(joint: AutoMovieEngineXpbdJoint): IXpbdJointRelation {
@@ -332,7 +332,7 @@ function relate(joint: AutoMovieEngineXpbdJoint): IXpbdJointRelation {
   };
 }
 
-/*
+/**
  * Two equal-shaped arrays of rows added entry by entry.
  */
 function add(left: number[][], right: number[][]): number[][] {

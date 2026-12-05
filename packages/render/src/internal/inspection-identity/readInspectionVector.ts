@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { readInspectionNumber } from "./readInspectionNumber";
 
-/*
+/**
  * Read exactly three comma-separated inspection coordinates.
  */
 export function readInspectionVector(text: string): IAutoMovieVector3 | null {

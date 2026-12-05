@@ -2,7 +2,7 @@ import type { IPreparedCrawlFootPlacement } from "./IPreparedCrawlFootPlacement"
 import type { AutoMovieHumanSide } from "@automovie/interface";
 import { prepareHumanFootAt } from "./prepareHumanFootAt";
 
-/*
+/**
  * Each tucked foot's placement reader at its toe joint (`HumanFoot.prepareAt`
  * at the mtp socket), whose contact point alone changes as the foot follows its
  * knee.

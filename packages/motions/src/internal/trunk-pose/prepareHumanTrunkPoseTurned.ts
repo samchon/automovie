@@ -11,7 +11,7 @@ import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
 import type { HumanTrunkPoseLimits } from "./HumanTrunkPoseLimits";
 
-/*
+/**
  * A trunk turned toward one side by a share of its own range, with the head
  * righted against it: the spine and the chest each bend to that side and
  * twist toward it by the same share of their own range toward that side, and
@@ -116,7 +116,7 @@ export function prepareHumanTrunkPoseTurned(
   };
 }
 
-/*
+/**
  * A joint's range on this body's rig.
  */
 function humanTrunkPoseConstraint(
@@ -129,7 +129,7 @@ function humanTrunkPoseConstraint(
   );
 }
 
-/*
+/**
  * An angle moved a ratio of the way to its range's end on the side `sign *
  * ratio` points to.
  */
@@ -144,7 +144,7 @@ function prepareHumanTrunkPoseToward(
     was + Math.abs(ratio) * ((sign * ratio > 0 ? max : min) - was);
 }
 
-/*
+/**
  * An angle clamped to its range; the present angle where there is none.
  */
 function prepareWithin(

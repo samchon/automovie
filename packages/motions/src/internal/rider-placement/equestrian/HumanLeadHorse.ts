@@ -25,7 +25,7 @@ import { admitLeadReach } from "./admitLeadReach";
 import { type IHumanRideGripTimingTiming } from "../riding/humanRideGripTiming";
 import { prepareHumanRideGripTiming } from "../riding/prepareHumanRideGripTiming";
 
-/*
+/**
  * Keep one handler's hand on the horse's actual moving lead frame.
  *
  * The base action owns steps and the lead remains on the posed horse. The
@@ -39,7 +39,7 @@ export const HumanLeadHorse: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
     plan: planHumanLeadHorse,
   };
 
-/*
+/**
  * Fit and verify the displayed hand against one actual moving lead.
  */
 function planHumanLeadHorse(

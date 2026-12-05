@@ -1,4 +1,4 @@
-/*
+/**
  * How far of its full length the stepping leg extends to reach its foot
  * behind (provisional).
  */

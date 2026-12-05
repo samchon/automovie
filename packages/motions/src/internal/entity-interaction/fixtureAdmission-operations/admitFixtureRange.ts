@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
 
-/*
+/**
  * A refusal of a value outside its feasible range, or null when it lies in it.
  */
 export function admitFixtureRange(

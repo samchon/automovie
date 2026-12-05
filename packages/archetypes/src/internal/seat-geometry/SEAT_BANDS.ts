@@ -11,7 +11,7 @@ import { SEAT_BANDS_DATA_WIDTH } from "./SEAT_BANDS_DATA_WIDTH";
 import { bandSeatBandsData } from "./bandSeatBandsData";
 import { massSeatBandsData } from "./massSeatBandsData";
 
-/*
+/**
  * The band of each free dimension of a seat, by kind, with the source it was
  * read at; `AutoMovieArchetypeSeat.BANDS` is this table.
  */

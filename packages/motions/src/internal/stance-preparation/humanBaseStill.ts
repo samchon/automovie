@@ -15,7 +15,7 @@ import type {
  * later caller edits.
  */
 
-/*
+/**
  * A base that holds one posture.
  * Parameter end: Seconds; the composed action's clock ends there.
  * Parameter posture: The borrowed posture; every read returns this exact object

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Turn a motion case's overlays into inspection marks: trails as polylines,
  * targets as points, and drift samples as points flagged where their drift
  * exceeds their limit.
@@ -94,7 +94,7 @@ export function markMotionCaptureCase(
   }
   return marks;
 }
-/*
+/**
  * Colour of the drift kind: a violet no case overlay uses and the inspection
  * reserves for nothing.
  */

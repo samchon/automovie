@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionVehicleDriveFailure,
 } from "@automovie/interface";
 
-/*
+/**
  * Coasts out of trajectory order, overlapping, empty or past the trajectory's end.
  */
 export function admitVehicleCoasts(

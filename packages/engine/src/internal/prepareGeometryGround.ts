@@ -6,7 +6,7 @@ import {
 
 import { AutoMovieEngineWorld } from "../space/AutoMovieEngineWorld";
 
-/*
+/**
  * Read the first containing world surface at an XZ point in metres; no surface
  * returns height zero, null surface and walkable=false.
  */

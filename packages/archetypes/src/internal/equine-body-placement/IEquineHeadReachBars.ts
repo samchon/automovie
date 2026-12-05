@@ -18,33 +18,33 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
  * The current neck and head bars and the trunk's turn, in model space.
  */
 export interface IEquineHeadReachBars {
-  /*
+  /**
    * The neck's root, its bar's origin.
    */
   root: IAutoMovieVector3;
 
-  /*
+  /**
    * The neck bar's rotation.
    */
   neck: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The poll, the head bar's origin.
    */
   poll: IAutoMovieVector3;
 
-  /*
+  /**
    * The head bar's rotation.
    */
   head: IAutoMovieQuaternion;
 
-  /*
+  /**
    * The head's link from the poll to the muzzle's surface, metres: the head
    * bar's length plus its radius.
    */
   muzzle: number;
 
-  /*
+  /**
    * The trunk's rotation from its rest.
    */
   body: IAutoMovieQuaternion;

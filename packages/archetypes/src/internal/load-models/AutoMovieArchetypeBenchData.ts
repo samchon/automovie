@@ -1,4 +1,4 @@
-/*
+/**
  * The rule that sizes a competition bench.
  */
 const IPF: string =

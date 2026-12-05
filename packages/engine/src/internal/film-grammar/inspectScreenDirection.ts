@@ -7,7 +7,7 @@ import type {
 import type { ScreenSign } from "./ScreenSign";
 import { screenMotionDirection } from "./screenMotionDirection";
 
-/*
+/**
  * Files a finding when the shared subject's screen motion reverses at a cut.
  */
 export function inspectScreenDirection(

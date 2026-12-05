@@ -106,7 +106,7 @@ export function prepareQuadrupedEarsArchetype(
     },
   };
 
-  /*
+  /**
    * Convert a positive profile ratio to a representable solid extent.
    */
   function metres(ratio: number): number {
@@ -120,19 +120,19 @@ export function prepareQuadrupedEarsArchetype(
   }
 }
 
-/*
+/**
    * One fully admitted real plate before either is appended to the body.
    */
 interface IPlan {
-  /*
+  /**
    * Stable head-carried part identity.
    */
   id: "leftEar" | "rightEar";
-  /*
+  /**
    * Model-space primitive centre.
    */
   centre: IAutoMovieVector3;
-  /*
+  /**
    * Unit rigid orientation, local Y along the complete ear length.
    */
   rotation: IAutoMovieQuaternion;

@@ -8,7 +8,7 @@ import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
 import { humanTracePathLength } from "../trace-timing/humanTracePathLength";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
 
-/*
+/**
  * How long one cycle of a trace stroke takes at a pace, seconds: the
  * closed path's length over the pace, never less than its time-optimal
  * timing at the hand's rate limits.

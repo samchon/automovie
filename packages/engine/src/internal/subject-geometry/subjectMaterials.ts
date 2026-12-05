@@ -7,7 +7,7 @@ import {
 
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 
-/*
+/**
  * The materials a subject draws with, as id and name, in render-id order.
  *
  * Without `part`, every material the model declares. With `part`, only the

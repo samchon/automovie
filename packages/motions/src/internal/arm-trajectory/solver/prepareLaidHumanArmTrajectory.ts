@@ -311,52 +311,52 @@ export function prepareLaidHumanArmTrajectory(
  * A transport of the trajectory, the reach or the return, as it is laid.
  */
 interface ITransport {
-  /*
+  /**
    * Its first waypoint.
    */
   from: number;
 
-  /*
+  /**
    * Its last waypoint.
    */
   to: number;
 
-  /*
+  /**
    * Lays it.
    */
   lay: ReturnType<typeof prepareHumanArmTrajectoryLay>;
 
-  /*
+  /**
    * Finds the detours of its deepest waypoints.
    */
   detour: ReturnType<typeof prepareHumanArmTrajectoryDetour>;
 
-  /*
+  /**
    * The detours laid on it.
    */
   detours: readonly IHumanArmTrajectoryDetour[];
 
-  /*
+  /**
    * How it is laid.
    */
   laid: IHumanArmTrajectoryLayTransport;
 
-  /*
+  /**
    * The largest change of any coordinate its next detour may make.
    */
   region: number;
 
-  /*
+  /**
    * How deep it lay before its last detours; none before the first.
    */
   depth?: number;
 
-  /*
+  /**
    * How many of its detours its last round laid.
    */
   last: number;
 
-  /*
+  /**
    * Whether its detours are over.
    */
   done: boolean;

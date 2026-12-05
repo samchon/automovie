@@ -7,7 +7,7 @@ import type {
 
 import { prepareReadHumanJacobian } from "./prepareReadHumanJacobian";
 
-/*
+/**
  * The motions of variables on a posed body.
  * Parameter body: The body.
  * Parameter variables: The variables.

@@ -297,7 +297,7 @@ function copy(f: IAutoMovieHumanF1NativeLaw.IFields): IAutoMovieHumanF1NativeLaw
   });
 }
 
-/*
+/**
  * Segment-length falsifiers: each long bone, the hand, the foot and the fingers' bones at 0.9 and 1.1 of F1's own
  * joint-centre length, one at a time and every limb length together. They are engineering ends of the length law
  * (`AutoMovieHumanF1NativePath`), not percentiles: ANSUR II women's acromion-radiale length is 311.2 mm with a
@@ -327,7 +327,7 @@ const LIMB_LENGTHS: readonly (
   "footBreadth",
 ];
 
-/*
+/**
  * The length cases' fields by case id, each a copy of the base with the named lengths scaled.
  */
 function lengthCases(base: IAutoMovieHumanF1NativeLaw.IFields): [string, IAutoMovieHumanF1NativeLaw.IFields][] {
@@ -353,7 +353,7 @@ function lengthCases(base: IAutoMovieHumanF1NativeLaw.IFields): [string, IAutoMo
   return out;
 }
 
-/*
+/**
  * One explicitly selected converter response, before any part or loft.
  */
 function fieldsAt(

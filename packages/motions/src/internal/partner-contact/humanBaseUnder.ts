@@ -7,7 +7,7 @@ import type {
 
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 
-/*
+/**
  * The base of an action that may be performed over another: the carrier's
  * posture, instant by instant, when the action is an overlay, and otherwise
  * the posture it was entered in, held on the supports given.

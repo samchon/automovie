@@ -2,7 +2,7 @@ import type { ClipReader } from "./ClipReader";
 import { prepareNativeClipReader } from "./prepareNativeClipReader";
 import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
 
-/* Fold a mirror loop and report the direction immediately before its instant. */
+/** Fold a mirror loop and report the direction immediately before its instant. */
 export function prepareMirrorClipTime(
   duration: number,
 ): (t: number) => IMirrorClipTime {

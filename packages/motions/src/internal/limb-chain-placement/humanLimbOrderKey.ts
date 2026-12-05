@@ -8,7 +8,7 @@ import type {
 import type { HumanLimbJointOrder as JointOrder } from "./HumanLimbJointOrder";
 import { sortHumanLimbJoints as sorted } from "./sortHumanLimbJoints";
 
-/*
+/**
  * Materialize every original array component before the complete left-to-right
  * JSON observation.
  */

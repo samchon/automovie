@@ -8,7 +8,7 @@ import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngi
 import { prepareChainFit } from "./prepareChainFit";
 import { prepareChainFitReaders } from "./prepareChainFitReaders";
 
-/*
+/**
  * Prepare one source request for a synchronous operation that varies only its
  * target, such as contact re-aim. The source owns its cold/near mode; neither
  * the previous target nor its answer becomes a new seed. A supplied authored

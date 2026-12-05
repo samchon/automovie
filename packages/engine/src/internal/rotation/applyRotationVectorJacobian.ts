@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { jacobianPolynomialTransform } from "./jacobianPolynomialTransform";
 import { rotationAxesParallel } from "./rotationAxesParallel";
 
-/*
+/**
  * The SO(3) right Jacobian and its inverse for body rotation vectors.
  *
  * Solà et al., A micro Lie theory, equations 68, 143 and 144:

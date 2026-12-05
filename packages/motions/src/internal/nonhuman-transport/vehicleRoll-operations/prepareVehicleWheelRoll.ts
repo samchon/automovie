@@ -8,7 +8,7 @@ import { prepareIntegral } from "./prepareIntegral";
 import { prepareIntegrals } from "./prepareIntegrals";
 import { prepareReader } from "./prepareReader";
 
-/* Bind a wheel's signed roll and covered distance from the same factors. */
+/** Bind a wheel's signed roll and covered distance from the same factors. */
 export function prepareVehicleWheelRoll(
   grid: IPreparedVehicleRollGrid,
   factor: (state: IVehicleRollGridInput) => number,

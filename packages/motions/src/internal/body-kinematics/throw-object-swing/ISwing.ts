@@ -4,7 +4,7 @@ import type { IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieHumanLi
  * The swing's writers.
  */
 export interface ISwing {
-  /*
+  /**
    * Prepare the windup's grip point.
    * Parameter to: The chamber, world metres.
    * Returns: The point in world metres from the posture, the current grip
@@ -16,7 +16,7 @@ export interface ISwing {
     ratio: number,
   ) => IAutoMovieVector3;
 
-  /*
+  /**
    * The ball arm's goal with its elbow placed for a bowl.
    * Parameter posture: The posture the goal is written into.
    * Parameter goal: The arm goal from the throw's track.

@@ -2,7 +2,7 @@ import type { IAutoMovieLoudnessMeter } from "@automovie/interface";
 
 import { AutoMovieEngineSound } from "../../sound/AutoMovieEngineSound";
 
-/*
+/**
  * Measure one dialogue line as the mixer places it and return the gain that
  * moves it to the dialogue target.
  *
@@ -44,28 +44,28 @@ export function levelProductionDialogueLine(
   return { measuredLufs: measured, gainDb };
 }
 
-/*
+/**
  * Largest correction in dB the mix applies to a line, either way.
  */
 const RANGE_DB: number = 12;
 
 interface ILevelProductionDialogueLineProps {
-  /*
+  /**
    * Line id, for refusals.
    */
   id: string;
 
-  /*
+  /**
    * Mono samples at 48 kHz.
    */
   samples: ArrayLike<number>;
 
-  /*
+  /**
    * Edge fade the mixer applies to sample `index` of the line.
    */
   fade: (index: number) => number;
 
-  /*
+  /**
    * Dialogue target in LUFS.
    */
   targetLufs: number;

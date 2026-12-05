@@ -1,7 +1,7 @@
 import { prepareSoftBodyDihedralAngle } from "./prepareSoftBodyDihedralAngle";
 import { prepareSoftBodyDihedralGradient } from "./prepareSoftBodyDihedralGradient";
 
-/*
+/**
  * Prepare the sweep of compliant dihedral bends over a sheet, in place, each
  * with its own Lagrange multiplier (XPBD: Macklin, Müller and Chentanez 2016, MIG
  * 2016, equations 18 and 17), in the fixed order `softBodyDihedralBends`
@@ -79,26 +79,26 @@ export function prepareSolveSoftBodyDihedralSweep(
   };
 }
 
-/*
+/**
  * One prepared bend.
  */
 interface IFold {
-  /*
+  /**
    * Its four particles, the shared edge first.
    */
   vertices: readonly { particle: number; position: number; gradient: number }[];
 
-  /*
+  /**
    * Its rest angle, radians.
    */
   rest: number;
 
-  /*
+  /**
    * Its angle at given positions, radians.
    */
   angle: (values: ArrayLike<number>) => number;
 
-  /*
+  /**
    * Its angle's gradients at given positions; null when it is degenerate.
    */
   gradient: (values: ArrayLike<number>) => readonly number[] | null;

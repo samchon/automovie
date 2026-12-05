@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
-/*
+/**
  * A bead's or a front sight's height above the barrel's line, which no maker or
  * record publishes: an estimate.
  */

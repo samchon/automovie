@@ -152,7 +152,7 @@ export function followQuadrupedTail<Id extends string, D extends string>(
   };
 }
 
-/*
+/**
  * Standard gravity, m/s², the hanging tail's restoring pull.
  */
 const GRAVITY: number = 9.80665;

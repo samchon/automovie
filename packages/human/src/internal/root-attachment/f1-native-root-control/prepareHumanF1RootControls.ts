@@ -15,7 +15,7 @@ export function prepareHumanF1RootControls(
   scale: readonly [number, number],
   anchor: AutoMovieVector3Tuple,
 ): IHumanF1RootAffine {
-  /*
+  /**
    * Existing anchored point map; translation and coordinates use world mm.
    */
   function affine(point: AutoMovieVector3Tuple, translation: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
@@ -28,7 +28,7 @@ export function prepareHumanF1RootControls(
     ) as AutoMovieVector3Tuple;
   }
 
-  /*
+  /**
    * The same constant linear part differentiates the origin once and twice.
    */
   function linear(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
@@ -40,7 +40,7 @@ export function prepareHumanF1RootControls(
     ) as AutoMovieVector3Tuple;
   }
 
-  /*
+  /**
    * Preserve original u/v and their derivatives while transforming the path
    * origin.
    */
@@ -55,7 +55,7 @@ export function prepareHumanF1RootControls(
     )
       return prior;
 
-    /*
+    /**
      * The actual original frame with only its origin transformed.
      */
     function frame(

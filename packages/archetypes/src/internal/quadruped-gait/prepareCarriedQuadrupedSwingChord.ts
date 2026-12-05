@@ -47,7 +47,7 @@ export function prepareCarriedQuadrupedSwingChord(
   };
 }
 
-/*
+/**
  * A world point in a body frame.
  */
 function local(

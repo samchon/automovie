@@ -63,7 +63,7 @@ interface IPrepareModel {
   figures: StationeryDrawFigures;
 }
 
-/*
+/**
  * The readable name of each kind.
  */
 const NAMES: Readonly<Record<StationeryDrawKind, string>> = {

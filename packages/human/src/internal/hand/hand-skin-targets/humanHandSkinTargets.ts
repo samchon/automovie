@@ -112,7 +112,7 @@ export function humanHandSkinTargets(
   return targets;
 }
 
-/*
+/**
  * Rounds in which the solve's knuckle targets follow the meshed skin's
  * section: the skin's ratio to the chains' reading barely moves with the
  * scales, so two rounds leave a small fraction of the first miss.

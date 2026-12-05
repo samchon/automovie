@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * A built ride.
  */
 export interface IHumanWeaponRide {
-  /*
+  /**
    * A posture with one limb's goal carried by the met segment.
    * Parameter limb: The stopped limb.
    * Returns: The reader, at the law's posture and its film time, of the posture,

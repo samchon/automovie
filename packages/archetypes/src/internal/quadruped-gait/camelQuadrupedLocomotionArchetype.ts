@@ -20,7 +20,7 @@ export function camelQuadrupedLocomotionArchetype(
   });
 }
 
-/*
+/**
    * Coincident lateral pairs, explicitly constructed for running pace.
    */
 const PACE: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>> = {

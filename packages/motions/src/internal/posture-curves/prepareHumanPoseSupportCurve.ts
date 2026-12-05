@@ -8,7 +8,7 @@ import { polynomialThroughReads } from "../prepared-tracks/polynomialThroughRead
 import type { IPrepareHumanAdaptiveKnotsKnots } from "./IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
 
-/* Bake the rested root, preserving its exact authored and rotation keys. */
+/** Bake the rested root, preserving its exact authored and rotation keys. */
 export function prepareHumanPoseSupportCurve(
   stops: readonly number[],
   keys: readonly number[],

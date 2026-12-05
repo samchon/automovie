@@ -1,7 +1,7 @@
 import type { IAutoMovieFfmpegSources } from "./IAutoMovieFfmpegSources";
 import type { AutoMovieFfmpegStaticPath } from "./AutoMovieFfmpegStaticPath";
 
-/*
+/**
  * Find the FFmpeg executable a capture of a video file runs: `FFMPEG_PATH` when
  * the environment sets it to a non-blank path, else the binary of the
  * production's `ffmpeg-static`.

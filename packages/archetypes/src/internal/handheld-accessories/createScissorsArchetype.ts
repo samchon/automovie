@@ -111,7 +111,7 @@ export function createScissorsArchetype(
   return builder.build(SIZE.mass);
 }
 
-/*
+/**
  * Household scissors of eight inches overall (8 × 0.0254 m), the blades about
  * the front half. No source is read: every size here, the rings' bore, the
  * blades' opening and the mass are provisional construction estimates.

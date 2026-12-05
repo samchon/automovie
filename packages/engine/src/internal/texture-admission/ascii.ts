@@ -1,4 +1,4 @@
-/*
+/**
  * Convert a bounded byte range to character codes for container header
  * comparison.
  *

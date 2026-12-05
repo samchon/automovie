@@ -62,7 +62,7 @@ import {
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 
-/*
+/**
  * A rider leaving a moving saddle (`IAutoMovieMotionHumanUnseat`): carried on
  * the saddle until the release, then flying from the saddle's own velocity with
  * the fall's push built over `HumanUnseatFlight.TAKE` (no jump in velocity),
@@ -80,7 +80,7 @@ export const HumanUnseat: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanUn
     plan: planHumanUnseat,
   };
 
-/*
+/**
  * Admit the fall, find the release, solve the flight or the drag once, then
  * sample.
  */
@@ -476,7 +476,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
   };
 }
 
-/*
+/**
  * A contact window over shares of the act, on the carrier or the ground.
  */
 function window(
@@ -496,14 +496,14 @@ function window(
   };
 }
 
-/*
+/**
  * The other side.
  */
 function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
   return side === "left" ? "right" : "left";
 }
 
-/*
+/**
  * The law's context.
  */
 type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUnseat>;

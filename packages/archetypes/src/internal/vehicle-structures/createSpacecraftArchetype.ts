@@ -47,7 +47,7 @@ export function createSpacecraftArchetype(
   const glazing: string = "#284955";
   let volume: number = 0;
 
-  /*
+  /**
    * Add one rectangular scenic solid and account for its material volume.
    */
   function box(
@@ -60,7 +60,7 @@ export function createSpacecraftArchetype(
     volume += size.x * size.y * size.z;
   }
 
-  /*
+  /**
    * Connect two cross-sectional strip bounds into a closed convex panel.
    */
   function panel(
@@ -435,12 +435,12 @@ export function createSpacecraftArchetype(
   return builder.build(draw.derive("mass", volume * ALUMINIUM_DENSITY));
 }
 
-/*
+/**
  * Panel thickness in metres for this scenic construction.
  */
 const PANEL: number = 0.08;
 
-/*
+/**
  * Nominal aluminium density, kilograms per cubic metre, for the scenic solids.
  */
 const ALUMINIUM_DENSITY: number = 2700;

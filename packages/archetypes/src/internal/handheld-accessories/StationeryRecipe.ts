@@ -5,10 +5,10 @@ import { AutoMovieArchetypePen } from "../../props/AutoMovieArchetypePen";
 import type { AutoMovieArchetypeStationery } from "../../props/AutoMovieArchetypeStationery";
 import { STATIONERY_DRAW_KINDS } from "./STATIONERY_DRAW_KINDS";
 
-/* Saved stationery selectors in gallery order. */
+/** Saved stationery selectors in gallery order. */
 const KINDS: typeof STATIONERY_DRAW_KINDS = STATIONERY_DRAW_KINDS;
 
-/*
+/**
  * Named factories keyed by saved kind. Paper and map share the paper factory and use distinct formats.
  */
 const PRODUCERS = {
@@ -21,7 +21,7 @@ const PRODUCERS = {
   Record<AutoMovieArchetypeStationery.Kind, unknown>
 >;
 
-/* Mapping from saved `paper` to `sheet` and saved `map` to `foldedMap`. */
+/** Mapping from saved `paper` to `sheet` and saved `map` to `foldedMap`. */
 const PRODUCER_VARIANTS: Readonly<AutoMovieArchetypeStationery.IProducerVariants> =
   {
     paper: "sheet",

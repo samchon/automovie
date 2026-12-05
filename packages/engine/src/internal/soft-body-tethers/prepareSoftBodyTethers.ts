@@ -117,22 +117,22 @@ export function prepareSoftBodyTethers(
 }
 
 
-/*
+/**
  * One surface edge of a particle.
  */
 interface IEdge {
-  /*
+  /**
    * The particle at its other end.
    */
   other: number;
 
-  /*
+  /**
    * Its rest length, metres.
    */
   rest: number;
 }
 
-/*
+/**
  * One open path in the Dijkstra frontier.
  */
 interface IHeapEntry {

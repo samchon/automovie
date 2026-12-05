@@ -9,7 +9,7 @@ import type { Environments } from "./Environments";
 import type { IRegistryRecord } from "./IRegistryRecord";
 import { targetId } from "./targetId";
 
-/*
+/**
  * Gate a relation that cites the architecture graph.
  */
 export function validateBuildingTarget(

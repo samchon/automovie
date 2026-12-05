@@ -67,7 +67,7 @@ export function packQuadrupedEquipmentBearing(
     );
 }
 
-/*
+/**
  * Choose the nearest shared closed-upper-flank vertex that admits a straight
  * link. The common +Z placement maps the primitive's radial XZ plane onto
  * model XY; both ends of the contact use opposite vertices of its same even
@@ -115,7 +115,7 @@ function packStation(
   return selected;
 }
 
-/*
+/**
  * A bearing's station on the barrel: its vertex and the oval's unit outward
  * normal there, both about the axis.
  */

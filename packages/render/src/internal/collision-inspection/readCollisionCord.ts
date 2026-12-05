@@ -9,7 +9,7 @@ import type { ICollisionTopology } from "./ICollisionTopology";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
 
-/*
+/**
  * Read a drawn cord as enclosing capsules around consecutive solver particles,
  * one deformable body, with the tube drawn through them as their surface.
  *
@@ -117,7 +117,7 @@ export function readCollisionCord(
   return false;
 }
 
-/*
+/**
  * Identity pose of a shape placed directly by its collider pose.
  */
 const IDENTITY: IIdentity = {
@@ -125,12 +125,12 @@ const IDENTITY: IIdentity = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-/*
+/**
  * The capsule's local axis.
  */
 const UP: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
 
-/*
+/**
  * One enclosing capsule along a nondegenerate world segment.
  */
 function capsule(

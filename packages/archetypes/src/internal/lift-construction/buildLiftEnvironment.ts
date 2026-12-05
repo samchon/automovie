@@ -385,12 +385,12 @@ export function buildLiftEnvironment(
   };
 }
 
-/*
+/**
  * The two leaf affordances and their corresponding existing panel parts.
  */
 const LEAVES: readonly ["leftDoor", "rightDoor"] = ["leftDoor", "rightDoor"];
 
-/*
+/**
  * Require an upright box part from the lift archetype, the geometry owner.
  */
 function boxPart(
@@ -416,7 +416,7 @@ function boxPart(
   };
 }
 
-/*
+/**
  * The least corner of an upright leaf box, in the car's frame.
  */
 function leafCorner(part: ReturnType<typeof boxPart>): IAutoMovieVector3 {
@@ -429,7 +429,7 @@ function leafCorner(part: ReturnType<typeof boxPart>): IAutoMovieVector3 {
   );
 }
 
-/*
+/**
  * The two landing leaves of one stop as prismatic panels, each sliding out
  * along its slider's own run by the slider's travel, with `closed` and `open`
  * states and the stop's state at film second zero.
@@ -474,7 +474,7 @@ function landingOperation(
   };
 }
 
-/*
+/**
  * Assemble a rigid subset with its original materials and only its own
  * contacts.
  */
@@ -498,14 +498,14 @@ function isolated(
   };
 }
 
-/*
+/**
  * Register a rigid model carrying a staged prop affordance.
  */
 function asProp(model: IAutoMovieModel): IAutoMoviePropSpec {
   return { node: model.id, model, articulation: null };
 }
 
-/*
+/**
  * Name one visible or grouping element in its parent's rigid frame.
  */
 function element(
@@ -526,7 +526,7 @@ function element(
   };
 }
 
-/*
+/**
  * Create an XY outline in one wall's local metres.
  */
 function rectangle(
