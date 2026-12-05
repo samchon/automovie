@@ -100,6 +100,9 @@ import { HUMAN_GESTURE_EMBLEM_THUMBS_DOWN } from "../../../../packages/motions/s
 import { HUMAN_GESTURE_EMBLEM_THUMBS_UP } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_THUMBS_UP";
 import { HUMAN_GESTURE_EMBLEM_VICTORY_SIGN } from "../../../../packages/motions/src/internal/gesture-vocabulary/emblems/HUMAN_GESTURE_EMBLEM_VICTORY_SIGN";
 import { HUMAN_STRIKE_ROUND_KICK } from "../../../../packages/motions/src/internal/staged-motion/footwork/presets/HUMAN_STRIKE_ROUND_KICK";
+import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS } from "../../../../packages/motions/src/internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS";
+import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND } from "../../../../packages/motions/src/internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND";
+import { HUMAN_TOUCH_EMBLEM_HAND_ON_HEART } from "../../../../packages/motions/src/internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_HAND_ON_HEART";
 import { HUMAN_STRIKE_SWITCH_KICK } from "../../../../packages/motions/src/internal/staged-motion/footwork/presets/HUMAN_STRIKE_SWITCH_KICK";
 import { HUMAN_STRIKE_TEEP } from "../../../../packages/motions/src/internal/staged-motion/footwork/presets/HUMAN_STRIKE_TEEP";
 import { HUMAN_STRIKE_CROSS } from "../../../../packages/motions/src/internal/staged-motion/footwork/presets/HUMAN_STRIKE_CROSS";
@@ -420,6 +423,10 @@ export namespace MotionInventory {
     action("emblem", "thumbsDown", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_THUMBS_DOWN),
     action("emblem", "thumbsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_THUMBS_UP),
     action("emblem", "victorySign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_VICTORY_SIGN),
+    action("emblem", "handOnHeart", AutoMovieMotionHumanTouch.touch, "AutoMovieMotionHumanTouch.touch", HUMAN_TOUCH_EMBLEM_HAND_ON_HEART),
+    action("emblem", "blownKiss", AutoMovieMotionHumanTouch.touch, "AutoMovieMotionHumanTouch.touch", HUMAN_TOUCH_EMBLEM_BLOWN_KISS),
+    action("emblem", "blownKissSend", AutoMovieMotionHumanTouch.touch, "AutoMovieMotionHumanTouch.touch", HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND),
+    action("gait", "trudge", AutoMovieMotionHumanGait.trudge, "AutoMovieMotionHumanGait.trudge"),
     action("strike", "roundKick", kick, "kick", HUMAN_STRIKE_ROUND_KICK),
     action("strike", "switchKick", kick, "kick", HUMAN_STRIKE_SWITCH_KICK),
     action("strike", "teep", kick, "kick", HUMAN_STRIKE_TEEP),
