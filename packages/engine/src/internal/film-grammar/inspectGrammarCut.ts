@@ -6,8 +6,9 @@ import type {
   IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic/roundToThousandths";
+import { length } from "../vectors/vector3/length";
+import { subtract } from "../vectors/vector3/subtract";
 import { cameraBearingAngleDegrees } from "./cameraBearingAngleDegrees";
 import { inspectAxis } from "./inspectAxis";
 import { inspectEyeline } from "./inspectEyeline";
@@ -34,7 +35,9 @@ import { inspectScreenDirection } from "./inspectScreenDirection";
  * @param diagnostics Finding list of the read, appended to in filing order.
  * @param previous Normalized outgoing shot of the cut.
  * @param incoming Normalized incoming shot of the cut.
- * @param sizeOf Measured size of a shot at a boundary; the read memoizes it.
+ * @param previousEnd Prepared size of the outgoing shot at its end, read only
+ *   when both shots share a primary subject.
+ * @param incomingStart Prepared size of the incoming shot at its start.
  * @param thresholds Smallest non-jump bearing change in degrees and largest
  *   displacement in metres that needs no wide shot.
  */
@@ -42,15 +45,13 @@ export function inspectGrammarCut(
   diagnostics: IAutoMovieGrammarDiagnostic[],
   previous: IAutoMovieNormalizedGrammarShot,
   incoming: IAutoMovieNormalizedGrammarShot,
-  sizeOf: (
-    shot: IAutoMovieNormalizedGrammarShot,
-    boundary: "start" | "end",
-  ) => AutoMovieCameraFraming | null,
+  previousEnd: AutoMovieCameraFraming | null,
+  incomingStart: AutoMovieCameraFraming | null,
   thresholds: IAutoMovieInspectGrammarCut.IThresholds,
 ): void {
   inspectAxis(diagnostics, previous, incoming);
   inspectEyeline(diagnostics, previous, incoming);
-  const incomingSize: AutoMovieCameraFraming | null = sizeOf(incoming, "start");
+  const incomingSize: AutoMovieCameraFraming | null = incomingStart;
   // Each shot is the incoming side of exactly one cut, so a displacement
   // finding filed here is the only re-establishing finding it can carry.
   let reestablished: boolean = false;
@@ -63,7 +64,7 @@ export function inspectGrammarCut(
       previous.subjectById.get(subjectId)!;
     const arriving: IAutoMovieGrammarSubjectObservation =
       incoming.subjectById.get(subjectId)!;
-    const previousSize: AutoMovieCameraFraming | null = sizeOf(previous, "end");
+    const previousSize: AutoMovieCameraFraming | null = previousEnd;
     const cutAngle: number = cameraBearingAngleDegrees(
       outgoing.end,
       arriving.start,
@@ -80,14 +81,12 @@ export function inspectGrammarCut(
         severity: "warning",
         shot: incoming.id,
         previousShot: previous.id,
-        fact: `cut "${previous.id}" -> "${incoming.id}" keeps ${subjectId} at ${incomingSize} size while camera bearing changes ${AutoMovieEngineMath.roundToThousandths(cutAngle)} degrees`,
+        fact: `cut "${previous.id}" -> "${incoming.id}" keeps ${subjectId} at ${incomingSize} size while camera bearing changes ${roundToThousandths(cutAngle)} degrees`,
         impact:
           "the small same-size spatial change can read as an accidental jump",
         recovery: `move camera "${incoming.id}" at least ${thresholds.minimumCutAngleDegrees} degrees around "${subjectId}", change shot size, insert a neutral cutaway, or mark jump-cut`,
       });
-    const displacement: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(arriving.start, outgoing.end),
-    );
+    const displacement: number = length(subtract(arriving.start, outgoing.end));
     if (
       displacement > thresholds.reestablishDistance &&
       incomingSize !== null &&
@@ -99,7 +98,7 @@ export function inspectGrammarCut(
         severity: "warning",
         shot: incoming.id,
         previousShot: previous.id,
-        fact: `"${subjectId}" moves ${AutoMovieEngineMath.roundToThousandths(displacement)}m across the cut into a ${incomingSize} shot`,
+        fact: `"${subjectId}" moves ${roundToThousandths(displacement)}m across the cut into a ${incomingSize} shot`,
         impact:
           "the audience loses the subject's new spatial relation without a wide orientation view",
         recovery: `make "${incoming.id}" wide, insert a neutral establishing shot before it, or mark tight-reestablish`,

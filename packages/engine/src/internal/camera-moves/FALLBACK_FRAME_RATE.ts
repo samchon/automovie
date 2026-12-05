@@ -1,10 +1,12 @@
 import { IAutoMovieProductionFrameRate } from "@automovie/interface";
 
+import { DEFAULT_FRAME_RATE } from "../production-clock/DEFAULT_FRAME_RATE";
+
 /**
  * Frame rate the moving paths are keyed at when the caller states no delivery
- * rate: 24 frames per second, the theatrical sound-film rate.
+ * rate: the engine's default clock as an exact whole rate.
  */
 export const FALLBACK_FRAME_RATE: IAutoMovieProductionFrameRate = {
-  numerator: 24,
+  numerator: DEFAULT_FRAME_RATE,
   denominator: 1,
 };

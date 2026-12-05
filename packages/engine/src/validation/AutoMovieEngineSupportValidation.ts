@@ -33,10 +33,9 @@ import { CENTER_BONE_EXPECTED } from "../internal/support-validation/CENTER_BONE
 import { CENTER_BONE_REACHABLE } from "../internal/support-validation/CENTER_BONE_REACHABLE";
 import { DEFAULT_FALL_DURATION } from "../internal/support-validation/DEFAULT_FALL_DURATION";
 import { DEFAULT_FOOT_BONES } from "../internal/support-validation/DEFAULT_FOOT_BONES";
-import { DEFAULT_FPS } from "../internal/support-validation/DEFAULT_FPS";
 import { DEFAULT_MARGIN } from "../internal/support-validation/DEFAULT_MARGIN";
 import { DEFAULT_MAX_HORIZONTAL_SPEED } from "../internal/support-validation/DEFAULT_MAX_HORIZONTAL_SPEED";
-import { DEFAULT_SAMPLE_RATE } from "../internal/validation-shared/DEFAULT_SAMPLE_RATE";
+import { DEFAULT_FRAME_RATE } from "../internal/production-clock/DEFAULT_FRAME_RATE";
 import { DEFAULT_VELOCITY } from "../internal/support-validation/DEFAULT_VELOCITY";
 import type { IGroundPenetration } from "../internal/formation-ground-admission/IGroundPenetration";
 import type { ITimedPosition } from "../internal/support-validation/ITimedPosition";
@@ -132,7 +131,7 @@ export namespace AutoMovieEngineSupportValidation {
         gravity: props.gravity ?? AutoMovieEngineGravity.DOWN,
       },
       fallDuration,
-      props.fps ?? DEFAULT_FPS,
+      props.fps,
     );
     return {
       validation: collector.toValidation(),
@@ -254,7 +253,7 @@ export namespace AutoMovieEngineSupportValidation {
       new AutoMovieEngineViolationCollector();
     const suppressed: boolean = props.physicsIntent !== undefined;
     const sampleRate: number =
-      props.sampleRate === undefined ? DEFAULT_SAMPLE_RATE : props.sampleRate;
+      props.sampleRate === undefined ? DEFAULT_FRAME_RATE : props.sampleRate;
     const path: string = props.path ?? "$input";
     const skeletonBones: Set<AutoMovieHumanoidBone> = new Set(
       props.skeleton.bones.map(
@@ -427,7 +426,7 @@ export namespace AutoMovieEngineSupportValidation {
     const footBones: readonly AutoMovieHumanoidBone[] =
       props.footBones ?? DEFAULT_FOOT_BONES;
     const tolerance: number = props.tolerance ?? 0;
-    const sampleRate: number = props.sampleRate ?? 24;
+    const sampleRate: number = props.sampleRate ?? DEFAULT_FRAME_RATE;
     const path: string = props.path ?? "$input";
     const groundAt: (x: number, z: number) => number = AutoMovieEngineSpace.groundFunction(
       props.groundY ?? 0,
@@ -550,7 +549,7 @@ export namespace AutoMovieEngineSupportValidation {
     const collector: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
     const suppressed: boolean = props.physicsIntent !== undefined;
-    const sampleRate: number = props.sampleRate ?? DEFAULT_SAMPLE_RATE;
+    const sampleRate: number = props.sampleRate ?? DEFAULT_FRAME_RATE;
     const path: string = props.path ?? "$input";
     const skeletonBones: Set<AutoMovieHumanoidBone> = new Set(
       props.skeleton.bones.map(

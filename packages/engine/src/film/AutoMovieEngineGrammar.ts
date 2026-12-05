@@ -22,18 +22,18 @@ import { DEFAULT_ASPECT } from "../internal/film-shared/DEFAULT_ASPECT";
 import { DEFAULT_CONTACT_RADIUS } from "../internal/film-grammar/DEFAULT_CONTACT_RADIUS";
 import { DEFAULT_MINIMUM_CUT_ANGLE_DEGREES } from "../internal/film-grammar/DEFAULT_MINIMUM_CUT_ANGLE_DEGREES";
 import { DEFAULT_REESTABLISH_DISTANCE } from "../internal/film-grammar/DEFAULT_REESTABLISH_DISTANCE";
-import { DEFAULT_SAMPLE_RATE } from "../internal/film-grammar/DEFAULT_SAMPLE_RATE";
+import { DEFAULT_FRAME_RATE } from "../internal/production-clock/DEFAULT_FRAME_RATE";
 import { DEFAULT_SILHOUETTE_RADIUS } from "../internal/film-grammar/DEFAULT_SILHOUETTE_RADIUS";
 import type { IPerformer } from "../internal/film-grammar/IPerformer";
-import type { ShotSizeOf } from "../internal/film-grammar/ShotSizeOf";
+import type { IGrammarShotSizes } from "../internal/film-grammar/IGrammarShotSizes";
 import { assertGrammarPositive } from "../internal/film-grammar/assertGrammarPositive";
 import { cameraNotes } from "../internal/film-grammar/cameraNotes";
 import { claimKey } from "../internal/film-grammar/claimKey";
 import { inspectGrammarCut } from "../internal/film-grammar/inspectGrammarCut";
 import { inspectShotSize } from "../internal/film-grammar/inspectShotSize";
-import { memoizedShotSize } from "../internal/film-grammar/memoizedShotSize";
 import { missNote } from "../internal/film-grammar/missNote";
 import { normalizeGrammarShot } from "../internal/film-grammar/normalizeGrammarShot";
+import { prepareGrammarShotSizes } from "../internal/film-grammar/prepareGrammarShotSizes";
 import { prepareWorldRootAt } from "../internal/film-grammar/prepareWorldRootAt";
 
 /** Read film grammar and review a shot's visual read. */
@@ -88,15 +88,21 @@ export namespace AutoMovieEngineGrammar {
           throw new Error(`Film grammar shot id "${shot.id}" is duplicated.`);
       },
     );
-    const sizeOf: ShotSizeOf = memoizedShotSize();
+    const sizes: IGrammarShotSizes[] = prepareGrammarShotSizes(shots);
 
     const diagnostics: IAutoMovieGrammarDiagnostic[] = [];
-    for (const shot of shots) inspectShotSize(diagnostics, shot, sizeOf);
+    shots.forEach((shot: IAutoMovieNormalizedGrammarShot, i: number): void =>
+      inspectShotSize(diagnostics, shot, sizes[i]!),
+    );
     for (let i: number = 1; i < shots.length; ++i)
-      inspectGrammarCut(diagnostics, shots[i - 1]!, shots[i]!, sizeOf, {
-        minimumCutAngleDegrees,
-        reestablishDistance,
-      });
+      inspectGrammarCut(
+        diagnostics,
+        shots[i - 1]!,
+        shots[i]!,
+        sizes[i - 1]!.end,
+        sizes[i]!.start,
+        { minimumCutAngleDegrees, reestablishDistance },
+      );
     if (shots.length !== 0) {
       const sum: number = shots.reduce(
         (sum: number, shot: IAutoMovieNormalizedGrammarShot): number =>
@@ -289,7 +295,7 @@ export namespace AutoMovieEngineGrammar {
           times: AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
             0,
             props.shot.duration,
-            props.sampleRate ?? DEFAULT_SAMPLE_RATE,
+            props.sampleRate ?? DEFAULT_FRAME_RATE,
           ),
           aspect: props.aspect ?? DEFAULT_ASPECT,
           silhouetteRadius: props.silhouetteRadius ?? DEFAULT_SILHOUETTE_RADIUS,

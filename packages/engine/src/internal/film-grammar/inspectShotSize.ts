@@ -5,19 +5,23 @@ import {
 } from "@automovie/interface";
 
 import type { Framing } from "./Framing";
-import type { ShotSizeOf } from "./ShotSizeOf";
+import type { IGrammarShotSizes } from "./IGrammarShotSizes";
 
 /**
  * Files a shot-size finding when either boundary misses the declared size.
+ *
+ * @param diagnostics Finding list of the read, appended to in filing order.
+ * @param shot Normalized shot whose declared size is checked.
+ * @param sizes The shot's prepared boundary sizes.
  */
 export function inspectShotSize(
   diagnostics: IAutoMovieGrammarDiagnostic[],
   shot: IAutoMovieNormalizedGrammarShot,
-  sizeOf: ShotSizeOf,
+  sizes: IGrammarShotSizes,
 ): void {
   if (shot.primarySubject === null || shot.declaredShotSize === null) return;
-  const start: Framing = sizeOf(shot, "start");
-  const end: Framing = sizeOf(shot, "end");
+  const start: Framing = sizes.start;
+  const end: Framing = sizes.end;
   const measured: IAutoMovieCameraIntent["framing"][] = [start, end].flatMap(
     (value: Framing): IAutoMovieCameraIntent["framing"][] =>
       value === null ? [] : [value],

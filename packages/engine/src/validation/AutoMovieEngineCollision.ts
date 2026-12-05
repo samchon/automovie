@@ -27,7 +27,7 @@ import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { DEFAULT_GAIN } from "../internal/collision-validation/DEFAULT_GAIN";
-import { DEFAULT_SAMPLE_RATE } from "../internal/validation-shared/DEFAULT_SAMPLE_RATE";
+import { DEFAULT_FRAME_RATE } from "../internal/production-clock/DEFAULT_FRAME_RATE";
 import type { ICollisionComparisons } from "../internal/collision-validation/ICollisionComparisons";
 import type { ICollisionGroup } from "../internal/collision-validation/ICollisionGroup";
 import type { ICollisionPair } from "../internal/collision-validation/ICollisionPair";
@@ -68,7 +68,7 @@ export namespace AutoMovieEngineCollision {
       new AutoMovieEngineViolationCollector();
     const path: string = props.path ?? "$input";
     const sampleRate: number =
-      props.sampleRate === undefined ? DEFAULT_SAMPLE_RATE : props.sampleRate;
+      props.sampleRate === undefined ? DEFAULT_FRAME_RATE : props.sampleRate;
     const gain: number =
       props.gainDegPerImpulse === undefined
         ? DEFAULT_GAIN

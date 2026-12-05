@@ -20,7 +20,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { closestSegmentDistanceSquared } from "../internal/segment-geometry/closestSegmentDistanceSquared";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { DEFAULT_SAMPLE_RATE } from "../internal/validation-shared/DEFAULT_SAMPLE_RATE";
+import { DEFAULT_FRAME_RATE } from "../internal/production-clock/DEFAULT_FRAME_RATE";
 import { admitMotionSampleRate } from "../internal/validation-shared/admitMotionSampleRate";
 import { appendMeshTopology } from "../internal/shape-validation/appendMeshTopology";
 import { prepareValidationPose } from "../internal/validation-shared/prepareValidationPose";
@@ -352,7 +352,7 @@ export namespace AutoMovieEngineShapeValidation {
       new AutoMovieEngineViolationCollector();
     const suppressed: boolean = props.physicsIntent !== undefined;
     const sampleRate: number =
-      props.sampleRate === undefined ? DEFAULT_SAMPLE_RATE : props.sampleRate;
+      props.sampleRate === undefined ? DEFAULT_FRAME_RATE : props.sampleRate;
     const path: string = props.path ?? "$input";
     const skeletonBones: Set<AutoMovieHumanoidBone> = new Set(
       props.skeleton.bones.map(
