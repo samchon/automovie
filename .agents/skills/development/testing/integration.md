@@ -6,7 +6,7 @@ An integration check needs one of these, which no package unit suite can supply:
 - an installed SDK;
 - two packages with no dependency between them.
 
-Test everything else in the owning package's [unit suite](unit.md). Keep one integration check per wiring or host contract, and test the logic behind it in units.
+Test everything else in the owning package's [unit suite](../testing.md#unit-tests). Keep one integration check per wiring or host contract, and test the logic behind it in units.
 
 ## Placement
 
