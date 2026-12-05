@@ -1,11 +1,7 @@
-import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineViewLoft,
-} from "@automovie/engine";
+import { AutoMovieEngineViewLoft } from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple as V2,
   AutoMovieVector3Tuple as V3,
-  IAutoMovieConstructionBandProfile,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieHumanF1,
@@ -14,30 +10,26 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { AutoMovieHumanHeadMath as HeadMath } from "../AutoMovieHumanHeadMath";
 import { AutoMovieHumanSegmentFrame as Frame } from "../AutoMovieHumanSegmentFrame";
 
 const COLUMNS = 96;
 const RIM_SAMPLES = 64;
-// The depth fitted to F1's pocket leaves the retained rail inside the lid
-// and room for the seated globe through the transition.
-const RAIL_SETBACK_MM = 3.35;
-// Turn the pocket rail toward F1's shallow medial corner.
-const MEDIAL_RAIL = {
-  angle: 4.52,
-  reach: 0.92,
-  falloff: 0.55,
-  advanceMm: 0.75,
-};
 const F1_CANTHAL_SPAN_MM = 33.00157785415647;
 // Extend the measured free margin to the skin-side edge of each resting lid.
 // The offsets peak at mid-lid and vanish with two derivatives at the canthi.
 const LID_HEIGHT_MM = { upper: 0.77, lower: -0.29 };
-// The bands turn toward the globe at each canthus. Keep the opening inside
-// the temple-side pocket wall and retain the shallow nasal corner.
-const CANTHAL_COVER = [
-  { clock: 1.55, reach: 1.2, share: 0.14 },
-  { clock: 4.72, reach: 1.04, share: 0.11 },
-] as const;
+// ESTIMATE. The measured outline is the lids' skin-side edge. The lower lid's
+// margin is a shelf, so its posterior edge on the globe stands above that
+// edge; the upper lid's turn onto the globe already reaches F1's posterior
+// edge. Same mid-lid peak as the skin-side offsets.
+const RAIL_HEIGHT_MM = { upper: 0, lower: 1 };
+// Depth step of the search for the measured rim along each pocket column, mm.
+const RAIL_SCAN_MM = 0.2;
+// ESTIMATE. Where F1's canthi pass the globe's silhouette, the rail stays
+// this far inside the pocket's widest ring, blended over the given width.
+const CANTHAL_HOLD_MM = 0.6;
+const CANTHAL_BLEND_MM = 3;
 
 /* F1's measured fissure, projected in the head's frontal plane about the
  * globe. Each harmonic holds the cosine and sine terms of height and span
@@ -65,18 +57,22 @@ export namespace AutoMovieHumanF1EyelidPort {
     return "eyelid." + pocket;
   }
 
-  /** Attach both eyelid bands to the same reflected frontal outline. */
+  /**
+   * Attach both eyelid bands to the same reflected frontal outline. The band
+   * runs from the skin-side edge of each lid on the head to F1's measured rim
+   * on the pocket, where the lid rests on the globe.
+   */
   export function attach(
     placed: IAutoMovieHumanF1.IAssembly,
-    eye: IAutoMovieHumanSegmentFrame,
     host: IAutoMovieConstructionNode,
     trunk: IAutoMovieViewPart,
     pockets: readonly [IAutoMovieViewPart, IAutoMovieViewPart],
   ): IAutoMovieConstructionNode {
     const head = placed.frames.get("head");
+    const eye = placed.frames.get("eye");
     const surface = AutoMovieEngineViewLoft.create(trunk).surface;
-    if (head === undefined || surface === null)
-      throw new Error("F1's eyelid port needs its head frame and lofted trunk");
+    if (head === undefined || eye === undefined || surface === null)
+      throw new Error("F1's eyelid port needs its head and eye frames and lofted trunk");
     const frontal: IAutoMovieHumanSegmentFrame = {
       origin: eye.origin,
       axes: head.axes,
@@ -86,7 +82,7 @@ export namespace AutoMovieHumanF1EyelidPort {
     const span = Frame.dot(Frame.sub(outer, inner), head.axes[2]);
     const scale = span / F1_CANTHAL_SPAN_MM;
     const seed = placed.station(trunk.name, 812);
-    const smooth = AutoMovieEngineEnvelope.prepareSmoother();
+    const outline: V2[] = [];
     const located = Array.from({ length: RIM_SAMPLES }, (_, i) => {
       const angle = (2 * Math.PI * i) / RIM_SAMPLES;
       const target: V2 = [...RIM_CENTRE];
@@ -96,13 +92,20 @@ export namespace AutoMovieHumanF1EyelidPort {
         target[0] += yc * c + ys * s;
         target[1] += zc * c + zs * s;
       }
+      const sine = Math.sin(angle);
+      const lift =
+        (sine > 0 ? RAIL_HEIGHT_MM.upper : RAIL_HEIGHT_MM.lower) *
+        Math.abs(sine) ** 3;
+      outline.push([
+        (target[0] + lift - RIM_CENTRE[0]) * scale,
+        (target[1] - RIM_CENTRE[1]) * scale,
+      ]);
       const measured = project(
         surface,
         frontal,
         [target[0] * scale, target[1] * scale],
         seed,
       );
-      const sine = Math.sin(angle);
       const height =
         (sine > 0 ? LID_HEIGHT_MM.upper : LID_HEIGHT_MM.lower) *
         Math.abs(sine) ** 3;
@@ -128,59 +131,56 @@ export namespace AutoMovieHumanF1EyelidPort {
       (s - centre[0]) / semi[0],
       (t - centre[1]) / semi[1],
     ]);
-    const shape = around((angle) => {
-      const radius = radial(ellipse, [Math.cos(angle), Math.sin(angle)]).radius;
-      const cover = CANTHAL_COVER.reduce(
-        (share, corner) =>
-          share +
-          corner.share * smooth(1 - Math.abs(angle - corner.clock) / corner.reach),
-        0,
-      );
-      return radius * (1 - cover);
-    });
-
-    // The lid depth is read on the actual head wall. The two corners use
-    // their canthal landmarks, where the band must follow the deeper orbit.
-    const local = located.map(({ measured }) =>
-      Frame.toLocal(eye, measured.point),
+    const shape = around(
+      (angle) => radial(ellipse, [Math.cos(angle), Math.sin(angle)]).radius,
     );
-    const section = local.map(([, y, z]): V2 => [y, z]);
-    function depth(direction: V2): number {
-      const { from, share } = radial(section, direction);
-      const a = local[from]![0];
-      const b = local[(from + 1) % local.length]![0];
-      return a + share * (b - a);
-    }
-    const lower = depth([-1, 0]);
-    const upper = depth([1, 0]);
-    const medial = Frame.toLocal(eye, inner)[0];
-    const lateral = Frame.toLocal(eye, outer)[0];
-    const setback = RAIL_SETBACK_MM * scale;
-    const advance = around((angle) =>
-      MEDIAL_RAIL.advanceMm *
-        scale *
-        smooth(
-          (MEDIAL_RAIL.reach - Math.abs(angle - MEDIAL_RAIL.angle)) /
-            MEDIAL_RAIL.falloff,
-        ),
-    );
-    const bandProfiles = profiles();
+    const middle: V2 = [RIM_CENTRE[0] * scale, RIM_CENTRE[1] * scale];
 
     let root = host;
     for (const [index, pocket] of pockets.entries()) {
       const side = index === 0 ? 1 : -1;
+      const wall = AutoMovieEngineViewLoft.create(pocket).surface;
+      if (wall === null) throw new Error("F1's eye pocket does not loft");
       // The final source station is the closing pole. The rail is measured
       // into the part from the last regular station.
       const end = pocket.stations.at(-2)!;
-      const rails = around((angle, column) => {
-        const c = side * Math.cos(angle);
-        const s = Math.sin(angle);
-        const station =
-          ((lower + upper) * c ** 2 +
-            (lateral + medial) * s ** 2 +
-            (lower - upper) * c ** 3 +
-            (lateral - medial) * s ** 3) / 2;
-        return (end - station + setback - advance[column]!) / 1000;
+      const first = pocket.stations[1]!;
+      const origin: V3 = [eye.origin[0], eye.origin[1], side * eye.origin[2]];
+      // The pocket's point read radially about the rim's centre in the head's
+      // frontal plane: its reach and the measured rim's radius that way.
+      const read = (station: number, phase: number): V2 => {
+        const d = Frame.sub(wall.jet(station, phase).p as V3, origin);
+        const y = Frame.dot(d, head.axes[1]) - middle[0];
+        const z = side * Frame.dot(d, head.axes[2]) - middle[1];
+        const reach = Math.hypot(y, z);
+        return [reach, radial(outline, [y / reach, z / reach]).radius];
+      };
+      const rails = around((_, column) => {
+        const phase = (2 * Math.PI * column) / COLUMNS;
+        const scan: number[] = [];
+        for (let s = end - RAIL_SCAN_MM / 10; s > first; s -= RAIL_SCAN_MM)
+          scan.push(s);
+        const widest = Math.max(...scan.map((s) => read(s, phase)[0]));
+        // Past the globe's silhouette, at the canthi, the rim is held inside
+        // the pocket's widest ring and the band carries the corner.
+        const excess = (station: number): number => {
+          const [reach, rim] = read(station, phase);
+          return (
+            reach +
+            HeadMath.softMax(-rim, CANTHAL_HOLD_MM - widest, CANTHAL_BLEND_MM)
+          );
+        };
+        const outside = scan.findIndex((s) => excess(s) > 0);
+        if (outside <= 0)
+          throw new Error("F1's eye pocket does not reach its measured rim");
+        let a = scan[outside - 1]!;
+        let b = scan[outside]!;
+        for (let k = 0; k < 30; ++k) {
+          const m = (a + b) / 2;
+          if (excess(m) > 0) b = m;
+          else a = m;
+        }
+        return (end - (a + b) / 2) / 1000;
       });
       const port: IAutoMovieConstructionPort = {
         type: "port",
@@ -200,7 +200,6 @@ export namespace AutoMovieHumanF1EyelidPort {
         partEnd: "top",
         rail: rails[0]!,
         rails,
-        profiles: bandProfiles,
         count: COLUMNS,
         rows: 18,
       };
@@ -265,49 +264,4 @@ function radial(
   }
   if (hit === null) throw new Error("F1's lid outline misses its guide ray");
   return hit;
-}
-
-/* The upper temporal underside clears the cornea and the lower nasal roll
- * follows the lid to the inner canthus. */
-function profiles(): IAutoMovieConstructionBandProfile[] {
-  return [
-    {
-      start: 0.28,
-      end: 1.43,
-      transition: 0.34,
-      knots: [[0.25, 0.00032], [0.5, 0.0009], [0.73, 0.00055]],
-    },
-    {
-      start: 3.59,
-      end: 4.01,
-      transition: 0.27,
-      knots: [[0.24, -0.000136], [0.48, -0.0003264], [0.71, -0.0001836]],
-    },
-    // Round the medial band after the upper margin turns into the orbital rail.
-    {
-      start: 4.48,
-      end: 4.65,
-      transition: 0.34,
-      knots: [
-        [0.18, -0.0000768],
-        [0.37, -0.0003712],
-        [0.57, -0.00064],
-        [0.75, -0.0004416],
-      ],
-    },
-    // ESTIMATE. The anterior rolls cover about 0.5 mm more of the globe at
-    // the middle of each lid, within the measured orbital clearance.
-    {
-      start: 5.46,
-      end: 6.48,
-      transition: 0.41,
-      knots: [[0.09, -0.00023], [0.24, -0.00085], [0.48, -0.00028]],
-    },
-    {
-      start: 2.59,
-      end: 3.62,
-      transition: 0.32,
-      knots: [[0.09, -0.0002], [0.24, -0.00066], [0.46, -0.00023]],
-    },
-  ];
 }
