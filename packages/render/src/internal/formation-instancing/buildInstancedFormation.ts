@@ -439,7 +439,15 @@ export function buildInstancedFormation(
                 bounds.getCenter(chunk.center);
                 chunk.radius = bounds.max.distanceTo(chunk.center);
               }
+              // three uploads only the listed ranges when any are listed, so a
+              // whole rewrite replaces pending sparse ranges with one whole range
+              // that later sparse ranges merge into before the next upload.
               for (const mesh of chunk.tiers.values()) {
+                mesh.instanceMatrix.clearUpdateRanges();
+                mesh.instanceMatrix.addUpdateRange(
+                  0,
+                  mesh.instanceMatrix.array.length,
+                );
                 mesh.instanceMatrix.needsUpdate = true;
               }
             }
@@ -495,6 +503,7 @@ export function buildInstancedFormation(
               );
               for (const mesh of exception.chunk.tiers.values()) {
                 mesh.setMatrixAt(exception.index, instanceMatrix);
+                mesh.instanceMatrix.addUpdateRange(exception.index * 16, 16);
                 mesh.instanceMatrix.needsUpdate = true;
               }
               placement = {

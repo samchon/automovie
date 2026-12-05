@@ -54,6 +54,67 @@ describe("buildInstancedFormation sparse matrices", (): void => {
     }
   });
 
+  test("writes a held exception once per tier through a 240-frame hold and not at all on its replay", (): void => {
+    const { runtime, near, far, draw } = prepareFixture();
+    try {
+      const writes: [number, number] = [0, 0];
+      countWrites(near, writes, 0);
+      countWrites(far, writes, 1);
+      // From 2 s the cue holds its 4 m offset and the base line is unchanged
+      // until the column cue at 4 s, so every frame of the hold encodes the
+      // same matrix: the first frame writes it to each tier, the rest write
+      // nothing. Unconditional writes would cost 240 per tier per pass.
+      const frames: number[] = Array.from(
+        { length: 240 },
+        (_, index: number): number => 2 + index / 120,
+      );
+      for (const seconds of frames) draw(seconds);
+      assert.deepEqual(writes, [1, 1]);
+      const held: readonly [number, number] = versions(near, far);
+      assert.deepEqual(readSlot(near, 1), [3, 0, 0, 1]);
+      for (const seconds of frames) draw(seconds);
+      for (const seconds of [...frames].reverse()) draw(seconds);
+      assert.deepEqual(writes, [1, 1]);
+      assert.deepEqual(versions(near, far), held);
+      assert.deepEqual(readSlot(far, 1), [3, 0, 0, 1]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  test("uploads only a moved exception's slot, and the whole buffer after an arrangement rewrite", (): void => {
+    const { runtime, near, far, draw } = prepareFixture();
+    try {
+      draw(0.5);
+      upload(near);
+      upload(far);
+      // The step-aside cue moves slot 1 (instance index 1) between 1 s and 2 s:
+      // one 16-element matrix per tier, at elements 16..31.
+      draw(1.5);
+      assert.deepEqual(upload(near), [{ start: 16, count: 16 }]);
+      assert.deepEqual(upload(far), [{ start: 16, count: 16 }]);
+      // No change uploads nothing.
+      draw(1.5);
+      assert.equal(near.instanceMatrix.updateRanges.length, 0);
+      // The column cue rewrites every member; the exception merges into it.
+      draw(4.5);
+      assert.deepEqual(upload(near), [{ start: 0, count: 48 }]);
+      // A sparse write left pending by one update must not narrow a rewrite
+      // that a second update makes before the renderer uploads.
+      draw(1.25);
+      draw(4.25);
+      assert.deepEqual(upload(near), [{ start: 0, count: 48 }]);
+      // And a rewrite left pending keeps a later sparse write inside it.
+      draw(1.25);
+      draw(1.75);
+      assert.deepEqual(upload(near), [{ start: 0, count: 48 }]);
+      draw(1.5);
+      assert.deepEqual(upload(near), [{ start: 16, count: 16 }]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   test("updates both tiers for changing offsets, reform and sparse presence while retaining slot identity", (): void => {
     const { runtime, near, far, draw } = prepareFixture();
     try {
@@ -233,6 +294,42 @@ function prepareFixture(): IFormationFixture {
       camera.lookAt(0, 0, lookAtZ);
       runtime.update(camera, 720, seconds);
     },
+  };
+}
+
+/**
+ * The element ranges three r187 `WebGLAttributes.updateBuffer` sends for the
+ * pending version: the whole array without ranges, otherwise the sorted ranges
+ * with adjacent or overlapping ones merged; then cleared as the renderer does.
+ */
+function upload(
+  mesh: THREE.InstancedMesh,
+): { start: number; count: number }[] {
+  const attribute: THREE.InstancedBufferAttribute = mesh.instanceMatrix;
+  const merged: { start: number; count: number }[] = [];
+  for (const range of [...attribute.updateRanges].sort(
+    (a, b): number => a.start - b.start,
+  )) {
+    const last: { start: number; count: number } | undefined = merged.at(-1);
+    if (last !== undefined && range.start <= last.start + last.count + 1)
+      last.count = Math.max(last.count, range.start + range.count - last.start);
+    else merged.push({ ...range });
+  }
+  attribute.clearUpdateRanges();
+  return merged.length === 0
+    ? [{ start: 0, count: attribute.array.length }]
+    : merged;
+}
+
+function countWrites(
+  mesh: THREE.InstancedMesh,
+  writes: [number, number],
+  tier: 0 | 1,
+): void {
+  const write: THREE.InstancedMesh["setMatrixAt"] = mesh.setMatrixAt.bind(mesh);
+  mesh.setMatrixAt = (index: number, matrix: THREE.Matrix4): void => {
+    ++writes[tier];
+    write(index, matrix);
   };
 }
 
