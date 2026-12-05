@@ -57,6 +57,7 @@ export function createLacrosseCrosseArchetype(
   for (let step: number = 0; step < 12; ++step) {
     builder.rod(`rim-${step}`, section, rim(step), rim(step + 1), {
       color: "#d2d2cb",
+      round: true,
     });
     if (step % 2 === 0)
     builder.rod(`mesh-${step}`, 0.0015, rim(step), net, {

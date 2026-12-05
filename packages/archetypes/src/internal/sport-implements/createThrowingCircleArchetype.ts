@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
@@ -9,6 +10,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeThrowingCircle } from "../../sport/AutoMovieArchetypeThrowingCircle";
+import { THROWING_CIRCLE_SIDES } from "./THROWING_CIRCLE_SIDES";
 
 /**
  * A field event's throwing place: a throwing circle for the shot, the discus or
@@ -75,20 +77,17 @@ export function createThrowingCircleArchetype(
     return builder.build(d.mass!);
   }
   const diameter: number = d.diameter!;
-  builder.box(
-    "circle",
-    AutoMovieEngineVector3.create(
-      diameter,
-      AutoMovieArchetypeThrowingCircle.LINE,
-      diameter,
-    ),
-    AutoMovieEngineVector3.create(
-      0,
-      AutoMovieArchetypeThrowingCircle.LINE / 2,
-      0,
-    ),
-    { color: "#9a9ea3" },
-  );
+  const disc: IAutoMovieVector3[] = [];
+  for (let k: number = 0; k < THROWING_CIRCLE_SIDES; ++k) {
+    const angle: number = (2 * Math.PI * k) / THROWING_CIRCLE_SIDES;
+    const x: number = (diameter / 2) * Math.cos(angle);
+    const z: number = (diameter / 2) * Math.sin(angle);
+    disc.push(
+      AutoMovieEngineVector3.create(x, 0, z),
+      AutoMovieEngineVector3.create(x, AutoMovieArchetypeThrowingCircle.LINE, z),
+    );
+  }
+  builder.convex("circle", disc, undefined, { color: "#9a9ea3" });
   builder.affordance({
     id: "circle",
     kind: "surface",

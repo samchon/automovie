@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeTransitionRack } from "../../sport/AutoMovieArchetypeTransitionRack";
+import { TRANSITION_RACK_STEEL } from "./TRANSITION_RACK_STEEL";
 
 /** One bay of a triathlon transition rack: a horizontal bar on two A-frame ends. */
 export function createTransitionRackArchetype(
@@ -33,28 +34,35 @@ export function createTransitionRackArchetype(
   });
   const radius: number = AutoMovieArchetypeTransitionRack.BAR / 2;
   const axis: number = d.height - radius;
+  // Each leg runs on the line from the bar's end down to a floor point
+  // `spread` fore or aft, ending in a round cap: the cap's centre sits one
+  // radius up that line, so the cap rests on the floor.
+  const spread: number = 0.4;
+  const foot: number = radius;
+  const reach: number = (spread * (axis - foot)) / axis;
   builder.rod(
     "bar",
     radius,
     AutoMovieEngineVector3.create(-d.length / 2, axis, 0),
     AutoMovieEngineVector3.create(d.length / 2, axis, 0),
-    { color: STEEL },
+    { color: TRANSITION_RACK_STEEL },
   );
   for (const [end, x] of [
     ["left", -d.length / 2],
     ["right", d.length / 2],
   ] as const)
     for (const [leg, z] of [
-      ["front", 0.4],
-      ["back", -0.4],
+      ["front", reach],
+      ["back", -reach],
     ] as const)
       builder.rod(
         `${end}-${leg}`,
         radius,
-        AutoMovieEngineVector3.create(x, 0, z),
+        AutoMovieEngineVector3.create(x, foot, z),
         AutoMovieEngineVector3.create(x, axis, 0),
         {
-          color: STEEL,
+          color: TRANSITION_RACK_STEEL,
+          round: true,
         },
       );
   builder.affordance({
@@ -69,8 +77,3 @@ export function createTransitionRackArchetype(
   });
   return builder.build(d.mass);
 }
-
-/**
- * Frame colour.
- */
-const STEEL: string = "#9aa1a6";
