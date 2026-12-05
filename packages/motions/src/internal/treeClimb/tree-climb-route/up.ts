@@ -29,14 +29,15 @@ import { BRANCH_TRANSFER as TREE_CLIMB_ROUTE_FORMS_BRANCH_TRANSFER } from "../tr
 
 /**
  * The stances from the ground to standing on a branch, before expansion.
- * Parameter body: The canonical motion body.
- * Parameter tree: The tree.
- * Parameter ground: The feet's standing holds at the start.
- * Parameter toward: Unit horizontal from the bole's axis toward the climber.
- * Parameter top: The branch stood on at the end.
- * Returns: The stances.
- * If the lowest branch is beyond the standing reach or
- * the branch does not exist.
+ *
+ * @param body The canonical motion body.
+ * @param tree The tree.
+ * @param ground The feet's standing holds at the start.
+ * @param toward Unit horizontal from the bole's axis toward the climber.
+ * @param top The branch stood on at the end.
+ * @returns The stances.
+ * @throws If the lowest branch is beyond the standing reach or the branch
+ *   does not exist.
  */
 export function up(
   body: IAutoMovieMotionHumanBody,

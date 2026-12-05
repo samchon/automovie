@@ -15,10 +15,11 @@ import type { IBranch as ITreeLimbsBranch } from "./IBranch";
 
 /**
  * Read a tree.
- * Parameter context: The action's context.
- * Parameter subject: The tree prop.
- * Returns: The tree.
- * If the prop moves or has no bole and branches.
+ *
+ * @param context The action's context.
+ * @param subject The tree prop.
+ * @returns The tree.
+ * @throws If the prop moves or has no bole and branches.
  */
 export function read(
   context: IAutoMovieMotionHumanActionContext,

@@ -6,11 +6,12 @@ import type { ITree as ITreeLimbsTree } from "./ITree";
 /**
  * A point on the bole's surface at a height, toward a horizontal direction,
  * slid sideways.
- * Parameter tree: The tree.
- * Parameter height: Metres above the bole's foot.
- * Parameter toward: Unit horizontal direction from the axis to the face.
- * Parameter aside: Metres along the face, to the right of `toward`.
- * Returns: The point, world metres.
+ *
+ * @param tree The tree.
+ * @param height Metres above the bole's foot.
+ * @param toward Unit horizontal direction from the axis to the face.
+ * @param aside Metres along the face, to the right of `toward`.
+ * @returns The point, world metres.
  */
 export function face(
   tree: ITreeLimbsTree,

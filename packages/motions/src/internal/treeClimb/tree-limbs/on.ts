@@ -6,10 +6,11 @@ import type { IBranch as ITreeLimbsBranch } from "./IBranch";
 /**
  * A branch's axis point a distance out from the trunk face, lifted by a share
  * of its radius.
- * Parameter branch: The branch.
- * Parameter out: Metres from the trunk face.
- * Parameter lift: Radii above the axis: 0 for a grip, 1 for a foot on top.
- * Returns: The point, world metres.
+ *
+ * @param branch The branch.
+ * @param out Metres from the trunk face.
+ * @param lift Radii above the axis: 0 for a grip, 1 for a foot on top.
+ * @returns The point, world metres.
  */
 export function on(
   branch: ITreeLimbsBranch,

@@ -7,13 +7,16 @@ import type { IHold as ITreeClimbRouteHold } from "./IHold";
 import { ASTRIDE as TREE_CLIMB_ROUTE_FORMS_ASTRIDE } from "../tree-climb-route-forms/ASTRIDE";
 
 /**
- * Sit astride a branch from standing on it: the hands keep their holds above
- * while the feet leave the branch, the body hanging from them, then the seat
- * comes down onto the branch's seat with the legs either side.
- * Parameter tree: The tree.
- * Parameter standing: The stance stood in on the branch.
- * Parameter index: The branch.
- * Returns: The hang and the astride stance.
+ * Sit astride a branch from standing on it.
+ *
+ * The hands keep their holds above while the feet leave the branch, the body
+ * hanging from them, then the seat comes down onto the branch's seat with the
+ * legs either side.
+ *
+ * @param tree The tree.
+ * @param standing The stance stood in on the branch.
+ * @param index The branch.
+ * @returns The hang and the astride stance.
  */
 export function sit(
   tree: ITreeLimbsTree,

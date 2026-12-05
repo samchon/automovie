@@ -2,10 +2,11 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 
 /**
  * The tree climb's refusal.
- * Parameter axis: The refused parameter's path.
- * Parameter value: The refused value.
- * Parameter reason: Why it is refused.
- * Returns: The refusal to throw.
+ *
+ * @param axis The refused parameter's path.
+ * @param value The refused value.
+ * @param reason Why it is refused.
+ * @returns The refusal to throw.
  */
 export function refusal(
   axis: string,
