@@ -8,21 +8,14 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 
-/*
- * The outward unit normal of a collider at a point of its surface: a sphere's
- * radius through it, a capsule's from the nearest point of its axis, and, for a
- * box or a hull, the gradient of the smooth maximum of its face planes
- * (`SMOOTH`): the face normals weighed by how near the point lies to each
- * plane. Farther from edges, the closest face dominates; a point that crosses
- * an edge turns its normal continuously from one face's to the next, where a
- * face's own normal would step by their angle. The fallback where the radius or
- * the axis offset has no length.
- * Parameter shape: The collider.
- * Returns: The outward unit normal at the segment's pose, of a point of the
- * surface in that pose's frame, with the direction returned where the normal
- * has no direction. The centre, rotation and the kind's axis, inverse rotation
- * and planes are prepared once; every point retains the original radial checks,
- * plane heights, exponential weights, summation order and normalization.
+/**
+ * Prepare a collider's outward unit normal at a point of its surface.
+ *
+ * A sphere's runs through its centre and a capsule's from the nearest axis
+ * point. A box's or hull's is the gradient of the smooth maximum of its face
+ * planes (`SMOOTH`), so the normal turns continuously across an edge instead
+ * of stepping by the faces' angle. `fallback` is returned where the normal has
+ * no direction.
  */
 export function preparePhysicalShapeNormal(
   shape: IAutoMoviePhysicalShape,
@@ -122,10 +115,7 @@ export function preparePhysicalShapeNormal(
   };
 }
 
-/*
- * Preserve the exact radial threshold and borrowed fallback without a per-query
- * closure.
- */
+/** Read the unit direction from `from` to `point`, or `fallback` if none. */
 function radial(
   point: IAutoMovieVector3,
   from: IAutoMovieVector3,
@@ -138,9 +128,10 @@ function radial(
     : fallback;
 }
 
-/*
- * The rotated offset is exclusively owned, so parent translation needs no
- * second vector.
+/**
+ * Prepare a shape's world centre from its parent frame.
+ *
+ * The rotated offset is exclusively owned, so the translation adds in place.
  */
 function prepareCentreOfShape(
   shape: IAutoMoviePhysicalShape,
@@ -159,18 +150,13 @@ function prepareCentreOfShape(
   };
 }
 
-/*
- * An outward unit plane normal and its offset along it, common frame.
- */
+/** An outward unit plane normal and its offset along it, in the shape frame. */
 interface IPlane {
   normal: IAutoMovieVector3;
   offset: number;
 }
 
-/*
- * Canonical face order: negative then positive X, Y and Z, as in the original
- * plane construction.
- */
+/** Box faces in canonical order: negative then positive X, Y and Z. */
 const BOX: readonly IBoxPlane[] = [
   { axis: "x", normal: { x: -1, y: 0, z: 0 } },
   { axis: "x", normal: { x: 1, y: 0, z: 0 } },
@@ -180,35 +166,23 @@ const BOX: readonly IBoxPlane[] = [
   { axis: "z", normal: { x: 0, y: 0, z: 1 } },
 ];
 
-/*
- * How wide, metres, a box's or a hull's normal blends across an edge
- * (`physicalShapeNormal`), provisional: half the 10 mm a pressed skin gives, so
- * a face's middle keeps its own normal (a face 30 mm off weighs e^-6 of it) and
- * an edge turns within a fingertip's breadth.
+/**
+ * Width over which a box's or hull's normal blends across an edge, in metres.
+ *
+ * Provisional: half the 10 mm a pressed skin gives, so a face's middle keeps
+ * its own normal (a face 30 mm off weighs e^-6 of it) and an edge turns within
+ * a fingertip's breadth.
  */
 const SMOOTH: number = 0.005;
 
-/*
- * Metres under which a radius or a normal has no direction.
- */
+/** Length under which a radius or a normal has no direction, in metres. */
 const BOUNDARY: number = 1e-9;
 
-/*
- * Fixed collider geometry can lend only its invariant normal prerequisites.
- */
-
-/*
- * One fixed box face's unit normal and the half-extent axis that gives its
- * offset.
- */
+/** One box face's unit normal and the half-extent axis giving its offset. */
 interface IBoxPlane {
-  /*
-   * The face's outward unit normal in box-local coordinates.
-   */
+  /** Outward unit normal in box-local coordinates. */
   normal: IAutoMovieVector3;
 
-  /*
-   * Which current half extent supplies the plane's offset, metres.
-   */
+  /** Half-extent axis that supplies the plane's offset. */
   axis: "x" | "y" | "z";
 }

@@ -4,19 +4,16 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
 
-/*
- * A convex collider's support point: its world point farthest along a
- * direction, `s(d) = argmax_{p in S} p . d`, the mapping GJK and EPA query a
- * convex solid through (Gilbert, Johnson and Keerthi 1988; van den Bergen 2003,
- * "Collision Detection in Interactive 3D Environments", ch. 4).
+/**
+ * Prepare a placed collider's world support point along a world direction.
  *
- * A sphere's is its centre plus its radius along the direction; a capsule's the
- * axis end farther along it plus the radius; a box's the corner whose signs
- * match the direction's in the box frame; a hull's the vertex of greatest dot
- * product. Zero directions follow the same sign and tie choices.
- * Parameter shape: The shape.
- * Returns: The support point, world metres, of the placed collider along a
- * world direction, whose length is not used.
+ * The support `s(d) = argmax_{p in S} p . d` is how GJK and EPA query a convex
+ * solid (Gilbert, Johnson and Keerthi 1988; van den Bergen 2003, ch. 4). A
+ * sphere's is its centre plus the radius along the direction; a capsule's the
+ * farther axis end plus the radius; a box's the corner matching the
+ * direction's signs; a hull's the vertex of greatest dot product. The
+ * direction's length is unused, and a zero direction keeps the same sign and
+ * tie choices.
  */
 export function prepareReadShapeSupport(
   shape: IAutoMoviePhysicalShape,
@@ -37,9 +34,7 @@ export function prepareReadShapeSupport(
     );
 }
 
-/*
- * A shape's support point along a direction, both in its own frame.
- */
+/** Prepare a shape's support point along a direction, both in its own frame. */
 function prepareLocal(
   shape: IAutoMoviePhysicalShape,
 ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
@@ -86,9 +81,7 @@ function prepareLocal(
   throw new Error("Unknown physical shape kind");
 }
 
-/*
- * A vector's unit direction; the zero vector for the zero vector.
- */
+/** Normalize a vector; the zero vector stays zero. */
 function unit(vector: IAutoMovieVector3): IAutoMovieVector3 {
   const length: number = AutoMovieEngineVector3.length(vector);
   return length > 0

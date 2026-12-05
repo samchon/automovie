@@ -6,9 +6,11 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { IPhysicalShapeFrame } from "./IPhysicalShapeFrame";
 
-/*
- * A shape's world frame: its parent pose composed with its own transform, the
- * rotation product kept as it is.
+/**
+ * Prepare a shape's world frame from its parent pose.
+ *
+ * The pose is composed with the shape's own transform; the rotation product
+ * is not renormalized.
  */
 export function preparePhysicalShapeFrame(
   shape: Pick<IAutoMoviePhysicalShape, "transform">,

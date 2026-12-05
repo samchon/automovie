@@ -20,7 +20,12 @@ import { physicalBoxEdges } from "./physicalBoxEdges";
 import { readPhysicalBoxCorner } from "./readPhysicalBoxCorner";
 import { readPhysicalShapeWires } from "./readPhysicalShapeWires";
 
-/** Bind both shapes' wires and solid readers before placement. */
+/**
+ * Prepare the signed distance of two placed shapes.
+ *
+ * Both shapes' wires and solid readers are bound before placement; the
+ * returned reader carries `best` as the minimum found so far.
+ */
 export function preparePhysicalShapePairDistance(
   shapeA: IAutoMoviePhysicalShape,
   shapeB: IAutoMoviePhysicalShape,
@@ -37,9 +42,11 @@ export function preparePhysicalShapePairDistance(
     readShapePairDistance(a, b, poseA, poseB, best);
 }
 
-/*
- * As in GodotConvexPolygonShape3D::_setup, one built hull supplies the fixed
- * support data. Both wire passes share it for this pair.
+/**
+ * Build a hull shape's hull once, so both wire passes share it.
+ *
+ * As in `GodotConvexPolygonShape3D::_setup`, one built hull supplies the
+ * fixed support data.
  */
 function bind(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
   if (shape.kind !== "hull" || shape.hull !== undefined) return shape;
@@ -54,9 +61,7 @@ function bind(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
   return prepared;
 }
 
-/*
- * A shape's fixed geometry, shared whether it supplies the wires or the solid.
- */
+/** Prepare a shape's fixed geometry, as either the wires or the solid. */
 function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
   const frame: IShapeDistance["frame"] =
     preparePhysicalShapeFrame(shape);
@@ -81,11 +86,13 @@ function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
   };
 }
 
-/*
- * Carry one minimum through the geometry, as FCL's dynamic AABB tree passes
- * min_dist through distanceRecurse (df2702ca5e703dec, BSD-3-Clause,
- * include/fcl/broadphase/broadphase_dynamic_AABB_tree-inl.h).
- * The signed wire bound below still applies after a pair penetrates.
+/**
+ * Read a placed pair's distance, carrying one minimum through both sides.
+ *
+ * FCL's dynamic AABB tree likewise passes `min_dist` through
+ * `distanceRecurse` (df2702ca5e703dec, BSD-3-Clause,
+ * `include/fcl/broadphase/broadphase_dynamic_AABB_tree-inl.h`). The signed
+ * wire bound still applies after a pair penetrates.
  */
 function readShapePairDistance(
   a: IShapeDistance,
@@ -105,7 +112,7 @@ function readShapePairDistance(
   );
 }
 
-/* Read one shape's wires against the other shape in their original order. */
+/** Read one shape's wires against the other shape, in their original order. */
 function readSide(
   own: IShapeDistance,
   other: IShapeDistance,
@@ -166,8 +173,10 @@ function readSide(
   }
 }
 
+/** Smallest normal double. */
 const MINIMUM_NORMAL: number = 2 ** -1022;
 
+/** A shape's frame, wires, bounds and distance readers. */
 interface IShapeDistance {
   frame: ReturnType<typeof preparePhysicalShapeFrame>;
   wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires | IBoxWires;
@@ -179,7 +188,7 @@ interface IShapeDistance {
   >;
 }
 
-/* Box edges share their signed corners through a fixed topology. */
+/** Box wires, whose edges share signed corners through a fixed topology. */
 interface IBoxWires {
   corners: readonly IAutoMovieVector3[];
   radius: 0;

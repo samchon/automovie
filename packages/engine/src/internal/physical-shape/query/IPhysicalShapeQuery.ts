@@ -3,14 +3,15 @@ import type { IAutoMovieVector3, IAutoMoviePhysicalShapeNearest } from "@automov
 import type { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
 import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";
 
-/*
- * The readings of one placed shape.
- */
+/** The proximity readings of one placed shape. */
 export interface IPhysicalShapeQuery {
+  /** World axis ends of a sphere or capsule; undefined for other shapes. */
   readonly roundEnds:
     | readonly [IAutoMovieVector3, IAutoMovieVector3]
     | undefined;
+  /** Signed distance of a world segment, in metres. */
   distance: AutoMovieEnginePhysics.ISegmentDistance;
+  /** Full contact reading of a world segment, optionally widened. */
   nearest(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,

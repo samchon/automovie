@@ -10,10 +10,11 @@ import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
 import { placePhysicalShapeSupportFrame } from "./placePhysicalShapeSupportFrame";
 
-/*
- * Prepare the placing of a convex collider for its support readings. Godot's
- * MinkowskiDiff fixes both transforms before reading GJK/EPA support. Jolt's
- * GetSupportFunction likewise binds one collider.
+/**
+ * Prepare the placing of a convex collider for its support readings.
+ *
+ * Godot's `MinkowskiDiff` fixes both transforms before reading GJK/EPA
+ * support, and Jolt's `GetSupportFunction` likewise binds one collider.
  */
 export function preparePlaceShapeSupport(
   shape: Pick<IAutoMoviePhysicalShape, "transform">,

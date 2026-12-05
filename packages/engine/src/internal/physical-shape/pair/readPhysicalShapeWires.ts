@@ -10,9 +10,7 @@ import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysi
 import { physicalBoxEdges } from "./physicalBoxEdges";
 import { readPhysicalBoxCorner } from "./readPhysicalBoxCorner";
 
-/*
- * The wire frame of one shape.
- */
+/** Read a shape's wire frame about its centre, widened by its radius. */
 export function readPhysicalShapeWires(
   shape: IAutoMoviePhysicalShape,
 ): AutoMovieEnginePhysicsPairDistanceTypes.IWires {

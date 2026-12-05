@@ -16,11 +16,12 @@ import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysi
 import { physicalShapeGjkWitness } from "../gjk/physicalShapeGjkWitness";
 import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
 
-/*
- * Prepare a face outline for repeated shape placements. The column direction
- * is expressed in face space and has nonzero Y. Its default follows the face
- * normal. A terrain owning world-horizontal bounds can pass its local world
- * vertical instead, preserving the same boundary at every height.
+/**
+ * Prepare a face outline's contact with repeatedly placed shapes.
+ *
+ * `column` is in face space with nonzero Y and defaults to the face normal. A
+ * terrain owning world-horizontal bounds can pass its local world vertical,
+ * keeping the same boundary at every height.
  */
 export function preparePhysicalShapeFaceContact(
   face: IAutoMovieRigidTransform,
@@ -176,9 +177,7 @@ function projectTangent(
   ];
 }
 
-/*
- * A solid's support in face space at its placed frame.
- */
+/** Prepare a solid's support in face space at its placed frame. */
 function prepareSupport(
   shape: AutoMovieEnginePhysicsFaceContactTypes.Shape,
 ): (
@@ -200,13 +199,7 @@ function prepareSupport(
   return round;
 }
 
-/*
- * Prepared bounded contact geometry and its exact solid inputs.
- */
-
-/*
- * Preserve a concave polygon's real boundary by clipping its convex pieces.
- */
+/** Split a polygon into convex pieces that keep a concave boundary. */
 function partition(
   outline: readonly IAutoMovieVector3[],
 ): readonly (readonly ISide[])[] {
@@ -232,9 +225,7 @@ function partition(
     .filter((piece: ISide[]): boolean => piece.length !== 0);
 }
 
-/*
- * Read nonzero polygon edges and orient them toward the interior.
- */
+/** Read nonzero polygon edges, oriented toward the interior. */
 function polygon(outline: readonly IAutoMovieVector3[]): ISide[] {
   let twice: number = 0;
   for (let i: number = 0; i < outline.length; ++i) {
@@ -264,9 +255,7 @@ function polygon(outline: readonly IAutoMovieVector3[]): ISide[] {
   return result;
 }
 
-/*
- * Signed distance inside the side in metres.
- */
+/** Prepare the signed distance inside a side, in metres. */
 function prepareOffset(
   a: IAutoMovieVector3,
   inward: IAutoMovieVector3,
@@ -278,9 +267,7 @@ function prepareOffset(
     );
 }
 
-/*
- * Clip a tangent segment to the convex face without extending a point hold.
- */
+/** Clip a tangent segment to the convex face without extending a point hold. */
 function prepareClipSegment(
   sides: readonly ISide[],
 ): (
@@ -303,8 +290,10 @@ function prepareClipSegment(
   };
 }
 
-/*
- * A sphere's lowest visible witness is over the nearest point of the face.
+/**
+ * Prepare a sphere's contact with a convex face piece.
+ *
+ * The lowest visible witness lies over the face's nearest point.
  */
 function prepareSphere(
   sides: readonly ISide[],
@@ -348,9 +337,7 @@ function prepareSphere(
   };
 }
 
-/*
- * Clip each polygon of the solid to the actual vertical face columns.
- */
+/** Prepare a polytope's contact by clipping its polygons to the face column. */
 function preparePolytope(
   sides: readonly ISide[],
   project: (point: IAutoMovieVector3) => IAutoMovieVector3,
@@ -438,9 +425,7 @@ function preparePatchCoincidence(
   };
 }
 
-/*
- * Six axis-aligned face loops before the box is posed.
- */
+/** Build a box's six axis-aligned face loops before it is posed. */
 function box(half: IAutoMovieVector3): IAutoMovieVector3[][] {
   const result: IAutoMovieVector3[][] = [];
   for (const [axis, first, second] of [
@@ -468,9 +453,10 @@ function box(half: IAutoMovieVector3): IAutoMovieVector3[][] {
   return result;
 }
 
-/*
- * The real circular face and the opposite cap or tip support a flat-ended
- * solid.
+/**
+ * Prepare a flat-ended round solid's support.
+ *
+ * The real circular face and the opposite cap or tip support it.
  */
 function prepareRoundSupport(
   shape: Exclude<
@@ -511,9 +497,7 @@ function prepareRoundSupport(
   };
 }
 
-/*
- * Bracket the first height at which the two convex solids intersect.
- */
+/** Bracket the first height at which a round solid meets the face prism. */
 function prepareRoundPrism(
   sides: readonly ISide[],
   column: IAutoMovieVector3,
@@ -567,42 +551,28 @@ function prepareRoundPrism(
   };
 }
 
-/*
- * One boundary in the face plane and its inward normal.
- */
+/** One boundary in the face plane and its inward normal. */
 interface ISide {
-  /*
-   * The edge start in the face plane.
-   */
+  /** Edge start in the face plane. */
   a: IAutoMovieVector3;
-  /*
-   * The edge end in the face plane.
-   */
+  /** Edge end in the face plane. */
   b: IAutoMovieVector3;
-  /*
-   * The edge's unit inward direction.
-   */
+  /** Unit inward direction. */
   inward: IAutoMovieVector3;
-  /*
-   * Signed distance inside the side in metres.
-   */
+  /** Signed distance inside the side, in metres. */
   offset(point: IAutoMovieVector3): number;
 }
 
-/*
- * A solid's contact with the face; none where they do not meet.
- */
+/** A solid's contact with the face; undefined where they do not meet. */
 type Contact = AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined;
 
-/*
- * A capsule with an axis.
- */
+/** A capsule with an axis. */
 interface ICapsule {
+  /** Half the axis length, in metres. */
   halfLength: number;
+  /** Radius, in metres. */
   radius: number;
 }
 
-/*
- * Face-space upward normal and height axis.
- */
+/** Face-space upward normal and height axis. */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

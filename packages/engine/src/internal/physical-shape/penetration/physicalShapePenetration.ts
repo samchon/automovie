@@ -3,27 +3,17 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { IPhysicalShapePenetration } from "./IPhysicalShapePenetration";
 
-/*
- * How deep two overlapping convex colliders interpenetrate: the shortest
- * translation that separates them, its unit direction from the first toward the
- * second and each one's deepest point, by the Expanding Polytope Algorithm (van
- * den Bergen 2003, "Collision Detection in Interactive 3D Environments",
- * section 4.3.8) on the Minkowski difference `A - B`, seeded by GJK's
- * intersection simplex (Gilbert, Johnson and Keerthi 1988).
+/**
+ * Read how deep two overlapping convex colliders interpenetrate.
  *
- * GJK walks simplices of `A - B` toward the origin. EPA winds the resulting
- * tetrahedron consistently and grows the hull around the origin. It then adds
- * support points beyond the nearest face until the support gap meets the
- * tolerance, a bounded resource fills, or a new face turns toward the origin.
- * EPA reads polytopes. The pair contact hands it a round shape's core
- * (`physicalShapePairContact`). The nearest face's distance is the depth,
- * its outward normal the direction, and the barycentric coordinates of the
- * projection on its facet weight the two shapes' support points into their
- * witnesses. Null when no positive-depth overlap is found.
- * Parameter supportA: The first placed shape's support point
- * (`prepareReadShapeSupport`).
- * Parameter supportB: The second placed shape's.
- * Returns: The penetration, or null when the shapes do not overlap.
+ * The Expanding Polytope Algorithm (van den Bergen 2003, section 4.3.8) runs
+ * on `A - B`, seeded by GJK's intersection simplex (Gilbert, Johnson and
+ * Keerthi 1988). It grows the hull beyond the nearest face until the support
+ * gap meets the tolerance, a bounded resource fills, or a new face turns
+ * toward the origin. EPA reads polytopes, so the pair contact hands it a
+ * round shape's core. The nearest face gives the depth and normal; its
+ * barycentric weights give the witnesses. Null when no positive-depth
+ * overlap is found.
  */
 export function physicalShapePenetration(
   supportA: (direction: IAutoMovieVector3) => IAutoMovieVector3,
@@ -195,84 +185,55 @@ export function physicalShapePenetration(
   };
 }
 
-/*
- * A vertex of the Minkowski difference with the support points it came from.
- */
+/** A Minkowski-difference vertex with the support points it came from. */
 interface IVertex {
-  /*
-   * The difference point, `a - b`.
-   */
+  /** The difference point, `a - b`. */
   p: IAutoMovieVector3;
 
-  /*
-   * The first shape's support point.
-   */
+  /** The first shape's support point. */
   a: IAutoMovieVector3;
 
-  /*
-   * The second shape's support point.
-   */
+  /** The second shape's support point. */
   b: IAutoMovieVector3;
 }
 
-/*
- * An EPA face: vertex indices wound outward, its unit normal and its distance
- * from the origin.
- */
+/** An EPA face, wound outward, with its plane. */
 interface IFace {
-  /*
-   * First vertex.
-   */
+  /** First vertex index. */
   a: number;
 
-  /*
-   * Second vertex.
-   */
+  /** Second vertex index. */
   b: number;
 
-  /*
-   * Third vertex.
-   */
+  /** Third vertex index. */
   c: number;
 
-  /*
-   * Outward unit normal.
-   */
+  /** Outward unit normal. */
   normal: IAutoMovieVector3;
 
-  /*
-   * Distance from the origin along the normal, metres.
-   */
+  /** Distance from the origin along the normal, in metres. */
   distance: number;
 }
 
-/*
- * The most points the hull may hold, as Jolt's `cMaxPoints`.
- */
+/** Most points the hull may hold, as Jolt's `cMaxPoints`. */
 const MAXIMUM_POINTS: number = 128;
 
-/*
- * The most faces the hull may hold, as Jolt's `cMaxTriangles`.
- */
+/** Most faces the hull may hold, as Jolt's `cMaxTriangles`. */
 const MAXIMUM_FACES: number = 256;
 
-/*
- * The longest horizon one new point may open, as Jolt's `cMaxEdgeLength`.
- */
+/** Longest horizon one new point may open, as Jolt's `cMaxEdgeLength`. */
 const MAXIMUM_EDGES: number = 128;
 
-/* Binary64 roundoff in a signed plane distance, relative to its scale. */
+/** Binary64 roundoff in a signed plane distance, relative to its scale. */
 const PLANE_ROUNDOFF: number = 8 * Number.EPSILON;
 
-/* Roundoff when comparing unit normals on the same supporting plane. */
+/** Roundoff when comparing unit normals on the same supporting plane. */
 const COPLANAR_ROUNDOFF: number = 4 * PLANE_ROUNDOFF;
 
-/* Dimensionless guard for the products and division in a barycentric solve. */
+/** Dimensionless guard for a barycentric solve's products and division. */
 const BARYCENTRIC_ROUNDOFF: number = 1e-10;
 
-/*
- * Add one directed edge or remove its opposite while preserving boundary order.
- */
+/** Add a directed horizon edge or remove its opposite, keeping the order. */
 function edge(
   horizon: Uint16Array,
   count: number,
@@ -289,9 +250,10 @@ function edge(
   return count + 1;
 }
 
-/*
- * A face on three vertices as wound, its unit normal by the right-hand rule and
- * its signed distance from the origin along it; null when degenerate.
+/**
+ * Build a face on three vertices as wound; null when degenerate.
+ *
+ * The unit normal follows the right-hand rule.
  */
 function face(
   vertices: readonly IVertex[],
@@ -310,9 +272,7 @@ function face(
   return { a, b, c, normal: n, distance: AutoMovieEngineVector3.dot(n, pa) };
 }
 
-/*
- * A face wound the other way.
- */
+/** Wind a face the other way. */
 function flip(f: IFace): IFace {
   return {
     a: f.a,
@@ -323,10 +283,7 @@ function flip(f: IFace): IFace {
   };
 }
 
-/*
- * GJK's intersection test: a tetrahedron of the difference reaching or
- * enclosing the origin, or null.
- */
+/** Find a difference tetrahedron reaching or enclosing the origin, or null. */
 function enclose(support: (d: IAutoMovieVector3) => IVertex): IVertex[] | null {
   let d: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   let simplex: IVertex[] = [support(d)];
@@ -344,31 +301,19 @@ function enclose(support: (d: IAutoMovieVector3) => IVertex): IVertex[] | null {
   return null;
 }
 
-/*
- * One GJK simplex reduction: the sub-simplex nearest the origin and the next
- * search direction.
- */
+/** One GJK simplex reduction and the next search direction. */
 interface IStep {
-  /*
-   * Whether the tetrahedron encloses the origin.
-   */
+  /** Whether the tetrahedron encloses the origin. */
   enclosed: boolean;
 
-  /*
-   * The kept simplex, newest vertex last.
-   */
+  /** The kept simplex, newest vertex last. */
   simplex: IVertex[];
 
-  /*
-   * The next search direction.
-   */
+  /** The next search direction. */
   direction: IAutoMovieVector3;
 }
 
-/*
- * Reduce a simplex, newest vertex last, toward the origin (Ericson 2005,
- * section 9.5).
- */
+/** Reduce a simplex, newest last, toward the origin (Ericson 2005, 9.5). */
 function step(simplex: IVertex[]): IStep {
   function triple(
     a: IAutoMovieVector3,
@@ -453,9 +398,7 @@ function step(simplex: IVertex[]): IStep {
   return { enclosed: true, simplex, direction: { x: 0, y: 0, z: 0 } };
 }
 
-/*
- * A direction perpendicular to a nonzero vector.
- */
+/** Read a direction perpendicular to a nonzero vector. */
 function perpendicular(v: IAutoMovieVector3): IAutoMovieVector3 {
   const seed: IAutoMovieVector3 =
     Math.abs(v.x) <= Math.abs(v.y) && Math.abs(v.x) <= Math.abs(v.z)
@@ -466,9 +409,7 @@ function perpendicular(v: IAutoMovieVector3): IAutoMovieVector3 {
   return AutoMovieEngineVector3.cross(v, seed);
 }
 
-/*
- * A barycentric combination of three points.
- */
+/** Combine three points by barycentric weights. */
 function weigh(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
@@ -486,10 +427,7 @@ function weigh(
   );
 }
 
-/*
- * Barycentric weights of a point on the plane of a triangle (Ericson 2005,
- * section 3.4).
- */
+/** Read barycentric weights on a triangle's plane (Ericson 2005, 3.4). */
 function barycentric(
   p: IAutoMovieVector3,
   a: IAutoMovieVector3,
