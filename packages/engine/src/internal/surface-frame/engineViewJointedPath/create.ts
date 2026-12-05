@@ -112,21 +112,28 @@ export function create(
   };
 }
 
-/**
- * One value-only path walk.
- *
- * Only the analytic jet query allocates derivative vectors.
+/*
+ * One value-only path walk; derivative vectors are allocated only by the
+ * analytic jet query.
  */
 interface ISample {
-  /** Quadrature-origin frame value. */
+  /*
+   * Actual quadrature-origin frame value.
+   */
   value: IAutoMovieLoftSectionFrame;
 
-  /** Analytic unit tangent at that station. */
+  /*
+   * Analytic unit tangent at that station.
+   */
   tangent: AutoMovieVector3Tuple;
 
-  /** Active nonzero turn; undefined on a straight run or turn endpoint. */
+  /*
+   * Active nonzero turn, absent on a straight run or turn endpoint.
+   */
   active: IAutoMovieViewJointedPath.ITurn | undefined;
 
-  /** Unit turn share when active, zero otherwise. */
+  /*
+   * Unit turn share when active, zero otherwise.
+   */
   offset: number;
 }
