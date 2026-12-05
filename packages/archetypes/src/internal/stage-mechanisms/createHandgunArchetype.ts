@@ -4,9 +4,18 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { flintlockHandgunActions } from "./flintlockHandgunActions";
+import { gripHandgunActions } from "./gripHandgunActions";
+import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 import { radiusHandgunActions } from "./radiusHandgunActions";
 import { revolverHandgunActions } from "./revolverHandgunActions";
-import { HandgunRecipe } from "./HandgunRecipe";
+import { triggerHandgunActions } from "./triggerHandgunActions";
+import { HANDGUN_BANDS } from "../firearm-geometry/HANDGUN_BANDS";
+import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";
+import { HANDGUN_AMMUNITION } from "./HANDGUN_AMMUNITION";
+import { HANDGUN_NAMES } from "./HANDGUN_NAMES";
+import { HANDGUN_RACK } from "./HANDGUN_RACK";
+import { HANDGUN_SIGHTS } from "./HANDGUN_SIGHTS";
+import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
 import { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
 
 /**
@@ -24,7 +33,7 @@ export function createHandgunArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension>(
       "handgun",
-      HandgunRecipe.UNITS,
+      HANDGUN_UNITS,
       seed,
       params,
     );
@@ -34,14 +43,14 @@ export function createHandgunArchetype(
     draw.model<AutoMovieArchetypeHandgun.Model>(
       "model",
       params.model,
-      HandgunRecipe.MODELS[frame],
+      HANDGUN_MODELS[frame],
     );
   draw.model<AutoMovieArchetypeHandgun.Sights>(
     "sights",
     params.sights,
-    model.name === undefined ? undefined : HandgunRecipe.SIGHTS[model.name],
+    model.name === undefined ? undefined : HANDGUN_SIGHTS[model.name],
   );
-  draw.dimensions(HandgunRecipe.BANDS[frame], HandgunRecipe.BANDS);
+  draw.dimensions(HANDGUN_BANDS[frame], HANDGUN_BANDS);
   // A revolver's or a flintlock pistol's sight line, where no maker gives its radius: a revolver's from the top strap's groove to the muzzle, a flintlock's along its barrel, which carries no sights.
   if (frame === "revolver" && draw.values.sightRadius === undefined)
     draw.derive("sightRadius", radiusHandgunActions(draw.values));
@@ -56,11 +65,11 @@ export function createHandgunArchetype(
     material: "composite",
     acoustic: "metal",
     id: params.id,
-    name: HandgunRecipe.NAMES[frame],
+    name: HANDGUN_NAMES[frame],
     draw,
   });
   const loaded: number =
-    params.loaded === true ? HandgunRecipe.AMMUNITION[frame] : 0;
+    params.loaded === true ? HANDGUN_AMMUNITION[frame] : 0;
   if (frame === "revolver" || frame === "flintlock") {
     if (frame === "revolver") revolverHandgunActions(builder, d);
     else flintlockHandgunActions(builder, d);
@@ -74,9 +83,9 @@ export function createHandgunArchetype(
   const steel: string = "#2c2f33";
   builder.box(
     "grip",
-    AutoMovieEngineVector3.create(0.03, under, d.gripDepth!),
+    AutoMovieEngineVector3.create(HANDGUN_ACTIONS_ESTIMATES.grip, under, d.gripDepth!),
     AutoMovieEngineVector3.create(0, under / 2, d.gripDepth! / 2),
-    { color: steel, density: 0.5 },
+    { color: steel, density: HANDGUN_ACTIONS_ESTIMATES.density },
   );
   builder.box(
     "slide",
@@ -84,39 +93,8 @@ export function createHandgunArchetype(
     AutoMovieEngineVector3.create(0, top - slide / 2, (rear + muzzle) / 2),
     { color: steel },
   );
-  builder.box(
-    "trigger",
-    AutoMovieEngineVector3.create(0.008, 0.02, 0.006),
-    AutoMovieEngineVector3.create(0, under - 0.02, d.triggerReach! - 0.003),
-    { color: "#55595f" },
-  );
-
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, under / 2, d.gripDepth! / 2),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: d.gripDepth!,
-    length: under,
-  });
-  builder.affordance({
-    id: "trigger",
-    kind: "trigger",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, under - 0.02, d.triggerReach!),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    travel: d.triggerTravel!,
-    parts: ["trigger"],
-  });
+  triggerHandgunActions(builder, d, under);
+  gripHandgunActions(builder, d, under);
   builder.affordance({
     id: "slide",
     kind: "slider",
@@ -128,7 +106,7 @@ export function createHandgunArchetype(
     extent: null,
     grip: "power",
     aperture: d.width!,
-    travel: HandgunRecipe.RACK,
+    travel: HANDGUN_RACK,
     parts: ["slide"],
   });
   for (const [id, z] of [

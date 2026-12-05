@@ -1,6 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { TorchRecipe } from "../internal/practical-lighting/TorchRecipe";
+import { TORCH_HEAD } from "../internal/practical-lighting/TORCH_HEAD";
+import { TORCH_HEAD_DIAMETER } from "../internal/practical-lighting/TORCH_HEAD_DIAMETER";
+import { TORCH_MODELS } from "../internal/practical-lighting/TORCH_MODELS";
+import { TORCH_PRESS } from "../internal/practical-lighting/TORCH_PRESS";
+import { TORCH_UNITS } from "../internal/practical-lighting/TORCH_UNITS";
 
 import { createTorchArchetype } from "../internal/practical-lighting/createTorchArchetype";
 
@@ -34,13 +38,13 @@ export namespace AutoMovieArchetypeTorch {
   }
 
   /** Shared head diameter for both models, 0.057 metres. */
-  export const HEAD_DIAMETER: number = TorchRecipe.HEAD_DIAMETER;
+  export const HEAD_DIAMETER: number = TORCH_HEAD_DIAMETER;
 
   /** Estimated axial length of the wider head, 0.04 metres. */
-  export const HEAD: number = TorchRecipe.HEAD;
+  export const HEAD: number = TORCH_HEAD;
 
   /** Authored switch travel toward the barrel, 0.002 metres. */
-  export const PRESS: number = TorchRecipe.PRESS;
+  export const PRESS: number = TORCH_PRESS;
 
   /** Barrel `grip`, axial `lens` and inward-moving side `switch`. */
   export type Affordance = "grip" | "lens" | "switch";
@@ -54,7 +58,7 @@ export namespace AutoMovieArchetypeTorch {
   /** Units used by both recorded flashlight models. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = TorchRecipe.UNITS;
+  > = TORCH_UNITS;
 
   /**
    * Scene ID and model selection. The selected catalogue row supplies length,
@@ -82,5 +86,5 @@ export namespace AutoMovieArchetypeTorch {
    * @see https://maglite.com/pages/specifications-maglite-2-cell-d-led-flashlight
    * @see https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight
    */
-  export const MODELS: Readonly<Record<Model, Figures>> = TorchRecipe.MODELS;
+  export const MODELS: Readonly<Record<Model, Figures>> = TORCH_MODELS;
 }

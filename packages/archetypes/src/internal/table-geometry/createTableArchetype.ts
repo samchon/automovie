@@ -3,7 +3,14 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { TableRecipe } from "./TableRecipe";
+import { TABLE_BANDS } from "./TABLE_BANDS";
+import { TABLE_ALTAR_PEDESTAL } from "./TABLE_ALTAR_PEDESTAL";
+import { TABLE_COUNTER_OVERHANG } from "./TABLE_COUNTER_OVERHANG";
+import { TABLE_LEG_INSET } from "./TABLE_LEG_INSET";
+import { TABLE_LEG_RADIUS } from "./TABLE_LEG_RADIUS";
+import { TABLE_PUPIL_TOP } from "./TABLE_PUPIL_TOP";
+import { TABLE_SIZES } from "./TABLE_SIZES";
+import { TABLE_UNITS } from "./TABLE_UNITS";
 import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 
 /** Creates a table or counter with its physical top and contact frames. */
@@ -17,18 +24,18 @@ export function createTableArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTable.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTable.Dimension>(
       "table",
-      TableRecipe.UNITS,
+      TABLE_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeTable.Kind = params.kind;
   const d: Partial<Record<AutoMovieArchetypeTable.Dimension, number>> =
-    draw.dimensions(TableRecipe.BANDS[kind], TableRecipe.BANDS);
+    draw.dimensions(TABLE_BANDS[kind], TABLE_BANDS);
   // A service counter's length and a pupil desk's height are one of the sizes their sheets list, never a value between two.
   const size: ICreateTableSize = draw.model(
     "size",
     params.size,
-    TableRecipe.SIZES[kind],
+    TABLE_SIZES[kind],
   );
   const sized: Partial<Record<AutoMovieArchetypeTable.Dimension, number>> = {
     ...d,
@@ -47,7 +54,7 @@ export function createTableArchetype(
     name: NAMES[kind],
     draw,
   });
-  const slab: number = kind === "pupilDesk" ? TableRecipe.PUPIL_TOP : 0.04;
+  const slab: number = kind === "pupilDesk" ? TABLE_PUPIL_TOP : 0.04;
   builder.box(
     "top",
     AutoMovieEngineVector3.create(length, slab, depth),
@@ -56,8 +63,8 @@ export function createTableArchetype(
   );
   if (kind === "altar") {
     // Two pedestals under the top's ends, each standing the legs' inset in from its end.
-    const wide: number = length * TableRecipe.ALTAR_PEDESTAL.width;
-    const deep: number = depth * TableRecipe.ALTAR_PEDESTAL.depth;
+    const wide: number = length * TABLE_ALTAR_PEDESTAL.width;
+    const deep: number = depth * TABLE_ALTAR_PEDESTAL.depth;
     for (const [name, sx] of [
       ["pedestal-left", 1],
       ["pedestal-right", -1],
@@ -66,7 +73,7 @@ export function createTableArchetype(
         name,
         AutoMovieEngineVector3.create(wide, height - slab, deep),
         AutoMovieEngineVector3.create(
-          sx * (length / 2 - TableRecipe.LEG_INSET - wide / 2),
+          sx * (length / 2 - TABLE_LEG_INSET - wide / 2),
           (height - slab) / 2,
           0,
         ),
@@ -78,7 +85,7 @@ export function createTableArchetype(
     kind === "serviceCounter"
   ) {
     const overhang: number =
-      kind === "bar" ? KNEE : TableRecipe.COUNTER_OVERHANG;
+      kind === "bar" ? KNEE : TABLE_COUNTER_OVERHANG;
     builder.box(
       "base",
       AutoMovieEngineVector3.create(length, height - slab, depth - overhang),
@@ -94,16 +101,16 @@ export function createTableArchetype(
     ] as const)
       builder.rod(
         name,
-        TableRecipe.LEG_RADIUS,
+        TABLE_LEG_RADIUS,
         AutoMovieEngineVector3.create(
-          sx * (length / 2 - TableRecipe.LEG_INSET),
+          sx * (length / 2 - TABLE_LEG_INSET),
           0,
-          sz * (depth / 2 - TableRecipe.LEG_INSET),
+          sz * (depth / 2 - TABLE_LEG_INSET),
         ),
         AutoMovieEngineVector3.create(
-          sx * (length / 2 - TableRecipe.LEG_INSET),
+          sx * (length / 2 - TABLE_LEG_INSET),
           height - slab,
-          sz * (depth / 2 - TableRecipe.LEG_INSET),
+          sz * (depth / 2 - TABLE_LEG_INSET),
         ),
         { color: "#a9825a" },
       );

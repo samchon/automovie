@@ -3,7 +3,10 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
-import { StorageBandsData } from "./StorageBandsData";
+import { STORAGE_ADM } from "./STORAGE_ADM";
+import { STORAGE_BILLY } from "./STORAGE_BILLY";
+import { STORAGE_HON } from "./STORAGE_HON";
+import { STORAGE_LYON } from "./STORAGE_LYON";
 
 /**
  * The band of each free dimension of createStorage, by kind, but those
@@ -23,12 +26,12 @@ export const STORAGE_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       1.2,
       1.2,
-      `${StorageBandsData.ADM}: double wardrobe 600 x 1200 mm`,
+      `${STORAGE_ADM}: double wardrobe 600 x 1200 mm`,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.6,
       0.6,
-      `${StorageBandsData.ADM}: double wardrobe 600 x 1200 mm`,
+      `${STORAGE_ADM}: double wardrobe 600 x 1200 mm`,
     ),
     height: AutoMovieArchetypeBand.metres(
       1.8,
@@ -53,12 +56,12 @@ export const STORAGE_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       0.75,
       0.75,
-      `${StorageBandsData.ADM}: chest of drawers 450 x 750 mm`,
+      `${STORAGE_ADM}: chest of drawers 450 x 750 mm`,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.45,
       0.45,
-      `${StorageBandsData.ADM}: chest of drawers 450 x 750 mm`,
+      `${STORAGE_ADM}: chest of drawers 450 x 750 mm`,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.75,
@@ -78,25 +81,25 @@ export const STORAGE_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       15 * AutoMovieArchetypeUnits.INCH,
       15 * AutoMovieArchetypeUnits.INCH,
-      StorageBandsData.HON,
+      STORAGE_HON,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       25 * AutoMovieArchetypeUnits.INCH,
       25 * AutoMovieArchetypeUnits.INCH,
-      StorageBandsData.HON,
+      STORAGE_HON,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       52 * AutoMovieArchetypeUnits.INCH,
       52 * AutoMovieArchetypeUnits.INCH,
-      StorageBandsData.HON,
+      STORAGE_HON,
       true,
     ),
     travel: AutoMovieArchetypeBand.metres(
       (23 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
       (23 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
-      `${StorageBandsData.HON}: a full-suspension drawer drawn its whole filing length`,
+      `${STORAGE_HON}: a full-suspension drawer drawn its whole filing length`,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
@@ -111,12 +114,12 @@ export const STORAGE_BANDS: Readonly<
     height: AutoMovieArchetypeBand.metres(
       72 * AutoMovieArchetypeUnits.INCH,
       72 * AutoMovieArchetypeUnits.INCH,
-      `${StorageBandsData.LYON}: the 72 in opening`,
+      `${STORAGE_LYON}: the 72 in opening`,
     ),
     legs: AutoMovieArchetypeBand.metres(
       6 * AutoMovieArchetypeUnits.INCH,
       6 * AutoMovieArchetypeUnits.INCH,
-      `${StorageBandsData.LYON}: 6 in legs`,
+      `${STORAGE_LYON}: 6 in legs`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -127,14 +130,14 @@ export const STORAGE_BANDS: Readonly<
     ),
   },
   bookcase: {
-    width: AutoMovieArchetypeBand.metres(0.8, 0.8, StorageBandsData.BILLY),
-    depth: AutoMovieArchetypeBand.metres(0.28, 0.28, StorageBandsData.BILLY),
-    height: AutoMovieArchetypeBand.metres(2.02, 2.02, StorageBandsData.BILLY),
+    width: AutoMovieArchetypeBand.metres(0.8, 0.8, STORAGE_BILLY),
+    depth: AutoMovieArchetypeBand.metres(0.28, 0.28, STORAGE_BILLY),
+    height: AutoMovieArchetypeBand.metres(2.02, 2.02, STORAGE_BILLY),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       30,
       38,
-      `${StorageBandsData.BILLY}: 36.85 kg packed, the assembled bookcase a little less`,
+      `${STORAGE_BILLY}: 36.85 kg packed, the assembled bookcase a little less`,
       true,
     ),
   },

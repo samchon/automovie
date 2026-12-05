@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSafeData } from "../internal/storage-mechanisms/AutoMovieArchetypeSafeData";
+import { SAFE_AMSEC } from "../internal/storage-mechanisms/SAFE_AMSEC";
 
 import { createSafeArchetype } from "../internal/storage-mechanisms/createSafeArchetype";
 
@@ -82,38 +82,38 @@ export namespace AutoMovieArchetypeSafe {
     height: AutoMovieArchetypeBand.metres(
       59.25 * AutoMovieArchetypeUnits.INCH,
       59.25 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSafeData.AMSEC,
+      SAFE_AMSEC,
     ),
     width: AutoMovieArchetypeBand.metres(
       30 * AutoMovieArchetypeUnits.INCH,
       30 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSafeData.AMSEC,
+      SAFE_AMSEC,
     ),
     depth: AutoMovieArchetypeBand.metres(
       26 * AutoMovieArchetypeUnits.INCH,
       26 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSafeData.AMSEC,
+      SAFE_AMSEC,
     ),
     clearHeight: AutoMovieArchetypeBand.metres(
       51.75 * AutoMovieArchetypeUnits.INCH,
       51.75 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSafeData.AMSEC,
+      SAFE_AMSEC,
     ),
     clearWidth: AutoMovieArchetypeBand.metres(
       (22 + 5 / 16) * AutoMovieArchetypeUnits.INCH,
       (22 + 5 / 16) * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSafeData.AMSEC,
+      SAFE_AMSEC,
     ),
     door: AutoMovieArchetypeBand.metres(
       4.75 * AutoMovieArchetypeUnits.INCH,
       4.75 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSafeData.AMSEC,
+      SAFE_AMSEC,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       1081 * AutoMovieArchetypeUnits.POUND,
       1081 * AutoMovieArchetypeUnits.POUND,
-      AutoMovieArchetypeSafeData.AMSEC,
+      SAFE_AMSEC,
     ),
   };
 }

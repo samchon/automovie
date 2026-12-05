@@ -2,7 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRockData } from "../internal/rock-geometry/AutoMovieArchetypeRockData";
+import { ROCK_GRAVITY } from "../internal/rock-geometry/ROCK_GRAVITY";
+import { ROCK_WENTWORTH } from "../internal/rock-geometry/ROCK_WENTWORTH";
 
 import { createRockArchetype } from "../internal/rock-geometry/createRockArchetype";
 
@@ -110,17 +111,17 @@ export namespace AutoMovieArchetypeRock {
       diameter: AutoMovieArchetypeBand.metres(
         0.064,
         0.256,
-        AutoMovieArchetypeRockData.WENTWORTH,
+        ROCK_WENTWORTH,
       ),
-      gravity: AutoMovieArchetypeRockData.GRAVITY,
+      gravity: ROCK_GRAVITY,
     },
     boulder: {
       diameter: AutoMovieArchetypeBand.metres(
         0.256,
         1.024,
-        AutoMovieArchetypeRockData.WENTWORTH,
+        ROCK_WENTWORTH,
       ),
-      gravity: AutoMovieArchetypeRockData.GRAVITY,
+      gravity: ROCK_GRAVITY,
     },
   };
 }

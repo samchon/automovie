@@ -2,7 +2,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 import { STORAGE_MODELS } from "./STORAGE_MODELS";
-import { StorageRecipe } from "./StorageRecipe";
+import { STORAGE_BANDS } from "./STORAGE_BANDS";
+import { STORAGE_UNITS } from "./STORAGE_UNITS";
 
 import type { IStorageMechanismsDrawn } from "./IStorageMechanismsDrawn";
 import type { StorageMechanismsBuilder } from "./StorageMechanismsBuilder";
@@ -20,7 +21,7 @@ export function drawStorageMechanisms<Id extends AutoMovieArchetypeStorage.Affor
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStorage.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeStorage.Dimension>(
       "storage",
-      StorageRecipe.UNITS,
+      STORAGE_UNITS,
       seed,
       params,
     );
@@ -32,7 +33,7 @@ export function drawStorageMechanisms<Id extends AutoMovieArchetypeStorage.Affor
     STORAGE_MODELS[kind],
   ).figures;
   const d: Partial<Record<AutoMovieArchetypeStorage.Dimension, number>> = {
-    ...session.dimensions(StorageRecipe.BANDS[kind], StorageRecipe.BANDS),
+    ...session.dimensions(STORAGE_BANDS[kind], STORAGE_BANDS),
     ...model,
   };
   const builder: StorageMechanismsBuilder<Id> = new AutoMovieArchetypeBuilder({

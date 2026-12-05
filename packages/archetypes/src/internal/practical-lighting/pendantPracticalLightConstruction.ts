@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
-import { LightRecipe } from "./LightRecipe";
+import { LIGHT_CORD } from "./LIGHT_CORD";
 
 import type { PracticalLightConstructionPendantContact } from "./PracticalLightConstructionPendantContact";
 import { drawPracticalLightConstruction } from "./drawPracticalLightConstruction";
@@ -21,7 +21,7 @@ export function pendantPracticalLightConstruction(
   const mouth: number = -drop - d.height!;
   builder.rod(
     "cord",
-    LightRecipe.CORD,
+    LIGHT_CORD,
     AutoMovieEngineVector3.create(0, 0, 0),
     AutoMovieEngineVector3.create(0, -drop, 0),
     {

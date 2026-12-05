@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { PlatformBedRecipe } from "../internal/bed-geometry/PlatformBedRecipe";
+import { PLATFORM_BED_KINDS } from "../internal/bed-geometry/PLATFORM_BED_KINDS";
 
 import { createPlatformBedArchetype } from "../internal/bed-geometry/createPlatformBedArchetype";
 
@@ -63,5 +63,5 @@ export namespace AutoMovieArchetypePlatformBed {
   }
 
   /** Platform size selectors admitted by `create`. */
-  export const KINDS: readonly IParams["kind"][] = PlatformBedRecipe.KINDS;
+  export const KINDS: readonly IParams["kind"][] = PLATFORM_BED_KINDS;
 }

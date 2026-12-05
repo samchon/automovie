@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRampData } from "../internal/building-access/AutoMovieArchetypeRampData";
+import { RAMP_ADA } from "../internal/building-access/RAMP_ADA";
 
 import { createRampArchetype } from "../internal/building-access/createRampArchetype";
 
@@ -85,19 +85,19 @@ export namespace AutoMovieArchetypeRamp {
       "",
       1 / 20,
       1 / 12,
-      `${AutoMovieArchetypeRampData.ADA} 405.2, a ramp run no steeper than 1:12; a surface no steeper than 1:20 is a walk, not a ramp (106.5, the definition of a ramp, not re-read)`,
+      `${RAMP_ADA} 405.2, a ramp run no steeper than 1:12; a surface no steeper than 1:20 is a walk, not a ramp (106.5, the definition of a ramp, not re-read)`,
     ),
     rise: AutoMovieArchetypeBand.of(
       "m",
       0.15,
       0.76,
-      `${AutoMovieArchetypeRampData.ADA} 405.6, a run rises at most 30 in (760 mm); 405.8 requires handrails above 6 in (150 mm), taken as the least rise worth a ramp`,
+      `${RAMP_ADA} 405.6, a run rises at most 30 in (760 mm); 405.8 requires handrails above 6 in (150 mm), taken as the least rise worth a ramp`,
     ),
     width: AutoMovieArchetypeBand.of(
       "m",
       0.915,
       1.2,
-      `${AutoMovieArchetypeRampData.ADA} 405.5, clear width at least 36 in (915 mm); the upper end is an estimate`,
+      `${RAMP_ADA} 405.5, clear width at least 36 in (915 mm); the upper end is an estimate`,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

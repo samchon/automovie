@@ -7,7 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IObstacleDrawObstacle } from "./IObstacleDrawObstacle";
 import { beginObstacleDraw } from "./beginObstacleDraw";
 
-import { RopeStanchionsRecipe } from "../street-fixtures/RopeStanchionsRecipe";
+import { ROPE_STANCHIONS_BASE_THICKNESS } from "../street-fixtures/ROPE_STANCHIONS_BASE_THICKNESS";
 
 import { AutoMovieArchetypeRopeStanchions } from "../../architecture/AutoMovieArchetypeRopeStanchions";
 
@@ -50,7 +50,7 @@ export function createRopeStanchionsArchetype(
       AutoMovieEngineVector3.create(x, 0, z),
       AutoMovieEngineVector3.create(
         x,
-        RopeStanchionsRecipe.BASE_THICKNESS,
+        ROPE_STANCHIONS_BASE_THICKNESS,
         z,
       ),
       {
@@ -62,7 +62,7 @@ export function createRopeStanchionsArchetype(
       r,
       AutoMovieEngineVector3.create(
         x,
-        RopeStanchionsRecipe.BASE_THICKNESS,
+        ROPE_STANCHIONS_BASE_THICKNESS,
         z,
       ),
       AutoMovieEngineVector3.create(x, height, z),

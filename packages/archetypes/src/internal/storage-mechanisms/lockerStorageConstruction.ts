@@ -1,6 +1,6 @@
-import "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { StorageConstructionData } from "./StorageConstructionData";
+import { STORAGE_CONSTRUCTION_STEEL } from "./STORAGE_CONSTRUCTION_STEEL";
 
 import type { StorageConstructionBuilder } from "./StorageConstructionBuilder";
 import type { StorageConstructionDrawn } from "./StorageConstructionDrawn";
@@ -37,13 +37,13 @@ export function lockerStorageConstruction(builder: StorageConstructionBuilder, d
   ] as const)
     builder.box(
       id,
-      StorageConstructionData.v(0.03, legs, 0.03),
-      StorageConstructionData.v(
+      AutoMovieEngineVector3.create(0.03, legs, 0.03),
+      AutoMovieEngineVector3.create(
         sx * (width / 2 - 0.015),
         legs / 2,
         sz * (depth / 2 - 0.015),
       ),
-      { color: StorageConstructionData.STEEL, surface: "steel" },
+      { color: STORAGE_CONSTRUCTION_STEEL, surface: "steel" },
     );
   for (const [id, x] of [
     ["side-left", width / 2 - t / 2],
@@ -51,18 +51,18 @@ export function lockerStorageConstruction(builder: StorageConstructionBuilder, d
   ] as const)
     builder.box(
       id,
-      StorageConstructionData.v(t, top - legs, body),
-      StorageConstructionData.v(x, mid, back + body / 2),
+      AutoMovieEngineVector3.create(t, top - legs, body),
+      AutoMovieEngineVector3.create(x, mid, back + body / 2),
       {
-        color: StorageConstructionData.STEEL,
+        color: STORAGE_CONSTRUCTION_STEEL,
         surface: "steel",
       },
     );
   builder.box(
     "back",
-    StorageConstructionData.v(width - 2 * t, top - legs, t),
-    StorageConstructionData.v(0, mid, back + t / 2),
-    { color: StorageConstructionData.STEEL, surface: "steel" },
+    AutoMovieEngineVector3.create(width - 2 * t, top - legs, t),
+    AutoMovieEngineVector3.create(0, mid, back + t / 2),
+    { color: STORAGE_CONSTRUCTION_STEEL, surface: "steel" },
   );
   for (const [id, y] of [
     ["bottom", legs + t / 2],
@@ -70,31 +70,31 @@ export function lockerStorageConstruction(builder: StorageConstructionBuilder, d
   ] as const)
     builder.box(
       id,
-      StorageConstructionData.v(width - 2 * t, t, body - t),
-      StorageConstructionData.v(0, y, back + t + (body - t) / 2),
-      { color: StorageConstructionData.STEEL, surface: "steel" },
+      AutoMovieEngineVector3.create(width - 2 * t, t, body - t),
+      AutoMovieEngineVector3.create(0, y, back + t + (body - t) / 2),
+      { color: STORAGE_CONSTRUCTION_STEEL, surface: "steel" },
     );
   const shelf: number = legs + STORAGE_CONSTRUCTION_LOCKER_SHELF;
   const inside: number = back + t + (body - t) / 2;
   builder.box(
     "shelf",
-    StorageConstructionData.v(width - 2 * t, t, body - t),
-    StorageConstructionData.v(0, shelf - t / 2, inside),
-    { color: StorageConstructionData.STEEL, surface: "steel" },
+    AutoMovieEngineVector3.create(width - 2 * t, t, body - t),
+    AutoMovieEngineVector3.create(0, shelf - t / 2, inside),
+    { color: STORAGE_CONSTRUCTION_STEEL, surface: "steel" },
   );
   builder.affordance({
     id: "shelf1",
     kind: "stack-top",
     frame: AutoMovieArchetypeFrame.upright(
-      StorageConstructionData.v(0, shelf, inside),
+      AutoMovieEngineVector3.create(0, shelf, inside),
     ),
     extent: rectangleStorageConstruction(width - 2 * t, body - t),
   });
   const face: number = back + depth;
   builder.box(
     "door",
-    StorageConstructionData.v(width, top - legs, t),
-    StorageConstructionData.v(0, mid, face - t / 2),
+    AutoMovieEngineVector3.create(width, top - legs, t),
+    AutoMovieEngineVector3.create(0, mid, face - t / 2),
     {
       color: "#a3acb4",
       surface: "steel",
@@ -104,9 +104,9 @@ export function lockerStorageConstruction(builder: StorageConstructionBuilder, d
     id: "door",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      StorageConstructionData.v(-width / 2, mid, face),
-      StorageConstructionData.v(0, -1, 0),
-      StorageConstructionData.v(1, 0, 0),
+      AutoMovieEngineVector3.create(-width / 2, mid, face),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     parts: ["door"],

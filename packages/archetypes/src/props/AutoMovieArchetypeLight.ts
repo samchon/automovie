@@ -6,7 +6,14 @@ import { AutoMovieArchetypeFireTorch } from "./AutoMovieArchetypeFireTorch";
 import { AutoMovieArchetypeLantern } from "./AutoMovieArchetypeLantern";
 import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
 import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
-import { LightRecipe } from "../internal/practical-lighting/LightRecipe";
+import { LIGHT_BANDS } from "../internal/practical-lighting/LIGHT_BANDS";
+import { LIGHT_BASE } from "../internal/practical-lighting/LIGHT_BASE";
+import { LIGHT_CORD } from "../internal/practical-lighting/LIGHT_CORD";
+import { LIGHT_GLOBE_TOP } from "../internal/practical-lighting/LIGHT_GLOBE_TOP";
+import { LIGHT_LANTERN_ESTIMATES } from "../internal/practical-lighting/LIGHT_LANTERN_ESTIMATES";
+import { LIGHT_SHADE_MASS } from "../internal/practical-lighting/LIGHT_SHADE_MASS";
+import { LIGHT_STEM } from "../internal/practical-lighting/LIGHT_STEM";
+import { LIGHT_UNITS } from "../internal/practical-lighting/LIGHT_UNITS";
 
 import { createLightArchetype } from "../internal/seeded-parameters/createLightArchetype";
 
@@ -106,7 +113,7 @@ export namespace AutoMovieArchetypeLight {
   ];
 
   /** Dietz globe upper diameter in metres, converted from 2 3/8 inches. */
-  export const GLOBE_TOP: number = LightRecipe.GLOBE_TOP;
+  export const GLOBE_TOP: number = LIGHT_GLOBE_TOP;
 
   /**
    * Provisionally sets a burner height of 0.09 metres, bail wire diameter of
@@ -114,16 +121,16 @@ export namespace AutoMovieArchetypeLight {
    * emitter visible through the glass.
    */
   export const LANTERN_ESTIMATES: Readonly<ILanternEstimates> =
-    LightRecipe.LANTERN_ESTIMATES;
+    LIGHT_LANTERN_ESTIMATES;
 
   /** Authored pendant cord radius, 0.003 metres. */
-  export const CORD: number = LightRecipe.CORD;
+  export const CORD: number = LIGHT_CORD;
 
   /** Standing lamp base plate thickness as 0.1 times the base diameter. */
-  export const BASE: number = LightRecipe.BASE;
+  export const BASE: number = LIGHT_BASE;
 
   /** Standing lamp stem radius as 0.04 times the base diameter. */
-  export const STEM: number = LightRecipe.STEM;
+  export const STEM: number = LIGHT_STEM;
 
   /**
    * Shade masses in kilograms for the RINGSTA table and floor forms. The
@@ -132,7 +139,7 @@ export namespace AutoMovieArchetypeLight {
    */
   export const SHADE_MASS: Readonly<
     Record<AutoMovieArchetypeStandingLamp.Kind, number>
-  > = LightRecipe.SHADE_MASS;
+  > = LIGHT_SHADE_MASS;
 
   /**
    * Holding `grip`, pendant or lantern mounting `hook` and `light` socket. The
@@ -168,7 +175,7 @@ export namespace AutoMovieArchetypeLight {
   /** Common units for the saved practical-light measurement tables. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = LightRecipe.UNITS;
+  > = LIGHT_UNITS;
 
   /** Saved kind, optional scene ID and measurements admitted by that form. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -185,7 +192,7 @@ export namespace AutoMovieArchetypeLight {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = LightRecipe.BANDS;
+  > = LIGHT_BANDS;
 
   /** A lantern's estimated fittings, the shape of `LANTERN_ESTIMATES`. */
   export interface ILanternEstimates {

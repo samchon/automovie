@@ -2,7 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
-import { LightRecipe } from "./LightRecipe";
+import { LIGHT_BASE } from "./LIGHT_BASE";
+import { LIGHT_SHADE_MASS } from "./LIGHT_SHADE_MASS";
+import { LIGHT_STEM } from "./LIGHT_STEM";
 
 import type { PracticalLightConstructionStandingKind } from "./PracticalLightConstructionStandingKind";
 import type { PracticalLightConstructionStandingContact } from "./PracticalLightConstructionStandingContact";
@@ -20,10 +22,10 @@ export function standingPracticalLightConstruction(
     drawPracticalLightConstruction<PracticalLightConstructionStandingContact>(kind, params, seed);
   // A round base on the floor, a stem up to the lampholder, and the shade round it below the lamp's top.
   // The shade weighs its own net weight; the base's net weight is split between the plate and the stem by volume.
-  const plate: number = d.base! * LightRecipe.BASE;
-  const stem: number = d.base! * LightRecipe.STEM;
+  const plate: number = d.base! * LIGHT_BASE;
+  const stem: number = d.base! * LIGHT_STEM;
   const bottom: number = d.overall! - d.height!;
-  const shade: number = LightRecipe.SHADE_MASS[kind] / d.mass!;
+  const shade: number = LIGHT_SHADE_MASS[kind] / d.mass!;
   const plateVolume: number = (d.base! / 2) ** 2 * plate;
   const stemVolume: number = stem ** 2 * (d.stem! - plate);
   const share: number =

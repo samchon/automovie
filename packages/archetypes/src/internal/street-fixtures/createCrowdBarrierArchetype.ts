@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { CrowdBarrierRecipe } from "./CrowdBarrierRecipe";
+import { CROWD_BARRIER_ESTIMATES } from "./CROWD_BARRIER_ESTIMATES";
 
 import type { IObstacleDrawObstacle } from "../mounted-fixtures/IObstacleDrawObstacle";
 import { beginObstacleDraw } from "../mounted-fixtures/beginObstacleDraw";
@@ -33,7 +33,7 @@ export function createCrowdBarrierArchetype(
   const length: number = d.length!;
   const height: number = d.height!;
   const r: number = d.tube! / 2;
-  const z: number = CrowdBarrierRecipe.ESTIMATES.foot / 2;
+  const z: number = CROWD_BARRIER_ESTIMATES.foot / 2;
   const rail: number = height - r;
   for (const [side, sign] of [
     ["left", 1],
@@ -44,7 +44,7 @@ export function createCrowdBarrierArchetype(
       `foot-${side}`,
       r,
       AutoMovieEngineVector3.create(x, r, 0),
-      AutoMovieEngineVector3.create(x, r, CrowdBarrierRecipe.ESTIMATES.foot),
+      AutoMovieEngineVector3.create(x, r, CROWD_BARRIER_ESTIMATES.foot),
       {
         color: "#a7abb0",
       },
@@ -73,12 +73,12 @@ export function createCrowdBarrierArchetype(
     r,
     AutoMovieEngineVector3.create(
       -length / 2 + r,
-      CrowdBarrierRecipe.ESTIMATES.bottomRail,
+      CROWD_BARRIER_ESTIMATES.bottomRail,
       z,
     ),
     AutoMovieEngineVector3.create(
       length / 2 - r,
-      CrowdBarrierRecipe.ESTIMATES.bottomRail,
+      CROWD_BARRIER_ESTIMATES.bottomRail,
       z,
     ),
     { color: "#a7abb0" },
@@ -89,10 +89,10 @@ export function createCrowdBarrierArchetype(
     const x: number = -span / 2 + (span * k) / (count + 1);
     builder.rod(
       `picket-${k}`,
-      CrowdBarrierRecipe.ESTIMATES.picket / 2,
+      CROWD_BARRIER_ESTIMATES.picket / 2,
       AutoMovieEngineVector3.create(
         x,
-        CrowdBarrierRecipe.ESTIMATES.bottomRail,
+        CROWD_BARRIER_ESTIMATES.bottomRail,
         z,
       ),
       AutoMovieEngineVector3.create(x, rail, z),

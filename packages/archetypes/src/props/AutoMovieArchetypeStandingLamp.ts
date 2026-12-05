@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-import { StandingLampRecipe } from "../internal/practical-lighting/StandingLampRecipe";
+import { STANDING_LAMP_KINDS } from "../internal/practical-lighting/STANDING_LAMP_KINDS";
 
 import { createStandingLampArchetype } from "../internal/practical-lighting/createStandingLampArchetype";
 
@@ -66,5 +66,5 @@ export namespace AutoMovieArchetypeStandingLamp {
   }
 
   /** The two accepted standing forms in table-then-floor order. */
-  export const KINDS: readonly IParams["kind"][] = StandingLampRecipe.KINDS;
+  export const KINDS: readonly IParams["kind"][] = STANDING_LAMP_KINDS;
 }

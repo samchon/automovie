@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeKettlebellData } from "../internal/load-models/AutoMovieArchetypeKettlebellData";
+import { KETTLEBELL_BELL } from "../internal/load-models/KETTLEBELL_BELL";
 
 import { createKettlebellArchetype } from "../internal/load-models/createKettlebellArchetype";
 
@@ -87,19 +87,19 @@ export namespace AutoMovieArchetypeKettlebell {
       height: AutoMovieArchetypeBand.metres(
         0.28,
         0.28,
-        AutoMovieArchetypeKettlebellData.BELL,
+        KETTLEBELL_BELL,
         true,
       ),
       diameter: AutoMovieArchetypeBand.metres(
         0.21,
         0.21,
-        AutoMovieArchetypeKettlebellData.BELL,
+        KETTLEBELL_BELL,
         true,
       ),
       handleDiameter: AutoMovieArchetypeBand.metres(
         0.033,
         0.035,
-        AutoMovieArchetypeKettlebellData.BELL,
+        KETTLEBELL_BELL,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(

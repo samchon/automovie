@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { JerseyBarrierRecipe } from "../internal/street-fixtures/JerseyBarrierRecipe";
+import { JERSEY_BARRIER_LOWER_FACE } from "../internal/street-fixtures/JERSEY_BARRIER_LOWER_FACE";
 
 import { createJerseyBarrierArchetype } from "../internal/street-fixtures/createJerseyBarrierArchetype";
 
@@ -59,5 +59,5 @@ export namespace AutoMovieArchetypeJerseyBarrier {
   }
 
   /** Lower-face slope above the ground, degrees, per FHWA-RD-89-036 Figure 1. */
-  export const LOWER_FACE: number = JerseyBarrierRecipe.LOWER_FACE;
+  export const LOWER_FACE: number = JERSEY_BARRIER_LOWER_FACE;
 }

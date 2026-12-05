@@ -5,7 +5,8 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import "../internal/building-access/ADA_RANGES";
-import { AutoMovieArchetypeWindowData } from "../internal/building-openings/AutoMovieArchetypeWindowData";
+import { WINDOW_HANDLE } from "../internal/building-openings/WINDOW_HANDLE";
+import { WINDOW_SHARED } from "../internal/building-openings/WINDOW_SHARED";
 
 import { createWindowArchetype } from "../internal/building-openings/createWindowArchetype";
 
@@ -118,8 +119,8 @@ export namespace AutoMovieArchetypeWindow {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = {
     casement: {
-      ...AutoMovieArchetypeWindowData.SHARED,
-      handleHeight: AutoMovieArchetypeWindowData.HANDLE,
+      ...WINDOW_SHARED,
+      handleHeight: WINDOW_HANDLE,
       swing: AutoMovieArchetypeBand.of(
         "degrees",
         90,
@@ -129,7 +130,7 @@ export namespace AutoMovieArchetypeWindow {
       ),
     },
     hung: {
-      ...AutoMovieArchetypeWindowData.SHARED,
+      ...WINDOW_SHARED,
       travel: AutoMovieArchetypeBand.metres(
         0.4,
         0.45,
@@ -138,8 +139,8 @@ export namespace AutoMovieArchetypeWindow {
       ),
     },
     sliding: {
-      ...AutoMovieArchetypeWindowData.SHARED,
-      handleHeight: AutoMovieArchetypeWindowData.HANDLE,
+      ...WINDOW_SHARED,
+      handleHeight: WINDOW_HANDLE,
       travel: AutoMovieArchetypeBand.metres(
         0.28,
         0.3,

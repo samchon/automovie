@@ -14,7 +14,10 @@ import type { AutoMovieArchetypeFracture } from "./AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
 import type { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
-import { ArchetypeBuilderParts } from "../internal/model-assembly/ArchetypeBuilderParts";
+import { addArchetypeBuilderPart } from "../internal/model-assembly/addArchetypeBuilderPart";
+import { createArchetypeBuilderParts } from "../internal/model-assembly/createArchetypeBuilderParts";
+import type { IArchetypeBuilderParts } from "../internal/model-assembly/IArchetypeBuilderParts";
+import { NEUTRAL_ARCHETYPE_COLOR } from "../internal/model-assembly/NEUTRAL_ARCHETYPE_COLOR";
 import type { IArchetypeBuilderTypesProps } from "../internal/model-assembly/IArchetypeBuilderTypesProps";
 import type { IArchetypeBuilderTypesOptions } from "../internal/model-assembly/IArchetypeBuilderTypesOptions";
 import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
@@ -48,7 +51,7 @@ export class AutoMovieArchetypeBuilder<
   Dimension extends string,
 > {
   /** Parts and their common material/mass/cell ownership. */
-  readonly #inventory: ArchetypeBuilderParts;
+  readonly #inventory: IArchetypeBuilderParts;
 
   /** The affordances so far, at rest. */
   readonly #affordances: (IAutoMovieAffordance & { id: Id })[] = [];
@@ -73,7 +76,7 @@ export class AutoMovieArchetypeBuilder<
    */
   public constructor(props: AutoMovieArchetypeBuilder.IProps<Dimension>) {
     this.#props = props;
-    this.#inventory = new ArchetypeBuilderParts(props.draw.archetype);
+    this.#inventory = createArchetypeBuilderParts(props.draw.archetype);
   }
 
   /**
@@ -187,7 +190,7 @@ export class AutoMovieArchetypeBuilder<
     options?: Pick<AutoMovieArchetypeBuilder.IOptions, "color" | "rotation">,
   ): this {
     const geometry: IAutoMovieGeometry = { type: "mesh", mesh };
-    this.#inventory.add(id, geometry, at, options?.rotation, options);
+    addArchetypeBuilderPart(this.#inventory, id, geometry, at, options?.rotation, options);
     return this;
   }
 
@@ -323,7 +326,7 @@ export class AutoMovieArchetypeBuilder<
     options: AutoMovieArchetypeBuilder.IOptions | undefined,
   ): this {
     const geometry: IAutoMovieGeometry = { type: "primitive", shape };
-    this.#inventory.add(id, geometry, at, rotation, options);
+    addArchetypeBuilderPart(this.#inventory, id, geometry, at, rotation, options);
     return this;
   }
 }
@@ -331,7 +334,7 @@ export class AutoMovieArchetypeBuilder<
 /** Companion types of {@link AutoMovieArchetypeBuilder}. */
 export namespace AutoMovieArchetypeBuilder {
   /** The colour of a part that states none: a mid grey. */
-  export const NEUTRAL: string = ArchetypeBuilderParts.NEUTRAL;
+  export const NEUTRAL: string = NEUTRAL_ARCHETYPE_COLOR;
 
   /** The producer identity and draw record, with an explicit physical material. */
   export type IProps<Dimension extends string> =

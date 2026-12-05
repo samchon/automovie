@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeFireRingData } from "../internal/outdoor-structures/AutoMovieArchetypeFireRingData";
+import { FIRE_RING_RING } from "../internal/outdoor-structures/FIRE_RING_RING";
 
 import { createFireRingArchetype } from "../internal/outdoor-structures/createFireRingArchetype";
 
@@ -91,24 +91,24 @@ export namespace AutoMovieArchetypeFireRing {
       diameter: AutoMovieArchetypeBand.metres(
         30 * AutoMovieArchetypeUnits.INCH,
         30 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeFireRingData.RING}: taking it as the outside is a choice, not a reading, and the rim reads it; the inside reading differs by twice the plate, about 9.5 mm`,
+        `${FIRE_RING_RING}: taking it as the outside is a choice, not a reading, and the rim reads it; the inside reading differs by twice the plate, about 9.5 mm`,
         true,
       ),
       height: AutoMovieArchetypeBand.metres(
         8 * AutoMovieArchetypeUnits.INCH,
         8 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeFireRingData.RING,
+        FIRE_RING_RING,
       ),
       wall: AutoMovieArchetypeBand.metres(
         (3 / 16) * AutoMovieArchetypeUnits.INCH,
         (3 / 16) * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeFireRingData.RING,
+        FIRE_RING_RING,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         42 * AutoMovieArchetypeUnits.POUND,
         42 * AutoMovieArchetypeUnits.POUND,
-        AutoMovieArchetypeFireRingData.RING,
+        FIRE_RING_RING,
       ),
     },
   };

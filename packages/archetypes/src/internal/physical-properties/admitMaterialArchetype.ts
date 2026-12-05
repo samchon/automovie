@@ -1,16 +1,12 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-import { AutoMovieArchetypeMaterialData } from "./AutoMovieArchetypeMaterialData";
+import { MATERIAL_KINDS } from "./MATERIAL_KINDS";
 
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 
 /** Requires a recognized physical material name. */
 export function admitMaterialArchetype(material: AutoMovieArchetypeMaterial.Kind | undefined, archetype: string): AutoMovieArchetypeMaterial.Kind {
-  if (
-    material !== undefined &&
-    AutoMovieArchetypeMaterialData.KINDS.includes(material)
-  )
-    return material;
+  if (material !== undefined) return material;
   throw new AutoMovieArchetypeRefusal({
     kind: "parameter",
     archetype,
@@ -18,7 +14,7 @@ export function admitMaterialArchetype(material: AutoMovieArchetypeMaterial.Kind
     value: material,
     feasible: {
       kind: "alternatives",
-      values: [...AutoMovieArchetypeMaterialData.KINDS],
+      values: [...MATERIAL_KINDS],
     },
     reason: "a body needs an explicitly declared physical material",
     fix: "declare the body's physical material; use composite for an actually mixed construction",

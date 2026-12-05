@@ -3,7 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMagazineData } from "../internal/stage-mechanisms/AutoMovieArchetypeMagazineData";
+import { MAGAZINE_PMAG } from "../internal/stage-mechanisms/MAGAZINE_PMAG";
+import { MAGAZINE_STRIKE } from "../internal/stage-mechanisms/MAGAZINE_STRIKE";
 
 import { createMagazineArchetype } from "../internal/stage-prop-geometry/createMagazineArchetype";
 
@@ -114,46 +115,46 @@ export namespace AutoMovieArchetypeMagazine {
       length: AutoMovieArchetypeBand.metres(
         0.12555,
         0.12555,
-        AutoMovieArchetypeMagazineData.STRIKE,
+        MAGAZINE_STRIKE,
       ),
       width: AutoMovieArchetypeBand.metres(
         0.0285,
         0.0285,
-        AutoMovieArchetypeMagazineData.STRIKE,
+        MAGAZINE_STRIKE,
       ),
       depth: AutoMovieArchetypeBand.metres(
         0.04188,
         0.04188,
-        `${AutoMovieArchetypeMagazineData.STRIKE}; its 41.88 mm height is taken as front to back, the other two being the length and the double stack's width`,
+        `${MAGAZINE_STRIKE}; its 41.88 mm height is taken as front to back, the other two being the length and the double stack's width`,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         1.4 * AutoMovieArchetypeUnits.OUNCE,
         1.4 * AutoMovieArchetypeUnits.OUNCE,
-        AutoMovieArchetypeMagazineData.STRIKE,
+        MAGAZINE_STRIKE,
       ),
     },
     rifle: {
       length: AutoMovieArchetypeBand.metres(
         7.5 * AutoMovieArchetypeUnits.INCH,
         7.5 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMagazineData.PMAG,
+        MAGAZINE_PMAG,
       ),
       width: AutoMovieArchetypeBand.metres(
         0.87 * AutoMovieArchetypeUnits.INCH,
         0.87 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMagazineData.PMAG,
+        MAGAZINE_PMAG,
       ),
       depth: AutoMovieArchetypeBand.metres(
         2.6 * AutoMovieArchetypeUnits.INCH,
         2.6 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMagazineData.PMAG,
+        MAGAZINE_PMAG,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         5 * AutoMovieArchetypeUnits.OUNCE,
         0.146,
-        AutoMovieArchetypeMagazineData.PMAG,
+        MAGAZINE_PMAG,
       ),
     },
   };

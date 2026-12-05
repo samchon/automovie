@@ -14,7 +14,7 @@ import type {
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
-import { FurnishRoomData } from "./FurnishRoomData";
+import { FURNISH_ROOM_WALL_FACES } from "./FURNISH_ROOM_WALL_FACES";
 import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
 import type { IFurnishRoomItem } from "./IFurnishRoomItem";
 import type { IFurnishRoomParams } from "./IFurnishRoomParams";
@@ -205,7 +205,7 @@ export function furnishRoom(
       anchors[`${role}/${name}`] = target;
     const wall: AutoMovieFurnishingWall | undefined = related.walls.get(role);
     if (wall !== undefined) {
-      const [point, normal] = FurnishRoomData.WALL_FACES[wall](width, depth);
+      const [point, normal] = FURNISH_ROOM_WALL_FACES[wall](width, depth);
       mounts.push({
         node: `${context.id}/${role}`,
         wall: `${context.id}/walls/${wall}`,

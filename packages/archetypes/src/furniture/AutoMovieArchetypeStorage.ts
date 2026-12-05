@@ -4,7 +4,8 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
-import { StorageRecipe } from "../internal/storage-mechanisms/StorageRecipe";
+import { STORAGE_BANDS } from "../internal/storage-mechanisms/STORAGE_BANDS";
+import { STORAGE_UNITS } from "../internal/storage-mechanisms/STORAGE_UNITS";
 
 import { createStorageArchetype } from "../internal/seeded-parameters/createStorageArchetype";
 
@@ -153,7 +154,7 @@ export namespace AutoMovieArchetypeStorage {
    */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = StorageRecipe.UNITS;
+  > = STORAGE_UNITS;
 
   /**
    * Catalogue choices by saved storage kind.
@@ -220,5 +221,5 @@ export namespace AutoMovieArchetypeStorage {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = StorageRecipe.BANDS;
+  > = STORAGE_BANDS;
 }

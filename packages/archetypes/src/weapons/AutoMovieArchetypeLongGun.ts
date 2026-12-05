@@ -1,7 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { LongGunRecipe } from "../internal/stage-mechanisms/LongGunRecipe";
+import { LONG_GUN_BANDS } from "../internal/firearm-geometry/LONG_GUN_BANDS";
+import { LONG_GUN_MODELS } from "../internal/firearm-geometry/LONG_GUN_MODELS";
+import { LONG_GUN_FORE_END } from "../internal/stage-mechanisms/LONG_GUN_FORE_END";
+import { LONG_GUN_KINDS } from "../internal/stage-mechanisms/LONG_GUN_KINDS";
+import { LONG_GUN_NAMES } from "../internal/stage-mechanisms/LONG_GUN_NAMES";
+import { LONG_GUN_TRIGGER } from "../internal/stage-mechanisms/LONG_GUN_TRIGGER";
+import { LONG_GUN_UNITS } from "../internal/stage-mechanisms/LONG_GUN_UNITS";
 
 import { createLongGunArchetype } from "../internal/stage-mechanisms/createLongGunArchetype";
 
@@ -46,20 +52,20 @@ export namespace AutoMovieArchetypeLongGun {
   export type Kind = "carbine" | "shotgun" | "musket" | "rifle" | "leverAction";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = LongGunRecipe.KINDS;
+  export const KINDS: readonly Kind[] = LONG_GUN_KINDS;
 
   /** Each kind's model name. */
-  export const NAMES: Readonly<Record<Kind, string>> = LongGunRecipe.NAMES;
+  export const NAMES: Readonly<Record<Kind, string>> = LONG_GUN_NAMES;
 
   /**
    * The fore-end's diameter where the hand holds it, metres: an estimate inside
    * the 30 to 50 mm power grip range of CCOHS
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
    */
-  export const FORE_END: number = LongGunRecipe.FORE_END;
+  export const FORE_END: number = LONG_GUN_FORE_END;
 
   /** The trigger's pull, metres: an estimate, not published for either gun. */
-  export const TRIGGER: number = LongGunRecipe.TRIGGER;
+  export const TRIGGER: number = LONG_GUN_TRIGGER;
 
   /**
    * The affordance ids:
@@ -134,7 +140,7 @@ export namespace AutoMovieArchetypeLongGun {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = LongGunRecipe.UNITS;
+  > = LONG_GUN_UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -181,7 +187,7 @@ export namespace AutoMovieArchetypeLongGun {
     [K in Kind]?: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = LongGunRecipe.MODELS;
+  }> = LONG_GUN_MODELS;
 
   /**
    * The parameters: the kind, a carbine's model, and any free dimension fixed
@@ -211,5 +217,5 @@ export namespace AutoMovieArchetypeLongGun {
   /** The band of each free dimension a model leaves, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = LongGunRecipe.BANDS;
+  > = LONG_GUN_BANDS;
 }

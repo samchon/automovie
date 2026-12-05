@@ -2,7 +2,9 @@ import type { IAutoMovieMotionProp, IAutoMovieVector3 } from "@automovie/interfa
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { SiegeEngineRecipe } from "../internal/stage-mechanisms/SiegeEngineRecipe";
+import { SIEGE_BANDS } from "../internal/siege-geometry/SIEGE_BANDS";
+import { SIEGE_ENGINE_KINDS } from "../internal/stage-mechanisms/SIEGE_ENGINE_KINDS";
+import { SIEGE_ENGINE_UNITS } from "../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
 
 import { createSiegeEngineArchetype } from "../internal/stage-mechanisms/createSiegeEngineArchetype";
 import { swingSiegeEngineArchetype } from "../internal/stage-mechanisms/swingSiegeEngineArchetype";
@@ -60,7 +62,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   export type Kind = "trebuchet" | "mangonel";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = SiegeEngineRecipe.KINDS;
+  export const KINDS: readonly Kind[] = SIEGE_ENGINE_KINDS;
 
   /**
    * The affordance ids:
@@ -117,7 +119,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SiegeEngineRecipe.UNITS;
+  > = SIEGE_ENGINE_UNITS;
 
   /**
    * The parameters: the kind, and any dimension fixed to a value inside its
@@ -134,7 +136,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   /** The band of each dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = SiegeEngineRecipe.BANDS;
+  > = SIEGE_BANDS;
 
   /**
    * The arm's swing from a pin pulled at a second, as the track a prop law

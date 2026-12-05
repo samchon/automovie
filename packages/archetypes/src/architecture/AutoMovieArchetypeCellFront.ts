@@ -3,7 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCellFrontData } from "../internal/building-openings/AutoMovieArchetypeCellFrontData";
+import { CELL_FRONT_CEILING } from "../internal/building-openings/CELL_FRONT_CEILING";
+import { CELL_FRONT_GRILLE } from "../internal/building-openings/CELL_FRONT_GRILLE";
 
 import { createCellFrontArchetype } from "../internal/mounted-fixtures/createCellFrontArchetype";
 
@@ -111,22 +112,22 @@ export namespace AutoMovieArchetypeCellFront {
     height: AutoMovieArchetypeBand.metres(
       8 * AutoMovieArchetypeUnits.FOOT,
       8 * AutoMovieArchetypeUnits.FOOT,
-      AutoMovieArchetypeCellFrontData.CEILING,
+      CELL_FRONT_CEILING,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       (7 / 8) * AutoMovieArchetypeUnits.INCH,
       (7 / 8) * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCellFrontData.GRILLE,
+      CELL_FRONT_GRILLE,
     ),
     spacing: AutoMovieArchetypeBand.metres(
       4 * AutoMovieArchetypeUnits.INCH,
       4 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCellFrontData.GRILLE,
+      CELL_FRONT_GRILLE,
     ),
     brace: AutoMovieArchetypeBand.metres(
       12 * AutoMovieArchetypeUnits.INCH,
       12 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCellFrontData.GRILLE,
+      CELL_FRONT_GRILLE,
     ),
     flat: AutoMovieArchetypeBand.metres(
       (3 / 16) * AutoMovieArchetypeUnits.INCH,

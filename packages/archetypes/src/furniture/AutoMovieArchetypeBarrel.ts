@@ -3,7 +3,9 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBarrelData } from "../internal/storage-mechanisms/AutoMovieArchetypeBarrelData";
+import { BARREL_DRUM } from "../internal/storage-mechanisms/BARREL_DRUM";
+import { BARREL_KEG } from "../internal/storage-mechanisms/BARREL_KEG";
+import { BARREL_KEG_MASS } from "../internal/storage-mechanisms/BARREL_KEG_MASS";
 
 import { createBarrelArchetype } from "../internal/furniture-geometry/createBarrelArchetype";
 
@@ -116,25 +118,25 @@ export namespace AutoMovieArchetypeBarrel {
       diameter: AutoMovieArchetypeBand.metres(
         22.5 * AutoMovieArchetypeUnits.INCH,
         22.5 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeBarrelData.DRUM,
+        BARREL_DRUM,
       ),
     },
     keg: {
       diameter: AutoMovieArchetypeBand.metres(
         0.379,
         0.383,
-        AutoMovieArchetypeBarrelData.KEG,
+        BARREL_KEG,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.597,
         0.603,
-        AutoMovieArchetypeBarrelData.KEG,
+        BARREL_KEG,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         11.2,
         12.1,
-        AutoMovieArchetypeBarrelData.KEG_MASS,
+        BARREL_KEG_MASS,
         true,
       ),
     },

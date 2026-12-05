@@ -10,7 +10,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { DumbbellRecipe } from "./DumbbellRecipe";
+import { DUMBBELL_BANDS } from "./DUMBBELL_BANDS";
+import { DUMBBELL_SQUAT } from "./DUMBBELL_SQUAT";
+import { DUMBBELL_UNITS } from "./DUMBBELL_UNITS";
 
 import { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
 
@@ -25,13 +27,13 @@ export function createDumbbellArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDumbbell.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDumbbell.Dimension>(
       "dumbbell",
-      DumbbellRecipe.UNITS,
+      DUMBBELL_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeDumbbell.Kind = params.kind ?? "fixed";
   const d: Partial<Record<AutoMovieArchetypeDumbbell.Dimension, number>> =
-    draw.dimensions(DumbbellRecipe.BANDS[kind], DumbbellRecipe.BANDS);
+    draw.dimensions(DUMBBELL_BANDS[kind], DUMBBELL_BANDS);
   const half: number = d.handle! / 2;
   const slim: number = d.diameter! / 2;
 
@@ -47,7 +49,7 @@ export function createDumbbellArchetype(
     slim,
     Math.cbrt(
       steel /
-        (AutoMovieArchetypeDensity.STEEL * Math.PI * DumbbellRecipe.SQUAT),
+        (AutoMovieArchetypeDensity.STEEL * Math.PI * DUMBBELL_SQUAT),
     ),
   );
   const builder: AutoMovieArchetypeBuilder<
@@ -72,7 +74,7 @@ export function createDumbbellArchetype(
       radius,
       AutoMovieEngineVector3.create(side * half, 0, 0),
       AutoMovieEngineVector3.create(
-        side * (half + DumbbellRecipe.SQUAT * radius),
+        side * (half + DUMBBELL_SQUAT * radius),
         0,
         0,
       ),

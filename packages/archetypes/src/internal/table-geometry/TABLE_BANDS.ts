@@ -1,7 +1,14 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
-import { TableBandsData } from "./TableBandsData";
+import { TABLE_ADM } from "./TABLE_ADM";
+import { TABLE_EN527 } from "./TABLE_EN527";
+import { TABLE_NKBA } from "./TABLE_NKBA";
+import { TABLE_RIMFORSA } from "./TABLE_RIMFORSA";
+import { TABLE_SEATING } from "./TABLE_SEATING";
+import { TABLE_SERVICE } from "./TABLE_SERVICE";
+import { TABLE_SILHOUETTE } from "./TABLE_SILHOUETTE";
+import { TABLE_WOERNER } from "./TABLE_WOERNER";
 
 /**
  * The band of each free dimension of `createTable`, by kind, with the sources
@@ -13,17 +20,17 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     height: AutoMovieArchetypeBand.metres(
       0.71,
       30 * AutoMovieArchetypeUnits.INCH,
-      `2010 ADA Standards 902.3, dining surface at least 28 in (710 mm) high (https://www.access-board.gov/ada/), up to the 30 in table of ${TableBandsData.NKBA}`,
+      `2010 ADA Standards 902.3, dining surface at least 28 in (710 mm) high (https://www.access-board.gov/ada/), up to the 30 in table of ${TABLE_NKBA}`,
     ),
     length: AutoMovieArchetypeBand.metres(
       0.8,
       1.65,
-      `${TableBandsData.ADM}: dining table 800 mm deep and 800 to 1650 mm long`,
+      `${TABLE_ADM}: dining table 800 mm deep and 800 to 1650 mm long`,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.8,
       0.8,
-      `${TableBandsData.ADM}: dining table 800 mm deep`,
+      `${TABLE_ADM}: dining table 800 mm deep`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -37,7 +44,7 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     height: AutoMovieArchetypeBand.metres(
       0.72,
       0.76,
-      `${TableBandsData.EN527}: fixed height desk, 740 mm plus or minus 20`,
+      `${TABLE_EN527}: fixed height desk, 740 mm plus or minus 20`,
     ),
     length: AutoMovieArchetypeBand.metres(
       46 * AutoMovieArchetypeUnits.INCH,
@@ -48,7 +55,7 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     depth: AutoMovieArchetypeBand.metres(
       0.6,
       0.8,
-      `${TableBandsData.EN527}: desk top at least 800 mm deep, 600 mm acceptable in some situations`,
+      `${TABLE_EN527}: desk top at least 800 mm deep, 600 mm acceptable in some situations`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -62,7 +69,7 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     height: AutoMovieArchetypeBand.metres(
       0.914,
       0.914,
-      `${TableBandsData.NKBA}: 36 in (914 mm) high counters`,
+      `${TABLE_NKBA}: 36 in (914 mm) high counters`,
     ),
     length: AutoMovieArchetypeBand.metres(
       1.2,
@@ -73,7 +80,7 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     depth: AutoMovieArchetypeBand.metres(
       0.508,
       0.635,
-      `${TableBandsData.NKBA}: 508 to 635 mm deep counter`,
+      `${TABLE_NKBA}: 508 to 635 mm deep counter`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -93,12 +100,12 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     length: AutoMovieArchetypeBand.metres(
       1.05,
       1.05,
-      `${TableBandsData.ADM}: coffee table 500 x 1050 mm`,
+      `${TABLE_ADM}: coffee table 500 x 1050 mm`,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.5,
       0.5,
-      `${TableBandsData.ADM}: coffee table 500 x 1050 mm`,
+      `${TABLE_ADM}: coffee table 500 x 1050 mm`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -109,7 +116,7 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     ),
   },
   bar: {
-    height: AutoMovieArchetypeBand.metres(1.067, 1.067, TableBandsData.SEATING),
+    height: AutoMovieArchetypeBand.metres(1.067, 1.067, TABLE_SEATING),
     length: AutoMovieArchetypeBand.metres(
       1.2,
       2.4,
@@ -119,7 +126,7 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     depth: AutoMovieArchetypeBand.metres(
       0.813,
       0.94,
-      `${TableBandsData.NKBA}: a 508 to 635 mm deep counter under the top, the top reaching the 305 mm knee space further over it; ${TableBandsData.SEATING}`,
+      `${TABLE_NKBA}: a 508 to 635 mm deep counter under the top, the top reaching the 305 mm knee space further over it; ${TABLE_SEATING}`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -130,8 +137,8 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     ),
   },
   serviceCounter: {
-    height: AutoMovieArchetypeBand.metres(0.91, 0.91, TableBandsData.SERVICE),
-    depth: AutoMovieArchetypeBand.metres(0.76, 0.76, TableBandsData.SERVICE),
+    height: AutoMovieArchetypeBand.metres(0.91, 0.91, TABLE_SERVICE),
+    depth: AutoMovieArchetypeBand.metres(0.76, 0.76, TABLE_SERVICE),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       40,
@@ -144,17 +151,17 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     height: AutoMovieArchetypeBand.metres(
       90 * AutoMovieArchetypeUnits.CENTIMETRE,
       94 * AutoMovieArchetypeUnits.CENTIMETRE,
-      `${TableBandsData.RIMFORSA}: its adjustable height`,
+      `${TABLE_RIMFORSA}: its adjustable height`,
     ),
     length: AutoMovieArchetypeBand.metres(
       120 * AutoMovieArchetypeUnits.CENTIMETRE,
       120 * AutoMovieArchetypeUnits.CENTIMETRE,
-      TableBandsData.RIMFORSA,
+      TABLE_RIMFORSA,
     ),
     depth: AutoMovieArchetypeBand.metres(
       63.5 * AutoMovieArchetypeUnits.CENTIMETRE,
       63.5 * AutoMovieArchetypeUnits.CENTIMETRE,
-      TableBandsData.RIMFORSA,
+      TABLE_RIMFORSA,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -168,35 +175,35 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
     length: AutoMovieArchetypeBand.metres(
       24 * AutoMovieArchetypeUnits.INCH,
       24 * AutoMovieArchetypeUnits.INCH,
-      TableBandsData.SILHOUETTE,
+      TABLE_SILHOUETTE,
     ),
     depth: AutoMovieArchetypeBand.metres(
       18 * AutoMovieArchetypeUnits.INCH,
       18 * AutoMovieArchetypeUnits.INCH,
-      TableBandsData.SILHOUETTE,
+      TABLE_SILHOUETTE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       33 * AutoMovieArchetypeUnits.POUND,
       33 * AutoMovieArchetypeUnits.POUND,
-      TableBandsData.SILHOUETTE,
+      TABLE_SILHOUETTE,
     ),
   },
   altar: {
     height: AutoMovieArchetypeBand.metres(
       40 * AutoMovieArchetypeUnits.INCH,
       40 * AutoMovieArchetypeUnits.INCH,
-      TableBandsData.WOERNER,
+      TABLE_WOERNER,
     ),
     length: AutoMovieArchetypeBand.metres(
       72 * AutoMovieArchetypeUnits.INCH,
       72 * AutoMovieArchetypeUnits.INCH,
-      TableBandsData.WOERNER,
+      TABLE_WOERNER,
     ),
     depth: AutoMovieArchetypeBand.metres(
       30 * AutoMovieArchetypeUnits.INCH,
       30 * AutoMovieArchetypeUnits.INCH,
-      TableBandsData.WOERNER,
+      TABLE_WOERNER,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

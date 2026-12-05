@@ -1,7 +1,8 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
-import { LightRecipe } from "./LightRecipe";
+import { LIGHT_BANDS } from "./LIGHT_BANDS";
+import { LIGHT_UNITS } from "./LIGHT_UNITS";
 
 import type { IPracticalLightConstructionDrawn } from "./IPracticalLightConstructionDrawn";
 import type { PracticalLightConstructionBuilder } from "./PracticalLightConstructionBuilder";
@@ -18,12 +19,12 @@ export function drawPracticalLightConstruction<Id extends AutoMovieArchetypeLigh
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLight.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLight.Dimension>(
       "light",
-      LightRecipe.UNITS,
+      LIGHT_UNITS,
       seed,
       params,
     );
   const d: Partial<Record<AutoMovieArchetypeLight.Dimension, number>> =
-    session.dimensions(LightRecipe.BANDS[kind], LightRecipe.BANDS);
+    session.dimensions(LIGHT_BANDS[kind], LIGHT_BANDS);
   const builder: PracticalLightConstructionBuilder<Id> = new AutoMovieArchetypeBuilder({
     material: kind === "candle" ? "wax" : "composite",
     acoustic:

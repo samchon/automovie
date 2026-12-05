@@ -7,7 +7,12 @@ import { boltLongGunLock } from "./boltLongGunLock";
 import { leverLongGunLock } from "./leverLongGunLock";
 import { musketLongGunLock } from "./musketLongGunLock";
 import { swellLongGunLock } from "./swellLongGunLock";
-import { LongGunRecipe } from "./LongGunRecipe";
+import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
+import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
+import { LONG_GUN_FORE_END } from "./LONG_GUN_FORE_END";
+import { LONG_GUN_NAMES } from "./LONG_GUN_NAMES";
+import { LONG_GUN_TRIGGER } from "./LONG_GUN_TRIGGER";
+import { LONG_GUN_UNITS } from "./LONG_GUN_UNITS";
 import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
 
 /**
@@ -24,7 +29,7 @@ export function createLongGunArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongGun.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongGun.Dimension>(
       "longGun",
-      LongGunRecipe.UNITS,
+      LONG_GUN_UNITS,
       seed,
       params,
     );
@@ -34,10 +39,10 @@ export function createLongGunArchetype(
     draw.model<AutoMovieArchetypeLongGun.Model>(
       "model",
       params.model,
-      LongGunRecipe.MODELS[kind],
+      LONG_GUN_MODELS[kind],
     );
   const d: Partial<Record<AutoMovieArchetypeLongGun.Dimension, number>> = {
-    ...draw.dimensions(LongGunRecipe.BANDS[kind], LongGunRecipe.BANDS),
+    ...draw.dimensions(LONG_GUN_BANDS[kind], LONG_GUN_BANDS),
     ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
@@ -47,13 +52,13 @@ export function createLongGunArchetype(
     material: "composite",
     acoustic: "metal",
     id: params.id,
-    name: LongGunRecipe.NAMES[kind],
+    name: LONG_GUN_NAMES[kind],
     draw,
   });
   const steel: string = "#2c2f33";
   const pull: number = d.lengthOfPull!;
   const breech: number = d.length! - d.barrel!;
-  const hand: number = LongGunRecipe.FORE_END / 2;
+  const hand: number = LONG_GUN_FORE_END / 2;
   // The supporting hand: a musket's at the swell, as the 1764 drill holds it (`LongGunLock.swell`); a modern gun's under the middle of its barrel.
   const fore: number =
     kind === "musket" ? swellLongGunLock(d) : breech + d.barrel! * 0.45;
@@ -148,7 +153,7 @@ export function createLongGunArchetype(
       AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
-    travel: LongGunRecipe.TRIGGER,
+    travel: LONG_GUN_TRIGGER,
     parts: ["trigger"],
   });
   builder.affordance({

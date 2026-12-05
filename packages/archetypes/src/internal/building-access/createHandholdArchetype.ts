@@ -3,7 +3,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeHandholdData } from "./AutoMovieArchetypeHandholdData";
+import { HANDHOLD_LOOP } from "./HANDHOLD_LOOP";
 import { AutoMovieArchetypeHandhold } from "../../architecture/AutoMovieArchetypeHandhold";
 
 /**
@@ -89,12 +89,12 @@ export function createHandholdArchetype(
       "strap",
       AutoMovieEngineVector3.create(
         ESTIMATES.tape,
-        length - AutoMovieArchetypeHandholdData.LOOP / 2,
+        length - HANDHOLD_LOOP / 2,
         ESTIMATES.tape,
       ),
       AutoMovieEngineVector3.create(
         0,
-        (height + foot + AutoMovieArchetypeHandholdData.LOOP / 2) / 2,
+        (height + foot + HANDHOLD_LOOP / 2) / 2,
         0,
       ),
       { color: "#1d1d1d" },

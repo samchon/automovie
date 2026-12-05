@@ -4,7 +4,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { ShowcaseRecipe } from "./ShowcaseRecipe";
+import { SHOWCASE_MODELS } from "./SHOWCASE_MODELS";
+import { SHOWCASE_UNITS } from "./SHOWCASE_UNITS";
 import { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
 
 /** Build a closed display-case model from a Full Vision catalogue entry. */
@@ -18,14 +19,14 @@ export function createShowcaseArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension>(
       "showcase",
-      ShowcaseRecipe.UNITS,
+      SHOWCASE_UNITS,
       seed,
     );
   const model: ICreateShowcaseModel =
     draw.model<AutoMovieArchetypeShowcase.Model>(
       "model",
       params.model,
-      ShowcaseRecipe.MODELS,
+      SHOWCASE_MODELS,
     );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeShowcase.Affordance,

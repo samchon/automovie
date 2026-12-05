@@ -2,7 +2,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 import { MATTRESS_SIZES } from "./MATTRESS_SIZES";
-import { BedRecipe } from "./BedRecipe";
+import { BED_BANDS } from "./BED_BANDS";
+import { BED_UNITS } from "./BED_UNITS";
 
 import type { IBedConstructionDrawn } from "./IBedConstructionDrawn";
 import type { BedConstructionBuilder } from "./BedConstructionBuilder";
@@ -19,7 +20,7 @@ export function drawBedConstruction<Id extends AutoMovieArchetypeBed.Affordance>
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBed.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBed.Dimension>(
       "bed",
-      BedRecipe.UNITS,
+      BED_UNITS,
       seed,
       params,
     );
@@ -31,7 +32,7 @@ export function drawBedConstruction<Id extends AutoMovieArchetypeBed.Affordance>
     MATTRESS_SIZES[kind],
   ).figures;
   const d: Partial<Record<AutoMovieArchetypeBed.Dimension, number>> = {
-    ...session.dimensions(BedRecipe.BANDS[kind], BedRecipe.BANDS),
+    ...session.dimensions(BED_BANDS[kind], BED_BANDS),
     ...size,
   };
   const builder: BedConstructionBuilder<Id> = new AutoMovieArchetypeBuilder({

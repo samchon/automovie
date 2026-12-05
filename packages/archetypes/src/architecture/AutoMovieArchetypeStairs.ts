@@ -3,7 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeStairsData } from "../internal/building-access/AutoMovieArchetypeStairsData";
+import { STAIRS_ADA } from "../internal/building-access/STAIRS_ADA";
+import { STAIRS_IBC } from "../internal/building-access/STAIRS_IBC";
 
 import { createStairsArchetype } from "../internal/building-access/createStairsArchetype";
 
@@ -158,23 +159,23 @@ export namespace AutoMovieArchetypeStairs {
     riser: AutoMovieArchetypeBand.metres(
       0.102,
       0.178,
-      `${AutoMovieArchetypeStairsData.IBC} 1011.5.2, risers 4 to 7 in (102 to 178 mm); ${AutoMovieArchetypeStairsData.ADA} 504.2 agrees`,
+      `${STAIRS_IBC} 1011.5.2, risers 4 to 7 in (102 to 178 mm); ${STAIRS_ADA} 504.2 agrees`,
     ),
     tread: AutoMovieArchetypeBand.metres(
       0.279,
       13 * AutoMovieArchetypeUnits.INCH,
-      `${AutoMovieArchetypeStairsData.IBC} 1011.5.2, treads at least 11 in (279 mm); the upper end, 13 in, is an estimate`,
+      `${STAIRS_IBC} 1011.5.2, treads at least 11 in (279 mm); the upper end, 13 in, is an estimate`,
       true,
     ),
     railHeight: AutoMovieArchetypeBand.metres(
       0.865,
       0.965,
-      `${AutoMovieArchetypeStairsData.ADA} 505.4, gripping surface 34 to 38 in (865 to 965 mm) above the nosings; ${AutoMovieArchetypeStairsData.IBC} 1014.2 agrees`,
+      `${STAIRS_ADA} 505.4, gripping surface 34 to 38 in (865 to 965 mm) above the nosings; ${STAIRS_IBC} 1014.2 agrees`,
     ),
     railDiameter: AutoMovieArchetypeBand.metres(
       0.032,
       0.051,
-      `${AutoMovieArchetypeStairsData.ADA} 505.7.1, circular gripping surface 1-1/4 to 2 in (32 to 51 mm)`,
+      `${STAIRS_ADA} 505.7.1, circular gripping surface 1-1/4 to 2 in (32 to 51 mm)`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

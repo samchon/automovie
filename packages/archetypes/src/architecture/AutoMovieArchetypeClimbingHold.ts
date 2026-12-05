@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeClimbingHoldData } from "../internal/building-access/AutoMovieArchetypeClimbingHoldData";
+import { CLIMBING_HOLD_PROFILE } from "../internal/building-access/CLIMBING_HOLD_PROFILE";
 
 import { createClimbingHoldArchetype } from "../internal/mounted-fixtures/createClimbingHoldArchetype";
 
@@ -76,26 +76,26 @@ export namespace AutoMovieArchetypeClimbingHold {
     width: AutoMovieArchetypeBand.metres(
       0.05,
       0.28,
-      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      CLIMBING_HOLD_PROFILE,
       true,
     ),
     rise: AutoMovieArchetypeBand.metres(
       0.02,
       0.08,
-      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      CLIMBING_HOLD_PROFILE,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.04,
       0.24,
-      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      CLIMBING_HOLD_PROFILE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.1,
       2,
-      AutoMovieArchetypeClimbingHoldData.PROFILE,
+      CLIMBING_HOLD_PROFILE,
       true,
     ),
   };

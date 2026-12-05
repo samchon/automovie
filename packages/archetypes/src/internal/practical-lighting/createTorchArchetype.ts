@@ -3,7 +3,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { TorchRecipe } from "./TorchRecipe";
+import { TORCH_HEAD } from "./TORCH_HEAD";
+import { TORCH_HEAD_DIAMETER } from "./TORCH_HEAD_DIAMETER";
+import { TORCH_MODELS } from "./TORCH_MODELS";
+import { TORCH_PRESS } from "./TORCH_PRESS";
+import { TORCH_UNITS } from "./TORCH_UNITS";
 import { AutoMovieArchetypeTorch } from "../../props/AutoMovieArchetypeTorch";
 
 /** Build a Maglite-style flashlight standing on its tail along `+Y`. */
@@ -17,7 +21,7 @@ export function createTorchArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTorch.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTorch.Dimension>(
       "torch",
-      TorchRecipe.UNITS,
+      TORCH_UNITS,
       seed,
       params,
     );
@@ -25,7 +29,7 @@ export function createTorchArchetype(
   const model: ICreateTorchModel = draw.model<AutoMovieArchetypeTorch.Model>(
     "model",
     params.model,
-    TorchRecipe.MODELS,
+    TORCH_MODELS,
   );
   const d: Record<AutoMovieArchetypeTorch.Dimension, number> = {
     length: model.figures.length!,
@@ -41,7 +45,7 @@ export function createTorchArchetype(
     name: "torch",
     draw,
   });
-  const barrel: number = d.length - TorchRecipe.HEAD;
+  const barrel: number = d.length - TORCH_HEAD;
   const r: number = d.diameter / 2;
   builder.rod(
     "barrel",
@@ -52,7 +56,7 @@ export function createTorchArchetype(
   );
   builder.rod(
     "head",
-    TorchRecipe.HEAD_DIAMETER / 2,
+    TORCH_HEAD_DIAMETER / 2,
     AutoMovieEngineVector3.create(0, barrel, 0),
     AutoMovieEngineVector3.create(0, d.length, 0),
     {
@@ -93,7 +97,7 @@ export function createTorchArchetype(
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
-    travel: TorchRecipe.PRESS,
+    travel: TORCH_PRESS,
   });
   return builder.build(d.mass);
 }

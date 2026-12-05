@@ -3,7 +3,9 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMirrorData } from "../internal/mounted-fixtures/AutoMovieArchetypeMirrorData";
+import { MIRROR_ADA } from "../internal/mounted-fixtures/MIRROR_ADA";
+import { MIRROR_BOBRICK } from "../internal/mounted-fixtures/MIRROR_BOBRICK";
+import { MIRROR_IKORNNES } from "../internal/mounted-fixtures/MIRROR_IKORNNES";
 
 import { createMirrorArchetype } from "../internal/mounted-fixtures/createMirrorArchetype";
 
@@ -180,17 +182,17 @@ export namespace AutoMovieArchetypeMirror {
       bottom: AutoMovieArchetypeBand.metres(
         40 * AutoMovieArchetypeUnits.INCH,
         40 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMirrorData.ADA,
+        MIRROR_ADA,
       ),
       frame: AutoMovieArchetypeBand.metres(
         0.75 * AutoMovieArchetypeUnits.INCH,
         0.75 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMirrorData.BOBRICK,
+        MIRROR_BOBRICK,
       ),
       offset: AutoMovieArchetypeBand.metres(
         0.75 * AutoMovieArchetypeUnits.INCH,
         0.75 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMirrorData.BOBRICK,
+        MIRROR_BOBRICK,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -204,17 +206,17 @@ export namespace AutoMovieArchetypeMirror {
       width: AutoMovieArchetypeBand.metres(
         52 * AutoMovieArchetypeUnits.CENTIMETRE,
         52 * AutoMovieArchetypeUnits.CENTIMETRE,
-        AutoMovieArchetypeMirrorData.IKORNNES,
+        MIRROR_IKORNNES,
       ),
       height: AutoMovieArchetypeBand.metres(
         167 * AutoMovieArchetypeUnits.CENTIMETRE,
         167 * AutoMovieArchetypeUnits.CENTIMETRE,
-        AutoMovieArchetypeMirrorData.IKORNNES,
+        MIRROR_IKORNNES,
       ),
       depth: AutoMovieArchetypeBand.metres(
         52 * AutoMovieArchetypeUnits.CENTIMETRE,
         52 * AutoMovieArchetypeUnits.CENTIMETRE,
-        AutoMovieArchetypeMirrorData.IKORNNES,
+        MIRROR_IKORNNES,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",

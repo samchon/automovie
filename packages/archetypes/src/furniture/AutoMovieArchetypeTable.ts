@@ -1,7 +1,15 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { TableRecipe } from "../internal/table-geometry/TableRecipe";
+import { TABLE_BANDS } from "../internal/table-geometry/TABLE_BANDS";
+import { TABLE_ALTAR_PEDESTAL } from "../internal/table-geometry/TABLE_ALTAR_PEDESTAL";
+import { TABLE_COUNTER_OVERHANG } from "../internal/table-geometry/TABLE_COUNTER_OVERHANG";
+import { TABLE_KINDS } from "../internal/table-geometry/TABLE_KINDS";
+import { TABLE_LEG_INSET } from "../internal/table-geometry/TABLE_LEG_INSET";
+import { TABLE_LEG_RADIUS } from "../internal/table-geometry/TABLE_LEG_RADIUS";
+import { TABLE_PUPIL_TOP } from "../internal/table-geometry/TABLE_PUPIL_TOP";
+import { TABLE_SIZES } from "../internal/table-geometry/TABLE_SIZES";
+import { TABLE_UNITS } from "../internal/table-geometry/TABLE_UNITS";
 
 import { createTableArchetype } from "../internal/table-geometry/createTableArchetype";
 
@@ -65,7 +73,7 @@ export namespace AutoMovieArchetypeTable {
     | "altar";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly Kind[] = TableRecipe.KINDS;
+  export const KINDS: readonly Kind[] = TABLE_KINDS;
 
   /**
    * The read size names each kind selects from in `SIZES`, `never` for a kind
@@ -129,25 +137,25 @@ export namespace AutoMovieArchetypeTable {
     [K in Kind]?: Readonly<
       Record<IKindSizes[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = TableRecipe.SIZES;
+  }> = TABLE_SIZES;
 
   /**
    * How far in from the top's edges the legs' centres stand, metres: a
    * construction estimate no act reads.
    */
-  export const LEG_INSET: number = TableRecipe.LEG_INSET;
+  export const LEG_INSET: number = TABLE_LEG_INSET;
 
   /** A leg's radius, metres: a construction estimate no act reads. */
-  export const LEG_RADIUS: number = TableRecipe.LEG_RADIUS;
+  export const LEG_RADIUS: number = TABLE_LEG_RADIUS;
 
   /**
    * How far a counter's and a service counter's top reaches past its base at
    * the front, metres: a construction estimate no act reads.
    */
-  export const COUNTER_OVERHANG: number = TableRecipe.COUNTER_OVERHANG;
+  export const COUNTER_OVERHANG: number = TABLE_COUNTER_OVERHANG;
 
   /** A pupil desk's top thickness, metres: its sheet's 5/8 in. */
-  export const PUPIL_TOP: number = TableRecipe.PUPIL_TOP;
+  export const PUPIL_TOP: number = TABLE_PUPIL_TOP;
 
   /**
    * An altar's two pedestals as shares of its top's length and depth:
@@ -155,7 +163,7 @@ export namespace AutoMovieArchetypeTable {
    * size them.
    */
   export const ALTAR_PEDESTAL: Readonly<IAltarPedestal> =
-    TableRecipe.ALTAR_PEDESTAL;
+    TABLE_ALTAR_PEDESTAL;
 
   /**
    * The affordance ids:
@@ -186,7 +194,7 @@ export namespace AutoMovieArchetypeTable {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = TableRecipe.UNITS;
+  > = TABLE_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -230,7 +238,7 @@ export namespace AutoMovieArchetypeTable {
         Record<Exclude<Dimension, "height">, IAutoMovieArchetypeBand>
       >;
     }
-  > = TableRecipe.BANDS;
+  > = TABLE_BANDS;
 
   /**
    * An altar pedestal's size as shares of the top, the shape of

@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBenchData } from "../internal/load-models/AutoMovieArchetypeBenchData";
+import { BENCH_IPF } from "../internal/load-models/BENCH_IPF";
 
 import { createBenchArchetype } from "../internal/load-models/createBenchArchetype";
 
@@ -102,18 +102,18 @@ export namespace AutoMovieArchetypeBench {
       length: AutoMovieArchetypeBand.metres(
         1.22,
         1.3,
-        `${AutoMovieArchetypeBenchData.IPF}; the upper end is an estimate`,
+        `${BENCH_IPF}; the upper end is an estimate`,
         true,
       ),
       width: AutoMovieArchetypeBand.metres(
         0.29,
         0.32,
-        AutoMovieArchetypeBenchData.IPF,
+        BENCH_IPF,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.42,
         0.45,
-        AutoMovieArchetypeBenchData.IPF,
+        BENCH_IPF,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",

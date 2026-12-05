@@ -3,7 +3,13 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTreeData } from "../internal/vegetation-geometry/AutoMovieArchetypeTreeData";
+import { TREE_BRANCHES } from "../internal/vegetation-geometry/TREE_BRANCHES";
+import { TREE_CROWN } from "../internal/vegetation-geometry/TREE_CROWN";
+import { TREE_FIR_MOISTURE } from "../internal/vegetation-geometry/TREE_FIR_MOISTURE";
+import { TREE_LIVE_CROWN } from "../internal/vegetation-geometry/TREE_LIVE_CROWN";
+import { TREE_MOISTURE } from "../internal/vegetation-geometry/TREE_MOISTURE";
+import { TREE_SILVICS } from "../internal/vegetation-geometry/TREE_SILVICS";
+import { TREE_WIND_RIVER } from "../internal/vegetation-geometry/TREE_WIND_RIVER";
 
 import { createTreeArchetype } from "../internal/vegetation-geometry/createTreeArchetype";
 import { branchCountTreeArchetype } from "../internal/vegetation-geometry/branchCountTreeArchetype";
@@ -258,28 +264,28 @@ export namespace AutoMovieArchetypeTree {
       "m",
       1.4,
       3.2,
-      AutoMovieArchetypeTreeData.BRANCHES,
+      TREE_BRANCHES,
       true,
     ),
     branchGap: AutoMovieArchetypeBand.of(
       "m",
       0.6,
       0.9,
-      AutoMovieArchetypeTreeData.BRANCHES,
+      TREE_BRANCHES,
       true,
     ),
     branchDiameter: AutoMovieArchetypeBand.of(
       "m",
       0.1,
       0.18,
-      AutoMovieArchetypeTreeData.BRANCHES,
+      TREE_BRANCHES,
       true,
     ),
     branchLength: AutoMovieArchetypeBand.of(
       "m",
       1.5,
       2.5,
-      AutoMovieArchetypeTreeData.BRANCHES,
+      TREE_BRANCHES,
       true,
     ),
   };
@@ -292,49 +298,49 @@ export namespace AutoMovieArchetypeTree {
       height: AutoMovieArchetypeBand.metres(
         24,
         30,
-        AutoMovieArchetypeTreeData.SILVICS,
+        TREE_SILVICS,
       ),
       dbh: AutoMovieArchetypeBand.metres(
         0.91,
         1.22,
-        AutoMovieArchetypeTreeData.SILVICS,
+        TREE_SILVICS,
       ),
       crownBase: AutoMovieArchetypeBand.of(
         "",
         0.5,
         0.6,
-        AutoMovieArchetypeTreeData.CROWN,
+        TREE_CROWN,
         true,
       ),
       moisture: AutoMovieArchetypeBand.of(
         "",
         0.64,
         0.78,
-        AutoMovieArchetypeTreeData.MOISTURE,
+        TREE_MOISTURE,
       ),
     },
     douglasFir: {
       height: AutoMovieArchetypeBand.metres(
         50.8,
         61.6,
-        AutoMovieArchetypeTreeData.WIND_RIVER,
+        TREE_WIND_RIVER,
       ),
       dbh: AutoMovieArchetypeBand.metres(
         0.871,
         1.535,
-        AutoMovieArchetypeTreeData.WIND_RIVER,
+        TREE_WIND_RIVER,
       ),
       crownBase: AutoMovieArchetypeBand.of(
         "",
         1 - 0.64,
         1 - 0.45,
-        AutoMovieArchetypeTreeData.LIVE_CROWN,
+        TREE_LIVE_CROWN,
       ),
       moisture: AutoMovieArchetypeBand.of(
         "",
         0.37,
         1.15,
-        AutoMovieArchetypeTreeData.FIR_MOISTURE,
+        TREE_FIR_MOISTURE,
       ),
     },
   };

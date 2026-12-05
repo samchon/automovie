@@ -2,7 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBarData } from "../internal/mounted-fixtures/AutoMovieArchetypeBarData";
+import { BAR_ADA } from "../internal/mounted-fixtures/BAR_ADA";
+import { BAR_FIG } from "../internal/mounted-fixtures/BAR_FIG";
 
 import { createBarArchetype } from "../internal/mounted-fixtures/createBarArchetype";
 
@@ -124,17 +125,17 @@ export namespace AutoMovieArchetypeBar {
       height: AutoMovieArchetypeBand.metres(
         2.8,
         2.9,
-        `${AutoMovieArchetypeBarData.FIG}: upper edge 280 cm from the floor, adjustable to 290 cm`,
+        `${BAR_FIG}: upper edge 280 cm from the floor, adjustable to 290 cm`,
       ),
       diameter: AutoMovieArchetypeBand.metres(
         0.028,
         0.028,
-        `${AutoMovieArchetypeBarData.FIG}: diameter 2.8 cm`,
+        `${BAR_FIG}: diameter 2.8 cm`,
       ),
       length: AutoMovieArchetypeBand.metres(
         2.4,
         2.4,
-        `${AutoMovieArchetypeBarData.FIG}: 240 cm between the attachments`,
+        `${BAR_FIG}: 240 cm between the attachments`,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -148,12 +149,12 @@ export namespace AutoMovieArchetypeBar {
       height: AutoMovieArchetypeBand.metres(
         0.84,
         0.915,
-        `${AutoMovieArchetypeBarData.ADA} 609.4, top of the gripping surface 33 to 36 in (840 to 915 mm) above the floor`,
+        `${BAR_ADA} 609.4, top of the gripping surface 33 to 36 in (840 to 915 mm) above the floor`,
       ),
       diameter: AutoMovieArchetypeBand.metres(
         0.032,
         0.051,
-        `${AutoMovieArchetypeBarData.ADA} 609.2.1, circular section 1-1/4 to 2 in (32 to 51 mm)`,
+        `${BAR_ADA} 609.2.1, circular section 1-1/4 to 2 in (32 to 51 mm)`,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -167,12 +168,12 @@ export namespace AutoMovieArchetypeBar {
       height: AutoMovieArchetypeBand.metres(
         0.865,
         0.965,
-        `${AutoMovieArchetypeBarData.ADA} 505.4, top of the gripping surface 34 to 38 in (865 to 965 mm) above the walking surface`,
+        `${BAR_ADA} 505.4, top of the gripping surface 34 to 38 in (865 to 965 mm) above the walking surface`,
       ),
       diameter: AutoMovieArchetypeBand.metres(
         0.032,
         0.051,
-        `${AutoMovieArchetypeBarData.ADA} 505.7.1, circular section 1-1/4 to 2 in (32 to 51 mm)`,
+        `${BAR_ADA} 505.7.1, circular section 1-1/4 to 2 in (32 to 51 mm)`,
       ),
       length: AutoMovieArchetypeBand.metres(
         1.2,

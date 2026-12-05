@@ -3,7 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSaloonDoorData } from "../internal/building-openings/AutoMovieArchetypeSaloonDoorData";
+import { SALOON_DOOR_DOORS } from "../internal/building-openings/SALOON_DOOR_DOORS";
+import { SALOON_DOOR_GAP } from "../internal/building-openings/SALOON_DOOR_GAP";
 
 import { createSaloonDoorArchetype } from "../internal/building-openings/createSaloonDoorArchetype";
 
@@ -114,17 +115,17 @@ export namespace AutoMovieArchetypeSaloonDoor {
     height: AutoMovieArchetypeBand.metres(
       40 * AutoMovieArchetypeUnits.INCH,
       40 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSaloonDoorData.DOORS,
+      SALOON_DOOR_DOORS,
     ),
     thickness: AutoMovieArchetypeBand.metres(
       0.75 * AutoMovieArchetypeUnits.INCH,
       0.75 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSaloonDoorData.DOORS,
+      SALOON_DOOR_DOORS,
     ),
     gap: AutoMovieArchetypeBand.metres(
       18 * AutoMovieArchetypeUnits.INCH,
       24 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSaloonDoorData.GAP,
+      SALOON_DOOR_GAP,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

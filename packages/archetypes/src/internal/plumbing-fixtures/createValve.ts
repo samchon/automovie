@@ -5,7 +5,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeValve";
-import { ValveRecipe } from "./ValveRecipe";
+import { VALVE_BANDS } from "./VALVE_BANDS";
+import { VALVE_MODELS } from "./VALVE_MODELS";
+import { VALVE_UNITS } from "./VALVE_UNITS";
 
 /**
  * A gate valve on a pipe, opened and closed by its handwheel.
@@ -36,17 +38,17 @@ export function createValve(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeValve.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeValve.Dimension>(
       "valve",
-      ValveRecipe.UNITS,
+      VALVE_UNITS,
       seed,
       params,
     );
   const model: ICreateValveModel = draw.model<AutoMovieArchetypeValve.Model>(
     "model",
     params.model,
-    ValveRecipe.MODELS,
+    VALVE_MODELS,
   );
   const d: Record<AutoMovieArchetypeValve.Dimension, number> = {
-    ...draw.dimensions(ValveRecipe.BANDS),
+    ...draw.dimensions(VALVE_BANDS),
     bore: model.figures.bore!,
     height: model.figures.height!,
     wheel: model.figures.wheel!,

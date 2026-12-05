@@ -15,6 +15,7 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { UP } from "../world-axes/UP";
 
 /**
  * Prepare a reusable banked path through XYZ waypoints.
@@ -172,11 +173,6 @@ export function createTrackedPath(
  * Start with 32 chord and display sections per spline span.
  */
 const SECTIONS_PER_SPAN: number = 32;
-
-/**
- * The vertical axis used to start an open or closed path upright.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /**
  * The axis of the bank in the local track frame.

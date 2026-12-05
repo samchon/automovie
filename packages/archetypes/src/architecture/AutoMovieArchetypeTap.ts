@@ -2,7 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTapData } from "../internal/plumbing-fixtures/AutoMovieArchetypeTapData";
+import { TAP_GROHE } from "../internal/plumbing-fixtures/TAP_GROHE";
+import { TAP_UNREAD } from "../internal/plumbing-fixtures/TAP_UNREAD";
 
 import { createTapArchetype } from "../internal/plumbing-fixtures/createTapArchetype";
 
@@ -78,29 +79,29 @@ export namespace AutoMovieArchetypeTap {
     height: AutoMovieArchetypeBand.metres(
       0.146,
       0.169,
-      AutoMovieArchetypeTapData.GROHE,
+      TAP_GROHE,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.035,
       0.05,
-      `the body's diameter: ${AutoMovieArchetypeTapData.UNREAD}`,
+      `the body's diameter: ${TAP_UNREAD}`,
       true,
     ),
     reach: AutoMovieArchetypeBand.metres(
       0.106,
       0.109,
-      AutoMovieArchetypeTapData.GROHE,
+      TAP_GROHE,
     ),
     outlet: AutoMovieArchetypeBand.metres(
       0.056,
       0.095,
-      AutoMovieArchetypeTapData.GROHE,
+      TAP_GROHE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.8,
       2,
-      `the weight: ${AutoMovieArchetypeTapData.UNREAD}`,
+      `the weight: ${TAP_UNREAD}`,
       true,
     ),
   };

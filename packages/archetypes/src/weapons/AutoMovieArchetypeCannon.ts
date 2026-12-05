@@ -6,7 +6,10 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
 import { FIELD_GUN } from "../internal/firearm-geometry/FIELD_GUN";
-import { AutoMovieArchetypeCannonData } from "../internal/stage-mechanisms/AutoMovieArchetypeCannonData";
+import { CANNON_CWT } from "../internal/stage-mechanisms/CANNON_CWT";
+import { CANNON_DOUGLAS } from "../internal/stage-mechanisms/CANNON_DOUGLAS";
+import { CANNON_GRIFFITHS } from "../internal/stage-mechanisms/CANNON_GRIFFITHS";
+import { CANNON_SWIVEL } from "../internal/stage-mechanisms/CANNON_SWIVEL";
 import { cannonRecoil } from "../internal/stage-mechanisms/cannonRecoil";
 import { cannonTowing } from "../internal/stage-mechanisms/cannonTowing";
 
@@ -325,46 +328,46 @@ export namespace AutoMovieArchetypeCannon {
       length: AutoMovieArchetypeBand.metres(
         114 * AutoMovieArchetypeUnits.INCH,
         114 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeCannonData.GRIFFITHS,
+        CANNON_GRIFFITHS,
       ),
       bore: AutoMovieArchetypeBand.metres(
         6.41 * AutoMovieArchetypeUnits.INCH,
         6.41 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeCannonData.GRIFFITHS,
+        CANNON_GRIFFITHS,
       ),
       ball: AutoMovieArchetypeBand.metres(
         6.14 * AutoMovieArchetypeUnits.INCH,
         6.2 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeCannonData.GRIFFITHS}, p. 59: the 32-pounder's shot low and high gauges, 6.14 and 6.20 in, distinct from its 6.41 in bore`,
+        `${CANNON_GRIFFITHS}, p. 59: the 32-pounder's shot low and high gauges, 6.14 and 6.20 in, distinct from its 6.41 in bore`,
       ),
       frontWheelDiameter: AutoMovieArchetypeBand.metres(
         19 * AutoMovieArchetypeUnits.INCH,
         19 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeCannonData.GRIFFITHS}: the land service's fore truck, borrowed for the sea carriage because no sea-service truck size was found (searched: the 1852 and 1866 US Navy instructions, Douglas 1860; records-cannon.md)`,
+        `${CANNON_GRIFFITHS}: the land service's fore truck, borrowed for the sea carriage because no sea-service truck size was found (searched: the 1852 and 1866 US Navy instructions, Douglas 1860; records-cannon.md)`,
         true,
       ),
       wheelDiameter: AutoMovieArchetypeBand.metres(
         16 * AutoMovieArchetypeUnits.INCH,
         16 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeCannonData.GRIFFITHS}: the land service's hind truck, borrowed for the sea carriage because no sea-service truck size was found`,
+        `${CANNON_GRIFFITHS}: the land service's hind truck, borrowed for the sea carriage because no sea-service truck size was found`,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
-        (56 + 13.75) * AutoMovieArchetypeCannonData.CWT,
-        (56 + 13.75) * AutoMovieArchetypeCannonData.CWT,
-        `${AutoMovieArchetypeCannonData.GRIFFITHS}: the gun's 56 cwt and the carriage's 13 cwt 3 qr at 112 lb the hundredweight`,
+        (56 + 13.75) * CANNON_CWT,
+        (56 + 13.75) * CANNON_CWT,
+        `${CANNON_GRIFFITHS}: the gun's 56 cwt and the carriage's 13 cwt 3 qr at 112 lb the hundredweight`,
       ),
       muzzleVelocity: AutoMovieArchetypeBand.of(
         "m/s",
         1600 * AutoMovieArchetypeUnits.FOOT,
         1600 * AutoMovieArchetypeUnits.FOOT,
-        AutoMovieArchetypeCannonData.DOUGLAS,
+        CANNON_DOUGLAS,
       ),
       recoil: AutoMovieArchetypeBand.metres(
         9 * AutoMovieArchetypeUnits.FOOT,
         9 * AutoMovieArchetypeUnits.FOOT,
-        `${AutoMovieArchetypeCannonData.DOUGLAS}; the run depends on the deck's slope and the charge, so the band is provisional`,
+        `${CANNON_DOUGLAS}; the run depends on the deck's slope and the charge, so the band is provisional`,
         true,
       ),
     },
@@ -373,13 +376,13 @@ export namespace AutoMovieArchetypeCannon {
       length: AutoMovieArchetypeBand.metres(
         1,
         1,
-        `${AutoMovieArchetypeCannonData.SWIVEL}: its overall 1000 mm taken as the tube's length, provisional because the record does not say what the overall includes`,
+        `${CANNON_SWIVEL}: its overall 1000 mm taken as the tube's length, provisional because the record does not say what the overall includes`,
         true,
       ),
       bore: AutoMovieArchetypeBand.metres(
         2.25 * AutoMovieArchetypeUnits.INCH,
         2.25 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeCannonData.SWIVEL}: calibre 2.25 in`,
+        `${CANNON_SWIVEL}: calibre 2.25 in`,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",

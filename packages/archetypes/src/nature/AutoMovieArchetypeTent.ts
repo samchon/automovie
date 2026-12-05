@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTentData } from "../internal/outdoor-structures/AutoMovieArchetypeTentData";
+import { TENT_UNHCR } from "../internal/outdoor-structures/TENT_UNHCR";
 
 import { createTentArchetype } from "../internal/outdoor-structures/createTentArchetype";
 
@@ -127,58 +127,58 @@ export namespace AutoMovieArchetypeTent {
       width: AutoMovieArchetypeBand.metres(
         4,
         4,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
       ridge: AutoMovieArchetypeBand.metres(
         4,
         4,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
       centre: AutoMovieArchetypeBand.metres(
         2.2,
         2.2,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
       wall: AutoMovieArchetypeBand.metres(
         1.25,
         1.4,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
       base: AutoMovieArchetypeBand.metres(
         6.6,
         6.6,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
       endWidth: AutoMovieArchetypeBand.metres(
         1.4,
         1.4,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
       door: AutoMovieArchetypeBand.metres(
         1.4,
         1.4,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
       doorWidth: AutoMovieArchetypeBand.metres(
         1.3,
         1.3,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
       innerWidth: AutoMovieArchetypeBand.metres(
         1,
         1,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
       innerHeight: AutoMovieArchetypeBand.metres(
         1.75,
         1.75,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         49,
         53,
-        AutoMovieArchetypeTentData.UNHCR,
+        TENT_UNHCR,
       ),
     },
   };

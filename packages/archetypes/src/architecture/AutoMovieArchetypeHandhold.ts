@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHandholdData } from "../internal/building-access/AutoMovieArchetypeHandholdData";
+import { HANDHOLD_SHARED } from "../internal/building-access/HANDHOLD_SHARED";
 
 import { createHandholdArchetype } from "../internal/building-access/createHandholdArchetype";
 
@@ -141,7 +141,7 @@ export namespace AutoMovieArchetypeHandhold {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = {
     pole: {
-      ...AutoMovieArchetypeHandholdData.SHARED,
+      ...HANDHOLD_SHARED,
       mass: AutoMovieArchetypeBand.of(
         "kg",
         3,
@@ -150,6 +150,6 @@ export namespace AutoMovieArchetypeHandhold {
         true,
       ),
     },
-    strap: AutoMovieArchetypeHandholdData.SHARED,
+    strap: HANDHOLD_SHARED,
   };
 }

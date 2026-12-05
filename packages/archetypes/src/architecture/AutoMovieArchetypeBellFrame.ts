@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBellFrameData } from "../internal/mounted-fixtures/AutoMovieArchetypeBellFrameData";
+import { BELL_FRAME_BELL } from "../internal/mounted-fixtures/BELL_FRAME_BELL";
 
 import { createBellFrameArchetype } from "../internal/mounted-fixtures/createBellFrameArchetype";
 
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeBellFrame {
       "m",
       1.3,
       1.8,
-      `Fictional frame width. Bell outline reference: ${AutoMovieArchetypeBellFrameData.BELL}`,
+      `Fictional frame width. Bell outline reference: ${BELL_FRAME_BELL}`,
       true,
     ),
     depth: AutoMovieArchetypeBand.of(

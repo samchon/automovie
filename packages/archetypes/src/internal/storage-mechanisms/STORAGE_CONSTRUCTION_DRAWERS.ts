@@ -1,5 +1,6 @@
 import "@automovie/engine";
-import { StorageConstructionData } from "./StorageConstructionData";
+import { STORAGE_CONSTRUCTION_STEEL } from "./STORAGE_CONSTRUCTION_STEEL";
+import { STORAGE_CONSTRUCTION_WOOD } from "./STORAGE_CONSTRUCTION_WOOD";
 
 import type { IStorageConstructionDrawersEntry } from "./IStorageConstructionDrawersEntry";
 
@@ -16,10 +17,10 @@ import type { IStorageConstructionDrawersEntry } from "./IStorageConstructionDra
 export const STORAGE_CONSTRUCTION_DRAWERS: Readonly<
   Record<"chest" | "filingCabinet", Readonly<IStorageConstructionDrawersEntry>>
 > = {
-  chest: { count: 3, pulls: true, color: StorageConstructionData.WOOD },
+  chest: { count: 3, pulls: true, color: STORAGE_CONSTRUCTION_WOOD },
   filingCabinet: {
     count: 4,
     pulls: false,
-    color: StorageConstructionData.STEEL,
+    color: STORAGE_CONSTRUCTION_STEEL,
   },
 };

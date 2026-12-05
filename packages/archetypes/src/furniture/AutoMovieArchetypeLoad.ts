@@ -2,7 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLoadData } from "../internal/load-models/AutoMovieArchetypeLoadData";
+import { LOAD_EURO } from "../internal/load-models/LOAD_EURO";
+import { LOAD_SACK } from "../internal/load-models/LOAD_SACK";
 
 import { createLoadArchetype } from "../internal/furniture-geometry/createLoadArchetype";
 
@@ -107,19 +108,19 @@ export namespace AutoMovieArchetypeLoad {
       length: AutoMovieArchetypeBand.metres(
         0.6,
         0.6,
-        AutoMovieArchetypeLoadData.EURO,
+        LOAD_EURO,
         true,
       ),
       depth: AutoMovieArchetypeBand.metres(
         0.4,
         0.4,
-        AutoMovieArchetypeLoadData.EURO,
+        LOAD_EURO,
         true,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.1475,
         0.28,
-        AutoMovieArchetypeLoadData.EURO,
+        LOAD_EURO,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(
@@ -134,26 +135,26 @@ export namespace AutoMovieArchetypeLoad {
       length: AutoMovieArchetypeBand.metres(
         0.41,
         0.413,
-        AutoMovieArchetypeLoadData.SACK,
+        LOAD_SACK,
         true,
       ),
       depth: AutoMovieArchetypeBand.metres(
         0.41,
         0.413,
-        AutoMovieArchetypeLoadData.SACK,
+        LOAD_SACK,
         true,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.15,
         0.15,
-        AutoMovieArchetypeLoadData.SACK,
+        LOAD_SACK,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         25,
         25,
-        AutoMovieArchetypeLoadData.SACK,
+        LOAD_SACK,
         true,
       ),
     },

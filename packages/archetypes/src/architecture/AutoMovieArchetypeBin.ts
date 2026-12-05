@@ -1,6 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeBinData } from "../internal/street-fixtures/AutoMovieArchetypeBinData";
+import { BIN_MODELS } from "../internal/street-fixtures/BIN_MODELS";
 
 import { createBinArchetype } from "../internal/mounted-fixtures/createBinArchetype";
 
@@ -105,8 +105,8 @@ export namespace AutoMovieArchetypeBin {
   };
 
   /** Each kind's models with their figures, its default first. */
-  export const MODELS: typeof AutoMovieArchetypeBinData.BIN_MODELS =
-    AutoMovieArchetypeBinData.BIN_MODELS;
+  export const MODELS: typeof BIN_MODELS =
+    BIN_MODELS;
 
   /** The parameters: the kind, and the model if fixed. */
   export type IParams = IWheelieBinParams | IDumpsterParams;

@@ -1,6 +1,6 @@
-import "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { StorageConstructionData } from "./StorageConstructionData";
+import { STORAGE_CONSTRUCTION_WOOD } from "./STORAGE_CONSTRUCTION_WOOD";
 
 import type { StorageConstructionBuilder } from "./StorageConstructionBuilder";
 import type { StorageConstructionDrawn } from "./StorageConstructionDrawn";
@@ -24,9 +24,9 @@ export function wardrobeStorageConstruction(builder: StorageConstructionBuilder,
   const pull: number = d.pullHeight!;
   builder.box(
     "carcass",
-    StorageConstructionData.v(width, height, depth - STORAGE_CONSTRUCTION_ESTIMATES.panel),
-    StorageConstructionData.v(0, height / 2, -STORAGE_CONSTRUCTION_ESTIMATES.panel / 2),
-    { color: StorageConstructionData.WOOD, density: 0.3 },
+    AutoMovieEngineVector3.create(width, height, depth - STORAGE_CONSTRUCTION_ESTIMATES.panel),
+    AutoMovieEngineVector3.create(0, height / 2, -STORAGE_CONSTRUCTION_ESTIMATES.panel / 2),
+    { color: STORAGE_CONSTRUCTION_WOOD, density: 0.3 },
   );
   facesStorageConstruction(builder, width, height, depth);
   for (const [side, sign] of [
@@ -35,8 +35,8 @@ export function wardrobeStorageConstruction(builder: StorageConstructionBuilder,
   ] as const) {
     builder.box(
       `door-${side}`,
-      StorageConstructionData.v(width / 2, height, STORAGE_CONSTRUCTION_ESTIMATES.panel),
-      StorageConstructionData.v(
+      AutoMovieEngineVector3.create(width / 2, height, STORAGE_CONSTRUCTION_ESTIMATES.panel),
+      AutoMovieEngineVector3.create(
         (sign * width) / 4,
         height / 2,
         face - STORAGE_CONSTRUCTION_ESTIMATES.panel / 2,
@@ -46,12 +46,12 @@ export function wardrobeStorageConstruction(builder: StorageConstructionBuilder,
     builder.rod(
       `pull-${side}`,
       STORAGE_CONSTRUCTION_ESTIMATES.pull / 2,
-      StorageConstructionData.v(
+      AutoMovieEngineVector3.create(
         sign * 0.04,
         pull - STORAGE_CONSTRUCTION_ESTIMATES.grip / 2,
         face + STORAGE_CONSTRUCTION_ESTIMATES.pull,
       ),
-      StorageConstructionData.v(
+      AutoMovieEngineVector3.create(
         sign * 0.04,
         pull + STORAGE_CONSTRUCTION_ESTIMATES.grip / 2,
         face + STORAGE_CONSTRUCTION_ESTIMATES.pull,
@@ -62,9 +62,9 @@ export function wardrobeStorageConstruction(builder: StorageConstructionBuilder,
       id: `${side}Door`,
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        StorageConstructionData.v((sign * width) / 2, pull, face),
-        StorageConstructionData.v(0, sign, 0),
-        StorageConstructionData.v(-sign, 0, 0),
+        AutoMovieEngineVector3.create((sign * width) / 2, pull, face),
+        AutoMovieEngineVector3.create(0, sign, 0),
+        AutoMovieEngineVector3.create(-sign, 0, 0),
       ),
       extent: null,
       travel: d.swing!,
@@ -75,9 +75,9 @@ export function wardrobeStorageConstruction(builder: StorageConstructionBuilder,
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        StorageConstructionData.v(sign * 0.04, pull, face + STORAGE_CONSTRUCTION_ESTIMATES.pull),
-        StorageConstructionData.v(0, 0, 1),
-        StorageConstructionData.v(0, 1, 0),
+        AutoMovieEngineVector3.create(sign * 0.04, pull, face + STORAGE_CONSTRUCTION_ESTIMATES.pull),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",

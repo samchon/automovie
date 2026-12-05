@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { ShowcaseRecipe } from "../internal/storage-mechanisms/ShowcaseRecipe";
+import { SHOWCASE_MODELS } from "../internal/storage-mechanisms/SHOWCASE_MODELS";
+import { SHOWCASE_UNITS } from "../internal/storage-mechanisms/SHOWCASE_UNITS";
 
 import { createShowcaseArchetype } from "../internal/storage-mechanisms/createShowcaseArchetype";
 
@@ -44,7 +45,7 @@ export namespace AutoMovieArchetypeShowcase {
   /** Uses metres for catalogue length and kilograms for catalogue mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ShowcaseRecipe.UNITS;
+  > = SHOWCASE_UNITS;
 
   /**
    * Recorded Econoco Full Vision length and mass pairs in SI units. The 48 inch
@@ -55,7 +56,7 @@ export namespace AutoMovieArchetypeShowcase {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = ShowcaseRecipe.MODELS;
+  > = SHOWCASE_MODELS;
 
   /** The upward `top` surface and its customer-side `edge` along model X. */
   export type Affordance = "top" | "edge";

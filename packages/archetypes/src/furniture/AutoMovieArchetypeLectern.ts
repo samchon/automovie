@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLecternData } from "../internal/table-geometry/AutoMovieArchetypeLecternData";
+import { LECTERN_SAFCO } from "../internal/table-geometry/LECTERN_SAFCO";
 
 import { createLecternArchetype } from "../internal/table-geometry/createLecternArchetype";
 
@@ -81,23 +81,23 @@ export namespace AutoMovieArchetypeLectern {
     width: AutoMovieArchetypeBand.metres(
       23 * AutoMovieArchetypeUnits.INCH,
       23 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeLecternData.SAFCO,
+      LECTERN_SAFCO,
     ),
     depth: AutoMovieArchetypeBand.metres(
       15.75 * AutoMovieArchetypeUnits.INCH,
       15.75 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeLecternData.SAFCO,
+      LECTERN_SAFCO,
     ),
     height: AutoMovieArchetypeBand.metres(
       46 * AutoMovieArchetypeUnits.INCH,
       46 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeLecternData.SAFCO,
+      LECTERN_SAFCO,
     ),
     slope: AutoMovieArchetypeBand.of(
       "degrees",
       15,
       15,
-      AutoMovieArchetypeLecternData.SAFCO,
+      LECTERN_SAFCO,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
-import { DrawerUnitRecipe } from "../internal/storage-mechanisms/DrawerUnitRecipe";
+import { DRAWER_UNIT_KINDS } from "../internal/storage-mechanisms/DRAWER_UNIT_KINDS";
 
 import { createDrawerUnitArchetype } from "../internal/storage-mechanisms/createDrawerUnitArchetype";
 
@@ -91,5 +91,5 @@ export namespace AutoMovieArchetypeDrawerUnit {
   }
 
   /** Lists the two kind values accepted by `create`. */
-  export const KINDS: readonly IParams["kind"][] = DrawerUnitRecipe.KINDS;
+  export const KINDS: readonly IParams["kind"][] = DRAWER_UNIT_KINDS;
 }

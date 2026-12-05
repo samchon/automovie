@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { RopeStanchionsRecipe } from "../internal/street-fixtures/RopeStanchionsRecipe";
+import { ROPE_STANCHIONS_BASE_THICKNESS } from "../internal/street-fixtures/ROPE_STANCHIONS_BASE_THICKNESS";
 
 import { createRopeStanchionsArchetype } from "../internal/mounted-fixtures/createRopeStanchionsArchetype";
 
@@ -61,5 +61,5 @@ export namespace AutoMovieArchetypeRopeStanchions {
   }
 
   /** The estimated round base thickness, metres. */
-  export const BASE_THICKNESS: number = RopeStanchionsRecipe.BASE_THICKNESS;
+  export const BASE_THICKNESS: number = ROPE_STANCHIONS_BASE_THICKNESS;
 }

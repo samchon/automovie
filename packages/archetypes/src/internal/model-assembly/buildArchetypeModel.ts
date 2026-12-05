@@ -6,14 +6,14 @@ import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
-import { ArchetypeBuilderParts } from "./ArchetypeBuilderParts";
+import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
 import { buildNativeArchetype } from "./buildNativeArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 
 /** Prepare the recorded parts, physical properties and contact fields of a model. */
 export function buildArchetypeModel<Id extends string, Dimension extends string>(
   props: AutoMovieArchetypeBuilder.IProps<Dimension>,
-  inventory: ArchetypeBuilderParts,
+  inventory: IArchetypeBuilderParts,
   affordances: (IAutoMovieAffordance & { id: Id })[],
   spans: AutoMovieArchetypeSpan.ISpan[],
   fractures: AutoMovieArchetypeFracture.ISet[],

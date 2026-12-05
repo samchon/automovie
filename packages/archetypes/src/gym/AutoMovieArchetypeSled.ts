@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSledData } from "../internal/load-models/AutoMovieArchetypeSledData";
+import { SLED_UNREAD } from "../internal/load-models/SLED_UNREAD";
 
 import { createSledArchetype } from "../internal/training-apparatus/createSledArchetype";
 
@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeSled {
     spacing: AutoMovieArchetypeBand.metres(
       0.45,
       0.53,
-      AutoMovieArchetypeSledData.UNREAD,
+      SLED_UNREAD,
       true,
     ),
   };

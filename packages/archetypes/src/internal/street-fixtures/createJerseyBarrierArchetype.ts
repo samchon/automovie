@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-import { JerseyBarrierRecipe } from "./JerseyBarrierRecipe";
+import { JERSEY_BARRIER_LOWER_FACE } from "./JERSEY_BARRIER_LOWER_FACE";
 
 import type { IObstacleDrawObstacle } from "../mounted-fixtures/IObstacleDrawObstacle";
 import { beginObstacleDraw } from "../mounted-fixtures/beginObstacleDraw";
@@ -44,7 +44,7 @@ export function createJerseyBarrierArchetype(
     base -
     (2 * lower) /
       Math.tan(
-        JerseyBarrierRecipe.LOWER_FACE * AutoMovieArchetypeUnits.DEGREE,
+        JERSEY_BARRIER_LOWER_FACE * AutoMovieArchetypeUnits.DEGREE,
       );
   const centre: number = base / 2;
   builder.box(

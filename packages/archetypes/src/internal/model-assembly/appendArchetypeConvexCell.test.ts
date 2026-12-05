@@ -1,10 +1,11 @@
 import { archetypeBoxCorners } from "../../../../../test/src/support/archetypes/archetypeBoxCorners";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { appendArchetypeConvexCell } from "./appendArchetypeConvexCell";
-import { ArchetypeBuilderParts } from "./ArchetypeBuilderParts";
+import { createArchetypeBuilderParts } from "./createArchetypeBuilderParts";
+import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
 
 test("lays an admitted cell again without copying its geometry", (): void => {
-  const parts: ArchetypeBuilderParts = new ArchetypeBuilderParts("fixture");
+  const parts: IArchetypeBuilderParts = createArchetypeBuilderParts("fixture");
   appendArchetypeConvexCell(parts, "first", archetypeBoxCorners({ x: 1, y: 1, z: 1 }));
   const cell = parts.cells.get("first")!;
   appendArchetypeConvexCell(parts, "second", cell, { x: 2, y: 0, z: 0 });

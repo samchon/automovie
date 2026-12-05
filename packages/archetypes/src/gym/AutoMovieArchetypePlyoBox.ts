@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePlyoBoxData } from "../internal/load-models/AutoMovieArchetypePlyoBoxData";
+import { PLYO_BOX_BOX } from "../internal/load-models/PLYO_BOX_BOX";
 
 import { createPlyoBoxArchetype } from "../internal/training-apparatus/createPlyoBoxArchetype";
 
@@ -78,19 +78,19 @@ export namespace AutoMovieArchetypePlyoBox {
       height: AutoMovieArchetypeBand.metres(
         20 * AutoMovieArchetypeUnits.INCH,
         30 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypePlyoBoxData.BOX,
+        PLYO_BOX_BOX,
         true,
       ),
       width: AutoMovieArchetypeBand.metres(
         20 * AutoMovieArchetypeUnits.INCH,
         30 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypePlyoBoxData.BOX,
+        PLYO_BOX_BOX,
         true,
       ),
       depth: AutoMovieArchetypeBand.metres(
         20 * AutoMovieArchetypeUnits.INCH,
         30 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypePlyoBoxData.BOX,
+        PLYO_BOX_BOX,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(

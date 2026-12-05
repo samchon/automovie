@@ -3,7 +3,8 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
-import { DoorBandsData } from "./DoorBandsData";
+import { DOOR_LEAF } from "./DOOR_LEAF";
+import { DOOR_SWING } from "./DOOR_SWING";
 
 /**
  * The band of each free dimension of a door, by hardware and for a sliding
@@ -18,8 +19,8 @@ export const DOOR_BANDS: Readonly<
   >
 > = {
   lever: {
-    ...DoorBandsData.LEAF,
-    swing: DoorBandsData.SWING,
+    ...DOOR_LEAF,
+    swing: DOOR_SWING,
     hardwareHeight: AutoMovieArchetypeBand.metres(
       ADA_RANGES.hardware.low,
       ADA_RANGES.hardware.high,
@@ -33,8 +34,8 @@ export const DOOR_BANDS: Readonly<
     ),
   },
   knob: {
-    ...DoorBandsData.LEAF,
-    swing: DoorBandsData.SWING,
+    ...DOOR_LEAF,
+    swing: DOOR_SWING,
     hardwareHeight: AutoMovieArchetypeBand.metres(
       ADA_RANGES.hardware.low,
       ADA_RANGES.hardware.high,
@@ -61,8 +62,8 @@ export const DOOR_BANDS: Readonly<
     ),
   },
   plate: {
-    ...DoorBandsData.LEAF,
-    swing: DoorBandsData.SWING,
+    ...DOOR_LEAF,
+    swing: DOOR_SWING,
     backset: AutoMovieArchetypeBand.metres(
       0.1,
       0.15,
@@ -71,7 +72,7 @@ export const DOOR_BANDS: Readonly<
     ),
   },
   sliding: {
-    ...DoorBandsData.LEAF,
+    ...DOOR_LEAF,
     hardwareHeight: AutoMovieArchetypeBand.metres(
       ADA_RANGES.hardware.low,
       ADA_RANGES.hardware.high,

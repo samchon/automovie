@@ -2,7 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
-import { LightRecipe } from "./LightRecipe";
+import { LIGHT_GLOBE_TOP } from "./LIGHT_GLOBE_TOP";
+import { LIGHT_LANTERN_ESTIMATES } from "./LIGHT_LANTERN_ESTIMATES";
 
 import type { PracticalLightConstructionLanternContact } from "./PracticalLightConstructionLanternContact";
 import { drawPracticalLightConstruction } from "./drawPracticalLightConstruction";
@@ -17,10 +18,10 @@ export function lanternPracticalLightConstruction(
   const { builder, d }: ReturnType<typeof drawPracticalLightConstruction<PracticalLightConstructionLanternContact>> =
     drawPracticalLightConstruction<PracticalLightConstructionLanternContact>("lantern", params, seed);
   // The fount up to the burner, the globe over it, the cap to the body's top, and the bail raised over all along X.
-  const foot: number = LightRecipe.LANTERN_ESTIMATES.fount;
+  const foot: number = LIGHT_LANTERN_ESTIMATES.fount;
   const crown: number = foot + d.height!;
   const half: number = d.base! / 2;
-  const wire: number = LightRecipe.LANTERN_ESTIMATES.wire;
+  const wire: number = LIGHT_LANTERN_ESTIMATES.wire;
   // The bail's wire runs on this line, its top at the read raised height.
   const hang: number = d.bail! - wire / 2;
   const color: string = "#9c2a22";
@@ -41,12 +42,12 @@ export function lanternPracticalLightConstruction(
     AutoMovieEngineVector3.create(0, crown, 0),
     {
       color: "#e8eef0",
-      opacity: LightRecipe.LANTERN_ESTIMATES.globe,
+      opacity: LIGHT_LANTERN_ESTIMATES.globe,
     },
   );
   builder.rod(
     "cap",
-    LightRecipe.GLOBE_TOP / 2,
+    LIGHT_GLOBE_TOP / 2,
     AutoMovieEngineVector3.create(0, crown, 0),
     AutoMovieEngineVector3.create(0, d.overall!, 0),
     { color },

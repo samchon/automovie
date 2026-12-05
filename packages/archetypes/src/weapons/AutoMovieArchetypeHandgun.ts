@@ -1,7 +1,14 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { HandgunRecipe } from "../internal/stage-mechanisms/HandgunRecipe";
+import { HANDGUN_BANDS } from "../internal/firearm-geometry/HANDGUN_BANDS";
+import { HANDGUN_MODELS } from "../internal/firearm-geometry/HANDGUN_MODELS";
+import { HANDGUN_AMMUNITION } from "../internal/stage-mechanisms/HANDGUN_AMMUNITION";
+import { HANDGUN_FRAMES } from "../internal/stage-mechanisms/HANDGUN_FRAMES";
+import { HANDGUN_NAMES } from "../internal/stage-mechanisms/HANDGUN_NAMES";
+import { HANDGUN_RACK } from "../internal/stage-mechanisms/HANDGUN_RACK";
+import { HANDGUN_SIGHTS } from "../internal/stage-mechanisms/HANDGUN_SIGHTS";
+import { HANDGUN_UNITS } from "../internal/stage-mechanisms/HANDGUN_UNITS";
 
 import { createHandgunArchetype } from "../internal/stage-mechanisms/createHandgunArchetype";
 
@@ -46,10 +53,10 @@ export namespace AutoMovieArchetypeHandgun {
   export type Frame = "fullSize" | "compact" | "revolver" | "flintlock";
 
   /** Every frame, for a caller that reads one at run time. */
-  export const FRAMES: readonly Frame[] = HandgunRecipe.FRAMES;
+  export const FRAMES: readonly Frame[] = HANDGUN_FRAMES;
 
   /** Each frame's model name. */
-  export const NAMES: Readonly<Record<Frame, string>> = HandgunRecipe.NAMES;
+  export const NAMES: Readonly<Record<Frame, string>> = HANDGUN_NAMES;
 
   /**
    * What a load adds, kilograms: a full magazine, the loaded mass less the mass
@@ -59,10 +66,10 @@ export namespace AutoMovieArchetypeHandgun {
    * pistol's 14.45 g and 5.00 g, borrowed.
    */
   export const AMMUNITION: Readonly<Record<Frame, number>> =
-    HandgunRecipe.AMMUNITION;
+    HANDGUN_AMMUNITION;
 
   /** How far the slide is drawn back, metres: an estimate, not published. */
-  export const RACK: number = HandgunRecipe.RACK;
+  export const RACK: number = HANDGUN_RACK;
 
   /**
    * The affordance ids:
@@ -148,7 +155,7 @@ export namespace AutoMovieArchetypeHandgun {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = HandgunRecipe.UNITS;
+  > = HANDGUN_UNITS;
 
   /**
    * The read model names each frame selects from in `MODELS`, `never` for a
@@ -213,7 +220,7 @@ export namespace AutoMovieArchetypeHandgun {
     [K in Frame]: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = HandgunRecipe.MODELS;
+  }> = HANDGUN_MODELS;
 
   /**
    * A GLOCK's sight radius by its sights, the maker's tables: G17 Gen5 165, 164
@@ -227,7 +234,7 @@ export namespace AutoMovieArchetypeHandgun {
         Readonly<Record<Sights, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = HandgunRecipe.SIGHTS;
+  > = HANDGUN_SIGHTS;
 
   /**
    * The parameters: the frame, the model and its sights, whether it is loaded,
@@ -266,5 +273,5 @@ export namespace AutoMovieArchetypeHandgun {
   /** The band of each free dimension a model leaves, by frame. */
   export const BANDS: Readonly<
     Record<Frame, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = HandgunRecipe.BANDS;
+  > = HANDGUN_BANDS;
 }

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { CrowdBarrierRecipe } from "../internal/street-fixtures/CrowdBarrierRecipe";
+import { CROWD_BARRIER_ESTIMATES } from "../internal/street-fixtures/CROWD_BARRIER_ESTIMATES";
 
 import { createCrowdBarrierArchetype } from "../internal/street-fixtures/createCrowdBarrierArchetype";
 
@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeCrowdBarrier {
   }
 
   /** The estimated feet, bottom-rail height and picket diameter, metres. */
-  export const ESTIMATES: Readonly<IEstimates> = CrowdBarrierRecipe.ESTIMATES;
+  export const ESTIMATES: Readonly<IEstimates> = CROWD_BARRIER_ESTIMATES;
 
   /** The barrier's estimated construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {

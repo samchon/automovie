@@ -1,9 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BeerTapRecipe } from "../internal/plumbing-fixtures/BeerTapRecipe";
+import { BEER_TAP_BANDS } from "../internal/plumbing-fixtures/BEER_TAP_BANDS";
+import { BEER_TAP_UNITS } from "../internal/plumbing-fixtures/BEER_TAP_UNITS";
 
-import { createBeerTapArchetype } from "../internal/plumbing-fixtures/createBeerTapArchetype";
+import { createBeerTap } from "../internal/plumbing-fixtures/createBeerTap";
 
 /** Public operations for Auto Movie Archetype Beer Tap. */
 export namespace AutoMovieArchetypeBeerTap {
@@ -31,7 +32,7 @@ export namespace AutoMovieArchetypeBeerTap {
     AutoMovieArchetypeBeerTap.Affordance,
     AutoMovieArchetypeBeerTap.Dimension
   > {
-    return createBeerTapArchetype(params, seed);
+    return createBeerTap(params, seed);
   }
 
   /**
@@ -48,7 +49,7 @@ export namespace AutoMovieArchetypeBeerTap {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BeerTapRecipe.UNITS;
+  > = BEER_TAP_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -58,5 +59,5 @@ export namespace AutoMovieArchetypeBeerTap {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    BeerTapRecipe.BANDS;
+    BEER_TAP_BANDS;
 }

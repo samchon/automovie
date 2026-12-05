@@ -21,7 +21,7 @@ export function revolverHandgunActions(builder: HandgunActionsBuilder, d: Handgu
   const steel: IRevolverSteel = { color: "#2c2f33" };
   const top: number = d.height!;
   const bore: number = top - HANDGUN_ACTIONS_ESTIMATES.bore;
-  const muzzle: number = d.length! - HANDGUN_ACTIONS_ESTIMATES.bore;
+  const muzzle: number = d.length! - HANDGUN_ACTIONS_ESTIMATES.tip;
   const breech: number = muzzle - d.barrel!;
   const axis: number = bore - HANDGUN_ACTIONS_ESTIMATES.chamber;
   const back: number = breech - HANDGUN_ACTIONS_ESTIMATES.cylinder;

@@ -1,6 +1,5 @@
-import "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { StorageConstructionData } from "./StorageConstructionData";
 
 import type { StorageConstructionBuilder } from "./StorageConstructionBuilder";
 
@@ -22,9 +21,9 @@ export function facesStorageConstruction(
     id: "push",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      StorageConstructionData.v(width / 2, height / 2, 0),
-      StorageConstructionData.v(1, 0, 0),
-      StorageConstructionData.v(0, 0, 1),
+      AutoMovieEngineVector3.create(width / 2, height / 2, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     width: depth,
@@ -34,7 +33,7 @@ export function facesStorageConstruction(
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      StorageConstructionData.v(0, height, 0),
+      AutoMovieEngineVector3.create(0, height, 0),
     ),
     extent: null,
     width,

@@ -2,7 +2,13 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
-import { LightBandsData } from "./LightBandsData";
+import { LIGHT_FLOOR_LAMP } from "./LIGHT_FLOOR_LAMP";
+import { LIGHT_LANTERN } from "./LIGHT_LANTERN";
+import { LIGHT_PENDANT } from "./LIGHT_PENDANT";
+import { LIGHT_POWER } from "./LIGHT_POWER";
+import { LIGHT_TABLE_LAMP } from "./LIGHT_TABLE_LAMP";
+import { LIGHT_TAPER } from "./LIGHT_TAPER";
+import { LIGHT_TORCH } from "./LIGHT_TORCH";
 
 /**
  * The band of each free dimension of `createLight`, by kind, with the sources
@@ -23,20 +29,20 @@ export const LIGHT_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       0.25,
       0.26,
-      LightBandsData.TAPER,
+      LIGHT_TAPER,
       true,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.022,
       0.022,
-      LightBandsData.TAPER,
+      LIGHT_TAPER,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.0645,
       0.0645,
-      LightBandsData.TAPER,
+      LIGHT_TAPER,
       true,
     ),
   },
@@ -44,26 +50,26 @@ export const LIGHT_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       16 * AutoMovieArchetypeUnits.INCH,
       24 * AutoMovieArchetypeUnits.INCH,
-      LightBandsData.TORCH,
+      LIGHT_TORCH,
       true,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.03,
       0.04,
-      LightBandsData.POWER,
+      LIGHT_POWER,
       true,
     ),
     headDiameter: AutoMovieArchetypeBand.metres(
       0.065,
       0.065,
-      LightBandsData.TORCH,
+      LIGHT_TORCH,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.205,
       0.265,
-      LightBandsData.TORCH,
+      LIGHT_TORCH,
       true,
     ),
   },
@@ -71,23 +77,23 @@ export const LIGHT_BANDS: Readonly<
     height: AutoMovieArchetypeBand.metres(
       11 * AutoMovieArchetypeUnits.INCH,
       11 * AutoMovieArchetypeUnits.INCH,
-      LightBandsData.PENDANT,
+      LIGHT_PENDANT,
     ),
     shade: AutoMovieArchetypeBand.metres(
       15 * AutoMovieArchetypeUnits.INCH,
       15 * AutoMovieArchetypeUnits.INCH,
-      LightBandsData.PENDANT,
+      LIGHT_PENDANT,
     ),
     cord: AutoMovieArchetypeBand.metres(
       4 * AutoMovieArchetypeUnits.FOOT + 11 * AutoMovieArchetypeUnits.INCH,
       4 * AutoMovieArchetypeUnits.FOOT + 11 * AutoMovieArchetypeUnits.INCH,
-      LightBandsData.PENDANT,
+      LIGHT_PENDANT,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       1.35,
       1.37,
-      LightBandsData.PENDANT,
+      LIGHT_PENDANT,
       true,
     ),
   },
@@ -95,17 +101,17 @@ export const LIGHT_BANDS: Readonly<
     overall: AutoMovieArchetypeBand.metres(
       0.41,
       0.41,
-      LightBandsData.TABLE_LAMP,
+      LIGHT_TABLE_LAMP,
     ),
-    stem: AutoMovieArchetypeBand.metres(0.3, 0.3, LightBandsData.TABLE_LAMP),
-    base: AutoMovieArchetypeBand.metres(0.15, 0.15, LightBandsData.TABLE_LAMP),
-    height: AutoMovieArchetypeBand.metres(0.15, 0.15, LightBandsData.TABLE_LAMP),
-    shade: AutoMovieArchetypeBand.metres(0.19, 0.19, LightBandsData.TABLE_LAMP),
+    stem: AutoMovieArchetypeBand.metres(0.3, 0.3, LIGHT_TABLE_LAMP),
+    base: AutoMovieArchetypeBand.metres(0.15, 0.15, LIGHT_TABLE_LAMP),
+    height: AutoMovieArchetypeBand.metres(0.15, 0.15, LIGHT_TABLE_LAMP),
+    shade: AutoMovieArchetypeBand.metres(0.19, 0.19, LIGHT_TABLE_LAMP),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.62 + 0.19,
       0.62 + 0.19,
-      `${LightBandsData.TABLE_LAMP}: the base's and the shade's net weights together`,
+      `${LIGHT_TABLE_LAMP}: the base's and the shade's net weights together`,
       true,
     ),
   },
@@ -113,50 +119,50 @@ export const LIGHT_BANDS: Readonly<
     overall: AutoMovieArchetypeBand.metres(
       1.53,
       1.53,
-      LightBandsData.FLOOR_LAMP,
+      LIGHT_FLOOR_LAMP,
     ),
-    stem: AutoMovieArchetypeBand.metres(1.3, 1.3, LightBandsData.FLOOR_LAMP),
-    base: AutoMovieArchetypeBand.metres(0.29, 0.29, LightBandsData.FLOOR_LAMP),
-    height: AutoMovieArchetypeBand.metres(0.31, 0.31, LightBandsData.FLOOR_LAMP),
-    shade: AutoMovieArchetypeBand.metres(0.42, 0.42, LightBandsData.FLOOR_LAMP),
+    stem: AutoMovieArchetypeBand.metres(1.3, 1.3, LIGHT_FLOOR_LAMP),
+    base: AutoMovieArchetypeBand.metres(0.29, 0.29, LIGHT_FLOOR_LAMP),
+    height: AutoMovieArchetypeBand.metres(0.31, 0.31, LIGHT_FLOOR_LAMP),
+    shade: AutoMovieArchetypeBand.metres(0.42, 0.42, LIGHT_FLOOR_LAMP),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       3.06 + 0.49,
       3.06 + 0.49,
-      `${LightBandsData.FLOOR_LAMP}: the base's and the shade's net weights together`,
+      `${LIGHT_FLOOR_LAMP}: the base's and the shade's net weights together`,
     ),
   },
   lantern: {
     overall: AutoMovieArchetypeBand.metres(
       12 * AutoMovieArchetypeUnits.INCH,
       12 * AutoMovieArchetypeUnits.INCH,
-      LightBandsData.LANTERN,
+      LIGHT_LANTERN,
     ),
     bail: AutoMovieArchetypeBand.metres(
       16 * AutoMovieArchetypeUnits.INCH,
       16 * AutoMovieArchetypeUnits.INCH,
-      LightBandsData.LANTERN,
+      LIGHT_LANTERN,
     ),
     base: AutoMovieArchetypeBand.metres(
       (5 + 1 / 4) * AutoMovieArchetypeUnits.INCH,
       (5 + 1 / 4) * AutoMovieArchetypeUnits.INCH,
-      LightBandsData.LANTERN,
+      LIGHT_LANTERN,
     ),
     height: AutoMovieArchetypeBand.metres(
       (5 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
       (5 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
-      LightBandsData.LANTERN,
+      LIGHT_LANTERN,
     ),
     shade: AutoMovieArchetypeBand.metres(
       (2 + 13 / 16) * AutoMovieArchetypeUnits.INCH,
       (2 + 13 / 16) * AutoMovieArchetypeUnits.INCH,
-      LightBandsData.LANTERN,
+      LIGHT_LANTERN,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       2 * AutoMovieArchetypeUnits.POUND,
       2 * AutoMovieArchetypeUnits.POUND,
-      LightBandsData.LANTERN,
+      LIGHT_LANTERN,
     ),
   },
 };

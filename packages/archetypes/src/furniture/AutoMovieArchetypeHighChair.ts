@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHighChairData } from "../internal/seat-geometry/AutoMovieArchetypeHighChairData";
+import { HIGH_CHAIR_ANTILOP } from "../internal/seat-geometry/HIGH_CHAIR_ANTILOP";
 
 import { createHighChairArchetype } from "../internal/seat-geometry/createHighChairArchetype";
 
@@ -80,32 +80,32 @@ export namespace AutoMovieArchetypeHighChair {
     width: AutoMovieArchetypeBand.metres(
       0.56,
       0.56,
-      AutoMovieArchetypeHighChairData.ANTILOP,
+      HIGH_CHAIR_ANTILOP,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.59,
       0.59,
-      AutoMovieArchetypeHighChairData.ANTILOP,
+      HIGH_CHAIR_ANTILOP,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.9,
       0.9,
-      AutoMovieArchetypeHighChairData.ANTILOP,
+      HIGH_CHAIR_ANTILOP,
     ),
     seatHeight: AutoMovieArchetypeBand.metres(
       0.54,
       0.54,
-      AutoMovieArchetypeHighChairData.ANTILOP,
+      HIGH_CHAIR_ANTILOP,
     ),
     seatWidth: AutoMovieArchetypeBand.metres(
       0.25,
       0.25,
-      AutoMovieArchetypeHighChairData.ANTILOP,
+      HIGH_CHAIR_ANTILOP,
     ),
     seatDepth: AutoMovieArchetypeBand.metres(
       0.22,
       0.22,
-      AutoMovieArchetypeHighChairData.ANTILOP,
+      HIGH_CHAIR_ANTILOP,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

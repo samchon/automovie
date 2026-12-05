@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLoadingTowerData } from "../internal/building-access/AutoMovieArchetypeLoadingTowerData";
+import { LOADING_TOWER_OAK_AND_IRON } from "../internal/building-access/LOADING_TOWER_OAK_AND_IRON";
 
 import { createLoadingTowerArchetype } from "../internal/mounted-fixtures/createLoadingTowerArchetype";
 
@@ -87,7 +87,7 @@ export namespace AutoMovieArchetypeLoadingTower {
       "m",
       1.8,
       2.6,
-      `Fictional scene footprint. Finish reference: ${AutoMovieArchetypeLoadingTowerData.OAK_AND_IRON}`,
+      `Fictional scene footprint. Finish reference: ${LOADING_TOWER_OAK_AND_IRON}`,
       true,
     ),
     depth: AutoMovieArchetypeBand.of(

@@ -7,7 +7,8 @@ import { AutoMovieArchetypeGurney } from "./AutoMovieArchetypeGurney";
 import { AutoMovieArchetypeHospitalBed } from "./AutoMovieArchetypeHospitalBed";
 import { AutoMovieArchetypeMattress } from "./AutoMovieArchetypeMattress";
 import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
-import { BedRecipe } from "../internal/bed-geometry/BedRecipe";
+import { BED_BANDS } from "../internal/bed-geometry/BED_BANDS";
+import { BED_UNITS } from "../internal/bed-geometry/BED_UNITS";
 
 import { createBedArchetype } from "../internal/seeded-parameters/createBedArchetype";
 
@@ -164,7 +165,7 @@ export namespace AutoMovieArchetypeBed {
   /** Metres for bed geometry and kilograms for empty model mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BedRecipe.UNITS;
+  > = BED_UNITS;
 
   /** UK single or double catalogue size for a loose mattress. */
   export type Mattress = "single" | "double";
@@ -202,7 +203,7 @@ export namespace AutoMovieArchetypeBed {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = BedRecipe.BANDS;
+  > = BED_BANDS;
 
   /**
    * The parameters every bed shares: its id and an override for any of its

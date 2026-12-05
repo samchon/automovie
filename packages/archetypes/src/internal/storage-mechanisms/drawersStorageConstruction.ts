@@ -1,6 +1,6 @@
-import "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { StorageConstructionData } from "./StorageConstructionData";
+import { STORAGE_CONSTRUCTION_WOOD } from "./STORAGE_CONSTRUCTION_WOOD";
 
 import type { StorageConstructionBuilder } from "./StorageConstructionBuilder";
 import type { StorageConstructionDrawn } from "./StorageConstructionDrawn";
@@ -31,8 +31,8 @@ export function drawersStorageConstruction(
   const count: number = make.count;
   builder.box(
     "carcass",
-    StorageConstructionData.v(width, height, depth - STORAGE_CONSTRUCTION_ESTIMATES.panel),
-    StorageConstructionData.v(0, height / 2, -STORAGE_CONSTRUCTION_ESTIMATES.panel / 2),
+    AutoMovieEngineVector3.create(width, height, depth - STORAGE_CONSTRUCTION_ESTIMATES.panel),
+    AutoMovieEngineVector3.create(0, height / 2, -STORAGE_CONSTRUCTION_ESTIMATES.panel / 2),
     { color: make.color, density: 0.3 },
   );
   facesStorageConstruction(builder, width, height, depth);
@@ -42,33 +42,33 @@ export function drawersStorageConstruction(
     const front: number = make.pulls ? face + STORAGE_CONSTRUCTION_ESTIMATES.pull : face;
     builder.box(
       `box-${index}`,
-      StorageConstructionData.v(width - 0.06, height / count - 0.06, run),
-      StorageConstructionData.v(0, y, face - STORAGE_CONSTRUCTION_ESTIMATES.panel - run / 2),
+      AutoMovieEngineVector3.create(width - 0.06, height / count - 0.06, run),
+      AutoMovieEngineVector3.create(0, y, face - STORAGE_CONSTRUCTION_ESTIMATES.panel - run / 2),
       { color: "#c9a77c", density: 0.1 },
     );
     builder.box(
       `front-${index}`,
-      StorageConstructionData.v(
+      AutoMovieEngineVector3.create(
         width - 0.02,
         height / count - 0.02,
         STORAGE_CONSTRUCTION_ESTIMATES.panel,
       ),
-      StorageConstructionData.v(0, y, face - STORAGE_CONSTRUCTION_ESTIMATES.panel / 2),
+      AutoMovieEngineVector3.create(0, y, face - STORAGE_CONSTRUCTION_ESTIMATES.panel / 2),
       {
         color:
-          make.color === StorageConstructionData.WOOD ? STORAGE_CONSTRUCTION_FRONT : make.color,
+          make.color === STORAGE_CONSTRUCTION_WOOD ? STORAGE_CONSTRUCTION_FRONT : make.color,
       },
     );
     if (make.pulls)
       builder.rod(
         `pull-${index}`,
         STORAGE_CONSTRUCTION_ESTIMATES.pull / 2,
-        StorageConstructionData.v(
+        AutoMovieEngineVector3.create(
           -STORAGE_CONSTRUCTION_ESTIMATES.grip / 2,
           y,
           face + STORAGE_CONSTRUCTION_ESTIMATES.pull,
         ),
-        StorageConstructionData.v(
+        AutoMovieEngineVector3.create(
           STORAGE_CONSTRUCTION_ESTIMATES.grip / 2,
           y,
           face + STORAGE_CONSTRUCTION_ESTIMATES.pull,
@@ -79,9 +79,9 @@ export function drawersStorageConstruction(
       id: `drawer${index}`,
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        StorageConstructionData.v(0, y, front),
-        StorageConstructionData.v(0, 1, 0),
-        StorageConstructionData.v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, y, front),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: d.travel!,
@@ -95,9 +95,9 @@ export function drawersStorageConstruction(
         kind: "handle",
         symmetry: "none",
         frame: AutoMovieArchetypeFrame.facing(
-          StorageConstructionData.v(0, y, front),
-          StorageConstructionData.v(0, 0, 1),
-          StorageConstructionData.v(1, 0, 0),
+          AutoMovieEngineVector3.create(0, y, front),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(1, 0, 0),
         ),
         extent: null,
         grip: "power",

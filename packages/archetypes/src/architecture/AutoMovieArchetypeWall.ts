@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeWallData } from "../internal/building-openings/AutoMovieArchetypeWallData";
+import { WALL_PICTURE } from "../internal/building-openings/WALL_PICTURE";
 
 import { createWallArchetype } from "../internal/mounted-fixtures/createWallArchetype";
 
@@ -95,13 +95,13 @@ export namespace AutoMovieArchetypeWall {
       length: AutoMovieArchetypeBand.metres(
         2,
         4,
-        AutoMovieArchetypeWallData.PICTURE,
+        WALL_PICTURE,
         true,
       ),
       thickness: AutoMovieArchetypeBand.metres(
         0.1,
         0.2,
-        AutoMovieArchetypeWallData.PICTURE,
+        WALL_PICTURE,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(
@@ -122,13 +122,13 @@ export namespace AutoMovieArchetypeWall {
       length: AutoMovieArchetypeBand.metres(
         1.5,
         3,
-        AutoMovieArchetypeWallData.PICTURE,
+        WALL_PICTURE,
         true,
       ),
       thickness: AutoMovieArchetypeBand.metres(
         0.2,
         0.4,
-        AutoMovieArchetypeWallData.PICTURE,
+        WALL_PICTURE,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(

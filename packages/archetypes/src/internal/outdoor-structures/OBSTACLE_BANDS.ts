@@ -2,7 +2,11 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
-import { ObstacleBandsData } from "./ObstacleBandsData";
+import { OBSTACLE_CROWD } from "./OBSTACLE_CROWD";
+import { OBSTACLE_JERSEY } from "./OBSTACLE_JERSEY";
+import { OBSTACLE_LAVI } from "./OBSTACLE_LAVI";
+import { OBSTACLE_SANDBAG } from "./OBSTACLE_SANDBAG";
+import { OBSTACLE_TIE } from "./OBSTACLE_TIE";
 
 /**
  * The band of each free dimension of AutoMovieArchetypeObstacle, by kind.
@@ -22,7 +26,7 @@ export const OBSTACLE_BANDS: Readonly<
       "kg",
       70,
       110,
-      `${AutoMovieArchetypeBand.TYPICAL_MASS}; its sizes by ${ObstacleBandsData.TIE}`,
+      `${AutoMovieArchetypeBand.TYPICAL_MASS}; its sizes by ${OBSTACLE_TIE}`,
       true,
     ),
   },
@@ -30,17 +34,17 @@ export const OBSTACLE_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       AutoMovieArchetypeUnits.FOOT,
       AutoMovieArchetypeUnits.FOOT,
-      ObstacleBandsData.SANDBAG,
+      OBSTACLE_SANDBAG,
     ),
     height: AutoMovieArchetypeBand.metres(
       AutoMovieArchetypeUnits.FOOT / 3,
       AutoMovieArchetypeUnits.FOOT / 3,
-      `${ObstacleBandsData.SANDBAG}: a third of a foot`,
+      `${OBSTACLE_SANDBAG}: a third of a foot`,
     ),
     width: AutoMovieArchetypeBand.metres(
       (2.5 * AutoMovieArchetypeUnits.FOOT) / 3,
       (2.5 * AutoMovieArchetypeUnits.FOOT) / 3,
-      `${ObstacleBandsData.SANDBAG}: a third of 2-1/2 ft`,
+      `${OBSTACLE_SANDBAG}: a third of 2-1/2 ft`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -54,70 +58,70 @@ export const OBSTACLE_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       3 * AutoMovieArchetypeUnits.FOOT,
       30 * AutoMovieArchetypeUnits.FOOT,
-      ObstacleBandsData.JERSEY,
+      OBSTACLE_JERSEY,
     ),
     height: AutoMovieArchetypeBand.metres(
       32 * AutoMovieArchetypeUnits.INCH,
       32 * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.JERSEY,
+      OBSTACLE_JERSEY,
     ),
     width: AutoMovieArchetypeBand.metres(
       24 * AutoMovieArchetypeUnits.INCH,
       24 * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.JERSEY,
+      OBSTACLE_JERSEY,
     ),
     top: AutoMovieArchetypeBand.metres(
       6 * AutoMovieArchetypeUnits.INCH,
       6 * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.JERSEY,
+      OBSTACLE_JERSEY,
     ),
     curb: AutoMovieArchetypeBand.metres(
       3 * AutoMovieArchetypeUnits.INCH,
       3 * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.JERSEY,
+      OBSTACLE_JERSEY,
     ),
     lowerFace: AutoMovieArchetypeBand.metres(
       10 * AutoMovieArchetypeUnits.INCH,
       10 * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.JERSEY,
+      OBSTACLE_JERSEY,
     ),
     massPerMetre: AutoMovieArchetypeBand.of(
       "kg",
       (450 * AutoMovieArchetypeUnits.POUND) / AutoMovieArchetypeUnits.FOOT,
       (550 * AutoMovieArchetypeUnits.POUND) / AutoMovieArchetypeUnits.FOOT,
-      `${ObstacleBandsData.JERSEY}, per metre`,
+      `${OBSTACLE_JERSEY}, per metre`,
     ),
   },
   crowdBarrier: {
     length: AutoMovieArchetypeBand.metres(
       7.5 * AutoMovieArchetypeUnits.FOOT,
       7.5 * AutoMovieArchetypeUnits.FOOT,
-      ObstacleBandsData.CROWD,
+      OBSTACLE_CROWD,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       43 * AutoMovieArchetypeUnits.INCH,
       43 * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.CROWD,
+      OBSTACLE_CROWD,
       true,
     ),
     tube: AutoMovieArchetypeBand.metres(
       1.5 * AutoMovieArchetypeUnits.INCH,
       1.5 * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.CROWD,
+      OBSTACLE_CROWD,
       true,
     ),
     spacing: AutoMovieArchetypeBand.metres(
       4 * AutoMovieArchetypeUnits.INCH,
       4 * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.CROWD,
+      OBSTACLE_CROWD,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       23.5 * AutoMovieArchetypeUnits.POUND,
       34 * AutoMovieArchetypeUnits.POUND,
-      ObstacleBandsData.CROWD,
+      OBSTACLE_CROWD,
       true,
     ),
   },
@@ -125,31 +129,31 @@ export const OBSTACLE_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       6 * AutoMovieArchetypeUnits.FOOT,
       6 * AutoMovieArchetypeUnits.FOOT,
-      ObstacleBandsData.LAVI,
+      OBSTACLE_LAVI,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       40 * AutoMovieArchetypeUnits.INCH,
       40 * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.LAVI,
+      OBSTACLE_LAVI,
       true,
     ),
     post: AutoMovieArchetypeBand.metres(
       (2 + 3 / 4) * AutoMovieArchetypeUnits.INCH,
       (2 + 3 / 4) * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.LAVI,
+      OBSTACLE_LAVI,
       true,
     ),
     base: AutoMovieArchetypeBand.metres(
       (14 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
       (14 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.LAVI,
+      OBSTACLE_LAVI,
       true,
     ),
     ropeDiameter: AutoMovieArchetypeBand.metres(
       1.5 * AutoMovieArchetypeUnits.INCH,
       1.5 * AutoMovieArchetypeUnits.INCH,
-      ObstacleBandsData.LAVI,
+      OBSTACLE_LAVI,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

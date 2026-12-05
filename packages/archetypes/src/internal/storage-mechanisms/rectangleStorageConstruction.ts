@@ -1,6 +1,5 @@
-import "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { StorageConstructionData } from "./StorageConstructionData";
 
 /**
  * A rectangle's corners in a stack-top's plane, centred.
@@ -10,9 +9,9 @@ import { StorageConstructionData } from "./StorageConstructionData";
  */
 export function rectangleStorageConstruction(width: number, depth: number): IAutoMovieVector3[] {
   return [
-    StorageConstructionData.v(-width / 2, 0, -depth / 2),
-    StorageConstructionData.v(width / 2, 0, -depth / 2),
-    StorageConstructionData.v(width / 2, 0, depth / 2),
-    StorageConstructionData.v(-width / 2, 0, depth / 2),
+    AutoMovieEngineVector3.create(-width / 2, 0, -depth / 2),
+    AutoMovieEngineVector3.create(width / 2, 0, -depth / 2),
+    AutoMovieEngineVector3.create(width / 2, 0, depth / 2),
+    AutoMovieEngineVector3.create(-width / 2, 0, depth / 2),
   ];
 }

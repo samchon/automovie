@@ -2,7 +2,9 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBarbellData } from "../internal/load-models/AutoMovieArchetypeBarbellData";
+import { BARBELL_GRIP } from "../internal/load-models/BARBELL_GRIP";
+import { BARBELL_IWF } from "../internal/load-models/BARBELL_IWF";
+import { BARBELL_LOAD } from "../internal/load-models/BARBELL_LOAD";
 
 import { createBarbellArchetype } from "../internal/load-models/createBarbellArchetype";
 
@@ -125,41 +127,41 @@ export namespace AutoMovieArchetypeBarbell {
       length: AutoMovieArchetypeBand.metres(
         2.2,
         2.2,
-        AutoMovieArchetypeBarbellData.IWF,
+        BARBELL_IWF,
       ),
       diameter: AutoMovieArchetypeBand.metres(
         0.028,
         0.028,
-        AutoMovieArchetypeBarbellData.IWF,
+        BARBELL_IWF,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         20,
         20,
-        AutoMovieArchetypeBarbellData.IWF,
+        BARBELL_IWF,
       ),
-      grip: AutoMovieArchetypeBarbellData.GRIP,
-      load: AutoMovieArchetypeBarbellData.LOAD,
+      grip: BARBELL_GRIP,
+      load: BARBELL_LOAD,
     },
     womens: {
       length: AutoMovieArchetypeBand.metres(
         2.01,
         2.01,
-        AutoMovieArchetypeBarbellData.IWF,
+        BARBELL_IWF,
       ),
       diameter: AutoMovieArchetypeBand.metres(
         0.025,
         0.025,
-        AutoMovieArchetypeBarbellData.IWF,
+        BARBELL_IWF,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         15,
         15,
-        AutoMovieArchetypeBarbellData.IWF,
+        BARBELL_IWF,
       ),
-      grip: AutoMovieArchetypeBarbellData.GRIP,
-      load: AutoMovieArchetypeBarbellData.LOAD,
+      grip: BARBELL_GRIP,
+      load: BARBELL_LOAD,
     },
   };
 }

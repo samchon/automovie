@@ -2,7 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeGateData } from "../internal/building-openings/AutoMovieArchetypeGateData";
+import { GATE_SPEEDLANE } from "../internal/building-openings/GATE_SPEEDLANE";
+import { GATE_TRILOCK } from "../internal/building-openings/GATE_TRILOCK";
 
 import { createGateArchetype } from "../internal/building-openings/createGateArchetype";
 
@@ -121,32 +122,32 @@ export namespace AutoMovieArchetypeGate {
       width: AutoMovieArchetypeBand.metres(
         0.178,
         0.178,
-        AutoMovieArchetypeGateData.TRILOCK,
+        GATE_TRILOCK,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.965,
         0.965,
-        AutoMovieArchetypeGateData.TRILOCK,
+        GATE_TRILOCK,
       ),
       length: AutoMovieArchetypeBand.metres(
         0.686,
         0.686,
-        AutoMovieArchetypeGateData.TRILOCK,
+        GATE_TRILOCK,
       ),
       barrier: AutoMovieArchetypeBand.metres(
         0.838,
         0.838,
-        AutoMovieArchetypeGateData.TRILOCK,
+        GATE_TRILOCK,
       ),
       reach: AutoMovieArchetypeBand.metres(
         0.416,
         0.416,
-        AutoMovieArchetypeGateData.TRILOCK,
+        GATE_TRILOCK,
       ),
       arm: AutoMovieArchetypeBand.metres(
         0.032,
         0.032,
-        AutoMovieArchetypeGateData.TRILOCK,
+        GATE_TRILOCK,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -160,22 +161,22 @@ export namespace AutoMovieArchetypeGate {
       width: AutoMovieArchetypeBand.metres(
         0.106,
         0.106,
-        AutoMovieArchetypeGateData.SPEEDLANE,
+        GATE_SPEEDLANE,
       ),
       height: AutoMovieArchetypeBand.metres(
         1.035,
         1.035,
-        AutoMovieArchetypeGateData.SPEEDLANE,
+        GATE_SPEEDLANE,
       ),
       length: AutoMovieArchetypeBand.metres(
         1.776,
         1.776,
-        AutoMovieArchetypeGateData.SPEEDLANE,
+        GATE_SPEEDLANE,
       ),
       barrier: AutoMovieArchetypeBand.metres(
         0.94,
         0.94,
-        AutoMovieArchetypeGateData.SPEEDLANE,
+        GATE_SPEEDLANE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
