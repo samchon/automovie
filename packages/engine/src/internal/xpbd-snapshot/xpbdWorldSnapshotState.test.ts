@@ -7,18 +7,19 @@ import type {
 import { assert, describe, it } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdSnapshot } from "../../physics/AutoMovieEngineXpbdSnapshot";
-import { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { readXpbdWorldSnapshotState } from "./readXpbdWorldSnapshotState";
 import { writeXpbdWorldSnapshotState } from "./writeXpbdWorldSnapshotState";
 
 describe("writeXpbdWorldSnapshotState", () => {
   it("records the next free handle, field order and owned geometry", () => {
-    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(ORIGIN);
-    const body: AutoMovieEngineXpbdBody = world.createBody(false, POSE);
+    const { world, runtime } = bind();
+    const body: AutoMovieEngineXpbdBody = runtime.createBody(false, POSE);
     body.next = POSE;
     body.activeSet = { first: [[1, 3, 5, 1]], second: [[4, 8, 0, 0]] };
     world.resume(7);
-    world.createCollider(body, SPHERE, 0.5, 0.2, true);
+    runtime.createCollider(body, SPHERE, 0.5, 0.2, true);
     const state: AutoMovieEngineXpbdSnapshot.IState =
       writeXpbdWorldSnapshotState(world);
 
@@ -50,7 +51,7 @@ describe("writeXpbdWorldSnapshotState", () => {
 
 describe("readXpbdWorldSnapshotState", () => {
   it("resolves versioned references by handle and restores ordered warm places", () => {
-    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(ORIGIN);
+    const { world, runtime } = bind();
     readXpbdWorldSnapshotState(
       { ...contactState([1, 0], [0, 1]), format: 2 },
       world,
@@ -66,14 +67,12 @@ describe("readXpbdWorldSnapshotState", () => {
       first: [[0, 7, 3, 2], [1, 7, 3, 1], [2, 7, 3, 1]],
       second: [[3, 8, 2, 0], [4, 9, 0, 0]],
     });
-    assert.equal(world.createBody(false, POSE).handle, 12);
+    assert.equal(runtime.createBody(false, POSE).handle, 12);
   });
 
   it("accepts unambiguous index and handle references from pre-versioned state", () => {
     for (const references of [[0, 1], [3, 5]] as const) {
-      const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
-        ORIGIN,
-      );
+      const { world } = bind();
       readXpbdWorldSnapshotState(contactState([3, 5], references), world);
       assert.equal(world.lastContacts()[0]!.a, world.colliders[0]);
       assert.equal(world.lastContacts()[0]!.b, world.colliders[1]);
@@ -85,7 +84,7 @@ describe("readXpbdWorldSnapshotState", () => {
       () =>
         readXpbdWorldSnapshotState(
           contactState([1, 0], [0, 1]),
-          new AutoMovieEngineXpbdWorld(ORIGIN),
+          bind().world,
         ),
       { message: "Ambiguous legacy XPBD snapshot collider references" },
     );
@@ -93,7 +92,7 @@ describe("readXpbdWorldSnapshotState", () => {
       () =>
         readXpbdWorldSnapshotState(
           { ...contactState([3, 5], [0, 5]), format: 2 },
-          new AutoMovieEngineXpbdWorld(ORIGIN),
+          bind().world,
         ),
       { message: "Unknown XPBD snapshot collider" },
     );
@@ -112,6 +111,28 @@ const SPHERE: IAutoMoviePhysicalShapeSphere = {
   radius: 0.5,
   transform: POSE,
 };
+
+/**
+ * An empty world's binding joined to its runtime, with a world's defaults:
+ * joints, contacts and handles go through the runtime, as a world's do.
+ */
+function bind(): { world: IXpbdWorldBinding; runtime: XpbdWorldRuntime } {
+  const world: IXpbdWorldBinding = {
+    gravity: ORIGIN,
+    bodies: [],
+    colliders: [],
+    joints: [],
+    timestep: 1 / 60,
+    allowedError: 0.001,
+    contactFrequency: 30,
+    adoptJoint: (joint) => runtime.adoptJoint(joint),
+    adoptContacts: (contacts) => runtime.adoptContacts(contacts),
+    lastContacts: () => runtime.lastContacts(),
+    resume: (next: number) => runtime.resume(next),
+  };
+  const runtime: XpbdWorldRuntime = new XpbdWorldRuntime(world, ORIGIN);
+  return { world, runtime };
+}
 
 function contactState(
   handles: readonly [number, number],

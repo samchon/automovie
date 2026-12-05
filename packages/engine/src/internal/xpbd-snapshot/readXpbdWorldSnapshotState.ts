@@ -4,11 +4,12 @@ import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint
 import type { AutoMovieEngineXpbdSnapshot } from "../../physics/AutoMovieEngineXpbdSnapshot";
 import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";
 
 /** Restore the recorded state into an empty world. */
 export function readXpbdWorldSnapshotState(
   state: AutoMovieEngineXpbdSnapshot.IState,
-  world: AutoMovieEngineXpbdWorld,
+  world: IXpbdWorldBinding,
 ): void {
   if (state.format !== undefined && state.format !== 2)
     throw new Error("Unsupported XPBD snapshot format");
@@ -93,7 +94,7 @@ export function readXpbdWorldSnapshotState(
 /** Identify unambiguous pre-versioned collider references. */
 function legacyContactIndices(
   state: AutoMovieEngineXpbdSnapshot.IState,
-  world: AutoMovieEngineXpbdWorld,
+  world: IXpbdWorldBinding,
   colliders: ReadonlyMap<number, AutoMovieEngineXpbdCollider>,
 ): boolean {
   if (state.format !== undefined) return false;

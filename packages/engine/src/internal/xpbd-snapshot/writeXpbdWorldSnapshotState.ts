@@ -7,10 +7,11 @@ import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbd
 import type { AutoMovieEngineXpbdSnapshot } from "../../physics/AutoMovieEngineXpbdSnapshot";
 import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";
 
 /** Capture the world state in snapshot order. */
 export function writeXpbdWorldSnapshotState(
-  world: AutoMovieEngineXpbdWorld,
+  world: IXpbdWorldBinding,
 ): AutoMovieEngineXpbdSnapshot.IState {
   let next: number = 0;
   for (const entries of [world.bodies, world.colliders, world.joints])
