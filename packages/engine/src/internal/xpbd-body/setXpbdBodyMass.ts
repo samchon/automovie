@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
 
 /** Replace the body's mass properties while holding its frame origin. */
 export function setXpbdBodyMass(
@@ -15,7 +15,7 @@ export function setXpbdBodyMass(
   body.bodyMass = mass;
   body.centerOfMass = { ...centerOfMass };
   body.inertia = { ...inertia };
-  body.inertiaRotation = AutoMovieEngineQuaternion.normalize(inertiaRotation);
+  body.inertiaRotation = normalizeQuaternion(inertiaRotation);
   body.place(origin, body.orientation);
   body.previousCenter = { ...body.center };
 }

@@ -4,14 +4,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalRotationVector } from "../../physics/AutoMovieEnginePhysicalRotationVector";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import { readXpbdJointAnchor } from "./readXpbdJointAnchor";
 import { readXpbdJointAnchorArm } from "./readXpbdJointAnchorArm";
 import type { XpbdJointPlace } from "./XpbdJointPlace";
+import { addScaled as addScaledVector3 } from "../vectors/vector3/addScaled";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /**
  * Place a joint's child from its parent's present pose by the joint's model at
@@ -29,7 +33,7 @@ export function prepareXpbdJointPlace(
   const pf: IAutoMovieRigidTransform = joint.parentFrame();
   const cf: IAutoMovieRigidTransform = joint.childFrame();
   const fromChildFrame: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(cf.rotation);
+    inverseQuaternion(cf.rotation);
   return (before, changes) => {
     if (!child.dynamic) return;
     let relative: IAutoMovieQuaternion;
@@ -39,10 +43,10 @@ export function prepareXpbdJointPlace(
       joint.axes.forEach((axis, k: number): void => {
         moved[axis.turn!]! += changes[k]!;
       });
-      relative = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
+      relative = multiplyQuaternion(
+        multiplyQuaternion(
           chart.compose(moved),
-          AutoMovieEngineQuaternion.inverse(
+          inverseQuaternion(
             chart.compose(angles),
           ),
         ),
@@ -54,19 +58,19 @@ export function prepareXpbdJointPlace(
       );
       let turn: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       changes.forEach((change: number, k: number): void => {
-        turn = AutoMovieEngineVector3.addScaled(turn, directions[k]!, change);
+        turn = addScaledVector3(turn, directions[k]!, change);
       });
-      relative = AutoMovieEngineQuaternion.multiply(
+      relative = multiplyQuaternion(
         AutoMovieEnginePhysicalRotationVector.exp(turn),
         before.relative,
       );
     }
 
     // The child's pose from its parent's through the joint's two frames.
-    child.orientation = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
+    child.orientation = normalizeQuaternion(
+      multiplyQuaternion(
+        multiplyQuaternion(
+          multiplyQuaternion(
             joint.parent.orientation,
             pf.rotation,
           ),
@@ -75,8 +79,8 @@ export function prepareXpbdJointPlace(
         fromChildFrame,
       ),
     );
-    child.center = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(readXpbdJointAnchor(joint.parent, pf.position), before.gap),
+    child.center = subtractVector3(
+      addVector3(readXpbdJointAnchor(joint.parent, pf.position), before.gap),
       readXpbdJointAnchorArm(child, cf.position),
     );
   };

@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /** Express a body's mass and inertia about the tree's spatial origin. */
 export function readXpbdSpatialInertia(
@@ -11,7 +12,7 @@ export function readXpbdSpatialInertia(
   const result: number[] = new Array<number>(36).fill(0);
   if (!body.dynamic) return result;
   const m: number = body.mass();
-  const c: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const c: IAutoMovieVector3 = subtractVector3(
     body.center,
     origin,
   );
@@ -19,7 +20,7 @@ export function readXpbdSpatialInertia(
   const cross: number[] = [0, -c.z, c.y, c.z, 0, -c.x, -c.y, c.x, 0];
   const inertia: (v: IAutoMovieVector3) => IAutoMovieVector3 =
     body.prepareWorldInertia();
-  const square: number = AutoMovieEngineVector3.dot(c, c);
+  const square: number = dotVector3(c, c);
   for (let col: number = 0; col < 3; ++col) {
     const rotational: IAutoMovieVector3 = inertia(AXES[col]!);
     const values: number[] = [rotational.x, rotational.y, rotational.z];

@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
@@ -13,6 +12,11 @@ import { combineXpbdArticulationContactResponse } from "./combineXpbdArticulatio
 import type { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 import { prepareXpbdSupportObjectiveRow } from "./prepareXpbdSupportObjectiveRow";
 import { prepareXpbdSupportRoom } from "./prepareXpbdSupportRoom";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { cross as crossVector3 } from "../vectors/vector3/cross";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /*
  * One articulated tree's support task (`solveXpbdArticulationContacts`): the
@@ -106,15 +110,15 @@ export function prepareSolveXpbdArticulationTask(
     // origin over the longest lever, so both read in newton seconds.
     const levers: IAutoMovieVector3[] = set.rows.map(
       (row: IRow): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(row.point, tree.origin),
+        subtractVector3(
+          addVector3(row.point, tree.origin),
           task.origin,
         ),
     );
     const length: number = Math.max(
       Number.EPSILON,
       ...levers.map((lever: IAutoMovieVector3): number =>
-        AutoMovieEngineVector3.length(lever),
+        lengthVector3(lever),
       ),
     );
     const perLength: number = 1 / length;
@@ -129,8 +133,8 @@ export function prepareSolveXpbdArticulationTask(
           row.direction.z / length,
         ];
       const force: IAutoMovieVector3 = row.direction;
-      const moment: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.cross(lever, row.direction),
+      const moment: IAutoMovieVector3 = scaleVector3(
+        crossVector3(lever, row.direction),
         perLength,
       );
       return [force.x, force.y, force.z, moment.x, moment.y, moment.z];
@@ -157,7 +161,7 @@ export function prepareSolveXpbdArticulationTask(
           : objectiveRow
             ? objectiveRow(
                 set.rows[s]!,
-                AutoMovieEngineVector3.add(set.rows[s]!.point, tree.origin),
+                addVector3(set.rows[s]!.point, tree.origin),
                 pressureMembers === undefined ||
                   pressureMembers[set.rows[s]!.state] === true,
               )

@@ -1,7 +1,8 @@
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { readXpbdArticulationPointChange } from "./readXpbdArticulationPointChange";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /**
  * Add a propagation's velocity changes to every dynamic body of its tree.
@@ -15,7 +16,7 @@ export function applyXpbdArticulationVelocityChange(
       const body: AutoMovieEngineXpbdBody = state.body;
       if (!body.dynamic) return;
       const change: number[] = response.change[i]!;
-      body.angularVelocity = AutoMovieEngineVector3.add(
+      body.angularVelocity = addVector3(
         body.angularVelocity,
         {
           x: change[0]!,
@@ -23,11 +24,11 @@ export function applyXpbdArticulationVelocityChange(
           z: change[2]!,
         },
       );
-      body.velocity = AutoMovieEngineVector3.add(
+      body.velocity = addVector3(
         body.velocity,
         readXpbdArticulationPointChange(
           change,
-          AutoMovieEngineVector3.subtract(body.center, tree.origin),
+          subtractVector3(body.center, tree.origin),
         ),
       );
     },

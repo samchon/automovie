@@ -1,7 +1,9 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
 
 /**
  * A joint's relation at the present poses: the child's anchor frame relative to
@@ -20,14 +22,14 @@ export function prepareReadXpbdJointRelation(
   const parentRotation: IAutoMovieQuaternion = joint.parentFrame().rotation;
   const childRotation: IAutoMovieQuaternion = joint.childFrame().rotation;
   return () => {
-    const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const frame: IAutoMovieQuaternion = multiplyQuaternion(
       parent.orientation,
       parentRotation,
     );
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(frame),
-        AutoMovieEngineQuaternion.multiply(child.orientation, childRotation),
+    return normalizeQuaternion(
+      multiplyQuaternion(
+        inverseQuaternion(frame),
+        multiplyQuaternion(child.orientation, childRotation),
       ),
     );
   };

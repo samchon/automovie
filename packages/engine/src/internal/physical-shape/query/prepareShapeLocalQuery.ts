@@ -6,8 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { physicalHullFlat } from "../../convex-hull/physical-hull/physicalHullFlat";
 import { prepareDeepestHullSegment } from "../../convex-hull/physical-hull/prepareDeepestHullSegment";
 import { prepareReadPhysicalHullFacesPoint } from "../../convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint";
@@ -21,6 +19,13 @@ import type { IPhysicalShapeQuery } from "./IPhysicalShapeQuery";
 import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";
 import { preparePhysicalShapeQueryWidening } from "./preparePhysicalShapeQueryWidening";
 import { readExteriorShapeDistance } from "./readExteriorShapeDistance";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { distance as distanceVector3 } from "../../vectors/vector3/distance";
+import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
+import { length as lengthVector3 } from "../../vectors/vector3/length";
+import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { scale as scaleVector3 } from "../../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
 
 /**
  * The single numerical owner behind full and distance-only proximity reads.
@@ -58,7 +63,7 @@ export function prepareShapeLocalQuery(
       : undefined;
   return ({ centre, rotation }) => {
     const inverse: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(rotation);
+      inverseQuaternion(rotation);
     const ends: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined =
       roundEnds?.(centre, rotation);
 
@@ -71,16 +76,16 @@ export function prepareShapeLocalQuery(
       b: IAutoMovieVector3,
       widening: PhysicalShapeQueryWidening | undefined,
     ): ILocated {
-      const la: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const la: IAutoMovieVector3 = rotateVectorQuaternion(
         inverse,
-        AutoMovieEngineVector3.subtract(a, centre),
+        subtractVector3(a, centre),
       );
       const lb: IAutoMovieVector3 =
         a === b
           ? la
-          : AutoMovieEngineQuaternion.rotateVector(
+          : rotateVectorQuaternion(
               inverse,
-              AutoMovieEngineVector3.subtract(b, centre),
+              subtractVector3(b, centre),
             );
       const dx: number = lb.x - la.x;
       const dy: number = lb.y - la.y;
@@ -155,23 +160,23 @@ export function prepareShapeLocalQuery(
           );
           const normal: IAutoMovieVector3 =
             closest.distance > 1e-12
-              ? AutoMovieEngineVector3.scale(
-                  AutoMovieEngineVector3.subtract(
+              ? scaleVector3(
+                  subtractVector3(
                     closest.pointA,
                     closest.pointB,
                   ),
                   1 / closest.distance,
                 )
-              : AutoMovieEngineQuaternion.rotateVector(rotation, {
+              : rotateVectorQuaternion(rotation, {
                   x: 1,
                   y: 0,
                   z: 0,
                 });
           return {
             distance: closest.distance - radius!,
-            point: AutoMovieEngineVector3.add(
+            point: addVector3(
               closest.pointB,
-              AutoMovieEngineVector3.scale(normal, radius!),
+              scaleVector3(normal, radius!),
             ),
             normal,
             at: closest.pointA,
@@ -181,15 +186,15 @@ export function prepareShapeLocalQuery(
         const found: ILocal = solid.local(at.point);
         return {
           distance: found.distance - at.widened,
-          point: AutoMovieEngineVector3.add(
+          point: addVector3(
             centre,
-            AutoMovieEngineQuaternion.rotateVector(rotation, found.point),
+            rotateVectorQuaternion(rotation, found.point),
           ),
-          normal: AutoMovieEngineQuaternion.rotateVector(rotation, found.normal),
-          at: AutoMovieEngineVector3.add(
+          normal: rotateVectorQuaternion(rotation, found.normal),
+          at: addVector3(
             a,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(b, a),
+            scaleVector3(
+              subtractVector3(b, a),
               at.parameter,
             ),
           ),
@@ -210,13 +215,13 @@ function prepareRoundEnds(
 ) => readonly [IAutoMovieVector3, IAutoMovieVector3] {
   const own: IAutoMovieVector3 = { x: 0, y: halfLength, z: 0 };
   return (centre, rotation) => {
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = rotateVectorQuaternion(
       rotation,
       own,
     );
     return [
-      AutoMovieEngineVector3.subtract(centre, axis),
-      AutoMovieEngineVector3.add(centre, axis),
+      subtractVector3(centre, axis),
+      addVector3(centre, axis),
     ];
   };
 }
@@ -414,8 +419,8 @@ function prepareBox(h: IAutoMovieVector3): ISolid {
       return {
         distance: outside,
         point,
-        normal: AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(p, point),
+        normal: scaleVector3(
+          subtractVector3(p, point),
           1 / outside,
         ),
       };
@@ -432,7 +437,7 @@ function prepareBox(h: IAutoMovieVector3): ISolid {
 function prepareRound(half: number, radius: number): ISolid {
   return {
     distance: (p) =>
-      AutoMovieEngineVector3.distance(p, {
+      distanceVector3(p, {
         x: 0,
         y: Math.min(half, Math.max(-half, p.y)),
         z: 0,
@@ -440,16 +445,16 @@ function prepareRound(half: number, radius: number): ISolid {
     local: (p) => {
       const y: number = Math.min(half, Math.max(-half, p.y));
       const offset: IAutoMovieVector3 = { x: p.x - 0, y: p.y - y, z: p.z - 0 };
-      const away: number = AutoMovieEngineVector3.length(offset);
+      const away: number = lengthVector3(offset);
       const normal: IAutoMovieVector3 =
         away > 1e-12
-          ? AutoMovieEngineVector3.scale(offset, 1 / away)
+          ? scaleVector3(offset, 1 / away)
           : { x: 1, y: 0, z: 0 };
       return {
         distance: away - radius,
-        point: AutoMovieEngineVector3.add(
+        point: addVector3(
           { x: 0, y, z: 0 },
-          AutoMovieEngineVector3.scale(normal, radius),
+          scaleVector3(normal, radius),
         ),
         normal,
       };

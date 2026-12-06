@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
 import { appendGjkSimplex } from "./appendGjkSimplex";
 import { createGjkSimplex } from "./createGjkSimplex";
@@ -20,6 +19,7 @@ import { reduceGjkSimplex } from "./reduceGjkSimplex";
 import { toGjkExactInterval } from "./toGjkExactInterval";
 import { toGjkExactVector } from "./toGjkExactVector";
 import { unresolvedGjkBound } from "./unresolvedGjkBound";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
 
 export function certifyGjkDistance<Point>(
   a: readonly Point[],
@@ -90,7 +90,7 @@ export function certifyGjkDistance<Point>(
     const selected: IGjkProofPair = pair(first.point, second.point);
     estimatedLower = Math.max(
       estimatedLower,
-      AutoMovieEngineVector3.dot(
+      dotVector3(
         direction,
         representative(selected.difference),
       ) / length,
@@ -129,7 +129,7 @@ export function certifyGjkDistance<Point>(
   const simplex: IGjkSimplex = createGjkSimplex(true);
   let direction: IAutoMovieVector3 = representative(start.difference);
   appendGjkSimplex(simplex, direction.x, direction.y, direction.z, undefined, start);
-  let squared: number = AutoMovieEngineVector3.dot(direction, direction);
+  let squared: number = dotVector3(direction, direction);
   for (;;) {
     const length: number = Math.sqrt(squared);
     if (

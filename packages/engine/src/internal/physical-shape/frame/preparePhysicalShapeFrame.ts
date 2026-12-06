@@ -2,9 +2,10 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { IPhysicalShapeFrame } from "./IPhysicalShapeFrame";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
+import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 
 /**
  * Prepare a shape's world frame from its parent pose.
@@ -17,10 +18,10 @@ export function preparePhysicalShapeFrame(
 ): (pose: IAutoMovieRigidTransform) => IPhysicalShapeFrame {
   const own: IAutoMovieRigidTransform = shape.transform;
   return (pose) => ({
-    centre: AutoMovieEngineVector3.add(
+    centre: addVector3(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, own.position),
+      rotateVectorQuaternion(pose.rotation, own.position),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(pose.rotation, own.rotation),
+    rotation: multiplyQuaternion(pose.rotation, own.rotation),
   });
 }

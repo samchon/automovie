@@ -1,7 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { IPhysicalShapePenetration } from "./IPhysicalShapePenetration";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { cross as crossVector3 } from "../../vectors/vector3/cross";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
+import { length as lengthVector3 } from "../../vectors/vector3/length";
+import { scale as scaleVector3 } from "../../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
 
 /**
  * Read how deep two overlapping convex colliders interpenetrate.
@@ -21,13 +26,13 @@ export function physicalShapePenetration(
 ): IPhysicalShapePenetration | null {
   function support(d: IAutoMovieVector3): IVertex {
     const a: IAutoMovieVector3 = supportA(d);
-    const b: IAutoMovieVector3 = supportB(AutoMovieEngineVector3.scale(d, -1));
-    return { p: AutoMovieEngineVector3.subtract(a, b), a, b };
+    const b: IAutoMovieVector3 = supportB(scaleVector3(d, -1));
+    return { p: subtractVector3(a, b), a, b };
   }
   const simplex: IVertex[] | null = enclose(support);
   if (simplex === null) return null;
   const scale: number = Math.max(
-    ...simplex.map((v: IVertex): number => AutoMovieEngineVector3.length(v.p)),
+    ...simplex.map((v: IVertex): number => lengthVector3(v.p)),
   );
   const tolerance: number = 1e-10 * scale;
   const roundoff: number = PLANE_ROUNDOFF * scale;
@@ -39,9 +44,9 @@ export function physicalShapePenetration(
   const base: IFace | null = face(vertices, 0, 1, 2);
   const reverse: boolean =
     base !== null &&
-    AutoMovieEngineVector3.dot(
+    dotVector3(
       base.normal,
-      AutoMovieEngineVector3.subtract(vertices[3]!.p, vertices[0]!.p),
+      subtractVector3(vertices[3]!.p, vertices[0]!.p),
     ) > 0;
   let faces: IFace[] = [];
   for (const f of [
@@ -77,7 +82,7 @@ export function physicalShapePenetration(
     }
     const v: IVertex = support(nearest.normal);
     if (
-      AutoMovieEngineVector3.dot(v.p, nearest.normal) - nearest.distance <
+      dotVector3(v.p, nearest.normal) - nearest.distance <
         tolerance ||
       vertices.length >= MAXIMUM_POINTS
     )
@@ -127,7 +132,7 @@ export function physicalShapePenetration(
   if (nearest === null || nearest.distance <= 0) return null;
 
   // The origin's projection on the nearest face, in barycentric weights.
-  const p: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const p: IAutoMovieVector3 = scaleVector3(
     nearest.normal,
     nearest.distance,
   );
@@ -262,14 +267,14 @@ function face(
   c: number,
 ): IFace | null {
   const pa: IAutoMovieVector3 = vertices[a]!.p;
-  let n: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    AutoMovieEngineVector3.subtract(vertices[b]!.p, pa),
-    AutoMovieEngineVector3.subtract(vertices[c]!.p, pa),
+  let n: IAutoMovieVector3 = crossVector3(
+    subtractVector3(vertices[b]!.p, pa),
+    subtractVector3(vertices[c]!.p, pa),
   );
-  const length: number = AutoMovieEngineVector3.length(n);
+  const length: number = lengthVector3(n);
   if (length <= 0) return null;
   n = { x: n.x / length, y: n.y / length, z: n.z / length };
-  return { a, b, c, normal: n, distance: AutoMovieEngineVector3.dot(n, pa) };
+  return { a, b, c, normal: n, distance: dotVector3(n, pa) };
 }
 
 /** Wind a face the other way. */
@@ -278,7 +283,7 @@ function flip(f: IFace): IFace {
     a: f.a,
     b: f.c,
     c: f.b,
-    normal: AutoMovieEngineVector3.scale(f.normal, -1),
+    normal: scaleVector3(f.normal, -1),
     distance: -f.distance,
   };
 }
@@ -287,11 +292,11 @@ function flip(f: IFace): IFace {
 function enclose(support: (d: IAutoMovieVector3) => IVertex): IVertex[] | null {
   let d: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   let simplex: IVertex[] = [support(d)];
-  d = AutoMovieEngineVector3.scale(simplex[0]!.p, -1);
+  d = scaleVector3(simplex[0]!.p, -1);
   for (let iteration: number = 0; iteration < 64; iteration++) {
-    if (AutoMovieEngineVector3.length(d) <= 0) return null;
+    if (lengthVector3(d) <= 0) return null;
     const v: IVertex = support(d);
-    if (AutoMovieEngineVector3.dot(v.p, d) <= 0) return null;
+    if (dotVector3(v.p, d) <= 0) return null;
     simplex = [...simplex, v];
     const next: IStep = step(simplex);
     if (next.enclosed) return simplex;
@@ -320,12 +325,12 @@ function step(simplex: IVertex[]): IStep {
     b: IAutoMovieVector3,
     c: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.cross(AutoMovieEngineVector3.cross(a, b), c);
+    return crossVector3(crossVector3(a, b), c);
   }
   function line(b: IVertex, a: IVertex): IStep {
-    const ab: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b.p, a.p);
-    const ao: IAutoMovieVector3 = AutoMovieEngineVector3.scale(a.p, -1);
-    if (AutoMovieEngineVector3.dot(ab, ao) <= 0)
+    const ab: IAutoMovieVector3 = subtractVector3(b.p, a.p);
+    const ao: IAutoMovieVector3 = scaleVector3(a.p, -1);
+    if (dotVector3(ab, ao) <= 0)
       return { enclosed: false, simplex: [a], direction: ao };
     // The origin on the segment's line leaves no normal toward it: any
     // direction perpendicular to the segment completes the simplex.
@@ -334,46 +339,46 @@ function step(simplex: IVertex[]): IStep {
       enclosed: false,
       simplex: [b, a],
       direction:
-        AutoMovieEngineVector3.length(toward) > 0 ? toward : perpendicular(ab),
+        lengthVector3(toward) > 0 ? toward : perpendicular(ab),
     };
   }
   function triangle(c: IVertex, b: IVertex, a: IVertex): IStep {
-    const ab: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b.p, a.p);
-    const ac: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c.p, a.p);
-    const ao: IAutoMovieVector3 = AutoMovieEngineVector3.scale(a.p, -1);
-    const abc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(ab, ac);
+    const ab: IAutoMovieVector3 = subtractVector3(b.p, a.p);
+    const ac: IAutoMovieVector3 = subtractVector3(c.p, a.p);
+    const ao: IAutoMovieVector3 = scaleVector3(a.p, -1);
+    const abc: IAutoMovieVector3 = crossVector3(ab, ac);
     if (
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(abc, ac), ao) > 0
+      dotVector3(crossVector3(abc, ac), ao) > 0
     )
-      return AutoMovieEngineVector3.dot(ac, ao) > 0
+      return dotVector3(ac, ao) > 0
         ? { enclosed: false, simplex: [c, a], direction: triple(ac, ao, ac) }
         : line(b, a);
     if (
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(ab, abc), ao) > 0
+      dotVector3(crossVector3(ab, abc), ao) > 0
     )
       return line(b, a);
-    return AutoMovieEngineVector3.dot(abc, ao) > 0
+    return dotVector3(abc, ao) > 0
       ? { enclosed: false, simplex: [c, b, a], direction: abc }
       : {
           enclosed: false,
           simplex: [b, c, a],
-          direction: AutoMovieEngineVector3.scale(abc, -1),
+          direction: scaleVector3(abc, -1),
         };
   }
   if (simplex.length === 2) return line(simplex[0]!, simplex[1]!);
   if (simplex.length === 3)
     return triangle(simplex[0]!, simplex[1]!, simplex[2]!);
   const [d, c, b, a]: IVertex[] = simplex;
-  const ao: IAutoMovieVector3 = AutoMovieEngineVector3.scale(a!.p, -1);
-  const ab: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b!.p, a!.p);
-  const ac: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c!.p, a!.p);
-  const ad: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(d!.p, a!.p);
+  const ao: IAutoMovieVector3 = scaleVector3(a!.p, -1);
+  const ab: IAutoMovieVector3 = subtractVector3(b!.p, a!.p);
+  const ac: IAutoMovieVector3 = subtractVector3(c!.p, a!.p);
+  const ad: IAutoMovieVector3 = subtractVector3(d!.p, a!.p);
   function outward(
     n: IAutoMovieVector3,
     other: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.dot(n, other) > 0
-      ? AutoMovieEngineVector3.scale(n, -1)
+    return dotVector3(n, other) > 0
+      ? scaleVector3(n, -1)
       : n;
   }
   // FCL ae86ecde7880 (`simplexToPolytope4`, BSD-3-Clause) treats a starter
@@ -389,11 +394,11 @@ function step(simplex: IVertex[]): IStep {
       side > PLANE_ROUNDOFF * (Math.abs(x) + Math.abs(y) + Math.abs(z))
     );
   }
-  if (originOutside(outward(AutoMovieEngineVector3.cross(ab, ac), ad)))
+  if (originOutside(outward(crossVector3(ab, ac), ad)))
     return triangle(c!, b!, a!);
-  if (originOutside(outward(AutoMovieEngineVector3.cross(ac, ad), ab)))
+  if (originOutside(outward(crossVector3(ac, ad), ab)))
     return triangle(d!, c!, a!);
-  if (originOutside(outward(AutoMovieEngineVector3.cross(ad, ab), ac)))
+  if (originOutside(outward(crossVector3(ad, ab), ac)))
     return triangle(b!, d!, a!);
   return { enclosed: true, simplex, direction: { x: 0, y: 0, z: 0 } };
 }
@@ -406,7 +411,7 @@ function perpendicular(v: IAutoMovieVector3): IAutoMovieVector3 {
       : Math.abs(v.y) <= Math.abs(v.z)
         ? { x: 0, y: 1, z: 0 }
         : { x: 0, y: 0, z: 1 };
-  return AutoMovieEngineVector3.cross(v, seed);
+  return crossVector3(v, seed);
 }
 
 /** Combine three points by barycentric weights. */
@@ -418,12 +423,12 @@ function weigh(
   v: number,
   w: number,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(a, u),
-      AutoMovieEngineVector3.scale(b, v),
+  return addVector3(
+    addVector3(
+      scaleVector3(a, u),
+      scaleVector3(b, v),
     ),
-    AutoMovieEngineVector3.scale(c, w),
+    scaleVector3(c, w),
   );
 }
 
@@ -434,14 +439,14 @@ function barycentric(
   b: IAutoMovieVector3,
   c: IAutoMovieVector3,
 ): [number, number, number] {
-  const v0: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-  const v1: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c, a);
-  const v2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, a);
-  const d00: number = AutoMovieEngineVector3.dot(v0, v0);
-  const d01: number = AutoMovieEngineVector3.dot(v0, v1);
-  const d11: number = AutoMovieEngineVector3.dot(v1, v1);
-  const d20: number = AutoMovieEngineVector3.dot(v2, v0);
-  const d21: number = AutoMovieEngineVector3.dot(v2, v1);
+  const v0: IAutoMovieVector3 = subtractVector3(b, a);
+  const v1: IAutoMovieVector3 = subtractVector3(c, a);
+  const v2: IAutoMovieVector3 = subtractVector3(p, a);
+  const d00: number = dotVector3(v0, v0);
+  const d01: number = dotVector3(v0, v1);
+  const d11: number = dotVector3(v1, v1);
+  const d20: number = dotVector3(v2, v0);
+  const d21: number = dotVector3(v2, v1);
   const denominator: number = d00 * d11 - d01 * d01;
   if (Math.abs(denominator) <= 0) return [1, 0, 0];
   const v: number = (d11 * d20 - d01 * d21) / denominator;

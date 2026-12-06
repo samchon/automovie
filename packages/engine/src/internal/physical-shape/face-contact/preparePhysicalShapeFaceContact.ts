@@ -6,9 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineDrawing } from "../../../drawing/AutoMovieEngineDrawing";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigidTransform";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicsFaceContactTypes } from "../../../physics/AutoMovieEnginePhysicsFaceContactTypes";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
 import { prepareReadShapeSupport } from "../support/prepareReadShapeSupport";
@@ -16,6 +14,16 @@ import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysi
 import { physicalShapeGjkWitness } from "../gjk/physicalShapeGjkWitness";
 import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
 import { UP } from "../../vectors/vector3/UP";
+import { addScaled as addScaledVector3 } from "../../vectors/vector3/addScaled";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { distance as distanceVector3 } from "../../vectors/vector3/distance";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
+import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
+import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
+import { prepareLerp as prepareLerpVector3 } from "../../vectors/vector3/prepareLerp";
+import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { scale as scaleVector3 } from "../../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
 
 /**
  * Prepare a face outline's contact with repeatedly placed shapes.
@@ -33,12 +41,12 @@ export function preparePhysicalShapeFaceContact(
 ) => (
   pose: IAutoMovieRigidTransform,
 ) => AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = inverseQuaternion(
     face.rotation,
   );
   const pieces: readonly (readonly ISide[])[] = partition(outline);
   if (pieces.length === 0) return () => () => undefined;
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const axis: IAutoMovieVector3 = scaleVector3(
     column,
     1 / column.y,
   );
@@ -88,11 +96,11 @@ export function preparePhysicalShapeFaceContact(
         : undefined;
     return (pose) => {
       const parent: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineQuaternion.rotateVector(
+        position: rotateVectorQuaternion(
           inverse,
-          AutoMovieEngineVector3.subtract(pose.position, face.position),
+          subtractVector3(pose.position, face.position),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, pose.rotation),
+        rotation: multiplyQuaternion(inverse, pose.rotation),
       };
       const { centre: at, rotation: q } = frameAt(parent);
       const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
@@ -117,12 +125,12 @@ export function preparePhysicalShapeFaceContact(
             | undefined = clips[piece]!(ends[0], ends[1]);
           if (interval !== undefined)
             return {
-              point: AutoMovieEngineVector3.prepareLerp(
+              point: prepareLerpVector3(
                 interval[0],
                 interval[1],
               )(0.5),
               clearance: bottom.y,
-              ...(AutoMovieEngineVector3.distance(interval[0], interval[1]) > 0
+              ...(distanceVector3(interval[0], interval[1]) > 0
                 ? { patch: interval }
                 : {}),
             };
@@ -162,7 +170,7 @@ function projectTangent(
   capsule: ICapsule,
   project: (point: IAutoMovieVector3) => IAutoMovieVector3,
 ): readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined {
-  const tangent: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const tangent: IAutoMovieVector3 = rotateVectorQuaternion(
     rotation,
     UP,
   );
@@ -170,10 +178,10 @@ function projectTangent(
   const lowest: IAutoMovieVector3 = { ...centre, y: centre.y - capsule.radius };
   return [
     project(
-      AutoMovieEngineVector3.addScaled(lowest, tangent, -capsule.halfLength),
+      addScaledVector3(lowest, tangent, -capsule.halfLength),
     ),
     project(
-      AutoMovieEngineVector3.addScaled(lowest, tangent, capsule.halfLength),
+      addScaledVector3(lowest, tangent, capsule.halfLength),
     ),
   ];
 }
@@ -192,7 +200,7 @@ function prepareSupport(
       read({
         centre,
         rotation,
-        inverse: AutoMovieEngineQuaternion.inverse(rotation),
+        inverse: inverseQuaternion(rotation),
       });
   }
   const round: ReturnType<typeof prepareRoundSupport> =
@@ -211,7 +219,7 @@ function partition(
       outline.every(
         (point: IAutoMovieVector3): boolean =>
           side.offset(point) >=
-          -32 * Number.EPSILON * AutoMovieEngineVector3.distance(side.a, point),
+          -32 * Number.EPSILON * distanceVector3(side.a, point),
       ),
     )
   )
@@ -262,9 +270,9 @@ function prepareOffset(
   inward: IAutoMovieVector3,
 ): (point: IAutoMovieVector3) => number {
   return (point) =>
-    AutoMovieEngineVector3.dot(
+    dotVector3(
       inward,
-      AutoMovieEngineVector3.subtract(point, a),
+      subtractVector3(point, a),
     );
 }
 
@@ -286,7 +294,7 @@ function prepareClipSegment(
       if (db < 0) to = Math.min(to, da / (da - db));
       if (from > to) return undefined;
     }
-    const sample = AutoMovieEngineVector3.prepareLerp(a, b);
+    const sample = prepareLerpVector3(a, b);
     return [sample(from), sample(to)];
   };
 }
@@ -300,10 +308,10 @@ function prepareSphere(
   sides: readonly ISide[],
 ): (radiusSquared: number) => (centre: IAutoMovieVector3) => Contact {
   const edges: readonly IAutoMovieVector3[] = sides.map(({ a, b }) =>
-    AutoMovieEngineVector3.subtract(b, a),
+    subtractVector3(b, a),
   );
   const squares: readonly number[] = edges.map((edge) =>
-    AutoMovieEngineVector3.dot(edge, edge),
+    dotVector3(edge, edge),
   );
   return (radiusSquared) => (centre) => {
     let squared: number = Infinity;
@@ -314,13 +322,13 @@ function prepareSphere(
         0,
         Math.min(
           1,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(centre, a),
+          dotVector3(
+            subtractVector3(centre, a),
             edge,
           ) / squares[index]!,
         ),
       );
-      const candidate: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const candidate: IAutoMovieVector3 = addScaledVector3(
         a,
         edge,
         u,
@@ -359,7 +367,7 @@ function preparePolytope(
           const current: number = side.offset(project(point));
           if ((current < 0 && prior > 0) || (current > 0 && prior < 0))
             next.push(
-              AutoMovieEngineVector3.prepareLerp(previous, point)(
+              prepareLerpVector3(previous, point)(
                 prior / (prior - current),
               ),
             );
@@ -389,10 +397,10 @@ function preparePolytope(
           patch.push(point);
       }
     if (patch.length <= 1) return { point: project(best), clearance: best.y };
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const centre: IAutoMovieVector3 = scaleVector3(
       patch.reduce(
         (total: IAutoMovieVector3, point: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(total, point),
+          addVector3(total, point),
         { x: 0, y: 0, z: 0 },
       ),
       1 / patch.length,
@@ -411,7 +419,7 @@ function preparePatchCoincidence(
 ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => boolean {
   const bound: number = radius * radius;
   if (bound > 2 ** 1000)
-    return (a, b): boolean => AutoMovieEngineVector3.distance(a, b) <= radius;
+    return (a, b): boolean => distanceVector3(a, b) <= radius;
   const error: number = 4 * Number.EPSILON * bound;
   const low: number = bound - error;
   const high: number = bound + error;
@@ -422,7 +430,7 @@ function preparePatchCoincidence(
     const squared: number = x * x + y * y + z * z;
     if (squared < low) return true;
     if (squared > high) return false;
-    return AutoMovieEngineVector3.distance(a, b) <= radius;
+    return distanceVector3(a, b) <= radius;
   };
 }
 
@@ -473,9 +481,9 @@ function prepareRoundSupport(
   const half: number = height / 2;
   return (centre, rotation) => {
     const inverse: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(rotation);
+      inverseQuaternion(rotation);
     return (direction) => {
-      const d: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const d: IAutoMovieVector3 = rotateVectorQuaternion(
         inverse,
         direction,
       );
@@ -490,9 +498,9 @@ function prepareRoundSupport(
         p.y = -half;
         p.z = 0;
       }
-      return AutoMovieEngineVector3.add(
+      return addVector3(
         centre,
-        AutoMovieEngineQuaternion.rotateVector(rotation, p),
+        rotateVectorQuaternion(rotation, p),
       );
     };
   };
@@ -518,19 +526,19 @@ function prepareRoundPrism(
         support,
         (direction: IAutoMovieVector3): IAutoMovieVector3 => {
           let point: IAutoMovieVector3 = sides[0]!.a;
-          let score: number = AutoMovieEngineVector3.dot(point, direction);
+          let score: number = dotVector3(point, direction);
           for (const { a } of sides) {
-            const next: number = AutoMovieEngineVector3.dot(a, direction);
+            const next: number = dotVector3(a, direction);
             if (next > score) {
               point = a;
               score = next;
             }
           }
           const y: number =
-            AutoMovieEngineVector3.dot(direction, column) >= 0
+            dotVector3(direction, column) >= 0
               ? height
               : bottom - tolerance;
-          return AutoMovieEngineVector3.addScaled(point, column, y);
+          return addScaledVector3(point, column, y);
         },
         tolerance,
       );

@@ -4,9 +4,15 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
+import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
+import { length as lengthVector3 } from "../../vectors/vector3/length";
+import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
+import { normalize as normalizeVector3 } from "../../vectors/vector3/normalize";
+import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { scale as scaleVector3 } from "../../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
 
 /**
  * Prepare a collider's outward unit normal at a point of its surface.
@@ -37,8 +43,8 @@ export function preparePhysicalShapeNormal(
     const { halfLength } = shape;
     return (frame) => {
       const centre: IAutoMovieVector3 = centreAt(frame);
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(frame.rotation, own.rotation),
+      const axis: IAutoMovieVector3 = rotateVectorQuaternion(
+        multiplyQuaternion(frame.rotation, own.rotation),
         { x: 0, y: 1, z: 0 },
       );
       return (point, fallback) => {
@@ -46,13 +52,13 @@ export function preparePhysicalShapeNormal(
           -halfLength,
           Math.min(
             halfLength,
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.subtract(point, centre),
+            dotVector3(
+              subtractVector3(point, centre),
               axis,
             ),
           ),
         );
-        const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const middle: IAutoMovieVector3 = scaleVector3(
           axis,
           along,
         );
@@ -76,20 +82,20 @@ export function preparePhysicalShapeNormal(
         );
   return (frame) => {
     const centre: IAutoMovieVector3 = centreAt(frame);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = multiplyQuaternion(
       frame.rotation,
       own.rotation,
     );
     const inverse: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(rotation);
+      inverseQuaternion(rotation);
     return (point, fallback) => {
-      const o: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const o: IAutoMovieVector3 = rotateVectorQuaternion(
         inverse,
-        AutoMovieEngineVector3.subtract(point, centre),
+        subtractVector3(point, centre),
       );
       const heights: number[] = planes.map(
         (plane: IPlane): number =>
-          AutoMovieEngineVector3.dot(plane.normal, o) - plane.offset,
+          dotVector3(plane.normal, o) - plane.offset,
       );
       const top: number = Math.max(...heights);
       let x: number = 0;
@@ -105,10 +111,10 @@ export function preparePhysicalShapeNormal(
         z += plane.normal.z * weight;
       }
       const sum: IAutoMovieVector3 = { x, y, z };
-      return AutoMovieEngineVector3.length(sum) >
+      return lengthVector3(sum) >
         BOUNDARY
-        ? AutoMovieEngineVector3.normalize(
-            AutoMovieEngineQuaternion.rotateVector(rotation, sum),
+        ? normalizeVector3(
+            rotateVectorQuaternion(rotation, sum),
           )
         : fallback;
     };
@@ -121,10 +127,10 @@ function radial(
   from: IAutoMovieVector3,
   fallback: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, from);
-  return AutoMovieEngineVector3.length(r) >
+  const r: IAutoMovieVector3 = subtractVector3(point, from);
+  return lengthVector3(r) >
     BOUNDARY
-    ? AutoMovieEngineVector3.normalize(r)
+    ? normalizeVector3(r)
     : fallback;
 }
 
@@ -139,7 +145,7 @@ function prepareCentreOfShape(
   const local: IAutoMovieVector3 = shape.transform.position;
   return (frame) => {
     const origin: IAutoMovieVector3 = frame.position;
-    const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const centre: IAutoMovieVector3 = rotateVectorQuaternion(
       frame.rotation,
       local,
     );

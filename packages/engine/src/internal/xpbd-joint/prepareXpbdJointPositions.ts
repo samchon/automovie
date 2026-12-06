@@ -1,13 +1,17 @@
 import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalRotationVector } from "../../physics/AutoMovieEnginePhysicalRotationVector";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../../physics/AutoMovieEngineXpbdMath";
 import { prepareProjectXpbdJointTree } from "./prepareProjectXpbdJointTree";
 import { prepareXpbdJointAnchorArm } from "./prepareXpbdJointAnchorArm";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /*
  * The joint phase of one extended position-based dynamics step (Mueller,
@@ -75,36 +79,36 @@ function preparePosition(joint: AutoMovieEngineXpbdJoint): () => void {
     // The anchors coincide.
     const armP: IAutoMovieVector3 = armOfParent();
     const armC: IAutoMovieVector3 = armOfChild();
-    const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(parent.center, armP),
-      AutoMovieEngineVector3.add(child.center, armC),
+    const gap: IAutoMovieVector3 = subtractVector3(
+      addVector3(parent.center, armP),
+      addVector3(child.center, armC),
     );
-    if (AutoMovieEngineVector3.length(gap) > 0)
+    if (lengthVector3(gap) > 0)
       AutoMovieEngineXpbdMath.point(child, parent, gap, armC, armP);
 
     // The child's anchor frame turns into the admitted rotation.
-    const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const base: IAutoMovieQuaternion = multiplyQuaternion(
       parent.orientation,
       parentRotation,
     );
-    const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(base),
-      AutoMovieEngineQuaternion.multiply(child.orientation, childRotation),
+    const relative: IAutoMovieQuaternion = multiplyQuaternion(
+      inverseQuaternion(base),
+      multiplyQuaternion(child.orientation, childRotation),
     );
     const boxed: IAutoMovieQuaternion = joint.project(relative);
     const admitted: IAutoMovieQuaternion =
       joint.limit === undefined ? boxed : joint.limit(boxed);
     const correction: IAutoMovieVector3 =
-      AutoMovieEngineQuaternion.rotateVector(
+      rotateVectorQuaternion(
         base,
         AutoMovieEnginePhysicalRotationVector.log(
-          AutoMovieEngineQuaternion.multiply(
+          multiplyQuaternion(
             admitted,
-            AutoMovieEngineQuaternion.inverse(relative),
+            inverseQuaternion(relative),
           ),
         ),
       );
-    if (AutoMovieEngineVector3.length(correction) > 0)
+    if (lengthVector3(correction) > 0)
       AutoMovieEngineXpbdMath.rotation(child, parent, correction);
   };
 }

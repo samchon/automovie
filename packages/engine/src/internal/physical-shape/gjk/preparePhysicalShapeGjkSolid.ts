@@ -5,11 +5,12 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
 import { readRotatedVector } from "../../rotation/readRotatedVector";
 import { readGjkCorePoints } from "./readGjkCorePoints";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
+import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 
 /**
  * Prepare a shape as a support solid at its parent pose, in world metres.
@@ -32,12 +33,12 @@ export function preparePhysicalShapeGjkSolid(
   const radius: number =
     shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
   return (pose) => {
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = addVector3(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, own.position),
+      rotateVectorQuaternion(pose.rotation, own.position),
     );
     if (core === undefined) return { points: [centre], radius };
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = multiplyQuaternion(
       pose.rotation,
       own.rotation,
     );

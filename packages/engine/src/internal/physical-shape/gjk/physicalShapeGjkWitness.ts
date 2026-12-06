@@ -1,11 +1,16 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
 import { appendGjkSimplex } from "./appendGjkSimplex";
 import { createGjkSimplex } from "./createGjkSimplex";
 import type { IGjkSimplex } from "./IGjkSimplex";
 import { reduceGjkSimplex } from "./reduceGjkSimplex";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { cross as crossVector3 } from "../../vectors/vector3/cross";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
+import { length as lengthVector3 } from "../../vectors/vector3/length";
+import { scale as scaleVector3 } from "../../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
 
 /**
  * Closest distance and a witness point on the second support-mapped solid.
@@ -23,7 +28,7 @@ export function physicalShapeGjkWitness(
   const candidate: IGjkSimplex = createGjkSimplex();
   function difference(direction: IAutoMovieVector3): IDifference {
     const second: IAutoMovieVector3 = {
-      ...b(AutoMovieEngineVector3.scale(direction, -1)),
+      ...b(scaleVector3(direction, -1)),
     };
     const first: IAutoMovieVector3 = a(direction);
     return {
@@ -38,7 +43,7 @@ export function physicalShapeGjkWitness(
   let ax: number = start.x;
   let ay: number = start.y;
   let az: number = start.z;
-  let distance: number = AutoMovieEngineVector3.length({ x: ax, y: ay, z: az });
+  let distance: number = lengthVector3({ x: ax, y: ay, z: az });
   for (let i: number = 0; i < 128 && distance > tolerance; ++i) {
     const scale: number = 1 / distance;
     const nx: number = ax * scale;
@@ -53,7 +58,7 @@ export function physicalShapeGjkWitness(
         distance: 0,
         point: witnessPoint(candidate, { x: 0, y: 0, z: 0 }),
       };
-    const length: number = AutoMovieEngineVector3.length({
+    const length: number = lengthVector3({
       x: candidate.closestX,
       y: candidate.closestY,
       z: candidate.closestZ,
@@ -85,64 +90,64 @@ function witnessPoint(
   const [a, b, c, d] = corners;
   const start: IAutoMovieVector3 = simplex.sources[0]!;
   if (b === undefined) return start;
-  const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a!);
-  const p: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, a!);
+  const u: IAutoMovieVector3 = subtractVector3(b, a!);
+  const p: IAutoMovieVector3 = subtractVector3(at, a!);
   function along(corner: number, weight: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(simplex.sources[corner]!, start),
+    return scaleVector3(
+      subtractVector3(simplex.sources[corner]!, start),
       weight,
     );
   }
   if (c === undefined)
-    return AutoMovieEngineVector3.add(
+    return addVector3(
       start,
       along(
         1,
-        AutoMovieEngineVector3.dot(p, u) / AutoMovieEngineVector3.dot(u, u),
+        dotVector3(p, u) / dotVector3(u, u),
       ),
     );
 
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c, a!);
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(u, v);
+  const v: IAutoMovieVector3 = subtractVector3(c, a!);
+  const normal: IAutoMovieVector3 = crossVector3(u, v);
   if (d === undefined) {
-    const area: number = AutoMovieEngineVector3.dot(normal, normal);
-    return AutoMovieEngineVector3.add(
+    const area: number = dotVector3(normal, normal);
+    return addVector3(
       start,
-      AutoMovieEngineVector3.add(
+      addVector3(
         along(
           1,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.cross(p, v),
+          dotVector3(
+            crossVector3(p, v),
             normal,
           ) / area,
         ),
         along(
           2,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.cross(u, p),
+          dotVector3(
+            crossVector3(u, p),
             normal,
           ) / area,
         ),
       ),
     );
   }
-  const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(d, a!);
-  const volume: number = AutoMovieEngineVector3.dot(normal, w);
-  return AutoMovieEngineVector3.add(
+  const w: IAutoMovieVector3 = subtractVector3(d, a!);
+  const volume: number = dotVector3(normal, w);
+  return addVector3(
     start,
-    AutoMovieEngineVector3.add(
+    addVector3(
       along(
         1,
-        AutoMovieEngineVector3.dot(p, AutoMovieEngineVector3.cross(v, w)) /
+        dotVector3(p, crossVector3(v, w)) /
           volume,
       ),
-      AutoMovieEngineVector3.add(
+      addVector3(
         along(
           2,
-          AutoMovieEngineVector3.dot(p, AutoMovieEngineVector3.cross(w, u)) /
+          dotVector3(p, crossVector3(w, u)) /
             volume,
         ),
-        along(3, AutoMovieEngineVector3.dot(p, normal) / volume),
+        along(3, dotVector3(p, normal) / volume),
       ),
     ),
   );

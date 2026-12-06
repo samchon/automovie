@@ -5,10 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { boundRotatedPhysicalBox } from "./boundRotatedPhysicalBox";
 import { physicalBoundsYAxis } from "./physicalBoundsYAxis";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /**
  * Read world-axis bounds from the composed centre and rotation. After updating
@@ -26,7 +27,7 @@ export function preparePhysicalShapeBoundsFromFrame(
   if (shape.kind === "capsule") {
     const { halfLength, radius } = shape;
     return (center, rotation) => {
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const axis: IAutoMovieVector3 = rotateVectorQuaternion(
         rotation,
         physicalBoundsYAxis,
       );
@@ -48,7 +49,7 @@ export function preparePhysicalShapeBoundsFromFrame(
       let maxY: number = -Infinity;
       let maxZ: number = -Infinity;
       for (const point of points) {
-        const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const world: IAutoMovieVector3 = rotateVectorQuaternion(
           rotation,
           point,
         );
@@ -95,7 +96,7 @@ function about(
   extent: IAutoMovieVector3,
 ): IAutoMoviePhysicalShapeBounds.IResult {
   return {
-    min: AutoMovieEngineVector3.subtract(center, extent),
-    max: AutoMovieEngineVector3.add(center, extent),
+    min: subtractVector3(center, extent),
+    max: addVector3(center, extent),
   };
 }

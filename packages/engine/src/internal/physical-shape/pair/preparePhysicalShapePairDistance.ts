@@ -8,7 +8,6 @@ import type {
 
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigidTransform";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../../../physics/AutoMovieEnginePhysicsPairDistanceTypes";
 import { preparePhysicalShapeBoundsFromFrame } from "../../physical-bounds/preparePhysicalShapeBoundsFromFrame";
@@ -19,6 +18,9 @@ import { preparePhysicalShapeDistanceFromFrame } from "../query/preparePhysicalS
 import { physicalBoxEdges } from "./physicalBoxEdges";
 import { readPhysicalBoxCorner } from "./readPhysicalBoxCorner";
 import { readPhysicalShapeWires } from "./readPhysicalShapeWires";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { distance as distanceVector3 } from "../../vectors/vector3/distance";
+import { scale as scaleVector3 } from "../../vectors/vector3/scale";
 
 /**
  * Prepare the signed distance of two placed shapes.
@@ -132,11 +134,11 @@ function readSide(
     otherFrame.centre,
     otherFrame.rotation,
   );
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(bounds.min, bounds.max),
+  const middle: IAutoMovieVector3 = scaleVector3(
+    addVector3(bounds.min, bounds.max),
     0.5,
   );
-  const around: number = AutoMovieEngineVector3.distance(middle, bounds.max);
+  const around: number = distanceVector3(middle, bounds.max);
   const distance: AutoMovieEnginePhysics.ISegmentDistance =
     other.distance(otherFrame);
   if ("corners" in wires) {

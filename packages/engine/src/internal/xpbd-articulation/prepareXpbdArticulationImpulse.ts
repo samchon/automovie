@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { applyXpbdArticulationVelocityChange } from "./applyXpbdArticulationVelocityChange";
@@ -8,6 +7,7 @@ import { prepareXpbdArticulationFactor } from "./prepareXpbdArticulationFactor";
 import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 import { readXpbdArticulationState } from "./readXpbdArticulationState";
 import { readXpbdSpatialImpulse } from "./readXpbdSpatialImpulse";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /**
  * Apply a linear impulse at a point of a body through its whole articulation:
@@ -51,7 +51,7 @@ export function prepareXpbdArticulationImpulse(
       prepareXpbdArticulationPropagation(tree, factored, false)({
         state: tree.places[body.handle]!,
         impulse: readXpbdSpatialImpulse(
-          AutoMovieEngineVector3.subtract(point, tree.origin),
+          subtractVector3(point, tree.origin),
           impulse,
         ),
       }),

@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
+import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
 
 /** Bind support directions to a shape frame already composed for this pose. */
 export function placePhysicalShapeSupportFrame(
@@ -11,6 +11,6 @@ export function placePhysicalShapeSupportFrame(
   return {
     rotation,
     centre,
-    inverse: AutoMovieEngineQuaternion.inverse(rotation),
+    inverse: inverseQuaternion(rotation),
   };
 }

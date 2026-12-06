@@ -5,10 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
 import { placePhysicalShapeSupportFrame } from "./placePhysicalShapeSupportFrame";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
+import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 
 /**
  * Prepare the placing of a convex collider for its support readings.
@@ -21,13 +22,13 @@ export function preparePlaceShapeSupport(
 ): (pose: IAutoMovieRigidTransform) => IPlacedPhysicalShapeSupport {
   const own: IAutoMovieRigidTransform = shape.transform;
   return (pose) => {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = multiplyQuaternion(
       pose.rotation,
       own.rotation,
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = addVector3(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, own.position),
+      rotateVectorQuaternion(pose.rotation, own.position),
     );
     return placePhysicalShapeSupportFrame(rotation, centre);
   };

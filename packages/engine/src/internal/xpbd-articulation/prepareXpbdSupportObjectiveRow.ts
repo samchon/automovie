@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { cross as crossVector3 } from "../vectors/vector3/cross";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /** Bind the force, yaw and pressure coordinates of a support objective. */
 export function prepareXpbdSupportObjectiveRow(
@@ -18,8 +19,8 @@ export function prepareXpbdSupportObjectiveRow(
     function about(center: IAutoMovieVector3): IAutoMovieVector3 {
       return row.moment === true
         ? d
-        : AutoMovieEngineVector3.cross(
-            AutoMovieEngineVector3.subtract(point, center),
+        : crossVector3(
+            subtractVector3(point, center),
             d,
           );
     }

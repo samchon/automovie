@@ -1,6 +1,5 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
@@ -12,6 +11,9 @@ import { prepareXpbdArticulationFactor } from "./prepareXpbdArticulationFactor";
 import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 import { readXpbdArticulationPointChange } from "./readXpbdArticulationPointChange";
 import { readXpbdSpatialImpulse } from "./readXpbdSpatialImpulse";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /**
  * The articulated response of the trees a pass's contacts touch to positional
@@ -175,7 +177,7 @@ function prepareRespond(
         at,
         tree,
         state: tree.tree.places[impulse.body.handle]!,
-        arm: AutoMovieEngineVector3.subtract(impulse.point, tree.tree.origin),
+        arm: subtractVector3(impulse.point, tree.tree.origin),
         direction: impulse.direction,
       });
     }
@@ -207,7 +209,7 @@ function prepareRespond(
     // displacement of its point under all of them.
     let weight: number = 0;
     for (const { at, state, arm, direction } of rows)
-      weight += AutoMovieEngineVector3.dot(
+      weight += dotVector3(
         direction,
         readXpbdArticulationPointChange(
           moves[at]!.change[state]!,
@@ -293,10 +295,10 @@ function prepareAdvance(
       const top: AutoMovieEngineXpbdBody = tree.tree.states[0]!.body;
       AutoMovieEngineXpbdMath.displace(
         top,
-        AutoMovieEngineVector3.scale(
+        scaleVector3(
           readXpbdArticulationPointChange(
             c,
-            AutoMovieEngineVector3.subtract(top.center, tree.tree.origin),
+            subtractVector3(top.center, tree.tree.origin),
           ),
           scale,
         ),
@@ -325,7 +327,7 @@ function prepareAdvance(
 function relate(joint: AutoMovieEngineXpbdJoint): IXpbdJointRelation {
   return {
     relative: joint.relation(),
-    gap: AutoMovieEngineVector3.subtract(
+    gap: subtractVector3(
       readXpbdJointAnchor(joint.child, joint.childFrame().position),
       readXpbdJointAnchor(joint.parent, joint.parentFrame().position),
     ),

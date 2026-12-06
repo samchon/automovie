@@ -4,8 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { physicalBoundsYAxis } from "./physicalBoundsYAxis";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { rotateVectorY as rotateVectorYQuaternion } from "../rotation/quaternion/rotateVectorY";
 
 /**
  * Apply the shape's local frame and read its minimum Y using the parent's
@@ -22,7 +23,7 @@ export function preparePhysicalShapeBoundsLowestFromParent(
     const { radius } = shape;
     return (parentY, parentRotation) =>
       parentY +
-      AutoMovieEngineQuaternion.rotateVectorY(parentRotation, own.position) -
+      rotateVectorYQuaternion(parentRotation, own.position) -
       radius;
   }
   const lowest: ReturnType<typeof prepareLowestFromShapeFrame> =
@@ -30,8 +31,8 @@ export function preparePhysicalShapeBoundsLowestFromParent(
   return (parentY, parentRotation) =>
     lowest(
       parentY +
-        AutoMovieEngineQuaternion.rotateVectorY(parentRotation, own.position),
-      AutoMovieEngineQuaternion.multiply(parentRotation, own.rotation),
+        rotateVectorYQuaternion(parentRotation, own.position),
+      multiplyQuaternion(parentRotation, own.rotation),
     );
 }
 
@@ -44,7 +45,7 @@ function prepareLowestFromShapeFrame(
   if (shape.kind === "capsule") {
     const { halfLength, radius } = shape;
     return (centerY, rotation) => {
-      const axis: number = AutoMovieEngineQuaternion.rotateVectorY(
+      const axis: number = rotateVectorYQuaternion(
         rotation,
         physicalBoundsYAxis,
       );
@@ -54,15 +55,15 @@ function prepareLowestFromShapeFrame(
   if (shape.kind === "box") {
     const half: IAutoMovieVector3 = shape.halfExtents;
     return (centerY, rotation) => {
-      const x: number = AutoMovieEngineQuaternion.rotateVectorY(
+      const x: number = rotateVectorYQuaternion(
         rotation,
         AXIS_X,
       );
-      const y: number = AutoMovieEngineQuaternion.rotateVectorY(
+      const y: number = rotateVectorYQuaternion(
         rotation,
         physicalBoundsYAxis,
       );
-      const z: number = AutoMovieEngineQuaternion.rotateVectorY(
+      const z: number = rotateVectorYQuaternion(
         rotation,
         AXIS_Z,
       );
@@ -78,7 +79,7 @@ function prepareLowestFromShapeFrame(
       for (const point of points)
         minimum = Math.min(
           minimum,
-          AutoMovieEngineQuaternion.rotateVectorY(rotation, point),
+          rotateVectorYQuaternion(rotation, point),
         );
       return centerY + minimum;
     };

@@ -5,8 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { preparePhysicalShapeBoundsFromFrame } from "./preparePhysicalShapeBoundsFromFrame";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 
 /** Compose the parent and local frames before reading world-axis bounds. */
 export function preparePhysicalShapeBounds(
@@ -18,7 +19,7 @@ export function preparePhysicalShapeBounds(
   return (pose) => {
     // Read the parent position before rotation, as the original add operands do.
     const origin: IAutoMovieVector3 = pose.position;
-    const center: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const center: IAutoMovieVector3 = rotateVectorQuaternion(
       pose.rotation,
       own.position,
     );
@@ -27,7 +28,7 @@ export function preparePhysicalShapeBounds(
     center.z = origin.z + center.z;
     return fromFrame(
       center,
-      AutoMovieEngineQuaternion.multiply(pose.rotation, own.rotation),
+      multiplyQuaternion(pose.rotation, own.rotation),
     );
   };
 }

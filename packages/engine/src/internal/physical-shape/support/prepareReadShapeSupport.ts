@@ -1,8 +1,11 @@
 import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
+import { add as addVector3 } from "../../vectors/vector3/add";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
+import { length as lengthVector3 } from "../../vectors/vector3/length";
+import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { scale as scaleVector3 } from "../../vectors/vector3/scale";
 
 /**
  * Prepare a placed collider's world support point along a world direction.
@@ -23,12 +26,12 @@ export function prepareReadShapeSupport(
   const support: (local: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareLocal(shape);
   return (placed) => (direction) =>
-    AutoMovieEngineVector3.add(
+    addVector3(
       placed.centre,
-      AutoMovieEngineQuaternion.rotateVector(
+      rotateVectorQuaternion(
         placed.rotation,
         support(
-          AutoMovieEngineQuaternion.rotateVector(placed.inverse, direction),
+          rotateVectorQuaternion(placed.inverse, direction),
         ),
       ),
     );
@@ -40,7 +43,7 @@ function prepareLocal(
 ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
   if (shape.kind === "sphere") {
     const { radius } = shape;
-    return (local) => AutoMovieEngineVector3.scale(unit(local), radius);
+    return (local) => scaleVector3(unit(local), radius);
   }
   if (shape.kind === "capsule") {
     const { radius, halfLength } = shape;
@@ -65,10 +68,10 @@ function prepareLocal(
     const { points } = shape;
     return (local) => {
       let point: IAutoMovieVector3 = points[0]!;
-      let best: number = AutoMovieEngineVector3.dot(point, local);
+      let best: number = dotVector3(point, local);
       for (let i: number = 1; i < points.length; ++i) {
         const candidate: IAutoMovieVector3 = points[i]!;
-        const dot: number = AutoMovieEngineVector3.dot(candidate, local);
+        const dot: number = dotVector3(candidate, local);
         if (dot > best) {
           best = dot;
           point = candidate;
@@ -83,7 +86,7 @@ function prepareLocal(
 
 /** Normalize a vector; the zero vector stays zero. */
 function unit(vector: IAutoMovieVector3): IAutoMovieVector3 {
-  const length: number = AutoMovieEngineVector3.length(vector);
+  const length: number = lengthVector3(vector);
   return length > 0
     ? { x: vector.x / length, y: vector.y / length, z: vector.z / length }
     : { x: 0, y: 0, z: 0 };

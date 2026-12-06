@@ -1,14 +1,19 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../../physics/AutoMovieEngineXpbdMath";
 import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
 import { prepareXpbdJointAnchorArm } from "./prepareXpbdJointAnchorArm";
 import { prepareXpbdLoopMotorClamp } from "./prepareXpbdLoopMotorClamp";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { cross as crossVector3 } from "../vectors/vector3/cross";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /**
  * Prepare the motors of a joint outside the forest, solved with its own
@@ -29,7 +34,7 @@ export function prepareXpbdLoopMotors(
   );
   return (h, clamp): void => {
     if (!parent.dynamic && !child.dynamic) return;
-    const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const base: IAutoMovieQuaternion = multiplyQuaternion(
       parent.orientation,
       parentRotation,
     );
@@ -41,7 +46,7 @@ export function prepareXpbdLoopMotors(
         motor.maximumTorque > 0
       )
         rows.push({
-          axis: AutoMovieEngineQuaternion.rotateVector(
+          axis: rotateVectorQuaternion(
             base,
             joint.axes[index]!.unit,
           ),
@@ -103,15 +108,15 @@ interface IPair {
  * relative angular velocity.
  */
 function measure(pair: IPair, rows: readonly IXpbdLoopMotorRow[]): number[] {
-  const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const u: IAutoMovieVector3 = subtractVector3(
     pair.child.velocityAtPoint(
-      AutoMovieEngineVector3.add(pair.child.center, pair.armC),
+      addVector3(pair.child.center, pair.armC),
     ),
     pair.parent.velocityAtPoint(
-      AutoMovieEngineVector3.add(pair.parent.center, pair.armP),
+      addVector3(pair.parent.center, pair.armP),
     ),
   );
-  const omega: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const omega: IAutoMovieVector3 = subtractVector3(
     pair.child.angularVelocity,
     pair.parent.angularVelocity,
   );
@@ -120,7 +125,7 @@ function measure(pair: IPair, rows: readonly IXpbdLoopMotorRow[]): number[] {
     u.y,
     u.z,
     ...rows.map((row: IXpbdLoopMotorRow): number =>
-      AutoMovieEngineVector3.dot(omega, row.axis),
+      dotVector3(omega, row.axis),
     ),
   ];
 }
@@ -144,9 +149,9 @@ function impulses(
 ): IImpulse {
   let angular: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   rows.forEach((row: IXpbdLoopMotorRow, index: number): void => {
-    angular = AutoMovieEngineVector3.add(
+    angular = addVector3(
       angular,
-      AutoMovieEngineVector3.scale(row.axis, x[3 + index]!),
+      scaleVector3(row.axis, x[3 + index]!),
     );
   });
   return { point: { x: x[0]!, y: x[1]!, z: x[2]! }, angular };
@@ -165,11 +170,11 @@ function respond(
   const impulse: IImpulse = impulses(rows, x);
   const c: IChange = change(pair.child, pair.armC, impulse, 1);
   const q: IChange = change(pair.parent, pair.armP, impulse, -1);
-  const du: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const du: IAutoMovieVector3 = subtractVector3(
     c.linear,
     q.linear,
   );
-  const dw: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const dw: IAutoMovieVector3 = subtractVector3(
     c.angular,
     q.angular,
   );
@@ -178,7 +183,7 @@ function respond(
     du.y,
     du.z,
     ...rows.map((row: IXpbdLoopMotorRow): number =>
-      AutoMovieEngineVector3.dot(dw, row.axis),
+      dotVector3(dw, row.axis),
     ),
   ];
 }
@@ -203,19 +208,19 @@ function change(
 ): IChange {
   if (!body.dynamic)
     return { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
-  const spin: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const spin: IAutoMovieVector3 = scaleVector3(
     body.frozenInverseInertia(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.cross(arm, impulse.point),
+      addVector3(
+        crossVector3(arm, impulse.point),
         impulse.angular,
       ),
     ),
     sign,
   );
   return {
-    linear: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(impulse.point, sign * body.inverseMass()),
-      AutoMovieEngineVector3.cross(spin, arm),
+    linear: addVector3(
+      scaleVector3(impulse.point, sign * body.inverseMass()),
+      crossVector3(spin, arm),
     ),
     angular: spin,
   };

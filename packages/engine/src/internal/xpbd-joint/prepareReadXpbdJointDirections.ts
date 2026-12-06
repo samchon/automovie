@@ -5,9 +5,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import { readXpbdJointAxisUnit } from "./readXpbdJointAxisUnit";
+import { addScaled as addScaledVector3 } from "../vectors/vector3/addScaled";
+import { cross as crossVector3 } from "../vectors/vector3/cross";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { normalize as normalizeVector3 } from "../vectors/vector3/normalize";
 
 /**
  * The directions of a joint's motion subspace at a relative rotation, in its
@@ -67,20 +70,20 @@ function complete(
   if (free.length === 2)
     return [
       ...free,
-      AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.cross(free[0]!, free[1]!),
+      normalizeVector3(
+        crossVector3(free[0]!, free[1]!),
       ),
     ];
   if (free.length === 1) {
-    const f: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(free[0]!);
-    const l: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(
+    const f: IAutoMovieVector3 = normalizeVector3(free[0]!);
+    const l: IAutoMovieVector3 = normalizeVector3(
+      addScaledVector3(
         locked[0]!,
         f,
-        -AutoMovieEngineVector3.dot(locked[0]!, f),
+        -dotVector3(locked[0]!, f),
       ),
     );
-    return [free[0]!, l, AutoMovieEngineVector3.cross(f, l)];
+    return [free[0]!, l, crossVector3(f, l)];
   }
   return [...free, ...locked];
 }

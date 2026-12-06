@@ -7,11 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { ITaggedPhysicalPointReference } from "./ITaggedPhysicalPointReference";
 import { tagPhysicalPointReference } from "./tagPhysicalPointReference";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /** Read a point projection from candidate poses and any external body's observed pose. */
 export function preparePhysicalPointProjection(
@@ -54,8 +56,8 @@ export function preparePhysicalPointProjection(
     return (reference) =>
       anchor(
         reference,
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(reference.rotation),
+        rotateVectorQuaternion(
+          inverseQuaternion(reference.rotation),
           bound.axis,
         ),
       ).point;
@@ -81,8 +83,8 @@ export function preparePhysicalPointProjection(
         "Point relationship is missing its actual reference: " + bound.id,
       );
     const point: IAutoMovieVector3 = pointOf(reference);
-    return AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(sourceOf(poses[bone]!), point),
+    return dotVector3(
+      subtractVector3(sourceOf(poses[bone]!), point),
       bound.axis,
     );
   };
