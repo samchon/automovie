@@ -1,0 +1,91 @@
+/** The `automovie --help` text: commands, usage lines and options. */
+export const CLI_USAGE: string = `automovie: scaffold an automovie project, and capture, render and review it
+
+Usage:
+  npx automovie create <directory> [--workspace] [--name <name>] [--force]
+  pnpm automovie add <shorts|series>/<name> [--name <name>] [--force]
+  automovie capture --module <file> [--props <json>] [--backend software|gpu] [--out <dir>] [--resume] [<request>]
+  automovie capture --file <video> [--out <dir>] [<request>]
+  automovie capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>
+                    (--projection-key <key> | --video-sha256 <hex> --stream <n>) [--view <v>] [--pass <p>] [--limit <n>]
+  automovie capture --review-rate <n>[/<d>] --review-frames <first>:<last> [--decisive <a>:<b>,...]
+  automovie inspect --module <file> [--props <json>] [--port <n>] [<request>]
+  automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
+  automovie render --module <file> [--subject <name>] [--props <json>] [--out <dir>] [--backend software|gpu]
+  automovie review --url <inspector address> --seconds <s> [--out <dir>]
+  automovie review --file <video> (--at <s> | --from <s> --to <s>) --note <text> [--out <dir>]
+  automovie review --mark <review.json> [--file <video>] [--out <dir>]
+  automovie physics <input-module.ts> <output.amphys> [maximum-bytes]
+  automovie motion-take <save|open|branch> <source-module> <artifact> [output-seconds] [entry] [before|after]
+  automovie candidate <open|present|request|complete|rate> [options]
+  automovie test [--include <term...>] [--exclude <term...>]
+  automovie build
+
+Commands:
+  create          A single production, or with --workspace a pnpm workspace
+                  root for movies/shorts, movies/series and packages.
+  add             From a workspace root, a production at movies/<family>/<name>:
+                  shorts run brief -> screenplay, series the long route.
+  capture         In a production, draw the subjects a module offers in headless
+                  Chromium, or take a video file's own frames, into stills,
+                  contact sheets and record.json. Needs @automovie/render, vite
+                  and playwright-core in the production, and FFmpeg for --file.
+  inspect         In a production or package, serve the inspector page over the
+                  subjects a module offers and print its address, whose query
+                  is the request. Needs @automovie/render, @automovie/viewer,
+                  react, react-dom and vite there; Ctrl+C stops it.
+  check           Read selected production observations or run their declared
+                  checks. --require gates an adopted stage.
+  render          In a production, draw every frame of one subject through the
+                  draw page in headless Chromium and encode film.mp4 with
+                  render-report.json. Needs what capture needs, and FFmpeg.
+  review          Record real-time playback of the running inspector page as a
+                  video with playback.json. Needs playwright-core and
+                  Playwright's ffmpeg (npx playwright-core install ffmpeg).
+  physics         Precompute a playback archive from a production input module.
+  motion-take     Save, open or branch a source-bound motion take.
+  candidate       Record or summarize a production's first delivery candidates.
+  test            In a production, run the exported test_ functions of
+                  test/features/**/test_*.ts; --include and --exclude select
+                  files by basename substring.
+  build           In a production, bundle its page with its own Vite and
+                  vite.config.ts, adding the SDK's bundling options (ES2022,
+                  strictRequires). Needs vite in the production.
+
+Options:
+  --workspace     Create a pnpm workspace root instead of a single production.
+  --name          Package name; create asks for one when the target is the
+                  current directory, and add defaults to the directory name.
+  --force         Install into a non-empty directory. Replaces AutoMovie's
+                  AGENTS.md and .agents/, writes missing files and keeps
+                  every other existing file.
+  --module        capture, inspect, render: the module whose subjects(props)
+                  the page draws.
+  --port          inspect: the port to serve on; default a free port.
+  --props         capture, inspect, render: a JSON file the module's subjects(props) is
+                  called with; default null.
+  --file          capture: an encoded video file instead of a subject.
+  --backend       capture, render: software (SwiftShader, the default) or gpu.
+  --timeout-ms    capture, render: budget per browser navigation, subject
+                  preparation or draw call (default 120000 ms).
+  --resume        capture --module: reuse the stills an interrupted capture of
+                  the same plan and source proved; draw the rest.
+  --checkpoint-dir       render: retain and verify native draw frames here.
+  --checkpoint-identity  render: paired lowercase SHA-256 of the exact inputs.
+  --out           capture: the folder; default media/capture/<subject>.
+                  render: default media/automovie/<subject>/videos.
+                  review: default media/automovie/review.
+  --url           review: the running inspector page's address.
+  --seconds       review: wall-clock seconds of Inspector playback recorded.
+  --at            review: point in film seconds, or select --from and --to.
+  --mark          review: reopen exact source bytes or rebind with --file and a new time.
+  --reviewer      review: with --decision accepted|needs-repair and --viewed still|playback|listening,
+                  explicitly record the named reviewer's decision. Use --at for a still,
+                  or --from and --to for playback or listening.
+  <request>       capture, inspect: --subject, --at, --from, --to, --rate, --events,
+                  --views, --passes, --marks, --label, --round, --compare and
+                  every other key of the capture request grammar; render takes
+                  --subject alone, the subject rendered, default the only one.
+  -h, --help      Show this help as a standalone request.
+  -v, --version   Print the version as a standalone request.
+`;
