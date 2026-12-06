@@ -9,7 +9,7 @@ import { normalizationArchetypeMassArithmetic } from "./normalizationArchetypeMa
 import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
 import { vectorMeanArchetypeMassArithmetic } from "./vectorMeanArchetypeMassArithmetic";
 import { weightedProductArchetypeMassArithmetic } from "./weightedProductArchetypeMassArithmetic";
-import { ArchetypeMassLocal } from "./ArchetypeMassLocal";
+import { localMassArchetype } from "./localMassArchetype";
 import { finishArchetypeMassRecord } from "./finishArchetypeMassRecord";
 import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
 import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
@@ -32,7 +32,7 @@ export function ofMassArchetype(
   // Each part's weight share, centroid in the model and central inertia per unit mass in its own axes.
   const solids: ISolid[] = [];
   for (const part of parts) {
-    const solid: IMassLocal | null = ArchetypeMassLocal(part, cells);
+    const solid: IMassLocal | null = localMassArchetype(part, cells);
     if (solid === null) continue;
     const share: number = weightOfMass(part.id, solid.volume, density, shares);
     const rotation: IAutoMovieQuaternion = part.transform?.rotation ?? {

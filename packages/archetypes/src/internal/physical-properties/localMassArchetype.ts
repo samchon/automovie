@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieModelPart,
-  IAutoMovieQuaternion,
-} from "@automovie/interface";
+import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { ArchetypeMassPrimitive } from "./ArchetypeMassPrimitive";
+import type { IMassLocal } from "./IMassLocal";
+import { primitiveMassArchetype } from "./primitiveMassArchetype";
 
 /**
  * Read primitive or explicitly declared convex-cell local mass data.
@@ -14,10 +12,10 @@ import { ArchetypeMassPrimitive } from "./ArchetypeMassPrimitive";
  * For invalid primitives or changed geometry under a declared
  * cell id.
  */
-export function ArchetypeMassLocal(
+export function localMassArchetype(
   part: IAutoMovieModelPart,
   cells: AutoMovieArchetypeConvexCell.Table,
-): Local | null {
+): IMassLocal | null {
   const cell: AutoMovieArchetypeConvexCell.ICell | undefined = cells.get(
     part.id,
   );
@@ -29,16 +27,6 @@ export function ArchetypeMassLocal(
     return cell;
   }
   return part.geometry.type === "primitive"
-    ? ArchetypeMassPrimitive(part.geometry.shape)
+    ? primitiveMassArchetype(part.geometry.shape)
     : null;
 }
-
-/**
- * A supported local solid, with an optional non-axis-aligned principal frame.
- */
-type Local = NonNullable<ReturnType<typeof ArchetypeMassPrimitive>> & {
-  /**
-   * Principal-to-part unit rotation, absent for the existing axial primitives.
-   */
-  inertiaRotation?: IAutoMovieQuaternion;
-};

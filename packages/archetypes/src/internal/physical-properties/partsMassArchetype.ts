@@ -2,7 +2,7 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { normalizationArchetypeMassArithmetic } from "./normalizationArchetypeMassArithmetic";
 import { ratioArchetypeMassArithmetic } from "./ratioArchetypeMassArithmetic";
-import { ArchetypeMassLocal } from "./ArchetypeMassLocal";
+import { localMassArchetype } from "./localMassArchetype";
 import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
 
 import type { IMassLocal } from "./IMassLocal";
@@ -23,7 +23,7 @@ export function partsMassArchetype(
   let solids: number = 0;
   const weights: [string, number][] = parts.map(
     (part: IAutoMovieModelPart): [string, number] => {
-      const solid: IMassLocal | null = ArchetypeMassLocal(part, cells);
+      const solid: IMassLocal | null = localMassArchetype(part, cells);
       if (solid !== null) solids++;
       return [
         part.id,
