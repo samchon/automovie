@@ -183,6 +183,158 @@ describe("buildInstancedFormation sparse matrices", (): void => {
       runtime.dispose();
     }
   });
+
+  test("scales 100 and 300 slots across advance, progressing reform, held reform and sparse exceptions with identical tiers", (): void => {
+    for (const total of [100, 300]) {
+      const input: IBuildInstancedFormationProps = createFormationShadowInputs(
+        total,
+        false,
+      );
+      const originalTier: IAutoMovieCompiledFormationLod = input.formation.lod[0]!;
+      input.formation =
+        AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+          formation: {
+            id: `crowd-${total}`,
+            model: "box",
+            count: total,
+            layout: {
+              kind: "line",
+              files: total,
+              ranks: 1,
+              spacing: { lateral: 1, depth: 1 },
+            },
+            anchor: { x: 0, y: 0, z: 0 },
+            facingDeg: 0,
+            seed: 13,
+            capabilities: [],
+            heroOverrides: [{ slot: total - 1, actor: "hero-lead" }],
+          },
+          projectionRadii: new Map([["box", 0.25]]),
+        });
+      input.formation.lod = [
+        { ...originalTier, tier: "near", maxDistance: 25 },
+        { ...originalTier, tier: "far", maxDistance: null },
+      ];
+      input.heroObjects = new Map([["hero-lead", new THREE.Group()]]);
+      const still: IAutoMovieFormationMotion["from"] = {
+        translation: { x: 0, y: 0, z: 0 },
+        facingOffsetDeg: 0,
+        spacingScale: { lateral: 1, depth: 1 },
+      };
+      input.motions = [
+        {
+          id: "advance",
+          formation: input.formation.id,
+          action: "march",
+          start: 0,
+          end: 2,
+          from: still,
+          to: { ...still, translation: { x: 0, y: 0, z: 10 } },
+          easing: "linear",
+        },
+        {
+          id: "reform",
+          formation: input.formation.id,
+          action: "hold",
+          layout: {
+            kind: "column",
+            files: 10,
+            ranks: total / 10,
+            spacing: { lateral: 1.5, depth: 1.5 },
+          },
+          start: 2,
+          end: 4,
+          from: { ...still, translation: { x: 0, y: 0, z: 10 } },
+          to: { ...still, translation: { x: 0, y: 0, z: 10 } },
+          easing: "linear",
+        },
+      ];
+      input.slotMotions = [
+        {
+          id: "sparse-step",
+          formation: input.formation.id,
+          slots: [5],
+          start: 0.5,
+          end: 1.5,
+          from: { present: true, offset: { x: 0, y: 0, z: 0 }, facingOffsetDeg: 0 },
+          to: { present: true, offset: { x: 3, y: 0, z: 0 }, facingOffsetDeg: 0 },
+          easing: "linear",
+        },
+      ];
+      const runtime: IAutoMovieRenderFormationViewerObject =
+        buildInstancedFormation(input);
+      const meshes: THREE.InstancedMesh[] = runtime.object.children.filter(
+        (child: THREE.Object3D): child is THREE.InstancedMesh =>
+          child instanceof THREE.InstancedMesh,
+      );
+      const nearMeshes: THREE.InstancedMesh[] = meshes.filter((m) =>
+        m.name.endsWith(":near"),
+      );
+      const farMeshes: THREE.InstancedMesh[] = meshes.filter((m) =>
+        m.name.endsWith(":far"),
+      );
+      assert.equal(nearMeshes.length, farMeshes.length);
+      assert.ok(nearMeshes.length > 0);
+      const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+        50,
+        16 / 9,
+        0.1,
+        500,
+      );
+      camera.position.set(0, 20, 60);
+      camera.lookAt(0, 0, 10);
+      try {
+        // 1. Pure advance (t = 0.0 -> 0.4): 0 arrangement rewrites, 0 buffer uploads.
+        runtime.update(camera, 720, 0);
+        for (const m of meshes) upload(m);
+        const beforeAdvance: number[] = meshes.map((m) => m.instanceMatrix.version);
+        for (const t of [0.1, 0.2, 0.3, 0.4]) runtime.update(camera, 720, t);
+        assert.deepEqual(
+          meshes.map((m) => m.instanceMatrix.version),
+          beforeAdvance,
+        );
+
+        // 2. Sparse exception during advance (t = 1.0): uploads ONLY the 16 floats of slot 5.
+        runtime.update(camera, 720, 1.0);
+        const sparseBytes: number = nearMeshes.reduce(
+          (sum: number, m: THREE.InstancedMesh): number =>
+            sum +
+            upload(m).reduce(
+              (s: number, r: { count: number }): number => s + r.count * 4,
+              0,
+            ),
+          0,
+        );
+        for (const m of farMeshes) upload(m);
+        // 1 moved slot = 16 float32s = 64 bytes (plus untouched chunks which have no ranges).
+        assert.ok(
+          sparseBytes >= 64,
+          `expected sparse range upload for slot 5, got ${sparseBytes} bytes`,
+        );
+
+        // 3. Progressing re-form (t = 2.5, 3.0, 3.5): both tiers stay bit-exact identical.
+        for (const t of [2.5, 3.0, 3.5]) {
+          runtime.update(camera, 720, t);
+          for (let c: number = 0; c < nearMeshes.length; ++c)
+            assert.deepEqual(
+              nearMeshes[c]!.instanceMatrix.array,
+              farMeshes[c]!.instanceMatrix.array,
+            );
+        }
+
+        // 4. Held re-form (t = 4.0 -> 5.0): 0 further buffer version bumps across repeated frames.
+        runtime.update(camera, 720, 4.0);
+        const heldVersions: number[] = meshes.map((m) => m.instanceMatrix.version);
+        for (const t of [4.25, 4.5, 4.75, 5.0, 4.25]) runtime.update(camera, 720, t);
+        assert.deepEqual(
+          meshes.map((m) => m.instanceMatrix.version),
+          heldVersions,
+        );
+      } finally {
+        runtime.dispose();
+      }
+    }
+  });
 });
 
 interface IFormationFixture {

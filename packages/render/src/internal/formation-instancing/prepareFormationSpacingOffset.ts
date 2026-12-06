@@ -26,23 +26,24 @@ export function prepareFormationSpacingOffset(
   anchor: IAutoMovieCompiledFormation["anchor"],
   baseFacingDeg: number,
 ): (spacing: IAutoMovieFormationMotionState.ISpacingScale) =>
-  (point: IAutoMovieVector3) => THREE.Vector3 {
+  (point: IAutoMovieVector3, target?: THREE.Vector3) => THREE.Vector3 {
   const place = AutoMovieEnginePopulationFormation.prepareTransformFormationPoints(
     ROOT_ORIGIN,
     baseFacingDeg,
   );
+  const relative: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
   return (spacing) => {
     const offset = place({
       translation: ROOT_ORIGIN,
       facingOffsetDeg: 0,
       spacingScale: spacing,
     });
-    return (point) => {
-      const placed = offset({
-        x: point.x - anchor.x,
-        y: point.y - anchor.y,
-        z: point.z - anchor.z,
-      });
+    return (point, target) => {
+      relative.x = point.x - anchor.x;
+      relative.y = point.y - anchor.y;
+      relative.z = point.z - anchor.z;
+      const placed = offset(relative);
+      if (target !== undefined) return target.set(placed.x, placed.y, placed.z);
       return new THREE.Vector3(placed.x, placed.y, placed.z);
     };
   };

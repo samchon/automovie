@@ -75,6 +75,16 @@ export function buildInstancedFormation(
       );
       const headings: Map<number, THREE.Matrix4> = new Map();
       const instanceMatrix: THREE.Matrix4 = new THREE.Matrix4();
+      const slotPosition: THREE.Vector3 = new THREE.Vector3();
+      const chunkBounds: THREE.Box3 = new THREE.Box3();
+      const projection: THREE.Matrix4 = new THREE.Matrix4();
+      const frustum: THREE.Frustum = new THREE.Frustum();
+      const cameraPosition: THREE.Vector3 = new THREE.Vector3();
+      const cameraRotation: THREE.Quaternion = new THREE.Quaternion();
+      const heroWorldPosition: THREE.Vector3 = new THREE.Vector3();
+      const chunkCenterWorld: THREE.Vector3 = new THREE.Vector3();
+      const chunkCenterCamera: THREE.Vector3 = new THREE.Vector3();
+      const chunkSphere: THREE.Sphere = new THREE.Sphere();
       const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
       const exceptionRotation: THREE.Quaternion = new THREE.Quaternion();
       const presentScale: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
@@ -409,7 +419,7 @@ export function buildInstancedFormation(
           const offsetBySpacing = prepareSpacingOffset(spacing);
           if (arrangementChanged) {
             for (const chunk of chunks) {
-              const bounds: THREE.Box3 = new THREE.Box3();
+              chunkBounds.makeEmpty();
               // Every tier of a chunk holds the same matrices: each is built
               // from the same slots and every write below reaches all tiers.
               // So each slot is composed and written once, into the first
@@ -421,22 +431,23 @@ export function buildInstancedFormation(
               chunk.slots.forEach((slot, index): void => {
                 const position: THREE.Vector3 = offsetBySpacing(
                   slot.positionAt(arrangement),
+                  slotPosition,
                 );
                 instanceMatrix.copy(slot.baseMatrix).setPosition(position);
-                if (reform !== null) bounds.expandByPoint(position);
+                if (reform !== null) chunkBounds.expandByPoint(position);
                 first?.setMatrixAt(index, instanceMatrix);
               });
               if (first !== undefined)
                 for (const mesh of others)
                   mesh.instanceMatrix.array.set(first.instanceMatrix.array);
               if (reform === null) {
-                chunk.center.copy(offsetBySpacing(chunk.runtime.centroid));
+                offsetBySpacing(chunk.runtime.centroid, chunk.center);
                 chunk.radius =
                   chunk.restRadius *
                   Math.max(1, spacing.lateral, spacing.depth);
-              } else if (bounds.isEmpty() === false) {
-                bounds.getCenter(chunk.center);
-                chunk.radius = bounds.max.distanceTo(chunk.center);
+              } else if (chunkBounds.isEmpty() === false) {
+                chunkBounds.getCenter(chunk.center);
+                chunk.radius = chunkBounds.max.distanceTo(chunk.center);
               }
               // three uploads only the listed ranges when any are listed, so a
               // whole rewrite replaces pending sparse ranges with one whole range
@@ -482,6 +493,7 @@ export function buildInstancedFormation(
               const offset: IAutoMovieVector3 = turnOffset(state.offset);
               const position: THREE.Vector3 = offsetBySpacing(
                 exception.designed.positionAt(arrangement),
+                slotPosition,
               );
               position.x += offset.x;
               position.y += offset.y;
@@ -529,15 +541,11 @@ export function buildInstancedFormation(
           root.updateMatrixWorld(true);
           camera.updateMatrixWorld(true);
           camera.updateProjectionMatrix();
-          const projection: THREE.Matrix4 =
-            new THREE.Matrix4().multiplyMatrices(
-              camera.projectionMatrix,
-              camera.matrixWorldInverse,
-            );
-          const frustum: THREE.Frustum =
-            new THREE.Frustum().setFromProjectionMatrix(projection);
-          const cameraPosition: THREE.Vector3 = new THREE.Vector3();
-          const cameraRotation: THREE.Quaternion = new THREE.Quaternion();
+          projection.multiplyMatrices(
+            camera.projectionMatrix,
+            camera.matrixWorldInverse,
+          );
+          frustum.setFromProjectionMatrix(projection);
           camera.getWorldPosition(cameraPosition);
           camera.getWorldQuaternion(cameraRotation);
           const halfY: number = Math.tan(
@@ -582,8 +590,7 @@ export function buildInstancedFormation(
               transformed.scale.z,
             );
             object.updateMatrixWorld(true);
-            const worldPosition: THREE.Vector3 = new THREE.Vector3();
-            visual.getWorldPosition(worldPosition);
+            visual.getWorldPosition(heroWorldPosition);
             const worldRadius: number =
               selectionRadius *
               Math.max(
@@ -591,29 +598,30 @@ export function buildInstancedFormation(
                 Math.abs(transformed.scale.y),
                 Math.abs(transformed.scale.z),
               );
-            object.visible = heroVisible!(worldPosition, worldRadius);
+            object.visible = heroVisible!(heroWorldPosition, worldRadius);
             if (object.visible) ++stats.visible.hero;
           }
           for (const chunk of chunks) {
-            const center: THREE.Vector3 = root.localToWorld(
-              chunk.center.clone(),
-            );
-            const sphere: THREE.Sphere = new THREE.Sphere(
-              center,
+            chunkCenterWorld.copy(chunk.center);
+            root.localToWorld(chunkCenterWorld);
+            chunkSphere.set(
+              chunkCenterWorld,
               Math.max(chunk.radius, chunk.exceptionRadius) + selectionRadius,
             );
-            if (frustum.intersectsSphere(sphere) === false) {
+            if (frustum.intersectsSphere(chunkSphere) === false) {
               for (const mesh of chunk.tiers.values()) mesh.visible = false;
               stats.culled += chunk.runtime.anonymousCount - chunk.removed;
               continue;
             }
             const distance: number = Math.max(
               0.001,
-              cameraPosition.distanceTo(center),
+              cameraPosition.distanceTo(chunkCenterWorld),
             );
             const cameraDepth: number = Math.max(
               0.001,
-              -center.clone().applyMatrix4(camera.matrixWorldInverse).z,
+              -chunkCenterCamera
+                .copy(chunkCenterWorld)
+                .applyMatrix4(camera.matrixWorldInverse).z,
             );
             const projectedPixels: number =
               (selectionRadius * viewportHeight) /

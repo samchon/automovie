@@ -53,3 +53,65 @@ test("any other placement, another second or a non-reusing placement seeks again
   await placeDrawPlacementSecond(stock, plain, 1, undefined);
   assert.deepEqual(plainJournal, ["seek 1", "seek 1"]);
 });
+
+test("reuses one seek across all guide passes, separates signed zero, invalidates on clearMouths and recovers after seek refusal", async (): Promise<void> => {
+  const journal: string[] = [];
+  const at: IDrawPlacement = placement(journal, true);
+  // Seven guide passes at one second perform exactly 1 seek (#4766 work-count guard).
+  const passes = ["beauty", "depth", "normal", "edge", "mask", "semanticMask", "pose"] as const;
+  let observedCalls: number = 0;
+  for (const shade of passes)
+    await placeDrawPlacementSecond(
+      at,
+      { ...plain, shade },
+      0,
+      undefined,
+      (): void => {
+        ++observedCalls;
+      },
+    );
+  assert.deepEqual(journal, ["seek 0"]);
+  assert.equal(observedCalls, passes.length);
+
+  // Signed -0 is distinct from +0 so bit-exact timing is preserved.
+  await placeDrawPlacementSecond(at, plain, -0, undefined);
+  assert.equal(journal.length, 2);
+
+  // Calling clearMouths invalidates the standing placement for the next pass.
+  await placeDrawPlacementSecond(at, plain, 1.25, undefined, (_placed, clearMouths): void => {
+    clearMouths();
+  });
+  await placeDrawPlacementSecond(at, plain, 1.25, undefined);
+  assert.deepEqual(journal.slice(2), ["seek 1.25", "seek 1.25"]);
+
+  // A failed seek leaves settled unset so a subsequent retry seeks cleanly.
+  let shouldFail: boolean = true;
+  const retryJournal: string[] = [];
+  const flaky: IDrawPlacement = createDrawPlacement(
+    "flaky",
+    {
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      durationSeconds: 2,
+      fps: 24,
+      width: 320,
+      height: 180,
+      seek: async (seconds: number): Promise<void> => {
+        retryJournal.push(`seek ${seconds}`);
+        if (shouldFail) throw new Error("interrupted seek");
+      },
+      dispose: (): void => {},
+    },
+    { localClippingEnabled: false },
+    true,
+  );
+  await assert.rejects(
+    (): Promise<unknown> => placeDrawPlacementSecond(flaky, plain, 0.5, undefined),
+    /interrupted seek/u,
+  );
+  assert.equal(flaky.settled, null);
+  shouldFail = false;
+  await placeDrawPlacementSecond(flaky, plain, 0.5, undefined);
+  await placeDrawPlacementSecond(flaky, plain, 0.5, undefined);
+  assert.deepEqual(retryJournal, ["seek 0.5", "seek 0.5"]);
+});

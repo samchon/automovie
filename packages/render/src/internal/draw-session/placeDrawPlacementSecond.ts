@@ -49,6 +49,7 @@ export async function placeDrawPlacementSecond(
       : await samplePlayedTrails(name, scene, request, seconds);
 
   function clearMouths(): void {
+    placement.settled = null;
     if (placement.spoken !== null) clearDialogueMouthRecord(placement.spoken);
   }
   // A pass at the second and shot already standing keeps that placement when
@@ -61,7 +62,7 @@ export async function placeDrawPlacementSecond(
     !placement.reusesPlacement ||
     settled === null ||
     settled.seeks !== placement.seeks ||
-    settled.seconds !== seconds ||
+    !Object.is(settled.seconds, seconds) ||
     settled.entry !== entry ||
     settled.shot !== shot
   ) {
