@@ -86,22 +86,46 @@ describe("isHumanArmMirrorLeftFirst", () => {
     );
   });
 
-  test("does not invoke image when the leading arm side decides", () => {
-    for (const sides of [["left"], ["right"], ["left", "right"]] as const) {
-      let imageCalls: number = 0;
-      const result: boolean = isHumanArmMirrorLeftFirst(problem(sides), () => {
-        ++imageCalls;
-        return problem(["right", "left"]);
-      });
-      assert.equal(imageCalls, 0);
+  test("does not inspect bases when image is omitted or when arm sides decide first", () => {
+    for (const sides of [["left"], ["right"], ["left", "right"], ["right", "left"]] as const) {
+      let baseReads: number = 0;
+      const baseProblem: IProblem = problem(sides);
+      const tracked: IProblem = {
+        arms: baseProblem.arms,
+        get bases(): IProblem["bases"] {
+          ++baseReads;
+          return baseProblem.bases;
+        },
+      };
+      const result: boolean = isHumanArmMirrorLeftFirst(tracked);
+      assert.equal(baseReads, 0);
       assert.equal(result, sides[0] === "left");
     }
 
-    let pairImageCalls: number = 0;
-    isHumanArmMirrorLeftFirst(problem(["right", "left"], 0.2), () => {
-      ++pairImageCalls;
-      return problem(["right", "left"], 0.1);
-    });
-    assert.equal(pairImageCalls, 1);
+    // Even when an image thunk is supplied, differing arm sides short-circuit
+    // before reading bases on either side.
+    let aBaseReads: number = 0;
+    let bBaseReads: number = 0;
+    const leftFirst: IProblem = problem(["left", "right"]);
+    const rightFirst: IProblem = problem(["right", "left"]);
+    const decided: boolean = isHumanArmMirrorLeftFirst(
+      {
+        arms: leftFirst.arms,
+        get bases(): IProblem["bases"] {
+          ++aBaseReads;
+          return leftFirst.bases;
+        },
+      },
+      (): IProblem => ({
+        arms: rightFirst.arms,
+        get bases(): IProblem["bases"] {
+          ++bBaseReads;
+          return rightFirst.bases;
+        },
+      }),
+    );
+    assert.equal(decided, true);
+    assert.equal(aBaseReads, 0);
+    assert.equal(bBaseReads, 0);
   });
 });
