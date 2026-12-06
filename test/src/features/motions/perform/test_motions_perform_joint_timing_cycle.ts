@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionJointTiming,
 } from "@automovie/interface";
@@ -9,6 +8,8 @@ import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { reader as humanPerformanceJointReader } from "../../../../../packages/motions/src/internal/authored-motion-timing/human-performance-joint/reader";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
 
 /**
  * A mutual act's phase timing agreed by the role planned first, when its
@@ -31,11 +32,11 @@ import { reader as humanPerformanceJointReader } from "../../../../../packages/m
  *    to 1.4 s, is refused as `participant` on `roles`.
  */
 export async function test_motions_perform_joint_timing_cycle(): Promise<void> {
-  const acting: IAutoMovieMotionHumanPerformanceState =
+  const acting: IHumanPerformanceState =
     await actingPerformanceState([], []);
   const person: IAutoMovieMotionHumanSegment.IPerson =
     acting.people[0]!;
-  const self: IAutoMovieMotionHumanPerformanceState = {
+  const self: IHumanPerformanceState = indexHumanPerformanceView({
     ...acting,
     people: ["a", "b"].map(
       (subject: string): IAutoMovieMotionHumanSegment.IPerson => ({
@@ -44,7 +45,7 @@ export async function test_motions_perform_joint_timing_cycle(): Promise<void> {
       }),
     ),
     timings: [],
-  };
+  });
 
   // 1. Agreed by the role planned first.
   const agreed: IAutoMovieMotionJointTiming = humanPerformanceJointReader(

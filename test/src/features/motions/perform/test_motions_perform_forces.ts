@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSustainedForce,
@@ -13,6 +12,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { resolve as humanPerformanceForcesResolve } from "../../../../../packages/motions/src/internal/performance-state/human-performance-forces/resolve";
 import { prepareAt as humanForcePrepareAt } from "../../../../../packages/motions/src/internal/force-exchange/human-force/prepareAt";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /** A 120 N forward pull on the partner's right wrist, 0.4 to 1.4 s of the act. */
 const PULL: IAutoMovieMotionHumanForceSustainedInput = {
@@ -81,7 +81,7 @@ export async function test_motions_perform_forces(): Promise<void> {
   };
   function state(
     forces: readonly IAutoMovieMotionHumanForceSustainedInput[],
-  ): IAutoMovieMotionHumanPerformanceState {
+  ): IHumanPerformanceState {
     const stand = actor.segments[0]!;
     const throwing: IAutoMovieMotionHumanSegment = {
       ...stand,

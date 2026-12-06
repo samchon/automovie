@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
@@ -14,6 +13,7 @@ import {
 
 import { HumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/HumanPerformanceState";
 import { humanFixtureBody } from "./humanFixtureBody";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /**
  * A performance record for readers of people, segments or intents.
@@ -47,7 +47,7 @@ export async function standingPerformanceState(
       });
     },
   };
-  const state: IAutoMovieMotionHumanPerformanceState = new HumanPerformanceState({
+  const state: IHumanPerformanceState = new HumanPerformanceState({
     seed: "standing-performance-state",
     performers: [performer],
     props,
@@ -66,6 +66,6 @@ export namespace standingPerformanceState {
     context: IAutoMovieMotionHumanActionContext;
 
     /** The placed two-second performance state. */
-    state: IAutoMovieMotionHumanPerformanceState;
+    state: IHumanPerformanceState;
   }
 }

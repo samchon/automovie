@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, test } from "node:test";
 
-import { repositoryRoot } from "../../features/internal/repositoryRoot";
+import { repositoryRoot } from "../../support/evidence/repositoryRoot";
 
 /*
  * `automovie test` imports a production's test files natively, with the

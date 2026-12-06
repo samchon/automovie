@@ -23,6 +23,7 @@ import {
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /**
  * Prepared tether readers show a line's ends, length, tautness and drawn
@@ -108,13 +109,13 @@ export async function test_motions_perform_tether(): Promise<void> {
       },
     },
   ];
-  const self: IAutoMovieMotionHumanPerformanceState =
+  const self: IHumanPerformanceState =
     await actingPerformanceState([reel, lure(P(0, 1, 3))], reeling);
   const [reelState, lureState] = self.props;
   function span(
     id: string,
     seconds: number,
-    within: IAutoMovieMotionHumanPerformanceState = self,
+    within: IHumanPerformanceState = self,
     subject: string = "reel",
   ): IAutoMovieMotionHumanTether.ISpan {
     return prepareHumanTetherSpan(
@@ -194,20 +195,20 @@ export async function test_motions_perform_tether(): Promise<void> {
   function tethered(
     lines: readonly IAutoMovieMotionHumanPerformanceState.ITethered[],
     grips: IAutoMovieMotionHumanPerformanceState.IGrip[] = [],
-  ): IAutoMovieMotionHumanPerformanceState {
+  ): IHumanPerformanceState {
     return {
       ...self,
       props: [reelState!, { ...lureState!, tethered: lines, grips }],
     };
   }
   function pulled(
-    within: IAutoMovieMotionHumanPerformanceState,
+    within: IHumanPerformanceState,
     seconds: number,
   ): IAutoMovieVector3 {
     return prepareHumanTetherPull(within, within.props[1]!)
       .apply(seconds, rest, undefined, []).position;
   }
-  const held: IAutoMovieMotionHumanPerformanceState = tethered(
+  const held: IHumanPerformanceState = tethered(
     [{ owner: reel, tether: line }],
     [{ subject: "actor", side: "right", start: 0, end: 5 }],
   );

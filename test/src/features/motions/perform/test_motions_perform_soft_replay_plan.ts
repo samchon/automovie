@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformanceSoft,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBone,
   IAutoMovieSoftBodyDomain,
@@ -24,6 +23,8 @@ import {
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { softPanel } from "../../internal/softPanel";
 import { vclose } from "../../internal/vclose";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
 
 /**
  * Reuse a rounded observation only while its provisional state still applies.
@@ -52,10 +53,10 @@ export async function test_motions_perform_soft_replay_plan(): Promise<void> {
     { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
   );
   const { state } = await standingPerformanceState([frame]);
-  const self: IAutoMovieMotionHumanPerformanceState = {
+  const self: IHumanPerformanceState = indexHumanPerformanceView({
     ...state,
     end: count * dt,
-  };
+  });
   const bones: ReturnType<typeof prepareHumanPerformanceBones> =
     prepareHumanPerformanceBones(self, "actor");
   const { sockets } = self.people[0]!.performer.body.surfaces;

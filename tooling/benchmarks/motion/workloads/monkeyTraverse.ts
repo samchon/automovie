@@ -25,7 +25,7 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { captureRefusal } from "../../../../test/src/features/internal/captureRefusal";
+import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../../../test/src/features/internal/fixtures/testAffordance";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";

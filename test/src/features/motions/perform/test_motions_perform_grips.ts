@@ -12,6 +12,7 @@ import { collectHumanGrips } from "../../../../../packages/motions/src/internal/
 import { prepareReadHumanGrips } from "../../../../../packages/motions/src/internal/human-contact-windows/prepareReadHumanGrips";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /** No offset. */
 const AT: IAutoMovieRigidTransform = {
@@ -140,7 +141,7 @@ export async function test_motions_perform_grips(): Promise<void> {
     }),
     action(8, 8.5, 9, 1, { wears: [{ prop: "cup", bone: "head", start: 0 }] }),
   ];
-  const self: Pick<IAutoMovieMotionHumanPerformanceState, "people" | "props"> = {
+  const self: Pick<IHumanPerformanceState, "people" | "props"> = {
     props: state.props.map(({ grips: _grips, ...prop }) => prop),
     people: [
       {

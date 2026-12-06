@@ -17,6 +17,7 @@ import type { IHumanMaterialContactFace } from "../../../../../packages/motions/
 import type { IHumanMaterialContactSite } from "../../../../../packages/motions/src/internal/material-contact/geometry/IHumanMaterialContactSite";
 import { prepareHumanMaterialContactStill } from "../../../../../packages/motions/src/internal/material-contact/site/prepareHumanMaterialContactStill";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /**
  * A prop is certified at rest only until the first second a layer can move it,
@@ -62,7 +63,7 @@ export async function test_motions_perform_prop_rest(): Promise<void> {
       episode: number;
       tethered: boolean;
     }> = {},
-  ): IAutoMovieMotionHumanPerformanceState {
+  ): IHumanPerformanceState {
     const { launch, writer, episode } = layers;
     return {
       ...base,
@@ -155,7 +156,7 @@ export async function test_motions_perform_prop_rest(): Promise<void> {
   }
 
   // 1. Untouched.
-  const still: IAutoMovieMotionHumanPerformanceState = state({});
+  const still: IHumanPerformanceState = state({});
   TestValidator.predicate(
     "an untouched box rests",
     prepareHumanPerformanceRest(still, box.subject)(1e6),
@@ -169,7 +170,7 @@ export async function test_motions_perform_prop_rest(): Promise<void> {
 
   // 2. Layers.
   function until(
-    built: IAutoMovieMotionHumanPerformanceState,
+    built: IHumanPerformanceState,
   ): [boolean, boolean] {
     const rests = prepareHumanPerformanceRest(built, box.subject);
     return [rests(1.999), rests(2)];

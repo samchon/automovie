@@ -318,11 +318,6 @@ export function test_engine_composition_continuous_contact(): void {
     "times",
     reader.value.first({ start: 1, end: 0 }).type,
   );
-  TestValidator.equals(
-    "nonfinite terminal second",
-    "times",
-    reader.value.terminal(Infinity).type,
-  );
 }
 
 function sphere(

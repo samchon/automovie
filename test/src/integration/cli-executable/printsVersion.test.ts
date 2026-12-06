@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
 
-import { repositoryRoot } from "../../features/internal/repositoryRoot";
+import { repositoryRoot } from "../../support/evidence/repositoryRoot";
 import { workspaceSourcePlugins } from "../../workspaceSourcePlugins.mts";
 
 /*

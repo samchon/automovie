@@ -1,6 +1,6 @@
 import { IAutoMovieModel, IAutoMovieSkeleton } from "@automovie/interface";
 
-import { createSkeleton } from "./createSkeleton";
+import { createSkeleton } from "../../support/archetypes/createSkeleton";
 
 /**
  * Create the existing generated one-box engine model, red material and supplied skeleton, defaulting to the canonical test rig. Each call creates its ordinary model/part/material records; passing null keeps the model skeleton-free.

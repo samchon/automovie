@@ -19,6 +19,7 @@ import {
   prepareFindSettledHumanSegment,
 } from "../../../../../packages/motions/src/internal/action-placement/prepareFindSettledHumanSegment";
 import { standingPerformanceState } from "./standingPerformanceState";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /**
  * A performance state among the given props whose person's actions are
@@ -34,7 +35,7 @@ import { standingPerformanceState } from "./standingPerformanceState";
 export async function actingPerformanceState(
   props: IAutoMovieMotionHumanProp[],
   actions: readonly actingPerformanceState.IAction[],
-): Promise<IAutoMovieMotionHumanPerformanceState> {
+): Promise<IHumanPerformanceState> {
   const { state } = await standingPerformanceState(props);
   const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
   const template: IAutoMovieMotionHumanSegment = person.segments[0]!;

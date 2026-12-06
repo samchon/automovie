@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMoviePhysicalShape,
   IAutoMovieProjectile,
   IAutoMovieProjectileFirstContact,
@@ -17,6 +16,7 @@ import { width as humanPropSweepCollidersWidth } from "../../../../../packages/m
 import { prepareThinnest } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/prepareThinnest";
 import type { ISurface as IHumanPropSweepCollidersSurface } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/ISurface";
 import { prepareSeparating } from "../../../../../packages/motions/src/internal/prop-contact/human-prop-sweep-colliders/prepareSeparating";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /**
  * How far a reach, size or width may stand from its closed form, metres: sums
@@ -206,7 +206,7 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
     if (!/(Thumb|Index|Middle|Ring|Little)/.test(segment.bone))
       for (const shape of segment.shapes ?? [])
         least = Math.min(least, humanPropSweepCollidersSize(shape));
-  const other: Pick<IAutoMovieMotionHumanPerformanceState, "people"> = {
+  const other: Pick<IHumanPerformanceState, "people"> = {
     people: [
       actor,
       { ...actor, performer: { ...actor.performer, subject: "other" } },

@@ -11,7 +11,7 @@ import {
   prepareIndependentSetup,
   transferWitness,
 } from "../../../../packages/template/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange";
-import { MOTION_HUMAN_PEOPLE } from "../../features/internal/people/MOTION_HUMAN_PEOPLE";
+import { MOTION_HUMAN_PEOPLE } from "../../support/people/MOTION_HUMAN_PEOPLE";
 
 /*
  * The scaffold ships the ordinary prop exchange as an instruction a production

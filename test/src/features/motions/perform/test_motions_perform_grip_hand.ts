@@ -3,7 +3,6 @@ import {
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
@@ -23,6 +22,8 @@ import { standingPerformanceState } from "../../internal/fixtures/standingPerfor
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
 
 /**
  * The displayed grip frame reads the holder's socket at the requested second.
@@ -103,10 +104,10 @@ export async function test_motions_perform_grip_hand(): Promise<void> {
     segments: [first, changed],
   };
   changed.composed = composeHumanSegment(branch, changed);
-  const branched: IAutoMovieMotionHumanPerformanceState = {
+  const branched: IHumanPerformanceState = indexHumanPerformanceView({
     ...state,
     people: [branch],
-  };
+  });
   const replaced = prepareHumanPerformanceHand(branched, "actor", "right");
   const quantum: number = Number.EPSILON * Math.max(1, Math.abs(join));
   for (const t of [join / Math.SQRT2, join - quantum, join, join + quantum]) {

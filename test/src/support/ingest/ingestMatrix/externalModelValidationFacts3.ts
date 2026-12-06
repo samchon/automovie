@@ -1,7 +1,7 @@
 import { AutoMovieIngestExternalModel } from "@automovie/ingest";
 import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
 
-import { throwsError } from "../../../features/internal/predicates";
+import { throwsError } from "../../../features/internal/throwsError";
 import type { ExternalModelMatrixObject } from "./ExternalModelMatrixObject";
 import { acceptsHumanoid } from "./acceptsHumanoid";
 import { aliasHumanoid } from "./aliasHumanoid";

@@ -1,6 +1,7 @@
 import type { IAutoMovieBuiltEnvironment } from "@automovie/interface";
 
-import { IDENTITY_TRANSFORM, createModel } from "../fixtures";
+import { IDENTITY_TRANSFORM } from "../IDENTITY_TRANSFORM";
+import { createModel } from "../createModel";
 
 /**
  * One furnished room, sized so every declared relation is also geometrically true.

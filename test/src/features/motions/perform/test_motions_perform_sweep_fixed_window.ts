@@ -1,6 +1,5 @@
 import type {
   IAutoMovieHit,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieProjectile,
 } from "@automovie/interface";
@@ -11,6 +10,8 @@ import {
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import type { IResult as IHumanPropSweepResult } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-sweep/IResult";
 import { prepareSweep as humanPropSweepPrepareSweep } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-sweep/prepareSweep";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
 
 /**
  * Verify that a fixed and distant body needs one displayed root read for an
@@ -85,7 +86,7 @@ export async function test_motions_perform_sweep_fixed_window(): Promise<void> {
 }
 
 function sweep(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   projectile: IAutoMovieProjectile,
   zero: number,
   horizon: number,
@@ -105,7 +106,7 @@ function sweep(
       },
     }),
   );
-  const measured: IAutoMovieMotionHumanPerformanceState = {
+  const measured: IHumanPerformanceState = indexHumanPerformanceView({
     ...state,
     people: [
       {
@@ -115,7 +116,7 @@ function sweep(
         ...(live ? { ready: (): undefined => undefined } : {}),
       },
     ],
-  };
+  });
   const result: IHumanPropSweepResult = humanPropSweepPrepareSweep(
     measured,
     measured.props[0]!.prop,

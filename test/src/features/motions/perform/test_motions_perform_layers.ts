@@ -18,6 +18,8 @@ import {
 import { sourceHumanLayers } from "../../../../../packages/motions/src/internal/performance-layers/sourceHumanLayers";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../../../../packages/motions/src/internal/action-placement/human-segment-clock/FADE";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
 
 /**
  * `readHumanPerformanceInstant` resolves a scheduled instant: a second as
@@ -81,7 +83,7 @@ export async function test_motions_perform_layers(): Promise<void> {
     end: 6,
     fade: 0.5,
   };
-  const self: IAutoMovieMotionHumanPerformanceState = {
+  const self: IHumanPerformanceState = indexHumanPerformanceView({
     ...state,
     anchors: [wave],
     cues: {
@@ -94,13 +96,13 @@ export async function test_motions_perform_layers(): Promise<void> {
       actor: [swayed, { layer: sway, anchor: "later" }],
     }),
     clipped: [],
-  };
+  });
   const layers = self.layered[0]!.layers;
   layers[0]!.cues = createHumanLayerInstants(4, 6, 0.5);
   layers[1]!.cues = [];
   function at(
     instant: Parameters<typeof readHumanPerformanceInstant>[1],
-    within: IAutoMovieMotionHumanPerformanceState = self,
+    within: IHumanPerformanceState = self,
   ): number {
     return readHumanPerformanceInstant(within, instant);
   }
@@ -134,11 +136,11 @@ export async function test_motions_perform_layers(): Promise<void> {
   );
 
   // 3. An anchored action.
-  const cut: IAutoMovieMotionHumanPerformanceState = {
+  const cut: IHumanPerformanceState = indexHumanPerformanceView({
     ...self,
     anchors: [{ ...wave, entry: 0 }],
     clipped: [2.2],
-  };
+  });
   TestValidator.predicate(
     "an anchored action's instants",
     near(at({ of: "wave", offset: 0.1 }), 1.1) &&
@@ -183,10 +185,10 @@ export async function test_motions_perform_layers(): Promise<void> {
     ...person,
     segments: [],
   };
-  const fresh: IAutoMovieMotionHumanPerformanceState = {
+  const fresh: IHumanPerformanceState = indexHumanPerformanceView({
     ...self,
     layered: sourceHumanLayers({ actor: [{ layer: sway, anchor: "swayed" }] }),
-  };
+  });
   const window = fresh.layered[0]!.layers[0]!;
   window.cues = [];
   const placed = prepareHumanLayerWindow(fresh, free, {

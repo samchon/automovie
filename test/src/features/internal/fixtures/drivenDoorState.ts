@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanObject,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
@@ -8,6 +7,7 @@ import { AutoMovieMotionHumanObject } from "@automovie/motions";
 
 import { actingPerformanceState } from "./actingPerformanceState";
 import { testAffordance } from "./testAffordance";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /**
  * A performance state whose person drives a door's hinge, for unit tests of the
@@ -43,7 +43,7 @@ export async function drivenDoorState(
     { affordances: [testAffordance("lid", "handle", { x: 0, y: 0.5, z: 0 })] },
     { type: "floor", at: { x: 2, y: 0, z: 0 }, yaw: 0 },
   );
-  const self: IAutoMovieMotionHumanPerformanceState =
+  const self: IHumanPerformanceState =
     await actingPerformanceState(
       [prop, box],
       actions.map(
@@ -73,7 +73,7 @@ export namespace drivenDoorState {
   /** The state and its props. */
   export interface IResult {
     /** The state. */
-    self: IAutoMovieMotionHumanPerformanceState;
+    self: IHumanPerformanceState;
 
     /** The driven door. */
     door: IAutoMovieMotionHumanProp;

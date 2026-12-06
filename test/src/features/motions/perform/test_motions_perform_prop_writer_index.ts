@@ -15,6 +15,7 @@ import {
   prepareHumanObjectSettlement,
 } from "../../../../../packages/motions/src/internal/object-articulation/prepareHumanObjectSettlement";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /**
  * The prepared writers of a prop give the same state as the linear read, and
@@ -47,7 +48,7 @@ export async function test_motions_perform_prop_writer_index(): Promise<void> {
   const { state } = await standingPerformanceState([prop]);
   function withWriters(
     writers: readonly IAutoMovieMotionHumanPerformanceState.IWriter[],
-  ): IAutoMovieMotionHumanPerformanceState {
+  ): IHumanPerformanceState {
     return {
       ...state,
       props: [{ ...state.props[0]!, writers: () => writers }],

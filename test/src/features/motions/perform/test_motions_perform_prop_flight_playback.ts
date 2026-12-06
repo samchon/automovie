@@ -1,6 +1,5 @@
 import { AutoMovieEngineAir } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSegment,
@@ -16,6 +15,8 @@ import { prepareSample as humanPropFlightFramePrepareSample } from "../../../../
 import { prepareActive as humanPropFlightPrepareActive } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-flight/prepareActive";
 import { prepareApproach } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-flight/prepareApproach";
 import { prepareFrame as humanPropFlightPrepareFrame } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-flight/prepareFrame";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
 
 /**
  * Quaternion rotation, a metre-scale translation and input rounding fit 32
@@ -123,7 +124,7 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
     supersededAt: 2,
   };
   const flights = [first, tied, second];
-  const self: IAutoMovieMotionHumanPerformanceState = {
+  const self: IHumanPerformanceState = indexHumanPerformanceView({
     ...state,
     props: [
       {
@@ -132,7 +133,7 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
         flights: () => flights,
       },
     ],
-  };
+  });
   const active = humanPropFlightPrepareActive(self, "ball");
   TestValidator.predicate(
     "the last eligible launch owns each instant",

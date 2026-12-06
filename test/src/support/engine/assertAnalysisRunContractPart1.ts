@@ -1,0 +1,226 @@
+import { AutoMovieEngineAnalysis } from "@automovie/engine";
+import type {
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisRun,
+  IAutoMovieAnalysisSample,
+  IAutoMovieAnalysisWarning,
+  IAutoMovieValidation,
+} from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { sealedAnalysisRun } from "./sealedAnalysisRun";
+import { hasViolation } from "../archetypes/hasViolation";
+import { throwsError } from "../../features/internal/throwsError";
+
+/**
+ * Execute the next ordered assertions of test_analysis_run_contract.
+ *
+ * Scenarios:
+ *
+ * 1. A sealed run validates, re-seals identically, and refuses every edit.
+ * 2. Moving a separator across a field boundary changes the run digest.
+ *
+ * A run sealed through the public builder must validate and reseal identically;
+ * independently editing covered fields while retaining its seal must refuse it.
+ * Moving newline or pipe characters between named fields must not collapse the
+ * canonical field boundaries. Recomputing fixture seals isolates contents rules
+ * and is not an independent SHA-256 oracle. Working seal, reseal, changed
+ * digest/contents and separator-relocation pairs distinguish integrity from
+ * structural admission. Later parts own detailed identity, metric, sample,
+ * warning and summary rules.
+ */
+export function assertAnalysisRunContractPart1(): {
+  digest: (fill: string) => `sha256:${string}`;
+  measured: (
+    overrides?: Partial<IAutoMovieAnalysisMetric>,
+  ) => IAutoMovieAnalysisMetric;
+  draft: (
+    overrides?: Partial<Omit<IAutoMovieAnalysisRun, "digest">>,
+  ) => Omit<IAutoMovieAnalysisRun, "digest">;
+  check: (
+    overrides?: Partial<Omit<IAutoMovieAnalysisRun, "digest">>,
+  ) => IAutoMovieValidation;
+  solved: (
+    metrics: IAutoMovieAnalysisMetric[],
+    samples?: IAutoMovieAnalysisSample[],
+    warnings?: IAutoMovieAnalysisWarning[],
+  ) => IAutoMovieValidation;
+} {
+  function digest(fill: string): `sha256:${string}` {
+    return `sha256:${fill.repeat(64)}`;
+  }
+  function measured(
+    overrides: Partial<IAutoMovieAnalysisMetric> = {},
+  ): IAutoMovieAnalysisMetric {
+    return {
+      key: "room.reverberationTime",
+      unit: "s",
+      value: 0.8,
+      target: null,
+      comparison: null,
+      status: "untargeted",
+      gap: null,
+      ...overrides,
+    };
+  }
+  function draft(
+    overrides: Partial<Omit<IAutoMovieAnalysisRun, "digest">> = {},
+  ): Omit<IAutoMovieAnalysisRun, "digest"> {
+    return {
+      version: 1,
+      protocol: "automovie.analysis-run.v1",
+      id: "hall-acoustics",
+      domain: "acoustic",
+      subject: "space:hall",
+      inputRevision: "r7",
+      solver: { id: "solver", version: "1", model: "Sabine" },
+      settings: digest("1"),
+      outcome: {
+        success: true,
+        metrics: [measured()],
+        samples: [],
+        warnings: [],
+      },
+      ...overrides,
+    };
+  }
+  function check(
+    overrides: Partial<Omit<IAutoMovieAnalysisRun, "digest">> = {},
+  ): IAutoMovieValidation {
+    return AutoMovieEngineAnalysis.validateAnalysisRun({
+      run: sealedAnalysisRun(draft(overrides)),
+    });
+  }
+  function solved(
+    metrics: IAutoMovieAnalysisMetric[],
+    samples: IAutoMovieAnalysisSample[] = [],
+    warnings: IAutoMovieAnalysisWarning[] = [],
+  ): IAutoMovieValidation {
+    return check({ outcome: { success: true, metrics, samples, warnings } });
+  }
+
+  const sealed: IAutoMovieAnalysisRun = AutoMovieEngineAnalysis.sealAnalysisRun(
+    {
+      id: "hall-acoustics",
+      domain: "acoustic",
+      subject: "space:hall",
+      inputRevision: "r7",
+      solver: { id: "solver", version: "1", model: "Sabine" },
+      settings: "volume=100",
+      outcome: {
+        success: true,
+        metrics: [measured()],
+        samples: [],
+        warnings: [],
+      },
+    },
+  );
+  const resealed: IAutoMovieAnalysisRun =
+    AutoMovieEngineAnalysis.sealAnalysisRun({
+      id: "hall-acoustics",
+      domain: "acoustic",
+      subject: "space:hall",
+      inputRevision: "r7",
+      solver: { id: "solver", version: "1", model: "Sabine" },
+      settings: "volume=100",
+      outcome: {
+        success: true,
+        metrics: [measured()],
+        samples: [],
+        warnings: [],
+      },
+    });
+  TestValidator.equals(
+    "a sealed run validates, re-seals identically, and refuses every edit",
+    {
+      clean: AutoMovieEngineAnalysis.validateAnalysisRun({ run: sealed }),
+      stable: sealed.digest === resealed.digest,
+      forgedSeal: hasViolation(
+        AutoMovieEngineAnalysis.validateAnalysisRun({
+          run: { ...sealed, digest: digest("a") },
+        }),
+        "type",
+        "$input.digest",
+      ),
+      forgedContents: hasViolation(
+        AutoMovieEngineAnalysis.validateAnalysisRun({
+          run: {
+            ...sealed,
+            outcome: {
+              success: true,
+              metrics: [measured({ value: 0.4 })],
+              samples: [],
+              warnings: [],
+            },
+          },
+        }),
+        "type",
+        "$input.digest",
+      ),
+      current: AutoMovieEngineAnalysis.validateAnalysisRun({
+        run: sealed,
+        revision: "r7",
+      }).success,
+      stale: hasViolation(
+        AutoMovieEngineAnalysis.validateAnalysisRun({
+          run: sealed,
+          revision: "r8",
+        }),
+        "type",
+        "$input.inputRevision",
+      ),
+      refusesInvalid: throwsError(
+        (): IAutoMovieAnalysisRun =>
+          AutoMovieEngineAnalysis.sealAnalysisRun({
+            id: "empty",
+            domain: "acoustic",
+            subject: "space:hall",
+            inputRevision: "r7",
+            solver: { id: "solver", version: "1", model: "Sabine" },
+            settings: "none",
+            outcome: {
+              success: true,
+              metrics: [],
+              samples: [],
+              warnings: [],
+            },
+          }),
+        "at least one metric",
+      ),
+    },
+    {
+      clean: { success: true },
+      stable: true,
+      forgedSeal: true,
+      forgedContents: true,
+      current: true,
+      stale: true,
+      refusesInvalid: true,
+    },
+  );
+
+  // Each pair below holds the same characters in a different split between two
+  // adjacent fields, so only a canonical text that delimits every field keeps
+  // the two runs apart.
+  TestValidator.equals(
+    "moving a separator across a field boundary changes the run digest",
+    {
+      solver:
+        AutoMovieEngineAnalysis.analysisRunDigest(
+          draft({ solver: { id: "a|b", version: "1", model: "m" } }),
+        ) !==
+        AutoMovieEngineAnalysis.analysisRunDigest(
+          draft({ solver: { id: "a", version: "b|1", model: "m" } }),
+        ),
+      header:
+        AutoMovieEngineAnalysis.analysisRunDigest(
+          draft({ subject: "space:hall\nr7", inputRevision: "r8" }),
+        ) !==
+        AutoMovieEngineAnalysis.analysisRunDigest(
+          draft({ subject: "space:hall", inputRevision: "r7\nr8" }),
+        ),
+    },
+    { solver: true, header: true },
+  );
+  return { digest, measured, draft, check, solved };
+}

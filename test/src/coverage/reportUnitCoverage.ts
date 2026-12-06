@@ -3,7 +3,7 @@ import fs from "node:fs";
 import type { Profiler } from "node:inspector";
 import path from "node:path";
 
-import { repositoryRoot } from "../features/internal/repositoryRoot";
+import { repositoryRoot } from "../support/evidence/repositoryRoot";
 import type { IModuleCoverage } from "./IModuleCoverage";
 import { listUnloadedCoverage } from "./listUnloadedCoverage";
 import { measureModuleCoverage } from "./measureModuleCoverage";

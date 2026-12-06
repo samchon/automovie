@@ -1,6 +1,6 @@
 import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
 
-import { throwsError } from "../../../features/internal/predicates";
+import { throwsError } from "../../../features/internal/throwsError";
 import { humanoidResolver } from "./humanoidResolver";
 import { inspect } from "./inspect";
 import { resolveOnlyBuffer } from "./resolveOnlyBuffer";

@@ -1,8 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { MOTION_HUMAN_LAW_STAGES } from "../features/internal/MOTION_HUMAN_LAW_STAGES";
-import { motionHumanLawCovering } from "../features/internal/motionHumanLawCovering";
+import { MOTION_HUMAN_LAW_STAGES } from "../support/archetypes/MOTION_HUMAN_LAW_STAGES";
+import { motionHumanLawCovering } from "../support/motions/motionHumanLawCovering";
 
 /**
  * Writes the part specs of the universal law sweep,

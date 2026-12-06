@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
 
-import { humanFixture } from "./humanFixture";
+import { humanFixture } from "../../../support/human/fixtures/humanFixture";
 
 /**
  * The motions package's body of a canonical person, built from that person's

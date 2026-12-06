@@ -1,6 +1,6 @@
 import { AutoMovieIngestExternalModel } from "@automovie/ingest";
 
-import { throwsError } from "../../../features/internal/predicates";
+import { throwsError } from "../../../features/internal/throwsError";
 import type { ExternalModelMatrixObject } from "./ExternalModelMatrixObject";
 import { glb } from "./glb";
 import { humanoidDocument } from "./humanoidDocument";

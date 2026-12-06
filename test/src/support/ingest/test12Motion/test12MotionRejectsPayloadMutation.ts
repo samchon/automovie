@@ -1,6 +1,6 @@
 import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
 
-import { throwsError } from "../../../features/internal/predicates";
+import { throwsError } from "../../../features/internal/throwsError";
 import type { ITest12MotionDocument } from "./ITest12MotionDocument";
 import { test12MotionFixture } from "./test12MotionFixture";
 import { test12MotionInspect } from "./test12MotionInspect";

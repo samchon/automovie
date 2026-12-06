@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieRenderFormation } from "@automovie/render";
 
-import { IDENTITY_TRANSFORM, createModel } from "./fixtures";
+import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
+import { createModel } from "./createModel";
 
 /**
  * A rigid box with two declared idle cycles, assembled through the ordinary

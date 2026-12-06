@@ -9,7 +9,7 @@ import * as path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 
-import { repositoryRoot } from "../../features/internal/repositoryRoot";
+import { repositoryRoot } from "../../support/evidence/repositoryRoot";
 
 /*
  * `automovie check` loads a type-module production's checks natively in its

@@ -1,7 +1,7 @@
 import { AutoMovieIngestExternalModel } from "@automovie/ingest";
 import type { IAutoMovieExternalMotionAdoptionReceipt } from "@automovie/interface";
 
-import { throwsError } from "../../../features/internal/predicates";
+import { throwsError } from "../../../features/internal/throwsError";
 import type { ITest12MotionAdoptionContext } from "./ITest12MotionAdoptionContext";
 import { test12MotionWithTrack } from "./test12MotionWithTrack";
 

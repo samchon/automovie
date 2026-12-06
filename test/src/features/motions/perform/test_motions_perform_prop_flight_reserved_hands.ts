@@ -24,6 +24,8 @@ import { stageCatch } from "../../../../../packages/motions/src/internal/prop-in
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { vclose } from "../../internal/vclose";
 import { prepareSweep as humanPropFlightPrepareSweep } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-flight/prepareSweep";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
 
 /**
  * A catch reads the flight it is about to take with its own hands left out.
@@ -98,11 +100,11 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
   const ballState: IAutoMovieMotionHumanPerformanceState.IPropState = {
     ...state.props[0]!,
   };
-  const self: IAutoMovieMotionHumanPerformanceState = {
+  const self: IHumanPerformanceState = indexHumanPerformanceView({
     ...state,
     people: [actor, launcher],
     props: [ballState],
-  };
+  });
   ballState.flights = humanPropFlightPrepareSweep(self, ballState);
   ballState.activeFlight = prepareSelectHumanFlight(ballState.flights());
   // The standing performer's own reader of the ball, as an action of theirs

@@ -24,6 +24,8 @@ import {
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { softPanel } from "../../internal/softPanel";
 import { prepareAt as humanForcePrepareAt } from "../../../../../packages/motions/src/internal/force-exchange/human-force/prepareAt";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
 
 /**
  * How far an interpolated particle may stand from its closed form, metres: a
@@ -141,10 +143,10 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
       { subject: "actor", side: "right", bone: "head", start: 0, end: 3 },
     ],
   };
-  const self: IAutoMovieMotionHumanPerformanceState = {
+  const self: IHumanPerformanceState = indexHumanPerformanceView({
     ...state,
     props: [clothState],
-  };
+  });
 
   // 1. Held hands.
   TestValidator.equals(

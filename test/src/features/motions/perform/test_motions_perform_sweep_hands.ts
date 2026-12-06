@@ -26,6 +26,7 @@ import { carriers as humanPropSweepHandsCarriers } from "../../../../../packages
 import { forLaunch as humanPropCatchHandsForLaunch } from "../../../../../packages/motions/src/internal/prop-interception/human-prop-catch-hands/forLaunch";
 import { prepareOmit as humanPropCatchHandsPrepareOmit } from "../../../../../packages/motions/src/internal/prop-interception/human-prop-catch-hands/prepareOmit";
 import { prepareCloses as humanPropCatchHandsPrepareCloses } from "../../../../../packages/motions/src/internal/prop-interception/human-prop-catch-hands/prepareCloses";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
 
 /**
  * `HumanPropSweepHands` reads the hands a flight sweep meets: whether an action
@@ -90,7 +91,7 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
       },
     ],
   };
-  const self: IAutoMovieMotionHumanPerformanceState =
+  const self: IHumanPerformanceState =
     await actingPerformanceState(
       [
         plain("ball"),

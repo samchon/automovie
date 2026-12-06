@@ -31,6 +31,8 @@ import { standingPerformanceState } from "../../internal/fixtures/standingPerfor
 import { nclose } from "../../internal/nclose";
 import { softPanel } from "../../internal/softPanel";
 import { vclose } from "../../internal/vclose";
+import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
 
 /**
  * Settle a two-link model cord in one fixed-step integration.
@@ -60,10 +62,10 @@ export async function test_motions_perform_soft_settlement_work(): Promise<void>
     { at: zero, yaw: 0 },
   );
   const { state } = await standingPerformanceState([owner]);
-  const self: IAutoMovieMotionHumanPerformanceState = {
+  const self: IHumanPerformanceState = indexHumanPerformanceView({
     ...state,
     end: count * dt,
-  };
+  });
   const base: IAutoMovieSoftBodyDomain = softPanel({ columns: 1, rows: 3 });
   let ticks: number = 0;
   const domain: IAutoMovieSoftBodyDomain = {
@@ -115,10 +117,10 @@ export async function test_motions_perform_soft_settlement_work(): Promise<void>
   const solved: IAutoMovieMotionHumanPerformanceSoft.ISolved =
     solveHumanPerformanceSoft(self, cord);
   TestValidator.equals("native steps with three grips", ticks, count);
-  const recorded: IAutoMovieMotionHumanPerformanceState = {
+  const recorded: IHumanPerformanceState = indexHumanPerformanceView({
     ...self,
     props: [...self.props, { ...cord, soft: solved }],
-  };
+  });
   const read: (t: number) => number[] =
     prepareHumanSoftParticlePositions(recorded, "cord");
   const leftLoad: (t: number) => IAutoMovieVector3 =
