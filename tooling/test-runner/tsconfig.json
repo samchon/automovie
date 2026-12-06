@@ -10,7 +10,6 @@
   },
   "include": [
     "src",
-    "../../test/src",
     "../../tooling/benchmarks/motion/compare.cts",
     "../../tooling/benchmarks/motion/ownerCounters.cts",
     "../../tooling/benchmarks/motion/presentation.cts",

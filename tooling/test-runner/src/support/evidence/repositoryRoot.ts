@@ -6,8 +6,8 @@ import path from "node:path";
  * file's that holds the workspace's `pnpm-workspace.yaml`.
  *
  * A test reaches the repository's own files from here, so it reads the same
- * files whether it runs from its source under `test/src` (`pnpm test`) or
- * from a bundle under `test/bin/<process id>` (`pnpm test:esbuild`), whose
+ * files whether it runs from its source under `tooling/test-runner/src` (`pnpm test`) or
+ * from a bundle under `tooling/test-runner/bin/<process id>` (`pnpm test:esbuild`), whose
  * `__dirname` is the built file's directory at another depth.
  *
  * @returns The absolute root directory.

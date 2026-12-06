@@ -179,7 +179,6 @@ function sourceOf(url: string, line: number): string {
   const at: number = Math.max(
     posix.lastIndexOf("/packages/"),
     posix.lastIndexOf("/tooling/test-runner/src/"),
-    posix.lastIndexOf("/test/src/"),
   );
   return at === -1 ? posix : posix.slice(at + 1);
 }
