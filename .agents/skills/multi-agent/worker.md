@@ -21,7 +21,7 @@ A worker waits for no reply. A missing reply means continue.
 
 Commit your own paths without waiting for other workers. Commit with `git commit --only -- <paths>`. Otherwise changes another worker staged in the shared index enter your commit. When another git process holds `.git/index.lock`, retry the commit.
 
-The user authorizes each worker to push its own commits at its own discretion. Push only a HEAD that compiles by itself. A clean type-watch cycle covers the working tree, which can include uncommitted code.
+The user authorizes each worker to push its own commits at its own discretion.
 
 ## Shared checkout
 

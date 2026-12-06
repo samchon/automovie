@@ -9,7 +9,7 @@ description: Type-checks, writes and runs AutoMovie tests and checks.
 
 Type-check locally only with the test ttsc watch, `pnpm test:types:watch`. It checks the test program without emitting files. Run one watch per checkout, and start it only when none is running.
 
-Never leave the checkout uncompilable. Commit a file only after a watch cycle that started after its last edit reports no error in it.
+Type errors and compile state never hold a commit or a push. Fix each error by cause in the next round.
 
 Report files outside the watched test program as unchecked.
 

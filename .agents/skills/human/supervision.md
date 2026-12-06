@@ -90,6 +90,6 @@ Report design, implementation, verification and publication separately when thei
 
 ## Before delivery
 
-Before pushing a code checkpoint, its owner runs the affected packages' repository build. The owner's record gives the command, the checked revision and any difference between the built checkout and the staged files. The owner captures the built geometry with the tracked visual debugging tools and records each capture's exact revision.
+For each pushed code checkpoint, its owner runs the affected packages' repository build. The owner's record gives the command, the checked revision and any difference between the built checkout and the staged files. The owner captures the built geometry with the tracked visual debugging tools and records each capture's exact revision.
 
 The owner inspects the affected assembly and neighbours on the delivery revision under the issue's whole-figure and CI gates. Use matched images for realistic skin acceptance, and record the capture's topology and clearance observations when required. Check exact-head CI before changing [pull request](../pull-request/SKILL.md) readiness.
