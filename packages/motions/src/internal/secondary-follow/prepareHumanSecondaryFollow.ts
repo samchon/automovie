@@ -33,7 +33,7 @@ export function prepareHumanSecondaryFollow<Instant extends string>(
       : undefined;
   const hertz: number = props.frequency ?? frequency!.value;
   const ratio: number = props.damping ?? damping!.value;
-  if (!(hertz > 0))
+  if (hertz <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "frequency",
@@ -48,7 +48,7 @@ export function prepareHumanSecondaryFollow<Instant extends string>(
       reason: `a chain cannot follow at a natural frequency of ${hertz} Hz`,
       fix: "give a positive natural frequency",
     });
-  if (!(ratio >= 0))
+  if (ratio < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "damping",

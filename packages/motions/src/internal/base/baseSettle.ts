@@ -22,7 +22,7 @@ export function baseSettle(
 ): IAutoMovieMotionHumanPreparedPart {
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
-  if (!(end > start))
+  if (end <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "to",

@@ -50,7 +50,7 @@ export function prepareHumanTimedInfluence<Instant extends string>(
         fix: "shorten the ramps to fit the window together",
       });
   const peak: number = spec.peak ?? 1;
-  if (!(peak >= 0 && peak <= 1))
+  if (peak < 0 || peak > 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "peak",

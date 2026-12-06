@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 
 import { refuse } from "./refuse";
 import { same } from "./same";
@@ -9,12 +9,12 @@ import { same } from "./same";
  * route.
  */
 export function checkFlights(
-  source: AutoMovieMotionHumanPerformance,
-  branch: AutoMovieMotionHumanPerformance,
-  prop: IAutoMovieMotionHumanProp,
+  source: Pick<AutoMovieMotionHumanPerformance, "flights">,
+  branch: Pick<AutoMovieMotionHumanPerformance, "flights">,
+  prop: Pick<IAutoMovieMotionHumanProp, "subject">,
   join: number,
 ): void {
-  function prefix(performance: AutoMovieMotionHumanPerformance): unknown[] {
+  function prefix(performance: Pick<AutoMovieMotionHumanPerformance, "flights">): unknown[] {
     return performance
       .flights(prop.subject)
       .filter(

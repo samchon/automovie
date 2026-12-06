@@ -65,8 +65,7 @@ export function prepareComposeHumanSegment(
     person.layers.map(({ part }): IAutoMovieMotionHumanPreparedPart => part);
   const overlays: IPlacedOverlay[] = [];
   for (const overlay of person.overlays) {
-    if (!(overlay.entryTime < end && overlay.end >= segment.entryTime))
-      continue;
+    if (overlay.entryTime >= end || overlay.end < segment.entryTime) continue;
     overlays.push({
       overlay,
       part: placed(overlay, overlay.motion, overlay.motion.tracks),

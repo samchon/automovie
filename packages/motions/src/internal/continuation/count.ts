@@ -24,5 +24,4 @@ export function count(node: IAutoMovieComposition, replacement: boolean): number
         refuse("the replacement cannot use anchor-relative placement");
       return count(node.part, replacement);
   }
-  return refuse("the composition contains an unknown node kind");
 }

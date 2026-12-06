@@ -1,12 +1,12 @@
 import type { IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 
 /**
  * Read the already prepared owner entry for a performer starting a replacement
  * action at the join.
  */
 export function joinEntry(
-  performance: AutoMovieMotionHumanPerformance,
+  performance: Pick<AutoMovieMotionHumanPerformance, "segments">,
   subject: string,
   retained: number,
   join: number,

@@ -1,5 +1,5 @@
 import type { IAutoMovieScheduleEntry } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 
 import { refuse } from "./refuse";
 
@@ -7,7 +7,7 @@ import { refuse } from "./refuse";
  * Require both takes' tails to start at the actual group boundary.
  */
 export function checkTail(
-  performance: AutoMovieMotionHumanPerformance,
+  performance: Pick<AutoMovieMotionHumanPerformance, "schedule">,
   retained: number,
   join: number,
 ): void {
