@@ -1,4 +1,5 @@
 import type { AutoMovieCliInspectTypes } from "./AutoMovieCliInspectTypes";
+import { INSPECT_HOST_OPTIONS } from "../internal/inspect/INSPECT_HOST_OPTIONS";
 import { readInspectHostOptions } from "../internal/inspect/readInspectHostOptions";
 import { formatInspectorUrl } from "../internal/inspect/formatInspectorUrl";
 import { runInspectCommand } from "../internal/inspect/runInspectCommand";
@@ -11,7 +12,7 @@ export namespace AutoMovieCliInspect {
    * other option is a key of the capture request grammar and becomes the
    * page's address.
    */
-  export const OPTIONS: readonly string[] = ["module", "port", "props"];
+  export const OPTIONS: readonly string[] = INSPECT_HOST_OPTIONS;
 
   /** Separate Inspector host options from the page's request options. */
   export function readHostOptions(
