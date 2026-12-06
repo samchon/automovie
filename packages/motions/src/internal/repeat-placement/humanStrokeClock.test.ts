@@ -1,0 +1,44 @@
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanStrokeClock } from "./humanStrokeClock";
+
+describe("humanStrokeClock", () => {
+  test("partitions [start, end] monotonically across count cycles and bounds varied amplitudes within (0, 1]", async () => {
+    const body = await humanFixtureBody("m-average");
+    const ctx = motionActionContext(body, {}, { seed: "stroke-clock" });
+
+    const clock = humanStrokeClock(ctx, {
+      count: 3,
+      start: 0.5,
+      end: 2.3,
+      envelope: "sine2",
+    });
+    assert.equal(clock.bounds.length, 4);
+    assert.equal(clock.bounds[0], 0.5);
+    assert.equal(clock.bounds[3], 2.3);
+    for (let i = 1; i < clock.bounds.length; ++i) {
+      assert.ok(clock.bounds[i]! > clock.bounds[i - 1]!);
+    }
+    assert.equal(clock.amplitudes.length, 3);
+    assert.equal(clock.variations.length, 6);
+    // Under sine2 envelope, middle cycle (n = 1, sin^2(pi/2) = 1) exceeds end cycles (sin^2(pi/6) = 0.25).
+    assert.ok(clock.amplitudes[1]! > clock.amplitudes[0]!);
+    assert.ok(clock.amplitudes.every((a) => a > 0 && a <= 1));
+    assert.ok(nclose(clock.bounds.at(-1)! - clock.bounds[0]!, 1.8, 1e-12));
+
+    assert.throws(
+      () => humanStrokeClock(ctx, { count: 0, start: 0, end: 1 }),
+      (err: unknown) =>
+        err instanceof AutoMovieMotionHumanRefusal && err.axis === "count",
+    );
+    assert.throws(
+      () => humanStrokeClock(ctx, { count: 2, start: 1, end: 1 }),
+      (err: unknown) =>
+        err instanceof AutoMovieMotionHumanRefusal && err.axis === "until",
+    );
+  });
+});
