@@ -110,7 +110,9 @@ export namespace AutoMovieArchetypeArticulation {
 
   /** Full and selected reads backed by the same prepared rest model. */
   export interface IPreparedPose {
+    /** Pose the articulation at a travel state, with every contact frame. */
     (state: ReadonlyMap<string, number>): IResult;
+
     /** Admit a travel state and defer its contact frames to selected reads. */
     project: (state: ReadonlyMap<string, number>) => IProjection;
   }

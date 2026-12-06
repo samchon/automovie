@@ -11,7 +11,7 @@ import { endEquineTieArchetype } from "../internal/equine-body-placement/endEqui
  * unwrapped and carried back to hang from the halter.
  *
  * The held run moves on the handler's hand's path, so a handler whose hand
- * holds the lead (`tendHorse`, task `lead`) carries, wraps and unwraps it: the
+ * holds the lead (task `lead`) carries, wraps and unwraps it: the
  * carry is a minimum-jerk share from the lead's own hanging place, read live
  * from the equid's sample, to the top of the bar; each wrap is one turn round
  * the bar's axis at the ring's radius; untying runs the same path back, ending
