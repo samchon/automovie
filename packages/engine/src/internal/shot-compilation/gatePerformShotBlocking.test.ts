@@ -17,7 +17,7 @@ function run(blocking: object, actions: object[] = [], frames: object[] = []): [
   } as unknown as IAutoMovieEnginePerformShotGateContext;
   gatePerformShotBlocking(
     context,
-    { beat: "b1", analysis: "", rationale: "", duration: 4, actors: [], camera: { framing: "medium", move: "static" }, ...blocking } as IAutoMovieBlocking,
+    { beat: "b1", analysis: "", rationale: "", duration: 4, actors: [], camera: { framing: "medium", move: "static", on: { kind: "point", point: { x: 0, y: 0, z: 0 } } }, ...blocking } as IAutoMovieBlocking,
     actions as IAutoMovieActionCall[],
     frames as IAutoMoviePerformShotFrameJob[],
   );
