@@ -22,14 +22,31 @@ describe("prepareHumanMeetingMesh", async () => {
   });
   const key = { body, bones: context.body.poseResolution.resolveMap(context.entry.pose) };
 
+  function groupMeeting(
+    origin: { x: number; y: number; z: number },
+    roles: readonly { name: string; subject: string }[],
+  ) {
+    return {
+      kind: "handshake",
+      frame: { origin, yaw: 0 },
+      contacts: {},
+      instants: { ready: 0.2, stroke: 0.5, relax: 1.5 },
+      roles,
+      solid: true,
+    };
+  }
+
   test("adapts a group meeting mesh across distinct performers and places roles in the meeting frame", () => {
     const meshed = prepareHumanMeetingMesh(context, {
       type: "group",
       roles: ["lead", "follow"],
-      meeting: {
-        frame: { origin: { x: 2, y: 0, z: 3 }, yaw: 0 },
-        subjects: { lead: "alice", follow: "bob" },
-      },
+      meeting: groupMeeting(
+        { x: 2, y: 0, z: 3 },
+        [
+          { name: "lead", subject: "alice" },
+          { name: "follow", subject: "bob" },
+        ],
+      ),
       keys: { lead: key, follow: key },
       contacts: [
         {
@@ -55,10 +72,7 @@ describe("prepareHumanMeetingMesh", async () => {
         prepareHumanMeetingMesh(context, {
           type: "group",
           roles: ["lead", "lead"],
-          meeting: {
-            frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
-            subjects: { lead: "alice" },
-          },
+          meeting: groupMeeting({ x: 0, y: 0, z: 0 }, [{ name: "lead", subject: "alice" }]),
           keys: { lead: key },
           contacts: [],
         }),
@@ -70,10 +84,13 @@ describe("prepareHumanMeetingMesh", async () => {
         prepareHumanMeetingMesh(context, {
           type: "group",
           roles: ["lead", "follow"],
-          meeting: {
-            frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
-            subjects: { lead: "alice", follow: "alice" },
-          },
+          meeting: groupMeeting(
+            { x: 0, y: 0, z: 0 },
+            [
+              { name: "lead", subject: "alice" },
+              { name: "follow", subject: "alice" },
+            ],
+          ),
           keys: { lead: key, follow: key },
           contacts: [],
         }),
@@ -85,10 +102,13 @@ describe("prepareHumanMeetingMesh", async () => {
         prepareHumanMeetingMesh(context, {
           type: "group",
           roles: ["lead", "follow"],
-          meeting: {
-            frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
-            subjects: { lead: "alice", follow: "bob" },
-          },
+          meeting: groupMeeting(
+            { x: 0, y: 0, z: 0 },
+            [
+              { name: "lead", subject: "alice" },
+              { name: "follow", subject: "bob" },
+            ],
+          ),
           keys: { lead: key, follow: key },
           contacts: [
             {

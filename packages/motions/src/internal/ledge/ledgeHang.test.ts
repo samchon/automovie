@@ -48,7 +48,7 @@ describe("ledgeHang", async () => {
       params: { grips, hold: 1.4 },
     });
     assert.ok(nclose(prepared.end, 1.4, 1e-12));
-    assert.deepEqual(prepared.base, { kind: "hanging" });
+    assert.deepEqual(prepared.ends, { kind: "hanging" });
     assert.equal(prepared.family, "ledgeHang");
     assert.equal(prepared.decisive, "hanging");
     assert.equal(prepared.contacts.length, 2);

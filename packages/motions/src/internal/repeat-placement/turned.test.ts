@@ -17,16 +17,17 @@ describe("turned", () => {
   };
   const pivot: IAutoMovieVector3 = { x: 1, y: 0, z: 1 };
 
-  function close(
-    actual: IAutoMovieVector3 | IAutoMovieQuaternion,
-    expected: IAutoMovieVector3 | IAutoMovieQuaternion,
-  ): void {
-    for (const [key, value] of Object.entries(expected))
-      assert.ok(
-        Math.abs((actual as unknown as Record<string, number>)[key]! - value) <
-          1e-12,
-        `${key}: ${(actual as unknown as Record<string, number>)[key]} against ${value}`,
-      );
+  function vnear(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
+    assert.ok(Math.abs(actual.x - expected.x) < 1e-12);
+    assert.ok(Math.abs(actual.y - expected.y) < 1e-12);
+    assert.ok(Math.abs(actual.z - expected.z) < 1e-12);
+  }
+
+  function qnear(actual: IAutoMovieQuaternion, expected: IAutoMovieQuaternion): void {
+    assert.ok(Math.abs(actual.x - expected.x) < 1e-12);
+    assert.ok(Math.abs(actual.y - expected.y) < 1e-12);
+    assert.ok(Math.abs(actual.z - expected.z) < 1e-12);
+    assert.ok(Math.abs(actual.w - expected.w) < 1e-12);
   }
 
   test("turns a goal's point and bend about the pivot and keeps the rest", () => {
@@ -36,8 +37,8 @@ describe("turned", () => {
       reach: "toward",
     };
     const out = turned(goal, pivot, quarter);
-    close(out.point, { x: 1, y: 1, z: 0 });
-    close(out.bend, { x: 2, y: 2, z: 1 });
+    vnear(out.point, { x: 1, y: 1, z: 0 });
+    vnear(out.bend, { x: 2, y: 2, z: 1 });
     assert.equal(out.reach, "toward");
   });
 
@@ -46,8 +47,8 @@ describe("turned", () => {
       point: pivot,
       bend: pivot,
     };
-    close(turned(goal, pivot, quarter).rotation!, quarter);
-    close(
+    qnear(turned(goal, pivot, quarter).rotation!, quarter);
+    qnear(
       turned({ ...goal, rotation: quarter }, pivot, quarter).rotation!,
       { x: 0, y: 1, z: 0, w: 0 },
     );

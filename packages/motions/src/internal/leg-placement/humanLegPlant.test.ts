@@ -1,16 +1,17 @@
-import type { IAutoMovieMotionClock } from "@automovie/interface";
-
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
+import { motionClock } from "../phase-clock/motionClock";
 import { humanLegPlant } from "./humanLegPlant";
 
 describe("humanLegPlant", async () => {
   const body = await humanFixtureBody("m-average");
   const context = motionActionContext(body, {});
-  // The plant reads only the clock's instants.
-  const clock = { time: (name: string): number => (name === "lift" ? 0.5 : 1.25) } as unknown as IAutoMovieMotionClock;
+  const clock = motionClock(2, [
+    { name: "lift", time: 0.5 },
+    { name: "land", time: 1.25 },
+  ]);
   const at = context.entry.feet.left;
 
   test("plants the leg over the clock's window and reads the root as well as the leg", () => {

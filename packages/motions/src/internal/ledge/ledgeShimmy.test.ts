@@ -62,7 +62,7 @@ describe("ledgeShimmy", async () => {
     });
 
     assert.ok(nclose(prepared.end, 1.25, 1e-12));
-    assert.deepEqual(prepared.base, { kind: "hanging" });
+    assert.deepEqual(prepared.ends, { kind: "hanging" });
     assert.equal(prepared.family, "ledgeShimmy");
     assert.equal(prepared.decisive, "arrived");
     const eventTime = (name: string): number | undefined =>

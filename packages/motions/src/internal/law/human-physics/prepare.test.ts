@@ -57,9 +57,9 @@ describe("prepare", () => {
     });
   });
 
-  test("returns null when disabled and refuses a staged physical outcome combined with balance shift", () => {
+  test("returns null when omitted and refuses a staged physical outcome combined with balance shift", () => {
     assert.equal(
-      prepare({ balance: false }, { balance: { by: "hips" } }, 0, { end: 2, events: EVENTS }),
+      prepare({}, { balance: { by: "hips" } }, 0, { end: 2, events: EVENTS }),
       null,
     );
     assert.throws(

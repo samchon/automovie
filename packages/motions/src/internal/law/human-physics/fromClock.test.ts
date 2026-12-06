@@ -5,7 +5,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import type { IClock } from "./IClock";
 import { fromClock } from "./fromClock";
 
-const EVENTS: readonly IAutoMovieMotionEvent[] = [
+const EVENTS: IAutoMovieMotionEvent[] = [
   { name: "lift", time: 0.3 },
   { name: "lift", time: 0.9 },
   { name: "land", time: 1.6 },
@@ -16,7 +16,7 @@ function countedClock(): { clock: IClock; count: () => number } {
   return {
     clock: {
       end: 2,
-      events: (): readonly IAutoMovieMotionEvent[] => {
+      events: (): IAutoMovieMotionEvent[] => {
         ++reads;
         return EVENTS;
       },

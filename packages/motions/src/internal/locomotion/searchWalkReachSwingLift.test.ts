@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import type { IWalkReachSwingFoot } from "./IWalkReachSwingFoot";
 import { WALK_REACH_SWING_SETTLED } from "./WALK_REACH_SWING_SETTLED";

@@ -5,9 +5,28 @@ import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 import { prepareOffsetFrameTarget } from "./prepareOffsetFrameTarget";
 
-const entity = (name: string) => ({ type: "root", subject: name }) as unknown as IAutoMovieMotionFrameTarget.IEntity;
-const target = { type: "offset", offset: { position: { x: 0, y: 1, z: 0 } } } as unknown as Extract<IAutoMovieMotionFrameTarget, { type: "offset" }>;
-const binding = {} as IEntityBinding;
+const entity = (name: string): IAutoMovieMotionFrameTarget.IEntity => ({
+  type: "root",
+  entity: name,
+});
+const target: Extract<IAutoMovieMotionFrameTarget, { type: "offset" }> = {
+  type: "offset",
+  of: entity("of"),
+  transform: {
+    position: { x: 0, y: 1, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+};
+const binding: IEntityBinding = {
+  before: undefined,
+  scope: {
+    actor: "actor",
+    reader: () => {
+      throw new Error("unused");
+    },
+  },
+  delay: 0,
+};
 
 describe("prepareOffsetFrameTarget", () => {
   test("offsets a fixed base's fixed form, its shape and each timed read", () => {

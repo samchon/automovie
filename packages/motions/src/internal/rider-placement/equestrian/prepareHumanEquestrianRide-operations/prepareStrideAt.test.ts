@@ -2,8 +2,13 @@ import { assert, describe, it } from "../../../../../../../test/src/support/unit
 import type { IStrideWindow } from "./IStrideWindow";
 import { prepareStrideAt } from "./prepareStrideAt";
 
-const window = (start: number): IStrideWindow =>
-  ({ times: [start, start + 1] }) as unknown as IStrideWindow;
+const window = (start: number): IStrideWindow => ({
+  cue: "hoof",
+  gait: "trot",
+  times: [start, start + 1],
+  phaseAt: () => 0,
+  rock: () => ({ pitch: 0, roll: 0 }),
+});
 
 describe("prepareStrideAt", () => {
   it("selects the last track whose first touchdown has begun", () => {

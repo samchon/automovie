@@ -1,12 +1,17 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
-
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resolveRelativeHumanReferencePoint } from "./resolveRelativeHumanReferencePoint";
 
-const context = { subject: "ana", body: { measure: { stature: 2 } } } as unknown as IAutoMovieMotionHumanActionContext;
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 
-describe("resolveRelativeHumanReferencePoint", () => {
+describe("resolveRelativeHumanReferencePoint", async () => {
+  const base = await humanFixtureBody("m-average");
+  const context = motionActionContext(
+    { ...base, measure: { ...base.measure, stature: 2 } },
+    {},
+    { subject: "ana" },
+  );
   test("reads the acting performer's own region on the actor, another's on that performer", () => {
     assert.deepEqual(resolveRelativeHumanReferencePoint(context, { kind: "person", subject: "ana", region: "chin" }), { type: "site", site: "chin" });
     assert.deepEqual(resolveRelativeHumanReferencePoint(context, { kind: "self", region: "nose" }), { type: "site", site: "nose" });

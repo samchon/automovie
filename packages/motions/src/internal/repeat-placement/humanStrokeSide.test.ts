@@ -15,8 +15,11 @@ describe("humanStrokeSide", async () => {
   const slide: IAutoMovieMotionHumanRepeat.IStroke = { type: "slide", goal, along: "line", travel: 0.1 };
 
   test("strokes a between stroke on the side of the point it starts from", () => {
-    // The side reads only the between stroke's starting effector.
-    const between = { type: "between", from: { effector: { type: "held", prop: "brush" } } } as unknown as IAutoMovieMotionHumanRepeat.IStroke;
+    const between: IAutoMovieMotionHumanRepeat.IStroke = {
+      type: "between",
+      from: { effector: { type: "held", prop: "brush" }, target: goal },
+      to: { effector: { type: "hand", side: "left" }, target: goal },
+    };
     assert.equal(humanStrokeSide(context, between, { type: "hand", side: "left" }), "right");
   });
 

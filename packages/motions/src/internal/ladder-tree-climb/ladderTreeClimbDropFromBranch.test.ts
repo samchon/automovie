@@ -44,7 +44,7 @@ describe("ladderTreeClimbDropFromBranch", async () => {
       hangingContext({ holdSeconds: 0.3, dropSeconds: 1.0, landingRootHeight: landingY }),
     );
     assert.ok(nclose(prepared.end, 1.3, 1e-12));
-    assert.deepEqual(prepared.base, { kind: "standing" });
+    assert.deepEqual(prepared.ends, { kind: "standing" });
     assert.equal(prepared.decisive, "release");
 
     const release = prepared.events.find((e) => e.name === "release");

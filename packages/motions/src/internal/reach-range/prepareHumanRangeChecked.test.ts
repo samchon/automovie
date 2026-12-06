@@ -7,31 +7,31 @@ describe("prepareHumanRangeChecked", () => {
   const check = prepareHumanRangeChecked(90, "shoulder.flexion");
 
   test("accepts sourced degrees at zero, interior, and upper endpoint", () => {
-    check({ degrees: 0, source: "AAOS 1965" });
-    check({ degrees: 45, source: "AAOS 1965" });
-    check({ degrees: 90, source: "AAOS 1965" });
+    check({ type: "explicit", degrees: 0, source: "AAOS 1965" });
+    check({ type: "explicit", degrees: 45, source: "AAOS 1965" });
+    check({ type: "explicit", degrees: 90, source: "AAOS 1965" });
   });
 
   test("rejects blank or whitespace-only sources", () => {
     assert.throws(
-      () => check({ degrees: 30, source: "" }),
+      () => check({ type: "explicit", degrees: 30, source: "" }),
       /Explicit degrees state their source/,
     );
     assert.throws(
-      () => check({ degrees: 30, source: "   " }),
+      () => check({ type: "explicit", degrees: 30, source: "   " }),
       /Explicit degrees state their source/,
     );
   });
 
   test("refuses negative degrees or degrees exceeding the bound", () => {
     assert.throws(
-      () => check({ degrees: -0.5, source: "AAOS 1965" }),
+      () => check({ type: "explicit", degrees: -0.5, source: "AAOS 1965" }),
       (err: unknown) =>
         err instanceof AutoMovieMotionHumanRefusal &&
         err.axis === "shoulder.flexion",
     );
     assert.throws(
-      () => check({ degrees: 90.5, source: "AAOS 1965" }),
+      () => check({ type: "explicit", degrees: 90.5, source: "AAOS 1965" }),
       (err: unknown) =>
         err instanceof AutoMovieMotionHumanRefusal &&
         err.axis === "shoulder.flexion",

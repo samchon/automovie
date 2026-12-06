@@ -15,7 +15,6 @@ describe("readHumanLimits", () => {
     )!;
     const firstNeck: IAutoMovieBone = {
       ...hipsTemplate,
-      name: "neckPrimary",
       bone: "neck",
       constraint: {
         flexion: { min: -35, max: 45 },
@@ -25,7 +24,6 @@ describe("readHumanLimits", () => {
     };
     const duplicateNeck: IAutoMovieBone = {
       ...hipsTemplate,
-      name: "neckDuplicate",
       bone: "neck",
       constraint: {
         flexion: { min: -10, max: 10 },
@@ -35,9 +33,8 @@ describe("readHumanLimits", () => {
     };
     const unconstrainedEye: IAutoMovieBone = {
       ...hipsTemplate,
-      name: "leftEyeBone",
       bone: "leftEye",
-      constraint: undefined,
+      constraint: null,
     };
     const customContext: IAutoMovieMotionHumanActionContext = {
       ...base,

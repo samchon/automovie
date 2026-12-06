@@ -4,7 +4,7 @@ import { assert, test } from "../../../../../../test/src/support/unit";
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
 
-const face = {
+const face: IHumanMaterialContactFace = {
   frame: { position: { x: 1, y: 0.75, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
   outline: [
     { x: -0.5, y: 0, z: -0.25 },
@@ -12,7 +12,7 @@ const face = {
     { x: 0.5, y: 0, z: 0.25 },
     { x: -0.5, y: 0, z: 0.25 },
   ],
-} as unknown as IHumanMaterialContactFace;
+};
 const point = prepareHumanMaterialContactPoint(face);
 
 test("projects a point over the outline onto the face, its height above it as the clearance", () => {

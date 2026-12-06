@@ -1,14 +1,21 @@
-import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
 
-const body = {
-  measure: { shoulderHalfWidth: 0.2, stature: 1.8, upperArm: 0.3, forearm: 0.25 },
-} as unknown as IAutoMovieMotionHumanBody;
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-12;
 
-describe("prepareHumanTargetFallback", () => {
+describe("prepareHumanTargetFallback", async () => {
+  const base = await humanFixtureBody("m-average");
+  const body = {
+    ...base,
+    measure: {
+      ...base.measure,
+      shoulderHalfWidth: 0.2,
+      stature: 1.8,
+      upperArm: 0.3,
+      forearm: 0.25,
+    },
+  };
   test("places the default ahead of an unturned root at the floor, scaled by stature, arm and shoulders", () => {
     const place = prepareHumanTargetFallback(body, { height: 0.5, range: 2, lateral: 1, facing: "performer" })({
       root: { x: 1, y: 0.95, z: -1 },

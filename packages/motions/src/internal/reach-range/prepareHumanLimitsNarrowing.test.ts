@@ -4,13 +4,21 @@ import { humanFixtureBody } from "../../../../../test/src/support/motions/humanF
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPhases } from "../phase-timing/prepareHumanPhases";
 import { prepareHumanLimitsNarrowing } from "./prepareHumanLimitsNarrowing";
 import { readHumanLimits } from "./readHumanLimits";
 
-describe("prepareHumanLimitsNarrowing", () => {
-  const phases = prepareHumanPhases(2, { open: 0.125, close: 0.75 });
+describe("prepareHumanLimitsNarrowing", async () => {
+  const body = await humanFixtureBody("m-average");
+  const baseContext = motionActionContext(body, {});
+  const phases = AutoMovieMotionHumanPhases.sequence(baseContext, {
+    phases: [
+      { name: "lead", length: 0.25, fixed: true, event: false },
+      { name: "open", length: 1.25, fixed: true },
+      { name: "close", length: 0.5, fixed: true },
+    ],
+  });
 
   test("admits a timed narrowing inside the body's joint range", async () => {
     const body = await humanFixtureBody("m-average");

@@ -5,9 +5,27 @@ import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 import { prepareTurnFrameTarget } from "./prepareTurnFrameTarget";
 
-const entity = (name: string) => ({ type: "root", subject: name }) as unknown as IAutoMovieMotionFrameTarget.IEntity;
-const target = { type: "turn" } as unknown as Extract<IAutoMovieMotionFrameTarget, { type: "turn" }>;
-const binding = {} as IEntityBinding;
+const entity = (name: string): IAutoMovieMotionFrameTarget.IEntity => ({
+  type: "root",
+  entity: name,
+});
+const target: Extract<IAutoMovieMotionFrameTarget, { type: "turn" }> = {
+  type: "turn",
+  of: entity("of"),
+  from: entity("from"),
+  to: entity("to"),
+  degrees: 30,
+};
+const binding: IEntityBinding = {
+  before: undefined,
+  scope: {
+    actor: "actor",
+    reader: () => {
+      throw new Error("unused");
+    },
+  },
+  delay: 0,
+};
 const reader = (name: string, fixed: boolean): IEntityReader => ({
   ...(fixed ? { fixed: entity(`${name}.fixed`) } : {}),
   shape: entity(`${name}.shape`),

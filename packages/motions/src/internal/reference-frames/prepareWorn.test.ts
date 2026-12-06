@@ -172,8 +172,10 @@ test("refuses competing film-time custody, missing wear and unnamed sites", asyn
     holderAt: (film) => film === 2.5 ? { subject: "actor", side: "right" } : undefined,
     mountAt: (film) => film === 2.75 ? { prop: "rack", point: "hook" } : undefined,
   };
+  const hand = base.body.poseResolution.resolveMap(base.entry.pose)[AutoMovieEngineBoneIndex.rightHand];
+  assert(hand);
   const keep = prepareHumanFrameReader({ ...base, prop: () => reader }, target)();
-  assert(Number.isFinite(keep.at(0.25).position.x));
+  close(keep.at(0.25).position, translateOn(hand, wear.position));
   for (const second of [0.5, 0.75]) assert.throws(
     () => keep.at(second),
     (error) => error instanceof AutoMovieMotionHumanRefusal &&

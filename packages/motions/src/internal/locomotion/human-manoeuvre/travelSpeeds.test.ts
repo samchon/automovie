@@ -1,24 +1,52 @@
 import type {
   IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanManoeuvre,
 } from "@automovie/interface";
 
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { resolve } from "../../ensemble/human-ensemble-members/resolve";
 import { travelSpeeds } from "./travelSpeeds";
 
-/** Members whose legs are the given hip heights; nothing else is read. */
-function members(...hips: number[]): IAutoMovieMotionHumanEnsemble.IMember[] {
-  return hips.map(
-    (hipHeight: number) =>
-      ({ body: { measure: { hipHeight } } }) as unknown as IAutoMovieMotionHumanEnsemble.IMember,
-  );
+const formation: IAutoMovieMotionHumanFormation = {
+  blocks: [
+    {
+      layout: { kind: "line", ranks: 1, files: 2, spacing: { lateral: 0.8, depth: 1.2 } },
+      count: 2,
+    },
+  ],
+  frame: { kind: "fixed", at: { x: 0, y: 0, z: 0 }, heading: 0 },
+};
+
+function gait(
+  name: IAutoMovieMotionHumanManoeuvre["gait"],
+): IAutoMovieMotionHumanManoeuvre {
+  return {
+    from: formation,
+    to: formation,
+    rule: "wheel",
+    on: { of: "order", event: "start" },
+    time: 0,
+    ...(name === undefined ? {} : { gait: name }),
+  };
 }
 
-function gait(name: IAutoMovieMotionHumanManoeuvre["gait"]): IAutoMovieMotionHumanManoeuvre {
-  return { gait: name } as IAutoMovieMotionHumanManoeuvre;
-}
+describe("travelSpeeds", async () => {
+  const base = await humanFixtureBody("m-average");
 
-describe("travelSpeeds", () => {
+  function members(...hips: number[]): IAutoMovieMotionHumanEnsemble.IMember[] {
+    return hips.map(
+      (hipHeight: number, index: number): IAutoMovieMotionHumanEnsemble.IMember =>
+        resolve({
+          id: "squad",
+          seed: "s",
+          count: 1,
+          bodies: [{ ...base, measure: { ...base.measure, hipHeight } }],
+          places: [{ at: { x: index, y: 0, z: 0 }, yaw: 0 }],
+        }).members[0]!,
+    );
+  }
   test("walks and runs at a Froude speed, so four times the leg goes twice as fast", () => {
     for (const name of ["walk", "run"] as const) {
       const [short, long] = travelSpeeds(members(0.5, 2), gait(name));

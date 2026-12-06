@@ -67,7 +67,7 @@ describe("ledge ascend", async () => {
     assert.ok(nclose(crouched.end, 1.65, 1e-12));
     assert.equal(crouched.family, "mantle");
     assert.equal(crouched.decisive, "bothFeetDown");
-    assert.deepEqual(crouched.base, { kind: "crouched" });
+    assert.deepEqual(crouched.ends, { kind: "crouched" });
 
     const timeOf = (name: string): number | undefined =>
       crouched.events.find((e) => e.name === name)?.time;

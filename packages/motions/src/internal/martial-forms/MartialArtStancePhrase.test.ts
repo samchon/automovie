@@ -19,7 +19,7 @@ describe("MartialArtStancePhrase", async () => {
       context,
       "karateStanceTransfer",
       0.8,
-      { tempo: 1, extent: 1 },
+      { tempo: 1, hold: 1, extent: 1, curvature: 0, bend: 0, step: 0, swing: 0 },
     );
 
     assert.ok(plan.end > 1.5);

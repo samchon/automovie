@@ -1,19 +1,19 @@
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import { humanFixtureBody } from "../../../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../../../test/src/support/motions/motionActionContext";
 import { assert, describe, it } from "../../../../../../../test/src/support/unit";
 import type { Context } from "./Context";
 import { instant } from "./instant";
 
-const context = (cues: readonly number[]): Context =>
-  ({
-    offset: 1,
-    params: { duration: 4 },
+describe("instant", async () => {
+  const body = await humanFixtureBody("m-average");
+  const context = (cues: readonly number[]): Context => ({
+    ...motionActionContext(body, { on: "horse", duration: 4 }, { offset: 1 }),
     cue: (): IAutoMovieScheduleCue[] =>
-      cues.map((time: number) => ({ time }) as IAutoMovieScheduleCue),
-  }) as unknown as Context;
-
-describe("instant", () => {
+      cues.map((time: number) => ({ name: "jump", time })),
+  });
   it("reads the one cue inside the ride, ends included", () => {
     assert.equal(instant(context([3]), "jump", "jump"), 2);
     assert.equal(instant(context([1]), "jump", "jump"), 0);

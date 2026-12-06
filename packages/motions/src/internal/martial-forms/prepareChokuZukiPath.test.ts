@@ -10,8 +10,8 @@ describe("prepareChokuZukiPath", async () => {
 
   test("keeps inward share zero from chamber to chest-front crossing and finishes at [1, 1] at rest", () => {
     const path = prepareChokuZukiPath(body, { x: 0.04, y: -0.2, z: -0.05 });
-    const start = path(0);
-    const finish = path(1);
+    const start = path.state(0);
+    const finish = path.state(1);
 
     assert.deepEqual(start.position, [0, 0]);
     assert.deepEqual(start.velocity, [0, 0]);
@@ -21,7 +21,7 @@ describe("prepareChokuZukiPath", async () => {
     assert.ok(nclose(finish.velocity[1]!, 0, 1e-12));
 
     // Early in the punch, ahead share advances much faster than inward share while elbow clears flank.
-    const early = path(0.25);
+    const early = path.state(0.25);
     assert.ok(early.position[1]! > 0.1);
     assert.ok(Math.abs(early.position[0]!) < early.position[1]!);
 
@@ -31,7 +31,7 @@ describe("prepareChokuZukiPath", async () => {
       y: 0,
       z: body.measure.upperArm + body.measure.forearm - 0.01,
     });
-    const mid = pastChest(0.5);
+    const mid = pastChest.state(0.5);
     assert.ok(nclose(mid.position[0]!, 0.5, 1e-9));
     assert.ok(nclose(mid.position[1]!, 0.5, 1e-9));
   });

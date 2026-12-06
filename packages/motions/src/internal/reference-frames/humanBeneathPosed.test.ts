@@ -14,13 +14,14 @@ const posture: IAutoMovieMotionHumanPosture = {
 
 describe("humanBeneathPosed", () => {
   test("keeps the posture's place and heading for a rootless pose, reading only the pose's joints", () => {
-    const pose = {
+    const pose: IAutoMoviePose = {
+      skeleton: "humanoid",
       root: null,
       joints: [
-        { bone: "leftLowerArm", flexion: 40 },
-        { bone: "neck", abduction: -3, twist: 7 },
+        { bone: "leftLowerArm", flexion: 40, abduction: null, twist: null },
+        { bone: "neck", flexion: null, abduction: -3, twist: 7 },
       ],
-    } as unknown as IAutoMoviePose;
+    };
     const beneath = humanBeneathPosed(pose, posture);
     assert.equal(beneath.root, posture.root);
     assert.deepEqual([beneath.yaw, beneath.pitch, beneath.roll], [30, 5, -2]);
@@ -29,10 +30,15 @@ describe("humanBeneathPosed", () => {
   });
 
   test("places a rooted pose at its root translation with no heading for an unturned root", () => {
-    const pose = {
-      root: { translation: { x: -1, y: 0.8, z: 0.5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    const pose: IAutoMoviePose = {
+      skeleton: "humanoid",
+      root: {
+        translation: { x: -1, y: 0.8, z: 0.5 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
       joints: [],
-    } as unknown as IAutoMoviePose;
+    };
     const beneath = humanBeneathPosed(pose, posture);
     assert.deepEqual(beneath.root, { x: -1, y: 0.8, z: 0.5 });
     assert.ok([beneath.yaw, beneath.pitch, beneath.roll].every((angle) => Math.abs(angle) <= 1e-12));

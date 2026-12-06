@@ -3,8 +3,7 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { before, describe, test } from "node:test";
+import { assert, before, describe, test } from "../../../../../../test/src/support/unit";
 
 import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
 import { results } from "../stationary-seat-admission-2/results";

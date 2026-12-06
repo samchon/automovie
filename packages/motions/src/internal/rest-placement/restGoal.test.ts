@@ -6,7 +6,7 @@ import type {
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { nclose } from "../../../../../test/src/support/numeric/close";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { REVERSED } from "./REVERSED";
@@ -18,11 +18,17 @@ describe("restGoal", () => {
   const crossed: Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm> = {
     left: {
       palm: { type: "site", site: "upperArmRight" },
-      elbow: { x: -0.18, y: 1.12, z: 0.16 },
+      elbow: {
+        type: "world",
+        transform: { position: { x: -0.18, y: 1.12, z: 0.16 }, rotation: REVERSED },
+      },
     },
     right: {
       palm: { type: "site", site: "upperArmLeft" },
-      elbow: { x: 0.18, y: 1.14, z: 0.18 },
+      elbow: {
+        type: "world",
+        transform: { position: { x: 0.18, y: 1.14, z: 0.18 }, rotation: REVERSED },
+      },
     },
   };
 

@@ -1,14 +1,21 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanRepeat } from "@automovie/interface";
+import type { IAutoMovieMotionHumanRepeat } from "@automovie/interface";
 
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanRepeatLength } from "./readHumanRepeatLength";
 
-describe("readHumanRepeatLength", () => {
-  // These branches decide before reading the context or the stroke's geometry.
-  const context = {} as IAutoMovieMotionHumanActionContext;
-  const length = (fields: object): IAutoMovieMotionHumanRepeat.ILength =>
-    ({ stroke: { type: "trace" }, ...fields }) as unknown as IAutoMovieMotionHumanRepeat.ILength;
+describe("readHumanRepeatLength", async () => {
+  const context = motionActionContext(await humanFixtureBody("m-average"), {});
+  const stroke: IAutoMovieMotionHumanRepeat.IStroke = {
+    type: "twist",
+    effector: { type: "hand", side: "right" },
+    angle: 30,
+  };
+  const length = (
+    fields: Omit<IAutoMovieMotionHumanRepeat.ILength, "stroke">,
+  ): IAutoMovieMotionHumanRepeat.ILength => ({ stroke, ...fields });
 
   test("lasts the count of given cycles", () => {
     assert.equal(readHumanRepeatLength(context, length({ count: 3, cycleSeconds: 0.5 })), 1.5);

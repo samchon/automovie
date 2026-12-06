@@ -11,8 +11,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
 import { humanFixture } from "../../../../../../test/src/support/human/fixtures/humanFixture";

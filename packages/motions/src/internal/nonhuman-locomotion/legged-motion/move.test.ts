@@ -1527,7 +1527,7 @@ describe("legged terrain contacts", () => {
         (stance: IAutoMovieMotionLegged.IStance): boolean =>
           stance.effector === "leftFore" &&
           stance.start > 1 &&
-          Number.isFinite(stance.end),
+          stance.end < Infinity,
       );
     if (stance === undefined) throw new Error("No moving left fore stance");
     const duration: number = stance.end - stance.start;
@@ -1571,7 +1571,7 @@ describe("legged terrain contacts", () => {
         (row: IAutoMovieMotionLegged.IStance): boolean =>
           row.effector === "leftFore" &&
           row.start > 4 &&
-          Number.isFinite(row.end),
+          row.end < Infinity,
       );
     if (missed === undefined)
       throw new Error("No left fore stance past the field");

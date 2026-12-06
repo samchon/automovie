@@ -5,9 +5,25 @@ import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 import { prepareMirrorFrameTarget } from "./prepareMirrorFrameTarget";
 
-const entity = (name: string) => ({ type: "root", subject: name }) as unknown as IAutoMovieMotionFrameTarget.IEntity;
-const target = { type: "mirror" } as unknown as Extract<IAutoMovieMotionFrameTarget, { type: "mirror" }>;
-const binding = {} as IEntityBinding;
+const entity = (name: string): IAutoMovieMotionFrameTarget.IEntity => ({
+  type: "root",
+  entity: name,
+});
+const target: Extract<IAutoMovieMotionFrameTarget, { type: "mirror" }> = {
+  type: "mirror",
+  of: entity("of"),
+  plane: entity("plane"),
+};
+const binding: IEntityBinding = {
+  before: undefined,
+  scope: {
+    actor: "actor",
+    reader: () => {
+      throw new Error("unused");
+    },
+  },
+  delay: 0,
+};
 const reader = (name: string, fixed: boolean): IEntityReader => ({
   ...(fixed ? { fixed: entity(`${name}.fixed`) } : {}),
   shape: entity(`${name}.shape`),
