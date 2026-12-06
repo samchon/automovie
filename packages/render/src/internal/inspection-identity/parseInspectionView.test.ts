@@ -16,7 +16,7 @@ describe("parseInspectionView", (): void => {
       position: { x: 0, y: 4, z: 0 },
       target: { x: 0, y: 0, z: 0 },
       up: { x: 0, y: 0, z: -1 },
-      scale: 0.004,
+      metresPerPixel: 0.004,
     });
   });
 
