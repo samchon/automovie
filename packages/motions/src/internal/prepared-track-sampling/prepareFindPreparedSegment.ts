@@ -1,4 +1,3 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 /**
@@ -11,6 +10,20 @@ export function prepareFindPreparedSegment({
   times,
 }: IAutoMovieMotionHumanPreparedCurve): (t: number) => number {
   const count: number = times.length;
-  const timeAt = (index: number): number => times[index]!;
-  return AutoMovieEngineKeyframeSearch.prepareSegment(count, timeAt, "next");
+  if (count <= 2) return (): number => 0;
+  const lastSegment: number = count - 2;
+  const firstTime: number = times[0]!;
+  const lastKeyTime: number = times[lastSegment]!;
+  return (t: number): number => {
+    if (t <= firstTime) return 0;
+    if (t >= lastKeyTime) return lastSegment;
+    let low: number = 0;
+    let high: number = lastSegment;
+    while (low < high) {
+      const mid: number = (low + high + 1) >>> 1;
+      if (times[mid]! <= t) low = mid;
+      else high = mid - 1;
+    }
+    return low;
+  };
 }

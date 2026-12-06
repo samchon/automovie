@@ -6,6 +6,7 @@ import type {
   IAutoMovieComposition,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanBlast,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformance,
@@ -56,6 +57,8 @@ import {
   anchorHumanPerformanceLayers,
 } from "../performance-layers/anchorHumanPerformanceLayers";
 import { arrestHumanStrikes } from "../human-hit-resolution/arrestHumanStrikes";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
 import { createHumanPerformancePerson } from "../human-performance-reading/createHumanPerformancePerson";
 import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
@@ -325,6 +328,14 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     this.layered = sourceHumanLayers(input.layers);
     const people: IAutoMovieMotionHumanSegment.IPerson[] = [];
     this.people = people;
+    const bodyStand: Map<
+      IAutoMovieMotionHumanBody,
+      ReturnType<typeof prepareStandPosture>
+    > = new Map();
+    const bodyResolve: Map<
+      IAutoMovieMotionHumanBody,
+      ReturnType<typeof prepareResolveHumanPosture>
+    > = new Map();
     for (const performer of input.performers) {
       const subject: string = performer.subject;
       if (indexed.people.has(subject))
@@ -336,8 +347,29 @@ export class HumanPerformanceState implements IHumanPerformanceState {
           reason: `two performers are named ${subject}`,
           fix: "give every performer its own subject id",
         });
+      const body: IAutoMovieMotionHumanBody = performer.body;
+      let stand: ReturnType<typeof prepareStandPosture> | undefined =
+        bodyStand.get(body);
+      if (stand === undefined) {
+        stand = prepareStandPosture(body);
+        bodyStand.set(body, stand);
+      }
+      let resolveStanding:
+        | ReturnType<typeof prepareResolveHumanPosture>
+        | undefined = bodyResolve.get(body);
+      if (resolveStanding === undefined) {
+        resolveStanding = prepareResolveHumanPosture(body);
+        bodyResolve.set(body, resolveStanding);
+      }
       const person: IAutoMovieMotionHumanSegment.IPerson =
-        createHumanPerformancePerson(this, performer, input.seed, held.get(subject) ?? []);
+        createHumanPerformancePerson(
+          this,
+          performer,
+          input.seed,
+          held.get(subject) ?? [],
+          stand,
+          resolveStanding,
+        );
       indexed.people.set(subject, people.length);
       people.push(person);
     }

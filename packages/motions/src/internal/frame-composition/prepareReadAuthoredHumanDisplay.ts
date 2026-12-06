@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { hasDirectHumanDisplay } from "../human-performance-reading/display/hasDirectHumanDisplay";
+import { prepareDirectHumanFrame } from "./prepareDirectHumanFrame";
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
-import { prepareProjectedHumanFrame } from "./prepareProjectedHumanFrame";
 import { prepareReadHumanDisplay } from "./prepareReadHumanDisplay";
 import type { IDisplayBinding } from "./prepare-read-authored-human-display/IDisplayBinding";
 import type { IHeldDisplay } from "./prepare-read-authored-human-display/IHeldDisplay";
@@ -71,10 +71,10 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
       )
         continue;
       const { composed } = segment;
-      const projected: ReturnType<typeof prepareProjectedHumanFrame> =
+      const projected: ReturnType<typeof prepareDirectHumanFrame> =
         requested === undefined
           ? undefined
-          : prepareProjectedHumanFrame(body, composed.motion, requested);
+          : prepareDirectHumanFrame(body, composed.motion, requested);
       const sample = (t: number): Sample =>
         project(
           projected === undefined

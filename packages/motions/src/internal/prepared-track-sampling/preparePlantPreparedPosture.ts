@@ -49,8 +49,15 @@ export function preparePlantPreparedPosture(
   const boneSettled: Uint8Array = new Uint8Array(boneCount);
   const boneLimbMask: Uint8Array = new Uint8Array(boneCount);
   const joints: IJoint[] = [];
+  const projectValues: IAutoMovieClampPose.IJoints["values"] =
+    body.projection.joints.values;
+  const standardProjection: boolean =
+    body.projection.joints.values === body.projection.values;
+  const zeroTuple: readonly [number, number, number] = Object.freeze([0, 0, 0]);
+  let neutralChangedMask: number = 0;
   for (let i: number = 0; i < boneCount; ++i) {
     const bone: AutoMovieHumanoidBone = bones[i]!.bone;
+    const boneIdx: number = AutoMovieEngineBoneIndex[bone];
     const channel: string = motionHumanChannel(bone);
     let limb: AutoMovieHumanLimb | undefined;
     let mask: number = 0;
@@ -65,15 +72,27 @@ export function preparePlantPreparedPosture(
     boneNames[i] = bone;
     boneSettled[i] = settled ? 1 : 0;
     boneLimbMask[i] = mask;
-    joints[AutoMovieEngineBoneIndex[bone]] = {
+    joints[boneIdx] = {
       limb,
       settled,
       write: prepareMixPreparedJoint(body, bone, limb !== undefined),
     };
+    if (standardProjection && !settled) {
+      const kept: IAutoMovieJointPose = projectValues(bone, 0, 0, 0);
+      if (
+        !(
+          kept.bone === bone &&
+          Object.is(kept.flexion, 0) &&
+          Object.is(kept.abduction, 0) &&
+          Object.is(kept.twist, 0)
+        )
+      ) {
+        neutralChangedMask |= mask;
+      }
+    }
   }
-  const projectValues: IAutoMovieClampPose.IJoints["values"] =
-    body.projection.values;
-  const zeroTuple: readonly [number, number, number] = Object.freeze([0, 0, 0]);
+  const canUseNeutralFastPath: boolean =
+    standardProjection && neutralChangedMask === 0;
   function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
     const poseJoints: IAutoMovieJointPose[] =
       new Array<IAutoMovieJointPose>(boneCount);
@@ -118,6 +137,15 @@ export function preparePlantPreparedPosture(
         const f: number = tuple !== undefined ? tuple[0] : 0;
         const a: number = tuple !== undefined ? tuple[1] : 0;
         const tw: number = tuple !== undefined ? tuple[2] : 0;
+        if (
+          canUseNeutralFastPath &&
+          Object.is(f, 0) &&
+          Object.is(a, 0) &&
+          Object.is(tw, 0)
+        ) {
+          placed[bone] = tuple ?? zeroTuple;
+          continue;
+        }
         const kept: IAutoMovieJointPose = projectValues(bone, f, a, tw);
         if (
           kept.bone === bone &&

@@ -4,12 +4,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { findHumanPersonSlot } from "../../action-placement";
@@ -68,8 +65,6 @@ export function preparePackedHumanDisplay(
     IAutoMovieMotionHumanBody,
     Map<string, IHumanPoseBones>
   > = new Map();
-  const scratchPos: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const scratchRot: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
   function resolverFor(
     body: IAutoMovieMotionHumanBody,
@@ -108,61 +103,30 @@ export function preparePackedHumanDisplay(
     const orderLength: number = order.length;
     const rowsPerSample: number = orderLength + 1;
     const sampleStride: number = rowsPerSample * PACKED_HUMAN_DISPLAY_STRIDE;
-    const useDirectReading: boolean = orderLength >= 24;
     const boneIndices: Int32Array = new Int32Array(orderLength);
     for (let b: number = 0; b < orderLength; ++b)
       boneIndices[b] = AutoMovieEngineBoneIndex[order[b]!];
-    const resolveBones: IHumanPoseBones | undefined = useDirectReading
-      ? undefined
-      : resolverFor(body, order);
-    const poseResolution: IAutoMovieSkeletonPoseResolution.IRig =
-      body.poseResolution;
-    let readingRows: Int32Array | undefined;
+    const resolveBones: IHumanPoseBones = resolverFor(body, order);
 
     function packPoseInto(
       pose: IAutoMoviePose,
       target: Float64Array | Float32Array,
       sampleBase: number,
     ): void {
-      if (useDirectReading) {
-        const reading: IAutoMovieSkeletonPoseResolution.IReading =
-          poseResolution.read(pose);
-        if (readingRows === undefined) {
-          readingRows = new Int32Array(orderLength);
-          for (let b: number = 0; b < orderLength; ++b)
-            readingRows[b] = reading.index(order[b]!);
-        }
-        for (let b: number = 0; b < orderLength; ++b) {
-          const rowIndex: number = readingRows[b]!;
-          if (rowIndex < 0) continue;
-          reading.position(rowIndex, scratchPos);
-          reading.rotation(rowIndex, scratchRot);
-          const base: number = sampleBase + b * PACKED_HUMAN_DISPLAY_STRIDE;
-          target[base] = scratchPos.x;
-          target[base + 1] = scratchPos.y;
-          target[base + 2] = scratchPos.z;
-          target[base + 3] = 0;
-          target[base + 4] = scratchRot.x;
-          target[base + 5] = scratchRot.y;
-          target[base + 6] = scratchRot.z;
-          target[base + 7] = scratchRot.w;
-        }
-      } else {
-        const bones: IAutoMovieResolvedBones = resolveBones!(pose);
-        for (let b: number = 0; b < orderLength; ++b) {
-          const bone: IAutoMovieResolvedBone | undefined =
-            bones[boneIndices[b]!];
-          if (bone === undefined) continue;
-          const base: number = sampleBase + b * PACKED_HUMAN_DISPLAY_STRIDE;
-          target[base] = bone.worldPosition.x;
-          target[base + 1] = bone.worldPosition.y;
-          target[base + 2] = bone.worldPosition.z;
-          target[base + 3] = 0;
-          target[base + 4] = bone.worldRotation.x;
-          target[base + 5] = bone.worldRotation.y;
-          target[base + 6] = bone.worldRotation.z;
-          target[base + 7] = bone.worldRotation.w;
-        }
+      const bones: IAutoMovieResolvedBones = resolveBones(pose);
+      for (let b: number = 0; b < orderLength; ++b) {
+        const bone: IAutoMovieResolvedBone | undefined =
+          bones[boneIndices[b]!];
+        if (bone === undefined) continue;
+        const base: number = sampleBase + b * PACKED_HUMAN_DISPLAY_STRIDE;
+        target[base] = bone.worldPosition.x;
+        target[base + 1] = bone.worldPosition.y;
+        target[base + 2] = bone.worldPosition.z;
+        target[base + 3] = 0;
+        target[base + 4] = bone.worldRotation.x;
+        target[base + 5] = bone.worldRotation.y;
+        target[base + 6] = bone.worldRotation.z;
+        target[base + 7] = bone.worldRotation.w;
       }
       const rootBase: number =
         sampleBase + orderLength * PACKED_HUMAN_DISPLAY_STRIDE;
@@ -189,26 +153,39 @@ export function preparePackedHumanDisplay(
       ? new Float32Array(length)
       : new Float64Array(length);
     if (apply === undefined) {
-      const readPacked: (t: number) => Float64Array | Float32Array =
-        prepareReadAuthoredHumanDisplay<Float64Array | Float32Array>(
+      // During preparation (activeTarget === undefined), held samples allocate
+      // one packed row slice each. During playback, moving samples write
+      // directly into `values` at `activeOffset` with zero row allocation.
+      let activeTarget: Float64Array | Float32Array | undefined;
+      let activeOffset: number = 0;
+      const readPacked: (t: number) => Float64Array | Float32Array | null =
+        prepareReadAuthoredHumanDisplay<Float64Array | Float32Array | null>(
           person,
           order,
-          (pose: IAutoMoviePose): Float64Array | Float32Array => {
+          (pose: IAutoMoviePose): Float64Array | Float32Array | null => {
+            if (activeTarget !== undefined) {
+              packPoseInto(pose, activeTarget, activeOffset);
+              return null;
+            }
             const packedRow: Float64Array | Float32Array = float32
               ? new Float32Array(sampleStride)
               : new Float64Array(sampleStride);
             packPoseInto(pose, packedRow, 0);
             return packedRow;
           },
-          (packedRow: Float64Array | Float32Array): Float64Array | Float32Array =>
-            packedRow,
+          (
+            packedRow: Float64Array | Float32Array | null,
+          ): Float64Array | Float32Array | null => packedRow,
         );
+      activeTarget = values;
       for (let sampleIdx: number = 0; sampleIdx < totalInstants; ++sampleIdx) {
-        values.set(
-          readPacked(instants[sampleIdx]!),
-          sampleIdx * sampleStride,
+        activeOffset = sampleIdx * sampleStride;
+        const heldRow: Float64Array | Float32Array | null = readPacked(
+          instants[sampleIdx]!,
         );
+        if (heldRow !== null) values.set(heldRow, activeOffset);
       }
+      activeTarget = undefined;
     } else {
       const readBaked: (t: number) => IAutoMoviePose =
         prepareReadAuthoredHumanDisplay<IAutoMoviePose>(

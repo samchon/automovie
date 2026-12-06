@@ -45,23 +45,41 @@ export function prepareRefitHumanPosture(
   const assembled: boolean = route.assembled ?? false;
   const policy: NonNullable<IHumanPostureRoute["policy"]> =
     route.policy ?? "ordinary";
-  const admit = prepareAdmitHumanLimbPose(body);
-  const order = prepareOrderHumanLimbs();
-  const fittedPair = humanLimbPairPrepareFitted(body);
+  let admit: ReturnType<typeof prepareAdmitHumanLimbPose> | undefined;
+  const order: ReturnType<typeof prepareOrderHumanLimbs> =
+    prepareOrderHumanLimbs();
+  let fittedPair: ReturnType<typeof humanLimbPairPrepareFitted> | undefined;
+  const singleCache: Partial<IHumanPostureRefit["single"]> = {};
+  function lazySingle(
+    limb: AutoMovieHumanLimb,
+  ): IHumanPostureRefit["single"][AutoMovieHumanLimb] {
+    return (
+      pose: IAutoMoviePose,
+      goal: IAutoMovieHumanLimbGoal,
+      placed: readonly AutoMovieHumanSide[],
+      rival?: IAutoMovieVector3,
+      near?: IAutoMovieMotionHumanResolveHumanPosture.INear[AutoMovieHumanLimb],
+      admitted?: boolean,
+      incumbent?: IAutoMovieSeededChainFit,
+    ): IAutoMovieSeededChainFit => {
+      let fit: IHumanPostureRefit["single"][AutoMovieHumanLimb] | undefined =
+        singleCache[limb];
+      if (fit === undefined) {
+        fit = prepareApplyHumanLimbFit(body, limb, policy);
+        singleCache[limb] = fit;
+      }
+      return fit(pose, goal, placed, rival, near, admitted, incumbent);
+    };
+  }
   const single: IHumanPostureRefit["single"] = {
-    leftArm: prepareApplyHumanLimbFit(body, "leftArm", policy),
-    rightArm: prepareApplyHumanLimbFit(body, "rightArm", policy),
-    leftLeg: prepareApplyHumanLimbFit(body, "leftLeg", policy),
-    rightLeg: prepareApplyHumanLimbFit(body, "rightLeg", policy),
+    leftArm: lazySingle("leftArm"),
+    rightArm: lazySingle("rightArm"),
+    leftLeg: lazySingle("leftLeg"),
+    rightLeg: lazySingle("rightLeg"),
   };
-  const planned: Record<AutoMovieHumanLimb, SeededAt> = {
-    leftArm: prepareSeededAt(body, "leftArm"),
-    rightArm: prepareSeededAt(body, "rightArm"),
-    leftLeg: prepareSeededAt(body, "leftLeg"),
-    rightLeg: prepareSeededAt(body, "rightLeg"),
-  };
-  const leftRival = prepareRival(body, "leftArm");
-  const rightRival = prepareRival(body, "rightArm");
+  const plannedCache: Partial<Record<AutoMovieHumanLimb, SeededAt>> = {};
+  let leftRival: ReturnType<typeof prepareRival> | undefined;
+  let rightRival: ReturnType<typeof prepareRival> | undefined;
   function refit(
     pose: IAutoMoviePose,
     limbs: IAutoMovieMotionHumanPosture["limbs"],
@@ -89,7 +107,10 @@ export function prepareRefitHumanPosture(
     // A pose the assembly just made holds one record a bone, each with the
     // bone's own name and three angles, so its admission has nothing to
     // refuse and is not run. The root is read by every fit's own reduced pose.
-    if (solved && !assembled) admit(pose);
+    if (solved && !assembled) {
+      admit ??= prepareAdmitHumanLimbPose(body);
+      admit(pose);
+    }
     const { leftArm, rightArm } = limbs;
     const paired: boolean =
       leftArm !== undefined &&
@@ -118,7 +139,12 @@ export function prepareRefitHumanPosture(
         // is the one model every reader of the goal shares, and it stands by
         // the plan's construction.
         if (goal.seed !== undefined) {
-          const seeded: IAutoMovieSeededChainFit | null = planned[limb](
+          let seedAt: SeededAt | undefined = plannedCache[limb];
+          if (seedAt === undefined) {
+            seedAt = prepareSeededAt(body, limb);
+            plannedCache[limb] = seedAt;
+          }
+          const seeded: IAutoMovieSeededChainFit | null = seedAt(
             at.pose,
             goal,
             goal.seed,
@@ -135,11 +161,17 @@ export function prepareRefitHumanPosture(
           limb === "leftArm"
             ? rightArm === undefined || at.placed.includes("right")
               ? undefined
-              : rightRival(at.pose, rightArm)
+              : (rightRival ??= prepareRival(body, "rightArm"))(
+                  at.pose,
+                  rightArm,
+                )
             : limb === "rightArm"
               ? leftArm === undefined || at.placed.includes("left")
                 ? undefined
-                : leftRival(at.pose, leftArm)
+                : (leftRival ??= prepareRival(body, "leftArm"))(
+                    at.pose,
+                    leftArm,
+                  )
               : undefined;
         return advance(
           at,
@@ -163,6 +195,7 @@ export function prepareRefitHumanPosture(
     function pair(at: IStage, side: AutoMovieHumanSide): IStage {
       if (at.placed.length !== 0)
         return { ...at, placed: [...at.placed, side] };
+      fittedPair ??= humanLimbPairPrepareFitted(body);
       const pair: IHumanLimbPairFitted = fittedPair(
         at.pose,
         { left: leftArm!, right: rightArm! },

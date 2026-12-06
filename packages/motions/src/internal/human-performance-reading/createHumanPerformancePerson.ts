@@ -54,16 +54,21 @@ export function createHumanPerformancePerson(
   performer: IAutoMovieMotionHumanPerformer,
   seed: string,
   initiallyHeld: readonly IAutoMovieMotionHumanProp[],
+  stand?: ReturnType<typeof prepareStandPosture>,
+  resolveStanding?: ReturnType<typeof prepareResolveHumanPosture>,
 ): IAutoMovieMotionHumanSegment.IPerson {
   // The props this performer holds from the film's start, their digits closed
   // on them in the standing posture the first action enters from.
-  const held: IPrepareInitialPropHoldsHeld[] = prepareInitialPropHolds(
-    performer.body,
-    performer.subject,
-    initiallyHeld,
-  );
-  const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(
-    performer.body,
+  const held: IPrepareInitialPropHoldsHeld[] =
+    initiallyHeld.length === 0
+      ? []
+      : prepareInitialPropHolds(
+          performer.body,
+          performer.subject,
+          initiallyHeld,
+        );
+  const standing: IAutoMovieMotionHumanPosture = (
+    stand ?? prepareStandPosture(performer.body)
   )(performer.at, performer.yaw);
   // A holding arm starts in the carrying posture so the prop rides ahead of
   // the body instead of inside the thigh: the elbow is flexed by the
@@ -135,7 +140,8 @@ export function createHumanPerformancePerson(
     overlays: [],
     intended: [],
     initial,
-    standing: prepareResolveHumanPosture(body)(initial).pose,
+    standing: (resolveStanding ?? prepareResolveHumanPosture(body))(initial)
+      .pose,
     holds: held.map(
       (
         h: IPrepareInitialPropHoldsHeld,
