@@ -11,14 +11,19 @@ import { prepareProjectedHumanFrame } from "./prepareProjectedHumanFrame";
 import { prepareReadHumanDisplay } from "./prepareReadHumanDisplay";
 import type { IDisplayBinding } from "./prepare-read-authored-human-display/IDisplayBinding";
 import type { IHeldDisplay } from "./prepare-read-authored-human-display/IHeldDisplay";
+import { readDirectHeldInstants } from "./prepare-read-authored-human-display/readDirectHeldInstants";
 
 /**
  * Read a settled display through each directly shown action's projected sample,
- * keeping the two held seconds an action can retain.
+ * preparing every certified held second once before sampling begins.
  *
- * An action with launches, sources, placement or follows, or a person still
- * settling, is read through its full composed posture instead. `copy` gives
- * every caller of a held second its own value.
+ * Follows ozz-animation's separation of prepared track data from stateless
+ * playback reads (`guillaumeblanc/ozz-animation@744eb9d`, MIT,
+ * `src/animation/runtime/sampling_job.cc`, `SamplingJob::Run`): held poses are
+ * evaluated once during preparation and read without mutating state during
+ * playback. An action with launches, sources, placement or follows, or a person
+ * still settling, is read through its full composed posture instead. `copy`
+ * gives every caller of a held second its own value.
  */
 export function prepareReadAuthoredHumanDisplay<Sample>(
   person: IAutoMovieMotionHumanSegment.IPerson,
@@ -31,6 +36,11 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
     preparePosedHumanFrame(body);
   const settled: IAutoMovieMotionHumanSegment.IPerson["entered"] =
     person.entered;
+  const standing: Sample | undefined =
+    settled !== undefined &&
+    (person.segments.length === 0 || person.segments[0]!.entryTime > 0)
+      ? copy(project(person.standing))
+      : undefined;
   const bindings: Map<
     IAutoMovieMotionHumanComposed,
     IDisplayBinding<Sample>
@@ -38,8 +48,10 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
     IAutoMovieMotionHumanComposed,
     IDisplayBinding<Sample>
   >();
-  if (settled !== undefined)
-    for (const segment of person.segments) {
+  if (settled !== undefined) {
+    const lastIndex: number = person.segments.length - 1;
+    for (let index: number = 0; index <= lastIndex; ++index) {
+      const segment: IAutoMovieMotionHumanSegment = person.segments[index]!;
       if (
         !hasDirectHumanDisplay(person, segment, {
           start: segment.entryTime,
@@ -47,51 +59,68 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
         }) ||
         segment.motion.launches.length !== 0 ||
         segment.composed.motion.tracks.some(
-          (track) => track.type !== "prop" && (
-            track.source !== undefined ||
-            (track.type === "posture" && (
-              track.placed !== undefined ||
-              track.preparePlaced !== undefined ||
-              track.stop !== undefined ||
-              (track.follows?.length ?? 0) !== 0
-            ))
-          ),
+          (track) =>
+            track.type !== "prop" &&
+            (track.source !== undefined ||
+              (track.type === "posture" &&
+                (track.placed !== undefined ||
+                  track.preparePlaced !== undefined ||
+                  track.stop !== undefined ||
+                  (track.follows?.length ?? 0) !== 0))),
         )
       )
         continue;
       const { composed } = segment;
-      const projected: ReturnType<typeof prepareProjectedHumanFrame> = requested === undefined
-        ? undefined
-        : prepareProjectedHumanFrame(body, composed.motion, requested);
+      const projected: ReturnType<typeof prepareProjectedHumanFrame> =
+        requested === undefined
+          ? undefined
+          : prepareProjectedHumanFrame(body, composed.motion, requested);
+      const sample = (t: number): Sample =>
+        project(
+          projected === undefined
+            ? posed(composed.read(t).posture)
+            : projected(t),
+        );
+      const held: readonly IHeldDisplay<Sample>[] = readDirectHeldInstants(
+        segment,
+        index === lastIndex,
+      ).map(
+        (time: number): IHeldDisplay<Sample> => ({
+          time,
+          sample: copy(sample(time)),
+        }),
+      );
       bindings.set(composed, {
         read: composed.read,
         representative: composed.representative,
-        sample: (t) => project(projected === undefined
-          ? posed(composed.read(t).posture)
-          : projected(t)),
-        held: [undefined, undefined],
+        sample,
+        held,
       });
     }
-  return prepareReadHumanDisplay(person, (time, segment, _channels, _near, _entering, held) => {
-    if (segment === undefined) return project(person.standing);
-    const { composed } = segment;
-    const binding: IDisplayBinding<Sample> | undefined = person.ready === undefined && person.entered === settled
-      ? bindings.get(composed)
-      : undefined;
-    if (
-      binding?.read !== composed.read ||
-      binding.representative !== composed.representative
-    )
-      return project(posed(composed.read(time).posture));
-    if (!held) return binding.sample(time);
-    const [first, second] = binding.held;
-    if (first?.time === time) return copy(first.sample);
-    if (second?.time === time) return copy(second.sample);
-    const value: IHeldDisplay<Sample> = {
-      time,
-      sample: copy(binding.sample(time)),
-    };
-    binding.held[first === undefined ? 0 : 1] = value;
-    return copy(value.sample);
-  });
+  }
+  return prepareReadHumanDisplay(
+    person,
+    (time, segment, _channels, _near, _entering, held) => {
+      if (segment === undefined)
+        return standing !== undefined &&
+          person.ready === undefined &&
+          person.entered === settled
+          ? copy(standing)
+          : project(person.standing);
+      const { composed } = segment;
+      const binding: IDisplayBinding<Sample> | undefined =
+        person.ready === undefined && person.entered === settled
+          ? bindings.get(composed)
+          : undefined;
+      if (
+        binding?.read !== composed.read ||
+        binding.representative !== composed.representative
+      )
+        return project(posed(composed.read(time).posture));
+      if (!held) return binding.sample(time);
+      for (const prepared of binding.held)
+        if (Object.is(prepared.time, time)) return copy(prepared.sample);
+      return binding.sample(time);
+    },
+  );
 }
