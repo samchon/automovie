@@ -18,7 +18,7 @@ import { HUMAN_F1_FAMILIES } from "../internal/native-body/f1/HUMAN_F1_FAMILIES"
 import { HUMAN_F1_LOOSE } from "../internal/native-body/f1/HUMAN_F1_LOOSE";
 import { HUMAN_F1_NOSE_RAILS_MM } from "../internal/native-body/f1/HUMAN_F1_NOSE_RAILS_MM";
 import { HUMAN_F1_RAIL_MM } from "../internal/native-body/f1/HUMAN_F1_RAIL_MM";
-import { HUMAN_F1_ROOT_CONTROLS } from "../internal/native-body/f1/HUMAN_F1_ROOT_CONTROLS";
+import { HUMAN_F1_ROOT_CONTROLS } from "../internal/root-attachment/f1-root-controls/HUMAN_F1_ROOT_CONTROLS";
 import { humanF1Armscye } from "../internal/native-body/f1/humanF1Armscye";
 import { humanF1Assemble } from "../internal/native-body/f1/humanF1Assemble";
 import { humanF1AssembleBody } from "../internal/native-body/f1/humanF1AssembleBody";

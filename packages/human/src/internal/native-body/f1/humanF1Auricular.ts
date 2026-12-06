@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionPortLoop, IAutoMovieHumanF1 } from "@automovie/interface";
 
-import { HUMAN_F1_ROOT_CONTROLS } from "./HUMAN_F1_ROOT_CONTROLS";
+import { HUMAN_F1_ROOT_CONTROLS } from "../../root-attachment/f1-root-controls/HUMAN_F1_ROOT_CONTROLS";
 
 /**
  * The ear's two ports at a pose: the stored loops at the stations the trunk
