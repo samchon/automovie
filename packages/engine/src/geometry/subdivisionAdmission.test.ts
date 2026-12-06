@@ -160,8 +160,9 @@ describe("subdivision evaluation and fitting", () => {
         4 ** levels,
       );
     fitted.level.positions.forEach((value, i) => assert.ok(Math.abs(value - plain.level.positions[i]!) <= 1e-12));
-    assert.ok(fitted.level.uvs !== undefined && fitted.level.uvs.length > 0);
-    for (const uv of fitted.level.uvs) assert.ok(uv >= -1e-12 && uv <= 1 + 1e-12);
+    const uvs = fitted.level.uvs;
+    assert.ok(uvs !== undefined && uvs !== null && uvs.length > 0);
+    for (const uv of uvs) assert.ok(uv >= -1e-12 && uv <= 1 + 1e-12);
     assert.ok(fitted.maximumEqualityError <= 1e-12);
     for (const levels of [1, 7])
       assert.throws(() => Geometry.fitSubdivisionRegions({ ...common, levels }), /integer from 2 to 6/);

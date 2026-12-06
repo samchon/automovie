@@ -215,17 +215,19 @@ export function test_engine_geometry_curve_owners(): void {
     paths: [largePath(0), largePath(1e200)],
     resolutionMm: 1e200,
   });
+  const largeNormals = large.mesh.normals;
   TestValidator.predicate(
     "large coordinates omit overflowed triangles and keep every normal unit or zero",
     large.counts.omittedZeroAreaTriangles > 0 &&
-      large.mesh.normals !== undefined &&
-      large.mesh.normals.length === large.counts.vertices * 3 &&
+      largeNormals !== undefined &&
+      largeNormals !== null &&
+      largeNormals.length === large.counts.vertices * 3 &&
       ((): boolean => {
-        for (let i: number = 0; i < large.mesh.normals.length; i += 3) {
+        for (let i: number = 0; i < largeNormals.length; i += 3) {
           const len: number = Math.hypot(
-            large.mesh.normals[i]!,
-            large.mesh.normals[i + 1]!,
-            large.mesh.normals[i + 2]!,
+            largeNormals[i]!,
+            largeNormals[i + 1]!,
+            largeNormals[i + 2]!,
           );
           if (!(len === 0 || Math.abs(len - 1) <= 1e-9)) return false;
         }

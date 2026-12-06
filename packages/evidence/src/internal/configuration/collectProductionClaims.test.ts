@@ -43,8 +43,9 @@ describe("collectProductionClaims", (): void => {
       ]);
       // Short route never emits long-only settings instruction claims.
       assert.equal(
-        claims.some((claim: IEvidenceClaim): boolean =>
-          claim.name.includes("settings canon realizes"),
+        claims.some(
+          (claim: IEvidenceClaim): boolean =>
+            claim.name?.includes("settings canon realizes") === true,
         ),
         false,
       );

@@ -33,7 +33,10 @@ describe("createNarrativeUnitFiles", (): void => {
         () =>
           createNarrativeUnitFiles({
             layer: "screenplay",
-            scope: { mode: "first-part-pilot", part },
+            scope: {
+              mode: "first-part-pilot",
+              part: part as `001-${string}`,
+            },
           }),
         /001-lower-kebab-case part directory/u,
         part,

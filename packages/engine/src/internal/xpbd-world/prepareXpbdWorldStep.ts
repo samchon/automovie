@@ -60,7 +60,7 @@ export function prepareXpbdWorldStep(
   const acceleration: number = h ** 4;
   const respond = prepareRespondXpbdArticulation();
   const motors = prepareXpbdJointMotors(h);
-  let reusedBoxes: XpbdWorldStepBounds[] = [];
+  const reusedBoxes: XpbdWorldStepBounds[] = [];
   const fillBoxes = (
     target: XpbdWorldStepBounds[],
   ): XpbdWorldStepBounds[] => {

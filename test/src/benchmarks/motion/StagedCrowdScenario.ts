@@ -85,7 +85,11 @@ export namespace StagedCrowdScenario {
       throw new Error("A staged crowd needs at least twelve actors");
     const duration = 10;
     const record = SCENES_COMBAT.find(({ id }) => id === "dojo");
-    if (record?.composition === undefined || record.takes.length === 0)
+    if (
+      record?.composition === undefined ||
+      record.composition === null ||
+      record.takes.length === 0
+    )
       throw new Error("The gallery Dojo choreography is unavailable");
     const source = SceneTake.apply(record.composition, record.takes[0]!);
     const motion: IPlaygroundComposition = {
@@ -406,14 +410,20 @@ function canonicalContactBody(source: IAutoMovieMotionHumanBody, duration: numbe
 }
 
 function partOf(bone: AutoMovieHumanoidBone): Endpoint["part"] {
-  switch (bone) {
-    case "leftUpperArm": case "rightUpperArm": case "leftLowerArm": case "rightLowerArm":
-    case "leftUpperLeg": case "rightUpperLeg": case "leftLowerLeg": case "rightLowerLeg":
-    case "leftFoot": case "rightFoot": case "head":
-      return bone;
-    default:
-      break;
-  }
+  if (
+    bone === "leftUpperArm" ||
+    bone === "rightUpperArm" ||
+    bone === "leftLowerArm" ||
+    bone === "rightLowerArm" ||
+    bone === "leftUpperLeg" ||
+    bone === "rightUpperLeg" ||
+    bone === "leftLowerLeg" ||
+    bone === "rightLowerLeg" ||
+    bone === "leftFoot" ||
+    bone === "rightFoot" ||
+    bone === "head"
+  )
+    return bone;
   if (bone === "hips") return "seat";
   if (bone.startsWith("left")) return "leftHand";
   if (bone.startsWith("right")) return "rightHand";

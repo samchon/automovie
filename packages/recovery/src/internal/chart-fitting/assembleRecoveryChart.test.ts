@@ -123,18 +123,19 @@ describe("assembleRecoveryChart", (): void => {
       () => assembleRecoveryChart([{ ...base, boundaries: [b0, b1, b2] }]),
       /four complete boundary authorities/u,
     );
+    const shiftedSpans: typeof b1.canonicalCurve.spans = [
+      [
+        [30, 0, 5],
+        [30, 10, 0],
+        [30, 20, 0],
+        [30, 30, 0],
+      ],
+    ];
     const shifted = {
       ...b1,
       canonicalCurve: {
         ...b1.canonicalCurve,
-        spans: [
-          [
-            [30, 0, 5] as AutoMovieVector3Tuple,
-            [30, 10, 0] as AutoMovieVector3Tuple,
-            [30, 20, 0] as AutoMovieVector3Tuple,
-            [30, 30, 0] as AutoMovieVector3Tuple,
-          ],
-        ],
+        spans: shiftedSpans,
       },
     };
     assert.throws(

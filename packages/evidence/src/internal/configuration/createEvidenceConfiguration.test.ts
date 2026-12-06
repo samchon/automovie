@@ -159,8 +159,8 @@ describe("createEvidenceConfiguration", (): void => {
       assert.equal(
         shortComplete.claims.some(
           (claim: IEvidenceClaim): boolean =>
-            claim.name.includes("research") ||
-            claim.name.includes("brief subjects"),
+            (claim.name ?? "").includes("research") ||
+            (claim.name ?? "").includes("brief subjects"),
         ),
         false,
       );
@@ -225,8 +225,9 @@ describe("createEvidenceConfiguration", (): void => {
       });
       assert.deepEqual(longComplete, longDisabled);
       assert.equal(
-        longComplete.claims.some((claim: IEvidenceClaim): boolean =>
-          claim.name.includes("construction review"),
+        longComplete.claims.some(
+          (claim: IEvidenceClaim): boolean =>
+            (claim.name ?? "").includes("construction review"),
         ),
         false,
       );
@@ -319,26 +320,30 @@ describe("createEvidenceConfiguration", (): void => {
         research: "complete",
       });
       assert.equal(
-        handoff.claims.find((claim: IEvidenceClaim): boolean =>
-          claim.name.startsWith("brief H2 units"),
+        handoff.claims.find(
+          (claim: IEvidenceClaim): boolean =>
+            (claim.name ?? "").startsWith("brief H2 units"),
         )?.disabled,
         true,
       );
       assert.equal(
-        handoff.claims.find((claim: IEvidenceClaim): boolean =>
-          claim.name.startsWith("brief construction review"),
+        handoff.claims.find(
+          (claim: IEvidenceClaim): boolean =>
+            (claim.name ?? "").startsWith("brief construction review"),
         ),
         undefined,
       );
       assert.equal(
-        handoff.claims.find((claim: IEvidenceClaim): boolean =>
-          claim.name.includes("brief work-specific contract"),
+        handoff.claims.find(
+          (claim: IEvidenceClaim): boolean =>
+            (claim.name ?? "").includes("brief work-specific contract"),
         )?.disabled,
         false,
       );
       assert.equal(
-        handoff.claims.find((claim: IEvidenceClaim): boolean =>
-          claim.name.startsWith("screenplay H2 units"),
+        handoff.claims.find(
+          (claim: IEvidenceClaim): boolean =>
+            (claim.name ?? "").startsWith("screenplay H2 units"),
         )?.disabled,
         false,
       );
@@ -352,8 +357,9 @@ describe("createEvidenceConfiguration", (): void => {
         research: "complete",
       });
       assert.equal(
-        allComplete.claims.find((claim: IEvidenceClaim): boolean =>
-          claim.name.includes("brief work-specific contract"),
+        allComplete.claims.find(
+          (claim: IEvidenceClaim): boolean =>
+            (claim.name ?? "").includes("brief work-specific contract"),
         )?.disabled,
         true,
       );

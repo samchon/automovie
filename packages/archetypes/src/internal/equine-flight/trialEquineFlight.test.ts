@@ -24,11 +24,13 @@ describe("trialEquineFlight", (): void => {
       legs: [{ kind: "straight" as const, length: 12 }],
     };
     const plan = AutoMovieArchetypeTrajectory.plan("horse", trajectory);
+    const tempo = horse.dimensions.tempo;
+    assert.ok(tempo !== undefined);
     const clock = createQuadrupedRideClock(
       species,
       trajectory,
       plan,
-      horse.dimensions.tempo,
+      tempo,
       horse.dimensions.withersHeight,
     );
     const canter: IQuadrupedStridePlanStride = { gait: "canter", lead: "left" };

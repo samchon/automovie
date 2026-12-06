@@ -24,8 +24,9 @@ describe("createPopulationObligationClaims", (): void => {
         true,
       );
       assert.equal(
-        active.some((claim: IEvidenceClaim): boolean =>
-          claim.name.includes("language/obligations/screenplay.md"),
+        active.some(
+          (claim: IEvidenceClaim): boolean =>
+            claim.name?.includes("language/obligations/screenplay.md") === true,
         ),
         true,
       );
