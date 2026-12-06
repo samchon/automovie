@@ -1,18 +1,24 @@
 import {
+  type IAutoMovieChannel,
   IAutoMovieChannelLimit,
+  type IAutoMovieClip,
   IAutoMovieDriver,
   IAutoMovieNode,
-  type IAutoMovieClip,
   type IAutoMovieResolveInput,
   type IAutoMovieResolveOutput,
   type IAutoMovieResolveViolation,
   type IAutoMovieSampledChannel,
+  type IAutoMovieTransform,
   type IAutoMovieValueDriver,
 } from "@automovie/interface";
 import { applyKeyedChannelLimit } from "../../animation-channels/applyKeyedChannelLimit";
 import { indexNodeChildren } from "../indexNodeChildren";
-import { prepareSampleClip } from "../../keyframes/clip-playback/prepareSampleClip";
-import { prepareSampleClipSequence } from "../../keyframes/clip-playback/prepareSampleClipSequence";
+import type { IPreparedClipSequence } from "../../keyframes/clip-playback/IPreparedClipSequence";
+import type { IPreparedTrack } from "../../keyframes/clip-playback/IPreparedTrack";
+import type { IPreparedTracks } from "../../keyframes/clip-playback/IPreparedTracks";
+import { prepareClipSequence } from "../../keyframes/clip-playback/prepareClipSequence";
+import { prepareProjectClipSequence } from "../../keyframes/clip-playback/prepareProjectClipSequence";
+import { prepareTracks } from "../../keyframes/clip-playback/prepareTracks";
 import { bindProfile } from "./bindProfile";
 import { channelKey } from "./channelKey";
 import { deferPreparation } from "./deferPreparation";
@@ -22,20 +28,35 @@ import { prepareApplyDriven } from "./prepareApplyDriven";
 import { prepareResolveWorldDrivers } from "./prepareResolveWorldDrivers";
 import { prepareSceneComposition } from "./prepareSceneComposition";
 
-/** Prepare the scene graph, their clip channels and resolution policy. */
+/**
+ * Prepare the scene graph, their clip channels and resolution policy.
+ *
+ * Clip tracks are bound once to node slots and transform paths at preparation
+ * (as in Three.js `PropertyBinding::bind`, 55ac1a2,
+ * `src/animation/PropertyBinding.js:73`, MIT, and Godot's
+ * `AnimationMixer::_update_caches`, 8bcb7986fa,
+ * `scene/animation/animation_mixer.cpp:662`, MIT), so frames without value
+ * drivers sample directly into bound slots with zero per-frame string map
+ * construction, zero static-node lookups and zero per-frame track validation
+ * on valid scenes.
+ */
 export function prepareResolveFrame(
   input: Omit<IAutoMovieResolveInput, "seconds">,
 ): (t: number) => IAutoMovieResolveOutput {
-  const nodesById = new Map(
-    input.nodes.map((node) => [node.id, node] as const),
-  );
-  const children = indexNodeChildren(input.nodes);
-  const readClip = deferPreparation(() =>
-    input.clip === null
-      ? null
-      : Array.isArray(input.clip)
-        ? prepareSampleClipSequence(input.clip)
-        : prepareSampleClip(input.clip as IAutoMovieClip),
+  const nodes: readonly IAutoMovieNode[] = input.nodes;
+  const nodesById: Map<string, IAutoMovieNode> = new Map();
+  const nodeIndexById: Map<string, number> = new Map();
+  for (let index: number = 0; index < nodes.length; ++index) {
+    const node: IAutoMovieNode = nodes[index]!;
+    nodesById.set(node.id, node);
+    nodeIndexById.set(node.id, index);
+  }
+  const children: Map<string, string[]> = indexNodeChildren(nodes);
+  const readClip: () => IBoundClipSource | null = deferPreparation(
+    (): IBoundClipSource | null =>
+      input.clip === null
+        ? null
+        : prepareBoundClipSource(input.clip, nodes, nodeIndexById),
   );
 
   // Profiles precede direct inputs. Prepare the policy independently so a
@@ -45,7 +66,8 @@ export function prepareResolveFrame(
     const drivers: IAutoMovieDriver[] = [];
     for (const application of input.profiles ?? []) {
       const bound = bindProfile(application);
-      for (const limit of bound.limits) limits.push({ limit, profile: application.profile.id });
+      for (const limit of bound.limits)
+        limits.push({ limit, profile: application.profile.id });
       drivers.push(...bound.drivers);
     }
     for (const limit of input.limits) limits.push({ limit, profile: null });
@@ -53,7 +75,8 @@ export function prepareResolveFrame(
     const channel: IAutoMovieValueDriver[] = [];
     const world: IAutoMovieDriver[] = [];
     for (const driver of drivers)
-      if (driver.type === "copy" || driver.type === "driven") channel.push(driver);
+      if (driver.type === "copy" || driver.type === "driven")
+        channel.push(driver);
       else world.push(driver);
     return {
       limits: limits.map((entry) => ({
@@ -70,74 +93,333 @@ export function prepareResolveFrame(
     };
   });
   const readComposition = deferPreparation(() =>
-    prepareSceneComposition(input.nodes),
+    prepareSceneComposition(nodes),
   );
-  const entries = input.nodes.map((node) => ({
-    node,
-    translation: `node:${node.id}:translation`,
-    rotation: `node:${node.id}:rotation`,
-    scale: `node:${node.id}:scale`,
-    weights: `node:${node.id}:weights`,
-  }));
 
   return (t): IAutoMovieResolveOutput => {
-    const sampled = new Map<string, IAutoMovieSampledChannel>();
-    const source = readClip();
-    if (source !== null) {
-      const values = source.sample(t);
-      for (const [place, key] of source.keys.entries()) {
-        const channel = values[place];
-        if (channel !== undefined) sampled.set(key, channel);
+    const source: IBoundClipSource | null = readClip();
+    const policy = readPolicy();
+    const weights: Map<string, number[]> = new Map();
+    const violations: IAutoMovieResolveViolation[] = [];
+    const local: (IAutoMovieTransform | undefined)[] = [];
+
+    if (policy.channel.length === 0) {
+      if (source !== null) {
+        const useAll: boolean = policy.limits.length > 0;
+        const values: (number[] | undefined)[] = useAll
+          ? source.sampleAll(t)
+          : source.sampleNodes(t);
+        const missingList: readonly IMissingNodeSlot[] = useAll
+          ? source.missingAll
+          : source.missingNodes;
+        for (const slot of missingList)
+          if (values[slot.sampleIndex] !== undefined)
+            throw new Error(
+              `sampled channel "${slot.key}" references missing node "${slot.node}"`,
+            );
+        if (useAll) {
+          for (const entry of policy.limits) {
+            const key: string = entry.key();
+            const place: number | undefined = source.placeByKey.get(key);
+            if (place === undefined) continue;
+            const current: number[] | undefined = values[place];
+            if (current === undefined) continue;
+            const outcome = applyKeyedChannelLimit(current, entry.limit, key);
+            values[place] = outcome.value;
+            for (const v of outcome.violations)
+              violations.push(
+                entry.profile === null
+                  ? { ...v, channel: key }
+                  : { ...v, channel: key, profile: entry.profile },
+              );
+          }
+        }
+        const weightSlots: readonly IWeightSlot[] = useAll
+          ? source.weightAll
+          : source.weightNodes;
+        for (const { nodeId, sampleIndex } of weightSlots) {
+          const w: number[] | undefined = values[sampleIndex];
+          if (w !== undefined) weights.set(nodeId, w);
+        }
+        const trsSlots: readonly IAnimatedNodeSlot[] = useAll
+          ? source.trsAll
+          : source.trsNodes;
+        for (const { nodeIndex, node, tSlot, rSlot, sSlot } of trsSlots) {
+          const tv: number[] | undefined = tSlot < 0 ? undefined : values[tSlot];
+          const rv: number[] | undefined = rSlot < 0 ? undefined : values[rSlot];
+          const sv: number[] | undefined = sSlot < 0 ? undefined : values[sSlot];
+          if (tv === undefined && rv === undefined && sv === undefined)
+            continue;
+          local[nodeIndex] = {
+            translation: tv !== undefined ? toVec3(tv) : node.transform.translation,
+            rotation: rv !== undefined ? toQuat(rv) : node.transform.rotation,
+            scale: sv !== undefined ? toVec3(sv) : node.transform.scale,
+          };
+        }
+      } else {
+        for (const entry of policy.limits) entry.key();
+      }
+    } else {
+      const sampled: Map<string, IAutoMovieSampledChannel> = new Map();
+      if (source !== null) source.sampleIntoMap(t, sampled);
+      for (const drive of policy.channel) drive(sampled);
+      validateSampledNodeChannels(sampled, nodesById);
+      for (const entry of policy.limits) {
+        const key: string = entry.key();
+        const hit: IAutoMovieSampledChannel | undefined = sampled.get(key);
+        if (hit === undefined) continue;
+        const outcome = applyKeyedChannelLimit(hit.value, entry.limit, key);
+        hit.value = outcome.value;
+        for (const v of outcome.violations)
+          violations.push(
+            entry.profile === null
+              ? { ...v, channel: key }
+              : { ...v, channel: key, profile: entry.profile },
+          );
+      }
+      // Read only touched node channels (O(|sampled|)) instead of scanning all
+      // static nodes, then emit weights in declared node order.
+      const touchedT: (number[] | undefined)[] = [];
+      const touchedR: (number[] | undefined)[] = [];
+      const touchedS: (number[] | undefined)[] = [];
+      const touchedW: (number[] | undefined)[] = [];
+      const touchedTrsIndices: number[] = [];
+      const touchedWeightIndices: number[] = [];
+      const seenTrs: Set<number> = new Set();
+      for (const hit of sampled.values()) {
+        if (hit.channel.kind !== "node") continue;
+        const index: number | undefined = nodeIndexById.get(hit.channel.node);
+        if (index === undefined) continue;
+        switch (hit.channel.path) {
+          case "translation":
+            touchedT[index] = hit.value;
+            if (!seenTrs.has(index)) {
+              seenTrs.add(index);
+              touchedTrsIndices.push(index);
+            }
+            break;
+          case "rotation":
+            touchedR[index] = hit.value;
+            if (!seenTrs.has(index)) {
+              seenTrs.add(index);
+              touchedTrsIndices.push(index);
+            }
+            break;
+          case "scale":
+            touchedS[index] = hit.value;
+            if (!seenTrs.has(index)) {
+              seenTrs.add(index);
+              touchedTrsIndices.push(index);
+            }
+            break;
+          case "weights":
+            if (touchedW[index] === undefined) touchedWeightIndices.push(index);
+            touchedW[index] = hit.value;
+            break;
+        }
+      }
+      if (touchedWeightIndices.length > 1)
+        touchedWeightIndices.sort((a: number, b: number): number => a - b);
+      for (const index of touchedWeightIndices)
+        weights.set(nodes[index]!.id, touchedW[index]!);
+      for (const index of touchedTrsIndices) {
+        const node: IAutoMovieNode = nodes[index]!;
+        const tv: number[] | undefined = touchedT[index];
+        const rv: number[] | undefined = touchedR[index];
+        const sv: number[] | undefined = touchedS[index];
+        local[index] = {
+          translation: tv !== undefined ? toVec3(tv) : node.transform.translation,
+          rotation: rv !== undefined ? toQuat(rv) : node.transform.rotation,
+          scale: sv !== undefined ? toVec3(sv) : node.transform.scale,
+        };
       }
     }
 
-    const policy = readPolicy();
-    for (const drive of policy.channel) drive(sampled);
-    validateSampledNodeChannels(sampled, nodesById);
-
-    const violations: IAutoMovieResolveViolation[] = [];
-    for (const entry of policy.limits) {
-      const key = entry.key();
-      const hit = sampled.get(key);
-      if (hit === undefined) continue;
-      const outcome = applyKeyedChannelLimit(hit.value, entry.limit, key);
-      hit.value = outcome.value;
-      for (const v of outcome.violations)
-        violations.push(
-          entry.profile === null
-            ? { ...v, channel: key }
-            : { ...v, channel: key, profile: entry.profile },
-        );
-    }
-
-    const weights = new Map<string, number[]>();
-    const local = entries.map(
-      ({ node, translation, rotation, scale, weights: key }) => {
-        const t = sampled.get(translation);
-        const r = sampled.get(rotation);
-        const s = sampled.get(scale);
-        const w = sampled.get(key);
-        if (w !== undefined) weights.set(node.id, w.value);
-        return t === undefined && r === undefined && s === undefined
-          ? undefined
-          : {
-              translation: t ? toVec3(t.value) : node.transform.translation,
-              rotation: r ? toQuat(r.value) : node.transform.rotation,
-              scale: s ? toVec3(s.value) : node.transform.scale,
-            };
-      },
-    );
-    const world = readComposition()(local);
+    const world: Map<string, number[]> = readComposition()(local);
     if (policy.world.length === 0)
       return { world, weights, violations, deferredDrivers: [] };
 
-    const localById = new Map(
-      entries.map(
-        ({ node }, at) => [node.id, local[at] ?? node.transform] as const,
-      ),
+    const localById: Map<string, IAutoMovieTransform> = new Map();
+    for (let index: number = 0; index < nodes.length; ++index) {
+      const node: IAutoMovieNode = nodes[index]!;
+      localById.set(node.id, local[index] ?? node.transform);
+    }
+    const deferredDrivers: IAutoMovieDriver[] = policy.driveWorld(
+      world,
+      localById,
     );
-    const deferredDrivers = policy.driveWorld(world, localById);
     return { world, weights, violations, deferredDrivers };
+  };
+}
+
+/**
+ * Bind a single clip or clip sequence once to node slots and direct value
+ * readers, separating node-only sampling from full-channel sampling.
+ */
+function prepareBoundClipSource(
+  clipInput: IAutoMovieClip | readonly IAutoMovieClip[],
+  nodes: readonly IAutoMovieNode[],
+  nodeIndexById: ReadonlyMap<string, number>,
+): IBoundClipSource {
+  let keys: readonly string[];
+  let channels: readonly IAutoMovieChannel[];
+  let sampleAll: (t: number) => (number[] | undefined)[];
+  let sampleNodes: (t: number) => (number[] | undefined)[];
+  let nodePlaces: number[];
+
+  if (Array.isArray(clipInput)) {
+    const sequence: IPreparedClipSequence = prepareClipSequence(clipInput);
+    keys = sequence.keys;
+    const channelByKey: Map<string, IAutoMovieChannel> = new Map();
+    for (const clip of sequence.clips) {
+      for (let i: number = 0; i < clip.keys.length; ++i) {
+        const key: string = clip.keys[i]!;
+        if (!channelByKey.has(key)) channelByKey.set(key, clip.tracks[i]!.channel);
+      }
+    }
+    channels = keys.map((key: string): IAutoMovieChannel => channelByKey.get(key)!);
+    const allPlaces: number[] = keys.map((_: string, place: number): number => place);
+    nodePlaces = [];
+    for (let place: number = 0; place < channels.length; ++place)
+      if (channels[place]!.kind === "node") nodePlaces.push(place);
+    sampleAll = prepareProjectClipSequence(sequence, allPlaces);
+    sampleNodes =
+      nodePlaces.length === allPlaces.length
+        ? sampleAll
+        : prepareProjectClipSequence(sequence, nodePlaces);
+  } else {
+    const prepared: IPreparedTracks = prepareTracks(clipInput as IAutoMovieClip);
+    keys = prepared.keys;
+    channels = prepared.tracks.map((track: IPreparedTrack): IAutoMovieChannel => track.channel);
+    nodePlaces = [];
+    const nodeTrackList: IPreparedTrack[] = [];
+    const nodeClockIndices: number[] = [];
+    const clockSeen: Set<number> = new Set();
+    for (let place: number = 0; place < prepared.tracks.length; ++place) {
+      const track: IPreparedTrack = prepared.tracks[place]!;
+      if (track.channel.kind !== "node") continue;
+      nodePlaces.push(place);
+      nodeTrackList.push(track);
+      if (track.clock >= 0 && !clockSeen.has(track.clock)) {
+        clockSeen.add(track.clock);
+        nodeClockIndices.push(track.clock);
+      }
+    }
+    sampleAll = (t: number): (number[] | undefined)[] => {
+      const time: number = prepared.normalize(t);
+      const segments: number[] = prepared.clocks.map(
+        (segmentAt: (time: number) => number): number => segmentAt(time),
+      );
+      return prepared.tracks.map((track: IPreparedTrack): number[] =>
+        track.read(time, track.clock < 0 ? 0 : segments[track.clock]!),
+      );
+    };
+    sampleNodes =
+      nodePlaces.length === prepared.tracks.length
+        ? sampleAll
+        : (t: number): (number[] | undefined)[] => {
+            const time: number = prepared.normalize(t);
+            const segments: number[] = [];
+            for (const clockIndex of nodeClockIndices)
+              segments[clockIndex] = prepared.clocks[clockIndex]!(time);
+            return nodeTrackList.map((track: IPreparedTrack): number[] =>
+              track.read(time, track.clock < 0 ? 0 : segments[track.clock]!),
+            );
+          };
+  }
+
+  const placeByKey: Map<string, number> = new Map();
+  for (let place: number = 0; place < keys.length; ++place)
+    placeByKey.set(keys[place]!, place);
+
+  const allSlots = buildBoundNodeSlots(
+    keys,
+    channels,
+    keys.map((_: string, place: number): number => place),
+    nodes,
+    nodeIndexById,
+  );
+  const nodeSlots =
+    nodePlaces.length === keys.length
+      ? allSlots
+      : buildBoundNodeSlots(keys, channels, nodePlaces, nodes, nodeIndexById);
+
+  function sampleIntoMap(
+    t: number,
+    sampled: Map<string, IAutoMovieSampledChannel>,
+  ): void {
+    const values: (number[] | undefined)[] = sampleAll(t);
+    for (let place: number = 0; place < keys.length; ++place) {
+      const value: number[] | undefined = values[place];
+      if (value !== undefined)
+        sampled.set(keys[place]!, { channel: { ...channels[place]! }, value });
+    }
+  }
+
+  return {
+    placeByKey,
+    sampleAll,
+    sampleNodes,
+    sampleIntoMap,
+    trsAll: allSlots.trs,
+    weightAll: allSlots.weights,
+    missingAll: allSlots.missing,
+    trsNodes: nodeSlots.trs,
+    weightNodes: nodeSlots.weights,
+    missingNodes: nodeSlots.missing,
+  };
+}
+
+/**
+ * Group bound node channels by target node index once at preparation, sorting
+ * weight slots by declared node order so output map iteration stays identical.
+ */
+function buildBoundNodeSlots(
+  keys: readonly string[],
+  channels: readonly IAutoMovieChannel[],
+  places: readonly number[],
+  nodes: readonly IAutoMovieNode[],
+  nodeIndexById: ReadonlyMap<string, number>,
+): IBoundNodeSlots {
+  const missing: IMissingNodeSlot[] = [];
+  const weights: IWeightSlot[] = [];
+  const trsByNode: Map<number, IMutableAnimatedNodeSlot> = new Map();
+  for (let sampleIndex: number = 0; sampleIndex < places.length; ++sampleIndex) {
+    const place: number = places[sampleIndex]!;
+    const channel: IAutoMovieChannel = channels[place]!;
+    if (channel.kind !== "node") continue;
+    const nodeIndex: number | undefined = nodeIndexById.get(channel.node);
+    if (nodeIndex === undefined) {
+      missing.push({ sampleIndex, key: keys[place]!, node: channel.node });
+      continue;
+    }
+    if (channel.path === "weights") {
+      weights.push({ nodeIndex, nodeId: nodes[nodeIndex]!.id, sampleIndex });
+      continue;
+    }
+    let slot: IMutableAnimatedNodeSlot | undefined = trsByNode.get(nodeIndex);
+    if (slot === undefined) {
+      slot = {
+        nodeIndex,
+        node: nodes[nodeIndex]!,
+        tSlot: -1,
+        rSlot: -1,
+        sSlot: -1,
+      };
+      trsByNode.set(nodeIndex, slot);
+    }
+    if (channel.path === "translation") slot.tSlot = sampleIndex;
+    else if (channel.path === "rotation") slot.rSlot = sampleIndex;
+    else slot.sSlot = sampleIndex;
+  }
+  if (weights.length > 1)
+    weights.sort(
+      (a: IWeightSlot, b: IWeightSlot): number => a.nodeIndex - b.nodeIndex,
+    );
+  return {
+    trs: Array.from(trsByNode.values()),
+    weights,
+    missing,
   };
 }
 
@@ -147,6 +429,56 @@ export function prepareResolveFrame(
 interface ILimitEntry {
   limit: IAutoMovieChannelLimit;
   profile: string | null;
+}
+
+interface IBoundClipSource {
+  readonly placeByKey: ReadonlyMap<string, number>;
+  readonly sampleAll: (t: number) => (number[] | undefined)[];
+  readonly sampleNodes: (t: number) => (number[] | undefined)[];
+  readonly sampleIntoMap: (
+    t: number,
+    sampled: Map<string, IAutoMovieSampledChannel>,
+  ) => void;
+  readonly trsAll: readonly IAnimatedNodeSlot[];
+  readonly weightAll: readonly IWeightSlot[];
+  readonly missingAll: readonly IMissingNodeSlot[];
+  readonly trsNodes: readonly IAnimatedNodeSlot[];
+  readonly weightNodes: readonly IWeightSlot[];
+  readonly missingNodes: readonly IMissingNodeSlot[];
+}
+
+interface IBoundNodeSlots {
+  readonly trs: readonly IAnimatedNodeSlot[];
+  readonly weights: readonly IWeightSlot[];
+  readonly missing: readonly IMissingNodeSlot[];
+}
+
+interface IAnimatedNodeSlot {
+  readonly nodeIndex: number;
+  readonly node: IAutoMovieNode;
+  readonly tSlot: number;
+  readonly rSlot: number;
+  readonly sSlot: number;
+}
+
+interface IMutableAnimatedNodeSlot {
+  readonly nodeIndex: number;
+  readonly node: IAutoMovieNode;
+  tSlot: number;
+  rSlot: number;
+  sSlot: number;
+}
+
+interface IWeightSlot {
+  readonly nodeIndex: number;
+  readonly nodeId: string;
+  readonly sampleIndex: number;
+}
+
+interface IMissingNodeSlot {
+  readonly sampleIndex: number;
+  readonly key: string;
+  readonly node: string;
 }
 
 function toVec3(a: number[]): IToVec3Result {

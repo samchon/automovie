@@ -162,6 +162,84 @@ test("reports a failed clip at read time before a separately prepared scene erro
   assert.equal(attempts, 1);
 });
 
+test("keeps static subtree rest preparation constant across N=10 vs N=200 shuffled and interleaved frames (#4699)", (): void => {
+  const count: number = 64;
+  let staticRestReads: number = 0;
+  let trackReads: number = 0;
+  const nodes: IAutoMovieNode[] = [];
+  for (let i: number = 0; i < count; ++i) {
+    const id: string = `static-${i}`;
+    const parent: string | null = i === 0 ? null : `static-${i - 1}`;
+    nodes.push(
+      node(
+        id,
+        parent,
+        observedTranslation(1, (): void => {
+          ++staticRestReads;
+        }),
+      ),
+    );
+  }
+  nodes.push(node("mover", "static-63", transform(0)));
+
+  const moverChannel: IAutoMovieNodeChannel = {
+    kind: "node",
+    node: "mover",
+    path: "translation",
+  };
+  const tracks: IAutoMovieTrack[] = [
+    {
+      channel: moverChannel,
+      times: [0, 10],
+      values: [0, 0, 0, 10, 0, 0],
+      interpolation: "linear",
+    },
+    {
+      channel: { kind: "pointer", pointer: "/unused", valueType: "scalar" },
+      times: [0, 10],
+      values: [0, 5],
+      interpolation: "linear",
+    },
+  ];
+  const clip: IAutoMovieClip = {
+    id: "deep-static",
+    name: null,
+    duration: 10,
+    loop: "none",
+    get tracks(): IAutoMovieTrack[] {
+      ++trackReads;
+      return tracks;
+    },
+  };
+
+  const first = prepareResolveFrame({ nodes, clip, limits: [] });
+  const second = prepareResolveFrame({ nodes, clip, limits: [] });
+  const preparedRestReads: number = staticRestReads;
+  const preparedTrackReads: number = trackReads;
+  // Each of the 64 static nodes is read once per preparation (128 total).
+  assert.equal(preparedRestReads, 2 * count);
+  assert.ok(preparedTrackReads > 0);
+
+  // Sample N=10 then N=200 frames in repeated, reversed, shuffled and interleaved order.
+  for (const samples of [10, 200]) {
+    for (let k: number = 0; k < samples; ++k) {
+      const idx: number = (k * 37) % samples;
+      const t: number = (idx / samples) * 10;
+      const outA: IAutoMovieResolveOutput = first(t);
+      const outB: IAutoMovieResolveOutput = second(10 - t);
+      assert.ok(Math.abs(worldX(outA.world, "static-63") - count) < 1e-12);
+      assert.ok(Math.abs(worldX(outA.world, "mover") - (count + t)) < 1e-12);
+      assert.ok(Math.abs(worldX(outB.world, "mover") - (count + 10 - t)) < 1e-12);
+      // Caller mutation of a returned static world matrix must never corrupt cached rest worlds.
+      outA.world.get("static-63")![12] = -999;
+    }
+  }
+  assert.equal(staticRestReads, preparedRestReads);
+  assert.equal(trackReads, preparedTrackReads);
+  assert.ok(Math.abs(worldX(first(2.5).world, "static-63") - count) < 1e-12);
+  assert.ok(Math.abs(worldX(first(2.5).world, "mover") - (count + 2.5)) < 1e-12);
+});
+
 interface IPreparationReads {
   rest: number;
   tracks: number;
