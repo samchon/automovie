@@ -290,7 +290,19 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
   const headVirtualRoots: readonly string[] = [
     path.join(benchmarkRoot, "test", "src", "benchmarks", "motion"),
     path.join(benchmarkRoot, "test", "src", "support"),
-    path.join(benchmarkRoot, "gallery", "src"),
+  ];
+  const virtualGalleryEntry = path.join(root, "gallery", "src", "index.ts");
+  const legacyGalleryModules: readonly (readonly string[])[] = [
+    ["website", "src", "baked", "BakedTake.ts"],
+    ["website", "src", "playground", "package", "PlaygroundBodies.ts"],
+    ["website", "src", "playground", "package", "PlaygroundChain.ts"],
+    ["website", "src", "playground", "package", "PlaygroundPerformance.ts"],
+    ["website", "src", "scenes", "SCENE_FPS.ts"],
+    ["website", "src", "scenes", "SceneTake.ts"],
+    ["website", "src", "scenes", "data", "SCENES_COMBAT.ts"],
+    ["website", "src", "takes", "package", "TakeCompute.ts"],
+    ["website", "build", "checkSceneTakes.ts"],
+    ["website", "build", "sceneChecks.ts"],
   ];
   const isWithin = (base: string, target: string): boolean => {
     const rel = path.relative(base, target);
@@ -325,7 +337,7 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
       options?: unknown,
     ): string => {
       if (request === "@automovie/gallery") {
-        return path.join(root, "gallery", "src", "index.ts");
+        return virtualGalleryEntry;
       }
       try {
         return originalResolve.call(moduleInternals, request, parent, isMain, options);
@@ -337,6 +349,9 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
           }
           if (request === "lz-string") {
             return createRequire(path.join(benchmarkRoot, "gallery/package.json")).resolve("lz-string");
+          }
+          if (request === "three") {
+            return fromRunner.resolve("three");
           }
           if (
             parent?.filename !== undefined &&
@@ -362,11 +377,21 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
         assert(native, `No installed TypeScript loader for ${file}`);
         return native(module, file);
       }
-      const sourceFile =
-        root !== benchmarkRoot && !fs.existsSync(file)
-          ? path.join(benchmarkRoot, relative)
-          : file;
-      const content = fs.readFileSync(sourceFile, "utf8");
+      let content: string;
+      if (root !== benchmarkRoot && file === virtualGalleryEntry && !fs.existsSync(file)) {
+        // Older baselines predate the root gallery package and keep these modules under website/.
+        content = legacyGalleryModules
+          .map((segments) => path.join(root, ...segments))
+          .filter((candidate) => fs.existsSync(candidate))
+          .map((candidate) => `export * from ${JSON.stringify(candidate)};`)
+          .join("\n");
+      } else {
+        const sourceFile =
+          root !== benchmarkRoot && !fs.existsSync(file)
+            ? path.join(benchmarkRoot, relative)
+            : file;
+        content = fs.readFileSync(sourceFile, "utf8");
+      }
       (module as ICompilableModule)._compile(
         compile(observe === undefined ? content : observe(relative, content), file),
         file,
