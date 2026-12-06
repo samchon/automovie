@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
@@ -5,7 +6,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { closeHumanArmPaceDuration } from "../arm-trajectory/timing/closeHumanArmPaceDuration";
-import { prepareMinimizeHumanBrent } from "../body-fit/prepareMinimizeHumanBrent";
 
 /*
  * Square the speed to bracket its largest sampled value with nine reads and
@@ -23,14 +23,12 @@ export function admitHumanLimbSpeed(
   limit: number,
 ): void {
   const curve: IAutoMovieMotionHumanPreparedCurve = track.position;
-  const minimize: ReturnType<typeof prepareMinimizeHumanBrent> =
-    prepareMinimizeHumanBrent(TOLERANCE);
   const total: number =
     curve.times
       .slice(1)
       .reduce(
         (most: number, _: number, segment: number): number =>
-          Math.max(most, fastest(curve, segment, minimize)),
+          Math.max(most, fastest(curve, segment)),
         0,
       ) / limit;
   const span: number = curve.times[curve.times.length - 1]! - curve.times[0]!;
@@ -68,7 +66,6 @@ const TOLERANCE: number = 1e-9;
 function fastest(
   curve: IAutoMovieMotionHumanPreparedCurve,
   segment: number,
-  minimize: ReturnType<typeof prepareMinimizeHumanBrent>,
 ): number {
   const squared: (u: number) => number = prepareSquared(curve, segment);
   let greatest: number = 0;
@@ -79,10 +76,11 @@ function fastest(
   return Math.sqrt(
     Math.max(
       read[greatest]!,
-      -minimize(
+      -AutoMovieEngineMath.bracketedMinimum(
         (u: number): number => -squared(u),
         RATIOS[Math.max(0, greatest - 1)]!,
         RATIOS[Math.min(RATIOS.length - 1, greatest + 1)]!,
+        TOLERANCE,
       ).value,
     ),
   );
