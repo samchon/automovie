@@ -6,8 +6,9 @@ import {
 import { Document } from "@gltf-transform/core";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { nclose, throwsError } from "../../../../test/src/features/internal/predicates";
-import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * Ingest a hand-built glTF {@link Document} into the core node graph and clips,

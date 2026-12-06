@@ -6,8 +6,8 @@ import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { createExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/createExternalModelHierarchyFixture";
 import { inspectExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
-import { throwsError } from "../../../../test/src/features/internal/predicates";
-import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
+import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * Scene selections reference unique roots of the already validated node forest. Sharing a root between scenes does not give the node another parent.

@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { createDialogueReceiptFixture } from "../../../../test/src/features/internal/createDialogueReceiptFixture";
-import { throwsError } from "../../../../test/src/features/internal/predicates";
+import { createDialogueReceiptFixture } from "../../../../test/src/support/engine/createDialogueReceiptFixture";
+import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**
  * A generated line's receipt is admitted only against its own line and bytes.

@@ -2,8 +2,9 @@ import { AutoMovieIngestExternalModel } from "@automovie/ingest";
 import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { namedFacts, throwsError } from "../../../../test/src/features/internal/predicates";
-import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * Motion inspection grounds every semantic mapping in the exact glTF node

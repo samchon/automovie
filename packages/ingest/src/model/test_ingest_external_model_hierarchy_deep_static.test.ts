@@ -3,8 +3,8 @@ import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { createExternalModelHierarchyChain } from "../../../../test/src/support/ingest/model-hierarchy/createExternalModelHierarchyChain";
 import { inspectExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
-import { throwsError } from "../../../../test/src/features/internal/predicates";
-import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
+import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * Source node depth is graph data, so static admission walks parents without consuming one JavaScript call frame per node.

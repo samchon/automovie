@@ -5,11 +5,18 @@ import type {
   IAutoMovieFontSegment,
 } from "@automovie/interface";
 
-import { TrueTypeByteReader } from "./TrueTypeByteReader";
+import type { ITrueTypeBytes } from "./ITrueTypeBytes";
+import { openTrueTypeBytes } from "./openTrueTypeBytes";
 import { readTrueTypeCharacterMap } from "./readTrueTypeCharacterMap";
 import { readTrueTypeGlyphOutline } from "./readTrueTypeGlyphOutline";
+import { readTrueTypeInt16 } from "./readTrueTypeInt16";
 import { readTrueTypeKerning } from "./readTrueTypeKerning";
 import { readTrueTypeNames } from "./readTrueTypeNames";
+import { readTrueTypeTag } from "./readTrueTypeTag";
+import { readTrueTypeUint16 } from "./readTrueTypeUint16";
+import { readTrueTypeUint32 } from "./readTrueTypeUint32";
+import { requireTrueTypeSpan } from "./requireTrueTypeSpan";
+import { sliceTrueTypeBytes } from "./sliceTrueTypeBytes";
 
 /**
  * Tables every admitted font must carry.
@@ -25,9 +32,9 @@ const REQUIRED: readonly string[] = [
 ];
 
 export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
-  const reader: TrueTypeByteReader = new TrueTypeByteReader(bytes);
-  const version: number = reader.u32(0, "sfnt header");
-  const tag: string = reader.tag(0, "sfnt header");
+  const reader: ITrueTypeBytes = openTrueTypeBytes(bytes);
+  const version: number = readTrueTypeUint32(reader, 0, "sfnt header");
+  const tag: string = readTrueTypeTag(reader, 0, "sfnt header");
   if (tag === "OTTO")
     throw new Error(
       "The font has CFF outlines (sfnt version OTTO); only TrueType outlines are supported",
@@ -50,69 +57,69 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
     );
 
   // The table directory; every record must lie inside the bytes.
-  const count: number = reader.u16(4, "sfnt header");
-  const tables: Map<string, IDecodeTrueTypeFontTablesEntry> = new Map();
+  const count: number = readTrueTypeUint16(reader, 4, "sfnt header");
+  const tables: Map<string, ITableRecord> = new Map();
   for (let index: number = 0; index < count; ++index) {
     const record: number = 12 + index * 16;
-    const name: string = reader.tag(record, "table record");
-    const offset: number = reader.u32(record + 8, "table record");
-    const length: number = reader.u32(record + 12, "table record");
-    reader.require(offset, length, `table "${name}"`);
+    const name: string = readTrueTypeTag(reader, record, "table record");
+    const offset: number = readTrueTypeUint32(reader, record + 8, "table record");
+    const length: number = readTrueTypeUint32(reader, record + 12, "table record");
+    requireTrueTypeSpan(reader, offset, length, `table "${name}"`);
     tables.set(name, { offset, length });
   }
   for (const name of REQUIRED)
     if (!tables.has(name))
       throw new Error(`The TrueType font is missing required table "${name}"`);
-  function table(name: string, minimum: number): TrueTypeByteReader {
-    const found: IDecodeTrueTypeFontFound = tables.get(name)!;
+  function table(name: string, minimum: number): ITrueTypeBytes {
+    const found: ITableRecord = tables.get(name)!;
     if (found.length < minimum)
       throw new Error(
         `TrueType table "${name}" is ${found.length} bytes and requires at least ${minimum}`,
       );
-    return reader.slice(found.offset, found.length, `"${name}" table`);
+    return sliceTrueTypeBytes(reader, found.offset, found.length, `"${name}" table`);
   }
 
-  const head: TrueTypeByteReader = table("head", 54);
-  if (head.u32(12, "head") !== 0x5f0f3cf5)
+  const head: ITrueTypeBytes = table("head", 54);
+  if (readTrueTypeUint32(head, 12, "head") !== 0x5f0f3cf5)
     throw new Error("TrueType head table magic number is not 0x5F0F3CF5");
-  const unitsPerEm: number = head.u16(18, "head");
+  const unitsPerEm: number = readTrueTypeUint16(head, 18, "head");
   if (unitsPerEm < 16 || unitsPerEm > 16384)
     throw new Error(
       `TrueType units per em ${unitsPerEm} is outside the 16 to 16384 range the format allows`,
     );
-  const longOffsets: boolean = head.i16(50, "head") === 1;
+  const longOffsets: boolean = readTrueTypeInt16(head, 50, "head") === 1;
 
-  const hhea: TrueTypeByteReader = table("hhea", 36);
-  const ascender: number = hhea.i16(4, "hhea");
-  const descender: number = hhea.i16(6, "hhea");
-  const lineGap: number = hhea.i16(8, "hhea");
-  const metrics: number = hhea.u16(34, "hhea");
-  const glyphCount: number = table("maxp", 6).u16(4, "maxp");
+  const hhea: ITrueTypeBytes = table("hhea", 36);
+  const ascender: number = readTrueTypeInt16(hhea, 4, "hhea");
+  const descender: number = readTrueTypeInt16(hhea, 6, "hhea");
+  const lineGap: number = readTrueTypeInt16(hhea, 8, "hhea");
+  const metrics: number = readTrueTypeUint16(hhea, 34, "hhea");
+  const glyphCount: number = readTrueTypeUint16(table("maxp", 6), 4, "maxp");
   if (metrics === 0 || metrics > glyphCount)
     throw new Error(
       `TrueType hhea declares ${metrics} horizontal metrics for ${glyphCount} glyphs`,
     );
 
   // Glyphs past the last full metric repeat its advance.
-  const hmtx: TrueTypeByteReader = table(
+  const hmtx: ITrueTypeBytes = table(
     "hmtx",
     metrics * 4 + (glyphCount - metrics) * 2,
   );
   function advance(glyph: number): number {
-    return hmtx.u16(Math.min(glyph, metrics - 1) * 4, "hmtx");
+    return readTrueTypeUint16(hmtx, Math.min(glyph, metrics - 1) * 4, "hmtx");
   }
 
   // loca: one offset per glyph and one past the last, increasing within glyf.
-  const glyf: IDecodeTrueTypeFontGlyf = tables.get("glyf")!;
-  const locaTable: TrueTypeByteReader = table(
+  const glyf: ITableRecord = tables.get("glyf")!;
+  const locaTable: ITrueTypeBytes = table(
     "loca",
     (glyphCount + 1) * (longOffsets ? 4 : 2),
   );
   const loca: number[] = [];
   for (let glyph: number = 0; glyph <= glyphCount; ++glyph) {
     const value: number = longOffsets
-      ? locaTable.u32(glyph * 4, "loca")
-      : locaTable.u16(glyph * 2, "loca") * 2;
+      ? readTrueTypeUint32(locaTable, glyph * 4, "loca")
+      : readTrueTypeUint16(locaTable, glyph * 2, "loca") * 2;
     if (value > glyf.length)
       throw new Error(
         `TrueType loca offset ${value} for glyph ${glyph} lies past the end of the ${glyf.length}-byte glyf table`,
@@ -179,24 +186,19 @@ export function decodeTrueTypeFont(bytes: Uint8Array): IAutoMovieFont {
     lineGap,
     glyphs,
     kerning,
-    fsType: tables.has("OS/2") ? table("OS/2", 10).u16(8, "OS/2") : null,
+    fsType: tables.has("OS/2")
+      ? readTrueTypeUint16(table("OS/2", 10), 8, "OS/2")
+      : null,
     names: tables.has("name")
       ? readTrueTypeNames(table("name", 6))
       : { family: null, licenseDescription: null, licenseUrl: null },
   };
 }
 
-interface IDecodeTrueTypeFontTablesEntry {
-  offset: number;
-  length: number;
-}
-
-interface IDecodeTrueTypeFontFound {
-  offset: number;
-  length: number;
-}
-
-interface IDecodeTrueTypeFontGlyf {
+/**
+ * One table directory record's span inside the font bytes.
+ */
+interface ITableRecord {
   offset: number;
   length: number;
 }

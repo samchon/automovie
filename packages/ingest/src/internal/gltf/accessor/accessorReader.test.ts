@@ -1,0 +1,64 @@
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import type { IAccessorSource } from "./IAccessorSource";
+import { accessorReader } from "./accessorReader";
+
+describe("accessorReader", (): void => {
+  test("reads normalized little-endian shorts through the view stride from the borrowed payload", (): void => {
+    const payload: Uint8Array = new Uint8Array(17).subarray(1);
+    const view: DataView = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+    view.setUint16(6, 32768, true);
+    view.setUint16(10, 65535, true);
+    const source: IAccessorSource = {
+      accessors: [{ bufferView: 0, componentType: 5123, normalized: true, type: "VEC2", count: 2, byteOffset: 2 }],
+      bufferViews: [{ buffer: 0, byteOffset: 2, byteLength: 14, byteStride: 6 }],
+      payloads: [payload],
+    };
+    const read = accessorReader(source, 0, "joint weights");
+    assert.equal(read(0, 1), 32768 / 65535);
+    assert.equal(read(1, 0), 1);
+    // The reader borrows the bytes, so a later write shows through.
+    view.setUint16(10, 1, true);
+    assert.equal(read(1, 0), 1 / 65535);
+  });
+
+  test("reads tightly packed floats and raw or normalized bytes", (): void => {
+    const floats: Uint8Array = new Uint8Array(8);
+    new DataView(floats.buffer).setFloat32(4, -2.5, true);
+    const bytes: Uint8Array = Uint8Array.of(0, 51, 255);
+    const source: IAccessorSource = {
+      accessors: [
+        { bufferView: 0, componentType: 5126, normalized: true, type: "SCALAR", count: 2 },
+        { bufferView: 1, componentType: 5121, type: "SCALAR", count: 3 },
+        { bufferView: 1, componentType: 5121, normalized: true, type: "SCALAR", count: 3 },
+      ],
+      bufferViews: [
+        { buffer: 0, byteLength: 8 },
+        { buffer: 1, byteLength: 3 },
+      ],
+      payloads: [floats, bytes],
+    };
+    // A FLOAT accessor is never rescaled, even when marked normalized.
+    assert.equal(accessorReader(source, 0, "times")(1, 0), -2.5);
+    assert.equal(accessorReader(source, 1, "joints")(1, 0), 51);
+    assert.equal(accessorReader(source, 2, "weights")(1, 0), 51 / 255);
+    assert.equal(accessorReader(source, 2, "weights")(2, 0), 1);
+  });
+
+  test("refuses sparse overrides and component types the profile does not read", (): void => {
+    const source: IAccessorSource = {
+      accessors: [
+        { bufferView: 0, componentType: 5126, type: "SCALAR", count: 1, sparse: {} },
+        { bufferView: 0, componentType: 5122, type: "SCALAR", count: 1 },
+      ],
+      bufferViews: [{ buffer: 0, byteLength: 4 }],
+      payloads: [new Uint8Array(4)],
+    };
+    assert.throws(() => accessorReader(source, 0, "times"), {
+      message: "times may not use sparse overrides at the production ingest boundary.",
+    });
+    assert.throws(() => accessorReader(source, 1, "joints"), {
+      message: "joints uses componentType 5122, which this profile does not read.",
+    });
+    assert.throws(() => accessorReader(source, 2, "joints"), { message: "accessors[2] must be an object." });
+  });
+});

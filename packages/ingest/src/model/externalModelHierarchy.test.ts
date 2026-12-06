@@ -7,7 +7,7 @@ import type {
 import { createExternalModelHierarchyChain } from "../../../../test/src/support/ingest/model-hierarchy/createExternalModelHierarchyChain";
 import { createExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/createExternalModelHierarchyFixture";
 import { inspectExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
-import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 

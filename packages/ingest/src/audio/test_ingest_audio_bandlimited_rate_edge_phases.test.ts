@@ -1,7 +1,7 @@
 import { AutoMovieIngestAudio } from "@automovie/ingest";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { createDialogueReceiptFixture } from "../../../../test/src/features/internal/createDialogueReceiptFixture";
+import { createDialogueReceiptFixture } from "../../../../test/src/support/engine/createDialogueReceiptFixture";
 import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**

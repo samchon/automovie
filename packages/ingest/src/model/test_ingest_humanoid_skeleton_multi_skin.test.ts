@@ -3,7 +3,7 @@ import { IAutoMovieBone } from "@automovie/interface";
 import { Document } from "@gltf-transform/core";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * Multi-skin documents map humanoid slots over every skin's joints, not only

@@ -1,4 +1,9 @@
-import type { TrueTypeByteReader } from "./TrueTypeByteReader";
+import type { ITrueTypeBytes } from "./ITrueTypeBytes";
+import { readTrueTypeInt16 } from "./readTrueTypeInt16";
+import { readTrueTypeUint16 } from "./readTrueTypeUint16";
+import { readTrueTypeUint32 } from "./readTrueTypeUint32";
+import { requireTrueTypeSpan } from "./requireTrueTypeSpan";
+import { sliceTrueTypeBytes } from "./sliceTrueTypeBytes";
 
 /**
  * Reads Unicode `cmap` entries in code-point order (ISO/IEC 14496-22 §5.2.1).
@@ -8,22 +13,38 @@ import type { TrueTypeByteReader } from "./TrueTypeByteReader";
  * out-of-bounds fields.
  */
 export function readTrueTypeCharacterMap(
-  reader: TrueTypeByteReader,
+  reader: ITrueTypeBytes,
   glyphCount: number,
 ): Map<number, number> {
-  const count: number = reader.u16(2, "cmap header");
-  reader.require(4, count * 8, "cmap encoding records");
+  const count: number = readTrueTypeUint16(reader, 2, "cmap header");
+  requireTrueTypeSpan(reader, 4, count * 8, "cmap encoding records");
   let format4: number | null = null;
   let format12: number | null = null;
   for (let index: number = 0; index < count; ++index) {
     const record: number = 4 + index * 8;
-    const platform: number = reader.u16(record, "cmap encoding record");
-    const encoding: number = reader.u16(record + 2, "cmap encoding record");
+    const platform: number = readTrueTypeUint16(
+      reader,
+      record,
+      "cmap encoding record",
+    );
+    const encoding: number = readTrueTypeUint16(
+      reader,
+      record + 2,
+      "cmap encoding record",
+    );
     const unicode: boolean =
       platform === 0 || (platform === 3 && (encoding === 1 || encoding === 10));
     if (!unicode) continue;
-    const subtable: number = reader.u32(record + 4, "cmap encoding record");
-    const format: number = reader.u16(subtable, "cmap subtable");
+    const subtable: number = readTrueTypeUint32(
+      reader,
+      record + 4,
+      "cmap encoding record",
+    );
+    const format: number = readTrueTypeUint16(
+      reader,
+      subtable,
+      "cmap subtable",
+    );
     if (format === 12 && format12 === null) format12 = subtable;
     else if (format === 4 && format4 === null) format4 = subtable;
   }
@@ -43,18 +64,35 @@ export function readTrueTypeCharacterMap(
   }
 
   if (format12 !== null) {
-    const table: TrueTypeByteReader = reader.slice(
+    const table: ITrueTypeBytes = sliceTrueTypeBytes(
+      reader,
       format12,
-      reader.u32(format12 + 4, "cmap format 12 length"),
+      readTrueTypeUint32(reader, format12 + 4, "cmap format 12 length"),
       "cmap format 12",
     );
-    const groups: number = table.u32(12, "cmap format 12 header");
-    table.require(16, groups * 12, "cmap format 12 groups");
+    const groups: number = readTrueTypeUint32(
+      table,
+      12,
+      "cmap format 12 header",
+    );
+    requireTrueTypeSpan(table, 16, groups * 12, "cmap format 12 groups");
     for (let group: number = 0; group < groups; ++group) {
       const at: number = 16 + group * 12;
-      const first: number = table.u32(at, "cmap format 12 group");
-      const last: number = table.u32(at + 4, "cmap format 12 group");
-      const glyph: number = table.u32(at + 8, "cmap format 12 group");
+      const first: number = readTrueTypeUint32(
+        table,
+        at,
+        "cmap format 12 group",
+      );
+      const last: number = readTrueTypeUint32(
+        table,
+        at + 4,
+        "cmap format 12 group",
+      );
+      const glyph: number = readTrueTypeUint32(
+        table,
+        at + 8,
+        "cmap format 12 group",
+      );
       if (last < first || last > 0x10ffff)
         throw new Error(
           `TrueType cmap format 12 group ${group} spans ${first} to ${last}, not an increasing range within U+10FFFF`,
@@ -63,12 +101,17 @@ export function readTrueTypeCharacterMap(
         assign(codePoint, glyph + codePoint - first);
     }
   } else if (format4 !== null) {
-    const table: TrueTypeByteReader = reader.slice(
+    const table: ITrueTypeBytes = sliceTrueTypeBytes(
+      reader,
       format4,
-      reader.u16(format4 + 2, "cmap format 4 length"),
+      readTrueTypeUint16(reader, format4 + 2, "cmap format 4 length"),
       "cmap format 4",
     );
-    const segmentPairs: number = table.u16(6, "cmap format 4 header");
+    const segmentPairs: number = readTrueTypeUint16(
+      table,
+      6,
+      "cmap format 4 header",
+    );
     if (segmentPairs === 0 || segmentPairs % 2 !== 0)
       throw new Error(
         "TrueType cmap format 4 segCountX2 must be positive and even.",
@@ -78,19 +121,37 @@ export function readTrueTypeCharacterMap(
     const starts: number = ends + segments * 2 + 2;
     const deltas: number = starts + segments * 2;
     const ranges: number = deltas + segments * 2;
-    table.require(ends, segments * 8 + 2, "cmap format 4 segment arrays");
+    requireTrueTypeSpan(
+      table,
+      ends,
+      segments * 8 + 2,
+      "cmap format 4 segment arrays",
+    );
     for (let segment: number = 0; segment < segments; ++segment) {
-      const end: number = table.u16(ends + segment * 2, "cmap format 4");
-      const start: number = table.u16(starts + segment * 2, "cmap format 4");
-      const delta: number = table.i16(deltas + segment * 2, "cmap format 4");
+      const end: number = readTrueTypeUint16(
+        table,
+        ends + segment * 2,
+        "cmap format 4",
+      );
+      const start: number = readTrueTypeUint16(
+        table,
+        starts + segment * 2,
+        "cmap format 4",
+      );
+      const delta: number = readTrueTypeInt16(
+        table,
+        deltas + segment * 2,
+        "cmap format 4",
+      );
       const rangeAt: number = ranges + segment * 2;
-      const range: number = table.u16(rangeAt, "cmap format 4");
+      const range: number = readTrueTypeUint16(table, rangeAt, "cmap format 4");
       for (let codePoint: number = start; codePoint <= end; ++codePoint) {
         // idRangeOffset counts bytes from its own slot into glyphIdArray.
         let glyph: number;
         if (range === 0) glyph = (codePoint + delta) & 0xffff;
         else {
-          glyph = table.u16(
+          glyph = readTrueTypeUint16(
+            table,
             rangeAt + range + 2 * (codePoint - start),
             "cmap format 4 glyph array",
           );

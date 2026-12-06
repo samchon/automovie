@@ -3,8 +3,8 @@ import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { createExternalModelHierarchyChain } from "../../../../test/src/support/ingest/model-hierarchy/createExternalModelHierarchyChain";
 import { inspectExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
-import { throwsError } from "../../../../test/src/features/internal/predicates";
-import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
+import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * The common forest rejects a closing edge in the original 16,384-node chain before any motion normalization. The complete resident ingress remains the real consumer; no private function, shortened large fixture or alternate admission configuration substitutes for its cycle diagnostic.

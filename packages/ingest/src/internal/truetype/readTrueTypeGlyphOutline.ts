@@ -3,7 +3,11 @@ import type {
   IAutoMovieFontSegment,
 } from "@automovie/interface";
 
-import type { TrueTypeByteReader } from "./TrueTypeByteReader";
+import type { ITrueTypeBytes } from "./ITrueTypeBytes";
+import { readTrueTypeInt16 } from "./readTrueTypeInt16";
+import { readTrueTypeInt8 } from "./readTrueTypeInt8";
+import { readTrueTypeUint16 } from "./readTrueTypeUint16";
+import { readTrueTypeUint8 } from "./readTrueTypeUint8";
 
 /**
  * Reads closed quadratic `glyf` contours in font units.
@@ -112,7 +116,7 @@ interface ISpan {
   /**
    * Reader over the font bytes.
    */
-  reader: TrueTypeByteReader;
+  reader: ITrueTypeBytes;
 
   /**
    * First byte past the glyph's `loca` span.
@@ -141,13 +145,13 @@ function at(
   const what: string = `glyph ${span.glyph}`;
   switch (type) {
     case "u8":
-      return span.reader.u8(offset, what);
+      return readTrueTypeUint8(span.reader, offset, what);
     case "i8":
-      return span.reader.i8(offset, what);
+      return readTrueTypeInt8(span.reader, offset, what);
     case "u16":
-      return span.reader.u16(offset, what);
+      return readTrueTypeUint16(span.reader, offset, what);
     case "i16":
-      return span.reader.i16(offset, what);
+      return readTrueTypeInt16(span.reader, offset, what);
   }
 }
 
@@ -208,7 +212,7 @@ function simple(
   const contours: IAutoMovieFontSegment[][] = [];
   let first: number = 0;
   for (const last of ends) {
-    const ring: ISimpleRingItem[] = [];
+    const ring: IOutlinePoint[] = [];
     for (let index: number = first; index <= last; ++index)
       ring.push({
         point: [xs[index]!, ys[index]!],
@@ -225,13 +229,13 @@ function simple(
  * Turn one contour's on- and off-curve points into closed quadratic segments.
  */
 function quadratics(
-  ring: readonly IQuadraticsRingItem[],
+  ring: readonly IOutlinePoint[],
 ): IAutoMovieFontSegment[] {
   const n: number = ring.length;
-  const first: IQuadraticsFirst = ring[0]!;
-  const last: IQuadraticsLast = ring[n - 1]!;
+  const first: IOutlinePoint = ring[0]!;
+  const last: IOutlinePoint = ring[n - 1]!;
   let start: AutoMovieVector2Tuple;
-  let sequence: readonly IQuadraticsSequenceItem[];
+  let sequence: readonly IOutlinePoint[];
   if (first.on) {
     start = first.point;
     sequence = ring.slice(1);
@@ -370,7 +374,7 @@ interface IReadTrueTypeGlyphOutlineProps {
   /**
    * Bounds-checked reader over the font bytes.
    */
-  reader: TrueTypeByteReader;
+  reader: ITrueTypeBytes;
 
   /**
    * Byte offset of the `glyf` table.
@@ -394,27 +398,10 @@ interface IReadTrueTypeGlyphOutlineProps {
   cache: Map<number, IAutoMovieFontSegment[][]>;
 }
 
-interface ISimpleRingItem {
-  point: AutoMovieVector2Tuple;
-  on: boolean;
-}
-
-interface IQuadraticsRingItem {
-  point: AutoMovieVector2Tuple;
-  on: boolean;
-}
-
-interface IQuadraticsFirst {
-  point: AutoMovieVector2Tuple;
-  on: boolean;
-}
-
-interface IQuadraticsLast {
-  point: AutoMovieVector2Tuple;
-  on: boolean;
-}
-
-interface IQuadraticsSequenceItem {
+/**
+ * One decoded contour point and whether it lies on the curve.
+ */
+interface IOutlinePoint {
   point: AutoMovieVector2Tuple;
   on: boolean;
 }

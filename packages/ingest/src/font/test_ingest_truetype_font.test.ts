@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { nclose } from "../../../../test/src/features/internal/predicates";
-import { syntheticTrueTypeFont } from "../../../../test/src/features/internal/syntheticTrueTypeFont";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { syntheticTrueTypeFont } from "../../../../test/src/support/engine/syntheticTrueTypeFont";
 
 /**
  * Decoding a TrueType font reads back the outlines, advances, metrics, kerning

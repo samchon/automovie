@@ -8,7 +8,7 @@ import type {
 import { nclose } from "../../../../test/src/support/numeric/nclose";
 import {
   syntheticTrueTypeFont,
-} from "../../../../test/src/features/internal/syntheticTrueTypeFont";
+} from "../../../../test/src/support/engine/syntheticTrueTypeFont";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieIngestFont } from "../index";

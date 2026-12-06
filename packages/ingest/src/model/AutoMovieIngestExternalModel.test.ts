@@ -6,7 +6,7 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 import {
   encodeGlbFixture,
