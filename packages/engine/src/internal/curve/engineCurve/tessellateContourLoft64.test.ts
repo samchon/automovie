@@ -53,7 +53,7 @@ describe("tessellateContourLoft64", () => {
     assert.equal(out.construction.length, 2);
     out.construction.forEach((ring, i: number): void => {
       assert.equal(ring.closed, true);
-      assert.equal(ring.points.length, ring.phases.length);
+      assert.equal(ring.points.length, ring.phases?.length);
       assert.ok(ring.points.every((q) => q[1] === 0.003 * i));
       assert.ok(ring.points.some((q) => q[0] === 0.003 && q[2] === 0.0015));
     });

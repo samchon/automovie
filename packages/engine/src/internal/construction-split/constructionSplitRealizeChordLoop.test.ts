@@ -53,7 +53,7 @@ describe("constructionSplitRealizeChordLoop", () => {
   });
 
   test("places one fork at each end of the arc", () => {
-    const { forks } = constructionSplitRealizeChordLoop(host, 0, [0, Math.PI], seam(-1));
+    const { at, forks } = constructionSplitRealizeChordLoop(host, 0, [0, Math.PI], seam(-1));
     assert.deepEqual(
       forks.map((f) => [f.clock, f.rightAtKnot]),
       [
@@ -61,9 +61,7 @@ describe("constructionSplitRealizeChordLoop", () => {
         [Math.PI, false],
       ],
     );
-    near(forks[0]!.before.p, [1, 0, 0]);
-    near(forks[0]!.after.p, [1, 0, 0]);
-    near(forks[1]!.before.p, [-1, 0, 0]);
-    near(forks[1]!.after.p, [-1, 0, 0]);
+    near(at(forks[0]!.clock).p, [1, 0, 0]);
+    near(at(forks[1]!.clock).p, [-1, 0, 0]);
   });
 });

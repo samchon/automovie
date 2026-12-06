@@ -70,7 +70,9 @@ describe("generateContourLoft64", () => {
     assert.equal(emitted.unresolved.length, 1);
     const [entry] = emitted.unresolved;
     assert.deepEqual([entry!.beforeMm, entry!.afterMm, entry!.incoming, entry!.outgoing], [0, 3, 1, 1]);
-    assert.match(entry!.reason, /declared gap/);
+    const reason: string | undefined = entry!.reason;
+    assert.ok(reason !== undefined);
+    assert.match(reason, /declared gap/);
     assert.deepEqual(out.triangles, []);
   });
 

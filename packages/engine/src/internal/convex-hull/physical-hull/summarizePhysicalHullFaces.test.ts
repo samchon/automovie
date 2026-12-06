@@ -24,7 +24,7 @@ describe("summarizePhysicalHullFaces", () => {
     assert.ok(Math.abs(hull.radius - Math.sqrt(0.6875)) < 1e-15);
     assert.equal(hull.faces, faces);
     assert.equal(hull.tolerance, 1e-9);
-    assert.equal(hull.edges.length, 6);
+    assert.equal(hull.edges?.length, 6);
   });
 
   test("reads the inscribed depth and the deepest buried point", () => {

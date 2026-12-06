@@ -42,6 +42,7 @@ describe("sectionConstructionComposedEnd", () => {
     const at = made.value.at(psi);
     near(at.point, [Math.cos(psi), Math.sin(psi), 10 + 2 * Math.sin(psi)]);
     near(at.first, [-Math.sin(psi), Math.cos(psi), 2 * Math.cos(psi)]);
+    assert.ok(at.second !== undefined);
     near(at.second, [-Math.cos(psi), -Math.sin(psi), -2 * Math.sin(psi)]);
   });
 

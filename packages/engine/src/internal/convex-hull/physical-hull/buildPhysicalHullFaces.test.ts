@@ -36,7 +36,7 @@ describe("buildPhysicalHullFaces", () => {
           ) < 1e-12,
         );
     }
-    assert.equal(hull.edges.length, 12);
+    assert.equal(hull.edges?.length, 12);
   });
 
   test("summarizes the vertices, sphere and burial depth", () => {

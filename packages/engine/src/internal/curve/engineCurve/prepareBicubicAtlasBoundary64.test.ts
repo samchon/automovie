@@ -6,7 +6,7 @@ import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
 
 const ids: number[] = Array.from({ length: 16 }, (_: unknown, i: number): number => i);
 const plane: AutoMovieVector3Tuple[] = ids.map((id: number): AutoMovieVector3Tuple => [id % 4, 0, Math.floor(id / 4)]);
-const authority = { id: "edge", controlIds: [0, 1, 2, 3] };
+const authority: IAutoMovieBicubicAtlasTessellation64.IBoundaryAuthority = { id: "edge", controlIds: [0, 1, 2, 3] };
 const input: IAutoMovieBicubicAtlasTessellation64.IInput = {
   topologyDomain: "boundary",
   controlsMm: plane,
@@ -33,12 +33,14 @@ describe("prepareBicubicAtlasBoundary64", () => {
   });
 
   test("refuses a canonical cubic without one name and four valid controls", () => {
-    for (const bad of [
+    const bads: IAutoMovieBicubicAtlasTessellation64.IBoundaryAuthority[] = [
       { ...authority, id: " " },
-      { ...authority, controlIds: [0, 1, 2] },
+      // Malformed on purpose: the runtime check refuses three controls the type excludes.
+      { ...authority, controlIds: [0, 1, 2] } as unknown as IAutoMovieBicubicAtlasTessellation64.IBoundaryAuthority,
       { ...authority, controlIds: [16, 1, 2, 3] },
       { ...authority, controlIds: [-1, 1, 2, 3] },
-    ])
+    ];
+    for (const bad of bads)
       assert.throws(
         () => prepareBicubicAtlasBoundary64({ ...input, boundaryAuthorities: [bad] }, ATLAS_SIDES),
         /A canonical cubic requires one name and four valid controls/,
