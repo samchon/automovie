@@ -9,8 +9,6 @@ import { chained } from "./chained";
  */
 export function valid(inputs: IAutoMovieLoftViewRead.IJets): boolean {
   return (
-    inputs !== null &&
-    inputs !== undefined &&
     !chained(inputs) &&
     inputs.extents.length === 4 &&
     inputs.shoulders.length === 4 &&

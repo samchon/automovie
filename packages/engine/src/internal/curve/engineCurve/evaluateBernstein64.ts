@@ -1,6 +1,8 @@
 import { type AutoMovieVector3Tuple, type IAutoMovieBernsteinCurvePiece64, type IAutoMovieEvaluateBernstein64 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
+import type { IBernsteinSample } from "./IBernsteinSample";
+
 /**
  * Evaluate a Bernstein piece and its local derivative at `t` in `[0, 1]`.
  *
@@ -183,10 +185,4 @@ export function evaluateBernstein64(
   )
     throw new Error("Bernstein point and derivative must remain finite");
   return { point: p, derivative: d };
-}
-
-/** One scalar coefficient row's value and first derivative at local t. */
-interface IBernsteinSample {
-  point: number;
-  derivative: number;
 }

@@ -1,12 +1,12 @@
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionConnect } from "@automovie/interface";
-import { AutoMovieEngineLoftSectionConnect } from "../../../geometry/AutoMovieEngineLoftSectionConnect";
-import { AutoMovieEngineLoftSectionSource } from "../../../geometry/AutoMovieEngineLoftSectionSource";
 
+import { bounds } from "../engineLoftSectionConnect/bounds";
+import { regular as available } from "../engineLoftSectionSource/regular";
 import { present } from "./present";
 
 /** Tell whether every layer span of a chain has a second-order section law. */
 export function regular(chain: IAutoMovieLoftChain): boolean {
-  if (!AutoMovieEngineLoftSectionSource.regular(chain)) return false;
+  if (!available(chain)) return false;
   if (!present(chain))
     return chain.layers.every(
       (layer: IAutoMovieLoftChain.ILayer): boolean =>
@@ -18,8 +18,7 @@ export function regular(chain: IAutoMovieLoftChain): boolean {
     const law: IAutoMovieLoftSectionConnect.ISpan | undefined =
       chain.sectionSpans?.find(
         (span: IAutoMovieLoftSectionConnect.ISpan): boolean => {
-          const [from, to]: readonly [number, number] =
-            AutoMovieEngineLoftSectionConnect.bounds(span);
+          const [from, to]: readonly [number, number] = bounds(span);
           return from <= a.y && to >= b.y;
         },
       );

@@ -1,7 +1,7 @@
 import { type IAutoMovieAdmitContourEvents64, type IAutoMovieContourLoft64, type IAutoMoviePrepareContourDocument64Document, type IAutoMoviePrepareContourDocument64Observation, type IAutoMoviePrepareContourDocument64Slice, type IAutoMoviePreparedContourEvent64 } from "@automovie/interface";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
 import { admitContourEvents64 } from "./admitContourEvents64";
+import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /** Admit saved contour events and build the local section document. */
 export function prepareContourDocument64(
@@ -54,7 +54,7 @@ export function prepareContourDocument64(
         y: event.coordinateMm,
         y0: event.beforeMm,
         y1: event.afterMm,
-        point: event.terminal === null ? null : AutoMovieEngineCurveMath64.clone(event.terminal),
+        point: event.terminal === null ? null : clone64(event.terminal),
         below: event.before.map(
           (loop: number): IAutoMoviePreparedContourEvent64.IIncident => ({
             loop,

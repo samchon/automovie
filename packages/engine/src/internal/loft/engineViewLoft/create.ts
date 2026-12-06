@@ -1,4 +1,4 @@
-import type { IAutoMovieConstructionOutlineParameter, IAutoMovieLoftChain, IAutoMovieLoftContract, IAutoMovieLoftSectionFrame, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMoviePolarSector, IAutoMovieResult, IAutoMovieSolidSurface, IAutoMovieViewChain, IAutoMovieViewLoft, IAutoMovieViewLoftInputsInputs, IAutoMovieViewPart, IAutoMovieViewSection } from "@automovie/interface";
+import type { IAutoMovieConstructionOutlineParameter, IAutoMovieLoftChain, IAutoMovieLoftContract, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMoviePolarSector, IAutoMovieResult, IAutoMovieSolidSurface, IAutoMovieViewChain, IAutoMovieViewLoft, IAutoMovieViewLoftInputsInputs, IAutoMovieViewPart, IAutoMovieViewSection } from "@automovie/interface";
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
 import { AutoMovieEngineLoftCapSource } from "../../../geometry/AutoMovieEngineLoftCapSource";
 import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovieEngineLoftCoefficientSource";
@@ -14,6 +14,10 @@ import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSpl
 import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
 import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
 import { AutoMovieEngineViewSectionConic } from "../../../geometry/AutoMovieEngineViewSectionConic";
+
+import { CONTINUITY } from "./CONTINUITY";
+import type { ICreatePole } from "./ICreatePole";
+import type { Row } from "./Row";
 
 /**
  * Build a view part's loft, collecting diagnostics instead of partial geometry.
@@ -237,14 +241,14 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     );
   }
   /** Blend four quarter values toward the ellipse by the cap weight at `s`. */
-  function domed(r: Quarters<number>, s: number): Quarters<number> {
+  function domed(r: IAutoMovieViewPart.IQuarters<number>, s: number): IAutoMovieViewPart.IQuarters<number> {
     const w: number = cap(s);
     return w === 0
       ? r
       : (r.map(
           (x: number): number =>
             x + w * (AutoMovieEngineViewSection.ELLIPSE - x),
-        ) as Quarters<number>);
+        ) as IAutoMovieViewPart.IQuarters<number>);
   }
 
   const sections: IAutoMovieViewLoft.IStation[] = [];
@@ -288,7 +292,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       );
       continue;
     }
-    const extents: Quarters<number> = [
+    const extents: IAutoMovieViewPart.IQuarters<number> = [
       signed[0],
       signed[1],
       -signed[2],
@@ -328,7 +332,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     let section: IAutoMovieViewSection.ISection | null;
     if (fullness.kind === "girth") {
       const girth: number | null = owner(s);
-      const departures: Quarters<number> | null = shoulders(s);
+      const departures: IAutoMovieViewPart.IQuarters<number> | null = shoulders(s);
       // A rejected outline read is already reported; the station is skipped.
       if (girth === null || departures === null) continue;
       const solved: IAutoMovieViewSection.ISolved =
@@ -347,9 +351,9 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
             )
           : solved.section;
     } else {
-      let r: Quarters<number>;
+      let r: IAutoMovieViewPart.IQuarters<number>;
       if (actual === null) {
-        const departures: Quarters<number> | null = shoulders(s);
+        const departures: IAutoMovieViewPart.IQuarters<number> | null = shoulders(s);
         const base: number | null = fullness.kind === "top" ? 0 : owner(s);
         // A rejected outline read is already reported; the station is
         // skipped.
@@ -357,10 +361,10 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         r = domed(
           departures.map((d: number): number =>
             fullness.kind === "top" ? d : base + d,
-          ) as Quarters<number>,
+          ) as IAutoMovieViewPart.IQuarters<number>,
           s,
         );
-      } else r = actual.shoulders as Quarters<number>;
+      } else r = actual.shoulders as IAutoMovieViewPart.IQuarters<number>;
       if (r.some((x: number): boolean => x <= 0 || x >= 1)) {
         report(
           "shoulder",
@@ -411,7 +415,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
           curvatures: st.section.guides.map(
             (g: IAutoMoviePolarSector.IGuide): number =>
               (g.value - g.curvature) / (g.value * g.value),
-          ) as Quarters<number>,
+          ) as IAutoMovieViewPart.IQuarters<number>,
         },
       }),
     ),
@@ -524,25 +528,3 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       chains.length === 0 ? CONTINUITY : { phase: "C1", station: "C1" },
   };
 }
-
-interface ICreatePole {
-  end: "bottom" | "top";
-  point: [number, number, number];
-}
-
-/** Ordered quarter layout shared with the view input owner. */
-type Quarters<T> = IAutoMovieViewPart.IQuarters<T>;
-
-/** One emitted station's plane, radius reader and quarter metadata. */
-interface Row {
-  station: number;
-  frame: IAutoMovieLoftSectionFrame;
-  radius: (phi: number) => number;
-  view: IAutoMovieLoftChain.IView | undefined;
-}
-
-/** Continuity of every four-quarter chain. */
-const CONTINUITY: IAutoMovieViewLoft.IResult["continuity"] = {
-  phase: "C2",
-  station: "C2",
-};

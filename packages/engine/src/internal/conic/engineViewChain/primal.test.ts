@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { primal } from "./primal";
 
 test("keeps only the values of station jets", (): void => {

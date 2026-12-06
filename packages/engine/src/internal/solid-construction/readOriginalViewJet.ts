@@ -1,6 +1,5 @@
 import type {
   IAutoMovieAxis,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
@@ -10,10 +9,11 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 import { AutoMovieEngineLoftSectionNative } from "../../geometry/AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftViewRead } from "../../geometry/AutoMovieEngineLoftViewRead";
 import type { IOriginalViewSection } from "./IOriginalViewSection";
+import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
+import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
 
 /**
  * Read an original positive section's world jet without first lofting it.
@@ -57,7 +57,7 @@ export function readOriginalViewJet(
       success: false,
       reason: `Original view world2 has no axis2 at station ${station} mm.`,
     };
-  const rows: number[][] = frameRows(frame);
+  const rows: number[][] = readOriginalViewJetFrameRows(frame);
 
   // Preparation owns the station's scalars, while frame rows come from this read.
   try {
@@ -71,7 +71,7 @@ export function readOriginalViewJet(
       }
     }
     const local: IAutoMovieLoftSectionJet = sample(phase);
-    const world: IAutoMovieLoftWorldJetWorld = AutoMovieEngineConstruction.loftWorldJet(
+    const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(
       local,
       rows,
     );
@@ -92,15 +92,4 @@ export function readOriginalViewJet(
       reason: `Original view world2: ${error instanceof Error ? error.message : String(error)}`,
     };
   }
-}
-
-/** Copy the frame rows so later callback getters cannot change them. */
-function frameRows(jet: IAutoMovieViewAxisJet.IJet): number[][] {
-  return [jet.value, jet.first, jet.second].map(
-    (frame: IAutoMovieLoftSectionFrame): number[] => [
-      ...frame.origin,
-      ...frame.u,
-      ...frame.v,
-    ],
-  );
 }

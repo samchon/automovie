@@ -5,15 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import type { IChordsSection } from "./IChordsSection";
+import type { IReadSolidFoldContactChordsChordsWall } from "./IReadSolidFoldContactChordsChordsWall";
 import type { ISolidFoldContactChords } from "./ISolidFoldContactChords";
-
-/** Newton steps of one contact. */
-const STEPS: number = 40;
-
-/**
- * Relative residual between the two centres a contact accepts, of the radius.
- */
-const ROUNDING: number = 1e-13;
+import { READ_SOLID_FOLD_CONTACT_CHORDS_ROUNDING } from "./READ_SOLID_FOLD_CONTACT_CHORDS_ROUNDING";
+import { READ_SOLID_FOLD_CONTACT_CHORDS_STEPS } from "./READ_SOLID_FOLD_CONTACT_CHORDS_STEPS";
 
 /**
  * Read the chords from a fold point to a rolling ball's two wall contacts.
@@ -91,7 +87,7 @@ export function readSolidFoldContactChords(
    * One wall in the section: its kept direction, toward the other wall's
    * outward normal, and its curvature toward its own.
    */
-  function wall(j: IAutoMovieSolidSurface.IJet, own: AutoMovieVector3Tuple, other: AutoMovieVector3Tuple): IChordsWall | null {
+  function wall(j: IAutoMovieSolidSurface.IJet, own: AutoMovieVector3Tuple, other: AutoMovieVector3Tuple): IReadSolidFoldContactChordsChordsWall | null {
     const square: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
       AutoMovieEngineSolidVector.cross(own, along),
     );
@@ -123,8 +119,8 @@ export function readSolidFoldContactChords(
         y * y * AutoMovieEngineSolidVector.dot(j.vv, own),
     };
   }
-  const host: IChordsWall | null = wall(b, nB, nA);
-  const mound: IChordsWall | null = wall(a, nA, nB);
+  const host: IReadSolidFoldContactChordsChordsWall | null = wall(b, nB, nA);
+  const mound: IReadSolidFoldContactChordsChordsWall | null = wall(a, nA, nB);
   if (host === null || mound === null) return null;
 
   /**
@@ -171,7 +167,7 @@ export function readSolidFoldContactChords(
   );
   let uh: number = radius * Math.tan(beta / 2);
   let up: number = uh;
-  for (let step: number = 0; step < STEPS; ++step) {
+  for (let step: number = 0; step < READ_SOLID_FOLD_CONTACT_CHORDS_STEPS; ++step) {
     const h: { point: AutoMovieVector3Tuple; centre: AutoMovieVector3Tuple; rate: AutoMovieVector3Tuple } = section(
       host,
       uh,
@@ -184,7 +180,7 @@ export function readSolidFoldContactChords(
       h.centre,
       m.centre,
     );
-    if (AutoMovieEngineSolidVector.norm(gap) <= ROUNDING * radius)
+    if (AutoMovieEngineSolidVector.norm(gap) <= READ_SOLID_FOLD_CONTACT_CHORDS_ROUNDING * radius)
       return uh > 0 && up > 0
         ? { host: AutoMovieEngineSolidVector.norm(h.point), part: AutoMovieEngineSolidVector.norm(m.point) }
         : null;
@@ -218,18 +214,4 @@ export function readSolidFoldContactChords(
         part: AutoMovieEngineSolidVector.norm(m.point),
       }
     : null;
-}
-
-/** One wall read as its circle of curvature across the curve. */
-interface IChordsWall {
-  e: AutoMovieVector3Tuple;
-  n: AutoMovieVector3Tuple;
-  k: number;
-}
-
-/** A wall point at one arc length, with its ball centre and centre rate. */
-interface IChordsSection {
-  point: AutoMovieVector3Tuple;
-  centre: AutoMovieVector3Tuple;
-  rate: AutoMovieVector3Tuple;
 }

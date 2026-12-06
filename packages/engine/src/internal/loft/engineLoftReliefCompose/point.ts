@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
-import { AutoMovieEngineLoftRelief } from "../../../geometry/AutoMovieEngineLoftRelief";
+import { along } from "../engineLoftRelief/along";
+import { height } from "../engineLoftRelief/height";
 
 import { admitPole } from "./admitPole";
 
@@ -12,7 +13,7 @@ export function point(
   collapsed: boolean = false,
 ): void {
   for (const relief of reliefs) {
-    const h: [number, number, number] = AutoMovieEngineLoftRelief.height(
+    const h: [number, number, number] = height(
       relief,
       s,
       t,
@@ -20,7 +21,7 @@ export function point(
     admitPole(h, collapsed);
     const d: number = h[0];
     if (d === 0) continue;
-    const e: AutoMovieVector3Tuple = AutoMovieEngineLoftRelief.along(
+    const e: AutoMovieVector3Tuple = along(
       relief,
       s,
       t,

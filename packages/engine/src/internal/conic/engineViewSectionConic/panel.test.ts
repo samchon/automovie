@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { panel } from "./panel";
 
 test("integrates polynomials through degree 15 exactly", (): void => {

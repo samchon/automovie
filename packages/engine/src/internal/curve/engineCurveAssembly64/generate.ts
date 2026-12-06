@@ -9,15 +9,15 @@ import type { AutoMovieEngineCurveAssembly64 } from "../../../geometry/AutoMovie
  * partial result.
  */
 export function generate<
-  T extends IRegionResult,
+  T extends AutoMovieEngineCurveAssembly64.IRegionResult,
 >(
-  props: IProps<T>,
-): IResult<T> {
+  props: AutoMovieEngineCurveAssembly64.IProps<T>,
+): AutoMovieEngineCurveAssembly64.IResult<T> {
   const context: AutoMovieEngineCurveParentContext = new AutoMovieEngineCurveParentContext(
     props.frames,
     props.edges,
   );
-  const pending: Map<string, IFactory<T>> = new Map();
+  const pending: Map<string, AutoMovieEngineCurveAssembly64.IFactory<T>> = new Map();
   const regions: Map<string, T> = new Map();
   const operators: Map<string, AutoMovieEngineCurveParentContext.IPublication> =
     new Map();
@@ -76,11 +76,3 @@ export function generate<
   }
   return { context, regions, operators };
 }
-
-type IProps<T extends IRegionResult> = AutoMovieEngineCurveAssembly64.IProps<T>;
-
-type IFactory<T extends IRegionResult> = AutoMovieEngineCurveAssembly64.IFactory<T>;
-
-type IRegionResult = AutoMovieEngineCurveAssembly64.IRegionResult;
-
-type IResult<T extends IRegionResult> = AutoMovieEngineCurveAssembly64.IResult<T>;

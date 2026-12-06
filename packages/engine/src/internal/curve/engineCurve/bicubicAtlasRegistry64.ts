@@ -1,5 +1,7 @@
 import { type IAutoMovieBicubicAtlas64, type IAutoMovieBicubicAtlasPlan64, type IAutoMovieBicubicAtlasRegistry64, type IAutoMovieBicubicAtlasTessellation64, type IAutoMovieCanonicalBoundary64, type IAutoMovieCanonicalBoundaryPhase64 } from "@automovie/interface";
-import { AutoMovieEngineCanonicalBoundary64 } from "../../../geometry/AutoMovieEngineCanonicalBoundary64";
+import type { IBicubicAtlasRegistry64Part } from "./IBicubicAtlasRegistry64Part";
+import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import { partition as partitionCanonicalBoundary64 } from "../engineCanonicalBoundary64/partition";
 
 /**
  * Register shared corners, edge phases and incidence.
@@ -105,12 +107,12 @@ export function bicubicAtlasRegistry64(
       for (const c of touching)
         for (const t of side % 2 === 0 ? [c.u0, c.u1] : [c.v0, c.v1]) {
           const phase: IAutoMovieCanonicalBoundaryPhase64 = binding
-            ? AutoMovieEngineCanonicalBoundary64.phase(
+            ? canonicalPhase64(
                 binding.start,
                 binding.end,
                 t,
               )
-            : AutoMovieEngineCanonicalBoundary64.phase(
+            : canonicalPhase64(
                 reverse ? 1 : 0,
                 reverse ? 0 : 1,
                 t,
@@ -185,7 +187,7 @@ export function bicubicAtlasRegistry64(
       }),
     );
     if (
-      AutoMovieEngineCanonicalBoundary64.partition(uses).atoms.some(
+      partitionCanonicalBoundary64(uses).atoms.some(
         (
           atom: IAutoMovieCanonicalBoundary64.IPartitionResult["atoms"][number],
         ): boolean => atom.uses.length > 2,
@@ -235,9 +237,4 @@ export function bicubicAtlasRegistry64(
     summary,
     unprocessed,
   };
-}
-
-interface IBicubicAtlasRegistry64Part {
-  n: bigint;
-  e: number;
 }

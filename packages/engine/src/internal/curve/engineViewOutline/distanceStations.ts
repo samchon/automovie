@@ -1,6 +1,7 @@
 import type { IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interface";
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
-import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
+import { at as atViewParameter } from "../engineViewParameter/at";
+import { station as stationViewParameter } from "../engineViewParameter/station";
 
 /** Candidate stations of least squared distance from the graph to a point. */
 export function distanceStations(
@@ -39,11 +40,11 @@ export function distanceStations(
       .filter((s: number): boolean => s > domain[0] && s < domain[1]),
     domain[1],
   ];
-  const start: number = AutoMovieEngineViewParameter.at(
+  const start: number = atViewParameter(
     outline.parameter,
     domain[0],
   );
-  const end: number = AutoMovieEngineViewParameter.at(
+  const end: number = atViewParameter(
     outline.parameter,
     domain[1],
   );
@@ -118,7 +119,7 @@ export function distanceStations(
       polynomial,
     )) {
       if (t <= lower || t >= upper) continue;
-      const s: number = AutoMovieEngineViewParameter.station(p, x0 + h * t);
+      const s: number = stationViewParameter(p, x0 + h * t);
       if (s > domain[0] && s < domain[1]) result.push(s);
     }
   }

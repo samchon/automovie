@@ -19,16 +19,9 @@ export function validate(
   for (const index of [lo, hi])
     endpoint(chain.layers[index]!, 2 * chain.order);
   if (source === undefined) return null;
-  if (
-    source === null ||
-    source.kind !== "view" ||
-    source.data === null ||
-    source.data?.kind !== "view" ||
-    chain.basis !== "spline" ||
-    chain.rule !== "polar"
-  )
+  if (chain.basis !== "spline" || chain.rule !== "polar")
     throw new Error(
-      `The present native source of ${chain.name} is malformed or has a changed basis/rule.`,
+      `The present native source of ${chain.name} has a changed basis/rule.`,
     );
   for (const index of [lo, hi]) {
     const layer: IAutoMovieLoftChain.ILayer = chain.layers[index]!;

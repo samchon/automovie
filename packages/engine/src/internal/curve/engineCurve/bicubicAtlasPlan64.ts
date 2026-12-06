@@ -1,11 +1,11 @@
 import { type AutoMovieBernsteinGrid64, type AutoMovieBernsteinPolynomial64, type AutoMovieVector3Tuple, type IAutoMovieBicubicAtlas64, type IAutoMovieBicubicAtlasPlan64, type IAutoMovieBicubicAtlasTessellation64, type IAutoMoviePrepareBicubicAtlasBoundary64 } from "@automovie/interface";
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCanonicalBoundary64 } from "../../../geometry/AutoMovieEngineCanonicalBoundary64";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";
 
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
+import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /**
  * Plan bicubic atlas leaves under a shared cell budget.
@@ -74,8 +74,8 @@ export function bicubicAtlasPlan64(
                 constructed: AutoMovieVector3Tuple | undefined =
                   canonicalPositions.get(root(`control:${id}`));
               return constructed === undefined
-                ? AutoMovieEngineCurveMath64.clone(input.controlsMm[id]!)
-                : AutoMovieEngineCurveMath64.clone(constructed);
+                ? clone64(input.controlsMm[id]!)
+                : clone64(constructed);
             },
           ),
       );
@@ -101,7 +101,7 @@ export function bicubicAtlasPlan64(
             .get(binding.authority)!
             .map(
               (id: number): AutoMovieVector3Tuple =>
-                AutoMovieEngineCurveMath64.clone(input.controlsMm[id]!),
+                clone64(input.controlsMm[id]!),
             ),
           Math.min(binding.start, binding.end),
           Math.max(binding.start, binding.end),
@@ -109,11 +109,11 @@ export function bicubicAtlasPlan64(
         if (binding.start > binding.end) net.reverse();
         net[0] = canonicalPoint(
           binding.authority,
-          AutoMovieEngineCanonicalBoundary64.phase(binding.start, binding.end, 0),
+          canonicalPhase64(binding.start, binding.end, 0),
         );
         net[3] = canonicalPoint(
           binding.authority,
-          AutoMovieEngineCanonicalBoundary64.phase(binding.start, binding.end, 1),
+          canonicalPhase64(binding.start, binding.end, 1),
         );
         for (let k: number = 0; k < 4; k++) {
           const slot: number = SIDES[side]![k]!;

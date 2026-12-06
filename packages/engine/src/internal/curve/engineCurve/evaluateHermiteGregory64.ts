@@ -1,5 +1,7 @@
 import { type AutoMovieVector3Tuple, type IAutoMovieEvaluateHermiteGregory64 } from "@automovie/interface";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
+import { add as add64 } from "../engineCurveMath64/add";
+import { sub as sub64 } from "../engineCurveMath64/sub";
+import { scale as scale64 } from "../engineCurveMath64/scale";
 
 /**
  * Evaluate a rational Hermite transfinite chart and its first partials.
@@ -41,20 +43,20 @@ export function evaluateHermiteGregory64(
     const i: number = 2 * end;
     add(atU[end]!.point, hv[0]![i]!, 0, hv[1]![i]!);
     add(atU[end]!.cross, hv[0]![i + 1]!, 0, hv[1]![i + 1]!);
-    result.du = AutoMovieEngineCurveMath64.add(
+    result.du = add64(
       result.du,
-      AutoMovieEngineCurveMath64.add(
-        AutoMovieEngineCurveMath64.scale(atU[end]!.tangent, hv[0]![i]!),
-        AutoMovieEngineCurveMath64.scale(atU[end]!.crossTangent, hv[0]![i + 1]!),
+      add64(
+        scale64(atU[end]!.tangent, hv[0]![i]!),
+        scale64(atU[end]!.crossTangent, hv[0]![i + 1]!),
       ),
     );
     add(atV[end]!.point, hu[0]![i]!, hu[1]![i]!, 0);
     add(atV[end]!.cross, hu[0]![i + 1]!, hu[1]![i + 1]!, 0);
-    result.dv = AutoMovieEngineCurveMath64.add(
+    result.dv = add64(
       result.dv,
-      AutoMovieEngineCurveMath64.add(
-        AutoMovieEngineCurveMath64.scale(atV[end]!.tangent, hu[0]![i]!),
-        AutoMovieEngineCurveMath64.scale(atV[end]!.crossTangent, hu[0]![i + 1]!),
+      add64(
+        scale64(atV[end]!.tangent, hu[0]![i]!),
+        scale64(atV[end]!.crossTangent, hu[0]![i + 1]!),
       ),
     );
   }
@@ -71,29 +73,29 @@ export function evaluateHermiteGregory64(
       if (denominator === 0) continue; // Its Hermite product and both first derivatives vanish.
       const side: AutoMovieVector3Tuple = vertical[x]![y]!.crossTangent;
       const bottom: AutoMovieVector3Tuple = horizontal[y]![x]!.crossTangent;
-      const twist: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
-        AutoMovieEngineCurveMath64.add(
-          AutoMovieEngineCurveMath64.scale(side, a),
-          AutoMovieEngineCurveMath64.scale(bottom, b),
+      const twist: AutoMovieVector3Tuple = scale64(
+        add64(
+          scale64(side, a),
+          scale64(bottom, b),
         ),
         1 / denominator,
       );
-      const du: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
-        AutoMovieEngineCurveMath64.sub(side, twist),
+      const du: AutoMovieVector3Tuple = scale64(
+        sub64(side, twist),
         (x === 0 ? 1 : -1) / denominator,
       );
-      const dv: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
-        AutoMovieEngineCurveMath64.sub(bottom, twist),
+      const dv: AutoMovieVector3Tuple = scale64(
+        sub64(bottom, twist),
         (y === 0 ? 1 : -1) / denominator,
       );
       subtract(twist, i + 1, j + 1);
-      result.du = AutoMovieEngineCurveMath64.sub(
+      result.du = sub64(
         result.du,
-        AutoMovieEngineCurveMath64.scale(du, hu[0]![i + 1]! * hv[0]![j + 1]!),
+        scale64(du, hu[0]![i + 1]! * hv[0]![j + 1]!),
       );
-      result.dv = AutoMovieEngineCurveMath64.sub(
+      result.dv = sub64(
         result.dv,
-        AutoMovieEngineCurveMath64.scale(dv, hu[0]![i + 1]! * hv[0]![j + 1]!),
+        scale64(dv, hu[0]![i + 1]! * hv[0]![j + 1]!),
       );
     }
   return result;
@@ -114,9 +116,9 @@ export function evaluateHermiteGregory64(
     du: number,
     dv: number,
   ): void {
-    result.point = AutoMovieEngineCurveMath64.add(result.point, AutoMovieEngineCurveMath64.scale(p, weight));
-    result.du = AutoMovieEngineCurveMath64.add(result.du, AutoMovieEngineCurveMath64.scale(p, du));
-    result.dv = AutoMovieEngineCurveMath64.add(result.dv, AutoMovieEngineCurveMath64.scale(p, dv));
+    result.point = add64(result.point, scale64(p, weight));
+    result.du = add64(result.du, scale64(p, du));
+    result.dv = add64(result.dv, scale64(p, dv));
   }
   /**
    * Subtract one corner tensor term.

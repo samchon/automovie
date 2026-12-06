@@ -10,12 +10,12 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstructionSkinCut as SkinCut } from "../../geometry/AutoMovieEngineConstructionSkinCut";
-import { AutoMovieEngineConstructionSplitCompose as Compose } from "../../geometry/AutoMovieEngineConstructionSplitCompose";
-import { AutoMovieEngineConstructionViews } from "../../geometry/AutoMovieEngineConstructionViews";
 import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineSolidCycle } from "../../geometry/AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
+import { planeConstructionSplitCompose } from "../construction-split/planeConstructionSplitCompose";
+import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 
 /**
@@ -52,12 +52,12 @@ export function createConstructionSplitBoundary(
   if ("plane" in declared) {
     if (declared.frame === "host" && basis === null)
       return { success: false, reason: "the host end section has no frame" };
-    const plane: IAutoMovieConstructionSkinCut.IPlane | null = Compose.plane(
+    const plane: IAutoMovieConstructionSkinCut.IPlane | null = planeConstructionSplitCompose(
       declared.plane,
       declared.frame === "tree" ? null : basis,
     );
     if (plane === null) return { success: false, reason: "the host cut has no plane normal" };
-    const cut: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> = SkinCut.create(
+    const cut: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> = createConstructionSkinCut(
       {
         surface: host,
         stations,
@@ -72,7 +72,7 @@ export function createConstructionSplitBoundary(
   } else {
     if (basis === null) return { success: false, reason: "the host end section has no frame" };
     const peak: number =
-      declared.riseMetres * AutoMovieEngineConstructionViews.SCALE;
+      declared.riseMetres * CONSTRUCTION_VIEWS_SCALE;
     if (peak <= 0 || peak >= hi - lo)
       return { success: false, reason: "the host arch reaches outside the regular host stations" };
     const origin: number = out === -1 ? lo : hi;

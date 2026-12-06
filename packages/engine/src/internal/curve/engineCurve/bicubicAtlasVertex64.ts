@@ -1,7 +1,9 @@
 import { type AutoMovieBernsteinPolynomial64, type AutoMovieVector3Tuple, type IAutoMovieBicubicAtlas64, type IAutoMovieBicubicAtlasPlan64, type IAutoMovieBicubicAtlasRegistry64, type IAutoMovieBicubicAtlasTessellation64, type IAutoMovieBicubicAtlasVertex64, type IAutoMovieCanonicalBoundaryPhase64 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../../geometry/AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
+import type { IBicubicAtlasVertex64Owner } from "./IBicubicAtlasVertex64Owner";
+import { scale as scale64 } from "../engineCurveMath64/scale";
+import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /**
  * Create a patch vertex owner.
@@ -113,7 +115,7 @@ export function bicubicAtlasVertex64(
         throw new Error("Unrepresentable canonical boundary vertex");
       const result: IAutoMovieBicubicAtlas64.IVertex = {
         index: cursor.nextIndex++,
-        position: AutoMovieEngineCurveMath64.scale(position, 0.001),
+        position: scale64(position, 0.001),
       };
       chunk.positions.push(...result.position);
       chunk.normals.push(...value.normal);
@@ -137,7 +139,7 @@ export function bicubicAtlasVertex64(
     if (corner) {
       owner = corner.owner;
       identity = `${input.topologyDomain}:${root(`control:${cornerId}`)}`;
-      position = AutoMovieEngineCurveMath64.clone(corner.position);
+      position = clone64(corner.position);
     } else if (edge) {
       const uv: [number, number] = edgeUV(
         edge.owner.side,
@@ -159,7 +161,7 @@ export function bicubicAtlasVertex64(
       throw new Error("resource-unprocessed: global vertex index exhausted");
     const result: IAutoMovieBicubicAtlas64.IVertex = {
       index: cursor.nextIndex++,
-      position: AutoMovieEngineCurveMath64.scale(position, 0.001),
+      position: scale64(position, 0.001),
     };
     chunk.positions.push(...result.position);
     chunk.normals.push(...value.normal);
@@ -174,10 +176,4 @@ export function bicubicAtlasVertex64(
   }
 
   return vertex;
-}
-
-interface IBicubicAtlasVertex64Owner {
-  patch: number;
-  u: number;
-  v: number;
 }

@@ -1,4 +1,7 @@
 import { type IAutoMovieContourLoft64, type IAutoMoviePlanContourSlabs64Props } from "@automovie/interface";
+import type { AdmitContourIntervals64Ring } from "./AdmitContourIntervals64Ring";
+import type { AdmitContourIntervals64Slice } from "./AdmitContourIntervals64Slice";
+import type { IAdmitContourIntervals64Group } from "./IAdmitContourIntervals64Group";
 
 /** Admit explicit adjacent intervals, keeping independent usable groups. */
 export function admitContourIntervals64(
@@ -15,8 +18,8 @@ export function admitContourIntervals64(
       afterMm: props.slices[k].y,
       groups: [
         {
-          before: props.rings[k - 1].map((_: Ring, i: number): number => i),
-          after: props.rings[k].map((_: Ring, i: number): number => i),
+          before: props.rings[k - 1].map((_: AdmitContourIntervals64Ring, i: number): number => i),
+          after: props.rings[k].map((_: AdmitContourIntervals64Ring, i: number): number => i),
           supported: false,
           reason,
         },
@@ -25,7 +28,7 @@ export function admitContourIntervals64(
   }
   for (const interval of props.intervals) {
     const k: number = props.slices.findIndex(
-      (section: Slice): boolean => section.y === interval.afterMm,
+      (section: AdmitContourIntervals64Slice): boolean => section.y === interval.afterMm,
     );
     if (k < 1 || props.slices[k - 1].y !== interval.beforeMm)
       throw new Error(
@@ -140,7 +143,7 @@ export function admitContourIntervals64(
     );
   for (const event of props.declaredEvents) {
     const k: number = props.slices.findIndex(
-      (section: Slice): boolean => section.y === event.afterMm,
+      (section: AdmitContourIntervals64Slice): boolean => section.y === event.afterMm,
     );
     if (k < 1 || props.slices[k - 1].y !== event.beforeMm)
       throw new Error(
@@ -148,15 +151,4 @@ export function admitContourIntervals64(
       );
   }
   return result;
-}
-
-type Ring = IAutoMoviePlanContourSlabs64Props["rings"][number][number];
-
-type Slice = IAutoMoviePlanContourSlabs64Props["slices"][number];
-
-interface IAdmitContourIntervals64Group {
-  before: number[];
-  after: number[];
-  supported: boolean;
-  reason: string | null;
 }

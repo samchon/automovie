@@ -1,11 +1,9 @@
 import { type AutoMovieVector3Tuple } from "@automovie/interface";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
-const add: typeof AutoMovieEngineCurveMath64.add = AutoMovieEngineCurveMath64.add;
-
-const sub: typeof AutoMovieEngineCurveMath64.sub = AutoMovieEngineCurveMath64.sub;
-
-const mul: typeof AutoMovieEngineCurveMath64.scale = AutoMovieEngineCurveMath64.scale;
+import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+import { add } from "../engineCurveMath64/add";
+import { scale } from "../engineCurveMath64/scale";
+import { sub } from "../engineCurveMath64/sub";
 
 /**
  * Accumulate contour face area vectors and normalize each vertex once.
@@ -20,7 +18,7 @@ export function computeContourNormals64(
     (): AutoMovieVector3Tuple => [0, 0, 0],
   );
   for (const t of triangles) {
-    const n: AutoMovieVector3Tuple = cross(
+    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
       sub(vertices[t[1]], vertices[t[0]]),
       sub(vertices[t[2]], vertices[t[0]]),
     );
@@ -29,15 +27,7 @@ export function computeContourNormals64(
   return geometricNormals.flatMap(
     (normal: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
       const length: number = Math.hypot(...normal);
-      return length > 0 ? mul(normal, 1 / length) : [0, 0, 0];
+      return length > 0 ? scale(normal, 1 / length) : [0, 0, 0];
     },
   );
-}
-
-function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
 }

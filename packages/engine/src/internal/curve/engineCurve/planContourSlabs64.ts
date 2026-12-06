@@ -3,6 +3,11 @@ import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieE
 import { AutoMovieEngineContourSlit64 } from "../../../geometry/AutoMovieEngineContourSlit64";
 
 import { admitContourIntervals64 } from "./admitContourIntervals64";
+import { explicitContourGroups64 } from "./explicitContourGroups64";
+import type { IPlanContourSlabs64Candidate } from "./IPlanContourSlabs64Candidate";
+import type { IPlanContourSlabs64CandidatesCandidate } from "./IPlanContourSlabs64CandidatesCandidate";
+import type { IPlanContourSlabs64Incident } from "./IPlanContourSlabs64Incident";
+import type { IPlanContourSlabs64Slice } from "./IPlanContourSlabs64Slice";
 
 /**
  * Plan contour slabs from explicit incidence or the nearest-ring policy.
@@ -47,21 +52,21 @@ export function planContourSlabs64(
   }
   const referenceSlice: Map<number, number> = new Map(
     props.slices.map(
-      (s: PlanContourSlabs64Slice, i: number): [number, number] => [s.y, i],
+      (s: IPlanContourSlabs64Slice, i: number): [number, number] => [s.y, i],
     ),
   );
   const plans: IAutoMoviePlanContourSlabs64Slab[] = [];
   const explicit: Map<number, IAutoMovieContourLoft64.IInterval> | undefined =
     admitContourIntervals64(props);
   for (let k: number = 1; k < props.slices.length; k++) {
-    const below: PlanContourSlabs64Slice = props.slices[k - 1],
-      above: PlanContourSlabs64Slice = props.slices[k];
+    const below: IPlanContourSlabs64Slice = props.slices[k - 1],
+      above: IPlanContourSlabs64Slice = props.slices[k];
     const a: IAutoMoviePlanContourSlabs64Ring[] = props.rings[k - 1],
       b: IAutoMoviePlanContourSlabs64Ring[] = props.rings[k];
     if (explicit !== undefined) {
       plans.push({
         k,
-        groups: explicitGroups(
+        groups: explicitContourGroups64(
           explicit.get(k)!,
           a,
           b,
@@ -102,14 +107,14 @@ export function planContourSlabs64(
           [event.below, event.y0, a, below.y, 0],
           [event.above, event.y1, b, above.y, a.length],
         ] as [
-          Incident[],
+          IPlanContourSlabs64Incident[],
           number,
           IAutoMoviePlanContourSlabs64Ring[],
           number,
           number,
         ][])
           for (const id of saved === coordinate
-            ? incidents.map((incident: Incident): number => incident.loop)
+            ? incidents.map((incident: IPlanContourSlabs64Incident): number => incident.loop)
             : incidents.length
               ? current.map(
                   (_: IAutoMoviePlanContourSlabs64Ring, i: number): number => i,
@@ -127,7 +132,7 @@ export function planContourSlabs64(
       for (const [incidents, refY, current, offset] of [
         [event.below, event.y0, a, 0],
         [event.above, event.y1, b, a.length],
-      ] as [Incident[], number, IAutoMoviePlanContourSlabs64Ring[], number][]) {
+      ] as [IPlanContourSlabs64Incident[], number, IAutoMoviePlanContourSlabs64Ring[], number][]) {
         const ref: IAutoMoviePlanContourSlabs64Ring[] =
           props.rings[referenceSlice.get(refY)!];
         const assigned: Set<number> = new Set();
@@ -222,131 +227,4 @@ export function planContourSlabs64(
   }
 
   return plans;
-}
-
-/** A retained saved-section coordinate. */
-interface PlanContourSlabs64Slice {
-  y: number;
-}
-
-/** A locally declared incident curve. */
-interface Incident {
-  loop: number;
-  winding: number;
-}
-
-/** Group events by exact local incidence; never repair unsupported groups. */
-function explicitGroups(
-  interval: IAutoMovieContourLoft64.IInterval,
-  a: IAutoMoviePlanContourSlabs64Ring[],
-  b: IAutoMoviePlanContourSlabs64Ring[],
-  critical: IAutoMoviePreparedContourEvent64[],
-  events: readonly IAutoMovieContourLoft64.IEvent[],
-): IAutoMoviePlanContourSlabs64Group[] {
-  const groups: IAutoMoviePlanContourSlabs64Group[] = interval.groups.map(
-    (
-      group: IAutoMovieContourLoft64.IInterval["groups"][number],
-    ): IAutoMoviePlanContourSlabs64Group => {
-      const selected: number[] = [];
-      events.forEach(
-        (event: IAutoMovieContourLoft64.IEvent, i: number): void => {
-          if (
-            event.beforeMm === interval.beforeMm &&
-            event.afterMm === interval.afterMm &&
-            (event.before.some((id: number): boolean =>
-              group.before.includes(id),
-            ) ||
-              event.after.some((id: number): boolean =>
-                group.after.includes(id),
-              ))
-          )
-            selected.push(i);
-        },
-      );
-      let reason: string | undefined = group.supported
-        ? undefined
-        : group.reason!;
-      const invalid: number | undefined = selected.find(
-        (i: number): boolean => critical[i].unsupported !== undefined,
-      );
-      if (invalid !== undefined) reason = critical[invalid].unsupported;
-      if (reason === undefined) {
-        if (selected.length === 0) {
-          if (
-            group.before.length !== 1 ||
-            group.after.length !== 1 ||
-            a[group.before[0]!]!.winding !== b[group.after[0]!]!.winding
-          )
-            reason =
-              "Ordinary continuation requires one same-winding loop on each side";
-        } else if (selected.length !== 1)
-          reason = "Critical clusters require explicit sector topology";
-        else {
-          const event: IAutoMovieContourLoft64.IEvent = events[selected[0]!]!;
-          function same(x: readonly number[], y: readonly number[]): boolean {
-            return (
-              x.length === y.length &&
-              x.every((id: number): boolean => y.includes(id)) &&
-              y.every((id: number): boolean => x.includes(id))
-            );
-          }
-          if (
-            !event.regular ||
-            !same(event.before, group.before) ||
-            !same(event.after, group.after)
-          )
-            reason =
-              "Critical incidence is nonregular or differs from the declared group";
-          else if (
-            event.kind === "saddle"
-              ? group.before.length + group.after.length !== 3 ||
-                group.before.length === 0 ||
-                group.after.length === 0
-              : event.terminal === null ||
-                group.before.length + group.after.length !== 1 ||
-                (event.kind === "minimum"
-                  ? group.before.length !== 0
-                  : group.after.length !== 0)
-          )
-            reason =
-              "Critical event requires unsupported sector or terminal topology";
-        }
-      }
-      return {
-        a: [...group.before],
-        b: [...group.after],
-        critical: selected.map(
-          (i: number): IAutoMoviePreparedContourEvent64 => critical[i]!,
-        ),
-        ...(reason === undefined ? {} : { unsupported: reason }),
-      };
-    },
-  );
-  // Invalid incidence with no surviving IDs still owns an explicit local
-  // diagnostic; it cannot consume or rematch independent declared groups.
-  for (const [i, event] of events.entries())
-    if (
-      critical[i].unsupported !== undefined &&
-      event.beforeMm === interval.beforeMm &&
-      event.afterMm === interval.afterMm &&
-      event.before.length + event.after.length === 0
-    )
-      groups.push({
-        a: [],
-        b: [],
-        critical: [critical[i]],
-        unsupported: critical[i].unsupported,
-      });
-  return groups;
-}
-
-interface IPlanContourSlabs64Candidate {
-  i: number;
-  error: number;
-}
-
-interface IPlanContourSlabs64CandidatesCandidate {
-  i: number;
-  j: number;
-  error: number;
 }

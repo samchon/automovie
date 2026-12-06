@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { curvatureProduct } from "./curvatureProduct";
 
 test("multiplies a log curvature by signed factors", (): void => {

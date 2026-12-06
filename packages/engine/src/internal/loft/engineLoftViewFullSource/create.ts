@@ -2,16 +2,17 @@ import type { AutoMovieVector3Tuple, IAutoMovieLoftSectionFrame, IAutoMovieLoftS
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineLoftFrame } from "../../../geometry/AutoMovieEngineLoftFrame";
 import { AutoMovieEngineLoftReliefCompose } from "../../../geometry/AutoMovieEngineLoftReliefCompose";
-import { AutoMovieEngineLoftSectionNative } from "../../../geometry/AutoMovieEngineLoftSectionNative";
-import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLoftViewRead";
-import { AutoMovieEngineLoftViewSource } from "../../../geometry/AutoMovieEngineLoftViewSource";
 import { prepareOriginalViewJet } from "../../solid-construction/prepareOriginalViewJet";
+import { point } from "../engineLoftSectionNative/point";
+import { values as readValues } from "../engineLoftViewRead/values";
+import { create as createViewSource } from "../engineLoftViewSource/create";
+import type { PointReader } from "./PointReader";
 
 export function create(
   input: IAutoMovieLoftViewFullSource.IInput,
 ): IAutoMovieLoftViewFullSource.IReader {
   const prepared: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieEngineLoftViewSource.create(input);
+    createViewSource(input);
   if (prepared === null || prepared.source === null)
     throw new AutoMovieEngineLoftAdmissionError(
       "Full native reader needs an admitted direct scalar source: " +
@@ -48,7 +49,7 @@ export function create(
     const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> | null =
       Object.is(pointStation, s)
         ? null
-        : AutoMovieEngineLoftViewRead.values(source, s);
+        : readValues(source, s);
     if (reading !== null && !reading.success)
       throw new AutoMovieEngineLoftAdmissionError(reading.reason);
     let read: PointReader | null = pointSection;
@@ -66,7 +67,7 @@ export function create(
         throw new AutoMovieEngineLoftAdmissionError(
           "The original cap tip differs from its actual collapsed source.",
         );
-      read = pole ? null : AutoMovieEngineLoftSectionNative.point(values);
+      read = pole ? null : point(values);
       pointStation = s;
       pointSection = read;
     }
@@ -121,9 +122,3 @@ export function create(
     },
   };
 }
-
-/**
- * A local section retains one station's conic data independently of its axis.
- * A collapsed pole has no local reader.
- */
-type PointReader = ReturnType<typeof AutoMovieEngineLoftSectionNative.point>;

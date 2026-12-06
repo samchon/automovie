@@ -1,12 +1,12 @@
 export { closed } from "./engineLoftChain/closed";
 export { station } from "./engineLoftChain/station";
-export { coefficients } from "./engineLoftChain/coefficients";
-export { derivative } from "./engineLoftChain/derivative";
-export { bracket } from "./engineLoftChain/bracket";
-export { lift } from "./engineLoftChain/lift";
-export { frame } from "./engineLoftChain/frame";
+export { readLoftChainCoefficients as coefficients } from "./loftChainSampling/readLoftChainCoefficients";
+export { readLoftChainDerivative as derivative } from "./loftChainSampling/readLoftChainDerivative";
+export { readLoftChainLayerBracket as bracket } from "./loftChainSampling/readLoftChainLayerBracket";
+export { readLoftChainLift as lift } from "./loftChainSampling/readLoftChainLift";
+export { readLoftChainFrame as frame } from "./loftChainSampling/readLoftChainFrame";
 export { axis } from "./engineLoftChain/axis";
-export { section } from "./engineLoftChain/section";
+export { readLoftChainSection as section } from "./loftChainSampling/readLoftChainSection";
 export { center } from "./engineLoftChain/center";
 export { local } from "./engineLoftChain/local";
 export { ring } from "./engineLoftChain/ring";

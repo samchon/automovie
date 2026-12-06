@@ -1,5 +1,5 @@
 import type { IAutoMovieLoftSectionFrame, IAutoMovieResult, IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
-import { AutoMovieEngineViewOutlineRead } from "../../../geometry/AutoMovieEngineViewOutlineRead";
+import { at as atViewOutlineRead } from "../engineViewOutlineRead/at";
 
 /** Locate one source edge; invalid input stays an explicit failure. */
 export function at(
@@ -13,7 +13,7 @@ export function at(
       reason: `${curve.name} has no admitted source outline`,
     };
   const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-    AutoMovieEngineViewOutlineRead.at(curve.outline, station);
+    atViewOutlineRead(curve.outline, station);
   if (!result.success)
     return { success: false, reason: `${curve.name}: ${result.reason}` };
   const scalar: IAutoMovieViewOutline.IReading = result.value;

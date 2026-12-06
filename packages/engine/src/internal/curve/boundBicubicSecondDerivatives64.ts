@@ -1,6 +1,8 @@
 import type { AutoMovieBernsteinGrid64 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 } from "../../geometry/AutoMovieEngineCurveMath64";
+import { add as add64 } from "./engineCurveMath64/add";
+import { sub as sub64 } from "./engineCurveMath64/sub";
+import { scale as scale64 } from "./engineCurveMath64/scale";
 
 /** Bound the second-derivative Taylor terms of a unit bicubic cell. */
 export function boundBicubicSecondDerivatives64(
@@ -17,10 +19,10 @@ export function boundBicubicSecondDerivatives64(
         uu,
         6 *
           Math.hypot(
-            ...AutoMovieEngineCurveMath64.add(
-              AutoMovieEngineCurveMath64.sub(
+            ...add64(
+              sub64(
                 grid[row]![column + 2]!,
-                AutoMovieEngineCurveMath64.scale(grid[row]![column + 1]!, 2),
+                scale64(grid[row]![column + 1]!, 2),
               ),
               grid[row]![column]!,
             ),
@@ -32,10 +34,10 @@ export function boundBicubicSecondDerivatives64(
         vv,
         6 *
           Math.hypot(
-            ...AutoMovieEngineCurveMath64.add(
-              AutoMovieEngineCurveMath64.sub(
+            ...add64(
+              sub64(
                 grid[row + 2]![column]!,
-                AutoMovieEngineCurveMath64.scale(grid[row + 1]![column]!, 2),
+                scale64(grid[row + 1]![column]!, 2),
               ),
               grid[row]![column]!,
             ),
@@ -47,9 +49,9 @@ export function boundBicubicSecondDerivatives64(
         uv,
         9 *
           Math.hypot(
-            ...AutoMovieEngineCurveMath64.sub(
-              AutoMovieEngineCurveMath64.sub(grid[row + 1]![column + 1]!, grid[row + 1]![column]!),
-              AutoMovieEngineCurveMath64.sub(grid[row]![column + 1]!, grid[row]![column]!),
+            ...sub64(
+              sub64(grid[row + 1]![column + 1]!, grid[row + 1]![column]!),
+              sub64(grid[row]![column + 1]!, grid[row]![column]!),
             ),
           ),
       );

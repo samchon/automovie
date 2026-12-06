@@ -1,6 +1,10 @@
 import { type AutoMovieVector3Tuple, type IAutoMovieEvaluateImplicitProjection64 } from "@automovie/interface";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+import type { IEvaluateImplicitProjection64RaySample } from "./IEvaluateImplicitProjection64RaySample";
+import type { IEvaluateImplicitProjection64Trial } from "./IEvaluateImplicitProjection64Trial";
+import { add as add64 } from "../engineCurveMath64/add";
+import { scale as scale64 } from "../engineCurveMath64/scale";
+import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /**
  * Continue an implicit level along one constant physical direction.
@@ -37,13 +41,13 @@ export function evaluateImplicitProjection64(
   const length: number = Math.hypot(...props.direction);
   if (length <= 0)
     throw new Error("A non-zero implicit projection direction is required");
-  const direction: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
+  const direction: AutoMovieVector3Tuple = scale64(
     props.direction,
     1 / length,
   );
   type Field = ReturnType<typeof props.field>;
   let offset: number = 0;
-  let point: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.clone(
+  let point: AutoMovieVector3Tuple = clone64(
     props.point,
   );
   let jet: Field = props.field(point);
@@ -86,9 +90,9 @@ export function evaluateImplicitProjection64(
           });
           continue;
         }
-        const position: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.add(
+        const position: AutoMovieVector3Tuple = add64(
           props.point,
-          AutoMovieEngineCurveMath64.scale(direction, candidate),
+          scale64(direction, candidate),
         );
         const value: Field = props.field(position);
         trials.push({
@@ -120,9 +124,9 @@ export function evaluateImplicitProjection64(
   if (Math.abs(denominator) <= 1e-12) fail("singular-final-jet-direction");
   const partials: AutoMovieVector3Tuple[] = props.partials.map(
     (p: AutoMovieVector3Tuple, axis: number): AutoMovieVector3Tuple =>
-      AutoMovieEngineCurveMath64.add(
+      add64(
         p,
-        AutoMovieEngineCurveMath64.scale(
+        scale64(
           direction,
           (props.target.partials[axis]! -
             AutoMovieEngineSolidVector.dot(jet.gradient, p)) /
@@ -150,7 +154,7 @@ export function evaluateImplicitProjection64(
                     AutoMovieEngineSolidVector.dot(jet.gradient, p) -
                     AutoMovieEngineSolidVector.dot(partials[i]!, h)) /
                   denominator;
-                return AutoMovieEngineCurveMath64.add(p, AutoMovieEngineCurveMath64.scale(direction, value));
+                return add64(p, scale64(direction, value));
               },
             ),
         );
@@ -174,9 +178,9 @@ export function evaluateImplicitProjection64(
     for (let i: number = 0; i <= 16; ++i) {
       const distance: number = props.maxDistanceMm * (i / 8 - 1);
       const value: Field = props.field(
-        AutoMovieEngineCurveMath64.add(
+        add64(
           props.point,
-          AutoMovieEngineCurveMath64.scale(direction, distance),
+          scale64(direction, distance),
         ),
       );
       raySamples.push({
@@ -219,17 +223,4 @@ export function evaluateImplicitProjection64(
     })}`,
     );
   }
-}
-
-interface IEvaluateImplicitProjection64Trial {
-  offsetMm: number;
-  insideDomain: boolean;
-  level: number | null;
-  directionalDerivative: number | null;
-}
-
-interface IEvaluateImplicitProjection64RaySample {
-  offsetMm: number;
-  level: number;
-  directionalDerivative: number;
 }

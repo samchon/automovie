@@ -1,10 +1,11 @@
 import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftViewRead, IAutoMovieResult, IAutoMovieViewSectionField } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 
 import { admit } from "./admit";
 import { valid } from "./valid";
 import { copy } from "./copy";
+import { inverse } from "./inverse";
 
 /** Read a bridge's interpolated station jets, returning endpoints exactly. */
 export function read(
@@ -24,7 +25,7 @@ export function read(
   // narrow cannot hold in binary64.
   const square: number = H * H;
   const reciprocal: number = 1 / square;
-  if (AutoMovieEngineMath.overflowsBinary64(reciprocal))
+  if (overflowsBinary64(reciprocal))
     return {
       success: false,
       reason:
@@ -54,25 +55,4 @@ export function read(
         reason:
           "The native continuation's effective scalar2 overflows, underflows or reaches a shoulder boundary.",
       };
-}
-
-/**
- * Invert a log or logit station jet.
- *
- * The logistic complement is computed directly, not by subtraction.
- */
-function inverse(jet: IAutoMovieViewSectionField.IStationJet, extent: boolean): IAutoMovieViewSectionField.IStationJet {
-  if (extent) {
-    const value: number = Math.exp(jet[0]);
-    return [value, value * jet[1], value * (jet[2] + jet[1] * jet[1])];
-  }
-  const t: number = Math.exp(-Math.abs(jet[0]));
-  const value: number = jet[0] >= 0 ? 1 / (1 + t) : t / (1 + t);
-  const complement: number = jet[0] >= 0 ? t / (1 + t) : 1 / (1 + t);
-  const factor: number = value * complement;
-  return [
-    value,
-    factor * jet[1],
-    factor * (jet[2] + (complement - value) * jet[1] * jet[1]),
-  ];
 }

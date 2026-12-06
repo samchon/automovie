@@ -5,9 +5,9 @@ import type {
   IAutoMovieSupportSectionVertex,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../geometry/AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineCurve } from "../../geometry/AutoMovieEngineCurve";
+import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 import type {
   IAutoMovieSupportLoftPlan64,
@@ -15,6 +15,7 @@ import type {
   IAutoMovieSupportLoftCurve64,
   IAutoMovieSupportLoftStation64,
 } from "./IAutoMovieSupportLoftPlan64";
+import type { ISupportLoftEvent } from "./ISupportLoftEvent";
 
 /**
  * Plan plane-pair boundary curves and feasible incidence events.
@@ -65,7 +66,7 @@ export function planSupportLoft64(
       for (let j: number = i + 1; j < normals.length; j++) {
         const a: readonly [number, number] = normals[i];
         const b: readonly [number, number] = normals[j];
-        const determinant: number = AutoMovieEngineMath.determinantMatrix3([
+        const determinant: number = determinantMatrix3([
           a[0],
           a[1],
           0,
@@ -120,7 +121,7 @@ export function planSupportLoft64(
         for (let q: number = 0; q < 4; q++)
           if (
             -Math.sign(curve.determinant) *
-              AutoMovieEngineMath.determinantMatrix3([
+              determinantMatrix3([
                 normals[i][0],
                 normals[i][1],
                 field.offsets[i][q],
@@ -176,7 +177,7 @@ export function planSupportLoft64(
           );
           if (pair === undefined) continue;
           const slack: number[] = [0, 1, 2, 3].map((q: number): number =>
-            AutoMovieEngineMath.determinantMatrix3([
+            determinantMatrix3([
               normals[i][0],
               normals[i][1],
               field.offsets[i][q],
@@ -193,7 +194,7 @@ export function planSupportLoft64(
             span.continuities.push([i, j, k]);
             continue;
           }
-          for (const phase of AutoMovieEngineCurve.rootsCubicBernstein64(
+          for (const phase of rootsCubicBernstein64(
             slack.map((value: number): number => value / magnitude),
           ))
             if (feasible(pair, phase, [i, j, k]))
@@ -329,16 +330,4 @@ export function planSupportLoft64(
     plan.spans.push(span);
   }
   return plan;
-}
-
-/** One feasible isolated triple-plane incidence before station coalescing. */
-interface ISupportLoftEvent {
-  /** Normalized phase of the determinant root within this span. */
-  phase: number;
-
-  /** Ascending ordinals of the three incident planes. */
-  triple: [number, number, number];
-
-  /** Plane-pair curve key used to verify the candidate's feasibility. */
-  pair: string;
 }

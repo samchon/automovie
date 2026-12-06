@@ -1,11 +1,9 @@
 import type {
-  IAutoMovieBinary64Dyadic,
   IAutoMovieCanonicalBoundary64,
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import * as implementation from "../internal/curve/engineCanonicalBoundary64";
 
 /**
  * Address exact normalized boundary phases and partition declared interval
@@ -28,21 +26,7 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     end: number,
     t: number,
   ): IAutoMovieCanonicalBoundaryPhase64 {
-    admit(start, end);
-    unit(t);
-    const a: Dyadic = decode(start),
-      b: Dyadic = decode(end),
-      fraction: Dyadic = decode(t),
-      delta: Dyadic = subtract(b, a);
-    // a+t(b-a) is the affine combination with exact integer subtraction.
-    const q: Dyadic = subtract(a, {
-      n: -delta.n * fraction.n,
-      e: delta.e + fraction.e,
-    });
-    return {
-      value: t === 0 ? start : t === 1 ? end : rounded(q.n, 1n, q.e),
-      key: encode(q),
-    };
+    return implementation.phase(start, end, t);
   }
 
   /**
@@ -61,31 +45,7 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     end: number,
     q: IAutoMovieCanonicalBoundaryPhase64,
   ): number {
-    admit(start, end);
-    unit(q.value);
-    const exact: Dyadic = parse(q.key);
-    if (q.value !== rounded(exact.n, 1n, exact.e))
-      throw new Error("Canonical phase key and numeric value disagree");
-    const numerator: Dyadic = subtract(exact, decode(start)),
-      denominator: Dyadic = subtract(decode(end), decode(start));
-    const direction: bigint = denominator.n < 0n ? -1n : 1n;
-    if (
-      numerator.n * direction < 0n ||
-      subtract(denominator, numerator).n * direction < 0n
-    )
-      throw new Error("Canonical phase is outside the directed interval");
-    if (numerator.n === 0n) return 0;
-    if (subtract(denominator, numerator).n === 0n) return 1;
-    const value: number = rounded(
-      numerator.n * direction,
-      denominator.n * direction,
-      numerator.e - denominator.e,
-    );
-    if (value <= 0 || value >= 1)
-      throw new Error(
-        "Interior canonical phase inverse collapses to an endpoint",
-      );
-    return value;
+    return implementation.local(start, end, q);
   }
 
   /**
@@ -97,12 +57,7 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     a: IAutoMovieCanonicalBoundaryPhase64,
     b: IAutoMovieCanonicalBoundaryPhase64,
   ): -1 | 0 | 1 {
-    const x: Dyadic = parse(a.key),
-      y: Dyadic = parse(b.key);
-    if (a.value !== rounded(x.n, 1n, x.e) || b.value !== rounded(y.n, 1n, y.e))
-      throw new Error("Canonical phase key and numeric value disagree");
-    const difference: bigint = subtract(x, y).n;
-    return difference < 0n ? -1 : difference > 0n ? 1 : 0;
+    return implementation.compare(a, b);
   }
 
   /**
@@ -121,75 +76,7 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     target: IAutoMovieCanonicalBoundaryPhase64,
     anchors: IAutoMovieCanonicalBoundary64.IInverseAnchors,
   ): number {
-    if (
-      anchors.length < 2 ||
-      anchors[0]!.local !== 0 ||
-      anchors[anchors.length - 1]!.local !== 1
-    )
-      throw new Error("An inverse requires complete local anchors");
-    const direction: number = compare(
-      anchors[anchors.length - 1]!.phase,
-      anchors[0]!.phase,
-    );
-    if (direction === 0) throw new Error("Inverse endpoints must differ");
-    let bracket: number = -1,
-      authoredHit: number | undefined;
-    for (let i: number = 0; i < anchors.length; ++i) {
-      const anchor: (typeof anchors)[number] = anchors[i]!;
-      unit(anchor.local);
-      if (compare(forward(anchor.local), anchor.phase) !== 0)
-        throw new Error("Inverse anchor disagrees with its forward map");
-      if (
-        i > 0 &&
-        (anchor.local <= anchors[i - 1]!.local ||
-          compare(anchor.phase, anchors[i - 1]!.phase) * direction <= 0)
-      )
-        throw new Error("Inverse anchors must be strictly directed");
-      const relation: number = compare(target, anchor.phase) * direction;
-      if (relation === 0) authoredHit = anchor.local;
-      if (relation > 0) bracket = i;
-    }
-    if (authoredHit !== undefined) return authoredHit;
-    if (bracket < 0 || bracket + 1 >= anchors.length)
-      throw new Error("Inverse target is outside its anchors");
-    const first: (typeof anchors)[number] = anchors[bracket]!,
-      last: (typeof anchors)[number] = anchors[bracket + 1]!;
-    // Nonnegative binary64 bit patterns order their values, so this bisects
-    // whole bit ranges; it is not the one-step `adjacentFloat64` neighbour.
-    const view: DataView = new DataView(new ArrayBuffer(8));
-    view.setFloat64(0, first.local === 0 ? 0 : first.local, false);
-    let low: bigint = view.getBigUint64(0, false);
-    view.setFloat64(0, last.local, false);
-    let high: bigint = view.getBigUint64(0, false);
-    let loPhase: IAutoMovieCanonicalBoundaryPhase64 = first.phase,
-      hiPhase: IAutoMovieCanonicalBoundaryPhase64 = last.phase;
-    while (high - low > 1n) {
-      const middle: bigint = (low + high) >> 1n;
-      view.setBigUint64(0, middle, false);
-      const local: number = view.getFloat64(0, false),
-        mapped: IAutoMovieCanonicalBoundaryPhase64 = forward(local);
-      if (
-        compare(mapped, loPhase) * direction < 0 ||
-        compare(mapped, hiPhase) * direction > 0
-      )
-        throw new Error("Forward map reverses inside its inverse bracket");
-      const relation: number = compare(mapped, target) * direction;
-      if (relation === 0) return local;
-      if (relation < 0) {
-        low = middle;
-        loPhase = mapped;
-      } else {
-        high = middle;
-        hiPhase = mapped;
-      }
-    }
-    view.setBigUint64(0, low, false);
-    const lo: number = view.getFloat64(0, false);
-    view.setBigUint64(0, high, false);
-    const hi: number = view.getFloat64(0, false);
-    if (lo > first.local && lo < last.local) return lo;
-    if (hi > first.local && hi < last.local) return hi;
-    throw new Error("Inverse has no representable interior local coordinate");
+    return implementation.inverse(forward, target, anchors);
   }
 
   /**
@@ -208,204 +95,6 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
   export function partition(
     uses: IAutoMovieCanonicalBoundary64.IPartitionUses,
   ): IAutoMovieCanonicalBoundary64.IPartitionResult {
-    const ids: Set<string> = new Set(),
-      groups: Map<string, Map<number, IPartitionGroupsEntry>> = new Map();
-    for (const use of uses) {
-      admit(use.start, use.end);
-      if (use.id.length === 0 || use.authority.length === 0)
-        throw new Error("Boundary uses require nonempty IDs and authorities");
-      if (ids.has(use.id)) throw new Error("Boundary uses require unique IDs");
-      ids.add(use.id);
-      const events: Map<number, IPartitionEventsEntry> =
-        groups.get(use.authority) ?? new Map();
-      groups.set(use.authority, events);
-      const lo: number = Math.min(use.start, use.end),
-        hi: number = Math.max(use.start, use.end);
-      for (const value of [lo, hi])
-        if (!events.has(value)) events.set(value, { add: [], remove: [] });
-      events.get(lo)!.add.push({
-        id: use.id,
-        walk: use.end > use.start ? use.walk : use.walk === 1 ? -1 : 1,
-      });
-      events.get(hi)!.remove.push(use.id);
-    }
-    const atoms: IAutoMovieCanonicalBoundary64.IPartitionResult["atoms"] = [],
-      diagnostics: string[] = [];
-    for (const authority of [...groups.keys()].sort(
-      AutoMovieEngineText.compareCodeUnits,
-    )) {
-      const events: NonNullable<ReturnType<typeof groups.get>> =
-          groups.get(authority)!,
-        endpoints: number[] = [...events.keys()].sort(
-          (a: number, b: number): number => (a < b ? -1 : a > b ? 1 : 0),
-        ),
-        active: Map<string, 1 | -1> = new Map();
-      for (let i: number = 0; i + 1 < endpoints.length; i++) {
-        const start: number = endpoints[i]!,
-          end: number = endpoints[i + 1]!,
-          event: NonNullable<ReturnType<typeof events.get>> =
-            events.get(start)!;
-        for (const id of event.remove) active.delete(id);
-        for (const use of event.add) active.set(use.id, use.walk);
-        const members: string[] = [...active.keys()].sort(
-          AutoMovieEngineText.compareCodeUnits,
-        ),
-          walks: (1 | -1)[] = members.map(
-            (id: string): 1 | -1 => active.get(id)!,
-          );
-        atoms.push({ authority, start, end, uses: members, walks });
-        if (!members.length)
-          diagnostics.push(
-            `Uncovered boundary atom ${JSON.stringify(authority)} [${start},${end}]`,
-          );
-        else if (members.length > 2)
-          diagnostics.push(
-            `Overfull declared boundary atom ${JSON.stringify(authority)} [${start},${end}]: ${members.length} uses`,
-          );
-        else if (members.length === 2 && walks[0] === walks[1])
-          diagnostics.push(
-            `Equal directed walks on boundary atom ${JSON.stringify(authority)} [${start},${end}]`,
-          );
-      }
-    }
-    return { atoms, diagnostics };
-  }
-
-  /**
-   * An integer times a power of two, normalized to an odd numerator or zero.
-   *
-   * Represents binary64 inputs and their affine products exactly for addition,
-   * canonical keys and rational inversion.
-   */
-  type Dyadic = { n: bigint; e: number };
-
-  /** Admit a value in [0, 1] exactly; throws otherwise, with no epsilon. */
-  function unit(value: number): void {
-    if (value < 0 || value > 1)
-      throw new Error("Boundary phases must lie in [0,1]");
-  }
-
-  /**
-   * Admit distinct endpoints of an invertible directed affine interval.
-   *
-   * Throws for an invalid or equal endpoint, perturbing neither.
-   */
-  function admit(start: number, end: number): void {
-    unit(start);
-    unit(end);
-    if (start === end)
-      throw new Error("Boundary interval endpoints must differ");
-  }
-
-  /**
-   * Remove a dyadic's factors of two, giving it one identity.
-   *
-   * Zero has one representation and every nonzero numerator is odd.
-   */
-  function normalize(n: bigint, e: number): Dyadic {
-    if (n === 0n) return { n: 0n, e: 0 };
-    while ((n & 1n) === 0n) {
-      n >>= 1n;
-      e++;
-    }
-    return { n, e };
-  }
-
-  /**
-   * Decode an admitted value in [0, 1] exactly to a normalized dyadic.
-   *
-   * Both signed zeros decode alike, and no decimal or rounded arithmetic is
-   * used.
-   */
-  function decode(value: number): Dyadic {
-    const exact: IAutoMovieBinary64Dyadic =
-      AutoMovieEngineMath.decomposeFiniteBinary64(value);
-    return normalize(exact.significand, exact.exponent);
-  }
-
-  /**
-   * Subtract two dyadics exactly, normalized.
-   *
-   * Aligning to a common power of two avoids binary64 cancellation.
-   */
-  function subtract(a: Dyadic, b: Dyadic): Dyadic {
-    const e: number = Math.min(a.e, b.e);
-    return normalize((a.n << BigInt(a.e - e)) - (b.n << BigInt(b.e - e)), e);
-  }
-
-  /**
-   * Encode a nonnegative dyadic as a hex numerator and binary exponent.
-   *
-   * The key never comes from numeric rounding.
-   */
-  function encode(value: Dyadic): string {
-    return `d:${value.n.toString(16)}p${value.e}`;
-  }
-
-  /**
-   * Parse a key, checking canonical spelling and exact unit range.
-   *
-   * Affine products of normalized binary64 inputs have exponent at least
-   * -2148, which bounds a key to 550 characters. Invalid keys throw.
-   */
-  function parse(key: string): Dyadic {
-    if (key.length > 550) throw new Error("Invalid canonical dyadic phase key");
-    const match: RegExpExecArray | null =
-      /^d:([0-9a-f]+)p(-?(?:0|[1-9][0-9]*))$/.exec(key);
-    if (!match) throw new Error("Invalid canonical dyadic phase key");
-    const exponent: number = Number(match[2]);
-    if (exponent < -2148 || exponent > 0)
-      throw new Error(
-        "Canonical dyadic exponent is outside binary64 affine phase bounds",
-      );
-    const value: Dyadic = normalize(BigInt(`0x${match[1]}`), exponent);
-    if (encode(value) !== key || subtract(value, { n: 1n, e: 0 }).n > 0n)
-      throw new Error("Noncanonical or out-of-range dyadic phase key");
-    return value;
-  }
-
-  /**
-   * Round `n / d * 2^e` in [0, 1] to the nearest-even binary64.
-   *
-   * One quotient and remainder on the 53-bit or subnormal grid round without
-   * Number division or double rounding. Underflow returns zero for the caller
-   * to qualify.
-   */
-  function rounded(n: bigint, d: bigint, e: number): number {
-    if (n === 0n) return 0;
-    let power: number = n.toString(2).length - d.toString(2).length;
-    if (power >= 0 ? n < d << BigInt(power) : n << BigInt(-power) < d) power--;
-    const grid: number = Math.max(-1074, power + e - 52),
-      shift: number = e - grid;
-    const numerator: bigint = shift >= 0 ? n << BigInt(shift) : n,
-      denominator: bigint = shift >= 0 ? d : d << BigInt(-shift);
-    let quotient: bigint = numerator / denominator;
-    const twiceRemainder: bigint = 2n * (numerator % denominator);
-    if (
-      twiceRemainder > denominator ||
-      (twiceRemainder === denominator && (quotient & 1n) === 1n)
-    )
-      quotient++;
-    return Number(quotient) * 2 ** grid;
-  }
-
-  interface IPartitionGroupsEntryAddItem {
-    id: string;
-    walk: 1 | -1;
-  }
-
-  interface IPartitionEventsEntryAddItem {
-    id: string;
-    walk: 1 | -1;
-  }
-
-  interface IPartitionGroupsEntry {
-    add: IPartitionGroupsEntryAddItem[];
-    remove: string[];
-  }
-
-  interface IPartitionEventsEntry {
-    add: IPartitionEventsEntryAddItem[];
-    remove: string[];
+    return implementation.partition(uses);
   }
 }

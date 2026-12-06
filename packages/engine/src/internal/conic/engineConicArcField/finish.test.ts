@@ -1,6 +1,6 @@
 import type { IAutoMovieConicArc, IAutoMovieConicArcField, IAutoMovieConicFieldJet } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { finish } from "./finish";
 
 test("copies the point, the three tangent orders and the ray's radial reading", (): void => {

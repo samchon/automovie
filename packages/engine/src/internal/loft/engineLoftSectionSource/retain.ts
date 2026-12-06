@@ -1,5 +1,5 @@
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSourceBinding, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieResult } from "@automovie/interface";
-import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLoftViewRead";
+import { jets as readJets } from "../engineLoftViewRead/jets";
 
 import { remember } from "./remember";
 
@@ -12,8 +12,10 @@ export function retain(
     (
       layer: IAutoMovieLoftChain.ILayer,
     ): IAutoMovieLoftSectionSourceBinding => {
-      const jets: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
-        AutoMovieEngineLoftViewRead.jets(data, layer.y);
+      const jets: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> = readJets(
+        data,
+        layer.y,
+      );
       return remember(layer, !jets.success ? jets.reason : null);
     },
   );

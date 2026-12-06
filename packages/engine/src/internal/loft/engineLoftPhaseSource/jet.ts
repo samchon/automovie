@@ -1,7 +1,7 @@
 import type { IAutoMovieLoftPhaseSource } from "@automovie/interface";
 
 import { validate } from "./validate";
-import { read } from "./read";
+import { radius as conicRadius } from "../../conic/engineViewConic/radius";
 
 /** Read the native section's second-order phase jet at a station. */
 export function jet(
@@ -15,7 +15,7 @@ export function jet(
     new Array<number>(6).fill(0),
   );
   for (let i: number = 0; i < at.source.curves.length; i++) {
-    const radius: readonly number[] = read(at.source.curves[i]!, phi);
+    const radius: readonly number[] = conicRadius(at.source.curves[i]!, phi);
     const r: number = radius[0]!;
     const first: number = radius[1]!;
     const second: number = radius[2]!;

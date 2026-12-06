@@ -1,19 +1,12 @@
 import type {
   IAutoMovieLoftChain,
-  IAutoMovieLoftContract,
   IAutoMovieSeamStation,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftContract } from "./AutoMovieEngineLoftContract";
-import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
-import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource";
-import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
-import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
-import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
-import {
-  readLoftSeamCurvatures,
-  readLoftSeamSlopes,
-} from "../internal/loft/loftSeamSpline";
+import { readLoftSeamCurvatures } from "../internal/loft/loftSeamSpline/readLoftSeamCurvatures";
+import { readLoftSeamSlopes } from "../internal/loft/loftSeamSpline/readLoftSeamSlopes";
+import { continueSeamStations } from "../internal/seam-station/continueSeamStations";
+import { copySeamStation } from "../internal/seam-station/copySeamStation";
 
 /**
  * The station rule along a chain and the copy of a shared layer (rule J3).
@@ -88,24 +81,7 @@ export namespace AutoMovieEngineSeamStation {
     owner: IAutoMovieLoftChain.ILayer,
     factor: number,
   ): IAutoMovieSeamStation.ICopy {
-    if (owner.curvatures === undefined || owner.frameSlopes === undefined)
-      throw new Error("A shared layer's owner carries no jets");
-    return {
-      coefficients: [...owner.coefficients],
-      plane: AutoMovieEngineStationHermite.flat(
-        owner.frame ?? AutoMovieEngineLoftFrame.horizontal(owner.y),
-      ),
-      slopes: owner.slopes.map((v: number): number => v * factor),
-      curvatures: owner.curvatures.map(
-        (v: number): number => v * factor * factor,
-      ),
-      frameSlopes: AutoMovieEngineStationHermite.flat(owner.frameSlopes).map(
-        (v: number): number => v * factor,
-      ),
-      frameCurvatures: AutoMovieEngineStationHermite.flat(
-        owner.frameCurvatures!,
-      ).map((v: number): number => v * factor * factor),
-    };
+    return copySeamStation(owner, factor);
   }
 
   /**
@@ -127,112 +103,6 @@ export namespace AutoMovieEngineSeamStation {
     chain: IAutoMovieLoftChain,
     keep: readonly number[] = [],
   ): IAutoMovieLoftChain {
-    const rows: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
-    const t: IAutoMovieLoftContract.IStations =
-      AutoMovieEngineLoftContract.stations(
-        chain.name,
-        rows.map((l: IAutoMovieLoftChain.ILayer): number => l.y),
-        AutoMovieEngineLoftContract.splineGap(
-          rows.map((l: IAutoMovieLoftChain.ILayer): number => l.y),
-        ),
-      );
-    const kept: Set<number> = new Set(keep);
-    for (let q: number = 0; q + 1 < rows.length; q++)
-      AutoMovieEngineLoftSectionSource.validate(chain, q, q + 1);
-    const native: boolean = chain.nativeSource !== undefined;
-    const coefficientSources: boolean =
-      native ||
-      rows.every(
-        (l: IAutoMovieLoftChain.ILayer): boolean =>
-          l.coefficientSource !== undefined,
-      );
-    const values: number[][] = coefficientSources
-      ? []
-      : rows.map((l: IAutoMovieLoftChain.ILayer): number[] => [
-          ...l.coefficients,
-        ]);
-    const cM: number[][] = coefficientSources ? [] : curvatures(t, values);
-    const cS: number[][] = coefficientSources ? [] : slopes(t, values, cM);
-
-    // A lift absent on a layer is zero there, as the chain reads it.
-    const lifted: boolean = rows.some(
-      (l: IAutoMovieLoftChain.ILayer): boolean => l.lift !== undefined,
-    );
-    const lifts: number[][] = rows.map(
-      (l: IAutoMovieLoftChain.ILayer): number[] =>
-        l.lift !== undefined
-          ? [...l.lift]
-          : new Array<number>(l.coefficients.length / 2).fill(0),
-    );
-    const lS: number[][] = lifted ? slopes(t, lifts) : [];
-
-    // Planes move by the spline only when every layer states its plane.
-    const framed: boolean = rows.every(
-      (l: IAutoMovieLoftChain.ILayer): boolean => l.frame !== undefined,
-    );
-    const planeSpline: boolean =
-      framed &&
-      rows.some(
-        (l: IAutoMovieLoftChain.ILayer): boolean => l.frameSource === undefined,
-      );
-    const planes: number[][] = planeSpline
-      ? rows.map((l: IAutoMovieLoftChain.ILayer): number[] =>
-          AutoMovieEngineStationHermite.flat(l.frame!),
-        )
-      : [];
-    const pM: number[][] = planeSpline ? curvatures(t, planes) : [];
-    const pS: number[][] = planeSpline ? slopes(t, planes, pM) : [];
-
-    return AutoMovieEngineLoftSectionConnect.finish({
-      ...chain,
-      layers: rows.map(
-        (
-          l: IAutoMovieLoftChain.ILayer,
-          k: number,
-        ): IAutoMovieLoftChain.ILayer => {
-          AutoMovieEngineLoftFrameSource.validate(l);
-          if (kept.has(k) || l.sectionSource !== undefined) {
-            if (l.curvatures === undefined && l.sectionSource === undefined)
-              throw new Error(
-                `Kept layer ${k} of ${chain.name} carries no curvatures`,
-              );
-            return l;
-          }
-          const coefficientSlopes: number[] =
-            !native && l.coefficientSource === undefined ? cS[k]! : l.slopes;
-          const coefficientCurvatures: number[] | undefined =
-            !native && l.coefficientSource === undefined
-              ? cM[k]!
-              : l.curvatures;
-          if (coefficientCurvatures === undefined && !native)
-            throw new Error(
-              "A retained coefficient source carries no station curvatures",
-            );
-          AutoMovieEngineLoftContract.jet(
-            chain.name + " layer " + k + " slopes",
-            coefficientSlopes,
-            AutoMovieEngineLoftContract.FINITE,
-          );
-          if (coefficientCurvatures !== undefined)
-            AutoMovieEngineLoftContract.jet(
-              chain.name + " layer " + k + " curvatures",
-              coefficientCurvatures,
-              AutoMovieEngineLoftContract.FINITE,
-            );
-          return {
-            ...l,
-            slopes: coefficientSlopes,
-            curvatures: coefficientCurvatures,
-            ...(lifted ? { lift: lifts[k]!, liftSlopes: lS[k]! } : {}),
-            ...(planeSpline && l.frameSource === undefined
-              ? {
-                  frameSlopes: AutoMovieEngineStationHermite.unflat(pS[k]!),
-                  frameCurvatures: AutoMovieEngineStationHermite.unflat(pM[k]!),
-                }
-              : {}),
-          };
-        },
-      ),
-    });
+    return continueSeamStations(chain, keep);
   }
 }

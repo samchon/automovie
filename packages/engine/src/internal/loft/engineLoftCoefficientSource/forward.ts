@@ -1,5 +1,5 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
-import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
+import { inverseJet } from "../../curve/engineViewParameter/inverseJet";
 
 /**
  * Read the station's forward jet from the stable inverse map.
@@ -11,7 +11,7 @@ export function forward(
   station: number,
 ): [number, number] | null {
   const inverse: [number, number] | null =
-    AutoMovieEngineViewParameter.inverseJet(parameter, station);
+    inverseJet(parameter, station);
   if (inverse === null || inverse[0] === 0) return null;
   const result: [number, number] = [
     1 / inverse[0],

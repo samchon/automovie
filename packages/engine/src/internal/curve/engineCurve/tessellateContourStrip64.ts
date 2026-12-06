@@ -1,6 +1,8 @@
 import { type AutoMovieVector3Tuple, type IAutoMovieObservation } from "@automovie/interface";
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
+import type { IContourEdgeRowsUse } from "./IContourEdgeRowsUse";
+import type { IContourEdgeUse } from "./IContourEdgeUse";
+import { sub as sub64 } from "../engineCurveMath64/sub";
 
 /** Emit a periodic triangle strip between two area-spanning walks. */
 export function tessellateContourStrip64(
@@ -50,8 +52,8 @@ export function tessellateContourStrip64(
     q: AutoMovieVector3Tuple,
     r: AutoMovieVector3Tuple,
   ): number {
-    const u: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(q, p);
-    const v: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(r, p);
+    const u: AutoMovieVector3Tuple = sub64(q, p);
+    const v: AutoMovieVector3Tuple = sub64(r, p);
     const value: number =
       Math.hypot(
         u[1] * v[2] - u[2] * v[1],
@@ -181,7 +183,7 @@ export function tessellateContourStrip64(
   function edgeKey(p: number, q: number): string {
     return p < q ? `${p},${q}` : `${q},${p}`;
   }
-  const boundaries: Map<string, ITessellateContourStrip64BoundariesEntry> =
+  const boundaries: Map<string, IContourEdgeUse> =
     new Map();
   const boundaryProblems: string[] = [];
   for (const [ring, orientation] of [
@@ -200,7 +202,7 @@ export function tessellateContourStrip64(
       const key: string = edgeKey(u, v);
       if (!boundaries.has(key))
         boundaries.set(key, { uses: 0, orientation: 0 });
-      const edge: ITessellateContourStrip64Edge = boundaries.get(key)!;
+      const edge: IContourEdgeUse = boundaries.get(key)!;
       edge.uses++;
       edge.orientation += orientation * (u < v ? 1 : -1);
     });
@@ -226,7 +228,7 @@ export function tessellateContourStrip64(
       throw new Error(reason);
     }
     const faces: Map<string, number> = new Map();
-    const edges: Map<string, ITessellateContourStrip64EdgesEntry> = new Map();
+    const edges: Map<string, IContourEdgeRowsUse> = new Map();
     const links: Map<number, Map<number, Set<number>>> = new Map();
     for (let ti: number = 0; ti < tiles.length; ti++) {
       const tile: Path["tiles"][number] = tiles[ti];
@@ -248,7 +250,7 @@ export function tessellateContourStrip64(
         const key: string = edgeKey(p, q);
         if (!edges.has(key))
           edges.set(key, { uses: 0, orientation: 0, rows: [] });
-        const edge: ITessellateContourStrip64EdgeShape = edges.get(key)!;
+        const edge: IContourEdgeRowsUse = edges.get(key)!;
         edge.uses++;
         edge.orientation += p < q ? 1 : -1;
         edge.rows.push(ti);
@@ -261,7 +263,7 @@ export function tessellateContourStrip64(
       }
     }
     for (const [key, edge] of edges) {
-      const boundary: ITessellateContourStrip64Boundary | undefined =
+      const boundary: IContourEdgeUse | undefined =
         boundaries.get(key);
       const exterior: boolean = boundary?.uses === 1;
       const expected: number = exterior ? 1 : 2;
@@ -415,31 +417,4 @@ export function tessellateContourStrip64(
     "No qualified periodic path exists; the candidate remains displayable and unqualified",
   );
   publish(initial, false);
-}
-
-interface ITessellateContourStrip64BoundariesEntry {
-  uses: number;
-  orientation: number;
-}
-
-interface ITessellateContourStrip64Edge {
-  uses: number;
-  orientation: number;
-}
-
-interface ITessellateContourStrip64EdgesEntry {
-  uses: number;
-  orientation: number;
-  rows: number[];
-}
-
-interface ITessellateContourStrip64Boundary {
-  uses: number;
-  orientation: number;
-}
-
-interface ITessellateContourStrip64EdgeShape {
-  uses: number;
-  orientation: number;
-  rows: number[];
 }

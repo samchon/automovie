@@ -2,6 +2,7 @@ import type { IAutoMovieLoftChain } from "@automovie/interface";
 import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftChain";
 
 import { PROBES } from "./PROBES";
+import type { Ring } from "./Ring";
 
 /**
  * Insert stations until neighbouring sections agree within a tolerance.
@@ -67,6 +68,3 @@ export function bisect(
   }
   return out;
 }
-
-/** A section's points at the probe phases, in millimetres. */
-type Ring = [number, number, number][];

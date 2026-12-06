@@ -1,6 +1,7 @@
 import { type AutoMovieVector3Tuple, type IAutoMovieMesh, type IAutoMovieTessellateContourPath64 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { binary64SumProductsSign } from "../../binary64/binary64SumProductsSign";
+import type { IContourEdgeUse } from "./IContourEdgeUse";
 
 /**
  * Build indexed strips from saved millimetre rings and their walks.
@@ -94,7 +95,7 @@ export function tessellateContourPath64(
     construction.push({ id: polygon.id, points: [...points, points[0]!] });
   }
   const reports: IAutoMovieTessellateContourPath64.IPairResult[] = [];
-  const edges: Map<string, ITessellateContourPath64EdgesEntry> = new Map(),
+  const edges: Map<string, IContourEdgeUse> = new Map(),
     faces: Set<string> = new Set(),
     diagnostics: string[] = [];
   for (const pair of input.pairs) {
@@ -171,7 +172,7 @@ export function tessellateContourPath64(
         const a: number = ids[k]!,
           b: number = ids[(k + 1) % 3]!,
           key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
-        const edge: ITessellateContourPath64Edge = edges.get(key) ?? {
+        const edge: IContourEdgeUse = edges.get(key) ?? {
           uses: 0,
           orientation: 0,
         };
@@ -218,14 +219,4 @@ export function tessellateContourPath64(
     "Open pilot slab boundaries retained; polygon simplicity, self-intersection, source fidelity and optimizer correctness are not certified",
   );
   return { mesh, construction, pairs: reports, diagnostics };
-}
-
-interface ITessellateContourPath64EdgesEntry {
-  uses: number;
-  orientation: number;
-}
-
-interface ITessellateContourPath64Edge {
-  uses: number;
-  orientation: number;
 }

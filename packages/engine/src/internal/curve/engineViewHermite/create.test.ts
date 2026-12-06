@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { create } from "./create";
 
 /** Two knots one unit apart at 0.5, the first carrying `jet`. */

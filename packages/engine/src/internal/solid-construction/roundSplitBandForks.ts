@@ -6,6 +6,8 @@ import type {
 import { AutoMovieEngineSolidBlend as Blend } from "../../geometry/AutoMovieEngineSolidBlend";
 import { AutoMovieEngineSolidVector as Vector } from "../../geometry/AutoMovieEngineSolidVector";
 import type { IRoundSplitBandFork } from "./IRoundSplitBandFork";
+import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";
+import { roundSplitBandForksCorrection } from "./roundSplitBandForksCorrection";
 
 /**
  * Round the clock corners a split band carries from its exact loop.
@@ -58,7 +60,7 @@ export function roundSplitBandForks(
       const w: number = (1 - s) ** 3 * (1 + 3 * s + 6 * s * s);
       const w1: number = (-30 * s * s * (1 - s) ** 2) / length;
       const w2: number = (-60 * s * (1 - s) * (1 - 2 * s)) / (length * length);
-      const carry = ([p, u, v, uu, uv, vv]: Coefficients): Coefficients => [
+      const carry = ([p, u, v, uu, uv, vv]: RoundSplitBandForksCoefficients): RoundSplitBandForksCoefficients => [
         w * p,
         w * u + w1 * p,
         w * v,
@@ -67,7 +69,7 @@ export function roundSplitBandForks(
         w * vv,
       ];
       const first = carry(
-        correction(
+        roundSplitBandForksCorrection(
           1,
           t,
           width,
@@ -78,7 +80,7 @@ export function roundSplitBandForks(
         ),
       );
       const second = carry(
-        correction(
+        roundSplitBandForksCorrection(
           2,
           t,
           width,
@@ -115,44 +117,4 @@ export function roundSplitBandForks(
       ? {}
       : { point: (u: number, v: number) => jet(u, v).p }),
   };
-}
-
-type Coefficients = [
-  p: number,
-  u: number,
-  v: number,
-  uu: number,
-  uv: number,
-  vv: number,
-];
-
-/** The Hermite rounding minus the positive power, differentiated in station and clock. */
-function correction(
-  power: 1 | 2,
-  t: number,
-  width: number,
-  dw: number,
-  ddw: number,
-  values: readonly number[],
-  positive: boolean,
-): Coefficients {
-  let [p, v, vv] = values as [number, number, number];
-  if (positive) {
-    p -= power === 1 ? t : (t * t) / 2;
-    v -= power === 1 ? 1 : t;
-    vv -= power - 1;
-  }
-  const slope: number = power * p - t * v;
-  const mixed: number = (power - 1) * v - t * vv;
-  const bend: number = (power - 1) * slope - t * mixed;
-  const w0: number = width ** (power - 2);
-  const w1: number = w0 * width;
-  return [
-    w1 * width * p,
-    w1 * dw * slope,
-    w1 * v,
-    w0 * dw * dw * bend + w1 * ddw * slope,
-    w0 * dw * mixed,
-    w0 * vv,
-  ];
 }

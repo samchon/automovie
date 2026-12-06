@@ -1,7 +1,7 @@
 import type { IAutoMovieQuarters, IAutoMovieViewSection } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { ConstructionConicFieldOracle } from "../../../../../../test/src/support/engine/construction/ConstructionConicFieldOracle";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { ConstructionConicFieldOracle } from "../../../../../../tooling/test-runner/src/support/engine/construction/ConstructionConicFieldOracle";
 import { bare } from "./bare";
 import { radius } from "./radius";
 

@@ -1,10 +1,10 @@
 import type { IAutoMovieLoftCapSource, IAutoMovieLoftChain, IAutoMovieLoftPhaseReading, IAutoMovieLoftSectionFrame, IAutoMovieLoftSectionPhase, IAutoMovieLoftViewRead, IAutoMovieResult } from "@automovie/interface";
-import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
-import { AutoMovieEngineLoftCapSource } from "../../../geometry/AutoMovieEngineLoftCapSource";
-import { AutoMovieEngineLoftFrame } from "../../../geometry/AutoMovieEngineLoftFrame";
-import { AutoMovieEngineLoftReliefCompose } from "../../../geometry/AutoMovieEngineLoftReliefCompose";
-import { AutoMovieEngineLoftSectionNative } from "../../../geometry/AutoMovieEngineLoftSectionNative";
-import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLoftViewRead";
+import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
+import { at as capAt } from "../engineLoftCapSource/at";
+import { place } from "../../surface-frame/engineLoftFrame/place";
+import { phase as reliefPhase } from "../engineLoftReliefCompose/phase";
+import { phase as nativePhase } from "../engineLoftSectionNative/phase";
+import { values } from "../engineLoftViewRead/values";
 
 /**
  * Prepare the phase reader of a cap section at a station past the layers.
@@ -17,10 +17,10 @@ export function phase(
   station: number,
 ): ((phi: number) => IAutoMovieLoftPhaseReading) | null {
   const owner: IAutoMovieLoftCapSource.ISource | null =
-    AutoMovieEngineLoftCapSource.at(chain, station);
+    capAt(chain, station);
   if (owner === null) return null;
   const result: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> =
-    AutoMovieEngineLoftViewRead.values(chain.nativeSource!.data, station);
+    values(chain.nativeSource!.data, station);
   if (!result.success)
     throw new AutoMovieEngineLoftAdmissionError(result.reason);
   const inputs: IAutoMovieLoftViewRead.IValues = result.value;
@@ -39,7 +39,7 @@ export function phase(
       "The original cap tip differs from its actual collapsed source.",
     );
   const local: ((phi: number) => IAutoMovieLoftSectionPhase) | null =
-    collapsed ? null : AutoMovieEngineLoftSectionNative.phase(inputs);
+    collapsed ? null : nativePhase(inputs);
   return (phi: number): IAutoMovieLoftPhaseReading => {
     let p: [number, number, number];
     let t: [number, number, number];
@@ -48,12 +48,12 @@ export function phase(
       t = [0, 0, 0];
     } else {
       const at: ReturnType<typeof local> = local(phi);
-      p = AutoMovieEngineLoftFrame.place(frame, at.p[0], at.p[1]);
+      p = place(frame, at.p[0], at.p[1]);
       t = [0, 1, 2].map(
         (k: number): number => at.t[0] * frame.u[k]! + at.t[1] * frame.v[k]!,
       ) as [number, number, number];
     }
-    AutoMovieEngineLoftReliefCompose.phase(
+    reliefPhase(
       { p, t },
       chain.reliefs ?? [],
       station,

@@ -1,9 +1,8 @@
-import type { IAutoMovieConicArcField, IAutoMovieLoftSectionJet, IAutoMovieLoftSectionPhase, IAutoMovieLoftViewRead, IAutoMovieViewChain, IAutoMovieViewConic, IAutoMovieViewSectionField } from "@automovie/interface";
+import type { IAutoMovieConicArcField, IAutoMovieLoftSectionJet, IAutoMovieLoftViewRead, IAutoMovieViewChain, IAutoMovieViewConic, IAutoMovieViewSectionField } from "@automovie/interface";
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineViewSectionField } from "../../../geometry/AutoMovieEngineViewSectionField";
 import { AutoMovieEngineViewSectionReading } from "../../../geometry/AutoMovieEngineViewSectionReading";
 
-import type { Direction } from "./Direction";
 import type { Reader } from "./Reader";
 import { declares } from "./declares";
 import { lists } from "./lists";
@@ -14,8 +13,7 @@ import { met } from "./met";
 import { towards } from "./towards";
 import { locate } from "./locate";
 import { direction } from "./types/direction";
-import { polarPhase } from "./polarPhase";
-import { admit } from "./admit";
+import { cartesianJet } from "./cartesianJet";
 
 /** Prepare a native section's second-order jet reader. */
 export function jet(
@@ -67,29 +65,4 @@ export function jet(
       );
     return cartesianJet(direction(ray), radial.value);
   };
-}
-
-/**
- * Convert a radial Hessian along a ray to Cartesian vectors.
- *
- * The Hessian is `[r, s, phi, ss, sphi, phiphi]`.
- */
-function cartesianJet(
-  at: Direction,
-  radial: readonly number[],
-): IAutoMovieLoftSectionJet {
-  const value: IAutoMovieLoftSectionPhase = polarPhase(at, [
-    radial[0]!,
-    radial[2]!,
-    radial[5]!,
-  ]);
-  return admit({
-    ...value,
-    s: [radial[1]! * at.radial[0], radial[1]! * at.radial[1]],
-    ss: [radial[3]! * at.radial[0], radial[3]! * at.radial[1]],
-    st: [
-      radial[4]! * at.radial[0] + radial[1]! * at.turn[0],
-      radial[4]! * at.radial[1] + radial[1]! * at.turn[1],
-    ],
-  });
 }

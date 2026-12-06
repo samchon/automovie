@@ -64,12 +64,11 @@ export function realize(
     for (let plane: number = 0; plane < field.offsets.length; plane++) {
       const coefficients: number[] = field.offsets[plane];
       if (
-        coefficients.length !== 4 ||
-        (previous !== undefined &&
-          previous.offsets[plane][3] !== coefficients[0])
+        previous !== undefined &&
+        previous.offsets[plane][3] !== coefficients[0]
       )
         throw new Error(
-          "invalid-support-coefficients: complete cubic controls and exact shared endpoints required",
+          "invalid-support-coefficients: exact shared endpoints required",
         );
     }
   }

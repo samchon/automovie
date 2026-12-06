@@ -1,10 +1,14 @@
 import type { IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
-import { AutoMovieEngineViewHermite } from "../../../geometry/AutoMovieEngineViewHermite";
-import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
 
 import { valueAt } from "./valueAt";
+import { derivative as derivativeViewHermite } from "../engineViewHermite/derivative";
+import { read as readViewHermite } from "../engineViewHermite/read";
+import { at as atViewParameter } from "../engineViewParameter/at";
+import { contains as containsViewParameter } from "../engineViewParameter/contains";
+import { jet as jetViewParameter } from "../engineViewParameter/jet";
+import { jetRepresentable as jetRepresentableViewParameter } from "../engineViewParameter/jetRepresentable";
 
 /** Read the value, parameter jets and any physical station jets. */
 export function at(
@@ -12,12 +16,12 @@ export function at(
   station: number,
 ): IAutoMovieResult<IAutoMovieViewOutline.IReading> {
   const { bottom, top }: IAutoMovieViewOutline.IEnds = outline.ends;
-  if (!AutoMovieEngineViewParameter.contains(outline.parameter, station))
+  if (!containsViewParameter(outline.parameter, station))
     return {
       success: false,
       reason: `station ${station} overflows inside the source parameter domain`,
     };
-  const x: number = AutoMovieEngineViewParameter.at(
+  const x: number = atViewParameter(
     outline.parameter,
     station,
   );
@@ -26,7 +30,7 @@ export function at(
     ? null
     : outline.hermite === undefined
       ? AutoMovieEngineNaturalSpline.read(outline.spline, x)
-      : AutoMovieEngineViewHermite.read(outline.hermite, x);
+      : readViewHermite(outline.hermite, x);
   const value: number =
     polynomial === null ? valueAt(outline, station, x) : polynomial[0];
   const jet: [number, number] =
@@ -34,8 +38,8 @@ export function at(
       ? [polynomial[1], polynomial[2]]
       : outline.hermite === undefined
         ? AutoMovieEngineNaturalSpline.derivative(outline.spline, x)
-        : AutoMovieEngineViewHermite.derivative(outline.hermite, x);
-  const change: [number, number] | null = AutoMovieEngineViewParameter.jet(
+        : derivativeViewHermite(outline.hermite, x);
+  const change: [number, number] | null = jetViewParameter(
     outline.parameter,
     station,
   );
@@ -44,7 +48,7 @@ export function at(
     pole ? "singular-pole" : "singular-parameter";
   if (change !== null && !pole) {
     const representable: boolean =
-      AutoMovieEngineViewParameter.jetRepresentable(
+      jetRepresentableViewParameter(
         outline.parameter,
         station,
       ) &&

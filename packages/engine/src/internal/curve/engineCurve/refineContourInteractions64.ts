@@ -3,7 +3,8 @@ import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
 import { AutoMovieEngineContourSlit64 } from "../../../geometry/AutoMovieEngineContourSlit64";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
+import { sub as sub64 } from "../engineCurveMath64/sub";
+import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /** Refine interacting display chords from their Bernstein restrictions. */
 export function refineContourInteractions64<
@@ -39,13 +40,13 @@ export function refineContourInteractions64<
     (p: AutoMovieVector3Tuple): boolean =>
       p.some((x: number, k: number): boolean => x !== origin[k]),
   )!;
-  const axis: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
+  const axis: AutoMovieVector3Tuple = sub64(
     endpoint,
     origin,
   );
   let normal: AutoMovieVector3Tuple = [0, 0, 0];
   for (const point of points) {
-    const p: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
+    const p: AutoMovieVector3Tuple = sub64(
       point,
       origin,
     );
@@ -179,7 +180,7 @@ export function refineContourInteractions64<
         child: IAutoMovieContourLoftCurves64.ILeaf,
         i: number,
       ): IAutoMovieContourLoftCurves64.IKnot => ({
-        p: i === 0 ? point : AutoMovieEngineCurveMath64.clone(AutoMovieEngineContourLoftCurves64.controls(child)[0]),
+        p: i === 0 ? point : clone64(AutoMovieEngineContourLoftCurves64.controls(child)[0]),
         phase: child.start,
         leaf: child,
       }),

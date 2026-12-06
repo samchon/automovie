@@ -1,7 +1,10 @@
 import type { IAutoMovieConstructionOutlineParameter, IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource, IAutoMovieResult } from "@automovie/interface";
-import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftChain";
-import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
-import { readLoftSeamCurvatures, readLoftSeamSlopes } from "../loftSeamSpline";
+import { at } from "../../curve/engineViewParameter/at";
+import { contains } from "../../curve/engineViewParameter/contains";
+import { prepare as prepareParameter } from "../../curve/engineViewParameter/prepare";
+import { closed } from "../engineLoftChain/closed";
+import { readLoftSeamCurvatures } from "../loftSeamSpline/readLoftSeamCurvatures";
+import { readLoftSeamSlopes } from "../loftSeamSpline/readLoftSeamSlopes";
 
 import { forward } from "./forward";
 import { poleStation } from "./poleStation";
@@ -18,7 +21,7 @@ export function prepare(
 ): IAutoMovieResult<IAutoMovieLoftChain> {
   const prepared: IAutoMovieResult<
     IAutoMovieConstructionOutlineParameter | undefined
-  > = AutoMovieEngineViewParameter.prepare(parameter);
+  > = prepareParameter(parameter);
   if (!prepared.success) return prepared;
   const admitted: IAutoMovieConstructionOutlineParameter | undefined =
     prepared.value;
@@ -31,8 +34,8 @@ export function prepare(
   const top: number | undefined = poleStation(admitted, "top");
   if (
     (bottom !== undefined) !==
-      AutoMovieEngineLoftChain.closed(chain, "bottom") ||
-    (top !== undefined) !== AutoMovieEngineLoftChain.closed(chain, "top")
+      closed(chain, "bottom") ||
+    (top !== undefined) !== closed(chain, "top")
   )
     return {
       success: false,
@@ -58,7 +61,7 @@ export function prepare(
   // A station outside the parameter's domain has no coordinate.
   if (
     !stations.every((station: number): boolean =>
-      AutoMovieEngineViewParameter.contains(admitted, station),
+      contains(admitted, station),
     )
   )
     return {
@@ -67,7 +70,7 @@ export function prepare(
         "coefficient source parameters do not increase through intervals",
     };
   const coordinates: number[] = stations.map((station: number): number =>
-    AutoMovieEngineViewParameter.at(admitted, station),
+    at(admitted, station),
   );
   if (
     !coordinates.every(

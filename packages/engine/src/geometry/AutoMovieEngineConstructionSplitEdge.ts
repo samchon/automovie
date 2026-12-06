@@ -1,14 +1,12 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
-  IAutoMovieConstructionPortField,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { invertConstructionRailPhase } from "../internal/solid-construction/invertConstructionRailPhase";
+import type { ConstructionSplitEdgeVec3 } from "../internal/construction-split/ConstructionSplitEdgeVec3";
+import { carriedConstructionSplitEdge } from "../internal/construction-split/carriedConstructionSplitEdge";
+import { carrySurfaceConstructionSplitEdge } from "../internal/construction-split/carrySurfaceConstructionSplitEdge";
 
 /**
  * A split band whose end edge is its child's rail curve at every clock, not
@@ -60,66 +58,7 @@ export namespace AutoMovieEngineConstructionSplitEdge {
     childPhases: readonly number[],
     start?: (clock: number) => IAutoMovieConstructionBandEdge.ILoopJet,
   ): IAutoMovieResult<IAutoMovieConstructionBandEdge> {
-    const n: number = childPhases.length;
-    const turn: number = 2 * Math.PI;
-    const sense: number = Math.sign(childPhases[n - 1]! - childPhases[0]!);
-    const delta: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(
-      childPhases.map(
-        (phase: number, k: number): number => phase - (sense * turn * k) / n,
-      ),
-    );
-    if (
-      !(
-        sense !== 0 &&
-        (sense > 0 ? 1 + delta.slopes[0] > 0 : 1 - delta.slopes[1] > 0)
-      )
-    )
-      return {
-        success: false,
-        reason:
-          "the child's phase between the band's columns does not advance with its clock",
-      };
-
-    /** Read the child's phase at a band clock with two derivatives. */
-    function phase(c: number): [number, number, number] {
-      const [x, x1, x2]: [number, number, number] = delta.at(c);
-      return [sense * c + x, sense + x1, x2];
-    }
-
-    /** Read the child's rail point at a band clock with two derivatives. */
-    function edge(c: number): ICarriedEdgeResult {
-      const [chi, chi1, chi2]: [number, number, number] = phase(c);
-      const [r, r1, r2]: [number, number, number] = rail(chi);
-      const j: IAutoMovieSolidSurface.IJet = child.jet(r, chi);
-      const along: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
-        [r1, j.u],
-        [1, j.v],
-      ]);
-      const bend: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
-        [r1 * r1, j.uu],
-        [2 * r1, j.uv],
-        [1, j.vv],
-        [r2, j.u],
-      ]);
-      return {
-        p: [j.p[0], j.p[1], j.p[2]],
-        d1: AutoMovieEngineSolidVector.combine([[chi1, along]]),
-        d2: AutoMovieEngineSolidVector.combine([
-          [chi1 * chi1, bend],
-          [chi2, along],
-        ]),
-      };
-    }
-    const value: IAutoMovieConstructionBandEdge = {
-      surface: carrySurface(strip, length, edge, start),
-      rail: (c: number): [number, number] => {
-        const chi: number = phase(c)[0];
-        return [rail(chi)[0], chi];
-      },
-      clock: (target: number): number =>
-        invertConstructionRailPhase(phase, sense, turn, target),
-    };
-    return { success: true, value };
+    return carriedConstructionSplitEdge(strip, length, child, rail, childPhases, start);
   }
 
   /**
@@ -129,84 +68,9 @@ export namespace AutoMovieEngineConstructionSplitEdge {
   export function carrySurface(
     strip: IAutoMovieSolidSurface,
     length: number,
-    edge: (clock: number) => { p: Vec3; d1: Vec3; d2: Vec3 },
-    start?: (clock: number) => { p: Vec3; d1: Vec3; d2: Vec3 },
+    edge: (clock: number) => { p: ConstructionSplitEdgeVec3; d1: ConstructionSplitEdgeVec3; d2: ConstructionSplitEdgeVec3 },
+    start?: (clock: number) => { p: ConstructionSplitEdgeVec3; d1: ConstructionSplitEdgeVec3; d2: ConstructionSplitEdgeVec3 },
   ): IAutoMovieSolidSurface {
-    return {
-      name: strip.name,
-      orientation: strip.orientation,
-      ...(strip.period === undefined ? {} : { period: strip.period }),
-      ...(strip.domain === undefined ? {} : { domain: strip.domain }),
-      jet: (u: number, c: number): IAutoMovieSolidSurface.IJet => {
-        const base: IAutoMovieSolidSurface.IJet = strip.jet(u, c);
-        const s: number = u / length;
-        const V: number = s * s * s * (10 - 15 * s + 6 * s * s);
-        const V1: number = (30 * s * s * (1 - s) * (1 - s)) / length;
-        const V2: number = (60 * s * (1 - s) * (1 - 2 * s)) / (length * length);
-        const zero: Vec3 = [0, 0, 0];
-
-        // Each edge's displacement onto its owner's curve; its weight vanishes with its first two derivatives at the other edge.
-        let [D, D1, D2]: [Vec3, Vec3, Vec3] = [zero, zero, zero];
-        if (s !== 0) {
-          const last: IAutoMovieSolidSurface.IJet = strip.jet(length, c);
-          const E: { p: Vec3; d1: Vec3; d2: Vec3 } = edge(c);
-          [D, D1, D2] = [
-            sub(E.p, last.p),
-            sub(E.d1, last.v),
-            sub(E.d2, last.vv),
-          ];
-        }
-        let [A, A1, A2]: [Vec3, Vec3, Vec3] = [zero, zero, zero];
-        if (start !== undefined && s !== 1) {
-          const first: IAutoMovieSolidSurface.IJet = strip.jet(0, c);
-          const E: { p: Vec3; d1: Vec3; d2: Vec3 } = start(c);
-          [A, A1, A2] = [
-            sub(E.p, first.p),
-            sub(E.d1, first.v),
-            sub(E.d2, first.vv),
-          ];
-        }
-        return {
-          p: combine([
-            [1, base.p],
-            [V, D],
-            [1 - V, A],
-          ]),
-          u: combine([
-            [1, base.u],
-            [V1, D],
-            [-V1, A],
-          ]),
-          v: combine([
-            [1, base.v],
-            [V, D1],
-            [1 - V, A1],
-          ]),
-          uu: combine([
-            [1, base.uu],
-            [V2, D],
-            [-V2, A],
-          ]),
-          uv: combine([
-            [1, base.uv],
-            [V1, D1],
-            [-V1, A1],
-          ]),
-          vv: combine([
-            [1, base.vv],
-            [V, D2],
-            [1 - V, A2],
-          ]),
-        };
-      },
-    };
-  }
-  interface ICarriedEdgeResult {
-    p: AutoMovieVector3Tuple;
-    d1: AutoMovieVector3Tuple;
-    d2: AutoMovieVector3Tuple;
+    return carrySurfaceConstructionSplitEdge(strip, length, edge, start);
   }
 }
-
-type Vec3 = AutoMovieVector3Tuple;
-const { combine, sub } = AutoMovieEngineSolidVector;

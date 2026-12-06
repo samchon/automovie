@@ -1,9 +1,10 @@
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
-import { AutoMovieEngineLoftFrame } from "../../../geometry/AutoMovieEngineLoftFrame";
 
-import { coefficients } from "./coefficients";
-import { lift } from "./lift";
-import { frame } from "./frame";
+import { normal } from "../../surface-frame/engineLoftFrame/normal";
+import { place } from "../../surface-frame/engineLoftFrame/place";
+import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
+import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
+import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
 import { center } from "./center";
 
 /**
@@ -16,16 +17,19 @@ export function axis(
   chain: IAutoMovieLoftChain,
   s: number,
 ): [number, number, number] {
-  const [x, z]: [number, number] = center(chain, coefficients(chain, s));
-  const f: IAutoMovieLoftSectionFrame = frame(chain, s);
-  const p: [number, number, number] = AutoMovieEngineLoftFrame.place(f, x, z);
+  const [x, z]: [number, number] = center(
+    chain,
+    readLoftChainCoefficients(chain, s),
+  );
+  const f: IAutoMovieLoftSectionFrame = readLoftChainFrame(chain, s);
+  const p: [number, number, number] = place(f, x, z);
 
   // The mean lift over uniform phase is the control-value mean, as for
   // the in-plane centroid.
-  const l: number[] | null = lift(chain, s);
+  const l: number[] | null = readLoftChainLift(chain, s);
   if (l === null) return p;
   const h: number =
     l.reduce((sum: number, v: number): number => sum + v, 0) / l.length;
-  const n: [number, number, number] = AutoMovieEngineLoftFrame.normal(f);
+  const n: [number, number, number] = normal(f);
   return [p[0] + h * n[0], p[1] + h * n[1], p[2] + h * n[2]];
 }

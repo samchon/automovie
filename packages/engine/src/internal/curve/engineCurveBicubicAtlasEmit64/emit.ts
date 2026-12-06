@@ -2,10 +2,15 @@ import type { AutoMovieBernsteinGrid64, AutoMovieBernsteinPolynomial64, AutoMovi
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../../geometry/AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinGrid64 } from "../../../geometry/AutoMovieEngineBernsteinGrid64";
-import { AutoMovieEngineCanonicalBoundary64 } from "../../../geometry/AutoMovieEngineCanonicalBoundary64";
-import { AutoMovieEngineCurve } from "../../../geometry/AutoMovieEngineCurve";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 import { addLineStation } from "../addLineStation";
+import type { IEmitCursor } from "./IEmitCursor";
+import type { IEmitJetResult } from "./IEmitJetResult";
+import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
+import { sub as sub64 } from "../engineCurveMath64/sub";
+import { scale as scale64 } from "../engineCurveMath64/scale";
+import { bicubicAtlasVertex64 } from "../engineCurve/bicubicAtlasVertex64";
+import { triangulateParameterCell64 } from "../engineCurve/triangulateParameterCell64";
 
 /** Emit a planned, registered bicubic atlas in chunks, then its summary. */
 export function* emit(
@@ -60,7 +65,7 @@ export function* emit(
     return {
       position: AutoMovieEngineBernsteinAlgebra64.value(poly, u),
       normal: regular
-        ? AutoMovieEngineCurveMath64.scale(n, 1 / length)
+        ? scale64(n, 1 / length)
         : [0, 0, 0],
       regular,
     };
@@ -192,10 +197,10 @@ export function* emit(
           // Exact interval membership is checked by local(), not by its rounded view.
           if (
             binding &&
-            (comparePhase(phase, AutoMovieEngineCanonicalBoundary64.phase(binding.start, binding.end, 0)) *
+            (comparePhase(phase, canonicalPhase64(binding.start, binding.end, 0)) *
               Math.sign(binding.end - binding.start) <
               0 ||
-              comparePhase(phase, AutoMovieEngineCanonicalBoundary64.phase(binding.start, binding.end, 1)) *
+              comparePhase(phase, canonicalPhase64(binding.start, binding.end, 1)) *
                 Math.sign(binding.end - binding.start) >
                 0)
           )
@@ -205,7 +210,7 @@ export function* emit(
             t =
               occurrence.requests.get(phase.key) ??
               (binding
-                ? AutoMovieEngineCanonicalBoundary64.local(binding.start, binding.end, phase)
+                ? canonicalLocal64(binding.start, binding.end, phase)
                 : occurrence.reverse
                   ? 1 - phase.value
                   : phase.value);
@@ -254,7 +259,7 @@ export function* emit(
         ),
       );
       const local: Map<string, IAutoMovieBicubicAtlas64.IVertex> = new Map();
-      const vertex: (sample: IAutoMovieBicubicAtlas64.ISample) => IAutoMovieBicubicAtlas64.IVertex = AutoMovieEngineCurve.bicubicAtlasVertex64(
+      const vertex: (sample: IAutoMovieBicubicAtlas64.ISample) => IAutoMovieBicubicAtlas64.IVertex = bicubicAtlasVertex64(
         input,
         prepared,
         registered,
@@ -311,7 +316,7 @@ export function* emit(
           },
         );
         let counted: boolean = false;
-        for (const samples of AutoMovieEngineCurve.triangulateParameterCell64(
+        for (const samples of triangulateParameterCell64(
           boundary,
           (sample: IAutoMovieBicubicAtlas64.ISample): [number, number] => [
             sample.u,
@@ -361,8 +366,8 @@ export function* emit(
           }
           const area: number = norm(
             cross(
-              AutoMovieEngineCurveMath64.sub(b.position, a.position),
-              AutoMovieEngineCurveMath64.sub(c.position, a.position),
+              sub64(b.position, a.position),
+              sub64(c.position, a.position),
             ),
           );
           // A norm is nonnegative unless its cross product overflowed.
@@ -403,14 +408,4 @@ export function* emit(
     }
   }
   return summary;
-}
-
-interface IEmitJetResult {
-  position: AutoMovieVector3Tuple;
-  normal: AutoMovieVector3Tuple;
-  regular: boolean;
-}
-
-interface IEmitCursor {
-  nextIndex: number;
 }

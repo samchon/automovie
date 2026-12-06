@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieEngineSolidBlend } from "../../geometry/AutoMovieEngineSolidBlend";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import type { ISolidJoinNormalCheckFailure } from "./ISolidJoinNormalCheckFailure";
 
 /**
  * Observe the join's original consecutive-normal dot predicate at its sampled
@@ -32,7 +33,7 @@ export function solidJoinNormalCheck(
   shares: number,
   keep: IAutoMovieSolidRail.Keep,
   mode: IAutoMovieSolidRail.Mode,
-): IFailure | null {
+): ISolidJoinNormalCheckFailure | null {
   const step: number = period / (16 * curve.points.length);
   for (const c of columns) {
     const before: IAutoMovieSolidJoin.IColumn | null = column(
@@ -166,11 +167,3 @@ export function solidJoinNormalCheck(
   }
   return null;
 }
-
-/**
- * Only the original neighbouring-rail or sampled-normal premise can fail here.
- */
-type IFailure = {
-  contract: "rails" | "unfolded blend";
-  detail: string;
-};

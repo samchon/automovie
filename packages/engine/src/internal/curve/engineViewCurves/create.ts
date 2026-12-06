@@ -1,5 +1,5 @@
 import type { IAutoMovieLoftContract, IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
-import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineViewOutline";
+import { create as createViewOutline } from "../engineViewOutline/create";
 
 /** Prepare every source edge, without fullness or a section. */
 export function create(
@@ -34,7 +34,7 @@ export function create(
         continue;
       }
       const prepared: IAutoMovieViewOutline.IResult =
-        AutoMovieEngineViewOutline.create(part[view][sign], ends);
+        createViewOutline(part[view][sign], ends);
       if (!prepared.success)
         diagnostics.push({
           producer: `view.${part.name}`,

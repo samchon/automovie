@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { half } from "./half";
 
 test("solves ratio (s^2 + 2wts) = 2wts + t^2 for the first-half parameter", (): void => {

@@ -2,7 +2,6 @@ import type { IAutoMovieLoftSectionJet, IAutoMovieLoftSectionLegacy, IAutoMovieL
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 
 import { phase } from "./phase";
-import { admit } from "./admit";
 
 /**
  * Read a prepared basis section's second-order jet at a phase.
@@ -20,10 +19,10 @@ export function jet(
     AutoMovieEngineSplineCurve.jet(prepared.rows[1], prepared.order, phi);
   const second: [number, number, number, number, number, number] =
     AutoMovieEngineSplineCurve.jet(prepared.rows[2], prepared.order, phi);
-  return admit({
+  return {
     ...q,
     s: [first[0], first[1]],
     ss: [second[0], second[1]],
     st: [first[2], first[3]],
-  });
+  };
 }

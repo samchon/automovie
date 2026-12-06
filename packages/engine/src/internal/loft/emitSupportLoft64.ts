@@ -4,7 +4,7 @@ import type {
   IAutoMovieRealizeConvexSupportLoft,
 } from "@automovie/interface";
 
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../geometry/AutoMovieEngineBernsteinAlgebra64";
 import type {
   IAutoMovieSupportLoftPlan64,
@@ -12,6 +12,8 @@ import type {
   IAutoMovieSupportLoftCurve64,
   IAutoMovieSupportLoftInterval64,
 } from "./IAutoMovieSupportLoftPlan64";
+import type { IEmittedSupportLoftVertex } from "./IEmittedSupportLoftVertex";
+import { incidenceRepresentative } from "./incidenceRepresentative";
 
 /**
  * Tessellate planned ruled support faces with their analytic normals.
@@ -88,7 +90,7 @@ export function emitSupportLoft64(
         ].filter((pair: string): boolean => span.curves.has(pair));
         const roots: string[] = keys
           .map((pair: string): string => incidenceRepresentative(map, pair))
-          .sort(AutoMovieEngineText.compareCodeUnits);
+          .sort(compareCodeUnits);
         for (const root of roots) map.set(root, roots[0]);
       }
       stations.set(key, map);
@@ -274,32 +276,4 @@ export function emitSupportLoft64(
     faceChordBoundMeters: plan.tolerance,
     eventQualification: "binary64-numerical-not-certified",
   };
-}
-
-/** One physical position shared by its incident render vertices. */
-interface IEmittedSupportLoftVertex {
-  /** Canonical metre coordinates in the loft's local XYZ frame. */
-  point: [number, number, number];
-
-  /** Ordinal in the mesh's physical source table. */
-  id: number;
-
-  /** Metre error allowance for another construction of the same vertex. */
-  roundoff: number;
-}
-
-/** Find an incidence component's canonical key, compressing its path. */
-function incidenceRepresentative(
-  map: Map<string, string>,
-  key: string,
-): string {
-  let root: string = key;
-  while (map.has(root) && map.get(root) !== root) root = map.get(root)!;
-  let cursor: string = key;
-  while (map.has(cursor) && map.get(cursor) !== cursor) {
-    const next: string = map.get(cursor)!;
-    map.set(cursor, root);
-    cursor = next;
-  }
-  return root;
 }

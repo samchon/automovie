@@ -1,14 +1,13 @@
 import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
 import type { Direction } from "./Direction";
-import { admit } from "./admit";
 
 /** Read the value and two phase derivatives of `rho * e_r` along a ray. */
 export function polarPhase(
   at: Direction,
   radial: readonly [number, number, number],
 ): IAutoMovieLoftSectionPhase {
-  return admit({
+  return {
     p: [...at.p],
     t: [
       radial[1] * at.radial[0] + radial[0] * at.turn[0],
@@ -18,5 +17,5 @@ export function polarPhase(
       (radial[2] - radial[0]) * at.radial[0] + 2 * radial[1] * at.turn[0],
       (radial[2] - radial[0]) * at.radial[1] + 2 * radial[1] * at.turn[1],
     ],
-  });
+  };
 }

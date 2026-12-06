@@ -1,7 +1,6 @@
 import { type AutoMovieVector3Tuple, type IAutoMovieContourLoft64, type IAutoMovieContourLoftCurves64, type IAutoMovieContourLoftEmission64, type IAutoMovieContourLoftSink64, type IAutoMovieContourLoftWork64, type IAutoMovieMeasureContourFace64, type IAutoMoviePlanContourWalks64Plans, type IAutoMoviePrepareContourBoundaries64, type IAutoMoviePrepareContourDocument64Document, type IAutoMovieSampleContourRing64, type IAutoMovieSplitContourLeaf64 } from "@automovie/interface";
 import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
 import { measureContourFace64 } from "./measureContourFace64";
 import { planContourSlabs64 } from "./planContourSlabs64";
@@ -11,6 +10,12 @@ import { prepareContourDocument64 } from "./prepareContourDocument64";
 import { sampleContourRing64 } from "./sampleContourRing64";
 import { splitContourLeaf64 } from "./splitContourLeaf64";
 import { tessellateContourStrip64 } from "./tessellateContourStrip64";
+import type { GenerateContourLoft64Critical } from "./GenerateContourLoft64Critical";
+import type { GenerateContourLoft64Observation } from "./GenerateContourLoft64Observation";
+import type { GenerateContourLoft64Slice } from "./GenerateContourLoft64Slice";
+import type { GenerateContourLoft64StripObservation } from "./GenerateContourLoft64StripObservation";
+import type { IContourEdgeUse } from "./IContourEdgeUse";
+import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /**
  * Generate indexed loft strips from cubic sections and declared topology.
@@ -65,7 +70,7 @@ export function generateContourLoft64(
   const sampleToleranceMm: number = input.chordToleranceMm;
   const allRings: IAutoMovieContourLoftWork64.IRing[][] = document.slices.map(
     (slice: GenerateContourLoft64Slice, si: number): IAutoMovieContourLoftWork64.IRing[] =>
-      slice.loops.map((loop: Observation, li: number): IAutoMovieContourLoftWork64.IRing => {
+      slice.loops.map((loop: GenerateContourLoft64Observation, li: number): IAutoMovieContourLoftWork64.IRing => {
         const sampled: IAutoMovieSampleContourRing64.IResult =
           sampleContourRing64(loop.curve, sampleToleranceMm);
         const { knots, unsupported }: typeof sampled = sampled;
@@ -188,7 +193,7 @@ export function generateContourLoft64(
         (
           child: IAutoMovieContourLoftCurves64.ILeaf,
         ): IAutoMovieContourLoftCurves64.IKnot => ({
-          p: child.start === unwrapped ? p : AutoMovieEngineCurveMath64.clone(AutoMovieEngineContourLoftCurves64.controls(child)[0]),
+          p: child.start === unwrapped ? p : clone64(AutoMovieEngineContourLoftCurves64.controls(child)[0]),
           phase: child.start,
           leaf: child,
         }),
@@ -280,9 +285,9 @@ export function generateContourLoft64(
       const pending: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple][] = [];
       const quality: Set<string> = new Set();
       let omitted: number = 0;
-      let observation: StripObservation | undefined;
+      let observation: GenerateContourLoft64StripObservation | undefined;
       const pendingFaces: Set<string> = new Set();
-      const pendingEdges: Map<string, IGenerateContourLoft64PendingEdgesEntry> =
+      const pendingEdges: Map<string, IContourEdgeUse> =
         new Map();
       function stage(p: AutoMovieVector3Tuple, q: AutoMovieVector3Tuple, r: AutoMovieVector3Tuple): void {
       const ids: (string | undefined)[] = [
@@ -319,7 +324,7 @@ export function generateContourLoft64(
         const key: string = JSON.stringify(a < b ? [a, b] : [b, a]);
         if (!pendingEdges.has(key))
             pendingEdges.set(key, { uses: 0, orientation: 0 });
-        const edge: IGenerateContourLoft64Edge = pendingEdges.get(key)!;
+        const edge: IContourEdgeUse = pendingEdges.get(key)!;
         edge.uses++;
         edge.orientation += a < b ? 1 : -1;
         if (edge.uses > 2 || (edge.uses === 2 && edge.orientation !== 0))
@@ -336,15 +341,15 @@ export function generateContourLoft64(
             walks.resolve(b, group.b),
             stage,
             (point: AutoMovieVector3Tuple): string | undefined => keys.get(point),
-            (record: StripObservation): void => {
+            (record: GenerateContourLoft64StripObservation): void => {
               observation = record;
             },
             input.observeWork ?? false,
           );
         else {
           const upward: boolean = group.a.length > 0;
-          const extrema: Critical[] = group.critical.filter(
-            (e: Critical): boolean =>
+          const extrema: GenerateContourLoft64Critical[] = group.critical.filter(
+            (e: GenerateContourLoft64Critical): boolean =>
               e.manifoldLink &&
               (upward
                 ? e.upperLinkComponents === 0
@@ -386,12 +391,12 @@ export function generateContourLoft64(
             group: groupIndex,
             kind: group.a.length && group.b.length ? "strip" : "cap",
             eventNames: group.critical.map(
-              (event: Critical): string =>
+              (event: GenerateContourLoft64Critical): string =>
                 events[document.events.indexOf(event)].name,
             ),
           });
         if (observation !== undefined || quality.size) {
-          const record: StripObservation = observation ?? {
+          const record: GenerateContourLoft64StripObservation = observation ?? {
             n: group.a.reduce(
               (sum: number, i: number): number => sum + a[i].points.length,
               0,
@@ -457,26 +462,4 @@ export function generateContourLoft64(
     stripObservations,
     unresolved,
   };
-}
-
-/** A strip's work and quality before its slab and group address attach. */
-type StripObservation = Omit<
-  NonNullable<IAutoMovieContourLoft64.IResult["stripObservations"]>[number],
-  "beforeMm" | "afterMm" | "group"
->;
-
-type GenerateContourLoft64Slice = IAutoMoviePrepareContourDocument64Document["slices"][number];
-
-type Observation = GenerateContourLoft64Slice["loops"][number];
-
-type Critical = IAutoMoviePrepareContourDocument64Document["events"][number];
-
-interface IGenerateContourLoft64PendingEdgesEntry {
-  uses: number;
-  orientation: number;
-}
-
-interface IGenerateContourLoft64Edge {
-  uses: number;
-  orientation: number;
 }

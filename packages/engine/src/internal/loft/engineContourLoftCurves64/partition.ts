@@ -1,7 +1,7 @@
 import type { AutoMovieBernsteinPolynomial64, AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64 } from "@automovie/interface";
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
-import { AutoMovieEngineContourSlit64 } from "../../../geometry/AutoMovieEngineContourSlit64";
+import { closest } from "../engineContourSlit64/closest";
 
 import { controls } from "./controls";
 
@@ -33,9 +33,9 @@ export function partition(
   function visit(current: IAutoMovieContourLoftCurves64.ILeaf): void {
     const p: AutoMovieVector3Tuple[] = controls(current);
     const error: number = Math.max(
-      AutoMovieEngineContourSlit64.closest(p[1], p[0], p[3])
+      closest(p[1], p[0], p[3])
         .distance,
-      AutoMovieEngineContourSlit64.closest(p[2], p[0], p[3])
+      closest(p[2], p[0], p[3])
         .distance,
     );
     const constant: boolean = p.every((q: AutoMovieVector3Tuple): boolean =>

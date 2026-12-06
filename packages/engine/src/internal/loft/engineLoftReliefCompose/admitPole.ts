@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
+import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
 
 /**
  * Require every relief to vanish to first order at a collapsed pole.

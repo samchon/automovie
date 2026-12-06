@@ -13,23 +13,11 @@ export function admit(
   bridge: IAutoMovieLoftSectionBoundary.IBridge,
   station: number,
 ): string | null {
-  if (
-    bridge === null ||
-    bridge === undefined ||
-    bridge.kind !== "native" ||
-    bridge.ends.length !== 2 ||
-    bridge.controls.length !== 2
-  )
-    return "The present native continuation law is malformed.";
   const [a, b]: readonly [
     IAutoMovieLoftSectionBoundary.IEnd,
     IAutoMovieLoftSectionBoundary.IEnd,
   ] = bridge.ends;
   if (
-    a === null ||
-    a === undefined ||
-    b === null ||
-    b === undefined ||
     !valid(a.inputs) ||
     !valid(b.inputs) ||
     !control(bridge.controls[0]) ||

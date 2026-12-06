@@ -1,11 +1,11 @@
 import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieResult, IAutoMovieViewOutline, IAutoMovieViewSectionField } from "@automovie/interface";
-import { AutoMovieEngineViewOutlineRead } from "../../../geometry/AutoMovieEngineViewOutlineRead";
 import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
 
 import type { CapReading } from "./CapReading";
 import { chained } from "./chained";
 import { SPLIT } from "./SPLIT";
-import { validate } from "./validate";
+import { structure } from "./structure";
+import { jet } from "./jet";
 import { cap } from "./cap";
 import { blend } from "./blend";
 import { fault } from "./fault";
@@ -20,7 +20,7 @@ export function jets(
   station: number,
 ): IAutoMovieResult<IAutoMovieLoftViewRead.IJets> {
   try {
-    validate(source);
+    structure(source);
     const extents: IAutoMovieViewSectionField.IStationJet[] =
       source.extents.map(
         (
@@ -144,21 +144,4 @@ export function jets(
   } catch (error: unknown) {
     return { success: false, reason: fault(station, error) };
   }
-}
-
-/** Read an outline's required second-order station jet, never inferred. */
-function jet(
-  outline: IAutoMovieViewOutline.IOutline,
-  station: number,
-  name: string,
-): IAutoMovieViewSectionField.IStationJet {
-  const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-    AutoMovieEngineViewOutlineRead.at(outline, station);
-  if (!result.success) throw new Error(`${name}: ${result.reason}`);
-  const reading: IAutoMovieViewOutline.IReading = result.value;
-  if (reading.stationJet === null)
-    throw new Error(
-      `${name}: physical source2 is unavailable (${reading.stationJetStatus}).`,
-    );
-  return [reading.value, reading.stationJet[0], reading.stationJet[1]];
 }

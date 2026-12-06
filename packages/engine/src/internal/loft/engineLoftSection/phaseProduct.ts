@@ -1,7 +1,6 @@
 import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
 import type { Weight } from "./Weight";
-import { admit } from "./admit";
 
 /** Blend two phase readings by a station-only weight with the product rule. */
 export function phaseProduct(
@@ -13,5 +12,5 @@ export function phaseProduct(
   for (const key of ["p", "t", "tt"] as const)
     for (let q: number = 0; q < 2; q++)
       out[key][q] = w[0] * a[key][q]! + w[1] * b[key][q]!;
-  return admit(out);
+  return out;
 }

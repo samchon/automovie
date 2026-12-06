@@ -1,5 +1,8 @@
 import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
-import { AutoMovieEngineLoftRelief } from "../../../geometry/AutoMovieEngineLoftRelief";
+import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+import { bearing } from "../engineLoftRelief/bearing";
+import { direction } from "../engineLoftRelief/direction";
+import { jet as reliefJet } from "../engineLoftRelief/jet";
 
 /** Add every relief's displacement jet to a surface jet in place. */
 export function jet(
@@ -9,11 +12,11 @@ export function jet(
   t: number,
 ): void {
   for (const relief of reliefs) {
-    const h: number[] = AutoMovieEngineLoftRelief.jet(relief, s, t);
+    const h: number[] = reliefJet(relief, s, t);
     if (h.every((x: number): boolean => x === 0)) continue;
     if (relief.bearing !== undefined) {
       // A direction field varies along the station as well: the product rule over `h e` with every partial of `e`.
-      const [e, es, et, ess, est, ett] = AutoMovieEngineLoftRelief.bearing(
+      const [e, es, et, ess, est, ett] = bearing(
         relief,
         s,
         t,
@@ -25,27 +28,27 @@ export function jet(
         AutoMovieVector3Tuple,
         AutoMovieVector3Tuple,
       ];
-      value.p = sum(value.p, scale(e, h[0]!));
-      value.s = sum(value.s, scale(e, h[1]!), scale(es, h[0]!));
-      value.t = sum(value.t, scale(e, h[2]!), scale(et, h[0]!));
-      value.ss = sum(
+      value.p = AutoMovieEngineSolidVector.sum(value.p, AutoMovieEngineSolidVector.scale(e, h[0]!));
+      value.s = AutoMovieEngineSolidVector.sum(value.s, AutoMovieEngineSolidVector.scale(e, h[1]!), AutoMovieEngineSolidVector.scale(es, h[0]!));
+      value.t = AutoMovieEngineSolidVector.sum(value.t, AutoMovieEngineSolidVector.scale(e, h[2]!), AutoMovieEngineSolidVector.scale(et, h[0]!));
+      value.ss = AutoMovieEngineSolidVector.sum(
         value.ss,
-        scale(e, h[3]!),
-        scale(es, 2 * h[1]!),
-        scale(ess, h[0]!),
+        AutoMovieEngineSolidVector.scale(e, h[3]!),
+        AutoMovieEngineSolidVector.scale(es, 2 * h[1]!),
+        AutoMovieEngineSolidVector.scale(ess, h[0]!),
       );
-      value.st = sum(
+      value.st = AutoMovieEngineSolidVector.sum(
         value.st,
-        scale(e, h[4]!),
-        scale(et, h[1]!),
-        scale(es, h[2]!),
-        scale(est, h[0]!),
+        AutoMovieEngineSolidVector.scale(e, h[4]!),
+        AutoMovieEngineSolidVector.scale(et, h[1]!),
+        AutoMovieEngineSolidVector.scale(es, h[2]!),
+        AutoMovieEngineSolidVector.scale(est, h[0]!),
       );
-      value.tt = sum(
+      value.tt = AutoMovieEngineSolidVector.sum(
         value.tt,
-        scale(e, h[5]!),
-        scale(et, 2 * h[2]!),
-        scale(ett, h[0]!),
+        AutoMovieEngineSolidVector.scale(e, h[5]!),
+        AutoMovieEngineSolidVector.scale(et, 2 * h[2]!),
+        AutoMovieEngineSolidVector.scale(ett, h[0]!),
       );
       continue;
     }
@@ -53,31 +56,15 @@ export function jet(
       AutoMovieVector3Tuple,
       AutoMovieVector3Tuple,
       AutoMovieVector3Tuple,
-    ] = AutoMovieEngineLoftRelief.direction(relief, t);
-    value.p = sum(value.p, scale(e, h[0]!));
-    value.s = sum(value.s, scale(e, h[1]!));
-    value.t = sum(sum(value.t, scale(e, h[2]!)), scale(e1, h[0]!));
-    value.ss = sum(value.ss, scale(e, h[3]!));
-    value.st = sum(sum(value.st, scale(e, h[4]!)), scale(e1, h[1]!));
-    value.tt = sum(
-      sum(sum(value.tt, scale(e, h[5]!)), scale(e1, 2 * h[2]!)),
-      scale(e2, h[0]!),
+    ] = direction(relief, t);
+    value.p = AutoMovieEngineSolidVector.sum(value.p, AutoMovieEngineSolidVector.scale(e, h[0]!));
+    value.s = AutoMovieEngineSolidVector.sum(value.s, AutoMovieEngineSolidVector.scale(e, h[1]!));
+    value.t = AutoMovieEngineSolidVector.sum(AutoMovieEngineSolidVector.sum(value.t, AutoMovieEngineSolidVector.scale(e, h[2]!)), AutoMovieEngineSolidVector.scale(e1, h[0]!));
+    value.ss = AutoMovieEngineSolidVector.sum(value.ss, AutoMovieEngineSolidVector.scale(e, h[3]!));
+    value.st = AutoMovieEngineSolidVector.sum(AutoMovieEngineSolidVector.sum(value.st, AutoMovieEngineSolidVector.scale(e, h[4]!)), AutoMovieEngineSolidVector.scale(e1, h[1]!));
+    value.tt = AutoMovieEngineSolidVector.sum(
+      AutoMovieEngineSolidVector.sum(AutoMovieEngineSolidVector.sum(value.tt, AutoMovieEngineSolidVector.scale(e, h[5]!)), AutoMovieEngineSolidVector.scale(e1, 2 * h[2]!)),
+      AutoMovieEngineSolidVector.scale(e2, h[0]!),
     );
   }
-}
-
-/** Sum vectors left to right from zero, as the surface jet does. */
-function sum(...vectors: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
-  const out: AutoMovieVector3Tuple = [0, 0, 0];
-  for (const vector of vectors)
-    for (let k: number = 0; k < 3; k++) out[k] += vector[k]!;
-  return out;
-}
-
-/** Scale a vector component-wise. */
-function scale(
-  vector: readonly number[],
-  factor: number,
-): AutoMovieVector3Tuple {
-  return [vector[0]! * factor, vector[1]! * factor, vector[2]! * factor];
 }

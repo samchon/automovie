@@ -1,6 +1,8 @@
 import { type AutoMovieCubicBezierControls3, type AutoMovieVector3Tuple, type IAutoMovieBernsteinCurvePiece64, type IAutoMovieCurvePrimitive64 } from "@automovie/interface";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
+import { assertCurve64Count } from "./assertCurve64Count";
+
 /**
  * Admit a millimetre curve and its declared phase chart.
  *
@@ -88,10 +90,4 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
     if (piece.primitive === "rationalXZPolynomialYBezier")
       assertCurve64Count(piece.polynomialYControls);
   }
-}
-
-/** Require a nonempty coefficient row, of the expected count if given. */
-function assertCurve64Count(row: readonly unknown[], expected?: number): void {
-  if (row.length === 0 || (expected !== undefined && row.length !== expected))
-    throw new Error("Complete dense coefficients required");
 }

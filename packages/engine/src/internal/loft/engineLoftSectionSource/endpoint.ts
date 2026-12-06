@@ -17,8 +17,6 @@ export function endpoint(
     layer.sectionSource;
   if (source === undefined) return null;
   if (
-    source === null ||
-    source.kind !== "endpoint" ||
     !fits(layer, source.binding, expectedWidth) ||
     !same(source.field, source.snapshot) ||
     !family(source.field)

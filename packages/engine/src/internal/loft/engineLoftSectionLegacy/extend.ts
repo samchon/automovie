@@ -1,5 +1,6 @@
 import type { AutoMovieLoftSectionLegacyRows, IAutoMovieLoftSectionLegacy } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+
+import { representable } from "./representable";
 
 /**
  * Extend endpoint basis coefficients quadratically by a station displacement.
@@ -12,10 +13,7 @@ export function extend(
   displacement: number,
   derivative: 0 | 2,
 ): IAutoMovieLoftSectionLegacy.IPrepared {
-  if (
-    rows.length !== 3 ||
-    !rows.every((row: readonly number[]): boolean => row.length === 2 * order)
-  )
+  if (!rows.every((row: readonly number[]): boolean => row.length === 2 * order))
     throw new Error(
       "A basis extension needs complete endpoint coefficient2.",
     );
@@ -43,13 +41,4 @@ export function extend(
     ),
   );
   return { kind: "jet", order, rows: [value, first, [...rows[2]]] };
-}
-
-/** Return a product or sum, throwing its own message where it overflows. */
-function representable(
-  result: number,
-  message: string = "The declared basis extension value row overflows.",
-): number {
-  if (AutoMovieEngineMath.overflowsBinary64(result)) throw new Error(message);
-  return result;
 }

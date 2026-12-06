@@ -1,5 +1,5 @@
 import { type IAutoMovieCurveLengthMeasurement64, type IAutoMovieCurveLengthQuadrature64, type IAutoMovieMeasureCurveLength64 } from "@automovie/interface";
-import { AutoMovieEngineCurveLengthQuadrature64 } from "../../../geometry/AutoMovieEngineCurveLengthQuadrature64";
+import { measure as measureCurveLengthQuadrature64 } from "../engineCurveLengthQuadrature64/measure";
 
 /**
  * Estimate a curve's length and panel discrepancy in millimetres.
@@ -27,7 +27,7 @@ export function measureCurveLength64(
       throw new Error("Curve length needs increasing representable domains");
   }
   const measured: IAutoMovieCurveLengthQuadrature64.IMeasureResult =
-    AutoMovieEngineCurveLengthQuadrature64.measure(
+    measureCurveLengthQuadrature64(
       pieces,
       subdivisions,
       true,

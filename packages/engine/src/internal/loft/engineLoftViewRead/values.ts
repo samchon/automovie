@@ -1,10 +1,10 @@
 import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interface";
-import { AutoMovieEngineViewOutlineRead } from "../../../geometry/AutoMovieEngineViewOutlineRead";
 
 import type { CapReading } from "./CapReading";
 import { chained } from "./chained";
 import { SPLIT } from "./SPLIT";
-import { validate } from "./validate";
+import { structure } from "./structure";
+import { value } from "./value";
 import { cap } from "./cap";
 import { blend } from "./blend";
 import { fault } from "./fault";
@@ -19,7 +19,7 @@ export function values(
   station: number,
 ): IAutoMovieResult<IAutoMovieLoftViewRead.IValues> {
   try {
-    validate(source);
+    structure(source);
     const extents: number[] = source.extents.map(
       (outline: IAutoMovieViewOutline.IOutline, q: number): number =>
         value(outline, station, `extent ${q}`) * (q < 2 ? 1 : -1),
@@ -88,18 +88,4 @@ export function values(
   } catch (error: unknown) {
     return { success: false, reason: fault(station, error) };
   }
-}
-
-/** Read an outline's finite station value, whatever its derivatives. */
-function value(
-  outline: IAutoMovieViewOutline.IOutline,
-  station: number,
-  name: string,
-): number {
-  const result: IAutoMovieResult<number> = AutoMovieEngineViewOutlineRead.value(
-    outline,
-    station,
-  );
-  if (!result.success) throw new Error(`${name}: ${result.reason}`);
-  return result.value;
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieConstructionOutlineRange, IAutoMovieNaturalCubicSpline, IAutoMovieResult, IAutoMovieViewHermite, IAutoMovieViewPart } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
+
+import { lowerFactor } from "./lowerFactor";
 
 /** Admit normalized source jets and an optional scalar hull bound. */
 export function create(
@@ -115,7 +116,7 @@ export function create(
         d > 0 ? (maximum - ys[i]!) / d : d < 0 ? (minimum - ys[i]!) / d : 1,
       );
     for (let step: number = 0; !inside(factor) && step < 64; step++)
-      factor = lower(factor);
+      factor = lowerFactor(factor);
     if (!inside(factor))
       return {
         success: false,
@@ -147,9 +148,3 @@ export function create(
   };
 }
 
-/** Step a factor to the adjacent smaller nonnegative binary64 value. */
-function lower(factor: number): number {
-  return factor === 0
-    ? 0
-    : AutoMovieEngineMath.adjacentFloat64(factor, false);
-}

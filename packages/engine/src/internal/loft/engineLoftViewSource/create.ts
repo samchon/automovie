@@ -1,5 +1,7 @@
 import type { AutoMovieLoftViewSourceOutlines, AutoMovieLoftViewSourceSplit, IAutoMovieLoftViewSource, IAutoMovieLoftViewSourceCap, IAutoMovieLoftViewSourceFullness, IAutoMovieViewOutline, IAutoMovieViewPart, IAutoMovieViewPartShoulder, IAutoMovieViewPartTop } from "@automovie/interface";
-import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineViewOutline";
+
+import { curve } from "./curve";
+import { group } from "./group";
 
 /**
  * Build the loft view source of a part's outlines.
@@ -221,45 +223,3 @@ export function create(
   };
 }
 
-/** Admit one outline curve, attaching its source identity to a failure. */
-function curve(
-  outline: IAutoMovieViewPart.IOutline,
-  ends: IAutoMovieViewOutline.IEnds,
-  name: string,
-  diagnostics: IAutoMovieViewOutline.IFailure[],
-): IAutoMovieViewOutline.IOutline | null {
-  const result: IAutoMovieViewOutline.IResult =
-    AutoMovieEngineViewOutline.create(outline, ends);
-  if (!result.success) {
-    diagnostics.push({
-      contract: result.contract,
-      detail: `${name}: ${result.detail}`,
-    });
-    return null;
-  }
-  return result.value;
-}
-
-/** Admit every quarter, even after another fails. */
-function group(
-  outlines: readonly IAutoMovieViewPart.IOutline[],
-  ends: IAutoMovieViewOutline.IEnds,
-  name: string,
-  diagnostics: IAutoMovieViewOutline.IFailure[],
-): AutoMovieLoftViewSourceOutlines | null {
-  const values: (IAutoMovieViewOutline.IOutline | null)[] = outlines.map(
-    (
-      outline: IAutoMovieViewPart.IOutline,
-      q: number,
-    ): IAutoMovieViewOutline.IOutline | null =>
-      curve(outline, ends, `${name} ${q}`, diagnostics),
-  );
-  if (
-    values.length !== 4 ||
-    values.some(
-      (value: IAutoMovieViewOutline.IOutline | null): boolean => value === null,
-    )
-  )
-    return null;
-  return [values[0]!, values[1]!, values[2]!, values[3]!];
-}

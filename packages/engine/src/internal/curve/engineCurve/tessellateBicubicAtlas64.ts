@@ -1,8 +1,10 @@
 import { type AutoMovieVector3Tuple, type IAutoMovieBicubicAtlasPlan64, type IAutoMovieBicubicAtlasRegistry64, type IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
-import { AutoMovieEngineCurveBicubicAtlasEmit64 } from "../../../geometry/AutoMovieEngineCurveBicubicAtlasEmit64";
+import { emit as emitBicubicAtlas64 } from "../engineCurveBicubicAtlasEmit64/emit";
 
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
 import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
+import { ATLAS_CORNERS } from "./ATLAS_CORNERS";
+import { ATLAS_SIDES } from "./ATLAS_SIDES";
 
 /** Stream a bicubic atlas's tessellation in chunks, then its summary. */
 export function* tessellateBicubicAtlas64(
@@ -26,7 +28,7 @@ export function* tessellateBicubicAtlas64(
       ATLAS_CORNERS,
     );
   const summary: IAutoMovieBicubicAtlasTessellation64.ISummary =
-    yield* AutoMovieEngineCurveBicubicAtlasEmit64.emit(
+    yield* emitBicubicAtlas64(
       input,
       prepared,
       registered,
@@ -70,17 +72,3 @@ export function* tessellateBicubicAtlas64(
       : {}),
   };
 }
-
-const ATLAS_SIDES: readonly (readonly number[])[] = [
-  [0, 1, 2, 3],
-  [3, 7, 11, 15],
-  [12, 13, 14, 15],
-  [0, 4, 8, 12],
-];
-
-const ATLAS_CORNERS: readonly (readonly [number, number, number])[] = [
-  [0, 0, 0],
-  [3, 1, 0],
-  [15, 1, 1],
-  [12, 0, 1],
-];

@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64 } from "@automovie/interface";
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
+import { clone } from "../../curve/engineCurveMath64/clone";
 
 /**
  * Return a leaf's control net, rebuilding it from its subdivision path.
@@ -24,7 +24,7 @@ export function controls(
   const path: number = leaf.path;
   let net: AutoMovieVector3Tuple[] = leaf.original.map(
     (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
-      AutoMovieEngineCurveMath64.clone(p),
+      clone(p),
   );
   for (let level: number = leaf.depth - 1; level >= 0; level--)
     net = AutoMovieEngineBernsteinSubdivision64.split(net, 0.5)[Math.floor(path / 2 ** level) % 2];

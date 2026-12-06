@@ -1,6 +1,6 @@
 import type { IAutoMovieViewOutline } from "@automovie/interface";
-import { AutoMovieEngineViewHermite } from "../../../geometry/AutoMovieEngineViewHermite";
-import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
+import { critical as criticalViewHermite } from "../engineViewHermite/critical";
+import { station as stationViewParameter } from "../engineViewParameter/station";
 
 /**
  * Isolated interior zero-slope stations of source spans, with every named knot.
@@ -12,9 +12,9 @@ export function criticalStations(
   outline: IAutoMovieViewOutline.IOutline,
 ): number[] {
   if (outline.hermite !== undefined)
-    return AutoMovieEngineViewHermite.critical(outline.hermite).map(
+    return criticalViewHermite(outline.hermite).map(
       (x: number): number =>
-        AutoMovieEngineViewParameter.station(outline.parameter, x),
+        stationViewParameter(outline.parameter, x),
     );
   const { xs, ys, curvatures } = outline.spline;
   const stations: number[] = [];
@@ -43,7 +43,7 @@ export function criticalStations(
     for (const root of roots)
       if (root > 0 && root < 1) {
         const x: number = xs[i]! + root * h;
-        const s: number = AutoMovieEngineViewParameter.station(
+        const s: number = stationViewParameter(
           outline.parameter,
           x,
         );

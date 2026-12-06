@@ -3,8 +3,10 @@ import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
 import { AutoMovieEngineLoftContract } from "../../../geometry/AutoMovieEngineLoftContract";
 import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
-import { AutoMovieEngineViewHermite } from "../../../geometry/AutoMovieEngineViewHermite";
-import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
+import { create as createViewHermite } from "../engineViewHermite/create";
+import { at as atViewParameter } from "../engineViewParameter/at";
+import { contains as containsViewParameter } from "../engineViewParameter/contains";
+import { prepare as prepareViewParameter } from "../engineViewParameter/prepare";
 
 /**
  * Prepare an outline from copied knots with authored derivatives.
@@ -77,7 +79,7 @@ export function create(
           : undefined;
   const prepared: IAutoMovieResult<
     IAutoMovieConstructionOutlineParameter | undefined
-  > = AutoMovieEngineViewParameter.prepare(outline.parameter ?? inferred);
+  > = prepareViewParameter(outline.parameter ?? inferred);
   if (!prepared.success)
     return { success: false, contract: "outline", detail: prepared.reason };
   const chosen: IAutoMovieConstructionOutlineParameter | undefined =
@@ -102,7 +104,7 @@ export function create(
   // A knot outside the parameter's domain has no source parameter.
   if (
     !xs.every((s: number): boolean =>
-      AutoMovieEngineViewParameter.contains(chosen, s),
+      containsViewParameter(chosen, s),
     )
   )
     return {
@@ -111,7 +113,7 @@ export function create(
       detail: "source parameters do not increase through the source knots",
     };
   const parameters: number[] = xs.map((s: number): number =>
-    AutoMovieEngineViewParameter.at(chosen, s),
+    atViewParameter(chosen, s),
   );
   if (
     !parameters.every(
@@ -156,7 +158,7 @@ export function create(
     knots.some((k: IAutoMovieViewPart.IKnot): boolean => k.jet !== undefined);
   const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve> | undefined =
     requested
-      ? AutoMovieEngineViewHermite.create(spline, knots, outline.range)
+      ? createViewHermite(spline, knots, outline.range)
       : undefined;
   // An outline without declared jets or range has no Hermite curve to refuse.
   if (hermite !== undefined && !hermite.success)

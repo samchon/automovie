@@ -17,13 +17,9 @@ export function create(
   first: IAutoMovieLoftSectionBoundary.IEnd,
   last: IAutoMovieLoftSectionBoundary.IEnd,
 ): IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge> {
-  if (chained(first?.inputs) || chained(last?.inputs))
+  if (chained(first.inputs) || chained(last.inputs))
     return { success: false, reason: CHAIN };
   if (
-    first === null ||
-    first === undefined ||
-    last === null ||
-    last === undefined ||
     last.station <= first.station ||
     !valid(first.inputs) ||
     !valid(last.inputs)

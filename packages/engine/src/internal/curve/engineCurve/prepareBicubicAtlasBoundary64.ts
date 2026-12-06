@@ -1,8 +1,11 @@
 import { type AutoMovieBernsteinPolynomial64, type AutoMovieVector3Tuple, type IAutoMovieBicubicAtlasTessellation64, type IAutoMovieCanonicalBoundaryPhase64, type IAutoMoviePrepareBicubicAtlasBoundary64, type IAutoMoviePrepareBicubicAtlasBoundary64Binding } from "@automovie/interface";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../../geometry/AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCanonicalBoundary64 } from "../../../geometry/AutoMovieEngineCanonicalBoundary64";
-import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
+import type { IAtlasIdentifiedPoint } from "./IAtlasIdentifiedPoint";
+import type { IPrepareBicubicAtlasBoundary64DeclaredItem } from "./IPrepareBicubicAtlasBoundary64DeclaredItem";
+import type { PrepareBicubicAtlasBoundary64Use } from "./PrepareBicubicAtlasBoundary64Use";
+import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import { clone as clone64 } from "../engineCurveMath64/clone";
 
 /**
  * Prepare canonical curves, coefficient identities and edge uses.
@@ -32,8 +35,8 @@ export function prepareBicubicAtlasBoundary64(
   }
   const explicit: Map<string, IAutoMoviePrepareBicubicAtlasBoundary64Binding> =
       new Map(),
-    groups: Map<string, Use[]> = new Map(),
-    uses: Map<string, Use> = new Map();
+    groups: Map<string, PrepareBicubicAtlasBoundary64Use[]> = new Map(),
+    uses: Map<string, PrepareBicubicAtlasBoundary64Use> = new Map();
   for (const patch of input.boundaryBindings?.length ? input.patches : [])
     for (let side: number = 0; side < 4; side++) {
       const ids: number[] = sides[side]!.map(
@@ -46,13 +49,13 @@ export function prepareBicubicAtlasBoundary64(
           break;
         }
       const key: string = (reverse ? [...ids].reverse() : ids).join(","),
-        use: Use = {
+        use: PrepareBicubicAtlasBoundary64Use = {
           patch: patch.id,
           side: side as 0 | 1 | 2 | 3,
           ids,
           reverse,
         };
-      const group: Use[] = groups.get(key) ?? [];
+      const group: PrepareBicubicAtlasBoundary64Use[] = groups.get(key) ?? [];
       group.push(use);
       groups.set(key, group);
       uses.set(`${patch.id}:${side}`, use);
@@ -73,10 +76,10 @@ export function prepareBicubicAtlasBoundary64(
     b = root(b);
     if (a !== b) aliases.set(a < b ? b : a, a < b ? a : b);
   }
-  const constraints: IPrepareBicubicAtlasBoundary64Constraint[] = [];
+  const constraints: IAtlasIdentifiedPoint[] = [];
   for (const binding of input.boundaryBindings ?? []) {
     const key: string = `${binding.patch}:${binding.side}`,
-      use: Use | undefined = uses.get(key);
+      use: PrepareBicubicAtlasBoundary64Use | undefined = uses.get(key);
     if (
       !use ||
       ![0, 1, 2, 3].includes(binding.side) ||
@@ -87,12 +90,12 @@ export function prepareBicubicAtlasBoundary64(
       throw new Error(
         "A patch side requires one valid oriented canonical binding",
       );
-    const first: IAutoMovieCanonicalBoundaryPhase64 = AutoMovieEngineCanonicalBoundary64.phase(
+    const first: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
       binding.start,
       binding.end,
       0,
     ),
-      last: IAutoMovieCanonicalBoundaryPhase64 = AutoMovieEngineCanonicalBoundary64.phase(
+      last: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
         binding.start,
         binding.end,
         1,
@@ -101,7 +104,7 @@ export function prepareBicubicAtlasBoundary64(
     const controls: AutoMovieBernsteinPolynomial64 = authorities
       .get(binding.authority)!
       .map(
-        (id: number): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.clone(input.controlsMm[id]!),
+        (id: number): AutoMovieVector3Tuple => clone64(input.controlsMm[id]!),
       );
     const net: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinSubdivision64.restrict(
       controls,
@@ -129,7 +132,7 @@ export function prepareBicubicAtlasBoundary64(
     const declared: IPrepareBicubicAtlasBoundary64DeclaredItem[] =
       group.flatMap(
         (
-          use: Use,
+          use: PrepareBicubicAtlasBoundary64Use,
         ): {
           binding: IAutoMoviePrepareBicubicAtlasBoundary64Binding;
           start: number;
@@ -189,7 +192,7 @@ export function prepareBicubicAtlasBoundary64(
         diagnostics.set(use.patch, messages);
       }
       for (const endpoint of [0, 1]) {
-        const phase: IAutoMovieCanonicalBoundaryPhase64 = AutoMovieEngineCanonicalBoundary64.phase(
+        const phase: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
           owner.start,
           owner.end,
           use.reverse ? 1 - endpoint : endpoint,
@@ -226,7 +229,7 @@ export function prepareBicubicAtlasBoundary64(
       authorities
         .get(authority)!
         .map(
-          (id: number): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.clone(input.controlsMm[id]!),
+          (id: number): AutoMovieVector3Tuple => clone64(input.controlsMm[id]!),
         ),
       phase.value,
     );
@@ -242,22 +245,4 @@ export function prepareBicubicAtlasBoundary64(
     conflicts,
     diagnostics,
   };
-}
-
-type Use = {
-  patch: string;
-  side: 0 | 1 | 2 | 3;
-  ids: number[];
-  reverse: boolean;
-};
-
-interface IPrepareBicubicAtlasBoundary64Constraint {
-  id: number;
-  point: AutoMovieVector3Tuple;
-}
-
-interface IPrepareBicubicAtlasBoundary64DeclaredItem {
-  binding: IAutoMoviePrepareBicubicAtlasBoundary64Binding;
-  start: number;
-  end: number;
 }

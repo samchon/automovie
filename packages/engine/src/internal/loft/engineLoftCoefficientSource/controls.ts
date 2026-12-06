@@ -1,10 +1,13 @@
-import type { IAutoMovieConstructionOutlineParameter, IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource, IAutoMovieStationHermite } from "@automovie/interface";
-import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftChain";
+import type { IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource, IAutoMovieStationHermite } from "@automovie/interface";
+import { at } from "../../curve/engineViewParameter/at";
+import { closed } from "../engineLoftChain/closed";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
-import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
 
 import { forward } from "./forward";
+import { endpoint } from "./endpoint";
 import { poleStation } from "./poleStation";
+import { same } from "./same";
+import { validate } from "./validate";
 
 /**
  * Read the Hermite coefficient controls of the layer span holding a station.
@@ -44,7 +47,7 @@ export function controls(
     const which: "bottom" | "top" = low ? "bottom" : "top";
     const pole: IAutoMovieLoftCoefficientSource.IEnd | undefined =
       source.ends[which];
-    if (pole === undefined || !AutoMovieEngineLoftChain.closed(chain, which))
+    if (pole === undefined || !closed(chain, which))
       return null;
     if (pole.station !== poleStation(source.parameter, which))
       throw new Error("coefficient pole endpoint differs from its parameter");
@@ -64,12 +67,12 @@ export function controls(
     from = a.y;
     to = b.y;
   }
-  const first: number = AutoMovieEngineViewParameter.at(
+  const first: number = at(
     source.parameter,
     from,
   );
-  const last: number = AutoMovieEngineViewParameter.at(source.parameter, to);
-  const coordinate: number = AutoMovieEngineViewParameter.at(
+  const last: number = at(source.parameter, to);
+  const coordinate: number = at(
     source.parameter,
     station,
   );
@@ -91,44 +94,4 @@ export function controls(
     weights,
     change: forward(source.parameter, station),
   };
-}
-
-/** Read a layer's Hermite endpoint in its retained parameter. */
-function endpoint(layer: IAutoMovieLoftChain.ILayer): IAutoMovieStationHermite.IEnd {
-  return {
-    value: layer.coefficients,
-    slope: layer.coefficientSource!.slopes,
-    curvature: layer.coefficientSource!.curvatures,
-  };
-}
-
-/**
- * Require present interpolation metadata to be complete.
- *
- * It must carry its map and matching derivative widths.
- */
-function validate(layer: IAutoMovieLoftChain.ILayer): void {
-  const source: IAutoMovieLoftCoefficientSource.ISource | undefined =
-    layer.coefficientSource;
-  if (
-    source !== undefined &&
-    (source.parameter === undefined ||
-      source.slopes.length !== layer.coefficients.length ||
-      source.curvatures.length !== layer.coefficients.length)
-  )
-    throw new Error(
-      `coefficient source at station ${layer.y} has invalid parameter data`,
-    );
-}
-
-/**
- * Compare two parameter maps numerically, so copied values still interpolate.
- */
-function same(
-  a: IAutoMovieConstructionOutlineParameter,
-  b: IAutoMovieConstructionOutlineParameter,
-): boolean {
-  return a.type === "root"
-    ? b.type === "root" && a.pole === b.pole && a.end === b.end
-    : b.type === "angle" && a.bottom === b.bottom && a.top === b.top;
 }

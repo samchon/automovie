@@ -1,6 +1,7 @@
 import type { IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interface";
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
-import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
+import { at as atViewParameter } from "../engineViewParameter/at";
+import { station as stationViewParameter } from "../engineViewParameter/station";
 
 /**
  * Candidate support stations of `slope + valueScale * value` on a subdomain.
@@ -34,11 +35,11 @@ export function supportStations(
       .filter((s: number): boolean => s > domain[0] && s < domain[1]),
     domain[1],
   ];
-  const start: number = AutoMovieEngineViewParameter.at(
+  const start: number = atViewParameter(
     outline.parameter,
     domain[0],
   );
-  const end: number = AutoMovieEngineViewParameter.at(
+  const end: number = atViewParameter(
     outline.parameter,
     domain[1],
   );
@@ -90,7 +91,7 @@ export function supportStations(
         (t: number): boolean => t > interval[0] && t < interval[1],
       );
     for (const t of roots) {
-      const station: number = AutoMovieEngineViewParameter.station(
+      const station: number = stationViewParameter(
         p,
         x0 + h * t,
       );
