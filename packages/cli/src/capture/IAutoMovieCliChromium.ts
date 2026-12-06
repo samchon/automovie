@@ -37,7 +37,10 @@ export namespace IAutoMovieCliChromium {
 
   /** Subscribe to uncaught page errors or console messages. */
   export interface IPageEvents {
+    /** Subscribe to uncaught page errors. */
     (event: "pageerror", listener: (error: Error) => void): unknown;
+
+    /** Subscribe to console messages. */
     (
       event: "console",
       listener: (message: IAutoMovieCliChromium.IConsoleMessage) => void,
