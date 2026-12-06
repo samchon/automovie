@@ -3,9 +3,9 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
+import { ConstructionShapes } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionShapes";
 
 /**
  * A part merged onto a cut's wall keeps its side in the cavity: outside the

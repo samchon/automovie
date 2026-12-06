@@ -8,9 +8,9 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createDoorPropSpec } from "../../../../test/src/support/engine/createDoorPropSpec";
-import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { createDoorPropSpec } from "../../../../tooling/test-runner/src/support/engine/createDoorPropSpec";
+import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
 
 /**
  * ForgeProp's gates report every contract breach with a field-located path for

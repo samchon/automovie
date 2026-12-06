@@ -4,15 +4,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { GEOMETRY_SELECTOR_TEST_WORLD as WORLD } from "../../../../test/src/support/engine/GEOMETRY_SELECTOR_TEST_WORLD";
-import type { IGeometrySelectorTestActorExtra } from "../../../../test/src/support/engine/IGeometrySelectorTestActorExtra";
-import { geometrySelectorTestAsk as ask } from "../../../../test/src/support/engine/geometrySelectorTestAsk";
-import { geometrySelectorTestMeters as meters } from "../../../../test/src/support/engine/geometrySelectorTestMeters";
-import { geometrySelectorTestPoint as point } from "../../../../test/src/support/engine/geometrySelectorTestPoint";
-import { geometrySelectorTestValues as values } from "../../../../test/src/support/engine/geometrySelectorTestValues";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { GEOMETRY_SELECTOR_TEST_WORLD as WORLD } from "../../../../tooling/test-runner/src/support/engine/GEOMETRY_SELECTOR_TEST_WORLD";
+import type { IGeometrySelectorTestActorExtra } from "../../../../tooling/test-runner/src/support/engine/IGeometrySelectorTestActorExtra";
+import { geometrySelectorTestAsk as ask } from "../../../../tooling/test-runner/src/support/engine/geometrySelectorTestAsk";
+import { geometrySelectorTestMeters as meters } from "../../../../tooling/test-runner/src/support/engine/geometrySelectorTestMeters";
+import { geometrySelectorTestPoint as point } from "../../../../tooling/test-runner/src/support/engine/geometrySelectorTestPoint";
+import { geometrySelectorTestValues as values } from "../../../../tooling/test-runner/src/support/engine/geometrySelectorTestValues";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Distance, ground and pose queries resolve selectors, actors and terrain from

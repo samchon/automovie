@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalDisturbance } from "../../../../test/src/support/engine/PhysicalDisturbance";
-import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
+import { PhysicalDisturbance } from "../../../../tooling/test-runner/src/support/engine/PhysicalDisturbance";
+import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
 
 /**
  * A body's pose synthesized from its push response

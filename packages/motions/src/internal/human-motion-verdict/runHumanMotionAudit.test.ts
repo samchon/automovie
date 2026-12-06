@@ -5,9 +5,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { auditStanceMotion } from "../../../../../test/src/features/internal/auditStanceMotion";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { auditStanceMotion } from "../../../../../tooling/test-runner/src/support/motions/auditStanceMotion";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import { HUMAN_MOTION_AUDIT_CHECKS } from "./HUMAN_MOTION_AUDIT_CHECKS";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "./HUMAN_MOTION_AUDIT_LIMITS";

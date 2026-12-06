@@ -1,5 +1,5 @@
 import { AutoMovieViewerInspector } from "@automovie/viewer";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * `AutoMovieViewerInspector.createAddressWriter` replaces the page address's query

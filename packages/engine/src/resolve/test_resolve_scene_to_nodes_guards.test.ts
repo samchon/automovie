@@ -6,11 +6,11 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * A supplied model registry must resolve each placement; an omitted registry

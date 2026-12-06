@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * A placed ballistic leg advances in physical seconds.

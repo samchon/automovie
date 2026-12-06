@@ -1,7 +1,7 @@
 import { AutoMovieEngineMath as MathEngine } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 import { AutoMovieEngineSweepRotation } from "../geometry/AutoMovieEngineSweepRotation";
 
 const x = { x: 1, y: 0, z: 0 };

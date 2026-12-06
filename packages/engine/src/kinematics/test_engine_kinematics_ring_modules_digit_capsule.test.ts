@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IMotionHumanPerson } from "../../../../test/src/support/people/IMotionHumanPerson";
-import { MOTION_HUMAN_PEOPLE } from "../../../../test/src/support/people/MOTION_HUMAN_PEOPLE";
+import type { IMotionHumanPerson } from "../../../../tooling/test-runner/src/support/people/IMotionHumanPerson";
+import { MOTION_HUMAN_PEOPLE } from "../../../../tooling/test-runner/src/support/people/MOTION_HUMAN_PEOPLE";
 
 /**
  * A hand phalanx's drawn rings lie within the capsule it collides as, so the

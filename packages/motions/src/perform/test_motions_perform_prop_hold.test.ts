@@ -11,10 +11,10 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /** Absolute bound for the closed-form checks, above rotation roundoff. */
 const EPSILON: number = 1e-9;

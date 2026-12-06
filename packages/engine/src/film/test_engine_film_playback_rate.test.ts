@@ -17,8 +17,8 @@ import {
 import { AutoMovieRenderSequence } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Retain one source range while changing its output duration and timing.

@@ -6,7 +6,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import type { ISite } from "../human-arm-trajectory-model/ISite";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import { compareHumanArmProblem } from "./compareHumanArmProblem";

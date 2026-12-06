@@ -9,10 +9,10 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingCell as drawingCell } from "../../../../test/src/support/engine/canonicalDrawingCell";
-import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../test/src/support/engine/canonicalDrawingEnvironment";
-import { test02DrawingSpaceVolumes } from "../../../../test/src/support/engine/test02DrawingSpaceVolumes";
-import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
+import { canonicalDrawingCell as drawingCell } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingCell";
+import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
+import { test02DrawingSpaceVolumes } from "../../../../tooling/test-runner/src/support/engine/test02DrawingSpaceVolumes";
+import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
 
 /**
  * A room schedule is the index a reviewer works a building from.

@@ -1,8 +1,8 @@
 import type { IAutoMovieSoftBodyDomain, IAutoMovieSoftBodyState } from "@automovie/interface";
 
-import { softPanel } from "../../../../test/src/features/internal/softPanel";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { softPanel } from "../../../../tooling/test-runner/src/support/engine/softPanel";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 /** A rest snapshot supplied directly at the geometry boundary. */

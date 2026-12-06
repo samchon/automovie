@@ -10,23 +10,23 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IFilmChairRing } from "../../../../test/src/support/engine/IFilmChairRing";
-import type { IFilmChairRingInput } from "../../../../test/src/support/engine/IFilmChairRingInput";
-import type { IFilmPropPatchInput } from "../../../../test/src/support/engine/IFilmPropPatchInput";
-import { assertFilmPropPassagesAndAnchors } from "../../../../test/src/support/engine/assertFilmPropPassagesAndAnchors";
-import { assertFilmPropSupportFaces } from "../../../../test/src/support/engine/assertFilmPropSupportFaces";
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { inSpace } from "../../../../test/src/support/engine/propPlacementFixtures/inSpace";
-import { lamp } from "../../../../test/src/support/engine/propPlacementFixtures/lamp";
-import { propEnvironment } from "../../../../test/src/features/internal/propPlacementFixtures/propEnvironment";
-import { propRegistry } from "../../../../test/src/support/engine/propPlacementFixtures/propRegistry";
-import { propSet } from "../../../../test/src/support/engine/propPlacementFixtures/propSet";
-import { sculpture } from "../../../../test/src/support/engine/propPlacementFixtures/sculpture";
-import { table } from "../../../../test/src/support/engine/propPlacementFixtures/table";
+import type { IFilmChairRing } from "../../../../tooling/test-runner/src/support/engine/IFilmChairRing";
+import type { IFilmChairRingInput } from "../../../../tooling/test-runner/src/support/engine/IFilmChairRingInput";
+import type { IFilmPropPatchInput } from "../../../../tooling/test-runner/src/support/engine/IFilmPropPatchInput";
+import { assertFilmPropPassagesAndAnchors } from "../../../../tooling/test-runner/src/support/engine/assertFilmPropPassagesAndAnchors";
+import { assertFilmPropSupportFaces } from "../../../../tooling/test-runner/src/support/engine/assertFilmPropSupportFaces";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { inSpace } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/inSpace";
+import { lamp } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/lamp";
+import { propEnvironment } from "../../../../tooling/test-runner/src/support/engine/propEnvironment";
+import { propRegistry } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/propRegistry";
+import { propSet } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/propSet";
+import { sculpture } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/sculpture";
+import { table } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/table";
 
 /**
  * Construct a literal axis-aligned box for independently authored geometric

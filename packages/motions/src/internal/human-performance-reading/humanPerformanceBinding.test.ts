@@ -8,9 +8,9 @@ import {
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 

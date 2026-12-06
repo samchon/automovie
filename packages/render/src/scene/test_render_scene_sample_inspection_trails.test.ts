@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
+import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
 
 /**
  * A trail is sampled at the seconds asked even when the subject places itself

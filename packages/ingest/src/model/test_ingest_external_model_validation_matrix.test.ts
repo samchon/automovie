@@ -1,10 +1,10 @@
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { externalModelValidationFacts1 } from "../../../../test/src/support/ingest/ingestMatrix/externalModelValidationFacts1";
-import { externalModelValidationFacts2 } from "../../../../test/src/support/ingest/ingestMatrix/externalModelValidationFacts2";
-import { externalModelValidationFacts3 } from "../../../../test/src/support/ingest/ingestMatrix/externalModelValidationFacts3";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
+import { externalModelValidationFacts1 } from "../../../../tooling/test-runner/src/support/ingest/ingestMatrix/externalModelValidationFacts1";
+import { externalModelValidationFacts2 } from "../../../../tooling/test-runner/src/support/ingest/ingestMatrix/externalModelValidationFacts2";
+import { externalModelValidationFacts3 } from "../../../../tooling/test-runner/src/support/ingest/ingestMatrix/externalModelValidationFacts3";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
 
 /**
  * Pin external-model structural, payload and humanoid boundaries without host processes.

@@ -2,11 +2,11 @@ import { AutoMovieEngineArchitecture } from "@automovie/engine";
 import type { IAutoMovieDesignLineage } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { RENOVATION_TEXTURE_DIGEST } from "../../../../test/src/support/engine/RENOVATION_TEXTURE_DIGEST";
-import { brokenLineage } from "../../../../test/src/support/engine/brokenLineage";
-import { lineageDigest } from "../../../../test/src/support/engine/lineageDigest";
-import { refusesLineage as refuses } from "../../../../test/src/support/engine/refusesLineage";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { RENOVATION_TEXTURE_DIGEST } from "../../../../tooling/test-runner/src/support/engine/RENOVATION_TEXTURE_DIGEST";
+import { brokenLineage } from "../../../../tooling/test-runner/src/support/engine/brokenLineage";
+import { lineageDigest } from "../../../../tooling/test-runner/src/support/engine/lineageDigest";
+import { refusesLineage as refuses } from "../../../../tooling/test-runner/src/support/engine/refusesLineage";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
 
 /**
  * Validate alternative, decision, artifact-stamp and imported-asset citation

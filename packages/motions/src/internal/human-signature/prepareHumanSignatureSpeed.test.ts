@@ -4,7 +4,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanSignatureSpeed } from "./prepareHumanSignatureSpeed";
 
 test("reads the shared neighbours of a joint speed window once and in order", () => {

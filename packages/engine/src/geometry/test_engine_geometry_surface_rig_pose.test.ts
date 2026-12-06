@@ -7,10 +7,10 @@ import type {
   IAutoMovieSurfaceNetwork,
   IAutoMovieSurfaceRig,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { sweepBranchedBody } from "../../../../test/src/support/engine/sweepBranchedBody";
-import { sweepBranchedSkeleton } from "../../../../test/src/support/engine/sweepBranchedSkeleton";
+import { sweepBranchedBody } from "../../../../tooling/test-runner/src/support/engine/sweepBranchedBody";
+import { sweepBranchedSkeleton } from "../../../../tooling/test-runner/src/support/engine/sweepBranchedSkeleton";
 
 /**
  * A surface rig's per-pose update (`rigSurfaceNetwork`) writes the cage that

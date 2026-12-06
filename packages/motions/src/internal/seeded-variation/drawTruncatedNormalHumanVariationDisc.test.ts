@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import {
   motionVariationSource,
-} from "../../../../../test/src/support/motions/motionVariationSource";
+} from "../../../../../tooling/test-runner/src/support/motions/motionVariationSource";
 import { drawTruncatedNormalHumanVariationDisc } from "./drawTruncatedNormalHumanVariationDisc";
 
 test(

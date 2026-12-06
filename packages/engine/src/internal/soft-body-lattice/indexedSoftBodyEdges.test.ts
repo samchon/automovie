@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { indexedSoftBodyEdges } from "./indexedSoftBodyEdges";
 
 test("binds each indexed edge once, at its first vertex, by its order", () => {

@@ -23,10 +23,10 @@ import { TestValidator } from "@nestia/e2e";
 import {
   prepareStandPosture,
 } from "../internal/locomotion/prepareStandPosture";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { motionHumanBody } from "../../../../test/src/support/human/motionHumanBody";
-import { syntheticHumanPlan } from "../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { motionHumanBody } from "../../../../tooling/test-runner/src/support/human/motionHumanBody";
+import { syntheticHumanPlan } from "../../../../tooling/test-runner/src/support/motions/synthetic/syntheticHumanPlan";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * The joints the key pose records: the trunk, head and limbs, no digits or

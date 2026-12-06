@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A wrist held at identity leaves its lower joint to turn about Z. For the

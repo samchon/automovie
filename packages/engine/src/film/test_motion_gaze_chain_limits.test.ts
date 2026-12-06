@@ -17,11 +17,11 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
-import { joint } from "../../../../test/src/features/internal/joint";
-import { makePose } from "../../../../test/src/features/internal/makePose";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
+import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
+import { joint } from "../../../../tooling/test-runner/src/support/engine/joint";
+import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
 
 /** The context needs gaits; no locomotion is exercised here. */
 const WALK: IAutoMovieGait = {

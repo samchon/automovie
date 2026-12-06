@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
 import { prepareStuntFallBlendAngle } from "./prepareStuntFallBlendAngle";
 
 test("interpolates linearly between fixed ends without wrapping", () => {

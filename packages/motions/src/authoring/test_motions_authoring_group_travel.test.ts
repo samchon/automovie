@@ -5,9 +5,9 @@ import type {
 import { AutoMovieMotionHumanGroup } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Pins the public commands for laying out and moving an ensemble.

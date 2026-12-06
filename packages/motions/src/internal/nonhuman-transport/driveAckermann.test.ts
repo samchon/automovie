@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionVehicleDrive,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { vehicleEntities } from "../../../../../test/src/support/motions/vehicleEntities";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vehicleEntities } from "../../../../../tooling/test-runner/src/support/motions/vehicleEntities";
 
 import { driveAckermann } from "./driveAckermann";
 import type { IVehicleRide } from "./vehicleRide";

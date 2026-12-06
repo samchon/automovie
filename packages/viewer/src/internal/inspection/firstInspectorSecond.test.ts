@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit.ts";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
 import { firstInspectorSecond } from "./firstInspectorSecond";
 
 test("selects the first explicit second or the start of even sampling", (): void => {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 import { prepareVehicleRideSpring } from "./prepareVehicleRideSpring";
 import { readVehicleFittedRide } from "./readVehicleFittedRide";

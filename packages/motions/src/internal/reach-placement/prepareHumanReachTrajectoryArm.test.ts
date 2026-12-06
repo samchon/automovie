@@ -15,11 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
-import { qclose } from "../../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../../test/src/features/internal/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanReachTrajectoryArm } from "./prepareHumanReachTrajectoryArm";
 
 /** The saw's sites in its own frame: the grip at its origin, the head 0.3 m along +Y. */

@@ -16,11 +16,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { physicalMovingPair } from "../../../../test/src/support/engine/physicalMovingPair";
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { PhysicalFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { physicalMovingPair } from "../../../../tooling/test-runner/src/support/engine/physicalMovingPair";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * The handoff between the authored pose and the native solver

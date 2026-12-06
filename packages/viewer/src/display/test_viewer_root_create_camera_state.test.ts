@@ -1,11 +1,11 @@
 import { AutoMovieRenderThreeKind } from "@automovie/render";
 import { AutoMovieViewerDisplay } from "@automovie/viewer";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
 import { createViewerCameraState } from "../internal/display/createViewerCameraState";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Native camera transfer preserves film/view-offset lenses and transforms,

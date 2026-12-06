@@ -3,11 +3,11 @@ import type {
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 import {
   throwsError,
-} from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../test/src/support/unit";
+} from "../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineWorld } from "../index";
 
 test("world heightfield construction bakes a callback into a complete lattice", (): void => {

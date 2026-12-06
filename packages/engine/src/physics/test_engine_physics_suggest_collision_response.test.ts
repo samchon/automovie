@@ -2,7 +2,7 @@ import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IAutoMovieImpactBodyState } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
+import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
 
 /**
  * `suggestCollisionResponse` composes the resolved impact, the recoil push its

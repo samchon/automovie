@@ -1,5 +1,5 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * Every face remains reachable across a sampled median partition.

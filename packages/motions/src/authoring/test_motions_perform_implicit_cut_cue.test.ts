@@ -15,7 +15,7 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 
 /**
  * Sync and public cue reads share an action's realized end.

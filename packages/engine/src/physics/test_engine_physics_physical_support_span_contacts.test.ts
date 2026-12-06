@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysicalSupportSpanContacts as Contacts } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
 
 /**
  * The support pieces hold for any number of planted contacts

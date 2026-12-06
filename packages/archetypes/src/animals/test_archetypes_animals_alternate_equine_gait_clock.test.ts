@@ -7,7 +7,7 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** Roundoff budget for scaled timing and at most four cyclic interval endpoints. */
 const CLOCK_TOLERANCE: number = 32 * Number.EPSILON;

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Room-tone beds are seeded, continuous noise floors at an authored level and

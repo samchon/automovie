@@ -6,7 +6,7 @@ import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeModelSweep } from "../../../../test/src/support/archetypes/archetypeModelSweep";
+import { archetypeModelSweep } from "../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
 
 /**
  * The naval gun and the mortars are their sources' pieces.

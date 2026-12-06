@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
 import { sameHoldTarget } from "./sameHoldTarget";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 const SITE: IAutoMovieMotionHumanBase.IHoldTarget = { type: "site", entity: "rope", site: "line" };
 const OFFSET: IAutoMovieMotionHumanBase.IHoldTarget = {

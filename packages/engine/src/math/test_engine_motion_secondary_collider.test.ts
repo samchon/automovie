@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Project an overlapping tip onto the rim of each collider at the live time.

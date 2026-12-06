@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import type { IQuadrupedLimbPrepared } from "./IQuadrupedLimbPrepared";
 import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 import { prepareQuadrupedLimb } from "./prepareQuadrupedLimb";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * The actual four-bar geometric solver keeps fixed goals and refuses outside

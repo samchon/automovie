@@ -6,10 +6,10 @@ import type {
   IAutoMovieSolidIntersection,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../../../test/src/support/engine/construction/ConstructionChecks";
-import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
+import { ConstructionChecks } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionChecks";
+import { ConstructionShapes } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionShapes";
 
 /**
  * A diff join realizes the part cut from the host: the seam lies on both

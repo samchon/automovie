@@ -19,10 +19,10 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** Rounding of a few products of seconds, seconds. */
 const ROUNDING: number = 1e-9;

@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("physical vertex and edge identities", () => {
   test("keeps directed edges distinct across the safe numeric key boundary", () => {

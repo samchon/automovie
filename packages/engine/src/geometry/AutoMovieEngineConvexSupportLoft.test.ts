@@ -1,7 +1,7 @@
 import { AutoMovieEngineConvexSupportLoft as Loft } from "@automovie/engine";
 import type { IAutoMovieRealizeConvexSupportLoft } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("convex support loft", () => {
   test("realizes an open four-plane prism with zero events", () => {

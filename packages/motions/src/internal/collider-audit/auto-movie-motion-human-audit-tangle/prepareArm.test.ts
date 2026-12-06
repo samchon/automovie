@@ -7,7 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";

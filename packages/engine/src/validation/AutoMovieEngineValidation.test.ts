@@ -1,6 +1,6 @@
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-import { assert, test } from "../../../../test/src/support/unit";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineValidation } from "../index";
 
 test("reports each later occurrence of a repeated identifier", (): void => {

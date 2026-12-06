@@ -10,9 +10,9 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
 
 /**
  * Pass the ladder and tree routes to Base on their fixed authored clocks.

@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
-import { createDoorPropSpec } from "../../../../test/src/support/engine/createDoorPropSpec";
-import { IDENTITY_TRANSFORM } from "../../../../test/src/features/internal/IDENTITY_TRANSFORM";
-import { performMarkerMotion } from "../../../../test/src/support/engine/performMarkerMotion";
-import { swingClip } from "../../../../test/src/support/engine/swingClip";
+import { createDoorPropSpec } from "../../../../tooling/test-runner/src/support/engine/createDoorPropSpec";
+import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
+import { performMarkerMotion } from "../../../../tooling/test-runner/src/support/engine/performMarkerMotion";
+import { swingClip } from "../../../../tooling/test-runner/src/support/engine/swingClip";
 
 /**
  * A realized shot retains baked attachments and its registered object clips.

@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A muzzle reach can touch its bearing forelimb. A reach that crosses that

@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { toolCaseHeld } from "./toolCaseHeld";
 import { toolCasePot } from "./toolCasePot";
-import { vclose } from "../../../../../../test/src/features/internal/vclose";
+import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * The tool-use capture family's props, shaped as `createTool` and

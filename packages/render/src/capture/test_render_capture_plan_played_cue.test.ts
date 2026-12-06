@@ -6,7 +6,7 @@ import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A source cue selects one played entry and its bounded native neighborhood.

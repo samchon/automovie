@@ -6,14 +6,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 import {
   assert,
   describe,
   test,
-} from "../../../../test/src/support/unit.ts";
+} from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("surface frames", () => {
   test("normalizes directed tangent frames across finite scales and rejects degenerate bases", (): void => {

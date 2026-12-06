@@ -29,9 +29,9 @@ import { TestValidator } from "@nestia/e2e";
 import {
   prepareRotatingHumanDisplaySpeed,
 } from "../internal/performance-schedule/prepareRotatingHumanDisplaySpeed";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { proximityDisplayFixture } from "../../../../test/src/support/motions/perform/proximityDisplayFixture";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { proximityDisplayFixture } from "../../../../tooling/test-runner/src/support/motions/perform/proximityDisplayFixture";
 
 /**
  * Certifies the material speed of a translated, rotating pelvis anchor.

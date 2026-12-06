@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionCamera } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { decodeRecordedInspectionCamera } from "./decodeRecordedInspectionCamera";
 
 const IDENTITY: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];

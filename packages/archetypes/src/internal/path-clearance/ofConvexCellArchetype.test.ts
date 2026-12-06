@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeBoxCorners } from "../../../../../test/src/support/archetypes/archetypeBoxCorners";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBoxCorners } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBoxCorners";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { ofConvexCellArchetype } from "./ofConvexCellArchetype";
 
 test("derives an off-centre box's volume, centroid and per-kilogram principal moments", (): void => {

@@ -1,6 +1,6 @@
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineGravity } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
 import { crossingLimit } from "./crossingLimit";
 import type { IDescent } from "./IDescent";
 import { prepareDescent } from "./prepareDescent";

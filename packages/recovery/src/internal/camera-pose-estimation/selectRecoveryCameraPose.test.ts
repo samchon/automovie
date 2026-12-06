@@ -1,8 +1,8 @@
 import type { IAutoMovieRecoveryCameraPoseSelection } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { recoveryStereoChart as chart } from "../../../../../test/src/support/recovery/recoveryStereoChart";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { recoveryStereoChart as chart } from "../../../../../tooling/test-runner/src/support/recovery/recoveryStereoChart";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { selectRecoveryCameraPose } from "./selectRecoveryCameraPose";
 
 describe("selectRecoveryCameraPose", (): void => {

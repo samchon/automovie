@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHeldHumanBalanceRead } from "./prepareHeldHumanBalanceRead";
 
 test("prepares a held reading once and keeps its live sample times", () => {

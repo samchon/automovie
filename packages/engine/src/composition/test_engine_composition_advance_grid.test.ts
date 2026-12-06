@@ -1,7 +1,7 @@
 import { AutoMovieEngineSchedule } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `advanceGrid` returns the first grid index after a read one that a movement

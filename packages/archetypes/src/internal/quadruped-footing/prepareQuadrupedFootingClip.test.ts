@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { frameQuadrupedFootingPlane } from "./frameQuadrupedFootingPlane";
 import { prepareQuadrupedFootingClip } from "./prepareQuadrupedFootingClip";
 

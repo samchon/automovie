@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBindingLimb, IAutoMovieHumanBindingPlane } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { humanCrotchBindingPlace } from "./humanCrotchBindingPlace";
 
 const DOWN: AutoMovieVector3Tuple = [0, -1, 0];

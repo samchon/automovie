@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../test/src/support/numeric/qclose";
-import { qunit } from "../../../../test/src/support/archetypes/qunit";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { qunit } from "../../../../tooling/test-runner/src/support/archetypes/qunit";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * `lookRotation` maps the camera's local -Z onto the requested direction and

@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { cameraSubjectExtentFixture } from "../../../../test/src/support/engine/cameraSubjectExtentFixture";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { cameraSubjectExtentFixture } from "../../../../tooling/test-runner/src/support/engine/cameraSubjectExtentFixture";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 const { height: HEIGHT, model, transform } = cameraSubjectExtentFixture;
 

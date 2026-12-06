@@ -4,8 +4,8 @@ import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { parametrizeHumanKnots } from "./parametrizeHumanKnots";
 import { prepareReadHumanKnotTimingPosition } from "./prepareReadHumanKnotTimingPosition";
 import { prepareReadHumanKnotTimingState } from "./prepareReadHumanKnotTimingState";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `parametrizeHumanKnots` times a rest-to-rest piece of the minimum-jerk

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { travelsArticulationArchetype } from "./travelsArticulationArchetype";
 
 test("keeps positive, negative and zero travel in authored order and drops absent ones", (): void => {

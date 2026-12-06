@@ -17,7 +17,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
 
 /**
  * A convex hull shape is read like the other shape kinds: its faces, mass,

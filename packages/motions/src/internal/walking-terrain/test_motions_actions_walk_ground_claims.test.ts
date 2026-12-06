@@ -26,9 +26,9 @@ import {
   prepareWalkLocomoteGround,
 } from "./prepareWalkLocomoteGround";
 import { runGait } from "../gait-admission/runGait";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Ground preparation reads only completed swing claims and keeps each plan independent.

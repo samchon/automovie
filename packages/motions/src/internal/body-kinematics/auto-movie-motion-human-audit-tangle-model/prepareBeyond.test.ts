@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { readHumanArmObstacleBones } from "../../arm-clearance/obstacles/readHumanArmObstacleBones";
 import { prepareMotionHumanAuditDepths } from "../../collider-audit/prepareMotionHumanAuditDepths";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";

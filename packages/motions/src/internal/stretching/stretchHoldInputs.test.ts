@@ -7,9 +7,9 @@ import type {
 
 import { stretchHoldInputs } from "./stretchHoldInputs";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 type Context =
   IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>;

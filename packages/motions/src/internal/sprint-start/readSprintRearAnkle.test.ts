@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { readSprintRearAnkle } from "./readSprintRearAnkle";
 
 test("puts the rear ankle behind the hip at the prescribed knee angle", () => {

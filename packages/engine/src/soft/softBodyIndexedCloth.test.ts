@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineGeometry, AutoMovieEngineSoftBody } from "../index";
 
 /** A 6 x 4 stitched panel in physical index space with two openings. */

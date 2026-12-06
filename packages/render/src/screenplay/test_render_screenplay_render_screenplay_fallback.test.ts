@@ -2,10 +2,10 @@ import { IAutoMovieScript } from "@automovie/interface";
 import { AutoMovieRenderScreenplay } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { TREE_SCRIPT } from "../../../../test/src/support/engine/TREE_SCRIPT";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { screenplayNode } from "../../../../test/src/support/engine/screenplayNode";
+import { TREE_SCRIPT } from "../../../../tooling/test-runner/src/support/engine/TREE_SCRIPT";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { screenplayNode } from "../../../../tooling/test-runner/src/support/engine/screenplayNode";
 
 /**
  * The treeless fallback and the guards: flat scripts stay exportable, ghost

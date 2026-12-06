@@ -20,11 +20,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { testAffordance } from "../../../../test/src/features/internal/fixtures/testAffordance";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../tooling/test-runner/src/support/motions/testAffordance";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * The harp row stages an open-string passage on the author's score clock.

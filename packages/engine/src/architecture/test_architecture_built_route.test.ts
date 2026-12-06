@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { planRingClearance } from "../../../../test/src/support/engine/planRingClearance";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { planRingClearance } from "../../../../tooling/test-runner/src/support/engine/planRingClearance";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Plan clear routes through built environments, resolve equal routes the same

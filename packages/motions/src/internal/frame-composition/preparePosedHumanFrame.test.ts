@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 
 test("copies the authored joints and turns the root about world up", async () => {

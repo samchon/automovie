@@ -1,7 +1,7 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 test("triangle region selection selects the intended incident face region and refuses invalid or nonbounding loops", (): void => {
   const indices: number[] = [

@@ -19,9 +19,9 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { vclose } from "../../../../test/src/features/internal/vclose";
-import { ropeFixture } from "../../../../test/src/support/motions/authoring/ropeFixture";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { ropeFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/ropeFixture";
 
 /**
  * A straight, fixed incline is outside the vertical rope course.

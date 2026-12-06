@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBindingLimb } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { humanLimbCapsuleNearest } from "./humanLimbCapsuleNearest";
 
 // A 5 mm capsule from the origin to `to`.

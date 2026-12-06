@@ -6,11 +6,11 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { IDENTITY_TRANSFORM } from "../../../../test/src/features/internal/IDENTITY_TRANSFORM";
-import { keyframe } from "../../../../test/src/support/engine/keyframe";
-import { makeMotion } from "../../../../test/src/support/engine/makeMotion";
-import { makePose } from "../../../../test/src/features/internal/makePose";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
+import { keyframe } from "../../../../tooling/test-runner/src/support/engine/keyframe";
+import { makeMotion } from "../../../../tooling/test-runner/src/support/engine/makeMotion";
+import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
 
 const motion: IAutoMovieMotion = {
   ...makeMotion([keyframe(0, makePose([])), keyframe(1, makePose([]))], 1),

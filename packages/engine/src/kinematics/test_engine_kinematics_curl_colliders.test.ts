@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A curled chain's gap is the least over every collider, whichever colliders

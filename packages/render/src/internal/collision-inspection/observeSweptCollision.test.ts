@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics, IAutoMovieSceneCollision } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps";
 import type { ISweptCollisionBudget } from "./ISweptCollisionBudget";
 import { observeSweptCollision } from "./observeSweptCollision";

@@ -1,6 +1,6 @@
 import { AutoMovieEngineSolidVector as Vector } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("solid vectors", () => {
   test("computes tuple algebra and honors signed cross product order", () => {

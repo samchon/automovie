@@ -14,11 +14,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeSpanObservation } from "../../../../test/src/support/archetypes/archetypeSpanObservation";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { siegeStructureControls } from "../../../../test/src/support/archetypes/siegeStructureControls";
-import { siegeStructureFloor } from "../../../../test/src/support/archetypes/siegeStructureFloor";
-import { siegeStructureMass } from "../../../../test/src/support/archetypes/siegeStructureMass";
+import { archetypeSpanObservation } from "../../../../tooling/test-runner/src/support/archetypes/archetypeSpanObservation";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { siegeStructureControls } from "../../../../tooling/test-runner/src/support/archetypes/siegeStructureControls";
+import { siegeStructureFloor } from "../../../../tooling/test-runner/src/support/archetypes/siegeStructureFloor";
+import { siegeStructureMass } from "../../../../tooling/test-runner/src/support/archetypes/siegeStructureMass";
 
 /**
  * Actual siege fittings remain joined to their declared controls through a

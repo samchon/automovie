@@ -1,7 +1,7 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { HumanHandFrameWorldBone } from "./HumanHandFrameWorldBone";
 import { prepareHumanHandFramePoint } from "./prepareHumanHandFramePoint";
 

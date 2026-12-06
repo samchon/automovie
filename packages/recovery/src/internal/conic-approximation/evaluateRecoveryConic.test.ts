@@ -1,6 +1,6 @@
 import type { IAutoMovieRegisteredConicArc } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { evaluateRecoveryConic } from "./evaluateRecoveryConic";
 
 describe("evaluateRecoveryConic", (): void => {

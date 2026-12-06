@@ -6,8 +6,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import { Object3D, PerspectiveCamera, Scene } from "three";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /** The clocks and translation-only matrix positions are exact binary values. */
 const EXACT_TOLERANCE: number = 0;

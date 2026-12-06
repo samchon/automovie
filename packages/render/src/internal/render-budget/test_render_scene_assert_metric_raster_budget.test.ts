@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 import { doesNotThrow } from "node:assert/strict";
 
 import { assertMetricRasterBudget } from "./assertMetricRasterBudget";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Metric capture admits a physical raster only when its positive pixel area

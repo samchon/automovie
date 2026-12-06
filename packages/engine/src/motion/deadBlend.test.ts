@@ -3,8 +3,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineMotionSampling as Sampling } from "../index";
 
 const zero = { x: 0, y: 0, z: 0 };

@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { analysisContext } from "../../../../test/src/support/engine/analysisContext";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { analysisContext } from "../../../../tooling/test-runner/src/support/engine/analysisContext";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
 
 /**
  * A direction with finite components cannot bypass the horizon rule through an overflowing norm.

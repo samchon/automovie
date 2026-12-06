@@ -15,11 +15,11 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { assertTakeClean } from "../../../../test/src/support/motions/assertTakeClean";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { stockCourtBall } from "../../../../test/src/features/internal/fixtures/stockCourtBall";
-import { motionHumanRefusal } from "../../../../test/src/support/motions/motionHumanRefusal";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { assertTakeClean } from "../../../../tooling/test-runner/src/support/motions/assertTakeClean";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { stockCourtBall } from "../../../../tooling/test-runner/src/support/motions/stockCourtBall";
+import { motionHumanRefusal } from "../../../../tooling/test-runner/src/support/motions/motionHumanRefusal";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A performer picks up a basketball, stands still, then opens the holding hand.

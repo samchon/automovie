@@ -1,8 +1,8 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 test("revolved profiles emits a shared seam with the expected pole and band triangles", (): void => {
   const profile = [

@@ -3,9 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 import {
   AutoMovieEngineMotionLead as Lead,
   AutoMovieEngineMotionTrajectory,

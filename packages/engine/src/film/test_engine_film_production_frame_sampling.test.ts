@@ -7,10 +7,10 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { sameFilmProductionRenderFrames } from "../../../../test/src/support/engine/sameFilmProductionRenderFrames";
-import { sameFilmProductionRenderLayers } from "../../../../test/src/support/engine/sameFilmProductionRenderLayers";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { sameFilmProductionRenderFrames } from "../../../../tooling/test-runner/src/support/engine/sameFilmProductionRenderFrames";
+import { sameFilmProductionRenderLayers } from "../../../../tooling/test-runner/src/support/engine/sameFilmProductionRenderLayers";
 
 /**
  * Samples a film timeline and checks fade/dissolve layers, hard-cut source

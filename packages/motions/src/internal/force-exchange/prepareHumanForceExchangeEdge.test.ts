@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanForceExchangeEdge } from "./prepareHumanForceExchangeEdge";
 
 /** A 0.4 m by 0.2 m base about the origin, its corners in no particular order. */

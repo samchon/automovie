@@ -48,7 +48,7 @@ function main(): void {
  * tree with their relative paths intact.
  */
 function copySdkCases(workspace: string, production: string): void {
-  const source: string = path.join(workspace, "test", "src");
+  const source: string = path.join(workspace, "tooling", "test-runner", "src");
   const target: string = path.join(production, "test");
   const sdk: string = path.join("features", "sdk");
   fs.cpSync(path.join(source, "integration", "sdk"), path.join(target, sdk), {

@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { IDENTITY_TRANSFORM } from "../../../../test/src/features/internal/IDENTITY_TRANSFORM";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { validationHasNoWarnings } from "../../../../test/src/support/archetypes/validationHasNoWarnings";
-import { validationHasWarning } from "../../../../test/src/support/archetypes/validationHasWarning";
+import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { validationHasNoWarnings } from "../../../../tooling/test-runner/src/support/archetypes/validationHasNoWarnings";
+import { validationHasWarning } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarning";
 
 /**
  * `validateContinuity` compares a beat's opening state with the previous beat's

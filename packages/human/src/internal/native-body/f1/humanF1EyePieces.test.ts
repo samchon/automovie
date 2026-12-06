@@ -9,7 +9,7 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 import { humanF1Assemble } from "./humanF1Assemble";
 import { humanF1ConstructionFrom } from "./humanF1ConstructionFrom";

@@ -1,6 +1,6 @@
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { readJointRomConstraint } from "./readJointRomConstraint";
 

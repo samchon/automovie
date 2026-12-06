@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap";
 
 // A 1 x 0.5 x 0.25 m box's lowest surface under a transform: its centre's

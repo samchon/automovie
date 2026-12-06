@@ -10,7 +10,7 @@ import type {
   IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * A mixed span blends two view laws (`IAutoMovieLoftSectionConnectSpanMixed` with view sources on both sides): with its native law

@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { makeUprightContactFrameRigidContactFrames } from "./makeUprightContactFrameRigidContactFrames";
 
 test("stands an unrotated frame at the point with copies of its inputs", (): void => {

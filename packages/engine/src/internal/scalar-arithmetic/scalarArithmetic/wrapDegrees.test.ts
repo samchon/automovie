@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { wrapDegrees } from "./wrapDegrees";
 
 test("maps angles into the half-open interval from -180 up to 180 degrees", (): void => {

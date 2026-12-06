@@ -16,7 +16,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 
 /**
  * A walk to where the feet already stand, to the film's site bound, turns in

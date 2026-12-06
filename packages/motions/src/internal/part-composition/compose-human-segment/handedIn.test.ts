@@ -1,6 +1,6 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import type { IReleased } from "./IReleased";
 import { handedIn } from "./handedIn";
 

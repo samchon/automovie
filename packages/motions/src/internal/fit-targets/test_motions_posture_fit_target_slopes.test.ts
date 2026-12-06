@@ -12,8 +12,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanFitTargetSlopesRotation } from "./humanFitTargetSlopesRotation";
 import { prepareHumanFitTargetSlopesNormal } from "./prepareHumanFitTargetSlopesNormal";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../../test/src/features/internal/vclose";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * `HumanFitTargetSlopes` differentiates a body fit's angular targets.

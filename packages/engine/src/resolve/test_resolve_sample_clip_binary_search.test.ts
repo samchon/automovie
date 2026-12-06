@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 const DT: number = 0.1;
 const N: number = 240;

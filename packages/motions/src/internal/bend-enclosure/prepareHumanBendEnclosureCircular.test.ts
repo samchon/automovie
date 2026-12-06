@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanBendEnclosureCircular } from "./prepareHumanBendEnclosureCircular";
 
 test("measures the nearer end of a circular enclosure across zero degrees", (): void => {

@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /** The 20-stall Derby gate's 65 feet over its 20 stalls, metres. */
 const PITCH: number = (65 * 0.3048) / 20;

@@ -1,9 +1,9 @@
 import { AutoMovieEngineCubicOval64 } from "@automovie/engine";
 import type { IAutoMovieCubicOval64 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 test("AutoMovieEngineCubicOval64 finds the oval axes without overflow at extreme supported scales", (): void => {
   const extreme: IAutoMovieCubicOval64.IAxesBySimpsonResult =

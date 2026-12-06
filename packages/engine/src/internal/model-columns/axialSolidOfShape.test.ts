@@ -1,6 +1,6 @@
 import type { IAutoMoviePrimitiveShape } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { axialSolidOfShape } from "./axialSolidOfShape";
 
 /** cos(π / 16): the 16-segment radial polygon's apothem. */

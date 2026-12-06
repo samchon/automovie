@@ -13,7 +13,7 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { createCaptureMemory } from "../../../../test/src/support/render/capture/createCaptureMemory";
+import { createCaptureMemory } from "../../../../tooling/test-runner/src/support/render/capture/createCaptureMemory";
 
 /**
  * A cell the host cannot draw stays in the capture: its record row gives the

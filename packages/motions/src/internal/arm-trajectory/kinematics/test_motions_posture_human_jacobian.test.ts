@@ -21,8 +21,8 @@ import { prepareHumanJacobian } from "./prepareHumanJacobian";
 import { prepareHumanJacobianTwist } from "./prepareHumanJacobianTwist";
 import { prepareHumanJacobianVelocity } from "./prepareHumanJacobianVelocity";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { vclose } from "../../../../../../test/src/features/internal/vclose";
+import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /** The half step of a central difference, clinical degrees. */
 const H: number = 1e-3;

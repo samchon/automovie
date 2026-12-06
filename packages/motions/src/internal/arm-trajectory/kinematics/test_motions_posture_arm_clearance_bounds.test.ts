@@ -23,8 +23,8 @@ import {
 import {
   prepareReachesHumanArmCluster,
 } from "./prepareReachesHumanArmCluster";
-import { armTrajectoryReading } from "../../../../../../test/src/support/motions/armTrajectoryReading";
-import { nclose } from "../../../../../../test/src/features/internal/nclose";
+import { armTrajectoryReading } from "../../../../../../tooling/test-runner/src/support/motions/armTrajectoryReading";
+import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** Sixteen rounded operations on unit-scale face normals and their weights. */
 const FACE_ROUNDING: number = 16 * Number.EPSILON;

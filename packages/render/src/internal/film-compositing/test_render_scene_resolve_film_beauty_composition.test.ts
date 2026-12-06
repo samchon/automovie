@@ -2,7 +2,7 @@ import type { IAutoMovieFilmBeautyLayer } from "@automovie/interface";
 import { AutoMovieRenderFilmResponseStage } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `AutoMovieRenderFilmResponseStage.resolveBeautyComposition` reads one layer

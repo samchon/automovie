@@ -13,18 +13,18 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
-import { segment } from "../../../../test/src/support/engine/serviceFixturesInternal/segment";
-import { serviceEnvironment } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { withNode } from "../../../../test/src/support/engine/serviceFixturesInternal/withNode";
-import { withPort } from "../../../../test/src/support/engine/serviceFixturesInternal/withPort";
-import { withSegment } from "../../../../test/src/support/engine/serviceFixturesInternal/withSegment";
-import { withSleeve } from "../../../../test/src/support/engine/serviceFixturesInternal/withSleeve";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
+import { segment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/segment";
+import { serviceEnvironment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceNetwork } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceNetwork";
+import { withNode } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withNode";
+import { withPort } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withPort";
+import { withSegment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withSegment";
+import { withSleeve } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withSleeve";
 
 /**
  * Interference is decided span by span, and that decision is the whole reason a

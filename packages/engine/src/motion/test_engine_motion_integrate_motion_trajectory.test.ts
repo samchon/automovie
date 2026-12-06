@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { dopri5Reference } from "../../../../test/src/support/engine/dopri5Reference";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { rotationLogarithm } from "../../../../test/src/support/engine/rotationLogarithm";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { dopri5Reference } from "../../../../tooling/test-runner/src/support/engine/dopri5Reference";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { rotationLogarithm } from "../../../../tooling/test-runner/src/support/engine/rotationLogarithm";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /** The fixed step is fourth order: its global error on these flows at 1/60 s. */
 const FIXED_STEP_ERROR: number = 1e-8;

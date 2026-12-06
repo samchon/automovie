@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   VariationSeries,
 } from "./VariationSeries";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * The variation series' spread measures: the population standard deviation

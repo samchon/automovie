@@ -26,12 +26,12 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * `AutoMovieMotionHumanTrace.along` holds a hand surface on its path at every

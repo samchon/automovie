@@ -4,7 +4,7 @@ import {
 import type { IAutoMovieAxisFrame } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** Rounding of one subtract and divide. */
 const ROUNDING: number = 1e-12;

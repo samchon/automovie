@@ -11,7 +11,7 @@ import {
   Texture,
 } from "three";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** One product and division near pi/2 bound the angle error to two ulps. */
 const ROTATION_TOLERANCE: number = 2 * Number.EPSILON;

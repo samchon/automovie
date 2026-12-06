@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createImportedPropSpec } from "../../../../test/src/support/engine/createImportedPropSpec";
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { inSpace } from "../../../../test/src/support/engine/propPlacementFixtures/inSpace";
-import { propEnvironment } from "../../../../test/src/features/internal/propPlacementFixtures/propEnvironment";
+import { createImportedPropSpec } from "../../../../tooling/test-runner/src/support/engine/createImportedPropSpec";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { inSpace } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/inSpace";
+import { propEnvironment } from "../../../../tooling/test-runner/src/support/engine/propEnvironment";
 
 /**
  * A prop drawing a registered external appearance is judged by every placement

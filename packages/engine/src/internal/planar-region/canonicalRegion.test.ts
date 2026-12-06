@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { canonicalRegion } from "./canonicalRegion";
 
 const p = (x: number, y: number) => ({ x, y });

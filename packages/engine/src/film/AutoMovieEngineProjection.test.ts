@@ -2,8 +2,8 @@ import type { IAutoMovieDeliveryCropNdc } from "@automovie/interface";
 
 import {
   throwsError,
-} from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../test/src/support/unit";
+} from "../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineProjection } from "../index";
 
 test("maps a top-left delivery crop to normalized device coordinates", (): void => {

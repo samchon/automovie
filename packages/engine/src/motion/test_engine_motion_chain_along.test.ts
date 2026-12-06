@@ -6,8 +6,8 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Pin link offsets and frames on prepared paths.

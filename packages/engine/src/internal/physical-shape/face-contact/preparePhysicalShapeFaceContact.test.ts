@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, it } from "../../../../../../test/src/support/unit";
+import { assert, it } from "../../../../../../tooling/test-runner/src/support/unit";
 import { preparePhysicalShapeFaceContact } from "./preparePhysicalShapeFaceContact";
 
 it("keeps the signed sphere support and refuses lateral separation for either outline winding", () => {

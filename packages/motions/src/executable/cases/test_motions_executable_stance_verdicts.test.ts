@@ -5,8 +5,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { StanceVerdicts } from "./StanceVerdicts";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { resolvedBones } from "../../../../../test/src/support/motions/resolvedBones";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { resolvedBones } from "../../../../../tooling/test-runner/src/support/motions/resolvedBones";
 
 /**
  * The stance captures' verdicts: a joint's displayed clinical angles and the

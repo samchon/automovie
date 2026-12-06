@@ -3,10 +3,10 @@ import type {
   IAutoMovieMesh,
   IAutoMoviePrimitiveShape,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { createBicubicPlaneRecipe } from "../../../../test/src/support/engine/createBicubicPlaneRecipe";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { createBicubicPlaneRecipe } from "../../../../tooling/test-runner/src/support/engine/createBicubicPlaneRecipe";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `realizeGeometry(geometry, requirement?)` resolves a geometry recipe

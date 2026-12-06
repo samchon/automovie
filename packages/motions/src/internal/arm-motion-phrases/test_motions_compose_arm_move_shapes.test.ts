@@ -9,7 +9,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 
 /**
  * An arm's finger writer follows the shape selected by the current sample.

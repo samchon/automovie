@@ -34,10 +34,10 @@ import {
 import {
   runSpeed,
 } from "./runSpeed";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
-import { vclose } from "../../../../../test/src/features/internal/vclose";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * `run.speed` is a pace's speed from its Froude number, `v = sqrt(Fr g l)` with

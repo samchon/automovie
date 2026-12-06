@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { testAffordance } from "../../../../../test/src/features/internal/fixtures/testAffordance";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanAimTarget } from "./prepareHumanAimTarget";
 
 test("maps performer and stature displacements, and owns the reported normals", async () => {

@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { composeLocalTransform } from "./composeLocalTransform";
 
 test("scales then rotates the child translation before adding the parent", (): void => {

@@ -25,14 +25,14 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertTakeClean } from "../../../../test/src/support/motions/assertTakeClean";
-import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { testAffordance } from "../../../../test/src/features/internal/fixtures/testAffordance";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { assertTakeClean } from "../../../../tooling/test-runner/src/support/motions/assertTakeClean";
+import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../tooling/test-runner/src/support/motions/testAffordance";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Check self-contact, held props and mimed acts in hand-to-face plans.

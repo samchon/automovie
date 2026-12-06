@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } fro
 
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 import { prepareGoalEquineBankArchetype } from "./prepareGoalEquineBankArchetype";
 

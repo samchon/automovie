@@ -1,10 +1,10 @@
 import type { IAutoMovieFluidDomain, IAutoMovieFluidSpray, IAutoMovieFluidState } from "@automovie/interface";
 
-import { basinEnvironment } from "../../../../test/src/support/motions/basinEnvironment";
-import { flatBasin } from "../../../../test/src/support/motions/flatBasin";
-import { fluidDomain } from "../../../../test/src/support/motions/fluidDomain";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { basinEnvironment } from "../../../../tooling/test-runner/src/support/motions/basinEnvironment";
+import { flatBasin } from "../../../../tooling/test-runner/src/support/motions/flatBasin";
+import { fluidDomain } from "../../../../tooling/test-runner/src/support/motions/fluidDomain";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";
 
 /** A domain with the given clock, wave and spacing scales. */

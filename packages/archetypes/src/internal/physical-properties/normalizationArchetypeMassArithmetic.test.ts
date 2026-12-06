@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { normalizationArchetypeMassArithmetic } from "./normalizationArchetypeMassArithmetic";
 
 test("scales weights by the largest so their total cannot overflow", (): void => {

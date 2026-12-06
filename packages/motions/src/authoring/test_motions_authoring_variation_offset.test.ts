@@ -7,8 +7,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
 
 /** The seeds the offset is read over. */
 const SEEDS: readonly string[] = Array.from(

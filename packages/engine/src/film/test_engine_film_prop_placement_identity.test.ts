@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createFilmPropPlacementIdentityCases } from "../../../../test/src/support/engine/createFilmPropPlacementIdentityCases";
-import { createFilmPropPlacementScenario } from "../../../../test/src/support/engine/createFilmPropPlacementScenario";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { sconce } from "../../../../test/src/support/engine/propPlacementFixtures/sconce";
+import { createFilmPropPlacementIdentityCases } from "../../../../tooling/test-runner/src/support/engine/createFilmPropPlacementIdentityCases";
+import { createFilmPropPlacementScenario } from "../../../../tooling/test-runner/src/support/engine/createFilmPropPlacementScenario";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { sconce } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/sconce";
 
 /**
  * Every original identity refusal retains its full addressed field and adjacent

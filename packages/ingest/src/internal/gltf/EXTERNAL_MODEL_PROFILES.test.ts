@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { EXTERNAL_MODEL_PROFILES } from "./EXTERNAL_MODEL_PROFILES";
 
 describe("EXTERNAL_MODEL_PROFILES", (): void => {

@@ -43,7 +43,7 @@ import {
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { readHumanArmSeedSpace } from "../readHumanArmSeedSpace";
 import { splitHumanArmCoordinates } from "../kinematics/splitHumanArmCoordinates";
-import { humanFixtureBody } from "../../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareGenerator } from "../solver/human-arm-connect/prepareGenerator";
 import type { IQuery as IHumanArmConnectQuery } from "../solver/human-arm-connect/IQuery";

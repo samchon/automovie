@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createSeesawArchetype } from "./createSeesawArchetype";
 
 test("raises the post to the drawn pivot and spans the ground contact over the drawn length", (): void => {

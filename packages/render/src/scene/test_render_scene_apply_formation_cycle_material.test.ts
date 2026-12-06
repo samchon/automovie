@@ -6,8 +6,8 @@ import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 import { readMaterialShaderPatches } from "../internal/material-textures/readMaterialShaderPatches";
-import { compileMaterialShaderSource } from "../../../../test/src/support/render/compileMaterialShaderSource";
-import { createFormationCycleLiteral } from "../../../../test/src/support/render/createFormationCycleLiteral";
+import { compileMaterialShaderSource } from "../../../../tooling/test-runner/src/support/render/compileMaterialShaderSource";
+import { createFormationCycleLiteral } from "../../../../tooling/test-runner/src/support/render/createFormationCycleLiteral";
 
 /**
  * `applyFormationCycleMaterial` registers the cycle injection as one keyed

@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createBicubicPlaneRecipe } from "../../../../test/src/support/engine/createBicubicPlaneRecipe";
-import { IDENTITY_TRANSFORM } from "../../../../test/src/features/internal/IDENTITY_TRANSFORM";
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { createBicubicPlaneRecipe } from "../../../../tooling/test-runner/src/support/engine/createBicubicPlaneRecipe";
+import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
 
 /**
  * `validateModel` admits the base model and locates the faults introduced by

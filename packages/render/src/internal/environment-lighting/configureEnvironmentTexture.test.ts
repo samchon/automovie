@@ -5,7 +5,7 @@ import {
   Texture,
 } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { configureEnvironmentTexture } from "./configureEnvironmentTexture";
 
 test("retires the old conversion before requesting an upload for new settings", () => {

@@ -1,6 +1,6 @@
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { recoveryStereoChart as chart } from "../../../../../test/src/support/recovery/recoveryStereoChart";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { recoveryStereoChart as chart } from "../../../../../tooling/test-runner/src/support/recovery/recoveryStereoChart";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { triangulateRecoveryCameraPoint } from "./triangulateRecoveryCameraPoint";
 
 test(

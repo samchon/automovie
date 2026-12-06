@@ -35,10 +35,10 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { humanFixtureBody } from "../../../test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../test-runner/src/support/numeric/vclose";
 
 /**
  * Benchmark workload: one hand carries two dice and sets only the named die on

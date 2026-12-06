@@ -4,7 +4,7 @@
   "description": "automovie deterministic engine, kinematics, ROM validation, motion sampling, tessellation",
   "main": "src/index.ts",
   "scripts": {
-    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
+    "test": "node --enable-source-maps ../../tooling/test-runner/unit.config.mts --package",
     "build": "rimraf lib && ttsc && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"

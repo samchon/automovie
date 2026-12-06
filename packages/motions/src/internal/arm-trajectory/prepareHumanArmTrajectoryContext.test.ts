@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareDecodeHumanArm } from "../arm-placement/prepareDecodeHumanArm";
 import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
 import type { IContext } from "./human-arm-trajectory-model/IContext";

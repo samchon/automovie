@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../test/src/support/engine/canonicalDrawingEnvironment";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `measureQuantities` takes off counts, areas and volumes from a built

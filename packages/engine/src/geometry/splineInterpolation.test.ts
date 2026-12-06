@@ -4,12 +4,12 @@ import {
   AutoMovieEngineSplineCurve,
 } from "@automovie/engine";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 import {
   assert,
   describe,
   test,
-} from "../../../../test/src/support/unit.ts";
+} from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("spline interpolation", () => {
   test("interpolates its natural knots and continues outside the domain with linear endpoint derivatives", (): void => {

@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
 } from "@automovie/interface";
 
-import { preparedLimbTrack } from "../../../../../test/src/support/motions/preparedLimbTrack";
-import { preparedPostureTrack } from "../../../../../test/src/support/motions/preparedPostureTrack";
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { preparedLimbTrack } from "../../../../../tooling/test-runner/src/support/motions/preparedLimbTrack";
+import { preparedPostureTrack } from "../../../../../tooling/test-runner/src/support/motions/preparedPostureTrack";
+import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { releaseHumanContacts } from "./releaseHumanContacts";
 

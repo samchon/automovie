@@ -4,8 +4,8 @@ import type {
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 test("AutoMovieEngineCanonicalBoundary64 keeps rational boundary anchors, finite enclosures and exact interval ownership", (): void => {
   const boundary = AutoMovieEngineCanonicalBoundary64;

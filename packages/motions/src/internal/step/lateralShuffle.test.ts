@@ -7,10 +7,10 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { stepLocomote } from "./stepLocomote";
 import { stepMeasureLocomote } from "./stepMeasureLocomote";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 test("alternates shuffle landings and preserves the final stance separation", async () => {
   const { context, route, target } = await shuffle();

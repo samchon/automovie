@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 import { isFormationCycleMaterial } from "../internal/formation-instancing/isFormationCycleMaterial";
-import { createFormationCycleLiteral } from "../../../../test/src/support/render/createFormationCycleLiteral";
+import { createFormationCycleLiteral } from "../../../../tooling/test-runner/src/support/render/createFormationCycleLiteral";
 
 /**
  * `isFormationCycleMaterial` finds the formation cycle's shader patch among a

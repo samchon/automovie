@@ -12,8 +12,8 @@ import { prepareHumanTransition } from "./prepareHumanTransition";
 import {
   preparePosedHumanFrame,
 } from "../frame-composition/preparePosedHumanFrame";
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A continuous material seat preserves the incoming root through an

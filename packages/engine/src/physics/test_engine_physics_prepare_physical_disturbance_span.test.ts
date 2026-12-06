@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
 
 /**
  * A biped's push response is prepared once and sampled as a pure function of

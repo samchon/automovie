@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh, IAutoMovieMeshPiece } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineGeometry } from "../index";
 
 describe("mesh boundary cycles", () => {

@@ -14,9 +14,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { motionHumanBody } from "../../../../test/src/support/human/motionHumanBody";
-import { MOTION_HUMAN_PEOPLE } from "../../../../test/src/support/people/MOTION_HUMAN_PEOPLE";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { motionHumanBody } from "../../../../tooling/test-runner/src/support/human/motionHumanBody";
+import { MOTION_HUMAN_PEOPLE } from "../../../../tooling/test-runner/src/support/people/MOTION_HUMAN_PEOPLE";
 
 /**
  * A hook grip wraps a thin round bar: the hoop's rim, the canonical hang.

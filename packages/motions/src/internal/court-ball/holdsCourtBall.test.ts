@@ -1,7 +1,7 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { stockCourtBall } from "../../../../../test/src/features/internal/fixtures/stockCourtBall";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { stockCourtBall } from "../../../../../tooling/test-runner/src/support/motions/stockCourtBall";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
 import { holdsCourtBall } from "./holdsCourtBall";
 
 test("reads entry possession of a portable court ball from the held hands", async () => {

@@ -5,9 +5,9 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
 
 const CAMERA: IAutoMovieResolvedCamera = {
   position: { x: 0, y: 0, z: 0 },

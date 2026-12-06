@@ -1,6 +1,6 @@
 import { Box3, BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { readHumanPolygonFront } from "./readHumanPolygonFront";
 
 describe("polygon module front lookup", () => {

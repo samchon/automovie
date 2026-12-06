@@ -7,9 +7,9 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
 
 /**
  * Every documented trunk refusal names its kind and axis, gives a range where

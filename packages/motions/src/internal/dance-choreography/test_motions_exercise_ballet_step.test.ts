@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { admitBalletStep } from "./admitBalletStep";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * The `balletStep` law's admission (`balletStep.admit`): a turnout within the

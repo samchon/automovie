@@ -2,8 +2,8 @@ import { AutoMovieEngineDrawing } from "@automovie/engine";
 import type { IAutoMovieDrawingGap } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../test/src/support/engine/canonicalDrawingEnvironment";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
 
 /**
  * A room schedule says out loud that it states nothing about what encloses a

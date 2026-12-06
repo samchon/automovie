@@ -6,8 +6,8 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { preparePoseBones } from "./preparePoseBones";
 
 test("binds one bone demand and reuses it across repeated and reverse pose reads", async () => {

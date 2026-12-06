@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 const { angle, identity, inverse, multiply, prepareAxisAngle } =
   AutoMovieEngineQuaternion;

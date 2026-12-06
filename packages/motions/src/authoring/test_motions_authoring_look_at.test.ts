@@ -25,10 +25,10 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanLook } from "./AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
 import { resolve as humanSkillResolve } from "../internal/striking-timing/human-skill/resolve";
 
 /**

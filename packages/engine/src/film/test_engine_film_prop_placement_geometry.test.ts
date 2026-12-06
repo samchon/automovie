@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createFilmPropPlacementGeometryCases } from "../../../../test/src/support/engine/createFilmPropPlacementGeometryCases";
-import { createFilmPropPlacementScenario } from "../../../../test/src/support/engine/createFilmPropPlacementScenario";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { createFilmPropPlacementGeometryCases } from "../../../../tooling/test-runner/src/support/engine/createFilmPropPlacementGeometryCases";
+import { createFilmPropPlacementScenario } from "../../../../tooling/test-runner/src/support/engine/createFilmPropPlacementScenario";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
 
 /**
  * Every original geometry refusal retains its full addressed field and adjacent

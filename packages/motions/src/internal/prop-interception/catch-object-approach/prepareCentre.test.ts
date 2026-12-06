@@ -1,7 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieMotionHumanThrowObjectLaunch } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 import { prepareCentre } from "./prepareCentre";
 

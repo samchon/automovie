@@ -19,9 +19,9 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { joint } from "../../../../test/src/features/internal/joint";
-import { makePose } from "../../../../test/src/features/internal/makePose";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { joint } from "../../../../tooling/test-runner/src/support/engine/joint";
+import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 const LOOK_AT: IAutoMovieLookAtBone = {
   type: "bone",

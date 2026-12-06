@@ -1,8 +1,8 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
-import { assert, test } from "../../../../test/src/support/unit";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineBeat, AutoMovieEngineQuaternion } from "../index";
 
 test("composes the sampled root with its staged placement", (): void => {

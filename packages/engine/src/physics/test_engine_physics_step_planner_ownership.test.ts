@@ -2,9 +2,9 @@ import { AutoMovieEngineStepPlanner as Planner } from "@automovie/engine";
 import type { IAutoMovieStepPlanner } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
-import { PhysicalSupportFixtures } from "../../../../test/src/support/engine/PhysicalSupportFixtures";
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
+import { PhysicalSupportFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalSupportFixtures";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
 
 /**
  * Precomputed schedules own their policy and public records.

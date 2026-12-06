@@ -9,8 +9,8 @@ import { TestValidator } from "@nestia/e2e";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import { prepareHumanArmSurfaceLift } from "./prepareHumanArmSurfaceLift";
-import { armTrajectoryReading } from "../../../../../../test/src/support/motions/armTrajectoryReading";
-import { nclose } from "../../../../../../test/src/features/internal/nclose";
+import { armTrajectoryReading } from "../../../../../../tooling/test-runner/src/support/motions/armTrajectoryReading";
+import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** Two multiplications, one sum and the square root in the unit 3–4–5 triangle. */
 const SPHERE_ROUNDING: number = 4 * Number.EPSILON;

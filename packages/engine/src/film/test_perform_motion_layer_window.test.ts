@@ -5,7 +5,7 @@ import {
 import type { IAutoMovieActionCall } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { synthesizeLayerTestAction } from "../../../../test/src/support/engine/synthesizeLayerTestAction";
+import { synthesizeLayerTestAction } from "../../../../tooling/test-runner/src/support/engine/synthesizeLayerTestAction";
 
 /**
  * A content layer owns its joints and expression only during its active window. Root travel persists.

@@ -2,9 +2,9 @@ import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 import { flattenInstancedModel } from "./flattenInstancedModel";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { vertexColourMesh } from "../../../../../test/src/support/render/vertexColourMesh";
-import { vertexColourModel } from "../../../../../test/src/support/render/vertexColourModel";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vertexColourMesh } from "../../../../../tooling/test-runner/src/support/render/vertexColourMesh";
+import { vertexColourModel } from "../../../../../tooling/test-runner/src/support/render/vertexColourModel";
 
 /**
  * Exercises generated-model RGB lowering and material groups across bare

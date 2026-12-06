@@ -1,6 +1,6 @@
 import type { IAutoMovieMark, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { markSlip } from "./markSlip";
 
 test("markSlip draws each planted contact as a segment from its plant to where it is", (): void => {

@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { findSelectiveSetDownPalmContact } from "./findSelectiveSetDownPalmContact";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

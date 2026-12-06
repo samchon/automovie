@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
 import { chooseStaggerSwingBow } from "./chooseStaggerSwingBow";
 
 test("bows toward the side with the smaller clearing need", () => {

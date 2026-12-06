@@ -1,5 +1,5 @@
 import { AutoMovieViewerAudio } from "@automovie/viewer";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * `AutoMovieViewerAudio.planPlayback` starts each still-sounding cue: a sounding cue

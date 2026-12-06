@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import { prepareMotionIntervalProgress } from "./prepareMotionIntervalProgress";
 
 test("shapes the uniform share with the minimum-jerk quintic", () => {

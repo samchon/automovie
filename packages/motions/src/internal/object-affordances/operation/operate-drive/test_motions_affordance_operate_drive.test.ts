@@ -11,8 +11,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { nclose } from "../../../../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../../../../test/src/features/internal/vclose";
+import { nclose } from "../../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../../../tooling/test-runner/src/support/numeric/vclose";
 import type { IContext as IOperateDriveContext } from "./IContext";
 import { preparePart as operateDrivePreparePart } from "./preparePart";
 import { drive as operateDriveDrive } from "./drive";

@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { shotContractFixture } from "../../../../test/src/support/engine/shotContractFixture";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { shotContractFixture } from "../../../../tooling/test-runner/src/support/engine/shotContractFixture";
 
 const digest: string =
   "sha256:0000000000000000000000000000000000000000000000000000000000000000";

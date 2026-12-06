@@ -3,7 +3,7 @@ import type {
   IAutoMovieConstructionComposedEnd,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * `AutoMovieEngineConstructionComposedEnd.create` composes an end from its

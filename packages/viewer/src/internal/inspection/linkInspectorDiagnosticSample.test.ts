@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
 import type { IInspectorDiagnosticSample } from "./IInspectorDiagnosticSample";
 import { linkInspectorDiagnosticSample } from "./linkInspectorDiagnosticSample";
 

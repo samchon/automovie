@@ -5,7 +5,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   buildTennisRacketHead,
 } from "./buildTennisRacketHead";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * The emitted tennis head has actual holes in its oval, string bed and throat.

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
 
 test("admits any positive total mass and refuses zero or less", (): void => {

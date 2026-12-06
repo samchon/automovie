@@ -1,6 +1,6 @@
 import { Group } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { isObjectVisibleInHierarchy } from "./isObjectVisibleInHierarchy";
 
 test("honors both a hidden ancestor and the object's own visible flag", () => {

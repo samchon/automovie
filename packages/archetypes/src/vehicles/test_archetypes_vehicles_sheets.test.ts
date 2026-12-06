@@ -20,7 +20,7 @@ import type {
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A vehicle archetype's sheet drives its own entity through the vehicle law as

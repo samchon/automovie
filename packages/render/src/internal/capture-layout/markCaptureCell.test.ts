@@ -1,6 +1,6 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { markCaptureCell } from "./markCaptureCell";
 
 test("fills the entire missing capture cell with opaque dark red", () => {

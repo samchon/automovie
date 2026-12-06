@@ -12,8 +12,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { compileMaterialShaderSource } from "../../../../test/src/support/render/compileMaterialShaderSource";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { compileMaterialShaderSource } from "../../../../tooling/test-runner/src/support/render/compileMaterialShaderSource";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A material with a procedural surface compiles one shader patch whose uniforms

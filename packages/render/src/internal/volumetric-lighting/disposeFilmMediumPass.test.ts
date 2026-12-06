@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createFilmMediumPass } from "./createFilmMediumPass";
 import { disposeFilmMediumPass } from "./disposeFilmMediumPass";
 import type { IFilmMediumPass } from "./IFilmMediumPass";

@@ -1,6 +1,6 @@
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { readNaturalSplineJerk } from "./readNaturalSplineJerk";
 
 /** 1.5 x^2 -/+ 0.5 x^3 on [-1, 1]: knot curvatures 0, 3, 0. */

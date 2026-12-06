@@ -11,13 +11,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { ENVELOPE_FIXTURE_FACE_ROTATION as FACE_ROTATION } from "../../../../test/src/support/engine/ENVELOPE_FIXTURE_FACE_ROTATION";
-import { canonicalBoxCell as boxCell } from "../../../../test/src/support/engine/canonicalBoxCell";
-import { canonicalLFootprintBuilding as lFootprintBuilding } from "../../../../test/src/support/engine/canonicalLFootprintBuilding";
-import { canonicalOriginTransform as originTransform } from "../../../../test/src/support/engine/canonicalOriginTransform";
-import { canonicalRectangularBuilding as rectangularBuilding } from "../../../../test/src/support/engine/canonicalRectangularBuilding";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { ENVELOPE_FIXTURE_FACE_ROTATION as FACE_ROTATION } from "../../../../tooling/test-runner/src/support/engine/ENVELOPE_FIXTURE_FACE_ROTATION";
+import { canonicalBoxCell as boxCell } from "../../../../tooling/test-runner/src/support/engine/canonicalBoxCell";
+import { canonicalLFootprintBuilding as lFootprintBuilding } from "../../../../tooling/test-runner/src/support/engine/canonicalLFootprintBuilding";
+import { canonicalOriginTransform as originTransform } from "../../../../tooling/test-runner/src/support/engine/canonicalOriginTransform";
+import { canonicalRectangularBuilding as rectangularBuilding } from "../../../../tooling/test-runner/src/support/engine/canonicalRectangularBuilding";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Derive exterior and reentrant corners from adjacent facade frames within one

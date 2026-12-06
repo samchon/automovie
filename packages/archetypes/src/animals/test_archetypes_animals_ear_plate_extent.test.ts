@@ -12,7 +12,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** Coordinate roundoff for quaternion rotation of a unit axis. */
 const ROTATION_ROUNDOFF: number = 32 * Number.EPSILON;

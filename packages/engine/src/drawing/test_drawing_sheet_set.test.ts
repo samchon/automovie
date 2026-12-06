@@ -15,13 +15,13 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../test/src/support/engine/canonicalDrawingEnvironment";
-import { canonicalDrawingPlace as drawingPlace } from "../../../../test/src/support/engine/canonicalDrawingPlace";
-import { canonicalDrawingView as drawingView } from "../../../../test/src/support/engine/canonicalDrawingView";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { test02DrawingSheetOperation } from "../../../../test/src/support/engine/test02DrawingSheetOperation";
-import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
+import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
+import { canonicalDrawingPlace as drawingPlace } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingPlace";
+import { canonicalDrawingView as drawingView } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingView";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { test02DrawingSheetOperation } from "../../../../tooling/test-runner/src/support/engine/test02DrawingSheetOperation";
+import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
 
 /**
  * One design, one revision, and every sheet and every count the building needs.

@@ -60,6 +60,6 @@ Check each template on these points under [motion verification](laws/verificatio
 | Seeds | [Draws that replay](laws/variation.md#independent-draws), with fixed cues kept |
 | Pose by time | The [structural checks](laws/verification.md#checks-that-can-fail) |
 
-Check data and timing on the plan alone, with every row's data in one table-driven case per family. Cover a family's rows with a pairwise covering array of the decisions they select, `test/src/features/internal/motionCoveringArray.ts`, rather than one take per row.
+Check data and timing on the plan alone, with every row's data in one table-driven case per family. Cover a family's rows with a pairwise covering array of the decisions they select, `tooling/test-runner/src/support/motions/motionCoveringArray.ts`, rather than one take per row.
 
 Keep a feature test that exposes a defect. Fix the defect at its owner in the same pull request, never by a workaround in the template. Record failed measurements and remaining failures in the family's sub-issue.

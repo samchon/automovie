@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanAuthoring } from "./prepareHumanAuthoring";
 
 /** A part with nothing of its own, every list empty. */

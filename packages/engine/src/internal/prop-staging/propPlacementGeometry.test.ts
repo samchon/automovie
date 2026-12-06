@@ -8,9 +8,9 @@ import type {
   IAutoMovieValidatePropPlacementGeometry,
 } from "@automovie/interface";
 
-import { createModel } from "../../../../../test/src/features/internal/createModel";
-import { propEnvironment } from "../../../../../test/src/features/internal/propPlacementFixtures/propEnvironment";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { createModel } from "../../../../../tooling/test-runner/src/support/engine/createModel";
+import { propEnvironment } from "../../../../../tooling/test-runner/src/support/engine/propEnvironment";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IStagedProp } from "./IStagedProp";
 import { boxContains } from "./boxContains";

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareGatherSoftBodyCorrections } from "./prepareGatherSoftBodyCorrections";
 
 /** A 2 x 1 strip whose one structural edge rests at one metre. */

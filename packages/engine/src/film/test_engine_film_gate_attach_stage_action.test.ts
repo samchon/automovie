@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
+import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
 
 /**
  * The attachment gate admits a child distinct from its rigged parent, with an

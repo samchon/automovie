@@ -25,10 +25,10 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { testAffordance } from "../../../../test/src/features/internal/fixtures/testAffordance";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { captureRefusal } from "../../../test-runner/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../test-runner/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../test-runner/src/support/motions/testAffordance";
+import { motionActionContext } from "../../../test-runner/src/support/motions/motionActionContext";
 
 /**
  * Benchmark workload: a placed crawl along a level rope, its hanging

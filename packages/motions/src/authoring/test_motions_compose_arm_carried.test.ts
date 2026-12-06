@@ -17,10 +17,10 @@ import { composeMotionHumanAction } from "../internal/phase-clock/composeMotionH
 import { humanArmCarryCarried } from "../internal/arm-trajectory/humanArmCarryCarried";
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../internal/body-kinematics/prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { linearMotionClock } from "../../../../test/src/support/motions/synthetic/linearMotionClock";
-import { syntheticHumanPlan } from "../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { linearMotionClock } from "../../../../tooling/test-runner/src/support/motions/synthetic/linearMotionClock";
+import { syntheticHumanPlan } from "../../../../tooling/test-runner/src/support/motions/synthetic/syntheticHumanPlan";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * `humanArmCarryCarried` writes an arm planned once over its span

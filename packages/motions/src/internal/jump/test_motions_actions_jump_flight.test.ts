@@ -22,9 +22,9 @@ import {
 import {
   prepareJumpFlightSolve,
 } from "./prepareJumpFlightSolve";
-import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /** Rounding of a few square roots and products. */
 const ROUNDING: number = 1e-12;

@@ -5,7 +5,7 @@ import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 import { applySectionPlanes } from "./applySectionPlanes";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** A horizontal cut at y = 3 removing everything above it. */
 const CEILING: IAutoMovieSectionPlane = {

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IHumanBendSearchCandidate } from "../bend-search/IHumanBendSearchCandidate";
 import { HUMAN_BEND_SIDE_SIDE } from "./HUMAN_BEND_SIDE_SIDE";
 import { humanBendSideRanked } from "./humanBendSideRanked";

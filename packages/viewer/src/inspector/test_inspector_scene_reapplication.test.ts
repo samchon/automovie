@@ -12,7 +12,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { filmResponseRendererFields } from "../../../../test/src/support/viewer/filmResponseRendererFields";
+import { filmResponseRendererFields } from "../../../../tooling/test-runner/src/support/viewer/filmResponseRendererFields";
 
 /**
  * An opted-in subject keeps an inspection that leaves the observed scene

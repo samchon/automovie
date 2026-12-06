@@ -4,8 +4,8 @@ import {
   AutoMovieMotionHumanVehicleCabin,
 } from "@automovie/motions";
 
-import { vehicleAdmissionContext } from "../../../../test/src/support/motions/fixtures/vehicleAdmissionContext";
-import { assert, test } from "../../../../test/src/support/unit";
+import { vehicleAdmissionContext } from "../../../../tooling/test-runner/src/support/motions/fixtures/vehicleAdmissionContext";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 
 const base: AutoMovieMotionHumanVehicleCabin.ICabin = {
   seat: { site: site("seat") },

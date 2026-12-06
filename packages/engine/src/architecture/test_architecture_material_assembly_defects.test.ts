@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertMaterialAssemblyFinishDefects } from "../../../../test/src/support/engine/assertMaterialAssemblyFinishDefects";
-import { materialFixtureAssembly as assembly } from "../../../../test/src/support/engine/materialFixtureAssembly";
-import { materialFixtureLayer as layer } from "../../../../test/src/support/engine/materialFixtureLayer";
-import { materialFixtureSubstance as substance } from "../../../../test/src/support/engine/materialFixtureSubstance";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
+import { assertMaterialAssemblyFinishDefects } from "../../../../tooling/test-runner/src/support/engine/assertMaterialAssemblyFinishDefects";
+import { materialFixtureAssembly as assembly } from "../../../../tooling/test-runner/src/support/engine/materialFixtureAssembly";
+import { materialFixtureLayer as layer } from "../../../../tooling/test-runner/src/support/engine/materialFixtureLayer";
+import { materialFixtureSubstance as substance } from "../../../../tooling/test-runner/src/support/engine/materialFixtureSubstance";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
 
 /**
  * Validate layer, finish and host-dimension contradictions beside admitted

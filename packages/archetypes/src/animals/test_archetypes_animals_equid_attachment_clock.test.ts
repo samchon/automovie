@@ -10,8 +10,8 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { observeQuadrupedAttachment } from "../../../../test/src/support/archetypes/animals/observeQuadrupedAttachment";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { observeQuadrupedAttachment } from "../../../../tooling/test-runner/src/support/archetypes/animals/observeQuadrupedAttachment";
 
 /** Equids share this output contract across four supported tack assemblies. */
 type Tack = Extract<

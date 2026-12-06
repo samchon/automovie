@@ -8,7 +8,7 @@ import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
+import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
 
 /** An inch, metres. */
 const IN: number = 0.0254;

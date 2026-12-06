@@ -12,9 +12,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { PhysicalPointFixtures } from "../../../../test/src/support/engine/PhysicalPointFixtures";
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { PhysicalPointFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalPointFixtures";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** The fit's residual tolerance, metres, and the residual it is held to. */
 const SOLVE: number = 1e-8;

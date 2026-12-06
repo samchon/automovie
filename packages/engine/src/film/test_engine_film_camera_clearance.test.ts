@@ -18,17 +18,17 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IFilmCameraClearanceAdapterOverrides } from "../../../../test/src/support/engine/IFilmCameraClearanceAdapterOverrides";
-import type { IFilmCameraClearanceAdapterResult } from "../../../../test/src/support/engine/IFilmCameraClearanceAdapterResult";
-import type { IFilmCameraClearanceBox } from "../../../../test/src/support/engine/IFilmCameraClearanceBox";
-import type { IFilmCameraClearanceEvaluationOverrides } from "../../../../test/src/support/engine/IFilmCameraClearanceEvaluationOverrides";
-import type { IFilmCameraClearanceSample } from "../../../../test/src/support/engine/IFilmCameraClearanceSample";
-import { assertFilmCameraClearanceArtifacts } from "../../../../test/src/support/engine/assertFilmCameraClearanceArtifacts";
-import { assertFilmCameraClearanceDeformation } from "../../../../test/src/support/engine/assertFilmCameraClearanceDeformation";
-import { assertFilmCameraClearanceEvaluation } from "../../../../test/src/support/engine/assertFilmCameraClearanceEvaluation";
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { createValidMotion } from "../../../../test/src/support/engine/createValidMotion";
-import { throwsError as throws } from "../../../../test/src/features/internal/throwsError";
+import type { IFilmCameraClearanceAdapterOverrides } from "../../../../tooling/test-runner/src/support/engine/IFilmCameraClearanceAdapterOverrides";
+import type { IFilmCameraClearanceAdapterResult } from "../../../../tooling/test-runner/src/support/engine/IFilmCameraClearanceAdapterResult";
+import type { IFilmCameraClearanceBox } from "../../../../tooling/test-runner/src/support/engine/IFilmCameraClearanceBox";
+import type { IFilmCameraClearanceEvaluationOverrides } from "../../../../tooling/test-runner/src/support/engine/IFilmCameraClearanceEvaluationOverrides";
+import type { IFilmCameraClearanceSample } from "../../../../tooling/test-runner/src/support/engine/IFilmCameraClearanceSample";
+import { assertFilmCameraClearanceArtifacts } from "../../../../tooling/test-runner/src/support/engine/assertFilmCameraClearanceArtifacts";
+import { assertFilmCameraClearanceDeformation } from "../../../../tooling/test-runner/src/support/engine/assertFilmCameraClearanceDeformation";
+import { assertFilmCameraClearanceEvaluation } from "../../../../tooling/test-runner/src/support/engine/assertFilmCameraClearanceEvaluation";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { createValidMotion } from "../../../../tooling/test-runner/src/support/engine/createValidMotion";
+import { throwsError as throws } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Camera body and parent-rig clearance use sampled interval bounds and a

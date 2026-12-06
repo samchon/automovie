@@ -1,7 +1,7 @@
 import type { IAutoMovieIKDriver, IAutoMovieTransform } from "@automovie/interface";
 
-import { translationMatrix } from "../../../../../../test/src/support/engine/translationMatrix";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { translationMatrix } from "../../../../../../tooling/test-runner/src/support/engine/translationMatrix";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { applyIterativeIK } from "./applyIterativeIK";
 
 describe("applyIterativeIK", () => {

@@ -6,7 +6,7 @@ import type {
   IAutoMovieSurfaceNetworkSweepPatch,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { locateSurfaceVertices } from "./locateSurfaceVertices";
 
 /** A sweep patch over torso u 0.2 to 0.8, v 0 to 0.5, and a Coons cap. */

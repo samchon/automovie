@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { admitWindowPassageSearch } from "./admitWindowPassageSearch";
 
 test("admits a forward window with a positive step", (): void => {

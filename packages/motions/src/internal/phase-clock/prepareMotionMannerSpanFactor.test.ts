@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareMotionMannerSpanFactor } from "./prepareMotionMannerSpanFactor";
 
 test("gives an explicit fixed span priority over a default hold", () => {

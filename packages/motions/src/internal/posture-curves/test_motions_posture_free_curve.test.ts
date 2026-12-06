@@ -14,7 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 import type { IPrepareHumanFreeCurveReader } from "./IPrepareHumanFreeCurveReader";
 import { prepareHumanFreeCurve } from "./prepareHumanFreeCurve";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 
 /** How near a continued knee lies to a cold fit's, metres: a millimetre. */
 const KNEE: number = 1e-3;

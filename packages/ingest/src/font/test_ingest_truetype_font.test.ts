@@ -5,10 +5,10 @@ import type {
   IAutoMovieFontGlyph,
   IAutoMovieFontSegment,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { syntheticTrueTypeFont } from "../../../../test/src/support/engine/syntheticTrueTypeFont";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { syntheticTrueTypeFont } from "../../../../tooling/test-runner/src/support/engine/syntheticTrueTypeFont";
 
 /**
  * Decoding a TrueType font reads back the outlines, advances, metrics, kerning

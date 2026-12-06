@@ -5,7 +5,7 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createDoorPropSpec } from "../../../../test/src/support/engine/createDoorPropSpec";
+import { createDoorPropSpec } from "../../../../tooling/test-runner/src/support/engine/createDoorPropSpec";
 
 /**
  * ForgeProp accepts a prop authored entirely as data (crude primitive parts

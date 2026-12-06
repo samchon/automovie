@@ -4,9 +4,9 @@ import type {
   IAutoMovieAnalysisRun,
 } from "@automovie/interface";
 
-import { assertAnalysisRoomAcousticsPart1 } from "../../../../test/src/support/engine/assertAnalysisRoomAcousticsPart1";
-import { assertAnalysisRoomAcousticsPart2 } from "../../../../test/src/support/engine/assertAnalysisRoomAcousticsPart2";
-import { assertAnalysisRoomAcousticsPart3 } from "../../../../test/src/support/engine/assertAnalysisRoomAcousticsPart3";
+import { assertAnalysisRoomAcousticsPart1 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisRoomAcousticsPart1";
+import { assertAnalysisRoomAcousticsPart2 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisRoomAcousticsPart2";
+import { assertAnalysisRoomAcousticsPart3 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisRoomAcousticsPart3";
 
 /**
  * Compute broadband room absorption, reverberation, receiver level and composite partition loss while retaining diffuse-field and numerical-range gaps.

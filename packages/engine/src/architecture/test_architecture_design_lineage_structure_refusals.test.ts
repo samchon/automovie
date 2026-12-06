@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { lineageDigest } from "../../../../test/src/support/engine/lineageDigest";
-import { refusesLineage as refuses } from "../../../../test/src/support/engine/refusesLineage";
-import { renovationLineage } from "../../../../test/src/support/engine/renovationLineage";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { lineageDigest } from "../../../../tooling/test-runner/src/support/engine/lineageDigest";
+import { refusesLineage as refuses } from "../../../../tooling/test-runner/src/support/engine/refusesLineage";
+import { renovationLineage } from "../../../../tooling/test-runner/src/support/engine/renovationLineage";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
 
 /**
  * Validate lineage identity, revision ancestry, phase/lifecycle relations and binding to published identities.

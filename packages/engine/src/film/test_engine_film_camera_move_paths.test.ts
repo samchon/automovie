@@ -7,9 +7,9 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 const CAMERA: IAutoMovieCamera = {
   id: "cam",

@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { modelsFixture } from "../../../../test/src/support/engine/modelsFixture";
-import { sceneFixture } from "../../../../test/src/support/engine/sceneFixture";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { modelsFixture } from "../../../../tooling/test-runner/src/support/engine/modelsFixture";
+import { sceneFixture } from "../../../../tooling/test-runner/src/support/engine/sceneFixture";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `deriveSemanticMask` gives every drawable of a render subject its own colour

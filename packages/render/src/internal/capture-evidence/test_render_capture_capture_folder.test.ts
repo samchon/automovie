@@ -1,8 +1,8 @@
 import { AutoMovieRenderCaptureFolder } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { createCaptureMemory } from "../../../../../test/src/support/render/capture/createCaptureMemory";
-import { rejectsError } from "../../../../../test/src/support/archetypes/rejectsError";
+import { createCaptureMemory } from "../../../../../tooling/test-runner/src/support/render/capture/createCaptureMemory";
+import { rejectsError } from "../../../../../tooling/test-runner/src/support/archetypes/rejectsError";
 
 /**
  * A capture folder owns exactly the files its record lists: it refuses a folder

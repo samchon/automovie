@@ -25,9 +25,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { slab } from "../../../../test/src/support/archetypes/slab";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { slab } from "../../../../tooling/test-runner/src/support/archetypes/slab";
 
 /**
  * The set-piece support report judges a piece against the upward and downward

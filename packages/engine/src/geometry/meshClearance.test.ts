@@ -5,13 +5,13 @@ import type {
   IAutoMovieMeshClearanceWitness,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 import {
   assert,
   describe,
   test,
-} from "../../../../test/src/support/unit.ts";
+} from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("mesh clearance", () => {
   test("reports the marked feature and cap rules for mixed vertex and triangle witnesses", (): void => {

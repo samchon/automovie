@@ -1,6 +1,6 @@
 import { Plane, Vector3 } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 
 test("closes the clipped polygon in order without altering the input vertices", () => {

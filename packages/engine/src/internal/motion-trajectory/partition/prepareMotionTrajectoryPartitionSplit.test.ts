@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionTrajectoryPartition } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { prepareMotionTrajectoryPartition } from "./prepareMotionTrajectoryPartition";
 import { prepareMotionTrajectoryPartitionEnd } from "./prepareMotionTrajectoryPartitionEnd";
 import { prepareMotionTrajectoryPartitionSplit } from "./prepareMotionTrajectoryPartitionSplit";

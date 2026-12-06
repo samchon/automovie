@@ -5,8 +5,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanPostureTrajectory } from "./prepareHumanPostureTrajectory";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../../test/src/features/internal/vclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /** Rounding of one quintic's evaluation, in each coordinate's units. */
 const ROUNDING: number = 1e-12;

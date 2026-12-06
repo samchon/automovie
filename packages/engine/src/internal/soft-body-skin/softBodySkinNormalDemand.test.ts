@@ -4,7 +4,7 @@ import type {
   IAutoMovieSoftSkin,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
 import { HIPS_BONE_INDEX } from "../skeleton-bones/HIPS_BONE_INDEX";
 import { prepareProjectSoftBodySkin } from "./prepareProjectSoftBodySkin";
 import { prepareSoftBodySkinTargets } from "./prepareSoftBodySkinTargets";

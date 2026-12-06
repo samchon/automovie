@@ -13,9 +13,9 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import { Group, Object3D, Vector3 } from "three";
 
-import { boxModel } from "../../../../test/src/support/engine/boxModel";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { boxModel } from "../../../../tooling/test-runner/src/support/engine/boxModel";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * A trailing parent declaration still carries its child, and the prop's

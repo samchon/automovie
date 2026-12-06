@@ -1,6 +1,6 @@
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { restRelativeConstraint } from "./restRelativeConstraint";
 

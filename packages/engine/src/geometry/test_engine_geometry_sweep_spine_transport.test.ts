@@ -3,9 +3,9 @@ import type {
   IAutoMovieSweepTransport,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `transportSweepSpine(count, frames)` compiles a spine into the centripetal

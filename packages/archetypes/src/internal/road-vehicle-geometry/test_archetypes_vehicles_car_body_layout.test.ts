@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { layoutCarBody } from "./layoutCarBody";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** Allows the few station additions and subtractions in this layout. */
 const LAYOUT_ROUNDING: number = 64 * Number.EPSILON;

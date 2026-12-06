@@ -10,9 +10,9 @@ import { composeHumanSegment } from "../../part-composition/composeHumanSegment"
 import {
   preparePosedHumanFrame,
 } from "../../frame-composition/preparePosedHumanFrame";
-import { standingPerformanceState } from "../../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { nclose } from "../../../../../../test/src/features/internal/nclose";
-import { preparedMotion } from "../../../../../../test/src/features/internal/prepared/preparedMotion";
+import { standingPerformanceState } from "../../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../../../tooling/test-runner/src/support/motions/preparedMotion";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "./FADE";
 import type { IPerson as IComposeHumanSegmentPerson } from "../../part-composition/compose-human-segment/IPerson";
 

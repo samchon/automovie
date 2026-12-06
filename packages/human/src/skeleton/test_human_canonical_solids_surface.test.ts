@@ -13,7 +13,7 @@ import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createHumanPolygonFixture } from "../../../../test/src/support/human/createHumanPolygonFixture";
+import { createHumanPolygonFixture } from "../../../../tooling/test-runner/src/support/human/createHumanPolygonFixture";
 
 /**
  * Verify that the stock polygon drawing and convex solids share their ring

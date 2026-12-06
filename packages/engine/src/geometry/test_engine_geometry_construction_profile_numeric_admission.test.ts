@@ -8,7 +8,7 @@ import type {
   IAutoMovieConstructionProfileSource,
   IAutoMovieLoftChain,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * Admit numeric addresses and source readings of an original piecewise profile,

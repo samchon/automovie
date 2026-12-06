@@ -1,6 +1,6 @@
 import { Document, type Node } from "@gltf-transform/core";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { readGltfNodeTransform } from "./readGltfNodeTransform";
 
 describe("readGltfNodeTransform", (): void => {

@@ -1,6 +1,6 @@
 import { sameHoldAnchor } from "./sameHoldAnchor";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 test("matches a site by its entity and name", () => {
   const site = { type: "site", entity: "rope", site: "line" } as const;

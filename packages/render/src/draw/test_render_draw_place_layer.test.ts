@@ -8,8 +8,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import { PerspectiveCamera, Scene } from "three";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { rejectsError } from "../../../../test/src/support/archetypes/rejectsError";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { rejectsError } from "../../../../tooling/test-runner/src/support/archetypes/rejectsError";
 
 /** All tested entries and seeks have exactly representable binary seconds. */
 const CLOCK_TOLERANCE: number = 0;

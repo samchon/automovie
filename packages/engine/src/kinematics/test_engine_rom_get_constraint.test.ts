@@ -5,7 +5,7 @@ import {
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** A constraint unlike any default. */
 const OVERRIDE: IAutoMovieJointConstraint = {

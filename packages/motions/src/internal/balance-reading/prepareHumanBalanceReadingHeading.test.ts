@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanBalanceReadingHeading } from "./prepareHumanBalanceReadingHeading";
 
 test("turns the body's forward +Z about the vertical by the yaw, degrees", (): void => {

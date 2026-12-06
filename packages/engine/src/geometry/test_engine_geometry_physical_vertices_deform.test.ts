@@ -3,10 +3,10 @@ import {
   AutoMovieEngineMath,
 } from "@automovie/engine";
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { createPhysicalMesh } from "../../../../test/src/support/engine/createPhysicalMesh";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { createPhysicalMesh } from "../../../../tooling/test-runner/src/support/engine/createPhysicalMesh";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Placement (`transformMesh`) and deformation (`createMeshDeformer`) keep each

@@ -37,10 +37,10 @@ import { handOverLaw } from "../internal/partner-exchange/handOverLaw";
 import { handshakeStance } from "../internal/partner-exchange/handshakeStance";
 import { readHandshakeGap } from "../internal/partner-exchange/readHandshakeGap";
 import { receiveLaw } from "../internal/partner-exchange/receiveLaw";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { MOTION_HUMAN_PEOPLE } from "../../../../test/src/support/people/MOTION_HUMAN_PEOPLE";
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { MOTION_HUMAN_PEOPLE } from "../../../../tooling/test-runner/src/support/people/MOTION_HUMAN_PEOPLE";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * A recipient opens a fist to take a mug by its handle and carries it into the

@@ -14,9 +14,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertTakeClean } from "../../../../test/src/support/motions/assertTakeClean";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { assertTakeClean } from "../../../../tooling/test-runner/src/support/motions/assertTakeClean";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Check a declined handshake on the shared clock and in the displayed take.

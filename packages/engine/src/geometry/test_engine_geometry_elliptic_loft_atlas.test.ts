@@ -1,8 +1,8 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieEllipticLoft } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `createEllipticLoftAtlas` turns cubic ellipse profiles into an open bicubic

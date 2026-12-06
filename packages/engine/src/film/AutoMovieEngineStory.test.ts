@@ -4,9 +4,9 @@ import type {
   IAutoMovieStorySyncPoint,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { assert, test } from "../../../../test/src/support/unit";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineStory } from "../index";
 
 test("checks screenplay event order against the production story clock", (): void => {

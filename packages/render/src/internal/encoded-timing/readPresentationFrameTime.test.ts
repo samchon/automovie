@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { readPresentationFrameTime } from "./readPresentationFrameTime";
 
 test("samples the nominal frame time and clamps past the end", () => {

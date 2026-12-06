@@ -3,8 +3,8 @@ import type { IAutoMovieScheduleCue } from "@automovie/interface";
 import { AutoMovieMotionHumanCue } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Cue constructors produce ordered recurring beats, section arrivals, commands,

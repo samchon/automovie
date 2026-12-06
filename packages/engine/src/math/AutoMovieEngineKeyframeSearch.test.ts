@@ -1,6 +1,6 @@
 import { AutoMovieEngineKeyframeSearch as Search } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 
 describe("key and segment search", () => {
   test("selects the first equal key or passes all equal keys", () => {

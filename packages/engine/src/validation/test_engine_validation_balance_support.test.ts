@@ -11,14 +11,14 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertBalanceSupportInputRefusals } from "../../../../test/src/support/engine/assertBalanceSupportInputRefusals";
-import { makeMotion } from "../../../../test/src/support/engine/makeMotion";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { validationHasNoWarnings } from "../../../../test/src/support/archetypes/validationHasNoWarnings";
-import { validationHasWarning } from "../../../../test/src/support/archetypes/validationHasWarning";
-import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
+import { assertBalanceSupportInputRefusals } from "../../../../tooling/test-runner/src/support/engine/assertBalanceSupportInputRefusals";
+import { makeMotion } from "../../../../tooling/test-runner/src/support/engine/makeMotion";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { validationHasNoWarnings } from "../../../../tooling/test-runner/src/support/archetypes/validationHasNoWarnings";
+import { validationHasWarning } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarning";
+import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
 
 /**
  * `validateBalanceSupport` pins the balance heuristic: callers declare a

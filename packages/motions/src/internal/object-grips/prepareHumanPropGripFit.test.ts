@@ -3,8 +3,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { qclose } from "../../../../../test/src/features/internal/qclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanPropGripFit } from "./prepareHumanPropGripFit";
 import { prepareHumanPropGripOffset } from "./prepareHumanPropGripOffset";
 

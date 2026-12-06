@@ -7,7 +7,7 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
 
 /**
  * The recovery's contact and timing rules match their closed forms without a

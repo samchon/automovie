@@ -10,7 +10,7 @@ import {
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
+import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
 
 /**
  * A lectern is Safco's 8915 and a high chair IKEA's ANTILOP.

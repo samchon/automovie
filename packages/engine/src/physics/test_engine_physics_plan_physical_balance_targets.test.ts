@@ -19,10 +19,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
-import { PhysicalSupportFixtures } from "../../../../test/src/support/engine/PhysicalSupportFixtures";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
+import { PhysicalSupportFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalSupportFixtures";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Planted geometry stays on its declared plane through floor and contact

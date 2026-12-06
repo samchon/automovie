@@ -5,7 +5,7 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createScriptTree } from "../../../../test/src/support/engine/createScriptTree";
+import { createScriptTree } from "../../../../tooling/test-runner/src/support/engine/createScriptTree";
 
 /**
  * Beat location preserves feedback fields and leaves original violations

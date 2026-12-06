@@ -7,15 +7,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
-import { wearableSoftBodyTestActorFrame as actorFrame } from "../../../../test/src/support/engine/wearableSoftBodyTestActorFrame";
-import { wearableSoftBodyTestAdmission } from "../../../../test/src/support/engine/wearableSoftBodyTestAdmission";
-import { wearableSoftBodyTestBone as bone } from "../../../../test/src/support/engine/wearableSoftBodyTestBone";
-import { wearableSoftBodyTestBoundaries } from "../../../../test/src/support/engine/wearableSoftBodyTestBoundaries";
-import { wearableSoftBodyTestDomain as domain } from "../../../../test/src/support/engine/wearableSoftBodyTestDomain";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { wearableSoftBodyTestActorFrame as actorFrame } from "../../../../tooling/test-runner/src/support/engine/wearableSoftBodyTestActorFrame";
+import { wearableSoftBodyTestAdmission } from "../../../../tooling/test-runner/src/support/engine/wearableSoftBodyTestAdmission";
+import { wearableSoftBodyTestBone as bone } from "../../../../tooling/test-runner/src/support/engine/wearableSoftBodyTestBone";
+import { wearableSoftBodyTestBoundaries } from "../../../../tooling/test-runner/src/support/engine/wearableSoftBodyTestBoundaries";
+import { wearableSoftBodyTestDomain as domain } from "../../../../tooling/test-runner/src/support/engine/wearableSoftBodyTestDomain";
 
 /**
  * Moving attachments and shared capsules follow one fixed-step pose snapshot.

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanGazeTurn } from "./prepareHumanGazeTurn";
 
 test("times a head or trunk turn linearly in its amplitude either way", () => {

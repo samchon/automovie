@@ -11,18 +11,18 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { validationHasNoWarnings } from "../../../../test/src/support/archetypes/validationHasNoWarnings";
-import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
-import { node } from "../../../../test/src/support/engine/serviceFixturesInternal/node";
-import { port } from "../../../../test/src/support/engine/serviceFixturesInternal/port";
-import { segment } from "../../../../test/src/support/engine/serviceFixturesInternal/segment";
-import { serviceEnvironment } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { system } from "../../../../test/src/support/engine/serviceFixturesInternal/system";
-import { withPort } from "../../../../test/src/support/engine/serviceFixturesInternal/withPort";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { validationHasNoWarnings } from "../../../../tooling/test-runner/src/support/archetypes/validationHasNoWarnings";
+import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
+import { node } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/node";
+import { port } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/port";
+import { segment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/segment";
+import { serviceEnvironment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceNetwork } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceNetwork";
+import { system } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/system";
+import { withPort } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withPort";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
 

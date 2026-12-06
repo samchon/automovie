@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { softBodyNeighbourOf } from "./softBodyNeighbourOf";
 
 test("finds the row-major neighbours of a 3 x 2 lattice's top middle", () => {

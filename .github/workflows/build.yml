@@ -32,7 +32,7 @@ jobs:
       # package builds exclude them.
       - name: Type-check the test program
         if: ${{ !cancelled() }}
-        run: pnpm --filter @automovie/test build
+        run: pnpm --filter @automovie/test-runner build
         env:
           NODE_OPTIONS: --max-old-space-size=8192
       # ttsc builds its plugins before it checks a type, so a build that

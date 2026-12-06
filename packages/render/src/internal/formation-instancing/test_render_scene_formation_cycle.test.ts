@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import { formationCycleCadence } from "./formationCycleCadence";
 import { sampleFormationCycleMatrix } from "./sampleFormationCycleMatrix";
-import { createFormationCycleFixture } from "../../../../../test/src/support/render/createFormationCycleFixture";
+import { createFormationCycleFixture } from "../../../../../tooling/test-runner/src/support/render/createFormationCycleFixture";
 
 /**
  * The formation cycle helpers sample a baked take and advance its clock.

@@ -7,11 +7,11 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { joint } from "../../../../test/src/features/internal/joint";
-import { makePose } from "../../../../test/src/features/internal/makePose";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { joint } from "../../../../tooling/test-runner/src/support/engine/joint";
+import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Observe per-axis weighted means, sparse null semantics, joint

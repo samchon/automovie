@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { surfaceSwimCycleInstants } from "./surfaceSwimCycleInstants";
 
 test("keeps each crawl entry and breath on its own cycle", () => {

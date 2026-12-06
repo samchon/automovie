@@ -1,8 +1,8 @@
 import type { IAutoMovieCamera } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { createDepthPrecisionRendererDouble as depthRenderer } from "../../../../../test/src/support/render/createDepthPrecisionRendererDouble";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createDepthPrecisionRendererDouble as depthRenderer } from "../../../../../tooling/test-runner/src/support/render/createDepthPrecisionRendererDouble";
 import { evaluateViewerCameraDepthPrecision } from "./evaluateViewerCameraDepthPrecision";
 
 type Source = Pick<IAutoMovieCamera, "id" | "near" | "far" | "depthPrecision">;

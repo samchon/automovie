@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { parse } from "yaml";
 
-import { repositoryRoot } from "../../../../test/src/support/evidence/repositoryRoot";
+import { repositoryRoot } from "../../../../tooling/test-runner/src/support/evidence/repositoryRoot";
 
 /**
  * The renderer enables member discovery for new workspaces and resolves the

@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 as Vector } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 
 describe("vector arithmetic", () => {
   test("computes components directly and gives each result its own record", () => {

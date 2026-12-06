@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A staged round prop keeps its launch and collider identity through rebound.

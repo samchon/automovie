@@ -1,5 +1,5 @@
-import { createCaptureRequest } from "../../../../../test/src/support/viewer/createCaptureRequest";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createCaptureRequest } from "../../../../../tooling/test-runner/src/support/viewer/createCaptureRequest";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { readInspectorAddress } from "./readInspectorAddress";
 
 describe("readInspectorAddress", (): void => {

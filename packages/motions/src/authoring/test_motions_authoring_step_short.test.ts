@@ -20,9 +20,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanFootLowest } from "../internal/foot-support/prepareHumanFootLowest";
 import { prepareReadHumanFoot } from "../internal/foot-support/prepareReadHumanFoot";
-import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
 
 /** The sampling step, seconds. */
 const STEP: number = 1 / 60;

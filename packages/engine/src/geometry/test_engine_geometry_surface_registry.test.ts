@@ -4,9 +4,9 @@ import type {
   IAutoMovieSweep,
   IAutoMovieSweepRig,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `registerSurfaceVertices` binds each sweep dependent once, at finalization,

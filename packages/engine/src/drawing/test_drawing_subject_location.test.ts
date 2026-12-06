@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../test/src/support/engine/canonicalDrawingEnvironment";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Schedule subjects retain their distinct declared graph locations.

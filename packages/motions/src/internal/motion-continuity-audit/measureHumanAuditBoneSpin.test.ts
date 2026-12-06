@@ -1,8 +1,8 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
 
-import { resolvedBones } from "../../../../../test/src/support/motions/resolvedBones";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { resolvedBones } from "../../../../../tooling/test-runner/src/support/motions/resolvedBones";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { HUMAN_AUDIT_TURN_SNAP } from "./HUMAN_AUDIT_TURN_SNAP";
 import { measureHumanAuditBoneSpin } from "./measureHumanAuditBoneSpin";

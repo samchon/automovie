@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { validationHasWarningCount } from "../../../../test/src/support/archetypes/validationHasWarningCount";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { validationHasWarningCount } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarningCount";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * `detectSupportToppling` compares a centre of mass with the convex hull of its

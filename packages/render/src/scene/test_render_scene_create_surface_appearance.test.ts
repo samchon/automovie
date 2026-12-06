@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 
 import { readMaterialShaderPatches } from "../internal/material-textures/readMaterialShaderPatches";
-import { singleMaterial } from "../../../../test/src/support/render/singleMaterial";
+import { singleMaterial } from "../../../../tooling/test-runner/src/support/render/singleMaterial";
 
 /**
  * `AutoMovieRenderSurfaceAppearance.create` lays a sampled appearance on a

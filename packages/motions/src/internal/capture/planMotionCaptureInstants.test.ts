@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPlanMotionCaptureInstants } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { planMotionCaptureInstants } from "./planMotionCaptureInstants";
 
 test("coalesces a millisecond and keeps its first second and distinct labels in declaration order", () => {

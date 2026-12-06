@@ -17,10 +17,10 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import type { IMotionHumanPerson } from "../../../../test/src/support/people/IMotionHumanPerson";
-import { MOTION_HUMAN_PEOPLE } from "../../../../test/src/support/people/MOTION_HUMAN_PEOPLE";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import type { IMotionHumanPerson } from "../../../../tooling/test-runner/src/support/people/IMotionHumanPerson";
+import { MOTION_HUMAN_PEOPLE } from "../../../../tooling/test-runner/src/support/people/MOTION_HUMAN_PEOPLE";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * The placed-scene collision check skips the pairs of a polygon man's own parts

@@ -7,7 +7,7 @@ import {
 import {
   prepareHumanArmKnotWeights,
 } from "./prepareHumanArmKnotWeights";
-import { nclose } from "../../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * `prepareReduceHumanArmKnots` carries a subproblem in the frame grid's

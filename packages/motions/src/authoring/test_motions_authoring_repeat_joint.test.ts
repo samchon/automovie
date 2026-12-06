@@ -16,11 +16,11 @@ import { AutoMovieMotionHumanRepeat } from "./AutoMovieMotionHumanRepeat";
 import type { IHumanStrokeClock } from "../internal/repeat-placement/IHumanStrokeClock";
 import { humanStrokeClock } from "../internal/repeat-placement/humanStrokeClock";
 import { prepareHumanStrokeAt } from "../internal/repeat-placement/prepareHumanStrokeAt";
-import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
+import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
 
 /**
  * `AutoMovieMotionHumanRepeat` nods a head by a joint stroke, paces a stroke

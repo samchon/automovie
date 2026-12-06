@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
-import { syntheticHumanPlan } from "../../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { syntheticHumanPlan } from "../../../../../tooling/test-runner/src/support/motions/synthetic/syntheticHumanPlan";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";

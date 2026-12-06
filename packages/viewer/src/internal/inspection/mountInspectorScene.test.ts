@@ -15,12 +15,12 @@ import {
 } from "@automovie/viewer";
 import * as THREE from "three";
 
-import { createRecordedFilmSubject } from "../../../../../test/src/support/render/createRecordedFilmSubject";
-import { filmResponseRendererFields } from "../../../../../test/src/support/viewer/filmResponseRendererFields";
-import { InspectorMountRecording } from "../../../../../test/src/support/viewer/InspectorMountRecording";
-import { nrows } from "../../../../../test/src/support/render/nrows";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecordedFilmSubject } from "../../../../../tooling/test-runner/src/support/render/createRecordedFilmSubject";
+import { filmResponseRendererFields } from "../../../../../tooling/test-runner/src/support/viewer/filmResponseRendererFields";
+import { InspectorMountRecording } from "../../../../../tooling/test-runner/src/support/viewer/InspectorMountRecording";
+import { nrows } from "../../../../../tooling/test-runner/src/support/render/nrows";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { describeInspectorPicks } from "./describeInspectorPicks";
 import { mountInspectorScene } from "./mountInspectorScene";

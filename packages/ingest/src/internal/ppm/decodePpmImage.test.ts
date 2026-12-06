@@ -3,7 +3,7 @@ import type {
   IAutoMovieRgb8Image,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { decodePpmImage } from "./decodePpmImage";
 
 describe("decodePpmImage", (): void => {

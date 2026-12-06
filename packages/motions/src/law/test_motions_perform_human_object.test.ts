@@ -13,7 +13,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { testAffordance } from "../../../../test/src/features/internal/fixtures/testAffordance";
+import { testAffordance } from "../../../../tooling/test-runner/src/support/motions/testAffordance";
 
 /**
  * How far a placed point or turn may stand from its closed form: a quarter turn

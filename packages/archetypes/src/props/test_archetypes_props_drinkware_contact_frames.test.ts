@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /** Metre rounding for the analytic cylinder and handle projections. */
 const ROUNDING: number = 1e-9;

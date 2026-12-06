@@ -1,6 +1,6 @@
 import type { IAutoMovieProjectile, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
 import { admitProjectileShapePose } from "./admitProjectileShapePose";
 import { prepareProjectileRoundContact } from "./prepareProjectileRoundContact";
 

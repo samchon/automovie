@@ -1,6 +1,6 @@
 import type { IAutoMovieRecoverySlabGraph } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 
 test("reuses prepared disconnected faces with crossed boundary order and no failed-query state", (): void => {

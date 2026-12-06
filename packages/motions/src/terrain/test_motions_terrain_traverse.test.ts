@@ -1,4 +1,4 @@
-import { terrainScenarios } from "../../../../test/src/support/motions/terrain/terrainScenarios";
+import { terrainScenarios } from "../../../../tooling/test-runner/src/support/motions/terrain/terrainScenarios";
 
 /**
  * Authored terrain contacts keep their cue, attitude and support in the take.

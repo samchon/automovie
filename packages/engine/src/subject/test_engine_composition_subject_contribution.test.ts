@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
+import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
 
 /** A leaf subject that contributes exactly what it was built with. */
 class Leaf extends AutoMovieEngineSubject<{ id: string }> {

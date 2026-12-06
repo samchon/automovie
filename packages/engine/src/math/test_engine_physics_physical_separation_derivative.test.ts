@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
-import { capsuleBoxSeparation } from "../../../../test/src/support/engine/capsuleBoxSeparation";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
+import { capsuleBoxSeparation } from "../../../../tooling/test-runner/src/support/engine/capsuleBoxSeparation";
 
 /**
  * Prepared self-separation rows follow local changes in signed distance.

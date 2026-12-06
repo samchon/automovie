@@ -1,7 +1,7 @@
 import { AutoMovieRenderBudgetPreflight } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { createCompiledShotSourceFixture } from "../../../../test/src/support/render/createCompiledShotSourceFixture";
+import { createCompiledShotSourceFixture } from "../../../../tooling/test-runner/src/support/render/createCompiledShotSourceFixture";
 
 /**
  * `AutoMovieRenderBudgetPreflight.targetSettingsOfShot` reads a shot's render

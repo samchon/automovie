@@ -4,12 +4,12 @@ import type {
   IAutoMovieSweepSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { sweepGirthTube } from "../../../../test/src/support/engine/sweepGirthTube";
-import { sweepRowPerimeter } from "../../../../test/src/support/engine/sweepRowPerimeter";
-import { sweepTransitionTube } from "../../../../test/src/support/engine/sweepTransitionTube";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { sweepGirthTube } from "../../../../tooling/test-runner/src/support/engine/sweepGirthTube";
+import { sweepRowPerimeter } from "../../../../tooling/test-runner/src/support/engine/sweepRowPerimeter";
+import { sweepTransitionTube } from "../../../../tooling/test-runner/src/support/engine/sweepTransitionTube";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Without a declared perimeter the subdivided limit falls short of a ring's

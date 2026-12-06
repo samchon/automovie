@@ -1,7 +1,7 @@
 import { AutoMovieRenderDelivery } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { createProductionVideoProbe } from "../../../../test/src/support/render/createProductionVideoProbe";
+import { createProductionVideoProbe } from "../../../../tooling/test-runner/src/support/render/createProductionVideoProbe";
 
 /**
  * `AutoMovieRenderDelivery.assertVideoProfile` accepts a probed MP4 that has

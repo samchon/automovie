@@ -18,7 +18,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanTravelLeafOpenDoor } from "../internal/door-traversal/humanTravelLeafOpenDoor";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 
 /**
  * `HumanTravelLeaf.openDoor` walks round with a leaf the standing arm would

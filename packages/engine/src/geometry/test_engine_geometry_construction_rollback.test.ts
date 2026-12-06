@@ -4,10 +4,10 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieConstructionView,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../../../test/src/support/engine/construction/ConstructionChecks";
-import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
+import { ConstructionChecks } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionChecks";
+import { ConstructionShapes } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionShapes";
 
 /**
  * A join that breaks a premise leaves its part's whole subtree out and its host

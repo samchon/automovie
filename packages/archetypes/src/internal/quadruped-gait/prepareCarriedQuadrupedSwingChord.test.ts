@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareCarriedQuadrupedSwingChord } from "./prepareCarriedQuadrupedSwingChord";
 
 // Two quarter-turn frames and one blend: under 64 rounding steps at horizontal magnitudes up to 20.

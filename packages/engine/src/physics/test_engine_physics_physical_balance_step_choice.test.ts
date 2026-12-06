@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalDisturbance } from "../../../../test/src/support/engine/PhysicalDisturbance";
-import { PhysicalStepChoice as S } from "../../../../test/src/support/engine/PhysicalStepChoice";
+import { PhysicalDisturbance } from "../../../../tooling/test-runner/src/support/engine/PhysicalDisturbance";
+import { PhysicalStepChoice as S } from "../../../../tooling/test-runner/src/support/engine/PhysicalStepChoice";
 
 /**
  * Which limb `AutoMovieEnginePhysicalBalance.assess` steps, and how `retarget`

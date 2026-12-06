@@ -13,9 +13,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * `AutoMovieEngineEntity.fromModel` lowers a model's articulation affordances

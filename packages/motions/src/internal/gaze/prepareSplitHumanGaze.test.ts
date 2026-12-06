@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IHumanGazeShares } from "./IHumanGazeShares";
 import { HUMAN_GAZE_SHARES } from "./HUMAN_GAZE_SHARES";
 import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";

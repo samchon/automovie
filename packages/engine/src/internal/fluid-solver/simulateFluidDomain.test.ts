@@ -3,7 +3,7 @@ import type {
   IAutoMovieFluidState,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { simulateFluidDomain } from "./simulateFluidDomain";
 
 /** Unit cells in one row at dt = 0.1, g = 10, walled, over a level bed. */

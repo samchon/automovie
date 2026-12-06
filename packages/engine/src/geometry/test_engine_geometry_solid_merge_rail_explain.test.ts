@@ -9,9 +9,9 @@ import type {
   IAutoMovieSolidRail,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { HumanSolidShapes } from "../../../../test/src/support/engine/HumanSolidShapes";
+import { HumanSolidShapes } from "../../../../tooling/test-runner/src/support/engine/HumanSolidShapes";
 
 /**
  * `AutoMovieEngineSolidMerge.create` names the premise its rail solve failed,

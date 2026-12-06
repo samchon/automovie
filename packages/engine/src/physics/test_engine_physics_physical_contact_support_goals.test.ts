@@ -8,9 +8,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
-import { PhysicalSupportFixtures } from "../../../../test/src/support/engine/PhysicalSupportFixtures";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
+import { PhysicalSupportFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalSupportFixtures";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Native coupled fitting retains original support intent and the correct

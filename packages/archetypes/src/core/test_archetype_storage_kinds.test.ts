@@ -6,8 +6,8 @@ import {
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../test/src/support/archetypes/archetypeModelSweep";
+import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
 
 /** A millimetre, the tolerance of #3368 for a placed contact. */
 const MM: number = 1e-3;

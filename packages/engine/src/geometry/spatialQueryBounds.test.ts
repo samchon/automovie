@@ -1,7 +1,7 @@
 import { AutoMovieEngineGeometry as Geometry } from "@automovie/engine";
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("spatial query bounds", () => {
   test("returns a full squared point distance or the first partial sum beyond the cutoff", () => {

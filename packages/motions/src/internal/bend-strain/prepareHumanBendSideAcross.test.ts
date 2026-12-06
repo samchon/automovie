@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanBendSideAcross } from "./prepareHumanBendSideAcross";
 
 test("drops the offset's component along the unit swivel axis", (): void => {

@@ -3,9 +3,9 @@ import {
   AutoMovieEngineCurve,
 } from "@automovie/engine";
 import type { IAutoMovieTessellateParametricAtlas64 as Atlas } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Canonical atlas planning and chart emission retain independent valid work

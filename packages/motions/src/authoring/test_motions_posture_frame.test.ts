@@ -5,8 +5,8 @@ import type {
 import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * `HumanFrame` converts between a performer's floor frame and the world: `x`

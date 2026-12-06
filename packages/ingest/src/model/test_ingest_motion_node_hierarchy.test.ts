@@ -1,7 +1,7 @@
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { createExternalModelHierarchyChain } from "../../../../test/src/support/ingest/model-hierarchy/createExternalModelHierarchyChain";
-import { inspectExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
+import { createExternalModelHierarchyChain } from "../../../../tooling/test-runner/src/support/ingest/model-hierarchy/createExternalModelHierarchyChain";
+import { inspectExternalModelHierarchyFixture } from "../../../../tooling/test-runner/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
 
 /**
  * A motion sampler retains its target and quaternion payload when its ancestry is deep.

@@ -31,10 +31,10 @@ import {
 import {
   prepareStationaryHumanMaterial,
 } from "../material-contact/geometry/prepareStationaryHumanMaterial";
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
 
 /**
  * Certify the whole displayed window from a placed hold.

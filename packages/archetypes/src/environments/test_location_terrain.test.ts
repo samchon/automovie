@@ -13,8 +13,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Verify rolling terrain's actual triangle error and named grade refusals.

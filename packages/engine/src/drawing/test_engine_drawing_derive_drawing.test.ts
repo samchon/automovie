@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../test/src/support/engine/canonicalDrawingEnvironment";
-import { canonicalDrawingView as drawingView } from "../../../../test/src/support/engine/canonicalDrawingView";
+import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
+import { canonicalDrawingView as drawingView } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingView";
 
 /**
  * `deriveDrawing` derives one sheet from a built environment and a

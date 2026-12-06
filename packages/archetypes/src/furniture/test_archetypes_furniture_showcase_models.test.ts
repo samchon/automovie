@@ -3,8 +3,8 @@ import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * The two Full Vision cases carry their own length and mass together.

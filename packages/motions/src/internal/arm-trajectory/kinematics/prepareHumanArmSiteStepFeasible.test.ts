@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanArmSiteStepFeasible } from "./prepareHumanArmSiteStepFeasible";
 
 type Box = Parameters<ReturnType<typeof prepareHumanArmSiteStepFeasible>>[1];

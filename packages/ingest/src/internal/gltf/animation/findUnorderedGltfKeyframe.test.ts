@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { findUnorderedGltfKeyframe } from "./findUnorderedGltfKeyframe";
 
 test("returns the earliest order violation for the parser's own diagnostic", () => {

@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionFlight } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Pin manoeuvre ownership and the captured film clock of a prepared flight.

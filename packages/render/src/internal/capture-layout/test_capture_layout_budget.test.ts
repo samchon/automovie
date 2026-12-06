@@ -7,7 +7,7 @@ import { AutoMovieRenderRasterSheet } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 import { planCaptureLayout } from "./planCaptureLayout";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * The Claude vision guide's reader: downsized above 1568 px, unreliable under

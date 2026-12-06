@@ -1,7 +1,7 @@
 import { AutoMovieRenderScreenplay } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { TREE_SCRIPT } from "../../../../test/src/support/engine/TREE_SCRIPT";
+import { TREE_SCRIPT } from "../../../../tooling/test-runner/src/support/engine/TREE_SCRIPT";
 
 /**
  * The screenplay document: the tree renders depth-first with the documented

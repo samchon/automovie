@@ -4,9 +4,9 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { HUMAN_TIMING_PAUSES } from "../internal/authored-motion-timing/HUMAN_TIMING_PAUSES";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 import { resolve as humanSkillResolve } from "../internal/striking-timing/human-skill/resolve";
 
 /**

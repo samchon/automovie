@@ -12,7 +12,7 @@ import type {
   WebGLRenderTarget,
 } from "three";
 
-import { material } from "../../../../test/src/support/engine/material";
+import { material } from "../../../../tooling/test-runner/src/support/engine/material";
 
 /**
  * Exercises ordinary source facts when manual mips cannot certify native

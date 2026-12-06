@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { applySoftBodyResolvedAnchors } from "./applySoftBodyResolvedAnchors";
 
 test("overwrites each anchored particle and no other, the last target winning", () => {

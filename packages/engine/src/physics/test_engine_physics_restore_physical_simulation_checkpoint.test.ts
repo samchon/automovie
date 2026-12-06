@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
+import { PhysicalFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
 
 /**
  * A resume restores each causal ledger as the bake held it at its snapshot, so

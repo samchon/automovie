@@ -8,8 +8,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareBlendHumanJoint } from "./prepareBlendHumanJoint";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /** Integer hinge endpoints and dyadic progress produce exact readings here. */
 const HINGE_TOLERANCE: number = 0;

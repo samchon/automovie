@@ -4,7 +4,7 @@ import {
 } from "@automovie/archetypes";
 import assert from "node:assert/strict";
 
-import { AnimalEquipmentFixture } from "../../../../test/src/support/archetypes/AnimalEquipmentFixture";
+import { AnimalEquipmentFixture } from "../../../../tooling/test-runner/src/support/archetypes/AnimalEquipmentFixture";
 
 /**
  * Finite equipment dimensions with overflowing geometry leave the builder intact.

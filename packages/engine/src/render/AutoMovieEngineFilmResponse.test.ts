@@ -1,6 +1,6 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 
-import { assert, test } from "../../../../test/src/support/unit";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineFilmResponse } from "../index";
 
 test("respondFilmColor adapts the Planckian white of the stated temperature to the D65 working white", (): void => {

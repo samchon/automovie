@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { measurementRestitutionArchetype } from "./measurementRestitutionArchetype";
 
 test("finds Jankowski's steel-on-steel row at its own 1 m/s impact speed", (): void => {

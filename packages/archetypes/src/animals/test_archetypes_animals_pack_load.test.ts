@@ -15,7 +15,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** Roundoff for one quaternion action and a world translation, in metres. */
 const METRES: number = 64 * Number.EPSILON;

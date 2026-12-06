@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { failureType } from "../../../../test/src/support/archetypes/failureType";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { failureType } from "../../../../tooling/test-runner/src/support/archetypes/failureType";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineCollision } from "../index";
 
 describe("AutoMovieEngineCollision", (): void => {

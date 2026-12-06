@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkPoseRoom } from "./prepareHumanTrunkPoseRoom";
 import { prepareHumanTrunkPoseTwist } from "./prepareHumanTrunkPoseTwist";

@@ -4,7 +4,7 @@ import type {
   IAutoMoviePlanarCurveSource,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
 describe("validateRecoveryConicApproximation", (): void => {

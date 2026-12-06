@@ -1,7 +1,7 @@
 import type { IAutoMovieMaterial } from "@automovie/interface";
 
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineModelValidation } from "../index";
 
 describe("AutoMovieEngineModelValidation", (): void => {

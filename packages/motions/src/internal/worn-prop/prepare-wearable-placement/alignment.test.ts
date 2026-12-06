@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { testAffordance } from "../../../../../../test/src/features/internal/fixtures/testAffordance";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { testAffordance } from "../../../../../../tooling/test-runner/src/support/motions/testAffordance";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { UP } from "../../reference-frames/UP";
 import { ZERO } from "../../reference-frames/ZERO";
 import { alignment } from "./alignment";

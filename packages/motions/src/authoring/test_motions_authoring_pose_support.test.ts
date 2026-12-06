@@ -22,10 +22,10 @@ import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersLowest } from "../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
 
 /**
  * The pose owner's lying attitude, its rest on a support and its pivot.

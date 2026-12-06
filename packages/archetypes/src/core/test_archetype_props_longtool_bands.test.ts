@@ -5,8 +5,8 @@ import {
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeBandSweep } from "../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
+import { archetypeBandSweep } from "../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
 
 /**
  * A fishing rod and a forest axe stay inside their sources' dimensions for

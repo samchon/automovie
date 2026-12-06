@@ -2,7 +2,7 @@ import { AutoMovieEngineKinematics } from "@automovie/engine";
 import { AutoMovieHumanoidBone } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
 
 /**
  * Observe literal region sizes, selected semantic membership, disjointness and

@@ -1,6 +1,6 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { sampleHumanDigitKnots } from "./sampleHumanDigitKnots";
 
 test("Digit knots use cyclic neighbours on both sides of the seam", () => {

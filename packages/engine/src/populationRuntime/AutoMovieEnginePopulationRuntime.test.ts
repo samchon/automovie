@@ -5,8 +5,8 @@ import type {
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
-import { vclose } from "../../../../test/src/features/internal/vclose";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
 import {
   AutoMovieEngineMath,
   AutoMovieEnginePopulationRuntime,

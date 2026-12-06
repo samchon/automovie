@@ -14,8 +14,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Preparation follows the action shown by a dependency read and completes

@@ -9,11 +9,11 @@ import { TestValidator } from "@nestia/e2e";
 import {
   gatePerformShotCompiledMotions,
 } from "./gatePerformShotCompiledMotions";
-import { createSkeleton } from "../../../../../test/src/support/archetypes/createSkeleton";
-import { joint } from "../../../../../test/src/features/internal/joint";
-import { keyframe } from "../../../../../test/src/support/engine/keyframe";
-import { makeMotion } from "../../../../../test/src/support/engine/makeMotion";
-import { makePose } from "../../../../../test/src/features/internal/makePose";
+import { createSkeleton } from "../../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
+import { joint } from "../../../../../tooling/test-runner/src/support/engine/joint";
+import { keyframe } from "../../../../../tooling/test-runner/src/support/engine/keyframe";
+import { makeMotion } from "../../../../../tooling/test-runner/src/support/engine/makeMotion";
+import { makePose } from "../../../../../tooling/test-runner/src/support/engine/makePose";
 
 /**
  * The compiled-motion gate roots a removed channel at the authored action

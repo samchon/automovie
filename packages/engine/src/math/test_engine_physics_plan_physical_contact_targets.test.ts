@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
+import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
 
 /**
  * `preparePlanPhysicalContactTargets`'s self-avoidance fit resolves a body's own

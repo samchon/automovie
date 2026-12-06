@@ -1,7 +1,7 @@
 import { AutoMovieRenderScrub } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * `frameTimes` samples a clip at index / fps for round(duration × fps) frames.

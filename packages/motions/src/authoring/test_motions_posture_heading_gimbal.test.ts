@@ -3,8 +3,8 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieMotionHumanPose } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { makeRng } from "../../../../test/src/support/engine/makeRng";
-import { qclose } from "../../../../test/src/features/internal/qclose";
+import { makeRng } from "../../../../tooling/test-runner/src/support/engine/makeRng";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
 
 /**
  * Reading a whole-body rotation back as yaw, pitch and roll gives angles that

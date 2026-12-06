@@ -1,6 +1,6 @@
 import { Matrix4 } from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import { blendDualSkinVertex } from "./blendDualSkinVertex";
 import { blendLinearSkinVertex } from "./blendLinearSkinVertex";

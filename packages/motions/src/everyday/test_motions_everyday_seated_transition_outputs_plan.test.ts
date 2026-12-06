@@ -10,11 +10,11 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
-import { ankleCrossFixture } from "../../../../test/src/support/motions/fixtures/ankleCrossFixture";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { ankleCrossFixture } from "../../../../tooling/test-runner/src/support/motions/fixtures/ankleCrossFixture";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Preserve authored cues and chair support for seated continuations.

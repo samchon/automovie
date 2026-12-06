@@ -1,6 +1,6 @@
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineMotionBrachiation as Brachiation } from "../index";
 
 const radius = Math.sqrt(3) / 2;

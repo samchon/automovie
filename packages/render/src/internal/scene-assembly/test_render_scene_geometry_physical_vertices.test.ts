@@ -8,7 +8,7 @@ import {
   InterleavedBufferAttribute,
 } from "three";
 
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Render geometry owns copies of generated physical source incidence and reads

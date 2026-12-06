@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import {
   WALK_ROOT_REFERENCE_HIP,
 } from "../../locomotion/WALK_ROOT_REFERENCE_HIP";

@@ -26,10 +26,10 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { testAffordance } from "../../../../test/src/features/internal/fixtures/testAffordance";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../tooling/test-runner/src/support/motions/testAffordance";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Pin rung and rail grips on the fixed material of an authored climb.

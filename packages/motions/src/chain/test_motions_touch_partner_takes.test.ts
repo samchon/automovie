@@ -18,8 +18,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertTakeClean } from "../../../../test/src/support/motions/assertTakeClean";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { assertTakeClean } from "../../../../tooling/test-runner/src/support/motions/assertTakeClean";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 
 /**
  * A cheek kiss and a shoulder pat between two standing partners, each staged

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { undeclaredSoftBodyState } from "./undeclaredSoftBodyState";
 
 test("names the domain and the undeclared state", () => {

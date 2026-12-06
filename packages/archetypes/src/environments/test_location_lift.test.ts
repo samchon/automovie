@@ -13,11 +13,11 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { prepareHumanFootSockets } from "../../../motions/src/internal/foot-support/prepareHumanFootSockets";
-import { motionHumanBody } from "../../../../test/src/support/human/motionHumanBody";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
-import { environmentLiftActor } from "../../../../test/src/support/archetypes/environments/environmentLiftActor";
-import { environmentLiftFixture } from "../../../../test/src/support/archetypes/environments/environmentLiftFixture";
+import { motionHumanBody } from "../../../../tooling/test-runner/src/support/human/motionHumanBody";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { environmentLiftActor } from "../../../../tooling/test-runner/src/support/archetypes/environments/environmentLiftActor";
+import { environmentLiftFixture } from "../../../../tooling/test-runner/src/support/archetypes/environments/environmentLiftFixture";
 
 /**
  * The same geometry and clip frames locate the lift, both doors and the rider.

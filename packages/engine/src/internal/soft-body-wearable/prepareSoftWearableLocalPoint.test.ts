@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareSoftWearableLocalPoint } from "./prepareSoftWearableLocalPoint";
 
 test("rotates the local offset and translates it to the placement", () => {

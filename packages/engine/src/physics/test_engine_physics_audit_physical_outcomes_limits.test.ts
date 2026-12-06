@@ -12,7 +12,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
+import { PhysicalFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
 
 /**
  * Invalid numeric promises and observations never become a successful audit.

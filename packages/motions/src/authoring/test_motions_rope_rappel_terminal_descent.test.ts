@@ -26,9 +26,9 @@ import {
 import { strict as assert } from "node:assert";
 
 import { humanRopeRope } from "../internal/locomotion/traversal/humanRopeRope";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { testAffordance } from "../../../../test/src/features/internal/fixtures/testAffordance";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../tooling/test-runner/src/support/motions/testAffordance";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * A held braking grip carries a simulated rope descent into a floor landing.

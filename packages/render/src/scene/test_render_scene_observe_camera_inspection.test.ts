@@ -10,7 +10,7 @@ import {
   Scene,
 } from "three";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A required box is checked against actual delivery projection and depth while

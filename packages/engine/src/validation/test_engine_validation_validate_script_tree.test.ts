@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createScriptTreeFixture } from "../../../../test/src/support/engine/createScriptTreeFixture";
+import { createScriptTreeFixture } from "../../../../tooling/test-runner/src/support/engine/createScriptTreeFixture";
 
 /**
  * `validateScriptTree` admits a screenplay refinement tree joined one-to-one to

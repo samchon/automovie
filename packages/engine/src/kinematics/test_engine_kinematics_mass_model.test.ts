@@ -12,10 +12,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanFixture } from "../../../../test/src/support/engine/fixtures/IHumanFixture";
-import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
-import { qclose } from "../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import type { IHumanFixture } from "../../../../tooling/test-runner/src/support/engine/fixtures/IHumanFixture";
+import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Prepare and read a segmental mass snapshot of the average adult rig.

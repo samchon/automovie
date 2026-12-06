@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalOriginTransform as originTransform } from "../../../../test/src/support/engine/canonicalOriginTransform";
-import { makeProp } from "../../../../test/src/support/engine/makeProp";
-import { primitivePart } from "../../../../test/src/support/engine/primitivePart";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { canonicalOriginTransform as originTransform } from "../../../../tooling/test-runner/src/support/engine/canonicalOriginTransform";
+import { makeProp } from "../../../../tooling/test-runner/src/support/engine/makeProp";
+import { primitivePart } from "../../../../tooling/test-runner/src/support/engine/primitivePart";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Read per-part element boxes and distinguish a working box from undeclared and

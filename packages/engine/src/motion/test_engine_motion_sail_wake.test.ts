@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionSail } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Pins the hull-relative elevation stamp, its symmetry and its low-speed fade.

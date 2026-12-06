@@ -1,4 +1,4 @@
-import { sceneRecipeScenarios } from "../../../../test/src/support/motions/scene/sceneRecipeScenarios";
+import { sceneRecipeScenarios } from "../../../../tooling/test-runner/src/support/motions/scene/sceneRecipeScenarios";
 
 /**
  * Pin the canine partner recipe's cue and its fitted lead requirement.

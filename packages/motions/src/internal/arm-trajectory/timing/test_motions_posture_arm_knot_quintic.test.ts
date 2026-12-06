@@ -21,7 +21,7 @@ import {
 import {
   prepareHumanArmKnotSpan,
 } from "./prepareHumanArmKnotSpan";
-import { nclose } from "../../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A six-term basis evaluated on inputs below 50 in scale, with polynomial

@@ -16,9 +16,9 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { compileMaterialShaderSource } from "../../../../test/src/support/render/compileMaterialShaderSource";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { surfaceTriangleOf } from "../../../../test/src/support/render/surfaceTriangleOf";
+import { compileMaterialShaderSource } from "../../../../tooling/test-runner/src/support/render/compileMaterialShaderSource";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { surfaceTriangleOf } from "../../../../tooling/test-runner/src/support/render/surfaceTriangleOf";
 
 /**
  * A worn material's geometry and texture carry exactly the feature edges and

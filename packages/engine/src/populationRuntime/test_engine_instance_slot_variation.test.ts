@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createInstanceVariationPlacement as crowd } from "../../../../test/src/support/engine/createInstanceVariationPlacement";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { createInstanceVariationPlacement as crowd } from "../../../../tooling/test-runner/src/support/engine/createInstanceVariationPlacement";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 const LEGACY_KEYS: readonly string[] = [
   "facingDeg",

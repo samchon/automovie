@@ -1,6 +1,6 @@
 import { AutoMovieEngineConstructionLocalScaleMinorant as Minorant } from "@automovie/engine";
 import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * `AutoMovieEngineConstructionLocalScaleMinorant.create` attenuates a positive

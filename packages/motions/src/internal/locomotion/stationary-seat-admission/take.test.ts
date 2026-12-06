@@ -6,7 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import { results } from "../stationary-seat-admission-2/results";
 import type { IHandover } from "./IHandover";
 import type { IInputs } from "./IInputs";

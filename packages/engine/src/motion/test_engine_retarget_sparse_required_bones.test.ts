@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { retargetValidationFixture } from "../../../../test/src/support/engine/retargetValidationFixture";
+import { retargetValidationFixture } from "../../../../tooling/test-runner/src/support/engine/retargetValidationFixture";
 
 const { motion, skeleton } = retargetValidationFixture;
 

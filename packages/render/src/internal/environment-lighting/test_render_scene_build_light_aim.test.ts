@@ -15,8 +15,8 @@ import {
 } from "three";
 
 import { buildLight } from "./buildLight";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /** Eight arithmetic stages at magnitude at most four, including normalization. */
 const AIM_TOLERANCE: number = 32 * Number.EPSILON;

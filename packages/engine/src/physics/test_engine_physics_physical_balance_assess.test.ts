@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalStepChoice as S } from "../../../../test/src/support/engine/PhysicalStepChoice";
+import { PhysicalStepChoice as S } from "../../../../tooling/test-runner/src/support/engine/PhysicalStepChoice";
 
 /**
  * `AutoMovieEnginePhysicalBalance.assess` triggers, places and times a biped's

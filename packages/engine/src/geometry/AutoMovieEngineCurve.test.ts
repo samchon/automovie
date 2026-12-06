@@ -5,8 +5,8 @@ import type {
 
 import {
   throwsError,
-} from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../test/src/support/unit";
+} from "../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineCurve } from "../index";
 
 test("rejects invalid bicubic control addresses before tessellation", (): void => {

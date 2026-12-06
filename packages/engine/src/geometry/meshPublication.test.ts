@@ -5,12 +5,12 @@ import type {
   IAutoMovieMeshTransform,
 } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 import {
   assert,
   describe,
   test,
-} from "../../../../test/src/support/unit.ts";
+} from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("mesh publication", () => {
   test("transforms reflected winding and inverse normals without losing finite small coordinates", (): void => {

@@ -1,7 +1,7 @@
 import { AutoMovieEngineMath as MathEngine } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 
 describe("segment distance", () => {
   test("measures parallel, skew, crossing and endpoint gaps in metres and squared metres", () => {

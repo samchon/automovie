@@ -23,10 +23,10 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { footwearEntryFixture } from "../../../../test/src/support/motions/authoring/footwearEntryFixture";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { footwearEntryFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/footwearEntryFixture";
 
 /**
  * Pin the seated exchange to the caller's clock and retain its two supports.

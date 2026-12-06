@@ -2,7 +2,7 @@ import { AutoMovieRenderFormationCycle } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createFormationCycleLiteral } from "../../../../test/src/support/render/createFormationCycleLiteral";
+import { createFormationCycleLiteral } from "../../../../tooling/test-runner/src/support/render/createFormationCycleLiteral";
 
 /**
  * `createFormationCycleShadowMaterials` gives a tier's cycle a depth and a

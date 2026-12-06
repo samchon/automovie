@@ -1,8 +1,8 @@
 import type { IAutoMovieTrack } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
-import { clip } from "../../../../test/src/support/engine/clip";
-import { verifyFiniteClipSampling } from "../../../../test/src/support/engine/verifyFiniteClipSampling";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { clip } from "../../../../tooling/test-runner/src/support/engine/clip";
+import { verifyFiniteClipSampling } from "../../../../tooling/test-runner/src/support/engine/verifyFiniteClipSampling";
 import { AutoMovieEngineSequence as Sequence } from "../index";
 
 describe("AutoMovieEngineSequence", () => {

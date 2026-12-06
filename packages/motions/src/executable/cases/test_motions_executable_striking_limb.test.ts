@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   StrikingLimb,
 } from "./StrikingLimb";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** How near a signed distance comes to its closed form, metres. */
 const EXACT: number = 1e-12;

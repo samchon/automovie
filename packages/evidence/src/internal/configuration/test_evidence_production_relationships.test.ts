@@ -7,7 +7,7 @@ import fs from "node:fs";
 
 import type { IProductionConfigProps } from "./IProductionConfigProps";
 import { collectProductionClaims } from "./collectProductionClaims";
-import { ProductionWorkflowFixture } from "../../../../../test/src/support/evidence/ProductionWorkflowFixture";
+import { ProductionWorkflowFixture } from "../../../../../tooling/test-runner/src/support/evidence/ProductionWorkflowFixture";
 
 /**
  * Factory relationships allow event braiding while preserving script-scene

@@ -10,8 +10,8 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 function v(x: number, z: number, y: number = 0): IAutoMovieVector3 {
   return { x, y, z };

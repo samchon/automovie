@@ -19,8 +19,8 @@ import {
 } from "../arm-trajectory/prepareHumanArmTrajectoryContext";
 import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../arm-trajectory/human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
 

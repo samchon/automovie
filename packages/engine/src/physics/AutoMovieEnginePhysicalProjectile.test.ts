@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineAir, AutoMovieEnginePhysicalProjectile as Projectile, AutoMovieEnginePhysics } from "../index";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 

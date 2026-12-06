@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { qclose } from "../../../../test/src/features/internal/qclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
 
 /**
  * A limit stage bounds the joint rotations requested by earlier modifiers.

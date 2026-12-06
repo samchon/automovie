@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanBoardSites } from "./prepareHumanBoardSites";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -105,4 +105,37 @@ test("binds each live site once and refuses a missing declaration before binding
     ["front", 1],
     ["rear", 1],
   ]);
+});
+
+test("reads both sites through one batched read when the board offers one", (): void => {
+  const bindings: (readonly string[])[] = [];
+  const sampled: number[] = [];
+  const board: IAutoMovieMotionHumanPropReader = {
+    prop,
+    frame(): never {
+      throw Error("A batched read provides its own world frames");
+    },
+    prepareSite(): never {
+      throw Error("A batched read replaces the single-site reads");
+    },
+    prepareSites(ids) {
+      bindings.push(ids);
+      return (film) => {
+        sampled.push(film);
+        return ids.map((id) => ({
+          position: { x: id === "front" ? film + 2 : film - 3, y: 0, z: 0 },
+          rotation: identity,
+        }));
+      };
+    },
+  };
+
+  assert.equal(prepareHumanBoardSites(board, "missing", "rear"), undefined);
+  assert.deepEqual(bindings, []);
+  const read = prepareHumanBoardSites(board, "front", "rear");
+  assert(read);
+  assert.deepEqual(bindings, [["front", "rear"]]);
+  assert.deepEqual(read(6).map((site) => site.position.x), [8, 3]);
+  assert.deepEqual(read(1).map((site) => site.position.x), [3, -2]);
+  assert.deepEqual(sampled, [6, 1]);
 });

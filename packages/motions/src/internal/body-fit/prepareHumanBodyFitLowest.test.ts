@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanBodyFitLowest } from "./prepareHumanBodyFitLowest";
 
 test("keeps the first equal support height for a single bearing part", () => {

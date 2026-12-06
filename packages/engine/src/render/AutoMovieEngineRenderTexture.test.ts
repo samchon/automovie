@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../test/src/support/unit";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineRenderTexture } from "../index";
 
 test("measureTextureStorage is the bytes of a texture", (): void => {

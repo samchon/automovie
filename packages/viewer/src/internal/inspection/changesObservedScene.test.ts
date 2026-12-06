@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieRenderInspectionRequest } from "@automovie/render";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
 import { changesObservedScene } from "./changesObservedScene";
 
 describe("changesObservedScene", (): void => {

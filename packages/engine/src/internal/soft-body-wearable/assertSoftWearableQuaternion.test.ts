@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { assertSoftWearableQuaternion } from "./assertSoftWearableQuaternion";
 
 test("admits a unit rotation within a squared error of 1e-6", () => {

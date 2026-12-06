@@ -1,7 +1,7 @@
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
+import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
 
 /**
  * Check which body can reach the reconstructed over-head placement point.

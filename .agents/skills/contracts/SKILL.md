@@ -32,7 +32,7 @@ Update the declaration's Evidence document in the same commit as the declaration
 
 ## Selection
 
-`evidence.config.ts` in each package and in `test/` selects the files and declaration kinds.
+`evidence.config.ts` in each package and in `tooling/test-runner/` selects the files and declaration kinds.
 
 From a package, run `pnpm exec evidence list` or `pnpm exec evidence inspect '<target>'`. An inactive claim means an unmatched selector, which may lack a diagnostic.
 

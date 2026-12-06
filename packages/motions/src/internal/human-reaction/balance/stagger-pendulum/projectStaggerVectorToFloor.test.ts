@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
 import { projectStaggerVectorToFloor } from "./projectStaggerVectorToFloor";
 
 test("drops the vertical component and keeps the floor components", () => {

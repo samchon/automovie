@@ -10,9 +10,9 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { singleMaterial } from "../../../../test/src/support/render/singleMaterial";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { singleMaterial } from "../../../../tooling/test-runner/src/support/render/singleMaterial";
 
 /**
  * Eligible rigid anisotropic meshes receive unit tangents without replacing

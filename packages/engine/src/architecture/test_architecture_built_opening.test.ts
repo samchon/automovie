@@ -17,16 +17,16 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { BUILT_OPENING_TEST_NO_ROTATION as NO_ROTATION } from "../../../../test/src/support/engine/BUILT_OPENING_TEST_NO_ROTATION";
-import { assertBuiltOpeningTestRefusals } from "../../../../test/src/support/engine/assertBuiltOpeningTestRefusals";
-import { builtOpeningTestPartition as partition } from "../../../../test/src/support/engine/builtOpeningTestPartition";
-import { builtOpeningTestRefusalPaths as refusalPaths } from "../../../../test/src/support/engine/builtOpeningTestRefusalPaths";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../test/src/support/numeric/qclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { sameProductData } from "../../../../test/src/support/engine/sameProductData";
+import { BUILT_OPENING_TEST_NO_ROTATION as NO_ROTATION } from "../../../../tooling/test-runner/src/support/engine/BUILT_OPENING_TEST_NO_ROTATION";
+import { assertBuiltOpeningTestRefusals } from "../../../../tooling/test-runner/src/support/engine/assertBuiltOpeningTestRefusals";
+import { builtOpeningTestPartition as partition } from "../../../../tooling/test-runner/src/support/engine/builtOpeningTestPartition";
+import { builtOpeningTestRefusalPaths as refusalPaths } from "../../../../tooling/test-runner/src/support/engine/builtOpeningTestRefusalPaths";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { sameProductData } from "../../../../tooling/test-runner/src/support/engine/sameProductData";
 
 /**
  * Join architectural voids to the wall kernel, place operating panels and

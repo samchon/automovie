@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
 import { preparePlanRunStance } from "./preparePlanRunStance";
 

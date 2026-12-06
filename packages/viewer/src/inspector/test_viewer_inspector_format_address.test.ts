@@ -1,6 +1,6 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import { AutoMovieViewerInspector } from "@automovie/viewer";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * `AutoMovieViewerInspector.formatAddress` writes a request as query text that reads

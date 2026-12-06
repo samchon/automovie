@@ -4,10 +4,10 @@ import type {
   IAutoMovieTessellation,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { surfaceTriangleOf } from "../../../../test/src/support/render/surfaceTriangleOf";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { surfaceTriangleOf } from "../../../../tooling/test-runner/src/support/render/surfaceTriangleOf";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `measureFeatureEdges` finds a welded mesh's sharp bends (30 degrees or more),

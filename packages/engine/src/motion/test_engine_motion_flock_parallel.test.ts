@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionCrowd } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Parallel agents conserve their spacing and polarization.

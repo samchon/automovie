@@ -41,7 +41,7 @@ Directors, writers, reviewers and Evidence answerers pursue perfection. Each ins
 
 ## Skills
 
-Open the applicable skill and only the pages it routes you to for this task. Before changing files under a folder with its own `AGENTS.md`, such as a package, `test/` or `website/`, read that file.
+Open the applicable skill and only the pages it routes you to for this task. Before changing files under a folder with its own `AGENTS.md`, such as a package, `tooling/test-runner/` or `website/`, read that file.
 
 | Skill | Use when |
 | --- | --- |

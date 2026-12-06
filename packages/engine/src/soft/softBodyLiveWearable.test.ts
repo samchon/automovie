@@ -1,6 +1,6 @@
 import type { IAutoMovieSoftBodyDomain } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 type Boundary = Pick<IAutoMovieSoftBodyDomain, "id" | "anchors" | "colliders">;

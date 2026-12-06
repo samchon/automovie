@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { sameProductData } from "../../../../test/src/support/engine/sameProductData";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { sameProductData } from "../../../../tooling/test-runner/src/support/engine/sameProductData";
 
 const context: IAutoMovieShotBuildContext = {} as IAutoMovieShotBuildContext;
 

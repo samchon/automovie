@@ -13,9 +13,9 @@ import { AutoMovieMotionHumanGrip } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Drive a slider on the hand's stroke clock from its existing joint state.

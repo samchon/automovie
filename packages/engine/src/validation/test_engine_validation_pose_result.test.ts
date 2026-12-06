@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
-import { createValidPose } from "../../../../test/src/support/engine/createValidPose";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { joint } from "../../../../test/src/features/internal/joint";
-import { makePose } from "../../../../test/src/features/internal/makePose";
+import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
+import { createValidPose } from "../../../../tooling/test-runner/src/support/engine/createValidPose";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { joint } from "../../../../tooling/test-runner/src/support/engine/joint";
+import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
 
 /**
  * `validatePoseResult` admits a pose against its target rig: skeleton identity,

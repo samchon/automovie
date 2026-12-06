@@ -8,8 +8,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /** Rounding of one sphere's placement and distance, metres. */
 const ROUNDING: number = 1e-12;

@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionVehicle } from "@automovie/engine";
 import type { IAutoMovieMotionVehicle } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * `AutoMovieEngineMotionVehicle.tow` gives a towed axle's hitch angle after its

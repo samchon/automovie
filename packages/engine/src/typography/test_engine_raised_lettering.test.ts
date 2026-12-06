@@ -3,9 +3,9 @@ import { AutoMovieIngestFont } from "@automovie/ingest";
 import type { IAutoMovieFont, IAutoMovieMesh } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { syntheticTrueTypeFont } from "../../../../test/src/support/engine/syntheticTrueTypeFont";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { syntheticTrueTypeFont } from "../../../../tooling/test-runner/src/support/engine/syntheticTrueTypeFont";
 
 /**
  * Raised lettering is a closed solid per letter whose volume is its ink area

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
 import { exerciseKeyPosed } from "./exerciseKeyPosed";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 test("turns the key by the entry heading at the origin with no limb goals", () => {
   const key: IAutoMovieMotionHumanExerciseKey.IKey = {

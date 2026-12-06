@@ -20,7 +20,7 @@ import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanPreparedStride } from "./IQuadrupedStridePlanPreparedStride";
 import type { QuadrupedSwingGoalRead } from "./QuadrupedSwingGoalRead";
 import { prepareQuadrupedSwingGoal } from "./prepareQuadrupedSwingGoal";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** Roundoff for transforming a point on the rotated footprint. */
 const ROTATION_ROUNDOFF: number = 16 * Number.EPSILON;

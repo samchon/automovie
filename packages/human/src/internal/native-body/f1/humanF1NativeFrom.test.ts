@@ -1,7 +1,7 @@
 import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
 import type { IAutoMovieHumanF1NativeRoot } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 import { humanConicLoftMirror } from "../../conic/conic-loft/humanConicLoftMirror";
 import { humanConicLoftPart } from "../../conic/conic-loft/humanConicLoftPart";

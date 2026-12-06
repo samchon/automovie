@@ -1,6 +1,6 @@
 import type { IAutoMovieSuperposeMinimumJerk, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { prepareMotionSuperposedMinimumJerk } from "./prepareMotionSuperposedMinimumJerk";
 import { prepareMotionSuperposedMinimumJerkPosition } from "./prepareMotionSuperposedMinimumJerkPosition";
 

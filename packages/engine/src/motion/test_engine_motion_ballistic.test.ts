@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { qclose } from "../../../../test/src/features/internal/qclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
 
 /**
  * `AutoMovieEngineMotionBallistic` reads a ball's flight in closed form.

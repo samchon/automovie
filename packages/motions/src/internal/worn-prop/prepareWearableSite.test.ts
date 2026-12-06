@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { testAffordance } from "../../../../../test/src/features/internal/fixtures/testAffordance";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IWearableSite } from "./prepare-wearable-site/IWearableSite";
 import { prepareWearablePlacement } from "./prepareWearablePlacement";

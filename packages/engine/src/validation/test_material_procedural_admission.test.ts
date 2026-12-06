@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { boxModel } from "../../../../test/src/support/engine/boxModel";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { boxModel } from "../../../../tooling/test-runner/src/support/engine/boxModel";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
 
 /**
  * Model admission accepts a well-formed procedural surface and refuses each

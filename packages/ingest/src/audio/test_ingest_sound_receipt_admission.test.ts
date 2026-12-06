@@ -3,10 +3,10 @@ import type {
   IAutoMovieAdmitProductionTtsReceipt,
   IAutoMovieProductionTtsReceipt,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { createDialogueReceiptFixture } from "../../../../test/src/support/engine/createDialogueReceiptFixture";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { createDialogueReceiptFixture } from "../../../../tooling/test-runner/src/support/engine/createDialogueReceiptFixture";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * A generated line's receipt is admitted only against its own line and bytes.

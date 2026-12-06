@@ -15,7 +15,7 @@ import {
   prepareHumanArmTrajectoryContext,
 } from "../prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "../solver/prepareHumanArmTrajectoryEvaluate";
-import { syntheticArmPath } from "../../../../../../test/src/support/motions/armPlanner/syntheticArmPath";
+import { syntheticArmPath } from "../../../../../../tooling/test-runner/src/support/motions/armPlanner/syntheticArmPath";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-trajectory-model/IWorst";

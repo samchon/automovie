@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
 
 const square: { x: number; y: number }[] = [
   { x: 0, y: 0 },

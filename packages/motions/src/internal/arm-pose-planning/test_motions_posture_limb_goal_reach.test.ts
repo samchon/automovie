@@ -18,8 +18,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareApplyHumanLimbFit } from "../limb-chain-placement/prepareApplyHumanLimbFit";
 import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A limb goal states what it promises when the limb cannot reach its point

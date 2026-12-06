@@ -7,11 +7,11 @@ import type {
   IAutoMoviePlanarPoint,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 import {
   throwsError,
-} from "../../../../test/src/features/internal/throwsError";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+} from "../../../../tooling/test-runner/src/support/throwsError";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineDrawing } from "../index";
 
 describe("AutoMovieEngineDrawing", (): void => {

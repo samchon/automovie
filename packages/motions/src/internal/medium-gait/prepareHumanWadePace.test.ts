@@ -3,8 +3,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automo
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
 import { prepareSum } from "../aquatic-motion/human-water/prepareSum";
 import { WADE_DEPTH } from "./human-medium-walk-data/WADE_DEPTH";
 import { WADE_SHARE } from "./human-medium-walk-data/WADE_SHARE";

@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { filmEffectRecipe } from "../../../../test/src/support/engine/filmEffectRecipe";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { filmEffectRecipe } from "../../../../tooling/test-runner/src/support/engine/filmEffectRecipe";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * A localized effect can widen by individual particle age and stop growing at

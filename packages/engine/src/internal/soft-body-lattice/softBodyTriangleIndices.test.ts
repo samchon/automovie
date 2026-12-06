@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { softBodyTriangleIndices } from "./softBodyTriangleIndices";
 
 test("splits each quad of a 3 x 2 lattice into two triangles in row order", () => {

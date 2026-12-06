@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { planVideoSceneCuts } from "./planVideoSceneCuts";
 import { readVideoSceneCuts } from "./readVideoSceneCuts";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * The FFmpeg runs of a video capture are planned as argument lists and their

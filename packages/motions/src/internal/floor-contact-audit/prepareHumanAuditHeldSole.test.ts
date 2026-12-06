@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { auditStanceMotion } from "../../../../../test/src/features/internal/auditStanceMotion";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { auditStanceMotion } from "../../../../../tooling/test-runner/src/support/motions/auditStanceMotion";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareHumanAuditHeldSole } from "./prepareHumanAuditHeldSole";
 

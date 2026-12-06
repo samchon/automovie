@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { encodeTestPng } from "../../../../test/src/support/engine/encodeTestPng";
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { encodeTestPng } from "../../../../tooling/test-runner/src/support/engine/encodeTestPng";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
 
 /**
  * Model admission of carried images and their place in the texture closure: the

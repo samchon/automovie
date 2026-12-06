@@ -10,8 +10,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { flattenInstancedModel } from "../internal/formation-instancing/flattenInstancedModel";
-import { IDENTITY_TRANSFORM } from "../../../../test/src/features/internal/IDENTITY_TRANSFORM";
-import { createModel } from "../../../../test/src/features/internal/createModel";
+import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
 
 /**
  * A formation cycle baked from a given pose table plays those poses: each

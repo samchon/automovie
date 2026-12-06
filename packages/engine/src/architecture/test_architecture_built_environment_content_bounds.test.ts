@@ -13,11 +13,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { makeProp } from "../../../../test/src/support/engine/makeProp";
-import { primitivePart } from "../../../../test/src/support/engine/primitivePart";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { makeProp } from "../../../../tooling/test-runner/src/support/engine/makeProp";
+import { primitivePart } from "../../../../tooling/test-runner/src/support/engine/primitivePart";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Measure staged room contents, descendants and current door state separately

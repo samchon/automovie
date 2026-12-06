@@ -6,9 +6,9 @@ import type {
   IAutoMovieSpaceAirRequest,
 } from "@automovie/interface";
 
-import { assertAnalysisEnvelopeHygrothermalPart1 } from "../../../../test/src/support/engine/assertAnalysisEnvelopeHygrothermalPart1";
-import { assertAnalysisEnvelopeHygrothermalPart2 } from "../../../../test/src/support/engine/assertAnalysisEnvelopeHygrothermalPart2";
-import { assertAnalysisEnvelopeHygrothermalPart3 } from "../../../../test/src/support/engine/assertAnalysisEnvelopeHygrothermalPart3";
+import { assertAnalysisEnvelopeHygrothermalPart1 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisEnvelopeHygrothermalPart1";
+import { assertAnalysisEnvelopeHygrothermalPart2 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisEnvelopeHygrothermalPart2";
+import { assertAnalysisEnvelopeHygrothermalPart3 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisEnvelopeHygrothermalPart3";
 
 /**
  * Solve declared series thermal resistances and well-mixed ventilation, keeping

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { sampledManoeuvre } from "./sampledManoeuvre";
 
 /** A path that records the fractions it is read at, and stands at (u, 2u, -u). */

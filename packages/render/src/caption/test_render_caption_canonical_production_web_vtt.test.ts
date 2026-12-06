@@ -2,7 +2,7 @@ import type { IAutoMovieFilmTimeline } from "@automovie/interface";
 import { AutoMovieRenderCaption } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Authored caption placement travels with each cue through WebVTT export.

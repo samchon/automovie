@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, it } from "../../../../../../test/src/support/unit";
+import { assert, it } from "../../../../../../tooling/test-runner/src/support/unit";
 import { readPhysicalShapeHull } from "./readPhysicalShapeHull";
 
 it("keeps authored hull data by identity and builds unprepared point sets", () => {

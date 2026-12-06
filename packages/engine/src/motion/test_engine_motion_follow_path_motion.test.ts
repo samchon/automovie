@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createValidMotion } from "../../../../test/src/support/engine/createValidMotion";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { createValidMotion } from "../../../../tooling/test-runner/src/support/engine/createValidMotion";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /** The path's ends. */
 const START: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

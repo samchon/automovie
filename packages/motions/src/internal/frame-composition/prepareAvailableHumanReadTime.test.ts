@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAvailableHumanReadTime } from "./prepareAvailableHumanReadTime";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";

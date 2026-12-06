@@ -14,12 +14,12 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { plantingCluster } from "../../../../test/src/support/render/plantingCluster";
-import { plantingRecipe } from "../../../../test/src/support/render/plantingRecipe";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { plantingCluster } from "../../../../tooling/test-runner/src/support/render/plantingCluster";
+import { plantingRecipe } from "../../../../tooling/test-runner/src/support/render/plantingRecipe";
 
 const FOLIAGE: {
   density: number;

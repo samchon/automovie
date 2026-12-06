@@ -1,0 +1,29 @@
+{
+  "extends": "../../config/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "resolveJsonModule": false,
+    "jsx": "react-jsx",
+    "types": ["*"]
+  },
+  "include": [
+    "src",
+    "../../test/src",
+    "../../tooling/benchmarks/motion/*.cts",
+    "../../tooling/benchmarks/motion/StagedCrowdBrowser.ts",
+    "../../tooling/benchmarks/motion/StagedCrowdScenario.ts",
+    "../../tooling/benchmarks/motion/workloads/*.ts",
+    "../../packages/template/build/*.ts",
+    "../../tooling/**/*.test.ts",
+    "../../tooling/**/*.test.tsx",
+    "../../config/src/**/*.test.ts",
+    "../../config/src/**/*.test.tsx",
+    "../../packages/*/src/**/*.test.ts",
+    "../../packages/*/src/**/*.test.tsx"
+  ],
+  "exclude": [
+    "src/executable"
+  ]
+}

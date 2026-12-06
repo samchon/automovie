@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { framesQuadrupedWorldPose } from "./framesQuadrupedWorldPose";
 
 const UNIT = { x: 1, y: 1, z: 1 };

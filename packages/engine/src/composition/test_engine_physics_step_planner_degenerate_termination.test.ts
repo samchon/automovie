@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
-import { PhysicalSupportFixtures } from "../../../../test/src/support/engine/PhysicalSupportFixtures";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
+import { PhysicalSupportFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalSupportFixtures";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Step planning and contact search terminate at their numerical limits.

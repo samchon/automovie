@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryEventCurveCoefficients,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";
 import { createRecoveryEventCurve } from "./createRecoveryEventCurve";
 

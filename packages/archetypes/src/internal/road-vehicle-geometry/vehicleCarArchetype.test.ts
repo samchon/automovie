@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { vehicleCarArchetype } from "./vehicleCarArchetype";
 
 function drawn(value: number | undefined, name: string): number {

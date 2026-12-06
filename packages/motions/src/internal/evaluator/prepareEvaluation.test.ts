@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanEvaluator } from "@automovie/motions";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 test("keeps a sampled posture and its closed goals isolated from another second", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { preparePoseQuadrupedRestFloor } from "./preparePoseQuadrupedRestFloor";
 
 function sphere(id: string, radius: number): IAutoMovieModelPart {

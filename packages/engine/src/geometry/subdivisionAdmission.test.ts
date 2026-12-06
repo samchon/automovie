@@ -5,7 +5,7 @@ import type {
   IAutoMovieSubdivisionCage,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("subdivision cage and topology admission", () => {
   test("assigns corner owners and UVs without borrowing authored buffers", () => {

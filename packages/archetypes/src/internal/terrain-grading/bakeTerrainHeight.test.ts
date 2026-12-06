@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { bakeTerrainHeight } from "./bakeTerrainHeight";
 
 const ORIGIN = { x: 0, y: 0, z: 0 };

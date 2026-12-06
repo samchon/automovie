@@ -14,8 +14,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { compileMaterialShaderSource } from "../../../../test/src/support/render/compileMaterialShaderSource";
-import { createSkinnedTubeModel } from "../../../../test/src/support/render/createSkinnedTubeModel";
+import { compileMaterialShaderSource } from "../../../../tooling/test-runner/src/support/render/compileMaterialShaderSource";
+import { createSkinnedTubeModel } from "../../../../tooling/test-runner/src/support/render/createSkinnedTubeModel";
 
 /**
  * A skinned mesh samples its procedural surface at the bind pose, so the

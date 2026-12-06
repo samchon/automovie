@@ -1,5 +1,5 @@
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { countPlacedHumanActionOccurrences } from "./countPlacedHumanActionOccurrences";
 
 test("counts each placed action of a person by id from the placement index", async () => {

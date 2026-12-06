@@ -12,9 +12,9 @@ import type {
   IAutoMoviePolarSector,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { ConstructionConicOracle } from "../../../../test/src/support/engine/construction/ConstructionConicOracle";
+import { ConstructionConicOracle } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionConicOracle";
 
 /**
  * A positive rational clock cannot change the geometric curve or its polar jet.

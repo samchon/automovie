@@ -9,8 +9,8 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { readHumanBlastImpulse } from "../../human-hit-resolution/readHumanBlastImpulse";
-import { nclose } from "../../../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../../../test/src/features/internal/vclose";
+import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
 import { prepareWithin as humanForcePrepareWithin } from "./prepareWithin";
 import { prepareAt as humanForcePrepareAt } from "./prepareAt";
 import { prepare as humanForcePrepare } from "./prepare";

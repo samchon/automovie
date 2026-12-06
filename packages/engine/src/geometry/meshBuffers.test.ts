@@ -1,7 +1,7 @@
 import { AutoMovieEngineGeometry as Geometry } from "@automovie/engine";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("mesh buffers", () => {
   test("appends flat normals, UVs and rebased indices to owned targets", () => {

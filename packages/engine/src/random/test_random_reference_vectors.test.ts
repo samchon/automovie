@@ -1,4 +1,4 @@
-import { assert } from "../../../../test/src/support/unit";
+import { assert } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineRandom } from "../index";
 
 /**

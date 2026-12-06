@@ -25,8 +25,8 @@ import {
   prepareAssembleHumanPosture,
 } from "../internal/body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
-import { standingPerformanceState } from "../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { standingPerformanceState } from "../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A refusal raised while preparing a wrist trajectory locates the action that asks

@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalPointFixtures } from "../../../../test/src/support/engine/PhysicalPointFixtures";
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { PhysicalPointFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalPointFixtures";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
 
 /**
  * A real bounded articulation starting exactly on the floor can lift into

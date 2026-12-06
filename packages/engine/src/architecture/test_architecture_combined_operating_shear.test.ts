@@ -8,7 +8,7 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { builtOpeningTestPartition } from "../../../../test/src/support/engine/builtOpeningTestPartition";
+import { builtOpeningTestPartition } from "../../../../tooling/test-runner/src/support/engine/builtOpeningTestPartition";
 
 /**
  * Named operations on one hierarchy must remain representable together.

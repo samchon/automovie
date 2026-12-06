@@ -4,9 +4,9 @@ import {
   AutoMovieEngineStationHermite,
 } from "@automovie/engine";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `AutoMovieEngineSeamStation` is the station rule along a chain: `curvatures`

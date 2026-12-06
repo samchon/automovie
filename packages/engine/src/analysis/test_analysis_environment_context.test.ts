@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assertAnalysisEnvironmentContextPart1 } from "../../../../test/src/support/engine/assertAnalysisEnvironmentContextPart1";
-import { assertAnalysisEnvironmentContextPart2 } from "../../../../test/src/support/engine/assertAnalysisEnvironmentContextPart2";
-import { assertAnalysisEnvironmentContextPart3 } from "../../../../test/src/support/engine/assertAnalysisEnvironmentContextPart3";
+import { assertAnalysisEnvironmentContextPart1 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisEnvironmentContextPart1";
+import { assertAnalysisEnvironmentContextPart2 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisEnvironmentContextPart2";
+import { assertAnalysisEnvironmentContextPart3 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisEnvironmentContextPart3";
 
 /**
  * Validate declared site observations and exercise instant lookup, convex-ray

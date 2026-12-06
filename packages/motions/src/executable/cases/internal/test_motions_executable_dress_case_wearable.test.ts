@@ -6,7 +6,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { dressCaseWearable } from "./dressCaseWearable";
-import { vclose } from "../../../../../../test/src/features/internal/vclose";
+import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * `dressCaseWearable` shapes an item to put on as `createWearable` does: a hat

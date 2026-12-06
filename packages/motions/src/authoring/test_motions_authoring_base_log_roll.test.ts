@@ -18,8 +18,8 @@ import {
 import assert from "node:assert/strict";
 
 import { prepareHumanCollidersLowest } from "../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
 
 /**
  * A log roll travels on the floor and ends on the intended side.

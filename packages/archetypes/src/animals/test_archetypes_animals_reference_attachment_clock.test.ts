@@ -9,8 +9,8 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { observeQuadrupedAttachment } from "../../../../test/src/support/archetypes/animals/observeQuadrupedAttachment";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { observeQuadrupedAttachment } from "../../../../tooling/test-runner/src/support/archetypes/animals/observeQuadrupedAttachment";
 
 /** A common actual producer type with a live lead and four terminal solids. */
 type Animal = ReturnType<typeof AutoMovieArchetypeCamel.create>;

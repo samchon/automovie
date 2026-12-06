@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IHumanPerformanceIndex } from "./IHumanPerformanceIndex";
 import { createHumanPerformanceIndex } from "./createHumanPerformanceIndex";
 import { findHumanPropSlot } from "./findHumanPropSlot";

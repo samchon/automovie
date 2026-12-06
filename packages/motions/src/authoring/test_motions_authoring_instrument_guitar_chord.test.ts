@@ -12,10 +12,10 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { vclose } from "../../../../test/src/features/internal/vclose";
-import { instrumentGuitarVoiceFixture } from "../../../../test/src/support/motions/authoring/instrumentGuitarVoiceFixture";
-import { prepareGuitarChordGap } from "../../../../test/src/support/motions/authoring/prepareGuitarChordGap";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { instrumentGuitarVoiceFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/instrumentGuitarVoiceFixture";
+import { prepareGuitarChordGap } from "../../../../tooling/test-runner/src/support/motions/authoring/prepareGuitarChordGap";
 
 /**
  * Show a two-finger stopped chord and the opposite hand sounding its strings.

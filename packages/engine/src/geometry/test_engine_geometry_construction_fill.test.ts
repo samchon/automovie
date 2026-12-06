@@ -3,9 +3,9 @@ import type {
   IAutoMovieConstructionFill,
   IAutoMovieConstructionRealization,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
+import { ConstructionShapes } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionShapes";
 
 /**
  * A construction's fills fair the drawn skin about their datum points.

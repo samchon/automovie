@@ -29,9 +29,9 @@ import {
   prepareStandPosture,
 } from "../internal/locomotion/prepareStandPosture";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
-import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
 import { prepareFrame as humanHandPrepareFrame } from "../internal/hand-placement/human-hand/prepareFrame";
 
 /** The window: it opens at 0.5 s and lands at 1.5 s of a 2 s action. */

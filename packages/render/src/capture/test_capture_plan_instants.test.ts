@@ -12,7 +12,7 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { createCaptureMemory } from "../../../../test/src/support/render/capture/createCaptureMemory";
+import { createCaptureMemory } from "../../../../tooling/test-runner/src/support/render/capture/createCaptureMemory";
 
 /** A subject of three seconds at 30 fps, drawn 32 by 18, naming two instants. */
 const SUBJECT: IAutoMovieCaptureSubject = {

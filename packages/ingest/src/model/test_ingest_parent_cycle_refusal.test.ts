@@ -8,11 +8,11 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 import { Document, Node as GLTFNode } from "@gltf-transform/core";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { test12MotionFixture } from "../../../../test/src/support/ingest/test12Motion/test12MotionFixture";
-import { test12MotionInspect } from "../../../../test/src/support/ingest/test12Motion/test12MotionInspect";
-import { test12MotionSkeleton } from "../../../../test/src/support/ingest/test12Motion/test12MotionSkeleton";
+import { test12MotionFixture } from "../../../../tooling/test-runner/src/support/ingest/test12Motion/test12MotionFixture";
+import { test12MotionInspect } from "../../../../tooling/test-runner/src/support/ingest/test12Motion/test12MotionInspect";
+import { test12MotionSkeleton } from "../../../../tooling/test-runner/src/support/ingest/test12Motion/test12MotionSkeleton";
 
 /**
  * A walk to a bone's nearest mapped ancestor ends at a parent cycle: a glTF

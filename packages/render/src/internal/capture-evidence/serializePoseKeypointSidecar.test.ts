@@ -1,6 +1,6 @@
 import type { IAutoMoviePoseKeypointSidecar } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { serializePoseKeypointSidecar } from "./serializePoseKeypointSidecar";
 
 describe("serializePoseKeypointSidecar", (): void => {

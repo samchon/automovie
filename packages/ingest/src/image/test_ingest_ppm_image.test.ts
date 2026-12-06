@@ -1,5 +1,5 @@
 import { AutoMovieIngestPpmImage } from "@automovie/ingest";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * Raw P6 admission distinguishes raster bytes from header whitespace/comments.

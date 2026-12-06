@@ -8,11 +8,11 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { filmEffectRecipe } from "../../../../test/src/support/engine/filmEffectRecipe";
-import { filmEffectWorld } from "../../../../test/src/support/engine/filmEffectWorld";
-import { filmEffectZone } from "../../../../test/src/support/engine/filmEffectZone";
-import { nodeCanonicalDigest } from "../../../../test/src/support/engine/nodeCanonicalDigest";
-import { shotContractFixture } from "../../../../test/src/support/engine/shotContractFixture";
+import { filmEffectRecipe } from "../../../../tooling/test-runner/src/support/engine/filmEffectRecipe";
+import { filmEffectWorld } from "../../../../tooling/test-runner/src/support/engine/filmEffectWorld";
+import { filmEffectZone } from "../../../../tooling/test-runner/src/support/engine/filmEffectZone";
+import { nodeCanonicalDigest } from "../../../../tooling/test-runner/src/support/engine/nodeCanonicalDigest";
+import { shotContractFixture } from "../../../../tooling/test-runner/src/support/engine/shotContractFixture";
 
 /**
  * Effect streams preserve their owner protocol, ordered cue identity and

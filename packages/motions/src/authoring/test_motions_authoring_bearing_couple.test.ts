@@ -54,10 +54,10 @@ import {
 } from "../internal/hand-kinematics/prepareHumanHandGoal";
 import { prepareHumanLimbGoalWorld } from "../internal/limb-chain-placement/prepareHumanLimbGoalWorld";
 import { prepareResolveHumanPosture } from "../internal/body-kinematics/prepareResolveHumanPosture";
-import { motionCoupleContext } from "../../../../test/src/support/motions/motionCoupleContext";
-import { motionHumanBody } from "../../../../test/src/support/human/motionHumanBody";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { motionCoupleContext } from "../../../../tooling/test-runner/src/support/motions/motionCoupleContext";
+import { motionHumanBody } from "../../../../tooling/test-runner/src/support/human/motionHumanBody";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * A piggyback: the borne sternum on the bearer's upper back, the borne arms

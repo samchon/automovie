@@ -1,8 +1,8 @@
 import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { validationSpaceFixtures } from "../../../../test/src/support/engine/validationSpaceFixtures";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { validationSpaceFixtures } from "../../../../tooling/test-runner/src/support/engine/validationSpaceFixtures";
 
 /**
  * `validateSpace` admits a walkable space before ground queries read it.

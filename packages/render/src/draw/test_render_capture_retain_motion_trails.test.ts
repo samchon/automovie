@@ -15,8 +15,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { createCaptureMemory } from "../../../../test/src/support/render/capture/createCaptureMemory";
-import { nrows } from "../../../../test/src/support/render/nrows";
+import { createCaptureMemory } from "../../../../tooling/test-runner/src/support/render/capture/createCaptureMemory";
+import { nrows } from "../../../../tooling/test-runner/src/support/render/nrows";
 
 /**
  * Retains the exact source-backed motion samples of a drawn still and compares

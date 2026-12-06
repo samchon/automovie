@@ -1,6 +1,6 @@
 import type { IAutoMovieRecoveryMapPose } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { isRecoveryMapIdentityGauge } from "./isRecoveryMapIdentityGauge";
 
 test("recognizes the fixed first-camera gauge at exact rotation and translation boundaries", (): void => {

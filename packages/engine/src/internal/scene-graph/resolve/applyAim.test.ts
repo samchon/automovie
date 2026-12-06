@@ -1,7 +1,7 @@
 import type { IAutoMovieAimDriver, IAutoMovieTransform } from "@automovie/interface";
 
-import { translationMatrix } from "../../../../../../test/src/support/engine/translationMatrix";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { translationMatrix } from "../../../../../../tooling/test-runner/src/support/engine/translationMatrix";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { applyAim } from "./applyAim";
 
 // 0.05 degrees, inside the identity deadzone an older shortest-arc helper

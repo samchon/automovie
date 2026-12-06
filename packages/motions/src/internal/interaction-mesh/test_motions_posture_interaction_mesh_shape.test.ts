@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { humanInteractionMeshShape } from "./humanInteractionMeshShape";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * `humanInteractionMeshShape` is an interaction mesh's aligned start shape:

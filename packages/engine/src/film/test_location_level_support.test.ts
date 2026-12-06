@@ -19,15 +19,15 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { makeBlockingWrite } from "../../../../test/src/support/engine/makeBlockingWrite";
-import { makePerformanceWrite } from "../../../../test/src/support/engine/makePerformanceWrite";
-import { makeScriptWrite } from "../../../../test/src/support/engine/makeScriptWrite";
-import { makeStagingWrite } from "../../../../test/src/support/engine/makeStagingWrite";
-import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
-import { makePose } from "../../../../test/src/features/internal/makePose";
-import { levelSupportFloor } from "../../../../test/src/support/engine/levelSupportFloor";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { makeBlockingWrite } from "../../../../tooling/test-runner/src/support/engine/makeBlockingWrite";
+import { makePerformanceWrite } from "../../../../tooling/test-runner/src/support/engine/makePerformanceWrite";
+import { makeScriptWrite } from "../../../../tooling/test-runner/src/support/engine/makeScriptWrite";
+import { makeStagingWrite } from "../../../../tooling/test-runner/src/support/engine/makeStagingWrite";
+import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
+import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
+import { levelSupportFloor } from "../../../../tooling/test-runner/src/support/engine/levelSupportFloor";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Actor ground follows a named floor and crossing on the normal shot path.

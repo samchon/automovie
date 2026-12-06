@@ -24,9 +24,9 @@ import * as THREE from "three";
 
 import { AutoMovieArchetypeEnvironment } from "../../../archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../../archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `AutoMovieRenderInspectionCamera.stationViews` names one inspection view for

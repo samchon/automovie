@@ -21,10 +21,10 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { stockCourtBall } from "../../../../test/src/features/internal/fixtures/stockCourtBall";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { qclose } from "../../../../test/src/features/internal/qclose";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { stockCourtBall } from "../../../../tooling/test-runner/src/support/motions/stockCourtBall";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
 
 /**
  * A ball held at entry keeps its displayed grip during a root-only arc.

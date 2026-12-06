@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createFilmFacadeTransform as transform } from "../../../../test/src/support/engine/createFilmFacadeTransform";
-import { shotContractFixture } from "../../../../test/src/support/engine/shotContractFixture";
+import { createFilmFacadeTransform as transform } from "../../../../tooling/test-runner/src/support/engine/createFilmFacadeTransform";
+import { shotContractFixture } from "../../../../tooling/test-runner/src/support/engine/shotContractFixture";
 
 /**
  * Shot grading binds motion once and keeps the first compile result for each id.

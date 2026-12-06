@@ -8,8 +8,8 @@ import { composeHumanSegment } from "../composeHumanSegment";
 import {
   prepareFindSettledHumanSegment,
 } from "../../action-placement/prepareFindSettledHumanSegment";
-import { standingPerformanceState } from "../../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { preparedMotion } from "../../../../../../test/src/features/internal/prepared/preparedMotion";
+import { standingPerformanceState } from "../../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { preparedMotion } from "../../../../../../tooling/test-runner/src/support/motions/preparedMotion";
 import type { ISegment as IComposeHumanSegmentSegment } from "./ISegment";
 import type { IPerson as IComposeHumanSegmentPerson } from "./IPerson";
 

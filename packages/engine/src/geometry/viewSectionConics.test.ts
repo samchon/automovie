@@ -4,12 +4,12 @@ import {
 } from "@automovie/engine";
 import type { IAutoMoviePolarSector, IAutoMovieViewSection } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 import {
   assert,
   describe,
   test,
-} from "../../../../test/src/support/unit.ts";
+} from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("view section conics", () => {
   test("certifies authored section conics across orientation and extreme scales", (): void => {

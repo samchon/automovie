@@ -17,10 +17,10 @@ import {
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { prepareProjectedHumanFrame } from "./prepareProjectedHumanFrame";

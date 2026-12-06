@@ -1,5 +1,5 @@
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { meetingLinkArmBearing } from "../../../../test/src/support/motions/authoring/internal/meetingLinkArmBearing";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { meetingLinkArmBearing } from "../../../../tooling/test-runner/src/support/motions/authoring/internal/meetingLinkArmBearing";
 
 /**
  * Retains a sternum contact on two independently keyed minimum-jerk roots.

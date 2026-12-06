@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { IDENTITY_TRANSFORM } from "../../../../test/src/features/internal/IDENTITY_TRANSFORM";
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Practical lights share the preparation of their moving prop in a shot.

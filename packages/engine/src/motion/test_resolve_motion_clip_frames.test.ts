@@ -9,17 +9,17 @@ import {
 import type { IAutoMovieClip, IAutoMovieMotion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { bakeTimes } from "../../../../test/src/support/engine/bakeTimes";
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
-import { joint } from "../../../../test/src/features/internal/joint";
-import { keyframe } from "../../../../test/src/support/engine/keyframe";
-import { makeMotion } from "../../../../test/src/support/engine/makeMotion";
-import { makePose } from "../../../../test/src/features/internal/makePose";
-import { makeScriptWrite } from "../../../../test/src/support/engine/makeScriptWrite";
-import { makeStagingWrite } from "../../../../test/src/support/engine/makeStagingWrite";
-import { qclose } from "../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { bakeTimes } from "../../../../tooling/test-runner/src/support/engine/bakeTimes";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
+import { joint } from "../../../../tooling/test-runner/src/support/engine/joint";
+import { keyframe } from "../../../../tooling/test-runner/src/support/engine/keyframe";
+import { makeMotion } from "../../../../tooling/test-runner/src/support/engine/makeMotion";
+import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
+import { makeScriptWrite } from "../../../../tooling/test-runner/src/support/engine/makeScriptWrite";
+import { makeStagingWrite } from "../../../../tooling/test-runner/src/support/engine/makeStagingWrite";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Per-actor clip prefixes resolve the same displayed bone frames as clinical FK

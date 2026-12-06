@@ -9,10 +9,10 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import {
   throwsError,
-} from "../../../../../test/src/features/internal/throwsError";
+} from "../../../../../tooling/test-runner/src/support/throwsError";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
 import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 import { prepareScatter as humanSkillPrepareScatter } from "../striking-timing/human-skill/prepareScatter";

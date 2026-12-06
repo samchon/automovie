@@ -3,9 +3,9 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { F_SMALL } from "../../../../../../test/src/support/people/F_SMALL";
-import { M_LARGE } from "../../../../../../test/src/support/people/M_LARGE";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { F_SMALL } from "../../../../../../tooling/test-runner/src/support/people/F_SMALL";
+import { M_LARGE } from "../../../../../../tooling/test-runner/src/support/people/M_LARGE";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 import { humanCanonicalBodyDisplay } from "./humanCanonicalBodyDisplay";
 import { humanCanonicalBodyPrepare } from "./humanCanonicalBodyPrepare";

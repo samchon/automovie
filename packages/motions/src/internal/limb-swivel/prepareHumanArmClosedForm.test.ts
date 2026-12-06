@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IHumanArmClosedFormLimb } from "./IHumanArmClosedFormLimb";
 import type { IHumanArmClosedFormPose } from "./IHumanArmClosedFormPose";
 import { prepareHumanArmClosedForm } from "./prepareHumanArmClosedForm";

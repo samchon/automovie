@@ -1,6 +1,6 @@
-import { preparedLimbTrack } from "../../../../../../test/src/support/motions/preparedLimbTrack";
-import { preparedPostureTrack } from "../../../../../../test/src/support/motions/preparedPostureTrack";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { preparedLimbTrack } from "../../../../../../tooling/test-runner/src/support/motions/preparedLimbTrack";
+import { preparedPostureTrack } from "../../../../../../tooling/test-runner/src/support/motions/preparedPostureTrack";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { groupClosingSpans } from "./groupClosingSpans";
 
 describe("groupClosingSpans", () => {

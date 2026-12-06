@@ -12,8 +12,8 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { assertTakeClean } from "../../../../test/src/support/motions/assertTakeClean";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { assertTakeClean } from "../../../../tooling/test-runner/src/support/motions/assertTakeClean";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 
 /** A right fingertip touch reaches its own shoulder's nearest named patch. */
 export async function test_motions_touch_self_shoulder(): Promise<void> {

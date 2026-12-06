@@ -25,7 +25,7 @@ jobs:
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
       - name: Run the scenarios
-        run: pnpm --filter @automovie/test esbuild
+        run: pnpm --filter @automovie/test-runner esbuild
         env:
           NODE_OPTIONS: --max-old-space-size=8192
       - name: Run the unit suites
@@ -73,7 +73,7 @@ jobs:
         run: |
           $benchmark = Join-Path $env:GITHUB_WORKSPACE 'head/tooling/benchmarks/motion/compare.cts'
           $baseline = Join-Path $env:GITHUB_WORKSPACE 'base'
-          pnpm --filter '@automovie/test' exec node $benchmark --base $baseline --owner-counts
+          pnpm --filter '@automovie/test-runner' exec node $benchmark --base $baseline --owner-counts
           exit $LASTEXITCODE
         env:
           NODE_OPTIONS: --max-old-space-size=8192

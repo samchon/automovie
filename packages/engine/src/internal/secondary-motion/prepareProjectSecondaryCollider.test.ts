@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/features/internal/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareProjectSecondaryCollider } from "./prepareProjectSecondaryCollider";
 
 const base: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

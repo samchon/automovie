@@ -8,9 +8,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { type IPlacedHumanArmColliders, preparePlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import { armTrajectoryReading as fixture } from "../../../../../../test/src/support/motions/armTrajectoryReading";
-import { humanFixtureBody } from "../../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../../../test/src/features/internal/nclose";
+import { armTrajectoryReading as fixture } from "../../../../../../tooling/test-runner/src/support/motions/armTrajectoryReading";
+import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
 import { prepareEmbedded } from "./prepareEmbedded";

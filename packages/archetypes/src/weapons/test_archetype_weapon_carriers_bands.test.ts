@@ -5,8 +5,8 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeBandSweep } from "../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
+import { archetypeBandSweep } from "../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
 
 /**
  * Every carrier kind stays inside its cited dimensions for every seed, measured

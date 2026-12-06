@@ -6,7 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { fixtureEntities } from "../../../../../../test/src/support/motions/fixtureEntities";
+import { fixtureEntities } from "../../../../../../tooling/test-runner/src/support/motions/fixtureEntities";
 import { conveyor } from "./conveyor";
 
 describe("conveyor", () => {

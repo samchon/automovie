@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../test/src/support/unit";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineRenderNode } from "../index";
 
 test("the render node-name builders prefix an owner id with its kind", (): void => {

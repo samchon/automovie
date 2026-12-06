@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
-import { navigationMeshFixture } from "../../../../test/src/support/engine/space/navigationMeshFixture";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { navigationMeshFixture } from "../../../../tooling/test-runner/src/support/engine/space/navigationMeshFixture";
 
 /**
  * Routes use a fixed conservative mesh, with separate walking and link costs.

@@ -12,9 +12,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { PhysicalFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A real spherical patch preserves the original XYZ endpoint and its actual

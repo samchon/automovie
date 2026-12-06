@@ -8,13 +8,13 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { assertAnalysisRunContractPart1 } from "../../../../test/src/support/engine/assertAnalysisRunContractPart1";
-import { assertAnalysisRunContractPart2 } from "../../../../test/src/support/engine/assertAnalysisRunContractPart2";
-import { assertAnalysisRunContractPart3 } from "../../../../test/src/support/engine/assertAnalysisRunContractPart3";
-import { assertAnalysisRunContractPart4 } from "../../../../test/src/support/engine/assertAnalysisRunContractPart4";
-import { assertAnalysisRunContractPart5 } from "../../../../test/src/support/engine/assertAnalysisRunContractPart5";
-import { assertAnalysisRunContractPart6 } from "../../../../test/src/support/engine/assertAnalysisRunContractPart6";
-import { assertAnalysisRunContractPart7 } from "../../../../test/src/support/engine/assertAnalysisRunContractPart7";
+import { assertAnalysisRunContractPart1 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisRunContractPart1";
+import { assertAnalysisRunContractPart2 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisRunContractPart2";
+import { assertAnalysisRunContractPart3 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisRunContractPart3";
+import { assertAnalysisRunContractPart4 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisRunContractPart4";
+import { assertAnalysisRunContractPart5 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisRunContractPart5";
+import { assertAnalysisRunContractPart6 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisRunContractPart6";
+import { assertAnalysisRunContractPart7 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisRunContractPart7";
 
 /**
  * Seal and validate analysis artifacts, resolve metric targets and summarize required domains without confusing absence with a passing measurement.

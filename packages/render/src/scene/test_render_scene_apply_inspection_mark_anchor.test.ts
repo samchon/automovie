@@ -5,7 +5,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
+import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
 
 /**
  * A mark with an anchor is drawn in its anchor's local frame and follows the

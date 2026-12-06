@@ -3,7 +3,7 @@ import type {
   IAutoMovieSweepRig,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { registerSurfaceVertices } from "./registerSurfaceVertices";
 
 type Cell = [number, number, number, number];

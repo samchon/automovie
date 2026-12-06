@@ -4,7 +4,7 @@ import {
   type IAutoMovieViewerInspectorAction,
   type IAutoMovieViewerInspectorState,
 } from "@automovie/viewer";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * `AutoMovieViewerInspector.reduceState` applies one inspector edit to the

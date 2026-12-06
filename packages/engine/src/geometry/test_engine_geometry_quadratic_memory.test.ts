@@ -1,7 +1,7 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * A quadratic solve receives fresh, aligned workspace views.

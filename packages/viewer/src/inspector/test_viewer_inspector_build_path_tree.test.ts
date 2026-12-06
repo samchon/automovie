@@ -2,7 +2,7 @@ import {
   AutoMovieViewerInspector,
   type IAutoMovieViewerInspectorPathNode,
 } from "@automovie/viewer";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * `AutoMovieViewerInspector.buildPathTree` nests slash-separated paths into a

@@ -3,7 +3,7 @@ import type {
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { measureSweepVolume } from "./measureSweepVolume";
 
 /** A straight sweep along z of `length` metres with the given radius and scale. */

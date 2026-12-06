@@ -4,7 +4,7 @@ import type {
   IAutoMovieWaterFeatureFrame,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { lowerWaterFeature } from "./lowerWaterFeature";
 
 /** A walled two-cell dam at dt = 0.1, g = 10 with one upward jet. */

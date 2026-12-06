@@ -7,12 +7,12 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { plantingCluster } from "../../../../test/src/support/render/plantingCluster";
-import { plantingInstallation } from "../../../../test/src/support/render/plantingInstallation";
-import { plantingRecipe } from "../../../../test/src/support/render/plantingRecipe";
-import { roomEnvironment } from "../../../../test/src/support/render/roomEnvironment";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { plantingCluster } from "../../../../tooling/test-runner/src/support/render/plantingCluster";
+import { plantingInstallation } from "../../../../tooling/test-runner/src/support/render/plantingInstallation";
+import { plantingRecipe } from "../../../../tooling/test-runner/src/support/render/plantingRecipe";
+import { roomEnvironment } from "../../../../tooling/test-runner/src/support/render/roomEnvironment";
+import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEnginePlanting } from "./AutoMovieEnginePlanting";
 
 type Irrigation = NonNullable<IAutoMoviePlantingInstallation["irrigation"]>;

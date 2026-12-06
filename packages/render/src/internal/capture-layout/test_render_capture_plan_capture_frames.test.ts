@@ -5,7 +5,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { planCaptureFrames } from "./planCaptureFrames";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Around every event and cut a capture plans the subject's own consecutive

@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { readHumanAheadCut } from "./readHumanAheadCut";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
+import { indexHumanPerformanceView } from "../../../../../tooling/test-runner/src/support/motions/indexHumanPerformanceView";
 
 describe("readHumanAheadCut", () => {
   test("cuts at the action's own event or share with the next action's plant", async () => {

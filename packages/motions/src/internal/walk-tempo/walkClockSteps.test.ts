@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanGait,
 } from "@automovie/interface";
 
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { m1 } from "../../executable/population/human-parameters/internal/m1";
 import { humanGaitDoubleTime } from "../locomotion/humanGaitDoubleTime";

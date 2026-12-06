@@ -7,13 +7,13 @@ import type {
 
 import {
   contourStripOracle as O,
-} from "../../../../test/src/support/engine/contourStripOracle";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+} from "../../../../tooling/test-runner/src/support/engine/contourStripOracle";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 import {
   assert,
   describe,
   test,
-} from "../../../../test/src/support/unit.ts";
+} from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("contour tessellation", () => {
   test("triangulates closed contour paths in authored order and refuses malformed panels", (): void => {

@@ -3,8 +3,8 @@ import type {
   IAutoMoviePhysicalSegment,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { walkRootDistalShare } from "./walkRootDistalShare";
 
 test("scales the legs' rotated mass moments by both legs and total body mass", async () => {

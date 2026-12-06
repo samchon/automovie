@@ -6,7 +6,7 @@ import { AutoMovieEngineAir } from "@automovie/engine";
 import type { IAutoMovieProjectileState } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { siegeThrow } from "../../../../test/src/support/archetypes/siegeThrow";
+import { siegeThrow } from "../../../../tooling/test-runner/src/support/archetypes/siegeThrow";
 
 /**
  * A throw is deterministic from its pin's second, and a drag-free flight from

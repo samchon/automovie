@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { keyframe } from "../../../../test/src/support/engine/keyframe";
-import { makeMotion } from "../../../../test/src/support/engine/makeMotion";
-import { makePose } from "../../../../test/src/features/internal/makePose";
+import { keyframe } from "../../../../tooling/test-runner/src/support/engine/keyframe";
+import { makeMotion } from "../../../../tooling/test-runner/src/support/engine/makeMotion";
+import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
 
 /**
  * Each addressed actor owns a clip assembled from its nonempty synthesized

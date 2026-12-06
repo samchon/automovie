@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { escapeWebVttText } from "./escapeWebVttText";
 
 test("escapes markup and existing entities while preserving quotes", () => {

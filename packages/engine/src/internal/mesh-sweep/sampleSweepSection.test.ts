@@ -1,6 +1,6 @@
 import type { IAutoMovieSweepSection } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { sampleSweepSection } from "./sampleSweepSection";
 
 function close(actual: number[], expected: number[], what: string): void {

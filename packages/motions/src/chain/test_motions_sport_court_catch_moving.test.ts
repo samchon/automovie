@@ -11,11 +11,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertTakeClean } from "../../../../test/src/support/motions/assertTakeClean";
+import { assertTakeClean } from "../../../../tooling/test-runner/src/support/motions/assertTakeClean";
 // Keep custody through the moving reception and its recovery.
-import { ballPossessions } from "../../../../test/src/support/motions/ballPossessions";
-import { stockCourtPassFixture } from "../../../../test/src/support/motions/fixtures/stockCourtPassFixture";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { ballPossessions } from "../../../../tooling/test-runner/src/support/motions/ballPossessions";
+import { stockCourtPassFixture } from "../../../../tooling/test-runner/src/support/motions/fixtures/stockCourtPassFixture";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * A receiver running onto a chest pass catches it on the move, and a defender

@@ -7,9 +7,9 @@ import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
-import { auditStanceMotion } from "../../../../test/src/features/internal/auditStanceMotion";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { auditStanceMotion } from "../../../../tooling/test-runner/src/support/motions/auditStanceMotion";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
 
 /**
  * `AutoMovieMotionHumanVerdicts` reads every physical bound on a performance:

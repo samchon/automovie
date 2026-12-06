@@ -3,7 +3,7 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareQuadrupedFrames } from "./prepareQuadrupedFrames";
 
 function length(part: IAutoMovieModelPart): number {

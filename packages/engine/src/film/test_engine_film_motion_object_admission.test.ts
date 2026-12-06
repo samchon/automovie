@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
-import { createDoorPropSpec } from "../../../../test/src/support/engine/createDoorPropSpec";
-import { IDENTITY_TRANSFORM } from "../../../../test/src/features/internal/IDENTITY_TRANSFORM";
-import { swingClip } from "../../../../test/src/support/engine/swingClip";
-import { yQuat } from "../../../../test/src/support/engine/yQuat";
+import { createDoorPropSpec } from "../../../../tooling/test-runner/src/support/engine/createDoorPropSpec";
+import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
+import { swingClip } from "../../../../tooling/test-runner/src/support/engine/swingClip";
+import { yQuat } from "../../../../tooling/test-runner/src/support/engine/yQuat";
 
 /**
  * Object motion admission validates addresses, clocks and channel authority.

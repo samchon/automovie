@@ -1,6 +1,6 @@
 import type { IAutoMovieRegisteredPlanarCurvePiece } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { evaluateRecoveryCompactCurve } from "./evaluateRecoveryCompactCurve";
 
 describe("evaluateRecoveryCompactCurve", (): void => {

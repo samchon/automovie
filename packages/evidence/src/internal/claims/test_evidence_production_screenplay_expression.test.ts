@@ -7,7 +7,7 @@ import type { IProductionConfigProps } from "../configuration/IProductionConfigP
 import { createGraphConfig } from "../configuration/createGraphConfig";
 import { createPackageContract } from "./createPackageContract";
 import { createPackagePopulationContract } from "./createPackagePopulationContract";
-import { ProductionWorkflowFixture } from "../../../../../test/src/support/evidence/ProductionWorkflowFixture";
+import { ProductionWorkflowFixture } from "../../../../../tooling/test-runner/src/support/evidence/ProductionWorkflowFixture";
 
 /**
  * Final expression belongs to screenplay construction on both routes.

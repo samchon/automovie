@@ -5,7 +5,7 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
+import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
 
 /**
  * The 6-pdr field gun on its M1841 carriage is the 1862 Ordnance Manual's,

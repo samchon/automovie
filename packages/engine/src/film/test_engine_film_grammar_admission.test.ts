@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createFilmGrammarCase } from "../../../../test/src/support/engine/createFilmGrammarCase";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { createFilmGrammarCase } from "../../../../tooling/test-runner/src/support/engine/createFilmGrammarCase";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Grammar observations reject malformed geometry before projection.

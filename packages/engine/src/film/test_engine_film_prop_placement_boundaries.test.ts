@@ -10,14 +10,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createFilmPropPlacementScenario } from "../../../../test/src/support/engine/createFilmPropPlacementScenario";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { charger } from "../../../../test/src/support/engine/propPlacementFixtures/charger";
-import { inSpace } from "../../../../test/src/support/engine/propPlacementFixtures/inSpace";
-import { propEnvironment } from "../../../../test/src/features/internal/propPlacementFixtures/propEnvironment";
-import { propRegistry } from "../../../../test/src/support/engine/propPlacementFixtures/propRegistry";
-import { propSet } from "../../../../test/src/support/engine/propPlacementFixtures/propSet";
-import { table } from "../../../../test/src/support/engine/propPlacementFixtures/table";
+import { createFilmPropPlacementScenario } from "../../../../tooling/test-runner/src/support/engine/createFilmPropPlacementScenario";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { charger } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/charger";
+import { inSpace } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/inSpace";
+import { propEnvironment } from "../../../../tooling/test-runner/src/support/engine/propEnvironment";
+import { propRegistry } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/propRegistry";
+import { propSet } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/propSet";
+import { table } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/table";
 
 /**
  * Every original refusal keeps the exact adjacent accepted or unmeasurable

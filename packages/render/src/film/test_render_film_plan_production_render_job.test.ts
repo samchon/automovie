@@ -10,12 +10,12 @@ import type {
 import { AutoMovieRenderFilm } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { filmEffectRefusal } from "../../../../test/src/support/engine/filmEffectRefusal";
-import { filmEffectTimeline } from "../../../../test/src/support/engine/filmEffectTimeline";
-import { materializedFilmEffects } from "../../../../test/src/support/engine/materializedFilmEffects";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { GRAPHICS_FIXTURE } from "../../../../test/src/support/render/GRAPHICS_FIXTURE";
-import { resealFilmEffect } from "../../../../test/src/support/engine/resealFilmEffect";
+import { filmEffectRefusal } from "../../../../tooling/test-runner/src/support/engine/filmEffectRefusal";
+import { filmEffectTimeline } from "../../../../tooling/test-runner/src/support/engine/filmEffectTimeline";
+import { materializedFilmEffects } from "../../../../tooling/test-runner/src/support/engine/materializedFilmEffects";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { GRAPHICS_FIXTURE } from "../../../../tooling/test-runner/src/support/render/GRAPHICS_FIXTURE";
+import { resealFilmEffect } from "../../../../tooling/test-runner/src/support/engine/resealFilmEffect";
 
 const SHOT_DIGEST: `sha256:${string}` = `sha256:${"e".repeat(64)}` as const;
 

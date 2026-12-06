@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
+import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
 
 /**
  * Locomote admission reads the staged actor origin and checks horizontal

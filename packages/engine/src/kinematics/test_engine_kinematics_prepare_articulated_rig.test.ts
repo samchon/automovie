@@ -7,9 +7,9 @@ import type {
   IAutoMovieJointSpherical,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { assert } from "../../../../test/src/support/unit";
+import { assert } from "../../../../tooling/test-runner/src/support/unit";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Named rigid FK admits its graph and computes current parent-space rotations.

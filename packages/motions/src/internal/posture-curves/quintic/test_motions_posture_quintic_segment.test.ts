@@ -6,7 +6,7 @@ import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
 import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
 import { prepareHumanQuinticSegmentState } from "./prepareHumanQuinticSegmentState";
-import { nclose } from "../../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * `HumanQuinticSegment` is the minimum-jerk quintic between two boundary states

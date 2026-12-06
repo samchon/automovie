@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { collectOwnedResources } from "./collectOwnedResources";
 
 /** A skinned mesh bound to a two-bone skeleton, with its own geometry and material. */

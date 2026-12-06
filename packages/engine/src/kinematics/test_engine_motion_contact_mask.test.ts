@@ -5,7 +5,7 @@ import {
 import type { IAutoMovieContactMask } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * `prepareContactMask` marks each sample in which the effector is at or below the

@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createModel } from "../../../../test/src/features/internal/createModel";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
 
 /**
  * Selected `validateModel` material branches: texture bindings, scalar ranges,

@@ -8,16 +8,16 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import {
   linearMotionClock,
-} from "../../../../../test/src/support/motions/synthetic/linearMotionClock";
+} from "../../../../../tooling/test-runner/src/support/motions/synthetic/linearMotionClock";
 import {
   syntheticHumanPlan,
-} from "../../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
+} from "../../../../../tooling/test-runner/src/support/motions/synthetic/syntheticHumanPlan";
 import {
   throwsError,
-} from "../../../../../test/src/features/internal/throwsError";
+} from "../../../../../tooling/test-runner/src/support/throwsError";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "./motionClock";

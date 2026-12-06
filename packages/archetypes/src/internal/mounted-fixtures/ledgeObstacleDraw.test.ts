@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { ledgeObstacleDraw } from "./ledgeObstacleDraw";
 import type { ObstacleDrawLedgeContact } from "./ObstacleDrawLedgeContact";
 

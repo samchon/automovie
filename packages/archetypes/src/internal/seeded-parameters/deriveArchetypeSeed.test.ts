@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { deriveArchetypeSeed } from "./deriveArchetypeSeed";
 
 test("part seeds retain ID boundaries in the high 52 bits of FNV-1a", (): void => {

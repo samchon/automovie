@@ -1,6 +1,6 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { resolveInspectionColors } from "./resolveInspectionColors";
 
 function mark(kind: string, color: number, label = kind): IAutoMovieMark {

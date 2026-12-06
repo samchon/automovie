@@ -12,7 +12,7 @@ import type {
   IAutoMovieLoftSurfaceJet,
   IAutoMovieViewPart,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
 /**
  * A relief whose height stands along a direction field of its window

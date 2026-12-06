@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionPlantedSpring } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * The planted spring releases at the unloaded chord with the velocity on the

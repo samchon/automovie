@@ -1,9 +1,9 @@
 import type { IAutoMovieFluidDomain, IAutoMovieVector3 } from "@automovie/interface";
 
-import { fluidDomain } from "../../../../test/src/support/motions/fluidDomain";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { fluidDomain } from "../../../../tooling/test-runner/src/support/motions/fluidDomain";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";
 
 /** A pool of half-metre cells at origin (2, 1, -3). */

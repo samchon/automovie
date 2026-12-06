@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
 import { humanInteractionMeshLaplacianRows } from "./humanInteractionMeshLaplacianRows";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * `humanInteractionMeshLaplacianRows` is an interaction mesh's Laplacian (Ho,

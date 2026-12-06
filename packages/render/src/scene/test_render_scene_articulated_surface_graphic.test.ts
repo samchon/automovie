@@ -23,8 +23,8 @@ import {
   Vector3,
 } from "three";
 
-import { qclose } from "../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Printed map keys remain on the folding panel through a seek and shot change.

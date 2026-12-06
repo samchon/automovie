@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareEscapePlane } from "./prepareEscapePlane";
 
 // An unnormalized upward normal; the plane is y = 1.

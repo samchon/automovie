@@ -7,8 +7,8 @@ import { AutoMovieRenderTypography } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { createHash } from "node:crypto";
 
-import { rejectsError } from "../../../../test/src/support/archetypes/rejectsError";
-import { syntheticTrueTypeFont } from "../../../../test/src/support/engine/syntheticTrueTypeFont";
+import { rejectsError } from "../../../../tooling/test-runner/src/support/archetypes/rejectsError";
+import { syntheticTrueTypeFont } from "../../../../tooling/test-runner/src/support/engine/syntheticTrueTypeFont";
 
 /**
  * A shot's font sources decode to the decoder's records by id, and a source

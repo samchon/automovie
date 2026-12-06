@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeCar as Car } from "../../vehicles/AutoMovieArchetypeCar";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { layoutCarBody } from "./layoutCarBody";
 

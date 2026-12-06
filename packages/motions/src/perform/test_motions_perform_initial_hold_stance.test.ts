@@ -31,9 +31,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanColliderPlacement } from "../internal/collider-placement/prepareHumanColliderPlacement";
 import { panToss } from "../internal/tasks/panToss";
-import { assertTakeClean } from "../../../../test/src/support/motions/assertTakeClean";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { assertTakeClean } from "../../../../tooling/test-runner/src/support/motions/assertTakeClean";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 const ANGLE_ROUNDING: number = 1e-9;
 const ENTRY_STEP: number = AutoMovieMotionHumanPerformance.STEP;

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { softWearableWeightedBones } from "./softWearableWeightedBones";
 
 test("lists each weighted bone once, in the order it first appears", () => {

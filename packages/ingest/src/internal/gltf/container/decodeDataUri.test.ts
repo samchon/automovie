@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { decodeDataUri } from "./decodeDataUri";
 
 test("decodes literal Unicode, percent octets and canonical base64", (): void => {

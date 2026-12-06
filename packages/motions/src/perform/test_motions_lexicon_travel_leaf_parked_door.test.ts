@@ -17,7 +17,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanTravelLeafOpenDoor } from "../internal/door-traversal/humanTravelLeafOpenDoor";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 
 /**
  * A hand that holds a door's handle does not carry the door: `openDoor` on a

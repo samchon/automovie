@@ -7,7 +7,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
+import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
 
 /**
  * One path grammar selects objects and marks alike, because a mark's path

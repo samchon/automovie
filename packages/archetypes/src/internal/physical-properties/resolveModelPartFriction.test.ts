@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { resolveModelPartFriction } from "./resolveModelPartFriction";
 
 test("reads the measured pair for a part's declared surface", (): void => {

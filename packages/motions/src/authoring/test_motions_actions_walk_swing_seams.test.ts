@@ -14,10 +14,10 @@ import { TestValidator } from "@nestia/e2e";
 import { prepareWalkSwingSeams } from "../internal/body-kinematics/prepareWalkSwingSeams";
 import { HumanFootRotation } from "../internal/foot-support/HumanFootRotation";
 import { prepareHumanFootOffset } from "../internal/jump/prepareHumanFootOffset";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { motionHumanBody } from "../../../../test/src/support/human/motionHumanBody";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { vclose } from "../../../../test/src/features/internal/vclose";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { motionHumanBody } from "../../../../tooling/test-runner/src/support/human/motionHumanBody";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * The free foot inherits the actual contact pose at either swing boundary. In

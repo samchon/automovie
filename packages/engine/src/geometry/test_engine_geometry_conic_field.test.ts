@@ -14,10 +14,10 @@ import type {
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { ConstructionConicFieldBoundary } from "../../../../test/src/support/engine/construction/ConstructionConicFieldBoundary";
-import { ConstructionConicFieldOracle } from "../../../../test/src/support/engine/construction/ConstructionConicFieldOracle";
+import { ConstructionConicFieldBoundary } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionConicFieldBoundary";
+import { ConstructionConicFieldOracle } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionConicFieldOracle";
 
 /**
  * `AutoMovieEngineViewSectionField.prepare` and `read` carry a station's scalar

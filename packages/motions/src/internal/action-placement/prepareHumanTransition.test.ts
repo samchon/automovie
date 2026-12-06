@@ -19,10 +19,10 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
-import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { humanRig } from "../body-kinematics/humanRig";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { prepareHumanTransition } from "./prepareHumanTransition";

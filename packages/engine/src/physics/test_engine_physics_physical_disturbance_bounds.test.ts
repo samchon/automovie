@@ -1,8 +1,8 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalDisturbance } from "../../../../test/src/support/engine/PhysicalDisturbance";
-import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
-import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { PhysicalDisturbance } from "../../../../tooling/test-runner/src/support/engine/PhysicalDisturbance";
+import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
+import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
 
 /**
  * The pushes the disturbance tests state lie where the inverted pendulum puts

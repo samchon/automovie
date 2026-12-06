@@ -16,7 +16,7 @@ import {
 import { strict as assert } from "node:assert";
 
 import { humanRopeRope } from "../internal/locomotion/traversal/humanRopeRope";
-import { ropeFixture } from "../../../../test/src/support/motions/authoring/ropeFixture";
+import { ropeFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/ropeFixture";
 
 /**
  * A placed upright rope ascent supplies a hanging entry to the next action.

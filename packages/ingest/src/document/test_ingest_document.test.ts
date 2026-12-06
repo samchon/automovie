@@ -4,11 +4,11 @@ import {
   type IAutoMovieIngestResult,
 } from "@automovie/interface";
 import { Document } from "@gltf-transform/core";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
 
 /**
  * Ingest a hand-built glTF {@link Document} into the core node graph and clips,

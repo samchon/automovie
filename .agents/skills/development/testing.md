@@ -26,15 +26,15 @@ Derive each expectation independently of the code under test:
 
 Write no case that repeats a fixture, constant or data shape, asserts a type or an existence, or checks only that a call delegates.
 
-Put each suite beside its source as `<owner>.test.ts`. Use `node:test` with `describe` and `test`, and `node:assert/strict`. Where a package forbids direct `node:` imports, import both from `test/src/support/unit.ts`.
+Put each suite beside its source as `<owner>.test.ts`. Use `node:test` with `describe` and `test`, and `node:assert/strict`. Where a package forbids direct `node:` imports, import both from `tooling/test-runner/src/support/unit.ts`.
 
-Build inputs in memory from typed declarations and deterministic builders. Keep a fixture that several suites share in `test/src/support/<package>/`. Compare floating-point results within a stated tolerance. Keep cases independent, and group equivalent variants in a table.
+Build inputs in memory from typed declarations and deterministic builders. Keep a fixture that several suites share in `tooling/test-runner/src/support/<package>/`. Compare floating-point results within a stated tolerance. Keep cases independent, and group equivalent variants in a table.
 
 Give each package a `test` script that runs its suites. Include `*.types.test.ts` in the no-emit test program and exclude them from runtime discovery. Exclude test files from production emission, package exports and published files.
 
 ## Migration
 
-Move the legacy suites from `test/` into their owning packages in bulk first. Then write the unit suites above for every internal function of the package. Delete a moved legacy case once a unit suite detects the same defect. Record each old ID in the pull request with its new suite, or with the removal reason and the check that preserves the behavior.
+Move the legacy suites from `tooling/test-runner/src/features/` into their owning packages in bulk first. Then write the unit suites above for every internal function of the package. Delete a moved legacy case once a unit suite detects the same defect. Record each old ID in the pull request with its new suite, or with the removal reason and the check that preserves the behavior.
 
 ## Other checks
 

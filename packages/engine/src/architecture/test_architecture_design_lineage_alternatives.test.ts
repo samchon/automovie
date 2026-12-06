@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { brokenLineage } from "../../../../test/src/support/engine/brokenLineage";
-import { renovationLineage } from "../../../../test/src/support/engine/renovationLineage";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { brokenLineage } from "../../../../tooling/test-runner/src/support/engine/brokenLineage";
+import { renovationLineage } from "../../../../tooling/test-runner/src/support/engine/renovationLineage";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /**
  * Compare shared-revision alternatives and pairwise decisions while retaining rejected schemes after selection.

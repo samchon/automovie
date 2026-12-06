@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareSolveSoftBodyCompliantSweep } from "./prepareSolveSoftBodyCompliantSweep";
 
 /** A 2 x 1 strip, its second particle stretched to 2 m from the first. */

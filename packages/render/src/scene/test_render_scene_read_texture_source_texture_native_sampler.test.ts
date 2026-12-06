@@ -4,7 +4,7 @@ import { AutoMovieRenderSceneTexture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import type { DataTexture } from "three";
 
-import { material } from "../../../../test/src/support/engine/material";
+import { material } from "../../../../tooling/test-runner/src/support/engine/material";
 
 /**
  * Supported native filters outside the authorable sampler union still split

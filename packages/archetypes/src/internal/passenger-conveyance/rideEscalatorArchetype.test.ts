@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { rideEscalatorArchetype } from "./rideEscalatorArchetype";
 
 // A 30 degree incline on 2 m and 3 m radii with two-step combs, running at 0.5 m/s, a 1 m band with its handrail 1 m up.

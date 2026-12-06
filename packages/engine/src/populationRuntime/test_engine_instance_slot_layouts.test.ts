@@ -6,17 +6,17 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { INSTANCE_SLOT_TEST_ROAD as road } from "../../../../test/src/support/engine/INSTANCE_SLOT_TEST_ROAD";
-import { instanceSlotTestExplicit } from "../../../../test/src/support/engine/instanceSlotTestExplicit";
-import { instanceSlotTestLattice } from "../../../../test/src/support/engine/instanceSlotTestLattice";
-import { instanceSlotTestOnRoad as onRoad } from "../../../../test/src/support/engine/instanceSlotTestOnRoad";
-import { instanceSlotTestPlacement as placement } from "../../../../test/src/support/engine/instanceSlotTestPlacement";
-import { instanceSlotTestScatter as scatter } from "../../../../test/src/support/engine/instanceSlotTestScatter";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../test/src/support/numeric/qclose";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { INSTANCE_SLOT_TEST_ROAD as road } from "../../../../tooling/test-runner/src/support/engine/INSTANCE_SLOT_TEST_ROAD";
+import { instanceSlotTestExplicit } from "../../../../tooling/test-runner/src/support/engine/instanceSlotTestExplicit";
+import { instanceSlotTestLattice } from "../../../../tooling/test-runner/src/support/engine/instanceSlotTestLattice";
+import { instanceSlotTestOnRoad as onRoad } from "../../../../tooling/test-runner/src/support/engine/instanceSlotTestOnRoad";
+import { instanceSlotTestPlacement as placement } from "../../../../tooling/test-runner/src/support/engine/instanceSlotTestPlacement";
+import { instanceSlotTestScatter as scatter } from "../../../../tooling/test-runner/src/support/engine/instanceSlotTestScatter";
+import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * One instance member stands where its layout law puts it, from the compiled

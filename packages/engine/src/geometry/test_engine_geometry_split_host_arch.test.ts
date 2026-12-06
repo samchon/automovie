@@ -2,9 +2,9 @@ import {
   AutoMovieEngineLoftPoint,
   AutoMovieEngineSolidVector as Vector,
 } from "@automovie/engine";
-import { TestValidator } from "../../../../test/src/support/TestValidator";
+import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
 
-import { ConstructionSplitCompose as C } from "../../../../test/src/support/engine/construction/ConstructionSplitCompose";
+import { ConstructionSplitCompose as C } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionSplitCompose";
 
 /**
  * A top-end arch leaves both forks on the straight cut's ends and rises into

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { compose } from "./compose";
 import { identity } from "./identity";
 import { multiply } from "./multiply";

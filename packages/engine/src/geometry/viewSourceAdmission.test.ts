@@ -18,7 +18,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../test/src/support/unit.ts";
+} from "../../../../tooling/test-runner/src/support/unit.ts";
 
 describe("view source admission", () => {
   test("adopts finite root and angle coordinate maps and refuses reversed or unrepresentable spans", (): void => {

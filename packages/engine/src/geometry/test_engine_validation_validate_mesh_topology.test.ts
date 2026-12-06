@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
 
 /**
  * `validateMeshTopology` welds coincident positions and refuses a triangle mesh

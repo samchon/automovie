@@ -27,11 +27,11 @@ import { AutoMovieMotionHumanIntercept } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { stageCatch } from "../internal/prop-interception/stageCatch";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { stockCourtBall } from "../../../../test/src/features/internal/fixtures/stockCourtBall";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { stockCourtBall } from "../../../../tooling/test-runner/src/support/motions/stockCourtBall";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
 
 /**
  * The staged two-hand catch reserves its ball at the observed interception.

@@ -14,8 +14,8 @@ import {
 } from "../human-performance-reading/prepareHumanPerformanceBones";
 import { prepareClosePreparedPosture } from "./prepareClosePreparedPosture";
 import { prepareLayPreparedPosture } from "./prepareLayPreparedPosture";
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * The displayed goal writer reuses its prepared legs during a still window.

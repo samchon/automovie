@@ -18,9 +18,9 @@ import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { prepareHumanArmTrajectoryEvaluate } from "../arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryPlayback } from "../arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
 import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
-import { armTrajectoryReading as fixture } from "../../../../../test/src/support/motions/armTrajectoryReading";
-import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { armTrajectoryReading as fixture } from "../../../../../tooling/test-runner/src/support/motions/armTrajectoryReading";
+import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../arm-trajectory/human-arm-trajectory-model/IContext";
 

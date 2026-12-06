@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AIRBORNE_CORE } from "../../../../test/src/support/engine/AIRBORNE_CORE";
-import { airbornePlaced } from "../../../../test/src/support/engine/airbornePlaced";
-import { throwsError } from "../../../../test/src/features/internal/throwsError";
+import { AIRBORNE_CORE } from "../../../../tooling/test-runner/src/support/engine/AIRBORNE_CORE";
+import { airbornePlaced } from "../../../../tooling/test-runner/src/support/engine/airbornePlaced";
+import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
 
 /** Rounding of a few unit-mass sums and one finite difference. */
 const ROUNDING: number = 1e-9;

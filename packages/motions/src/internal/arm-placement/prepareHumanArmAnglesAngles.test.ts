@@ -1,6 +1,6 @@
 import type { IAutoMoviePose } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 
 test("reads only the selected arm and its digits, with neutral missing angles", () => {

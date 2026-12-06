@@ -28,7 +28,7 @@ const path: typeof import("node:path") = require("node:path");
 const { parseArgs }: typeof import("node:util") = require("node:util");
 
 // Run from the repository root with PowerShell.
-// pnpm --filter @automovie/test exec node (Join-Path $PWD 'tooling/benchmarks/motion/run.cts') --workload humans --actors '1,10,50,100,300' --seed 307
+// pnpm --filter @automovie/test-runner exec node (Join-Path $PWD 'tooling/benchmarks/motion/run.cts') --workload humans --actors '1,10,50,100,300' --seed 307
 // Use --workload staged-crowd --actors '100,300' --density dense --browser for the animated formation.
 // The test workspace supplies esbuild. Sources retain their normal paths and
 // the compiler keeps every output in memory.

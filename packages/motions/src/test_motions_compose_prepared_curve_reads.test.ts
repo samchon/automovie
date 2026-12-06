@@ -6,9 +6,9 @@ import {
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../test/src/features/internal/nclose";
-import { qclose } from "../../../test/src/features/internal/qclose";
-import { vclose } from "../../../test/src/features/internal/vclose";
+import { nclose } from "../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Reads curve values and the velocity refusal through the engine's prepared API.

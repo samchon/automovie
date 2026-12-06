@@ -1,6 +1,6 @@
 import type { IAutoMovieSweep, IAutoMovieSweepRig } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { rigSweep } from "./rigSweep";
 
 /** A straight 1 m parameter sweep of a square `size` metres wide, off its spine. */

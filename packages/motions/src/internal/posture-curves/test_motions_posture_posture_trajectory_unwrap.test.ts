@@ -6,7 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { IPrepareHumanPostureTrajectoryKnot } from "./IPrepareHumanPostureTrajectoryKnot";
 import { prepareHumanPostureTrajectory } from "./prepareHumanPostureTrajectory";
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /** Rounding of one quintic per coordinate, degrees. */
 const ROUNDING: number = 1e-9;

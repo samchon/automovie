@@ -6,12 +6,12 @@ import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 import { buildSoftBodyObject } from "./buildSoftBodyObject";
-import { observeThrownValue } from "../../../../../test/src/support/motions/observeThrownValue";
-import { namedFacts } from "../../../../../test/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { singleMaterial } from "../../../../../test/src/support/render/singleMaterial";
-import { softFurnishing } from "../../../../../test/src/support/render/softFurnishing";
-import { softPanel } from "../../../../../test/src/features/internal/softPanel";
+import { observeThrownValue } from "../../../../../tooling/test-runner/src/support/motions/observeThrownValue";
+import { namedFacts } from "../../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { singleMaterial } from "../../../../../tooling/test-runner/src/support/render/singleMaterial";
+import { softFurnishing } from "../../../../../tooling/test-runner/src/support/render/softFurnishing";
+import { softPanel } from "../../../../../tooling/test-runner/src/support/engine/softPanel";
 
 /**
  * The viewer constructs CPU attributes from the engine's cloth panel and

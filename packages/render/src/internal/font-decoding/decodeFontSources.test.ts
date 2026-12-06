@@ -1,7 +1,7 @@
 import type { IAutoMovieFontSource } from "@automovie/interface";
 
-import { syntheticTrueTypeFont } from "../../../../../test/src/support/engine/syntheticTrueTypeFont";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { syntheticTrueTypeFont } from "../../../../../tooling/test-runner/src/support/engine/syntheticTrueTypeFont";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { decodeFontSources } from "./decodeFontSources";
 
 /** "abc": base64 `YWJj`, SHA-256 from FIPS 180-2 Appendix B.1. */

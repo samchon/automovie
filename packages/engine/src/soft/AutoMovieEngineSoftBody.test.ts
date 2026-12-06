@@ -1,9 +1,9 @@
 import type { IAutoMovieResolvedBone, IAutoMovieSoftSkin, IAutoMovieWearableSoftFrame } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { softPanel } from "../../../../test/src/features/internal/softPanel";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { softPanel } from "../../../../tooling/test-runner/src/support/engine/softPanel";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineSoftBody } from "../index";
 
 describe("AutoMovieEngineSoftBody", (): void => {

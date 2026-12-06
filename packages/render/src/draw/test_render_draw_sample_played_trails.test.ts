@@ -7,9 +7,9 @@ import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
-import { createRecordedFilmSubject } from "../../../../test/src/support/render/createRecordedFilmSubject";
-import { nrows } from "../../../../test/src/support/render/nrows";
+import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
+import { createRecordedFilmSubject } from "../../../../tooling/test-runner/src/support/render/createRecordedFilmSubject";
+import { nrows } from "../../../../tooling/test-runner/src/support/render/nrows";
 
 /**
  * A hard cut separates even a persistent object from its previous placement.

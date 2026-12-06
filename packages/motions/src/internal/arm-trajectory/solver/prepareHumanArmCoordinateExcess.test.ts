@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanArmCoordinateExcess } from "./prepareHumanArmCoordinateExcess";
 
 test("reports signed range margins and admits the return arm's larger swing", () => {

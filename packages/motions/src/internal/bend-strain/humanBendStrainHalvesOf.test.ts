@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
 
 test("reads flexion, abduction and twist halves in that order", (): void => {

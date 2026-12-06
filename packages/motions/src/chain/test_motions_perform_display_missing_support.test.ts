@@ -9,7 +9,7 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 
 /** A contact retains its effector when the supporting person, prop or site is absent. */
 export async function test_motions_perform_display_missing_support(): Promise<void> {

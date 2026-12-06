@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { planRingClearance } from "../../../../test/src/support/engine/planRingClearance";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { planRingClearance } from "../../../../tooling/test-runner/src/support/engine/planRingClearance";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Plan diagonally across a 40 m hall standing on a staggered grid of 100 square

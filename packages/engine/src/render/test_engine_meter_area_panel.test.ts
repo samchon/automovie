@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { aimedLight } from "../../../../test/src/support/engine/aimedLight";
+import { aimedLight } from "../../../../tooling/test-runner/src/support/engine/aimedLight";
 
 /**
  * Meter an area panel by Lambert's polygon formula, clipped to the measured

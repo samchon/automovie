@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { rectangleStorageConstruction } from "./rectangleStorageConstruction";
 
 test("outlines a width by depth floor rectangle about the origin, counterclockwise seen from above", (): void => {

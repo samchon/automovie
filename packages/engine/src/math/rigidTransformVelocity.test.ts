@@ -1,7 +1,7 @@
 import { AutoMovieEngineMath as MathEngine } from "@automovie/engine";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
 
 type Frame = Pick<IAutoMovieTransform, "translation" | "rotation">;
 const zero = { x: 0, y: 0, z: 0 };

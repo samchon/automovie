@@ -5,8 +5,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import { Matrix4, PerspectiveCamera, type Object3D } from "three";
 
-import { createFormationShadowInputs } from "../../../../test/src/features/internal/createFormationShadowInputs";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { createFormationShadowInputs } from "../../../../tooling/test-runner/src/support/render/createFormationShadowInputs";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
 
 /**
  * Keep a sparse slot on the current lattice and draw batches whose changed

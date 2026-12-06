@@ -1,6 +1,6 @@
 import { DataTexture } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
 import { formationCycleCadence } from "./formationCycleCadence";
 
