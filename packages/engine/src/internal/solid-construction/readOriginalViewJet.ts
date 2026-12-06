@@ -11,7 +11,6 @@ import type {
 
 import { AutoMovieEngineLoftSectionNative } from "../../geometry/AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftViewRead } from "../../geometry/AutoMovieEngineLoftViewRead";
-import type { IOriginalViewSection } from "./IOriginalViewSection";
 import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
 import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
 
@@ -23,15 +22,13 @@ import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
  * fitted frame, lift, relief or Cartesian extension is read. A finite jet does
  * not prove regularity, outward orientation or domain ownership. A source
  * failure or absent axis jet returns a named reason; exceptions from the axis
- * callback keep their identity. With `last`, the section prepared at an equal
- * station is reused and a new one replaces it.
+ * callback keep their identity.
  */
 export function readOriginalViewJet(
   source: IAutoMovieLoftViewSource.ISource,
   axis: IAutoMovieAxis,
   station: number,
   phase: number,
-  last?: IOriginalViewSection,
 ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
   const readAxis: IAutoMovieAxis["jet"] = axis.jet;
   if (readAxis === undefined)
@@ -40,14 +37,8 @@ export function readOriginalViewJet(
       reason:
         "Original view world2 requires actual axis2, not frame values alone.",
     };
-  const previous: IOriginalViewSection["read"] =
-    last !== undefined && Object.is(last.station, station)
-      ? last.read
-      : undefined;
-  const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets | ((phase: number) => IAutoMovieLoftSectionJet)> =
-    previous === undefined
-      ? AutoMovieEngineLoftViewRead.jets(source, station)
-      : { success: true, value: previous };
+  const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
+    AutoMovieEngineLoftViewRead.jets(source, station);
   if (!inputs.success)
     return { success: false, reason: `Original view world2: ${inputs.reason}` };
 
@@ -61,15 +52,8 @@ export function readOriginalViewJet(
 
   // Preparation owns the station's scalars, while frame rows come from this read.
   try {
-    let sample: (phase: number) => IAutoMovieLoftSectionJet;
-    if (typeof inputs.value === "function") sample = inputs.value;
-    else {
-      sample = AutoMovieEngineLoftSectionNative.jet(inputs.value);
-      if (last !== undefined) {
-        last.station = station;
-        last.read = sample;
-      }
-    }
+    const sample: (phase: number) => IAutoMovieLoftSectionJet =
+      AutoMovieEngineLoftSectionNative.jet(inputs.value);
     const local: IAutoMovieLoftSectionJet = sample(phase);
     const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(
       local,

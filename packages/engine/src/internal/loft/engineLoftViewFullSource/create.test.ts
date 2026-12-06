@@ -33,11 +33,14 @@ describe("create", () => {
     reader.pointAt(0.9)(0.2);
     assert.deepEqual(held(0.77), first);
     assert.ok(near(first, Made.oracle(0.5, 0.77, 1).p));
-    // Repeated and shuffled reads at one station give one point.
+    // Repeated and shuffled reads at one station give one point and jet.
     const order: number[] = [0.5, 0.125, 0.5, 0.9, 0.5];
     const points: AutoMovieVector3Tuple[] = order.map((s: number): AutoMovieVector3Tuple => reader.point(s, 1.3));
     assert.deepEqual(points[0], points[2]);
     assert.deepEqual(points[0], points[4]);
+    const jets: IAutoMovieSolidSurface.IJet[] = order.map((s: number): IAutoMovieSolidSurface.IJet => reader.jet(s, 1.3));
+    assert.deepEqual(jets[0], jets[2]);
+    assert.deepEqual(jets[0], jets[4]);
   });
 
   test("refuses a query outside the source domain", () => {

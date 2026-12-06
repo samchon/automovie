@@ -28,8 +28,6 @@ export function create(
     [...(input.reliefs ?? [])];
   const worldJet: ReturnType<typeof prepareOriginalViewJet> =
     prepareOriginalViewJet(source, axis);
-  let pointStation: number | undefined;
-  let pointSection: PointReader | null = null;
 
   /**
    * Each capability admits the actual owned physical domain before reading.
@@ -46,31 +44,24 @@ export function create(
    */
   function pointAt(s: number): (t: number) => AutoMovieVector3Tuple {
     admit(s);
-    const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> | null =
-      Object.is(pointStation, s)
-        ? null
-        : readValues(source, s);
-    if (reading !== null && !reading.success)
+    const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> =
+      readValues(source, s);
+    if (!reading.success)
       throw new AutoMovieEngineLoftAdmissionError(reading.reason);
-    let read: PointReader | null = pointSection;
     const frame: IAutoMovieLoftSectionFrame = axis.at(s);
-    if (reading !== null) {
-      const values: IAutoMovieLoftViewRead.IValues = reading.value;
-      const pole: boolean = source.caps.some(
-        (cap: IAutoMovieLoftViewSource.ISource["caps"][number]): boolean =>
-          cap.pole === s,
+    const values: IAutoMovieLoftViewRead.IValues = reading.value;
+    const pole: boolean = source.caps.some(
+      (cap: IAutoMovieLoftViewSource.ISource["caps"][number]): boolean =>
+        cap.pole === s,
+    );
+    if (
+      pole &&
+      !values.extents.every((extent: number): boolean => extent === 0)
+    )
+      throw new AutoMovieEngineLoftAdmissionError(
+        "The original cap tip differs from its actual collapsed source.",
       );
-      if (
-        pole &&
-        !values.extents.every((extent: number): boolean => extent === 0)
-      )
-        throw new AutoMovieEngineLoftAdmissionError(
-          "The original cap tip differs from its actual collapsed source.",
-        );
-      read = pole ? null : point(values);
-      pointStation = s;
-      pointSection = read;
-    }
+    const read: PointReader | null = pole ? null : point(values);
     return (t: number): AutoMovieVector3Tuple => {
       const local: [number, number] | null = read === null ? null : read(t);
       const p: AutoMovieVector3Tuple =
