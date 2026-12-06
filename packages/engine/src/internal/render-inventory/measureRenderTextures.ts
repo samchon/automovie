@@ -1,9 +1,11 @@
-import { AutoMovieEngineRenderShadow } from "../../render/AutoMovieEngineRenderShadow";
-import { AutoMovieEngineRenderTexture } from "../../render/AutoMovieEngineRenderTexture";
 import type { IMeasureRenderTexturesProps } from "./IMeasureRenderTexturesProps";
 import type { IMeasureRenderTexturesResult } from "./IMeasureRenderTexturesResult";
-import type { IRenderInventoryShadowCaster } from "./IRenderInventoryShadowCaster";
-import type { IAutoMovieConstraintViolation, IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModel, IAutoMovieRenderTextureCost } from "@automovie/interface";
+import { sumTextureBytes } from "./sumTextureBytes";
+import { textureDiagnosticName } from "./textureDiagnosticName";
+import type { IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModel, IAutoMovieRenderTextureCost, IAutoMovieResolveShadowProfile } from "@automovie/interface";
+import { measureRenderTextureClosure } from "../render-texture/measureRenderTextureClosure";
+import { sumRenderTextureAllocations } from "../render-texture/sumRenderTextureAllocations";
+import { resolveShadowProfile } from "../shadow-admission/resolveShadowProfile";
 
 /**
  * The render inventory's material and texture phase: resolve the shadow
@@ -35,9 +37,7 @@ export function measureRenderTextures(
     add,
     gaps,
   }: IMeasureRenderTexturesProps = props;
-  const shadowProfile:
-    | IMeasureRenderTexturesShadowProfileFailure
-    | IMeasureRenderTexturesShadowProfileSuccess = AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile({
+  const shadowProfile: IAutoMovieResolveShadowProfile.IResult = resolveShadowProfile({
     lights: subject.scene.lights,
     shadows:
       subject.scene.environment?.shadows ??
@@ -55,7 +55,7 @@ export function measureRenderTextures(
     throw new Error(
       "Unsupported shadow profile: " + JSON.stringify(shadowProfile.violations),
     );
-  const casters: IRenderInventoryShadowCaster[] = shadowProfile.casters;
+  const casters: IAutoMovieResolveShadowProfile.ICaster[] = shadowProfile.casters;
   for (const id of drawnModels) {
     const definition: IAutoMovieModel = byId.get(id)!;
     for (const part of definition.parts) {
@@ -76,7 +76,7 @@ export function measureRenderTextures(
       "materials",
       1,
     );
-  const textures: IAutoMovieRenderTextureCost[] = AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
+  const textures: IAutoMovieRenderTextureCost[] = measureRenderTextureClosure({
     materials: materials.values(),
     sources: subject.textures ?? [],
     environment: subject.scene.environment?.image ?? null,
@@ -94,9 +94,9 @@ export function measureRenderTextures(
   const missing: IAutoMovieRenderTextureCost[] = textures.filter(
     (texture: IAutoMovieRenderTextureCost): boolean => texture.bytes === null,
   );
-  const textureBytes: number | null = sumBytes(textures);
+  const textureBytes: number | null = sumTextureBytes(textures);
   const textureAllocations: number | null =
-    AutoMovieEngineRenderTexture.sumAutoMovieRenderTextureAllocations(textures);
+    sumRenderTextureAllocations(textures);
   for (const texture of textures) {
     const owner: string =
       texture.asset === null
@@ -153,44 +153,4 @@ export function measureRenderTextures(
         "supply actual host allocation authority and safe aggregate counts; current manual-mip properties cannot certify native sharing",
     });
   return { casters, textures, textureBytes, textureAllocations };
-}
-
-/**
- * Sum of the rows' bytes; `null` when one is unknown or the sum is unsafe.
- */
-function sumBytes(
-  textures: readonly IAutoMovieRenderTextureCost[],
-): number | null {
-  let sum: number = 0;
-  for (const texture of textures) {
-    if (texture.bytes === null) return null;
-    sum += texture.bytes;
-    if (sum > Number.MAX_SAFE_INTEGER) return null;
-  }
-  return sum;
-}
-
-/**
- * A source or generating runtime stays named even when its cost is unknown.
- */
-function textureDiagnosticName(
-  texture: IAutoMovieRenderTextureCost,
-): string | undefined {
-  return texture.asset ?? texture.runtimeOwners?.join(", ") ?? texture.variant;
-}
-
-interface IMeasureRenderTexturesShadowProfileFailure {
-  success: false;
-  violations: IAutoMovieConstraintViolation[];
-  enabled?: undefined;
-  type?: undefined;
-  casters?: undefined;
-}
-
-interface IMeasureRenderTexturesShadowProfileSuccess {
-  success: true;
-  enabled: boolean;
-  type: "pcf" | "vsm";
-  casters: IRenderInventoryShadowCaster[];
-  violations?: undefined;
 }

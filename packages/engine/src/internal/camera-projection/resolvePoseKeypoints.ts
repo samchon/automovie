@@ -8,7 +8,8 @@ import type {
 
 import { AutoMovieEngineDefaultKeypointBones } from "../../film/AutoMovieEngineDefaultKeypointBones";
 import type { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { prepareResolvePoseMap } from "../pose-resolution/prepareResolvePoseMap";
 import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
 import { preparePoseKeypointCamera } from "./preparePoseKeypointCamera";
 import { prepareScenePoseKeypoints } from "./prepareScenePoseKeypoints";
@@ -17,13 +18,13 @@ export function resolvePoseKeypoints(
   props: IAutoMovieResolvePoseKeypoints.IProps,
 ): IAutoMoviePoseKeypoint[] {
   const topology: IAutoMovieSkeletonTopology =
-    AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
+    indexSkeletonTopology(props.skeleton);
   const joints: AutoMovieHumanoidBone[] = (
     props.joints ?? AutoMovieEngineDefaultKeypointBones
   ).filter((bone: AutoMovieHumanoidBone): boolean =>
     topology.reachableBones.includes(bone),
   );
-  const resolve = AutoMovieEngineKinematics.prepareResolvePoseMap(
+  const resolve = prepareResolvePoseMap(
     props.skeleton,
     undefined,
     undefined,

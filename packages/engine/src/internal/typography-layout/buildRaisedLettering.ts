@@ -1,0 +1,66 @@
+import type { IAutoMovieBuildTextGeometry, IAutoMovieFontGlyph, IAutoMovieLayoutText, IAutoMovieMesh, IAutoMoviePlanarRegion } from "@automovie/interface";
+import { AutoMovieEnginePlanarRegion } from "../../geometry/AutoMovieEnginePlanarRegion";
+import { layoutText } from "./layoutText";
+import { regionsOfGlyph } from "./regionsOfGlyph";
+import { TOLERANCE } from "./TOLERANCE";
+
+export function buildRaisedLettering(
+  props: IAutoMovieBuildTextGeometry.IRaisedProps,
+): IAutoMovieMesh {
+  if (props.depth <= 0)
+    throw new Error(
+      `Raised lettering depth must be positive, not ${props.depth}`,
+    );
+  const tolerance: number = props.tolerance ?? TOLERANCE;
+  const layout: IAutoMovieLayoutText.IResult = layoutText(props);
+  const glyphs: Map<number, IAutoMovieFontGlyph> = new Map(
+    props.font.glyphs.map(
+      (glyph: IAutoMovieFontGlyph): [number, IAutoMovieFontGlyph] => [
+        glyph.codePoint,
+        glyph,
+      ],
+    ),
+  );
+  const solids: Map<number, IAutoMovieMesh[]> = new Map();
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const lift: number = props.depth / 2;
+  for (const placed of layout.glyphs) {
+    let solid: IAutoMovieMesh[] | undefined = solids.get(placed.codePoint);
+    if (solid === undefined) {
+      const glyph: IAutoMovieFontGlyph = glyphs.get(placed.codePoint)!;
+      solid = regionsOfGlyph(glyph, layout.scale, tolerance).map(
+        (region: IAutoMoviePlanarRegion): IAutoMovieMesh => {
+          try {
+            return AutoMovieEnginePlanarRegion.extrude({
+              outer: region.outer,
+              ...(region.holes === undefined ? {} : { holes: region.holes }),
+              depth: props.depth,
+            });
+          } catch (error) {
+            throw new Error(
+              `Glyph U+${glyph.codePoint.toString(16).toUpperCase().padStart(4, "0")} "${String.fromCodePoint(glyph.codePoint)}" cannot be extruded: ${(error as Error).message}`,
+              { cause: error },
+            );
+          }
+        },
+      );
+      solids.set(placed.codePoint, solid);
+    }
+    for (const mesh of solid) {
+      const base: number = positions.length / 3;
+      for (let at: number = 0; at < mesh.positions.length; at += 3)
+        positions.push(
+          placed.x + mesh.positions[at]!,
+          placed.y + mesh.positions[at + 1]!,
+          lift + mesh.positions[at + 2]!,
+        );
+      normals.push(...mesh.normals!);
+      uvs.push(...mesh.uvs!);
+      for (const index of mesh.indices!) indices.push(base + index);
+    }
+  }
+  return { positions, normals, uvs, indices, skin: null };
+}

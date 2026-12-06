@@ -7,7 +7,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
-import { builtElementRestMatrices } from "../built-element-transforms/builtElementRestMatrices";
+import { resolveBuiltElementRestMatrices } from "../built-element-transforms/resolveBuiltElementRestMatrices";
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 
 /**
@@ -36,7 +36,7 @@ export function openingFillBounds(
             candidate.id === element.model,
         );
   if (model === undefined) return null;
-  const matrix: number[] | null = builtElementRestMatrices(environment)(fill);
+  const matrix: number[] | null = resolveBuiltElementRestMatrices(environment, [fill])[0] ?? null;
   return matrix === null
     ? null
     : AutoMovieEngineFraming.unionSubjectBoxes(

@@ -8,8 +8,8 @@ import {
   type IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { bodyRegionBones } from "../actor-targets/bodyRegionBones";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IAutoMovieMaskedChannels } from "./IAutoMovieMaskedChannels";
 import type { IMaskedKeyframe } from "./IMaskedKeyframe";
 
@@ -20,7 +20,7 @@ export function maskMotionToRegion(
   ownsKeyframes: boolean,
 ): IAutoMovieMaskedChannels & { motion: IAutoMovieMotion } {
   const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    AutoMovieEngineKinematics.bodyRegionBones(region),
+    bodyRegionBones(region),
   );
   // Expression is FACE content: joints are made disjoint by the bone filter
   // below, but a synthesizer authoring an expression on a non-face clip (a
@@ -76,7 +76,7 @@ export function maskMotionToRegion(
     // Sorted so the reported list is stable whatever order the keyframes
     // happened to name the bones in (the engine is deterministic, and its
     // diagnostics are part of that).
-    bones: [...dropped].sort(AutoMovieEngineText.compareCodeUnits),
+    bones: [...dropped].sort(compareCodeUnits),
     root: droppedRoot,
     expression: droppedExpression,
   };

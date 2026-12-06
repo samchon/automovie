@@ -3,7 +3,7 @@ import {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { builtElementRestMatrices } from "../built-element-transforms/builtElementRestMatrices";
+import { resolveBuiltElementRestMatrices } from "../built-element-transforms/resolveBuiltElementRestMatrices";
 import { transformOf } from "./transformOf";
 
 /**
@@ -13,6 +13,6 @@ export function elementFrame(
   environment: IAutoMovieBuiltEnvironment,
   id: string,
 ): IAutoMovieTransform | null {
-  const matrix: number[] | null = builtElementRestMatrices(environment)(id);
+  const matrix: number[] | null = resolveBuiltElementRestMatrices(environment, [id])[0] ?? null;
   return matrix === null ? null : transformOf(matrix);
 }

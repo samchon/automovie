@@ -7,8 +7,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
-import { builtElementRestMatrices } from "../built-element-transforms/builtElementRestMatrices";
-import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
+import { resolveBuiltElementRestMatrices } from "../built-element-transforms/resolveBuiltElementRestMatrices";
+import { unionSubjectBoxes } from "../shot-framing/unionSubjectBoxes";
 import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
 import type { IPropPassage } from "./IPropPassage";
 import { connectorCorridors } from "./connectorCorridors";
@@ -32,8 +32,16 @@ import { connectorCorridors } from "./connectorCorridors";
 export function createPropPassageBlocker(
   environment: IAutoMovieBuiltEnvironment,
 ): (bounds: IAutoMoviePropBox) => IAutoMoviePassageBlockage[] {
-  const restMatrix: (id: string) => number[] | null =
-    builtElementRestMatrices(environment);
+  // Each opening fill's rest matrix, resolved together in declaration order.
+  const fills: string[] = environment.openings.flatMap(
+    (opening: IAutoMovieBuiltEnvironment["openings"][number]): string[] =>
+      opening.fill === null ? [] : [opening.fill],
+  );
+  const fillMatrices: (number[] | null)[] = resolveBuiltElementRestMatrices(
+    environment,
+    fills,
+  );
+  let fillIndex: number = 0;
   // First declaration wins, as a lookup by `find` would: duplicate ids are a
   // contradiction `validateBuiltEnvironment` refuses, not one to re-decide here.
   const elements: Map<string, IAutoMovieBuiltElement> = new Map();
@@ -52,9 +60,9 @@ export function createPropPassageBlocker(
       element === undefined || element.model === null
         ? undefined
         : models.get(element.model);
-    const matrix: number[] | null = restMatrix(opening.fill);
+    const matrix: number[] | null = fillMatrices[fillIndex++] ?? null;
     if (model === undefined || matrix === null) continue;
-    const reveal: IAutoMoviePropBox = AutoMovieEngineFraming.unionSubjectBoxes(
+    const reveal: IAutoMoviePropBox = unionSubjectBoxes(
       AutoMovieEngineBuiltEnvironment.placedPartBoxes(model, matrix),
     )!;
     passages.push({ kind: "opening", id: opening.id, bounds: [reveal] });

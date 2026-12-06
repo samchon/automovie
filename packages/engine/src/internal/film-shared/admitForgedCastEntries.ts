@@ -1,14 +1,7 @@
-import {
-  IAutoMovieCastMember,
-  IAutoMovieForgeEntry,
-  IAutoMovieModel,
-  IAutoMovieValidation,
-  type IAutoMovieForgedCast,
-  type IAutoMovieViolationCollector,
-} from "@automovie/interface";
-
+import { IAutoMovieCastMember, IAutoMovieForgeEntry, IAutoMovieModel, IAutoMovieValidation, type IAutoMovieForgedCast, type IAutoMovieViolationCollector } from "@automovie/interface";
 import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import type { IDeclaredMember } from "./IDeclaredMember";
 
 /**
  * The FORGE consumer: accept the stand-in rigs the forge stage built for the
@@ -129,19 +122,4 @@ export function admitForgedCastEntries(
   const models: Record<string, IAutoMovieModel> = Object.create(null);
   for (const entry of entries) models[entry.node] = entry.model;
   return { success: true, models };
-}
-
-/**
- * A cast member with the index it was first declared at.
- */
-interface IDeclaredMember {
-  /**
-   * The script's first declaration of the node.
-   */
-  member: IAutoMovieCastMember;
-
-  /**
-   * Its index in `script.cast`, for duplicate reports.
-   */
-  index: number;
 }
