@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -112,11 +113,11 @@ describe("prepareGripFrame (#4671)", async () => {
       kind: "handle",
       frame: {
         translation: { x: 0.0675, y: 0.057, z: -0.155 },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
-          x: 0,
-          y: 0,
-          z: 1,
-        })(-90),
+        rotation: AutoMovieEngineMath.quaternionFromBasis(
+          { x: 0, y: -1, z: 0 },
+          { x: 1, y: 0, z: 0 },
+          { x: 0, y: 0, z: 1 },
+        ),
         scale: { x: 1, y: 1, z: 1 },
       },
       extent: null,
@@ -128,11 +129,11 @@ describe("prepareGripFrame (#4671)", async () => {
       kind: "handle",
       frame: {
         translation: { x: -0.0675, y: 0.057, z: -0.155 },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
-          x: 0,
-          y: 0,
-          z: 1,
-        })(90),
+        rotation: AutoMovieEngineMath.quaternionFromBasis(
+          { x: 0, y: -1, z: 0 },
+          { x: -1, y: 0, z: 0 },
+          { x: 0, y: 0, z: -1 },
+        ),
         scale: { x: 1, y: 1, z: 1 },
       },
       extent: null,
