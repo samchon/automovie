@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSeated, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieMotionHumanProp, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbGoal } from "@automovie/interface";
 import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
 
@@ -6,7 +6,6 @@ import type { SitCarriedContext } from "./SitCarriedContext";
 import type { Pose as SitCarriedPose } from "./Pose";
 import type { IFootSupport } from "./IFootSupport";
 import { prepareGroundWindows } from "./prepareGroundWindows";
-import { placed } from "./placed";
 
 /**
  * Prepare the frame changes from the seat's initial placement. A floor goal
@@ -153,13 +152,16 @@ export function prepare(
         target.rotation,
         part.inverse,
       );
-      const rest: IAutoMovieVector3 = target.position;
       const foothold: IAutoMovieVector3 = part.position;
-      const point: IAutoMovieVector3 = placed(
-        raw.point,
-        rest,
-        foothold,
-        delta,
+      // The foothold's offset turned by the change of the support's turn and
+      // set on the support's place: one rigid placement.
+      const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+        AutoMovieEngineRigidTransform.preparePoint({
+          position: target.position,
+          rotation: delta,
+        });
+      const point: IAutoMovieVector3 = place(
+        AutoMovieEngineVector3.subtract(raw.point, foothold),
       );
       const rotation: IAutoMovieQuaternion | undefined =
         raw.rotation === undefined
@@ -171,7 +173,7 @@ export function prepare(
           ? point
           : AutoMovieEngineVector3.prepareLerp(approach.point, point)(ratio),
         bend: bearing
-          ? placed(raw.bend, rest, foothold, delta)
+          ? place(AutoMovieEngineVector3.subtract(raw.bend, foothold))
           : fromWorld
             ? AutoMovieEngineVector3.prepareLerp(raw.bend, rigid.bend)(ratio)
             : rigid.bend,
