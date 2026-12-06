@@ -2,7 +2,10 @@ import { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UP } from "../vectors/vector3/UP";
 import { BACK } from "./BACK";
-import { identity } from "../rotation/quaternion";
+import {
+  identity,
+  normalize as normalizeQuaternion,
+} from "../rotation/quaternion";
 import { cross, length, normalize, scale } from "../vectors/vector3";
 
 export function lookRotation(
@@ -26,7 +29,7 @@ export function lookRotation(
   const trace: number = x.x + y.y + z.z;
   if (trace > 0) {
     const s: number = Math.sqrt(trace + 1) * 2;
-    return normalize({
+    return normalizeQuaternion({
       w: s / 4,
       x: (y.z - z.y) / s,
       y: (z.x - x.z) / s,
@@ -35,7 +38,7 @@ export function lookRotation(
   }
   if (y.y > z.z) {
     const s: number = Math.sqrt(1 + y.y - x.x - z.z) * 2;
-    return normalize({
+    return normalizeQuaternion({
       w: (z.x - x.z) / s,
       x: (y.x + x.y) / s,
       y: s / 4,
@@ -43,7 +46,7 @@ export function lookRotation(
     });
   }
   const s: number = Math.sqrt(1 + z.z - x.x - y.y) * 2;
-  return normalize({
+  return normalizeQuaternion({
     w: (x.y - y.x) / s,
     x: (z.x + x.z) / s,
     y: (z.y + y.z) / s,
