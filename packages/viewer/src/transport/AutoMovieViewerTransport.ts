@@ -87,7 +87,7 @@ export class AutoMovieViewerTransport {
 
   /** Place the start before selecting an interval whose end follows it. */
   public setInterval(start: number, end: number): void {
-    return setViewerTransportInterval(this, start, end);
+    return setViewerTransportInterval(this.state, this, start, end);
   }
 
   /**
@@ -96,7 +96,7 @@ export class AutoMovieViewerTransport {
    * Pass true to the release to resume a formerly playing clock.
    */
   public freeze(): (resume: boolean) => void {
-    return freezeViewerTransport(this);
+    return freezeViewerTransport(this.state, this);
   }
 
 }

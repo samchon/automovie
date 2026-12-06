@@ -25,12 +25,18 @@ import {
   type SetStateAction,
 } from "react";
 
-import { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
+import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorProps } from "../../inspector/IAutoMovieViewerInspectorProps";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorState } from "../../inspector/IAutoMovieViewerInspectorState";
+import { createInspectorState } from "../inspection/createInspectorState";
 import { describeInspectorPicks } from "../inspection/describeInspectorPicks";
+import { formatInspectorAddress } from "../inspection/formatInspectorAddress";
+import { mountInspectorScene } from "../inspection/mountInspectorScene";
+import { reduceInspectorState } from "../inspection/reduceInspectorState";
+import { createInspectorCanvasHost } from "./createInspectorCanvasHost";
+import { handleInspectorKey } from "./handleInspectorKey";
 import { InspectorDiagnosticsPanel } from "./panels/InspectorDiagnosticsPanel";
 import { InspectorMarksPanel } from "./panels/InspectorMarksPanel";
 import { InspectorMotionTrailPanel } from "./panels/InspectorMotionTrailPanel";
@@ -47,9 +53,9 @@ export function InspectorPage(
   props: IAutoMovieViewerInspectorProps,
 ): JSX.Element {
   const [state, dispatch] = useReducer(
-    AutoMovieViewerInspector.reduceState,
+    reduceInspectorState,
     props.initialText,
-    AutoMovieViewerInspector.createState,
+    createInspectorState,
   );
   const [playhead] = useState<AutoMovieViewerInspectorPlayhead>(
     (): AutoMovieViewerInspectorPlayhead =>
@@ -120,12 +126,12 @@ export function InspectorPage(
     if (canvas.current === null || subject === null || name === null)
       return undefined;
     const mounted: IAutoMovieViewerInspectorScene =
-      AutoMovieViewerInspector.mountScene({
+      mountInspectorScene({
         subject,
         name,
         request,
         playhead,
-        host: AutoMovieViewerInspector.createCanvasHost(canvas.current),
+        host: createInspectorCanvasHost(canvas.current),
         report: {
           ready: setFacts,
           legend: setLegend,
@@ -189,7 +195,7 @@ export function InspectorPage(
   // Every request reaches the scene and the page's address.
   useEffect((): void => {
     scene.current?.apply(request);
-    onRequestChange?.(AutoMovieViewerInspector.formatAddress(request));
+    onRequestChange?.(formatInspectorAddress(request));
   }, [request, onRequestChange]);
 
   // The column of sections moves under the transport when the inspector is
@@ -213,7 +219,7 @@ export function InspectorPage(
   // shortcut and a key a control answers itself to the page.
   function keys(event: KeyboardEvent<HTMLDivElement>): void {
     const result: AutoMovieViewerInspector.IHandleKeyResult =
-      AutoMovieViewerInspector.handleKey(
+      handleInspectorKey(
         {
           key: event.key,
           ctrlKey: event.ctrlKey,

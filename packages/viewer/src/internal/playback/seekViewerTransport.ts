@@ -1,17 +1,18 @@
-import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
 import type { IViewerTransportState } from "./IViewerTransportState";
+import type { IViewerTransportView } from "./IViewerTransportView";
+import { pauseViewerTransport } from "./pauseViewerTransport";
 
 /** Commit an exact second only after the producer places it. */
 export function seekViewerTransport(
   state: IViewerTransportState,
-  transport: AutoMovieViewerTransport,
+  transport: IViewerTransportView,
   seconds: number,
 ): void {
   if (seconds < transport.available.start || seconds > transport.available.end)
     throw new Error(
       `Seek must remain inside [${transport.available.start},${transport.available.end}]`,
     );
-  transport.pause();
+  pauseViewerTransport(state, transport);
   try {
     state.options.place(seconds);
     transport.seconds = seconds;

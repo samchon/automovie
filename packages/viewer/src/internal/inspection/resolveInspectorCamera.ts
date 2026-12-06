@@ -49,7 +49,7 @@ interface IResolveInspectorCameraProps {
   /**
    * The created subject, placed at `seconds`.
    */
-  instance: IAutoMovieRenderDrawScene;
+  instance: Pick<IAutoMovieRenderDrawScene, "camera" | "views" | "width" | "height">;
 
   /**
    * The view's text, the request's first view.
@@ -59,7 +59,7 @@ interface IResolveInspectorCameraProps {
   /**
    * The applied inspection, whose bounds frame a focused named view.
    */
-  inspection: IAutoMovieRenderInspectionHandle;
+  inspection: Pick<IAutoMovieRenderInspectionHandle, "bounds">;
 
   /**
    * The placed second.

@@ -1,8 +1,6 @@
 import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { createInspectorTransition } from "./createInspectorTransition";
-import { disposeInspectorTransition } from "./disposeInspectorTransition";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { isInspectorTransitionByShot } from "./isInspectorTransitionByShot";
 
 describe("isInspectorTransitionByShot", (): void => {
@@ -15,15 +13,11 @@ describe("isInspectorTransitionByShot", (): void => {
   };
 
   test("is true only for a shown layer off the film clock", (): void => {
-    const transition = createInspectorTransition();
-    try {
-      assert.equal(isInspectorTransitionByShot(transition), false);
-      transition.shown = layer;
-      assert.equal(isInspectorTransitionByShot(transition), true);
-      transition.shown = { ...layer, live: true };
-      assert.equal(isInspectorTransitionByShot(transition), false);
-    } finally {
-      disposeInspectorTransition(transition);
-    }
+    assert.equal(isInspectorTransitionByShot({ shown: null }), false);
+    assert.equal(isInspectorTransitionByShot({ shown: layer }), true);
+    assert.equal(
+      isInspectorTransitionByShot({ shown: { ...layer, live: true } }),
+      false,
+    );
   });
 });

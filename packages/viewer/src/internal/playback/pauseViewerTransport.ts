@@ -1,10 +1,10 @@
-import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
 import type { IViewerTransportState } from "./IViewerTransportState";
+import type { IViewerTransportView } from "./IViewerTransportView";
 
 /** Cancel a pending start and stop the current sound. */
 export function pauseViewerTransport(
   state: IViewerTransportState,
-  transport: AutoMovieViewerTransport,
+  transport: IViewerTransportView,
 ): void {
   state.generation++;
   transport.playing = false;

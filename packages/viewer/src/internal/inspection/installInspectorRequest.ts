@@ -60,7 +60,10 @@ interface IInstallInspectorRequestProps {
   /**
    * The mount's live state, whose inspection this replaces.
    */
-  now: IInspectorLive;
+  now: Pick<
+    IInspectorLive,
+    "instance" | "renderer" | "applied" | "readMarks" | "inspection"
+  >;
 
   /**
    * The request to install.

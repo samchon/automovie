@@ -66,7 +66,7 @@ interface IPlaceInspectorLabelsProps {
   /**
    * The inspection applied to the picture.
    */
-  inspection: IAutoMovieRenderInspectionHandle;
+  inspection: Pick<IAutoMovieRenderInspectionHandle, "labels">;
 
   /**
    * The camera the picture was drawn through.

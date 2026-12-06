@@ -1,4 +1,8 @@
 import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
+import type {
+  IAutoMovieRenderDrawScene,
+  IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import type * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
@@ -35,7 +39,7 @@ interface IReportInspectorLabelsProps {
   /**
    * The mount's live state, whose `labelled` flag this keeps.
    */
-  now: IInspectorLive;
+  now: IReportInspectorLabelsMount;
 
   /**
    * Where the mount reports.
@@ -56,4 +60,14 @@ interface IReportInspectorLabelsProps {
    * Whether the playhead is playing.
    */
   playing: boolean;
+}
+
+/** The part of a mount `reportInspectorLabels` reads and keeps. */
+interface IReportInspectorLabelsMount
+  extends Pick<IInspectorLive, "size" | "labelled"> {
+  /** The inspection in force, whose legend and labels are reported. */
+  readonly inspection: Pick<IAutoMovieRenderInspectionHandle, "legend" | "labels">;
+
+  /** The subject, whose raster the labels are placed on. */
+  readonly instance: Pick<IAutoMovieRenderDrawScene, "width" | "height">;
 }

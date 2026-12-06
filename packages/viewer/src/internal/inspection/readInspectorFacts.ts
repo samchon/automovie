@@ -49,7 +49,17 @@ interface IReadInspectorFactsProps {
   /**
    * The created subject, placed at `seconds`.
    */
-  instance: IAutoMovieRenderDrawScene;
+  instance: Pick<
+    IAutoMovieRenderDrawScene,
+    | "scene"
+    | "marks"
+    | "markKinds"
+    | "views"
+    | "width"
+    | "height"
+    | "durationSeconds"
+    | "fps"
+  >;
 
   /**
    * The placed second.

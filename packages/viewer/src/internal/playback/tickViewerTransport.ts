@@ -1,11 +1,12 @@
-import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
 import type { IViewerTransportState } from "./IViewerTransportState";
+import type { IViewerTransportView } from "./IViewerTransportView";
+import { pauseViewerTransport } from "./pauseViewerTransport";
 import { readViewerTransportClock } from "./readViewerTransportClock";
 
 /** Place the current clock frame and display the exact interval end. */
 export function tickViewerTransport(
   state: IViewerTransportState,
-  transport: AutoMovieViewerTransport,
+  transport: IViewerTransportView,
 ): boolean {
   if (!transport.playing) return false;
   const fps: number = state.options.fps;
@@ -24,11 +25,11 @@ export function tickViewerTransport(
       transport.seconds = seconds;
       changed = true;
     }
-    if (actual === transport.interval.end) transport.pause();
+    if (actual === transport.interval.end) pauseViewerTransport(state, transport);
     return changed;
   } catch (error: unknown) {
     transport.error = error instanceof Error ? error.message : String(error);
-    transport.pause();
+    pauseViewerTransport(state, transport);
     throw error;
   }
 }

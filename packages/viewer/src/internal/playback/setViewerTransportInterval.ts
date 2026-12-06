@@ -1,9 +1,13 @@
-import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
+import type { IViewerTransportState } from "./IViewerTransportState";
+import type { IViewerTransportView } from "./IViewerTransportView";
+import { seekViewerTransport } from "./seekViewerTransport";
 
 /** Commit new bounds after placing their start. */
 export function setViewerTransportInterval(
-  transport: AutoMovieViewerTransport,
-  start: number, end: number,
+  state: IViewerTransportState,
+  transport: IViewerTransportView,
+  start: number,
+  end: number,
 ): void {
   if (
     start < transport.available.start ||
@@ -13,6 +17,6 @@ export function setViewerTransportInterval(
     throw new Error(
       `Review interval must remain inside [${transport.available.start},${transport.available.end}]`,
     );
-  transport.seek(start);
+  seekViewerTransport(state, transport, start);
   transport.interval = { start, end };
 }

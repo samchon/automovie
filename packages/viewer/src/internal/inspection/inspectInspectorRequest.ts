@@ -33,7 +33,7 @@ interface IInspectInspectorRequestProps {
   /**
    * The created subject.
    */
-  instance: IAutoMovieRenderDrawScene;
+  instance: Pick<IAutoMovieRenderDrawScene, "scene" | "markKinds" | "references">;
 
   /**
    * The inspector's renderer.

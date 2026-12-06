@@ -1,5 +1,7 @@
-import type { AutoMovieRenderDraw } from "@automovie/render";
-import type * as THREE from "three";
+import type {
+  AutoMovieRenderDraw,
+  AutoMovieRenderDrawFilm,
+} from "@automovie/render";
 
 import type { IInspectorTransition } from "./IInspectorTransition";
 
@@ -9,13 +11,15 @@ import type { IInspectorTransition } from "./IInspectorTransition";
  * held layers; a picture with no layer of weight is the cleared canvas.
  * Returns: Whether it composited; otherwise the mount paints.
  */
-export function finishInspectorTransition(
-  transition: IInspectorTransition,
+export function finishInspectorTransition<
+  TRenderer extends AutoMovieRenderDrawFilm.IRenderer,
+>(
+  transition: IInspectorTransition<TRenderer>,
   paint: () => void,
 ): boolean {
   const composition: AutoMovieRenderDraw.ILayerComposition | null =
     transition.composition;
-  const renderer: THREE.WebGLRenderer | null = transition.compositor;
+  const renderer: TRenderer | null = transition.compositor;
   if (composition === null || renderer === null) return false;
   if (composition.shown !== null) {
     paint();

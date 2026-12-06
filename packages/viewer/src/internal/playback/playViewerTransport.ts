@@ -1,15 +1,17 @@
-import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
 import type { IViewerTransportState } from "./IViewerTransportState";
+import type { IViewerTransportView } from "./IViewerTransportView";
+import { pauseViewerTransport } from "./pauseViewerTransport";
 import { readViewerTransportClock } from "./readViewerTransportClock";
+import { seekViewerTransport } from "./seekViewerTransport";
 
 /** Start sound before anchoring the playback clock. */
 export async function playViewerTransport(
   state: IViewerTransportState,
-  transport: AutoMovieViewerTransport,
+  transport: IViewerTransportView,
 ): Promise<void> {
-  transport.pause();
+  pauseViewerTransport(state, transport);
   if (transport.seconds < transport.interval.start || transport.seconds >= transport.interval.end)
-    transport.seek(transport.interval.start);
+    seekViewerTransport(state, transport, transport.interval.start);
   const generation: number = ++state.generation;
   transport.error = null;
   try {
@@ -22,7 +24,7 @@ export async function playViewerTransport(
   } catch (error: unknown) {
     if (generation !== state.generation) return;
     transport.error = error instanceof Error ? error.message : String(error);
-    transport.pause();
+    pauseViewerTransport(state, transport);
     throw error;
   }
 }

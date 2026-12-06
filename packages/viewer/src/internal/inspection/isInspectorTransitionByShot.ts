@@ -5,7 +5,7 @@ import type { IInspectorTransition } from "./IInspectorTransition";
  * clock.
  */
 export function isInspectorTransitionByShot(
-  transition: IInspectorTransition,
+  transition: Pick<IInspectorTransition, "shown">,
 ): boolean {
   return transition.shown !== null && !transition.shown.live;
 }

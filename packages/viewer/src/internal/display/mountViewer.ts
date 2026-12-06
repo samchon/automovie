@@ -1,8 +1,13 @@
 import { AutoMovieRenderSceneRenderMode, AutoMovieRenderSceneResource, AutoMovieRenderSceneShadow } from "@automovie/render";
 import * as THREE from "three";
 
-import { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
+import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
+import { controlDisplayFrame } from "./controlDisplayFrame";
+import { createDisplayClock } from "./createDisplayClock";
+import { createViewportResize } from "./createViewportResize";
+import { publishDisplayFrame } from "./publishDisplayFrame";
+import { redrawDisplayFrame } from "./redrawDisplayFrame";
 import { releaseViewer } from "./releaseViewer";
 
 /**
@@ -34,7 +39,7 @@ export function mountViewer(
   let frameControl: AutoMovieViewerDisplay.IFrameControl | undefined;
   try {
     const resize: AutoMovieViewerDisplay.IViewportResizer =
-      AutoMovieViewerDisplay.createViewportResize({ renderer, camera });
+      createViewportResize({ renderer, camera });
     function synchronizeViewport(): boolean {
       return resize(
         canvas.clientWidth || 1,
@@ -46,8 +51,7 @@ export function mountViewer(
     synchronizeViewport();
 
     let startMs: number | null = null;
-    const clock: AutoMovieViewerDisplay.IClock =
-      AutoMovieViewerDisplay.createClock();
+    const clock: AutoMovieViewerDisplay.IClock = createDisplayClock();
     let timeOffset: number = 0;
     let lastCompleted:
       | Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">
@@ -57,7 +61,7 @@ export function mountViewer(
       if (!running) throw new Error("The mounted viewer is closed.");
     }
     const ownedControl: AutoMovieViewerDisplay.IFrameControl =
-      AutoMovieViewerDisplay.createFrameControl({
+      controlDisplayFrame({
         camera,
         currentSeconds: (): number => clock.current(),
         assertActive: active,
@@ -129,7 +133,7 @@ export function mountViewer(
       );
       lastCompleted = completed;
       ++completions;
-      AutoMovieViewerDisplay.publishCompletedFrame({
+      publishDisplayFrame({
         canvas,
         frame: { ...completed, elapsedSeconds, control },
         explicitDraw,
@@ -138,7 +142,7 @@ export function mountViewer(
     function redraw(seconds: number = clock.current()): void {
       active();
       clock.run(seconds, (): void => {
-        AutoMovieViewerDisplay.redrawCompletedFrame({
+        redrawDisplayFrame({
           seconds,
           options: {
             completedCount: (): number => completions,

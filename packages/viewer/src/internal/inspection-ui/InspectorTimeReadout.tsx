@@ -8,9 +8,9 @@ import {
   type RefObject,
 } from "react";
 
-import { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "../../inspector/IAutoMovieViewerInspectorAction";
+import { stopInspectorTime } from "../inspection/stopInspectorTime";
 
 /**
  * The playhead's slider and clock, the one component that reads the playhead's second and so the only one a playing frame re-renders; the time panel reads only whether it plays.
@@ -28,7 +28,7 @@ export function InspectorTimeReadout(props: IInspectorTimeReadoutProps): JSX.Ele
   const { dispatch } = props;
   useEffect((): void => {
     const stop: IAutoMovieViewerInspectorAction.ITime | null =
-      AutoMovieViewerInspector.stopTime(was.current, snapshot);
+      stopInspectorTime(was.current, snapshot);
     if (stop !== null) dispatch(stop);
     was.current = snapshot.playing;
   }, [snapshot, dispatch]);

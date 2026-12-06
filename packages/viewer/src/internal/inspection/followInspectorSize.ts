@@ -9,7 +9,7 @@ import type { IInspectorLive } from "./IInspectorLive";
  * Returns: Whether the size can be drawn at.
  */
 export function followInspectorSize(
-  now: IInspectorLive,
+  now: IFollowInspectorSizeMount,
   size: IAutoMovieViewerInspectorSceneHost.ISize,
 ): boolean {
   const drawable: boolean = [size.width, size.height, size.pixelRatio].every(
@@ -28,4 +28,13 @@ export function followInspectorSize(
     now.dirty = true;
   }
   return drawable;
+}
+
+/** The part of a mount `followInspectorSize` reads and keeps. */
+interface IFollowInspectorSizeMount extends Pick<IInspectorLive, "size" | "dirty"> {
+  /** The renderer whose drawing buffer follows the size. */
+  readonly renderer: Pick<
+    IAutoMovieViewerInspectorSceneHost.IRenderer,
+    "setPixelRatio" | "setSize"
+  >;
 }

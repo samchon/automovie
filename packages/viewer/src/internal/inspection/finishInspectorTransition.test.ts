@@ -1,19 +1,30 @@
-import type { AutoMovieRenderDraw } from "@automovie/render";
+import type {
+  AutoMovieRenderDraw,
+  AutoMovieRenderDrawFilm,
+} from "@automovie/render";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { filmResponseRendererFields } from "../../../../../tooling/test-runner/src/support/viewer/filmResponseRendererFields";
 import type { IInspectorTransition } from "./IInspectorTransition";
 import { finishInspectorTransition } from "./finishInspectorTransition";
 
 describe("finishInspectorTransition", (): void => {
+  /**
+   * A transition that records its held layers, composites and the compositor's
+   * canvas resets in `steps`, with the given composition and compositor.
+   */
   function recorded(
     steps: string[],
-    patch: Partial<IInspectorTransition>,
-  ): IInspectorTransition {
-    const clearing: Pick<THREE.WebGLRenderer, "setRenderTarget" | "clear"> = {
-      setRenderTarget: (): void => {
-        steps.push("target");
+    composition: AutoMovieRenderDraw.ILayerComposition | null,
+    composites: boolean,
+  ): IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> {
+    const compositor: AutoMovieRenderDrawFilm.IRenderer = {
+      ...filmResponseRendererFields(),
+      setRenderTarget: (target: THREE.WebGLRenderTarget | null): void => {
+        steps.push(target === null ? "canvas" : "target");
       },
+      render: (): void => {},
       clear: (): void => {
         steps.push("clear");
       },
@@ -21,7 +32,7 @@ describe("finishInspectorTransition", (): void => {
     return {
       displays: {
         overlay: new THREE.Scene(),
-        hold: (_renderer, slot: number): void => {
+        hold: (_renderer: AutoMovieRenderDrawFilm.IRenderer, slot: number): void => {
           steps.push(`hold ${slot}`);
         },
         composite: (_renderer, layers, transparent: boolean): void => {
@@ -32,29 +43,40 @@ describe("finishInspectorTransition", (): void => {
         over: (): void => {},
         dispose: (): void => {},
       },
-      composition: null,
+      composition,
       shown: null,
-      // The displays are recorded; only the clearing calls reach the renderer.
-      compositor: clearing as THREE.WebGLRenderer,
+      compositor: composites ? compositor : null,
       disposed: false,
-      ...patch,
     };
   }
 
-  const paint = (steps: string[]) => (): void => {
-    steps.push("paint");
+  function painter(steps: string[]): () => void {
+    return (): void => {
+      steps.push("paint");
+    };
+  }
+
+  const outgoing: AutoMovieRenderDraw.ICompositeLayer = {
+    layer: { entry: 0, shot: "shot:a", time: 2.25, weight: 0.75, live: false },
+    slot: 0,
+    weight: 0.75,
+  };
+  const live: AutoMovieRenderDraw.ICompositeLayer = {
+    layer: { entry: 1, shot: "shot:b", time: 0.25, weight: 0.25, live: true },
+    slot: 1,
+    weight: 0.25,
   };
 
-  test("leaves the picture to the mount outside a composited transition", (): void => {
+  test("leaves the picture to the mount without a composition or a compositor", (): void => {
     const steps: string[] = [];
-    assert.equal(finishInspectorTransition(recorded(steps, {}), paint(steps)), false);
+    assert.equal(
+      finishInspectorTransition(recorded(steps, null, true), painter(steps)),
+      false,
+    );
     assert.equal(
       finishInspectorTransition(
-        recorded(steps, {
-          compositor: null,
-          composition: { beforeShown: [], shown: null, layers: [] },
-        }),
-        paint(steps),
+        recorded(steps, { beforeShown: [], shown: null, layers: [] }, false),
+        painter(steps),
       ),
       false,
     );
@@ -63,29 +85,29 @@ describe("finishInspectorTransition", (): void => {
 
   test("paints, holds and composites the shown layer with the held ones, opaque", (): void => {
     const steps: string[] = [];
-    const outgoing: AutoMovieRenderDraw.ICompositeLayer = {
-      layer: { entry: 0, shot: "shot:a", time: 2.25, weight: 0.75, live: false },
-      slot: 0,
-      weight: 0.75,
-    };
-    const live: AutoMovieRenderDraw.ICompositeLayer = {
-      layer: { entry: 1, shot: "shot:b", time: 0.25, weight: 0.25, live: true },
-      slot: 1,
-      weight: 0.25,
-    };
-    const transition: IInspectorTransition = recorded(steps, {
-      composition: { beforeShown: [live], shown: outgoing, layers: [outgoing, live] },
-    });
-    assert.equal(finishInspectorTransition(transition, paint(steps)), true);
+    const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> =
+      recorded(
+        steps,
+        { beforeShown: [live], shown: outgoing, layers: [outgoing, live] },
+        true,
+      );
+    assert.equal(finishInspectorTransition(transition, painter(steps)), true);
     assert.deepEqual(steps, ["paint", "hold 0", "composite 0@0.75 1@0.25 false"]);
+  });
+
+  test("composites the held layers without painting a shown layer of no weight", (): void => {
+    const steps: string[] = [];
+    const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> =
+      recorded(steps, { beforeShown: [live], shown: null, layers: [live] }, true);
+    assert.equal(finishInspectorTransition(transition, painter(steps)), true);
+    assert.deepEqual(steps, ["composite 1@0.25 false"]);
   });
 
   test("clears the canvas when no layer has weight", (): void => {
     const steps: string[] = [];
-    const transition: IInspectorTransition = recorded(steps, {
-      composition: { beforeShown: [], shown: null, layers: [] },
-    });
-    assert.equal(finishInspectorTransition(transition, paint(steps)), true);
-    assert.deepEqual(steps, ["target", "clear"]);
+    const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> =
+      recorded(steps, { beforeShown: [], shown: null, layers: [] }, true);
+    assert.equal(finishInspectorTransition(transition, painter(steps)), true);
+    assert.deepEqual(steps, ["canvas", "clear"]);
   });
 });

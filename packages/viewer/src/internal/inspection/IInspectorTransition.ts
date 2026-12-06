@@ -1,9 +1,11 @@
 import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 import type {
   AutoMovieRenderDraw,
-  AutoMovieRenderTransitionDisplays,
+  AutoMovieRenderDrawFilm,
 } from "@automovie/render";
 import type * as THREE from "three";
+
+import type { IInspectorTransitionDisplays } from "./IInspectorTransitionDisplays";
 
 /**
  * The inspector's placement of a subject at a painted second and its half of a
@@ -33,16 +35,19 @@ import type * as THREE from "three";
  * through `drawInspectorBeauty`, as it does outside transitions, so a subject
  * whose optics set `samples` differs from delivery by its shutter and lens, not
  * by its transitions.
+ *
+ * @template TRenderer The compositor's renderer, the page's
+ *   `THREE.WebGLRenderer` unless a caller composites with another, as
+ *   `AutoMovieRenderDrawFilm` takes it.
  */
-export interface IInspectorTransition {
+export interface IInspectorTransition<
+  TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
+> {
   /**
    * The held layers of the planned picture and its overlay, the scene a
    * composited picture's witness cubes are attached to.
    */
-  readonly displays: Pick<
-    AutoMovieRenderTransitionDisplays,
-    "overlay" | "hold" | "composite" | "over" | "dispose"
-  >;
+  readonly displays: IInspectorTransitionDisplays<TRenderer>;
 
   /**
    * The transition picture's drawn layers, slots and weights from
@@ -59,7 +64,7 @@ export interface IInspectorTransition {
   /**
    * The compositor of the picture being painted, or null.
    */
-  compositor: THREE.WebGLRenderer | null;
+  compositor: TRenderer | null;
 
   /**
    * Whether the transition was disposed, after which nothing is painted or
