@@ -1,0 +1,81 @@
+import type { IAutoMovieJointAxes, IAutoMovieSkeleton } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { multiply, prepareAxisAngle } from "../rotation/quaternion";
+import { distalTwistPrepareSolve } from "./distalTwistPrepareSolve";
+import { distalTwistPrepareWithProjection } from "./distalTwistPrepareWithProjection";
+import { prepareSolveProjection } from "./prepareSolveProjection";
+
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
+const BASIS: IAutoMovieJointAxes = {
+  flexion: { x: 1, y: 0, z: 0 },
+  abduction: { x: 0, y: 1, z: 0 },
+  twist: { x: 0, y: 0, z: 1 },
+};
+const SKELETON: IAutoMovieSkeleton = {
+  id: "twist-rig",
+  bones: [
+    {
+      bone: "leftLowerArm",
+      parent: null,
+      rest: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+      constraint: { flexion: { min: 0, max: 145 }, abduction: null, twist: { min: -80, max: 80 } },
+    },
+    {
+      bone: "leftHand",
+      parent: "leftLowerArm",
+      rest: { translation: { x: 0, y: 0, z: 0.25 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+      constraint: { flexion: { min: -60, max: 60 }, abduction: { min: -30, max: 30 }, twist: null },
+    },
+  ],
+};
+
+const ABOUT_X = prepareAxisAngle(BASIS.flexion);
+const ABOUT_Z = prepareAxisAngle(BASIS.twist);
+
+describe("prepareSolveProjection", (): void => {
+  const body = {
+    lower: "leftLowerArm" as const,
+    effector: "leftHand" as const,
+    lowerBasis: BASIS,
+    effectorRest: IDENTITY,
+    effectorBasis: BASIS,
+    skeleton: SKELETON,
+  };
+
+  test("absorbs axial wrist twist into the forearm within its box limits while wrist flexion takes the swing", (): void => {
+    // Demand = 35° forearm twist about +Z composed with 25° wrist flexion about +X.
+    // Wrist has immobile twist (null), so forearm must absorb +35° twist and wrist projects to +25° flexion!
+    const target = multiply(ABOUT_Z(35), ABOUT_X(25));
+    const solveSolo = distalTwistPrepareSolve(body);
+    const solvePaired = distalTwistPrepareWithProjection(body);
+
+    const request = {
+      joint: { bone: "leftLowerArm" as const, flexion: 0, abduction: 0, twist: 0 },
+      effector: { bone: "leftHand" as const, flexion: 0, abduction: 0, twist: 0 },
+      above: IDENTITY,
+      rotation: target,
+    };
+
+    const lowerJoint = solveSolo(request);
+    assert.ok(Math.abs(lowerJoint.twist! - 35) <= 1e-6, `lower twist ${lowerJoint.twist}`);
+
+    const paired = solvePaired(request);
+    assert.ok(Math.abs(paired.joint.twist! - 35) <= 1e-6);
+    assert.ok(Math.abs(paired.projection.joint.flexion! - 25) <= 1e-6);
+    assert.equal(paired.projection.joint.twist, 0);
+  });
+
+  test("clamps unreachable twist to the nearest forearm bound and keeps reference continuity inside its basin", (): void => {
+    const solve = prepareSolveProjection(body, false);
+    const overTwisted = solve({
+      joint: { bone: "leftLowerArm", flexion: 0, abduction: 0, twist: 10 },
+      effector: { bone: "leftHand", flexion: 0, abduction: 0, twist: 0 },
+      above: IDENTITY,
+      rotation: ABOUT_Z(110),
+      reference: 75,
+    });
+    assert.equal(overTwisted.projection, undefined);
+    assert.ok(Math.abs(overTwisted.joint.twist! - 80) <= 1e-6, `clamped twist ${overTwisted.joint.twist}`);
+  });
+});
