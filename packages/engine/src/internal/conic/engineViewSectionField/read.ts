@@ -1,6 +1,7 @@
 import type { IAutoMovieViewConic, IAutoMovieViewSectionField } from "@automovie/interface";
-import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
-import { AutoMovieEngineViewSectionReading } from "../../../geometry/AutoMovieEngineViewSectionReading";
+import { read as conicRead } from "../engineViewConic/read";
+import { evaluate } from "../engineViewSectionReading/evaluate";
+import { validate } from "../engineViewSectionReading/validate";
 
 import { failure } from "./failure";
 
@@ -10,9 +11,9 @@ export function read(
   phi: number,
 ): IAutoMovieViewSectionField.IRead {
   const fault: string | null =
-    AutoMovieEngineViewSectionReading.validate(prepared);
+    validate(prepared);
   if (fault !== null) return failure(fault);
-  const ray: IAutoMovieViewConic.IRay | null = AutoMovieEngineViewConic.read(
+  const ray: IAutoMovieViewConic.IRay | null = conicRead(
     prepared.geometry,
     phi,
   );
@@ -20,5 +21,5 @@ export function read(
     return failure(
       "The original section has no admitted numeric ray reading.",
     );
-  return AutoMovieEngineViewSectionReading.evaluate(prepared, ray);
+  return evaluate(prepared, ray);
 }

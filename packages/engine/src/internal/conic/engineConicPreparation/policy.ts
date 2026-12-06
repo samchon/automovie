@@ -1,5 +1,5 @@
 import type { IAutoMovieConicFieldJet } from "@automovie/interface";
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
+import { curvature } from "../engineConicArcField/curvature";
 
 import type { Own } from "./Own";
 
@@ -12,13 +12,13 @@ export function policy<T>(
 ): [T, T, T, T] {
   return [0, 1, 2, 3].map((g: number): T => {
     const before: number = (g + 3) % 4;
-    const a: T = AutoMovieEngineConicArcField.curvature(
+    const a: T = curvature(
       ops,
       extents[g]!,
       extents[before]!,
       shoulders[before]!,
     );
-    const b: T = AutoMovieEngineConicArcField.curvature(
+    const b: T = curvature(
       ops,
       extents[g]!,
       extents[(g + 1) % 4]!,

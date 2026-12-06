@@ -1,6 +1,7 @@
 import type { IAutoMovieConicArc, IAutoMovieConicArcField, IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieConicHermiteField } from "@automovie/interface";
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { finish } from "../engineConicArcField/finish";
+import { orient } from "../engineConicArcField/orient";
+import { AD } from "../engineConicFieldJet/AD";
 
 import { projective } from "./projective";
 import { direction } from "./direction";
@@ -19,21 +20,21 @@ export function read(
 
   const weights: IAutoMovieConicFieldJet.IJet[] = patch.weights.map(
     (weight: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet =>
-      AutoMovieEngineConicFieldJet.AD.log(weight),
+      AD.log(weight),
   );
   const reading: IAutoMovieConicHermiteField.IProjective<IAutoMovieConicFieldJet.IJet> =
     projective(
-      AutoMovieEngineConicFieldJet.AD,
+      AD,
       patch,
       weights,
       ray.clock,
       ray.position,
     );
   const tangent: IAutoMovieConicHermiteField.IDirection<IAutoMovieConicFieldJet.IJet> =
-    direction(AutoMovieEngineConicFieldJet.AD, patch, reading, ray.position);
-  return AutoMovieEngineConicArcField.finish(
-    AutoMovieEngineConicArcField.orient(
-      AutoMovieEngineConicFieldJet.AD,
+    direction(AD, patch, reading, ray.position);
+  return finish(
+    orient(
+      AD,
       { point: reading.point, tangent: tangent.tangent },
       ray.reverse,
     ),

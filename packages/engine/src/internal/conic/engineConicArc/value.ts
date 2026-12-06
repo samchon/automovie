@@ -1,5 +1,5 @@
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { point as fieldPoint } from "../engineConicArcField/point";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
 
 import { outside } from "./outside";
 import { inverse } from "./inverse";
@@ -17,8 +17,8 @@ export function value(a: number, b: number, r: number, phi: number): number {
     selected.t === 0
       ? selected.first
       : Math.hypot(
-          ...AutoMovieEngineConicArcField.point(
-            AutoMovieEngineConicFieldJet.NUMBER,
+          ...fieldPoint(
+            NUMBER,
             selected.x,
             selected.y,
             selected.w,

@@ -1,8 +1,9 @@
 import type { IAutoMovieConicArc, IAutoMovieConicHermite, IAutoMovieConicHermiteField, IAutoMoviePolarSector } from "@automovie/interface";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
 
 import { logSum } from "./logSum";
 import { direction } from "./direction";
+import { polarGeometry } from "./polarGeometry";
 
 /**
  * Read the numeric phase geometry of a shared projective reading.
@@ -16,7 +17,7 @@ export function ray(
   position: "first" | "interior" | "last",
 ): IAutoMovieConicArc.IRay | null {
   const directionValue: IAutoMovieConicHermiteField.IDirection<number> =
-    direction(AutoMovieEngineConicFieldJet.NUMBER, patch, reading, position);
+    direction(NUMBER, patch, reading, position);
   let logCurvature: number;
   if (position === "first") logCurvature = Math.log(patch.curvature);
   else if (position === "last")
@@ -54,7 +55,7 @@ export function ray(
       );
     }
     logCurvature =
-      logSum(AutoMovieEngineConicFieldJet.NUMBER, determinants) -
+      logSum(NUMBER, determinants) -
       3 * directionValue.logSpeed;
   }
   const radial: IAutoMoviePolarSector.Jet | null =
@@ -79,29 +80,3 @@ export function ray(
   };
 }
 
-/**
- * Read polar slope and second derivative from direction and log curvature.
- *
- * Null where the tangent does not advance in phase.
- */
-function polarGeometry(
-  point: readonly [number, number],
-  tangent: readonly [number, number],
-  curvature: number,
-): IAutoMoviePolarSector.Jet | null {
-  const rho: number = Math.hypot(...point);
-  const dot: number =
-    (point[0] / rho) * tangent[0] + (point[1] / rho) * tangent[1];
-  const cross: number =
-    (point[0] / rho) * tangent[1] - (point[1] / rho) * tangent[0];
-  if (cross <= 0) return null;
-  const ratio: number = dot / cross;
-  return [
-    rho,
-    rho * ratio,
-    rho *
-      (1 +
-        2 * ratio * ratio -
-        Math.exp(curvature + Math.log(rho)) * (1 + ratio * ratio) ** 1.5),
-  ];
-}

@@ -1,6 +1,6 @@
 import type { IAutoMovieSource, IAutoMovieViewSection } from "@automovie/interface";
-import { AutoMovieEngineViewSectionConic } from "../../../geometry/AutoMovieEngineViewSectionConic";
-import { viewSectionEllipse } from "../viewSectionEllipse";
+import { fault } from "../engineViewSectionConic/fault";
+import { ELLIPSE } from "../engineViewSection/ELLIPSE";
 
 import { TOLERANCE } from "./TOLERANCE";
 import { measure } from "./measure";
@@ -16,11 +16,11 @@ export function create(
     ) as IAutoMovieViewSection.ISection["shoulders"];
     if (!s.every((x: number): boolean => x > 0 && x < 1)) return null;
     const section: IAutoMovieSource = measure(box, s);
-    return AutoMovieEngineViewSectionConic.fault(section) === null
+    return fault(section) === null
       ? section
       : null;
   }
-  if (at(viewSectionEllipse) === null) return null;
+  if (at(ELLIPSE) === null) return null;
 
   // Scale the finite shoulder bracket's bisection count by the box's
   // perimeter. This is a numerical reach search, not a derivative or
@@ -44,8 +44,8 @@ export function create(
     }
     return a;
   }
-  const lo: number = edge(viewSectionEllipse, 0);
-  const hi: number = edge(viewSectionEllipse, 1);
+  const lo: number = edge(ELLIPSE, 0);
+  const hi: number = edge(ELLIPSE, 1);
   function shaped(r: number): IAutoMovieSource {
     return measure(
       box,

@@ -1,5 +1,5 @@
 import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieResult, IAutoMovieViewConic } from "@automovie/interface";
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
+import { curvature } from "../engineConicArcField/curvature";
 
 import { end } from "./end";
 import type { Own } from "./Own";
@@ -44,7 +44,7 @@ export function build<T>(
         r,
         curvatures[q]!,
         own === null
-          ? AutoMovieEngineConicArcField.curvature(ops, a, b, r)
+          ? curvature(ops, a, b, r)
           : own.after[q]!,
       );
     const terminal: IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null> =
@@ -55,7 +55,7 @@ export function build<T>(
         r,
         curvatures[(q + 1) % 4]!,
         own === null
-          ? AutoMovieEngineConicArcField.curvature(ops, b, a, r)
+          ? curvature(ops, b, a, r)
           : own.before[(q + 1) % 4]!,
       );
     if (!start.success)

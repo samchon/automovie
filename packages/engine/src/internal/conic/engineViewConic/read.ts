@@ -1,33 +1,33 @@
 import type { IAutoMovieConicArc, IAutoMovieViewConic } from "@automovie/interface";
-import { AutoMovieEngineConicArc } from "../../../geometry/AutoMovieEngineConicArc";
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
-import { AutoMovieEngineConicHermite } from "../../../geometry/AutoMovieEngineConicHermite";
+import { locate as arcLocate } from "../engineConicArc/locate";
+import { orient } from "../engineConicArcField/orient";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
+import { locate as hermiteLocate } from "../engineConicHermite/locate";
 
 import type { Selection } from "./Selection";
-import { selection } from "./types/selection";
+import { selectPiece } from "./selectPiece";
 
 /** Locate a periodic polar query's quarter and source piece. */
 export function read(
   curve: IAutoMovieViewConic.ICurve,
   phi: number,
 ): IAutoMovieViewConic.IRay | null {
-  const selected: Selection | null = selection(curve, phi);
+  const selected: Selection | null = selectPiece(curve, phi);
   if (selected === null) return null;
   const { q, local, toEnd, arc, kind }: Selection = selected;
   let ray: IAutoMovieConicArc.IRay | null;
   if (kind === "start") {
-    ray = AutoMovieEngineConicHermite.locate(arc.start!, local);
+    ray = hermiteLocate(arc.start!, local);
   } else if (kind === "end") {
     const selected: IAutoMovieConicArc.IRay | null =
-      AutoMovieEngineConicHermite.locate(arc.end!, toEnd);
+      hermiteLocate(arc.end!, toEnd);
     ray =
       selected === null
         ? null
         : {
             ...selected,
-            ...AutoMovieEngineConicArcField.orient(
-              AutoMovieEngineConicFieldJet.NUMBER,
+            ...orient(
+              NUMBER,
               selected,
               true,
             ),
@@ -39,7 +39,7 @@ export function read(
             reverse: true,
           };
   } else
-    ray = AutoMovieEngineConicArc.locate(
+    ray = arcLocate(
       arc.extents[0],
       arc.extents[1],
       arc.shoulder,

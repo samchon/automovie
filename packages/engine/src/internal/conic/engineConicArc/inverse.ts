@@ -1,5 +1,5 @@
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { weight } from "../engineConicArcField/weight";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
 
 import { half } from "./half";
 import type { Inverse } from "./types/Inverse";
@@ -19,8 +19,8 @@ export function inverse(
 
   const A: number = a * Math.sin(phi);
   const B: number = b * Math.cos(phi);
-  const w: number = AutoMovieEngineConicArcField.weight(
-    AutoMovieEngineConicFieldJet.NUMBER,
+  const w: number = weight(
+    NUMBER,
     r,
   );
   const reverse: boolean = phi === Math.PI / 2 || A > B;

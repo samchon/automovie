@@ -1,5 +1,5 @@
 import type { IAutoMovieConicHermite, IAutoMovieResult } from "@automovie/interface";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
 
 import { prepare } from "./prepare";
 
@@ -10,5 +10,5 @@ export function create(
   r: number,
   shared: number,
 ): IAutoMovieResult<IAutoMovieConicHermite.IPatch | null> {
-  return prepare(AutoMovieEngineConicFieldJet.NUMBER, a, b, r, shared);
+  return prepare(NUMBER, a, b, r, shared);
 }

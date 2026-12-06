@@ -1,5 +1,6 @@
 import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieResult } from "@automovie/interface";
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
+import { norm } from "../engineConicArcField/norm";
+import { weight } from "../engineConicArcField/weight";
 
 /**
  * Apply the G2 end formula to this preparation's own curvature.
@@ -32,7 +33,7 @@ export function end<T>(
   const two: T = ops.constant(2);
   const tau: T = ops.divide(shared, own);
   const contrast: T = ops.divide(ops.subtract(own, shared), own);
-  const scale: T = AutoMovieEngineConicArcField.norm(ops, a, b);
+  const scale: T = norm(ops, a, b);
   const A: T = ops.divide(a, scale);
   const B: T = ops.divide(b, scale);
   const budget: T = ops.divide(
@@ -45,7 +46,7 @@ export function end<T>(
     contrast,
   );
   const u: T = ops.subtract(one, native);
-  const w: T = AutoMovieEngineConicArcField.weight(ops, r);
+  const w: T = weight(ops, r);
   const middleTerm: T = ops.multiply(
     ops.multiply(ops.multiply(two, w), native),
     u,

@@ -1,5 +1,6 @@
 import type { IAutoMovieViewConic, IAutoMovieViewSectionField } from "@automovie/interface";
-import { AutoMovieEngineViewSectionReading } from "../../../geometry/AutoMovieEngineViewSectionReading";
+import { evaluate } from "../engineViewSectionReading/evaluate";
+import { validate } from "../engineViewSectionReading/validate";
 
 import { failure } from "./failure";
 
@@ -14,8 +15,8 @@ export function readRay(
   ray: IAutoMovieViewConic.IRay,
 ): IAutoMovieViewSectionField.IRead {
   const fault: string | null =
-    AutoMovieEngineViewSectionReading.validate(prepared);
+    validate(prepared);
   return fault === null
-    ? AutoMovieEngineViewSectionReading.evaluate(prepared, ray)
+    ? evaluate(prepared, ray)
     : failure(fault);
 }

@@ -1,15 +1,16 @@
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { velocity as fieldVelocity } from "../engineConicArcField/velocity";
+import { weight } from "../engineConicArcField/weight";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
 
 /** Native speed, in source length per unit parameter. */
 export function speed(a: number, b: number, r: number, t: number): number {
   const velocity: readonly [number, number] =
-    AutoMovieEngineConicArcField.velocity(
-      AutoMovieEngineConicFieldJet.NUMBER,
+    fieldVelocity(
+      NUMBER,
       a,
       b,
-      AutoMovieEngineConicArcField.weight(
-        AutoMovieEngineConicFieldJet.NUMBER,
+      weight(
+        NUMBER,
         r,
       ),
       t,

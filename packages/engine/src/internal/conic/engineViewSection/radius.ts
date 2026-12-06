@@ -1,5 +1,5 @@
 import type { IAutoMoviePolarSector, IAutoMovieViewSection } from "@automovie/interface";
-import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
+import { radius as conicRadius } from "../engineViewConic/radius";
 
 /**
  * Read the source radius and two angle derivatives at a periodic angle.
@@ -11,5 +11,5 @@ export function radius(
   section: IAutoMovieViewSection.ISection,
   phi: number,
 ): IAutoMoviePolarSector.Jet {
-  return AutoMovieEngineViewConic.radius(section.conics, phi);
+  return conicRadius(section.conics, phi);
 }

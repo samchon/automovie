@@ -1,7 +1,7 @@
 import type { IAutoMoviePolarSector, IAutoMovieSource, IAutoMovieViewConic, IAutoMovieViewSection } from "@automovie/interface";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
-import { AutoMovieEngineConicPreparation } from "../../../geometry/AutoMovieEngineConicPreparation";
-import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
+import { curvatures } from "../engineConicPreparation/curvatures";
+import { create } from "../engineViewConic/create";
 
 /** Prepare shared guides and the native quadrature partition. */
 export function prepare(
@@ -10,8 +10,8 @@ export function prepare(
 ): IAutoMovieSource {
   const e: IAutoMovieViewSection.ISection["shoulders"] = box.extents;
   const kappa: IAutoMovieViewSection.ISection["shoulders"] =
-    AutoMovieEngineConicPreparation.curvatures(
-      AutoMovieEngineConicFieldJet.NUMBER,
+    curvatures(
+      NUMBER,
       box.extents,
       shoulders,
     );
@@ -23,7 +23,7 @@ export function prepare(
       curvature: e[g]! - kappa[g]! * e[g]! * e[g]!,
     }),
   ) as IAutoMovieViewSection.ISection["guides"];
-  const conics: IAutoMovieViewConic.ICurve = AutoMovieEngineViewConic.create(
+  const conics: IAutoMovieViewConic.ICurve = create(
     e,
     shoulders,
     kappa,

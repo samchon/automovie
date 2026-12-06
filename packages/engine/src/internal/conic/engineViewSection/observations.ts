@@ -1,5 +1,5 @@
 import type { IAutoMovieViewSection } from "@automovie/interface";
-import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
+import { samples } from "../engineViewConic/samples";
 
 import type { Measured } from "./Measured";
 
@@ -10,7 +10,7 @@ export function observations(value: Measured): IAutoMovieViewSection.ISection {
     shoulders: value.shoulders,
     guides: value.guides,
     conics: value.conics,
-    knots: AutoMovieEngineViewConic.samples(value.conics),
+    knots: samples(value.conics),
     fullness: [0, 0, 0, 0],
     girth: value.girth,
     diagonals: [0, 0, 0, 0],

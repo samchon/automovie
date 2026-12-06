@@ -1,5 +1,5 @@
 import type { IAutoMovieAlgebra, IAutoMovieConicHermite, IAutoMovieConicHermiteField } from "@automovie/interface";
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
+import { norm } from "../engineConicArcField/norm";
 
 import { logSum } from "./logSum";
 
@@ -17,7 +17,7 @@ export function direction<T>(
       position === "first" ? patch.points[1]! : patch.points[3]!;
     const x: T = ops.multiply(patch.deficit, ops.subtract(last[0], first[0]));
     const y: T = ops.multiply(patch.height, ops.subtract(last[1], first[1]));
-    const edge: T = AutoMovieEngineConicArcField.norm(ops, x, y);
+    const edge: T = norm(ops, x, y);
     return {
       tangent:
         position === "first"
@@ -47,7 +47,7 @@ export function direction<T>(
   const gauge: T = ops.constant(Math.max(ops.value(lx), ops.value(ly)));
   const x: T = ops.exp(ops.subtract(lx, gauge));
   const y: T = ops.exp(ops.subtract(ly, gauge));
-  const speed: T = AutoMovieEngineConicArcField.norm(ops, x, y);
+  const speed: T = norm(ops, x, y);
   return {
     tangent: [
       ops.divide(ops.subtract(ops.constant(0), x), speed),

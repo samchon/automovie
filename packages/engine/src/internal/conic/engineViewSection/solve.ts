@@ -1,11 +1,12 @@
 import type { IAutoMovieQuarters, IAutoMovieRootSearch, IAutoMovieViewSection, IAutoMovieViewSectionRange } from "@automovie/interface";
-import { AutoMovieEngineIllinois } from "../../../geometry/AutoMovieEngineIllinois";
-import { AutoMovieEngineViewSectionConic } from "../../../geometry/AutoMovieEngineViewSectionConic";
-import { AutoMovieEngineViewSectionRange } from "../../../geometry/AutoMovieEngineViewSectionRange";
+import { fault } from "../engineViewSectionConic/fault";
+import { TOLERANCE } from "../engineViewSectionRange/TOLERANCE";
+import { nearby } from "../engineViewSectionRange/nearby";
+import { searchIllinoisRoot } from "../../numeric-search/searchIllinoisRoot";
 
 import { range } from "./range";
-import { observations } from "./observations";
-import { diagonals } from "./diagonals";
+import { completed } from "./completed";
+import { ITERATIONS } from "./ITERATIONS";
 import type { Measured } from "./Measured";
 
 /** Solve the source section of a requested girth, or its reach diagnostic. */
@@ -19,7 +20,7 @@ export function solve(
   const W: number = e[0] + e[2];
   const D: number = e[1] + e[3];
   const family: IAutoMovieViewSectionRange.IFamily =
-    AutoMovieEngineViewSectionRange.nearby(box, departures, girth);
+    nearby(box, departures, girth);
   if (family.accepted !== undefined)
     return { section: completed(family.accepted.source), diagnostics: [] };
   let local: boolean = family.range !== null;
@@ -58,7 +59,7 @@ export function solve(
     }
     // A refused local trial has no reading and ends the search with no
     // shoulder to read.
-    const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
+    const found: IAutoMovieRootSearch = searchIllinoisRoot(
       (x: number): number | null => {
         const trial: IAutoMovieViewSectionRange.ITrial = family.at(x);
         if (local && trial.fault !== null) return null;
@@ -66,7 +67,7 @@ export function solve(
       },
       reach.shoulder[0],
       reach.shoulder[1],
-      AutoMovieEngineViewSectionRange.TOLERANCE,
+      TOLERANCE,
       ITERATIONS,
     );
     const localRefusal: boolean =
@@ -77,7 +78,7 @@ export function solve(
     const failure: string | null =
       value === null
         ? "no bracketed shoulder estimate"
-        : AutoMovieEngineViewSectionConic.fault(value);
+        : fault(value);
     const residual: number | null =
       value === null ? null : value.girth - girth;
     const section: IAutoMovieViewSection.ISection | null =
@@ -86,7 +87,7 @@ export function solve(
       localRefusal ||
       failure !== null ||
       residual === null ||
-      Math.abs(residual) > AutoMovieEngineViewSectionRange.TOLERANCE;
+      Math.abs(residual) > TOLERANCE;
     if (local && refused) {
       local = false;
       reach = range(box, departures);
@@ -100,7 +101,7 @@ export function solve(
             producer,
             level: 2,
             contract: "girth solve",
-            detail: `girth ${girth} has no admitted residual within ${AutoMovieEngineViewSectionRange.TOLERANCE}; residual ${residual}; ${failure ?? "iteration bound exhausted"}`,
+            detail: `girth ${girth} has no admitted residual within ${TOLERANCE}; residual ${residual}; ${failure ?? "iteration bound exhausted"}`,
           },
         ],
       };
@@ -108,12 +109,3 @@ export function solve(
   }
 }
 
-/** Decorate a selected public section, keeping its measured girth. */
-function completed(value: Measured): IAutoMovieViewSection.ISection {
-  const section: IAutoMovieViewSection.ISection = observations(value);
-  section.diagonals = diagonals(section);
-  return section;
-}
-
-/** Bounded Illinois residual evaluations. */
-const ITERATIONS: number = 100;

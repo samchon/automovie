@@ -1,14 +1,14 @@
 import type { IAutoMovieQuarters, IAutoMovieViewSection } from "@automovie/interface";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
-import { AutoMovieEngineConicPreparation } from "../../../geometry/AutoMovieEngineConicPreparation";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
+import { curvatures as preparationCurvatures } from "../engineConicPreparation/curvatures";
 
 /** Shared positive guide curvatures, in inverse millimetres. */
 export function curvatures(
   box: IAutoMovieViewSection.IBox,
   shoulders: IAutoMovieQuarters<number>,
 ): IAutoMovieQuarters<number> {
-  return AutoMovieEngineConicPreparation.curvatures(
-    AutoMovieEngineConicFieldJet.NUMBER,
+  return preparationCurvatures(
+    NUMBER,
     box.extents,
     shoulders,
   );

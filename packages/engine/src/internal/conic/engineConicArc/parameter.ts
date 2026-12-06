@@ -1,5 +1,5 @@
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { weight } from "../engineConicArcField/weight";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
 
 import { half } from "./half";
 
@@ -14,8 +14,8 @@ export function parameter(
   if (phi === Math.PI / 2) return 1;
   const A: number = a * Math.sin(phi);
   const B: number = b * Math.cos(phi);
-  const w: number = AutoMovieEngineConicArcField.weight(
-    AutoMovieEngineConicFieldJet.NUMBER,
+  const w: number = weight(
+    NUMBER,
     r,
   );
   return A <= B ? half(A / B, w) : 1 - half(B / A, w);

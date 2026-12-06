@@ -1,6 +1,6 @@
 import type { IAutoMovieSource, IAutoMovieViewSection, IAutoMovieViewSectionRange } from "@automovie/interface";
-import { AutoMovieEngineViewSectionConic } from "../../../geometry/AutoMovieEngineViewSectionConic";
-import { viewSectionEllipse } from "../viewSectionEllipse";
+import { fault } from "../engineViewSectionConic/fault";
+import { ELLIPSE } from "../engineViewSection/ELLIPSE";
 
 import { TOLERANCE } from "./TOLERANCE";
 import { measure } from "./measure";
@@ -37,7 +37,7 @@ export function nearby(
     );
     const result: IAutoMovieViewSectionRange.ITrial = {
       source,
-      fault: AutoMovieEngineViewSectionConic.fault(source),
+      fault: fault(source),
     };
     trials.set(shoulder, result);
     return result;
@@ -48,28 +48,28 @@ export function nearby(
     );
   }
   let range: IAutoMovieViewSectionRange.IFamily["range"] = null;
-  if (allowed(viewSectionEllipse)) {
-    const anchor: IAutoMovieViewSectionRange.ITrial = at(viewSectionEllipse);
+  if (allowed(ELLIPSE)) {
+    const anchor: IAutoMovieViewSectionRange.ITrial = at(ELLIPSE);
     if (anchor.fault === null) {
       if (Math.abs(anchor.source.girth - girth) <= TOLERANCE)
         return { range: null, accepted: anchor, at };
       const probe: number =
         girth < anchor.source.girth
-          ? viewSectionEllipse / 2
-          : (viewSectionEllipse + 1) / 2;
+          ? ELLIPSE / 2
+          : (ELLIPSE + 1) / 2;
       if (allowed(probe)) {
         const other: IAutoMovieViewSectionRange.ITrial = at(probe);
         const low: IAutoMovieViewSectionRange.ITrial =
-          probe < viewSectionEllipse ? other : anchor;
+          probe < ELLIPSE ? other : anchor;
         const high: IAutoMovieViewSectionRange.ITrial =
-          probe < viewSectionEllipse ? anchor : other;
+          probe < ELLIPSE ? anchor : other;
         if (
           other.fault === null &&
           low.source.girth <= girth &&
           girth <= high.source.girth
         )
           range = {
-            shoulder: probe < viewSectionEllipse ? [probe, viewSectionEllipse] : [viewSectionEllipse, probe],
+            shoulder: probe < ELLIPSE ? [probe, ELLIPSE] : [ELLIPSE, probe],
             girth: [low.source.girth, high.source.girth],
           };
       }

@@ -1,9 +1,9 @@
 import type { IAutoMovieViewConic } from "@automovie/interface";
 
-import type { Selection } from "../Selection";
+import type { Selection } from "./Selection";
 
 /** Select the branch with signed small-distance arithmetic. */
-export function selection(
+export function selectPiece(
   curve: IAutoMovieViewConic.ICurve,
   phi: number,
 ): Selection | null {

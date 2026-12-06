@@ -1,5 +1,5 @@
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { point as fieldPoint } from "../engineConicArcField/point";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
 
 import { inverse } from "./inverse";
 import type { Inverse } from "./types/Inverse";
@@ -13,8 +13,8 @@ export function point(
 ): readonly [number, number] | null {
   const selected: Inverse | null = inverse(a, b, r, phi);
   if (selected === null) return null;
-  const local: readonly [number, number] = AutoMovieEngineConicArcField.point(
-    AutoMovieEngineConicFieldJet.NUMBER,
+  const local: readonly [number, number] = fieldPoint(
+    NUMBER,
     selected.x,
     selected.y,
     selected.w,

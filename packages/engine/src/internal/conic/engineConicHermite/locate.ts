@@ -1,5 +1,5 @@
 import type { IAutoMovieConicArc, IAutoMovieConicHermite } from "@automovie/interface";
-import { AutoMovieEngineConicHermiteField } from "../../../geometry/AutoMovieEngineConicHermiteField";
+import { ray } from "../engineConicHermiteField/ray";
 
 import { locateReading } from "./locateReading";
 import type { Located } from "./Located";
@@ -12,7 +12,7 @@ export function locate(
   const selected: Located | null = locateReading(patch, angle);
   return selected === null
     ? null
-    : AutoMovieEngineConicHermiteField.ray(
+    : ray(
         patch,
         selected.reading,
         selected.clock,

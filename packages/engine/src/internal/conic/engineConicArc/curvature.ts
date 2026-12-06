@@ -1,10 +1,10 @@
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { curvature as fieldCurvature } from "../engineConicArcField/curvature";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
 
 /** Endpoint curvature of the arc at extent `a` across extent `b`. */
 export function curvature(a: number, b: number, r: number): number {
-  return AutoMovieEngineConicArcField.curvature(
-    AutoMovieEngineConicFieldJet.NUMBER,
+  return fieldCurvature(
+    NUMBER,
     a,
     b,
     r,

@@ -1,5 +1,5 @@
 import type { IAutoMoviePolarSector, IAutoMovieViewConic, IAutoMovieViewSection } from "@automovie/interface";
-import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
+import { read } from "../engineViewConic/read";
 
 /** Read a section's geometry fault, or `null`. */
 export function geometryFault(
@@ -13,7 +13,7 @@ export function geometryFault(
       const phi: number = start + (k * Math.PI) / 192;
       // A diagnostic reads the nullable ray rather than the total reader.
       const ray: IAutoMovieViewConic.IRay | null =
-        AutoMovieEngineViewConic.read(section.conics, phi);
+        read(section.conics, phi);
       if (ray === null) return `no admitted source ray at angle ${phi}`;
       const [r, first, second]: IAutoMoviePolarSector.Jet = ray.radial;
       if (r <= 0)

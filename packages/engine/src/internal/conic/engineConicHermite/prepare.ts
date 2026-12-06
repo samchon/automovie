@@ -1,6 +1,6 @@
 import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieResult } from "@automovie/interface";
-import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
-import { AutoMovieEngineConicPreparation } from "../../../geometry/AutoMovieEngineConicPreparation";
+import { curvature } from "../engineConicArcField/curvature";
+import { end } from "../engineConicPreparation/end";
 
 /** Prepare the rational G2 end in scalar or source-Hessian algebra. */
 export function prepare<T>(
@@ -10,6 +10,6 @@ export function prepare<T>(
   r: T,
   shared: T,
 ): IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null> {
-  const own: T = AutoMovieEngineConicArcField.curvature(ops, a, b, r);
-  return AutoMovieEngineConicPreparation.end(ops, a, b, r, shared, own);
+  const own: T = curvature(ops, a, b, r);
+  return end(ops, a, b, r, shared, own);
 }

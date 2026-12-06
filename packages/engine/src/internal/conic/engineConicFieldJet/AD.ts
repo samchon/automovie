@@ -1,5 +1,12 @@
 import type { IAutoMovieConicFieldJet } from "@automovie/interface";
 
+import { cbrtJet } from "./cbrtJet";
+import { divideJet } from "./divideJet";
+import { expJet } from "./expJet";
+import { logJet } from "./logJet";
+import { multiplyJet } from "./multiplyJet";
+import { sqrtJet } from "./sqrtJet";
+
 /** Source-partial algebra; each result is a fresh jet. */
 export const AD: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> =
   {
@@ -43,115 +50,21 @@ export const AD: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> 
     ],
 
     /** Full product rule. */
-    multiply,
+    multiply: multiplyJet,
 
     /** Quotient recurrence using already computed first partials. */
-    divide,
+    divide: divideJet,
 
     /** Differentiate y squared equals input. */
-    sqrt,
+    sqrt: sqrtJet,
 
     /** Differentiate y cubed equals input. */
-    cbrt,
+    cbrt: cbrtJet,
 
     /** Logarithmic first and second partials. */
-    log,
+    log: logJet,
 
     /** Exponential partials with reused scaled first derivatives. */
-    exp,
+    exp: expJet,
   };
 
-/** Multiply two jets by the two-variable product rule with full Hessians. */
-function multiply(
-  a: IAutoMovieConicFieldJet.IJet,
-  b: IAutoMovieConicFieldJet.IJet,
-): IAutoMovieConicFieldJet.IJet {
-  return [
-    a[0] * b[0],
-    a[1] * b[0] + a[0] * b[1],
-    a[2] * b[0] + a[0] * b[2],
-    a[3] * b[0] + 2 * a[1] * b[1] + a[0] * b[3],
-    a[4] * b[0] + a[1] * b[2] + a[2] * b[1] + a[0] * b[4],
-    a[5] * b[0] + 2 * a[2] * b[2] + a[0] * b[5],
-  ];
-}
-
-/**
- * Divide two jets by differentiating `a = q * b`, without reciprocal powers.
- */
-function divide(
-  a: IAutoMovieConicFieldJet.IJet,
-  b: IAutoMovieConicFieldJet.IJet,
-): IAutoMovieConicFieldJet.IJet {
-  const value: number = a[0] / b[0];
-  const s: number = (a[1] - value * b[1]) / b[0];
-  const p: number = (a[2] - value * b[2]) / b[0];
-  return [
-    value,
-    s,
-    p,
-    (a[3] - 2 * s * b[1] - value * b[3]) / b[0],
-    (a[4] - s * b[2] - p * b[1] - value * b[4]) / b[0],
-    (a[5] - 2 * p * b[2] - value * b[5]) / b[0],
-  ];
-}
-
-/** Square root of a jet by implicit recurrence, avoiding inverse powers. */
-function sqrt(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
-  const value: number = Math.sqrt(a[0]);
-  const s: number = a[1] / (2 * value);
-  const p: number = a[2] / (2 * value);
-  return [
-    value,
-    s,
-    p,
-    a[3] / (2 * value) - (s / value) * s,
-    a[4] / (2 * value) - (s / value) * p,
-    a[5] / (2 * value) - (p / value) * p,
-  ];
-}
-
-/** Cube root of a jet by differentiating `y³ = a` with representable powers. */
-function cbrt(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
-  const value: number = Math.cbrt(a[0]);
-  const square: number = value * value;
-  const s: number = a[1] / (3 * square);
-  const p: number = a[2] / (3 * square);
-  return [
-    value,
-    s,
-    p,
-    a[3] / (3 * square) - 2 * (s / value) * s,
-    a[4] / (3 * square) - 2 * (s / value) * p,
-    a[5] / (3 * square) - 2 * (p / value) * p,
-  ];
-}
-
-/** Logarithm of a jet: normalized Hessian minus the gradient outer product. */
-function log(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
-  const s: number = a[1] / a[0];
-  const p: number = a[2] / a[0];
-  return [
-    Math.log(a[0]),
-    s,
-    p,
-    a[3] / a[0] - s * s,
-    a[4] / a[0] - s * p,
-    a[5] / a[0] - p * p,
-  ];
-}
-
-/** Exponential of a jet, reusing `exp(a) * a_i` in the Hessian. */
-function exp(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
-  const value: number = Math.exp(a[0]);
-  const s: number = value * a[1];
-  const p: number = value * a[2];
-  return [
-    value,
-    s,
-    p,
-    value * a[3] + s * a[1],
-    value * a[4] + s * a[2],
-    value * a[5] + p * a[2],
-  ];
-}

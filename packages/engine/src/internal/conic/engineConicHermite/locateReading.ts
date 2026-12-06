@@ -1,6 +1,6 @@
 import type { IAutoMovieConicHermite, IAutoMovieConicHermiteField } from "@automovie/interface";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
-import { AutoMovieEngineConicHermiteField } from "../../../geometry/AutoMovieEngineConicHermiteField";
+import { NUMBER } from "../engineConicFieldJet/NUMBER";
+import { projective } from "../engineConicHermiteField/projective";
 
 import type { Located } from "./Located";
 
@@ -18,8 +18,8 @@ export function locateReading(
   if (angle === 0 || angle === patch.angle) {
     const position: "first" | "last" = angle === 0 ? "first" : "last";
     const reading: IAutoMovieConicHermiteField.IProjective<number> =
-      AutoMovieEngineConicHermiteField.projective(
-        AutoMovieEngineConicFieldJet.NUMBER,
+      projective(
+        NUMBER,
         patch,
         weightLogs,
         null,
@@ -34,15 +34,15 @@ export function locateReading(
   let lo: number = -span;
   let hi: number = span;
   const below: IAutoMovieConicHermiteField.IProjective<number> =
-    AutoMovieEngineConicHermiteField.projective(
-      AutoMovieEngineConicFieldJet.NUMBER,
+    projective(
+      NUMBER,
       patch,
       weightLogs,
       lo,
     );
   const above: IAutoMovieConicHermiteField.IProjective<number> =
-    AutoMovieEngineConicHermiteField.projective(
-      AutoMovieEngineConicFieldJet.NUMBER,
+    projective(
+      NUMBER,
       patch,
       weightLogs,
       hi,
@@ -56,8 +56,8 @@ export function locateReading(
     const middle: number = (lo + hi) / 2;
     if (middle === lo || middle === hi) break;
     const reading: IAutoMovieConicHermiteField.IProjective<number> =
-      AutoMovieEngineConicHermiteField.projective(
-        AutoMovieEngineConicFieldJet.NUMBER,
+      projective(
+        NUMBER,
         patch,
         weightLogs,
         middle,
@@ -67,8 +67,8 @@ export function locateReading(
   }
   const clock: number = (lo + hi) / 2;
   const reading: IAutoMovieConicHermiteField.IProjective<number> =
-    AutoMovieEngineConicHermiteField.projective(
-      AutoMovieEngineConicFieldJet.NUMBER,
+    projective(
+      NUMBER,
       patch,
       weightLogs,
       clock,

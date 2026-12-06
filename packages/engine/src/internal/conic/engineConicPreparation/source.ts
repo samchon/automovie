@@ -1,5 +1,5 @@
 import type { IAutoMovieConicFieldJet, IAutoMovieViewConic } from "@automovie/interface";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { AD } from "../engineConicFieldJet/AD";
 
 import { policy } from "./policy";
 import { build } from "./build";
@@ -20,9 +20,9 @@ export function source(
     IAutoMovieConicFieldJet.IJet,
     IAutoMovieConicFieldJet.IJet,
     IAutoMovieConicFieldJet.IJet,
-  ] = policy(AutoMovieEngineConicFieldJet.AD, extents, shoulders, own);
+  ] = policy(AD, extents, shoulders, own);
   return build(
-    AutoMovieEngineConicFieldJet.AD,
+    AD,
     extents,
     shoulders,
     shared,

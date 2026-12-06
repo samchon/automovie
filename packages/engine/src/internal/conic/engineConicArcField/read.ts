@@ -1,5 +1,5 @@
 import type { IAutoMovieConicArc, IAutoMovieConicArcField, IAutoMovieConicFieldJet } from "@automovie/interface";
-import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
+import { AD } from "../engineConicFieldJet/AD";
 
 import { weight } from "./weight";
 import { evaluate } from "./evaluate";
@@ -32,14 +32,14 @@ export function read(
   const b: IAutoMovieConicFieldJet.IJet = extents[ray.reverse ? 0 : 1];
   const geometry: IAutoMovieConicArcField.IGeometry<IAutoMovieConicFieldJet.IJet> =
     evaluate(
-      AutoMovieEngineConicFieldJet.AD,
+      AD,
       a,
       b,
-      weight(AutoMovieEngineConicFieldJet.AD, shoulder),
-      AutoMovieEngineConicFieldJet.AD.constant(ray.native),
+      weight(AD, shoulder),
+      AD.constant(ray.native),
     );
   return finish(
-    orient(AutoMovieEngineConicFieldJet.AD, geometry, ray.reverse),
+    orient(AD, geometry, ray.reverse),
     ray,
   );
 }

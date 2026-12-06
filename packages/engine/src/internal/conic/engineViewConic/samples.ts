@@ -1,5 +1,5 @@
 import type { IAutoMoviePolarSector, IAutoMovieViewConic } from "@automovie/interface";
-import { AutoMovieEngineConicArc } from "../../../geometry/AutoMovieEngineConicArc";
+import { guide } from "../engineConicArc/guide";
 
 import { read } from "./read";
 
@@ -24,7 +24,7 @@ export function samples(
     ];
     for (const parameter of arc.parameters.slice(1, -1))
       angles.push(
-        AutoMovieEngineConicArc.guide(
+        guide(
           arc.extents[0],
           arc.extents[1],
           arc.shoulder,

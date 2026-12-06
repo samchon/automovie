@@ -1,5 +1,5 @@
 import type { IAutoMovieCurveLengthMeasurement64, IAutoMovieViewSection } from "@automovie/interface";
-import { AutoMovieEngineViewSectionConic } from "../../../geometry/AutoMovieEngineViewSectionConic";
+import { length as sectionLength } from "../engineViewSectionConic/length";
 
 /**
  * Measure two target refinements of the same mapped source.
@@ -10,11 +10,11 @@ export function measure(
   section: IAutoMovieViewSection.ISection,
   axisScale: readonly [number, number] = [1, 1],
 ): IAutoMovieCurveLengthMeasurement64 {
-  const coarse: number | null = AutoMovieEngineViewSectionConic.length(
+  const coarse: number | null = sectionLength(
     section,
     axisScale,
   );
-  const fine: number | null = AutoMovieEngineViewSectionConic.length(
+  const fine: number | null = sectionLength(
     section,
     axisScale,
     5e-8,
