@@ -1,10 +1,13 @@
 import type {
+  AutoMovieCubicBezierControls3,
+  AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
   IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneIntersection,
   IAutoMoviePlaneFrame,
   IAutoMoviePolylineFit,
   IAutoMovieRecoveryHermiteCurve,
+  IAutoMovieRecoveryHermiteSpan,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryOrderedContour,
   IAutoMovieRecoveryOrderedCuts,
@@ -195,7 +198,7 @@ export function bindRecoverySavedFits(
           fitted,
           target.curve.type === "cubicHermite" ? "hermite" : "bezier",
         );
-        if (geometry(converted) !== geometry(target.curve))
+        if (!sameGeometry(converted, target.curve))
           throw new Error(
             "Replay coefficients, basis, degree or physical h differ from the saved curve; no phase map emitted",
           );
@@ -298,20 +301,54 @@ export function bindRecoverySavedFits(
 }
 
 /**
- * Serialize the numeric cubic geometry compared by saved-fit binding. Names are
- * checked against publication before this helper and are excluded here; type,
- * units, closure, actual physical widths and every span remain. JSON equality
- * treats signed zero alike and is not binary-buffer equality.
+ * Whether two curves carry the same numeric cubic geometry, as saved-fit
+ * binding compares them. Names are checked against publication before this
+ * helper and are excluded here; type, units, closure, actual physical widths
+ * and every span coordinate remain. Numbers compare with `===`: signed zero
+ * is alike, and a NaN coefficient never matches.
+ *
+ * @param a The replayed curve.
+ * @param b The saved curve.
+ * @returns Whether every compared field and number is equal.
  */
-function geometry(
+function sameGeometry(
+  a: IAutoMovieCubicBezierCurve64 | IAutoMovieRecoveryHermiteCurve,
+  b: IAutoMovieCubicBezierCurve64 | IAutoMovieRecoveryHermiteCurve,
+): boolean {
+  return (
+    a.type === b.type &&
+    a.closed === b.closed &&
+    a.unit === b.unit &&
+    a.phaseUnit === b.phaseUnit &&
+    sameNumbers(a.phaseIntervals, b.phaseIntervals) &&
+    sameNumbers(coordinates(a), coordinates(b))
+  );
+}
+
+/**
+ * Every span's coordinates, in span and control order.
+ *
+ * @param curve The curve to read.
+ * @returns The coordinates, three per control or endpoint record.
+ */
+function coordinates(
   curve: IAutoMovieCubicBezierCurve64 | IAutoMovieRecoveryHermiteCurve,
-): string {
-  return JSON.stringify({
-    type: curve.type,
-    closed: curve.closed,
-    unit: curve.unit,
-    phaseUnit: curve.phaseUnit,
-    phaseIntervals: curve.phaseIntervals,
-    spans: curve.spans,
-  });
+): number[] {
+  const xyz = (p: Readonly<AutoMovieVector3Tuple>): number[] => [p[0], p[1], p[2]];
+  return curve.type === "cubicBezier"
+    ? curve.spans.flatMap((net: AutoMovieCubicBezierControls3): number[] => net.flatMap(xyz))
+    : curve.spans.flatMap((span: IAutoMovieRecoveryHermiteSpan): number[] =>
+        [span.start, span.end, span.startDerivative, span.endDerivative].flatMap(xyz),
+      );
+}
+
+/**
+ * Whether two number lists have the same length and equal entries.
+ *
+ * @param a The first list.
+ * @param b The second list.
+ * @returns Whether every entry is `===` its counterpart.
+ */
+function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((value: number, i: number): boolean => value === b[i]);
 }
