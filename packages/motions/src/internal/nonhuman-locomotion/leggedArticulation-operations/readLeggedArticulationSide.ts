@@ -44,7 +44,7 @@ export function readLeggedArticulationSide(
     root,
   );
   const squared: number = AutoMovieEngineVector3.dot(line, line);
-  if (!(squared > 0)) return null;
+  if (squared === 0) return null;
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     offset,
     AutoMovieEngineVector3.scale(
@@ -53,7 +53,7 @@ export function readLeggedArticulationSide(
     ),
   );
   const length: number = AutoMovieEngineVector3.length(across);
-  if (!(length > STRAIGHT * AutoMovieEngineVector3.length(offset)))
+  if (length <= STRAIGHT * AutoMovieEngineVector3.length(offset))
     return null;
   const carrier: IAutoMovieQuaternion =
     first === 0 ? { x: 0, y: 0, z: 0, w: 1 } : frames[first - 1]!.rotation;

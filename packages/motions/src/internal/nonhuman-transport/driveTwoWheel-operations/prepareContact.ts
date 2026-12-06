@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionTrajectory, IAutoMovieVehicleTwoWheel } from "@automovie/interface";
 import { prepareRoll } from "./prepareRoll";
-import { RADIANS } from "./RADIANS";
+import { RADIANS } from "../../angle-units/RADIANS";
 
 /**
  * Prepare the tyres' contact path curvature at a trajectory state and lean.

@@ -39,14 +39,13 @@ export function driveHull<Link extends string>(
       state: IAutoMovieMotionTrajectory.IState,
       t: number,
     ): IAutoMovieMotionPose<Link> => {
-      // The fitted endpoint holds with the trajectory. Invalid seconds still
-      // reach the surface's own admission check.
+      // The fitted endpoint holds with the trajectory.
       const placement: IAutoMovieTransform =
         fit === null
           ? state.placement
           : fit(
               state,
-              Number.isFinite(t) ? Math.max(start, Math.min(t, end)) : t,
+              Math.max(start, Math.min(t, end)),
             ).placement;
       return {
         root: { position: placement.translation, rotation: placement.rotation },

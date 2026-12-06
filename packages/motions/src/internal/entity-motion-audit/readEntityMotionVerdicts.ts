@@ -2,7 +2,7 @@ import { AutoMovieEngineEntity, AutoMovieEngineFilmTolerance, AutoMovieEngineGra
 import type { IAutoMovieEntity, IAutoMovieModelPart, IAutoMovieMotionEntityVerdicts, IAutoMovieMotionHumanVerdicts, IAutoMovieMotionPose, IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import { prepareLowest } from "./readEntityMotionVerdicts-operations/prepareLowest";
-import { ORIGIN } from "./readEntityMotionVerdicts-operations/ORIGIN";
+import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { ISolid } from "./readEntityMotionVerdicts-operations/ISolid";
 import type { IOver } from "./readEntityMotionVerdicts-operations/IOver";
 
@@ -26,7 +26,7 @@ export function readEntityMotionVerdicts<Link extends string>(
   const kept: (number | undefined)[] = [];
   function record({ slot, check, where, value, limit, time }: IOver): void {
     const place: number | undefined = kept[slot];
-    if (place !== undefined && !(value > worst[place]!.value)) return;
+    if (place !== undefined && value <= worst[place]!.value) return;
     const finding: IAutoMovieMotionHumanVerdicts.IFinding = {
       check,
       subject,
@@ -148,10 +148,8 @@ export function readEntityMotionVerdicts<Link extends string>(
               1 / 2,
             );
       if (
-        !(
-          (AutoMovieEngineVector3.distance(here, predicted) * widths[i]!) / step >
-          AutoMovieEngineFilmTolerance.JUMP
-        )
+        (AutoMovieEngineVector3.distance(here, predicted) * widths[i]!) / step <=
+        AutoMovieEngineFilmTolerance.JUMP
       )
         continue;
       let low: number = times[i]!;
@@ -213,7 +211,7 @@ export function readEntityMotionVerdicts<Link extends string>(
     const effector: string = stance.effector;
     const touchdown: number = Math.max(stance.start, start);
     const liftoff: number = Math.min(stance.end, end);
-    if (!(liftoff > touchdown)) continue;
+    if (liftoff <= touchdown) continue;
     const contact: (t: number) => IAutoMovieVector3 | undefined = (
       t: number,
     ): IAutoMovieVector3 | undefined =>

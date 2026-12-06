@@ -10,7 +10,7 @@ import { readLeggedArticulationSide } from "./leggedArticulation-operations/read
 import { LEGGED_POSE_SOLVER } from "./leggedPose-operations/LEGGED_POSE_SOLVER";
 import { refuseLeggedPosture } from "./refuseLeggedPosture";
 import { prepareBend } from "./prepareLeggedPostureLimb-operations/prepareBend";
-import { IDENTITY } from "./prepareLeggedPostureLimb-operations/IDENTITY";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 
 /** Fit every supported limb key before preparing its playback. */
 export function prepareLeggedPostureLimb<

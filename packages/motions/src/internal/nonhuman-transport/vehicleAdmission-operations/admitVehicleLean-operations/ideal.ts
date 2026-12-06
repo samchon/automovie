@@ -1,5 +1,6 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVehicleTwoWheel } from "@automovie/interface";
-import { RADIANS } from "../RADIANS";
+import { RADIANS } from "../../../angle-units/RADIANS";
 
 /**
  * The ideal (knife-edge) lean whose crown-corrected lean is the vehicle's
@@ -9,14 +10,16 @@ export function ideal(vehicle: IAutoMovieVehicleTwoWheel): number {
   const tyre: IAutoMovieVehicleTwoWheel["tyre"] = vehicle.tyre;
   if (tyre === undefined) return vehicle.lean;
   const ratio: number = tyre.crown / (tyre.height - tyre.crown);
-  let low: number = 0;
-  let high: number = vehicle.lean * RADIANS;
-  const goal: number = high;
-  for (let step: number = 0; step < 1100; ++step) {
-    const middle: number = low + (high - low) / 2;
-    if (middle === low || middle === high) break;
-    if (middle + Math.asin(ratio * Math.sin(middle)) < goal) low = middle;
-    else high = middle;
-  }
-  return low / RADIANS;
+  const goal: number = vehicle.lean * RADIANS;
+  // The crowned lean rises with the ideal one, so the engine's bisection to
+  // adjacent doubles finds the one boundary below the limit.
+  const lean: number = AutoMovieEngineMath.bracketedBisection(
+    (ideal: number): boolean =>
+      ideal + Math.asin(ratio * Math.sin(ideal)) < goal,
+    0,
+    goal,
+    Number.MIN_VALUE,
+    "lower",
+  );
+  return lean / RADIANS;
 }

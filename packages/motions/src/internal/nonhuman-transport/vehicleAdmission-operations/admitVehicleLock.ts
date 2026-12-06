@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
-import { RADIANS } from "./RADIANS";
+import { RADIANS } from "../../angle-units/RADIANS";
 
 /**
  * A bend tighter than an Ackermann vehicle's lock. The least trajectory radius

@@ -10,7 +10,7 @@ export function between(
   const b: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(to);
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(a, b);
   const sine: number = AutoMovieEngineVector3.length(axis);
-  if (!(sine > 0)) return { x: 0, y: 0, z: 0, w: 1 };
+  if (sine === 0) return { x: 0, y: 0, z: 0, w: 1 };
   return AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.scale(axis, 1 / sine),
   )((Math.atan2(sine, AutoMovieEngineVector3.dot(a, b)) * 180) / Math.PI);

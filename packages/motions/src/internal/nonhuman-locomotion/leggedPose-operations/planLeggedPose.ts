@@ -117,7 +117,7 @@ export function planLeggedPose<
   // over the remaining swing).
   const closing: IAutoMovieMotionTrajectory.IState = trajectory.at(ending);
   function carrier(t: number): IAutoMovieTransform {
-    if (!(moving && t > ending)) return trajectory.at(t).placement;
+    if (!moving || t <= ending) return trajectory.at(t).placement;
     const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       closing.placement.rotation,
       {
@@ -369,7 +369,7 @@ export function planLeggedPose<
       centre === null ? null : AutoMovieEngineVector3.scale(centre, 2);
     const length: number =
       end === null ? 0 : AutoMovieEngineVector3.length(end);
-    if (end === null || !(length > 0))
+    if (end === null || length === 0)
       return refuseLeggedPosture(
         "tail",
         props.tail,
@@ -734,7 +734,7 @@ export function planLeggedPose<
       );
       const squared: number = AutoMovieEngineVector3.dot(line, line);
       if (
-        !(squared > 0) ||
+        squared === 0 ||
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
             side,
@@ -780,7 +780,8 @@ export function planLeggedPose<
       const distance: number = Math.sqrt(squared);
       if (
         pair.span === undefined ||
-        !(distance <= pair.span.far && distance >= pair.span.near)
+        distance > pair.span.far ||
+        distance < pair.span.near
       )
         continue;
       const rotations: IAutoMovieQuaternion[] = [...turned];
@@ -825,8 +826,9 @@ export function planLeggedPose<
           if (
             stance.end === Infinity ||
             land === Infinity ||
-            !(land > stance.end) ||
-            !(stance.end < last && land > from)
+            land <= stance.end ||
+            stance.end >= last ||
+            land <= from
           )
             continue;
           const duration: number = land - stance.end;

@@ -66,7 +66,7 @@ export function spray(
       `supply 1 to ${domain.solver.maxSteps + 1} consecutive states from step zero`,
       states.length,
     );
-  if (!(start < end && end < Infinity))
+  if (start >= end || end === Infinity)
     findings.push(
       "temporal",
       "$input.start",
@@ -100,7 +100,7 @@ export function spray(
           state[field].length,
         );
     const filmTime: number = start + elapsed;
-    if (!(filmTime < start + (index + 1) * dt))
+    if (filmTime >= start + (index + 1) * dt)
       findings.push(
         "temporal",
         "$input.start",

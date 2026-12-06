@@ -1,6 +1,6 @@
 import type { IAutoMovieVehicle } from "@automovie/interface";
 import { type IVehicleRole } from "../../vehicleAdmission";
-import { TURNING } from "./TURNING";
+import { TURNING } from "../../vehicleRoles-operations/TURNING";
 
 /** The links a towed sheet names, with the joint types their roles take. */
 export function roles<Link extends string>(

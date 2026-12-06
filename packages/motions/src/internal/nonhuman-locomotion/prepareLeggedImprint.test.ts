@@ -27,14 +27,17 @@ const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
   endSpeed: 1.5,
 });
 assert.ok(trajectory.success);
-const moved = move({
+const result = move({
   table: AutoMovieArchetypeEquineGait.TABLE,
   body: { withers: horse.dimensions.withersHeight!, hip: 0.98, mass: 500 },
   entity,
   ground,
   trajectory: trajectory.plan,
 });
-assert.ok(moved.success);
+assert.ok(result.success);
+/** The movement admitted above. */
+type Moved = Extract<typeof result, { success: true }>;
+const moved: Moved = result;
 const { plan, footfalls } = moved;
 /** The stances that touch down and lift off inside the movement. */
 const interior: number[] = footfalls.stances.flatMap(({ start, end }, index: number) =>
@@ -65,7 +68,7 @@ function patch(index: number, shift: number = 0): readonly IAutoMovieVector3[] {
 }
 
 /** The movement with its entity reads and pose reads counted. */
-function counted(): { movement: typeof moved; counts: { entity: number; poses: number[] } } {
+function counted(): { movement: Moved; counts: { entity: number; poses: number[] } } {
   const counts = { entity: 0, poses: [] as number[] };
   return {
     counts,

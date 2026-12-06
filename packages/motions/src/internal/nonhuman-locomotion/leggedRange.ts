@@ -18,7 +18,7 @@ export function leggedRange(
   const height: number = joint.y - tip.y;
   const square: number = reach * reach - height * height;
   const side: number = joint.x - tip.x;
-  if (!(square > side * side)) return undefined;
+  if (square <= side * side) return undefined;
   return {
     nominal: {
       x: joint.x + (sole.x - tip.x),

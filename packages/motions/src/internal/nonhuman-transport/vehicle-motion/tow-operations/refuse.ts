@@ -1,5 +1,4 @@
 import type { IAutoMovieMotionVehicleDriveFailure } from "@automovie/interface";
-import { axis } from "./axis";
 
 /** A refusal at a field. */
 export function refuse(

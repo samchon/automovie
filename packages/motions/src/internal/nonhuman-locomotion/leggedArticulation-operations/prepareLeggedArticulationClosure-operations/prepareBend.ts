@@ -40,7 +40,7 @@ export function prepareBend(
       AutoMovieEngineQuaternion.rotateVector(parent.rotation, bend);
     const squared: number = AutoMovieEngineVector3.dot(line, line);
     if (
-      !(squared > 0) ||
+      squared === 0 ||
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           side,

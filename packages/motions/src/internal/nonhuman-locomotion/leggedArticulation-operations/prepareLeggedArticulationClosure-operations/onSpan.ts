@@ -15,7 +15,7 @@ export function onSpan(
 ): IAutoMovieVector3 | null {
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(center, root);
   const d: number = AutoMovieEngineVector3.length(line);
-  if (!(d > 0) || d > radius + length || d < Math.abs(radius - length))
+  if (d === 0 || d > radius + length || d < Math.abs(radius - length))
     return null;
   const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(line, 1 / d);
   const along: number = (d * d + radius * radius - length * length) / (2 * d);
@@ -34,6 +34,6 @@ export function onSpan(
     AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(off, u)),
   );
   const size: number = AutoMovieEngineVector3.length(across);
-  if (!(size > 0)) return null;
+  if (size === 0) return null;
   return AutoMovieEngineVector3.addScaled(centre, across, ring / size);
 }

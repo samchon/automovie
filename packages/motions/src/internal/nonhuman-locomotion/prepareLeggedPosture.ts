@@ -10,7 +10,7 @@ import { refuseLeggedPosture } from "./refuseLeggedPosture";
 import type { IPostureLink } from "./prepareLeggedPosture-operations/IPostureLink";
 import type { Shake } from "./prepareLeggedPosture-operations/Shake";
 import { prepareShakes } from "./prepareLeggedPosture-operations/prepareShakes";
-import { ORIGIN } from "./prepareLeggedPosture-operations/ORIGIN";
+import { ORIGIN } from "../reference-frames/ORIGIN";
 import { FACE_DOWN } from "./prepareLeggedPosture-operations/FACE_DOWN";
 
 /** Prepare each key and each held contact before returning the pose reader. */

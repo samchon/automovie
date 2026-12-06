@@ -2,7 +2,7 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieArticulatedRig, IAutoMovieMotionLegged, IAutoMovieMotionLeggedFailure, IAutoMovieQuaternion } from "@automovie/interface";
 import { refuseLeggedPosture } from "../refuseLeggedPosture";
 import type { Shake } from "./Shake";
-import { ORIGIN } from "./ORIGIN";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /** Prepare bounded axial roll windows on branches outside the supports. */
 export function prepareShakes<Link extends string>(
@@ -16,7 +16,12 @@ export function prepareShakes<Link extends string>(
   const twist: (angle: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   for (const [i, window] of windows.entries()) {
-    if (!(window.start >= start && window.end <= end && window.end > window.start && window.rate > 0))
+    if (
+      window.start < start ||
+      window.end > end ||
+      window.end <= window.start ||
+      window.rate <= 0
+    )
       return refuseLeggedPosture(`shakes[${i}]`, window, "Give a positive rate and a nonempty shake window inside the pose.");
     const links: readonly Link[] = [...window.links];
     for (const [j, link] of links.entries()) {
@@ -41,7 +46,7 @@ export function prepareShakes<Link extends string>(
     const amplitude: number = window.amplitude;
     const lag: number = Math.PI / Math.max(1, links.length);
     readers.push((t, poses): void => {
-      if (!(from < t && t < to)) return;
+      if (t <= from || t >= to) return;
       const elapsed: number = t - from;
       const weight: number = Math.sin(scale * elapsed) ** 2 * amplitude;
       const phase: number = frequency * elapsed;

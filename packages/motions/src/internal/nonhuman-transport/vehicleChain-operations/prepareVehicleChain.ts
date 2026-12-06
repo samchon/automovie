@@ -174,7 +174,7 @@ export function prepareVehicleChain<Link extends string>(
         window.target - (endAngle + offset),
       );
       if (shortest !== 0) {
-        if (!(span > 0))
+        if (span <= 0)
           return {
             success: false,
             axis: "trajectory",

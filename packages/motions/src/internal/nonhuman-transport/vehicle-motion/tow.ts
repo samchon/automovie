@@ -52,7 +52,7 @@ export function tow<Link extends string>(
   const linked: IAutoMovieMotionVehicleDriveFailure | null =
     admitVehicleLinks(props.entity, roles(sheet));
   if (linked !== null) return linked;
-  if (!(props.end > props.start))
+  if (props.end <= props.start)
     return refuse(
       "end",
       props.end,
@@ -66,7 +66,7 @@ export function tow<Link extends string>(
     y: sheet.coupling.y - pivot.y,
     z: sheet.coupling.z - pivot.z,
   };
-  if (!(lever.z > 0))
+  if (lever.z <= 0)
     return refuse(
       "vehicle.coupling",
       sheet.coupling.z,
@@ -74,7 +74,7 @@ export function tow<Link extends string>(
       "put the coupling ahead of its axle, on the vehicle's centreline",
     );
   const body: number = front === undefined ? 0 : pivot.z - sheet.axle.z;
-  if (front !== undefined && !(body > 0))
+  if (front !== undefined && body <= 0)
     return refuse(
       "vehicle.front.pivot",
       front.pivot.z,

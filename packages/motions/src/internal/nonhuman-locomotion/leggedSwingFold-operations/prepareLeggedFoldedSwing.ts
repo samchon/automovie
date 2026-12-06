@@ -9,6 +9,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { STRAIGHT } from "../leggedArticulation-operations/STRAIGHT";
+import { prepareAdvance } from "../leggedArticulation-operations/prepareAdvance";
 import type { ILeggedSwingFoldBound } from "./ILeggedSwingFoldBound";
 
 /**
@@ -101,7 +103,7 @@ export function prepareLeggedFoldedSwing(
       let best: number | null = null;
       for (const bound2 of [low, high]) {
         const cosine: number = (bound2 - p) / amplitude;
-        if (!(amplitude > 0) || Math.abs(cosine) > 1) continue;
+        if (amplitude === 0 || Math.abs(cosine) > 1) continue;
         const spread: number = Math.acos(cosine);
         for (const candidate of [phase + spread, phase - spread]) {
           // The same turn within one revolution of zero, on the peak's side.
@@ -150,7 +152,8 @@ export function prepareLeggedFoldedSwing(
         ),
       ),
     );
-    if (!(across > STRAIGHT)) return rotations;
+    // A foot joint at the root names no line, so no bend plane either.
+    if (distance === 0 || across <= STRAIGHT) return rotations;
     // The reach's point is the folded foot joint at this read's flexion, so
     // the reader of this one reach is prepared here, on that point.
     const pair: IAutoMovieMotionChain.IReachResult =

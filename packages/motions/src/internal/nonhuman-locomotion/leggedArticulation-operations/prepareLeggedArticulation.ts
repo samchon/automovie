@@ -83,7 +83,7 @@ export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[
       (index: number): number => times[index]!,
     );
   function at(t: number): readonly IAutoMovieQuaternion[] {
-    if (last === 0 || !(t > times[0]!)) return keys[0]!.rotations;
+    if (last === 0 || t <= times[0]!) return keys[0]!.rotations;
     if (t >= times[last]!) return keys[last]!.rotations;
     const low: number = keyBy(t) - 1;
     const local: number = t - times[low]!;

@@ -1,7 +1,10 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
+
 /**
  * The times a function crosses zero, found on each grid piece whose ends
- * differ in sign by bisection to binary64. Each piece of a trajectory grid is
- * smooth and short, so it crosses at most once.
+ * differ in sign by the engine's bisection to adjacent doubles. Each piece of
+ * a trajectory grid is smooth and short, so it crosses at most once, and the
+ * crossing's adjacent pair is the same whatever the midpoints.
  *
  * Supply edge readings when several thresholds use the same grid.
  */
@@ -17,20 +20,17 @@ export function findVehicleCrossings(
   // ordered walk only needs to carry the sign from that shared endpoint.
   let below: boolean = edgeValue(0) < 0;
   for (let i: number = 1; i < edges.length; ++i) {
-    const a: number = edges[i - 1]!;
-    const b: number = edges[i]!;
     const wasBelow: boolean = below;
     below = edgeValue(i) < 0;
     if (wasBelow === below) continue;
-    let low: number = a;
-    let high: number = b;
-    for (let step: number = 0; step < 1100; ++step) {
-      const middle: number = low + (high - low) / 2;
-      if (middle === low || middle === high) break;
-      if (f(middle) < 0 === wasBelow) low = middle;
-      else high = middle;
-    }
-    found.push(high);
+    found.push(
+      AutoMovieEngineMath.bracketedBisection(
+        (t: number): boolean => f(t) < 0 === wasBelow,
+        edges[i - 1]!,
+        edges[i]!,
+        Number.MIN_VALUE,
+      ),
+    );
   }
   return found;
 }

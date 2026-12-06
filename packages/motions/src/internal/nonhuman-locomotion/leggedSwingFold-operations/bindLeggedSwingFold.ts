@@ -24,8 +24,7 @@ export function bindLeggedSwingFold(
     (chain.length !== 4 && chain.length !== 5) ||
     index !== chain.length - 2 ||
     axis === undefined ||
-    !Number.isFinite(length) ||
-    !(length > 0) ||
+    length === 0 ||
     (fold.direction !== 1 && fold.direction !== -1) ||
     chain.some(
       (joint: IAutoMovieMotionChain.ILink): boolean =>
