@@ -1,56 +1,49 @@
 # Human supervision
 
-Apply this policy with the multi-agent [supervisor](../multi-agent/supervisor.md) and [audit](../multi-agent/audits.md) rules whenever supervising Human work, and read it again after a resume or handoff. The owner of each Human change does the work it names. The auditor checks that work in the owner's diff, records and captures, and sends each violation to the owner as a finding.
+Apply this policy with the multi-agent [supervisor](../multi-agent/supervisor.md) and [audit](../multi-agent/audits.md) rules whenever supervising Human work, and read it again after a resume or handoff.
 
 ## Audit checks
 
-1. Confirm the checkout, branch, worktree state, published revision, active writers and next pending acceptance step. Read the issue, PR, handoff, last audit, applicable construction rule and evidence for the last accepted result. Record user corrections as requirements.
-2. Start the audit clock immediately. Set the next deadline ten minutes after the start and keep that schedule through all other work. Use actual local time with its offset. When an audit runs late, record the scheduled and actual time and the reason. Continue on the established cadence.
-3. Assign one writer per coupled source. Give each worker the actual owners, scope, governing user rules, expected evidence and output locations. Use fewer workers when their work overlaps or shares a mutable input. Use PowerShell for shell commands and include that rule in every worker brief. For Campaign #3151, stay in the designated checkout and use tracked inspection tools. If those tools cannot read a reference format or expose the needed evidence, use a bounded temporary probe. Record the inputs and method, put reusable inspection at the owning tool and remove the scratch files. Keep private references and captures in Human's local ignored evidence directory.
+1. Confirm checkout, branch, worktree state, published revision, active writers and next pending gate.
+   - Read the issue, PR, handoff, last audit, applicable construction rule and accepted baseline evidence.
+   - Record user corrections as requirements.
+2. Start a ten-minute audit clock immediately using local time with its offset, keeping the cadence under [audits](../multi-agent/audits.md#report).
+3. Assign one writer per coupled source under [roster](../multi-agent/supervisor.md#roster), including PowerShell shell rules in every brief.
+   - Use tracked inspection tools, adding reusable inspection at the owning tool.
+   - Keep private references and captures in Human's local ignored evidence directory.
 
 At each audit, record each check below as verified, violated or pending, with its evidence.
 
 - Scope and sequence
   - Record the work, exact revision, first pending gate and accepted baseline.
-  - The work follows the dependency order.
-  - Connection changes stay apart from wider parameterization.
+  - Keep connection changes apart from wider parameterization under [changing a connection](construction.md#changing-a-connection).
 - Source and basis
-  - The actual diff meets [research](research.md).
+  - The diff meets [research](research.md).
 - Geometry owner
-  - The parent loop, its position and transverse derivative are identified.
-  - The child's first curve and the common parameter map are identified.
-  - Each crack, fold or turn is traced to its source curve or correspondence.
-  - The fix corrects the source line where the surface exposes the fault.
+  - Identify the parent loop, its position and transverse derivative.
+  - Identify the child's first curve and the common parameter map.
+  - Trace each crack, fold or turn to its source curve or correspondence.
+  - Correct the source line where the surface exposes the fault.
 - Code structure
-  - Each added curve, special case or correction has a measured cause.
-  - No superseded trial path remains in the delivery scope.
+  - Give each added curve, special case or correction a measured cause.
+  - Leave no superseded trial path in scope.
 - Whole failure set
-  - The record covers every rejection branch, inlet and outlet it reaches.
-  - It covers opposite and same-region intersections and nearby parts.
-  - It covers topology and visible defects.
-  - It gives each phenomenon's root cause, contributing factors and uncertainty.
+  - Cover every reached rejection branch, inlet, outlet, intersection, nearby part, topology fault and visible defect.
+  - State each phenomenon's root cause, contributing factors and uncertainty.
 - Actual appearance
   - Open the owner's captures yourself.
-  - Each changed joint and its neighbours pass the [form gate](verification.md#form-and-measurements).
-  - Record the visual improvement and any regression.
-  - The owner's measurements diagnose each finding.
+  - Pass the [form gate](verification.md#form-and-measurements) on each changed joint and its neighbours.
+  - Record the visual improvement, any regression and the diagnostic measurements.
 - Cost and ownership
-  - Record the start time and wall time of active fits.
-  - The owner profiled expensive work by scope and stage.
-    - The profile gives variables, calls, points and time per stage.
-  - Check retained state and lifetimes.
-  - Each immutable scope is prepared once per invocation, with a partial reader.
-  - No cache or last result lives outside the prepared scope.
-  - Each table is filled once in its prepared scope and read by index.
+  - Record the start and wall time of active fits.
+  - Profile expensive stages by variables, calls, points and time.
+  - Check retained lifetimes and [pose by time](../motion/laws/law-design.md#pose-by-time) compliance.
 - Reusable work
-  - A rejected candidate keeps its receipts, evidence and verified improvements.
-  - The exact reusable changes and their verification are named.
-  - No failed trial remains in the emitted geometry or the delivery diff.
+  - Keep a rejected candidate's receipts, evidence and named verified improvements.
+  - Leave no failed trial in emitted geometry or the delivery diff.
 - Delivery status
-  - Read each gate from the revision actually checked.
-  - Each pushed code checkpoint meets [before delivery](#before-delivery).
-  - Name each result's scope, such as a section proof or the assembled figure.
-  - List unverified requirements and the next action by owner.
+  - Read each gate from the checked revision and verify [before delivery](#before-delivery) on pushed checkpoints.
+  - Name each result's scope and list unverified requirements and next actions by owner.
 
 ## Long fits
 
@@ -58,15 +51,9 @@ A fit that takes minutes needs its recurring cost redesigned. At fifteen minutes
 
 ## Correcting by cause
 
-The owner runs each round under [correction rounds](../visual-debugging/correction-rounds.md), with these Human requirements.
+Run each round under [correction rounds](../visual-debugging/correction-rounds.md) and [changing a connection](construction.md#changing-a-connection). Preserve the failing input, revision, camera settings, witness positions and check output. Trace every refusal route the input reaches before editing. Group dependent-boundary and neighbouring-domain symptoms by source owner and cause: a join that shifts from crossing its neighbour to folding within itself shares one cause in curve order, tangent plane, sidedness or orientation.
 
-The owner preserves the failing input, revision, camera settings, witness positions and the failing check's output. It traces every refusal route the failing input reaches, and inspects the measured failure set before any production correction. It tests diagnostic hypotheses against fixed evidence.
-
-The owner groups all symptoms by source owner and cause, and pairs each group with one causal change and evidence that can disprove it. The groups include failures at dependent boundaries and in unaffected neighbouring domains, so the next verification catches regressions. For example, a join that changes from crossing its neighbour to folding within itself is one group. Its cause lies in the original curve order, shared tangent plane, sidedness or same-region orientation.
-
-If a fix makes another refusal appear, or symptoms migrate between regions, the owner stops tuning the affected design. It reopens the original anatomy, parameterization, ownership and prior research. It checks the full refusal set on the same input, and replaces the incompatible rule or representation at its source.
-
-The owner keeps the smallest set of source curves and shape controls that expresses the measured anatomy and shared boundary jets. Those curves hold the branch registration and continuity. It captures the complete visual debugging set once on the combined candidate, reads its geometry diagnostics and records one disposition. A rejection starts from the full evidence set.
+If a fix triggers another refusal or moves symptoms between regions, stop tuning and reopen the anatomy, parameterization, ownership and prior research on the full refusal set. Keep the fewest source curves and shape controls that express the measured anatomy and shared boundary jets. Capture the complete visual debugging set once on the combined candidate and record one disposition from its diagnostics.
 
 ## Audit reports
 

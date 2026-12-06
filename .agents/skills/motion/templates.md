@@ -15,7 +15,7 @@ Use the first form that expresses the act:
 
 A row inherits its template's fit, refusals and checks. A new template may declare a new support or an outcome rule between performers.
 
-A family's templates must express every movement of its domain. When a production would have to compose primitives for such a movement, add the missing template, row or operator.
+A family's templates, rows and operators cover the recurring actions of its domain. A production composes public commands and operators directly for scene-specific movement.
 
 ## Adding a template
 
@@ -42,11 +42,9 @@ Add `@mechanics delegated` to the public template's JSDoc when public commands, 
 
 Tag the public namespace function that returns or registers the action. A private callback or a descriptor for another tagged template carries no separate tag. A row's mechanics include those of the template it calls.
 
-Review computed inputs and dynamic paths before asserting delegation.
+Review computed inputs and dynamic paths before asserting delegation. Check the diff for geometry loops, trigonometry, square roots, hand-built rotations, solves, searches, fits and local tolerances.
 
-A template only combines primitives and commands, and its primitives' unit tests verify every computation it calls. Verify the template by unit tests on its plan. For representative inputs, assert the primitives and commands it composes, their order, parameters and timing, and its refusals.
-
-A template test asserts no solver property, such as IK accuracy, swivel, curve shape, collision math, release physics or convergence; that test belongs to the primitive. Move any computation the template owns to its own owner, with its own unit test.
+Unit-test a template on its plan alone: assert the primitives and commands it composes, their order, parameters and timing, and its refusals. Assert no solver property, such as IK accuracy, swivel, curve shape, collision math or convergence; its primitive's suite owns that check.
 
 Build no whole take or rendered figure in a template test. Scenarios cover the rendered result.
 
@@ -64,6 +62,6 @@ Check each template on these points under [motion verification](laws/verificatio
 | Seeds | [Draws that replay](laws/variation.md#independent-draws), with fixed cues kept |
 | Pose by time | The [structural checks](laws/verification.md#checks-that-can-fail) |
 
-Check data and timing on the plan alone, with every row's data in one table-driven case per family. Cover a family's rows with a pairwise covering array of the decisions they select, `tooling/test-runner/src/support/motions/motionCoveringArray.ts`, rather than one take per row.
+Check data and timing on the plan alone, with every row's data in one table-driven case per family. Cover a family's rows with a pairwise covering array of the decisions they select, `test/src/support/motions/motionCoveringArray.ts`, rather than one take per row.
 
 Keep a feature test that exposes a defect. Fix the defect at its owner in the same pull request, never by a workaround in the template. Record failed measurements and remaining failures in the family's sub-issue.

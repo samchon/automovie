@@ -7,7 +7,7 @@
 Work from evidence and fix by cause.
 
 - Research uncertainties that affect the task.
-   - Ask the user if evidence leaves the answer unclear or sources conflict.
+  - Ask the user if evidence leaves the answer unclear or sources conflict.
 - Finish each run, review or inspection before fixing findings by cause.
 - Follow the [workflow](.agents/skills/development/workflow.md): research, develop, then test the whole scope.
 - Run full test suites only in CI.
@@ -42,7 +42,7 @@ Directors, writers, reviewers and Evidence answerers pursue perfection. Each ins
 
 ## Skills
 
-Open the applicable skill and only the pages it routes you to for this task. Before changing files under a folder with its own `AGENTS.md`, such as a package, `tooling/test-runner/` or `website/`, read that file.
+Open the applicable skill and only the pages it routes you to for this task. Before changing files under a folder with its own `AGENTS.md`, such as a package, `test/` or `website/`, read that file.
 
 | Skill | Use when |
 | --- | --- |

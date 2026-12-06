@@ -25,9 +25,6 @@ Never answer a violation with a status digest or hold its warning for the next p
   - a partial [brief](supervisor.md#briefs), or one that omits a needed instruction;
   - a skill page the worker did not read before its research;
   - a roster over the [cap](supervisor.md#roster), or a subject split for its own sake.
-- Grep each [template](../motion/templates.md#missing-primitives) worker's diff for these operations:
-  - Geometry loops, trigonometry, square roots and hand-built rotations.
-  - Solves, searches, fits and local tolerances.
 - Check the roster, each shared source's writer and run times.
 - Read the latest completed checks, logs and artifacts.
 - Verify the revision, case and files behind each result.

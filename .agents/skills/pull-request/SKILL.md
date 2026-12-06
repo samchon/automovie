@@ -15,7 +15,7 @@ Create a `<type>/<scope>` branch from `master` in the current checkout and stage
 
 State the intent, scope, deferred work, local verification and skipped checks in the opening body.
 
-Write pull requests, issues and comments under the [writing rules](../prompting/documentation.md). Save each text as UTF-8, pass the file with `--body-file` and read back the published text.
+Write pull requests, issues and comments under the [writing rules](../prompting/documentation.md). Pipe UTF-8 text to `--body-file -` and read back the published text.
 
 ## Updating a pull request
 

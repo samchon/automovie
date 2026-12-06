@@ -17,11 +17,6 @@ Document it under [comments](../../development/convention.md#comments). Check fr
 
 ## Sources
 
-Take each algorithm from the first open source that solves the problem:
-
-1. `D:/github/contributions`: port the implementation and its unit tests.
-2. The web: clone a repository that solves it into that folder.
-
-Port it under [algorithms](../../development/convention.md#algorithms), divided under [pose by time](../laws/law-design.md#pose-by-time) whatever form the source has. Cite the repository, commit and file, or the web source, beside the code and in the commit message.
+Port each algorithm and its unit tests under [algorithms](../../development/convention.md#algorithms), citing the repository, commit and file, or the paper, in the commit message too. Divide the port under [pose by time](../laws/law-design.md#pose-by-time) whatever form the source has.
 
 Prefer the methods game engines use, because motion serves film, not physics simulation.

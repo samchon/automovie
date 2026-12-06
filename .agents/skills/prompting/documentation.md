@@ -30,7 +30,7 @@ Replace a vague qualifier, such as "where needed", "usually", "large" or "proper
 
 ### Sentences
 
-Make one point per sentence. Split a sentence longer than 25 words.
+Make one point per sentence. Split a sentence that joins distinct points or obscures its condition.
 
 State the action to take. Prohibit only a named behavior that the action still permits.
 
@@ -41,7 +41,7 @@ State the action to take. Prohibit only a named behavior that the action still p
 
 ## Layout
 
-Keep each list item and table row on one source line of at most 80 characters. Count link text without its destination. In a Markdown file, also keep each paragraph on one source line.
+Keep each list item, table row and Markdown paragraph on one source line.
 
 ### Paragraphs
 
@@ -53,7 +53,7 @@ Lead each paragraph with its point. Start a new paragraph whenever the topic cha
 
 Use a list for points that make sense on their own or for steps the reader must follow in order.
 
-A sublist can show a hierarchy or split an item that would exceed 80 characters.
+Use a sublist to show a hierarchy or separate conditions under an item.
 
 ### Tables
 

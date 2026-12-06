@@ -5,7 +5,7 @@ description: Holds what an action law declares and the checks its displayed moti
 
 # Laws
 
-An action law deterministically maps a body and its inputs to motion. These pages ship unchanged to productions.
+An action law deterministically maps a body and its inputs to motion.
 
 | Read | For |
 | --- | --- |

@@ -4,7 +4,7 @@
 
 A worker is a subagent. It does its work itself and starts no subagent unless its brief says to.
 
-Within its scope, a worker decides everything: sources, design, method and each gap in its brief, such as a missing rule, goal or routing fact. It then edits, verifies, commits and pushes without asking any agent to approve or confirm.
+Within its scope, a worker decides everything: sources, design, method and each gap in its brief, such as a missing rule, goal or routing fact. It then edits, verifies, and lands its work under [commits and pushes](#commits-and-pushes) without asking any agent to approve or confirm.
 
 ## Reports
 
@@ -19,9 +19,9 @@ A worker waits for no reply. A missing reply means continue.
 
 ## Commits and pushes
 
-Commit your own paths without waiting for other workers. Commit with `git commit --only -- <paths>`. Otherwise changes another worker staged in the shared index enter your commit. When another git process holds `.git/index.lock`, retry the commit.
+When the user's order authorizes commits, commit your own paths with `git commit --only -- <paths>` without waiting for other workers. Otherwise changes another worker staged in the shared index enter your commit. Retry when another git process holds `.git/index.lock`.
 
-The user authorizes each worker to push its own commits at its own discretion.
+When the user's order authorizes pushes, push your own commits without waiting on another agent, within the session's branch and CI rules.
 
 ## Shared checkout
 

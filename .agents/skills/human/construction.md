@@ -18,11 +18,9 @@ Reserve triangle tessellation for viewing and export of the finished geometry.
 
 Use one parameterized body definition for the supported population. Human authors the anatomical nodes and their relative frames. The interface declares the construction, and the engine realizes its chains, connections and skin. Add a missing shared operation at that owner with an independent operator test.
 
-Use conic families for the body's lofted regions. Apply [shape authoring](#shape-authoring) to folds, openings and other features. Organize their curves using [composition before lofting](../3d-modeling/crafting/lofting.md#composition-before-lofting). Build bilateral regions from the same law and reflect their frames with consistent orientation. Keep the same realized atlas for binding, appearance and export. Keep the modelled skin free of genitals and nipples.
+Use conic families for star-shaped lofted regions so landmarks and girths scale without spline oscillation. Use the other [shape](#shape-authoring) and [connection](#connections) operators only where folds, branches or openings leave one star-shaped section. Organize curves under [composition before lofting](../3d-modeling/crafting/lofting.md#composition-before-lofting). Build bilateral regions from the same law and reflect their frames with consistent orientation. Keep the same realized atlas for binding, appearance and export. Keep the modelled skin free of genitals and nipples.
 
 Derive production curves from the person's inputs by a method that meets [research](research.md). Use the fewest curves and simplest rules that satisfy the anatomical form and connections. Use reference observations to investigate laws and check generalization. [Mesh recovery](../3d-modeling/crafting/recovery.md).
-
-For Campaign 3, inspect each proposed joint law on the local Campaign 2 F1 assembly before changing the surrounding source shape. Use the accepted Phase 2.5 curves where available. Change only the source curves the connection needs. Record the unaffected neighbours in the same views. When a connection depends on a regional parameter, derive that parameter first and verify the two changes separately. [Campaign 2](https://github.com/samchon/automovie/issues/3150) · [Phase 2.5](https://github.com/samchon/automovie/issues/3197).
 
 ## Connections
 

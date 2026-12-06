@@ -59,22 +59,13 @@ Deliver each order directly into the recipient's current turn, or restart an idl
 
 Give each worker the smallest model that can do its work without judgment calls.
 
-- **Smallest tier:** reads only: scans, counts, greps and list comparisons.
-- **Middle tier:** work with a fixed answer:
-  - renames by map, moves and deletions;
-  - documentation;
-  - type errors from a rename;
-  - filing issues;
-  - small changes whose source and result are stated;
-  - compositions of existing public operations.
-- **Largest tier:** work that needs judgment:
-  - supervision, auditing and review;
-  - finding a root cause;
-  - porting or designing an algorithm;
-  - judging natural results.
-- **Escalation:** move an item up one tier only when its worker:
-  - invents logic; or
-  - fails that item twice.
+| Tier | Work |
+| --- | --- |
+| Smallest | Read-only scans, counts, greps and list comparisons |
+| Middle | Fixed-answer edits: mapped renames, moves, deletions, docs, filing issues, stated small changes and public API compositions |
+| Largest | Judgment work: supervision, auditing, review, root-cause diagnosis, algorithm ports or design and naturalness checks |
+
+Move an item up one tier only when its worker invents logic or fails that item twice.
 
 ## Budget
 

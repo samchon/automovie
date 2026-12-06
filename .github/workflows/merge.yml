@@ -70,7 +70,7 @@ jobs:
       - run: pnpm format
       - name: Save formatting changes
         run: |
-          git add -u -- config packages test
+          git add -u
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git diff --cached --binary --output="$env:RUNNER_TEMP/format.patch"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -114,7 +114,7 @@ jobs:
           $mergeSha = $env:HEAD_SHA
           $patch = Get-Item -LiteralPath "$env:RUNNER_TEMP/format.patch"
           if ($patch.Length -gt 0) {
-            git apply --index --include='config/**' --include='packages/**' --include='gallery/**' --include='test/**' -- $patch.FullName
+            git apply --index --exclude='.github/**' -- $patch.FullName
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'style: format workspace'
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

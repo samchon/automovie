@@ -22,9 +22,9 @@ Compare floating-point results within a stated tolerance, never by deep equality
 
 ## Suites
 
-Put each suite beside its source as `<owner>.test.ts`. Use `node:test` with `describe` and `test`, and `node:assert/strict`. Where a package forbids direct `node:` imports, import both from `tooling/test-runner/src/support/unit.ts`.
+Put each suite beside its source as `<owner>.test.ts`. Use `node:test` with `describe` and `test`, and `node:assert/strict`. Where a package forbids direct `node:` imports, import both from `test/src/support/unit.ts`.
 
-Build inputs in memory from typed declarations and deterministic builders. Keep a fixture that several suites share in `tooling/test-runner/src/support/<package>/`. Reduce a recorded failure to the smallest input that still reproduces it.
+Build inputs in memory from typed declarations and deterministic builders. Keep a fixture that several suites share in `test/src/support/<package>/`. Reduce a recorded failure to the smallest input that still reproduces it.
 
 Keep cases independent, and group equivalent variants in a table. Never replace globals or foreign methods in a test.
 

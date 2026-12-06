@@ -6,7 +6,7 @@ Verify realistic skin through visual debugging. Open matched clay, curves over c
 
 Compare against the accepted assembly in its accepted pose, with matched cameras and lighting. Capture neutral separately when the change affects a joint.
 
-Judge the shape by its anatomy, silhouette, fold flow and shared boundaries; exemplar differences are only diagnostic. Adopt a shape replacement only when it has a stronger scientific basis and visibly improves the changed form without degrading its neighbours. Between two such replacements, prefer fewer conic loft curves. [Anatomical consistency](../../../packages/human/docs/testing/consistency.md).
+Judge the shape by its anatomy, silhouette, fold flow and shared boundaries; exemplar differences are only diagnostic. Adopt a shape replacement only when it has a stronger scientific basis and visibly improves the changed form without degrading its neighbours. Between two such replacements, prefer conic lofts where star-shaped sections hold, and fewer control curves. [Anatomical consistency](../../../packages/human/docs/testing/consistency.md).
 
 ## Shared connections
 

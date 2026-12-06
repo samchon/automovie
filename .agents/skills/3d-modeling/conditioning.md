@@ -49,7 +49,7 @@ Choose a repair that preserves the accepted shape and the parts the consumer use
 | Mesh script | Duplicate vertices, tiny pieces, excess triangles, unused data |
 | A repair tool | Holes, inner surfaces and irregular triangles |
 
-Use a [generator](diffusion/models.md) that remeshes, converts or segments. Scripted cleanup can use [glTF Transform](https://gltf-transform.dev/functions) with [meshoptimizer](https://github.com/zeux/meshoptimizer). Repair tools include [PyMeshLab](https://github.com/cnr-isti-vclab/PyMeshLab) and [Blender's CLI](https://docs.blender.org/manual/en/latest/advanced/command_line/index.html).
+Use a [generator](diffusion/models.md) that remeshes, converts or segments. A mesh script can use [glTF Transform](https://gltf-transform.dev/functions) with [meshoptimizer](https://github.com/zeux/meshoptimizer). A repair tool can run [Blender's CLI](https://docs.blender.org/manual/en/latest/advanced/command_line/index.html).
 
 Distinguish splits at texture seams from open geometry. Identify intended separate sheets before welding nearby surfaces.
 
