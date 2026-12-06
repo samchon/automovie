@@ -1,10 +1,10 @@
 import type { IAutoMovieTrack } from "@automovie/interface";
 
-import { prepareLerpChannelValues } from "../../animation-channels/lerpChannelValues";
-import { prepareSlerpChannelValues } from "../../animation-channels/prepareSlerpChannelValues";
 import { channelIsRotation } from "../../scene-graph/resolve/channelIsRotation";
 import type { IPreparedTrackClock } from "./IPreparedTrackClock";
-import { prepareCubicHermiteTrackSegment } from "./prepareCubicHermiteTrackSegment";
+import { prepareFlatCubicTrack } from "./prepareFlatCubicTrack";
+import { prepareFlatLinearTrack } from "./prepareFlatLinearTrack";
+import { prepareSlerpTrackSegments } from "./prepareSlerpTrackSegments";
 
 /**
  * Prepare one track's sampling at an already-normalized `time`. Splits on
@@ -14,6 +14,13 @@ import { prepareCubicHermiteTrackSegment } from "./prepareCubicHermiteTrackSegme
  *
  * The reader takes the segment its shared clock finds at `time`; a track of
  * two keys or fewer has no clock and reads segment 0.
+ *
+ * The track owns one flat copy of its values and reads every key by stride
+ * and offset, as Three.js's interpolants do (7817146e973c, MIT,
+ * `src/math/interpolants/DiscreteInterpolant.js`). Between keys it evaluates
+ * segment `lo` from flat per-segment data, as SciPy's `PPoly` evaluates flat
+ * interval coefficients after one interval lookup (e29dcb6, BSD-3-Clause,
+ * `scipy/interpolate/_ppoly.pyx`, `evaluate`).
  */
 export function prepareTrack(
   track: IAutoMovieTrack,
@@ -22,17 +29,15 @@ export function prepareTrack(
   const { values, interpolation, channel }: IAutoMovieTrack = track;
   const times: readonly number[] = clock?.times ?? track.times.slice();
   const stride: number = values.length / times.length;
+  const owned: readonly number[] = values.slice();
+  const last: number = times.length - 1;
+  const firstTime: number = times[0]!;
+  const lastTime: number = times[last]!;
+  const spans: ArrayLike<number> =
+    clock?.spans ?? (last === 0 ? [] : [times[1]! - firstTime]);
 
   if (interpolation === "step") {
-    // Three.js DiscreteInterpolant reads the held key by its flat stride
-    // (7817146e973c, MIT, src/math/interpolants/DiscreteInterpolant.js).
-    const ownedValues: readonly number[] = values.slice();
-    const last: number = times.length - 1;
-    if (last === 0) return (): number[] => ownedValues.slice();
-    const spans: readonly number[] | Float64Array =
-      clock?.spans ?? [times[1]! - times[0]!];
-    const firstTime: number = times[0]!;
-    const lastTime: number = times[last]!;
+    if (last === 0) return (): number[] => owned.slice();
     return (t: number, segment: number): number[] => {
       let key: number;
       if (t <= firstTime) key = 0;
@@ -45,37 +50,30 @@ export function prepareTrack(
         key = local >= 1 ? lo + 1 : lo;
       }
       const offset: number = key * stride;
-      return ownedValues.slice(offset, offset + stride);
+      return owned.slice(offset, offset + stride);
     };
   }
 
   const cubic: boolean = interpolation === "cubicspline";
   // Stored stride per keyframe; cubicspline stores in-tangent/value/out-tangent.
   const width: number = cubic ? stride / 3 : stride;
-  const rotation: boolean = channelIsRotation(channel);
-
   // For cubicspline the value sits between the two tangents, offset by `width`.
-  const keys: number[][] = times.map((_time: number, index: number): number[] => {
-    const base: number = index * stride + (cubic ? width : 0);
-    return values.slice(base, base + width);
-  });
-  if (keys.length === 1) return (): number[] => keys[0]!.slice();
-  const segments: ((t: number) => number[])[] = times
-    .slice(0, -1)
-    .map((start: number, lo: number): ((t: number) => number[]) => {
-      const hi: number = lo + 1;
-      const span: number = times[hi]! - start;
-      const interpolate: (u: number) => number[] = cubic
-        ? prepareCubicHermiteTrackSegment(values, rotation, lo, hi, span, width, stride)
-        : rotation
-          ? prepareSlerpChannelValues(keys[lo]!, keys[hi]!)
-          : prepareLerpChannelValues(keys[lo]!, keys[hi]!);
-      return (t: number): number[] => interpolate((t - start) / span);
-    });
-  const last: number = times.length - 1;
+  const valueOffset: number = cubic ? width : 0;
+  const key = (index: number): number[] => {
+    const base: number = index * stride + valueOffset;
+    return owned.slice(base, base + width);
+  };
+  if (last === 0) return (): number[] => key(0);
+  const rotation: boolean = channelIsRotation(channel);
+  const interior: (u: number, lo: number) => number[] = cubic
+    ? prepareFlatCubicTrack(owned, spans, width, rotation)
+    : rotation
+      ? prepareSlerpTrackSegments(key, last)
+      : prepareFlatLinearTrack(owned, last, width);
   return (t: number, segment: number): number[] => {
-    if (t <= times[0]!) return keys[0]!.slice();
-    if (t >= times[last]!) return keys[last]!.slice();
-    return segments[clock === undefined ? 0 : segment]!(t);
+    if (t <= firstTime) return key(0);
+    if (t >= lastTime) return key(last);
+    const lo: number = clock === undefined ? 0 : segment;
+    return interior((t - times[lo]!) / spans[lo]!, lo);
   };
 }
