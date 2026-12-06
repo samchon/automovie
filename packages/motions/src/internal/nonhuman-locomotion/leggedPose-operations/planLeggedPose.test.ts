@@ -70,6 +70,24 @@ describe("planLeggedPose", () => {
     assert.deepEqual(plan.pose(2.25), plan.pose(2));
   });
 
+  test("plants the sole on a supplied lower ground at its rest attitude", () => {
+    // test_motions_legged_footmarks scenario 2: an impressed ground 5 mm down
+    // with no normal lowers the plant and keeps the level attitude.
+    const { props } = fixture(entity(1, LEG));
+    const plan = planLeggedPose({ ...props, ground: { height: (): number => -0.005 } });
+    assert.ok(!("success" in plan), reason(plan));
+    const reader = AutoMovieEngineEntity.prepare(entity(1, LEG));
+    for (const time of [0, 1, 2]) {
+      const sole = reader.pose(plan.pose(time)).effectors.foot!;
+      assert.ok(
+        Math.hypot(sole.position.x, sole.position.y + 0.005, sole.position.z - 0.25) <= 1e-9,
+        `position of the planted sole at ${time} s`,
+      );
+      const { x, y, z, w } = sole.rotation;
+      assert.ok(2 * Math.atan2(Math.hypot(x, y, z), Math.abs(w)) <= 1e-9, `attitude at ${time} s`);
+    }
+  });
+
   test("refuses an effector without a prepared stance", () => {
     const { props } = fixture(entity(1, LEG));
     const result = planLeggedPose({
