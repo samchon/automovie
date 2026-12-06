@@ -51,6 +51,10 @@ describe("admitHumanTrunkLean", async (): Promise<void> => {
   test("weighs the lean at its influence's peak and states the feasible angle before that weight", (): void => {
     assert.equal(refusal(lean(30, 0.5), 0), null);
     const refused = refusal(lean(31, 0.5), 0);
-    assert.ok(refused?.feasible?.kind === "range" && Math.abs(refused.feasible.maximum - 30) < 1e-12);
+    assert.ok(
+      refused?.feasible?.kind === "range" &&
+        refused.feasible.maximum !== null &&
+        Math.abs(refused.feasible.maximum - 30) < 1e-12,
+    );
   });
 });

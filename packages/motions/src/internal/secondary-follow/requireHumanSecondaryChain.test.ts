@@ -1,15 +1,12 @@
 import type { IAutoMovieBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { before, test } from "node:test";
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHumanSecondaryChain } from "./requireHumanSecondaryChain";
 
-let body: IAutoMovieMotionHumanBody;
-before(async (): Promise<void> => {
-  body = await humanFixtureBody("m-average");
-});
+describe("requireHumanSecondaryChain", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
 
 /** Whether a call refuses the chain at `axis` naming `value` for `reason`. */
 function refuses(
@@ -67,4 +64,5 @@ test("refuses an empty chain, a broken link and a bone the body lacks", () => {
     () => requireHumanSecondaryChain(handless, "leftLowerArm", ["leftHand"]),
     refuses("chain[0]", "leftHand", "the body has no bone leftHand"),
   );
+});
 });

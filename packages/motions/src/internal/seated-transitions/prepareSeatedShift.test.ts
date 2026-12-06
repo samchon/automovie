@@ -8,11 +8,9 @@ import type {
   IAutoMovieMotionHumanShift,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { test } from "node:test";
-
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";

@@ -8,24 +8,19 @@ import type {
   IAutoMovieMotionHumanWipe,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanEvaluator } from "@automovie/motions";
-import assert from "node:assert/strict";
-import { before, describe, test } from "node:test";
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { measure } from "../collider-audit/auto-movie-motion-human-audit-tangle/measure";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { wipe } from "./wipe";
 
-describe("wipe", () => {
-  let body: IAutoMovieMotionHumanBody;
+describe("wipe", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   // The household capture's counter: 225 mm below the elbow, 0.4 m ahead.
-  let top: number;
-  before(async () => {
-    body = await humanFixtureBody("m-average");
-    top = body.measure.shoulderHeight - body.measure.upperArm - 0.225;
-  });
+  const top: number = body.measure.shoulderHeight - body.measure.upperArm - 0.225;
 
   /** The context of a wipe of `count` circles by `hand` on the counter `x` metres across. */
   function context(

@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { before, test } from "node:test";
-
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IFollowWindow } from "./IFollowWindow";
 import { prepareStepFollowWindow } from "./prepareStepFollowWindow";
@@ -18,11 +16,12 @@ const WINDOW: IFollowWindow = {
   actionEnd: 1,
 };
 
-let context: IAutoMovieMotionHumanActionContext;
-before(async (): Promise<void> => {
+describe("prepareStepFollowWindow", async () => {
   // Subject `a`, with no placed actions.
-  context = motionActionContext(await humanFixtureBody("m-average"), {});
-});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    await humanFixtureBody("m-average"),
+    {},
+  );
 
 /** Whether a call refuses the participant at `axis` naming `value`, for `reason` when given. */
 function refuses(
@@ -59,4 +58,5 @@ test("turns an anchor the performance never placed into a refusal on anchor", ()
     () => prepareStepFollowWindow(context, WINDOW),
     refuses("anchor", "walk", "A unit context reads no placed action walk"),
   );
+});
 });

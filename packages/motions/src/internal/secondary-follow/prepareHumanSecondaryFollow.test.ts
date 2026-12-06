@@ -5,20 +5,19 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSecondary,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { before, test } from "node:test";
-
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanSecondaryFollow } from "./prepareHumanSecondaryFollow";
 
-let context: IAutoMovieMotionHumanActionContext;
-let props: IAutoMovieMotionHumanSecondary.IFollow;
-before(async (): Promise<void> => {
-  context = motionActionContext(await humanFixtureBody("m-average"), {});
-  props = {
+describe("prepareHumanSecondaryFollow", async () => {
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    await humanFixtureBody("m-average"),
+    {},
+  );
+  const props: IAutoMovieMotionHumanSecondary.IFollow = {
     phases: AutoMovieMotionHumanPhases.of(context, {
       approach: 0.6,
       hold: 0.8,
@@ -31,7 +30,6 @@ before(async (): Promise<void> => {
     start: "contact",
     end: "end",
   };
-});
 
 test("drives each chain bone and reports exactly the defaults it read", () => {
   const given: IAutoMovieMotionHumanPreparedPart = prepareHumanSecondaryFollow(
@@ -111,4 +109,5 @@ test("refuses a broken chain, a non-positive frequency and a negative damping", 
   );
   // A damping of 0 is an undamped swing, admitted.
   prepareHumanSecondaryFollow(context, { ...props, damping: 0 });
+});
 });

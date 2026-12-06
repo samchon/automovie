@@ -6,8 +6,26 @@ import { prepareStance } from "./prepareStance";
 const context = motionActionContext(motionHumanBody("m-average"), {});
 
 test("lowers only a bowling throw from the floor", () => {
-  assert.equal(prepareStance(context, "overhand" as never), undefined);
-  assert.equal(prepareStance({ ...context, carrier: {} as never }, "bowling"), undefined);
+  assert.equal(prepareStance(context, "overarm"), undefined);
+  assert.equal(
+    prepareStance(
+      {
+        ...context,
+        carrier: {
+          name: "walk",
+          posture: () => context.entry.posture,
+          frame: () => ({
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            velocity: { x: 0, y: 0, z: 0 },
+            angular: { x: 0, y: 0, z: 0 },
+          }),
+        },
+      },
+      "bowling",
+    ),
+    undefined,
+  );
 });
 
 test("keeps the posture at no ratio and sinks the root up to a fifth of the leg with the feet planted", () => {
