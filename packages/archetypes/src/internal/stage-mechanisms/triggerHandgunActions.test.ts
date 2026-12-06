@@ -1,19 +1,24 @@
 import { assert, test } from "../../../../../test/src/support/unit";
-import { createHandgunArchetype } from "./createHandgunArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
+import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
+import { triggerHandgunActions } from "./triggerHandgunActions";
 
-test("puts each frame's trigger face at its read reach from the backstrap, 20 mm under the grip's top", (): void => {
+test("puts the trigger's face at the read reach from the backstrap, 20 mm under the grip's top", (): void => {
   // GLOCK's 70 mm trigger distance; Gun Tests' 2.8 in trigger span on the Single Action Army.
-  for (const [frame, model, reach] of [
-    ["fullSize", "g17", 0.07],
-    ["compact", "g19", 0.07],
-    ["revolver", "saa75", 2.8 * 0.0254],
-  ] as const) {
-    const gun = createHandgunArchetype({ frame, model } as never);
-    const trigger = gun.shapes().find((shape) => shape.id === "trigger");
-    assert.ok(trigger?.kind === "box", frame);
-    assert.deepEqual(trigger.halfExtents, { x: 0.004, y: 0.01, z: 0.003 }, frame);
-    assert.ok(Math.abs(trigger.transform.position.z + trigger.halfExtents.z - reach) <= 1e-12, frame);
-    const face = gun.affordance("trigger").frame.translation;
-    assert.ok(Math.abs(face.z - reach) <= 1e-12 && face.y === trigger.transform.position.y, frame);
+  for (const [reach, grip] of [[0.07, 0.1], [2.8 * 0.0254, 0.12]] as const) {
+    const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeHandgun.Affordance, AutoMovieArchetypeHandgun.Dimension> =
+      new AutoMovieArchetypeBuilder({
+        name: "trigger",
+        material: "composite",
+        draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension>("handgun", HANDGUN_UNITS, undefined),
+      });
+    triggerHandgunActions(builder, { triggerReach: reach }, grip);
+    const trigger = builder.build(1).parts.find((part): boolean => part.id === "trigger");
+    if (trigger?.geometry.type !== "primitive" || trigger.geometry.shape.type !== "box" || trigger.transform === null) assert.fail(`${reach}`);
+    assert.ok(Math.abs(trigger.transform.translation.z + trigger.geometry.shape.depth / 2 - reach) <= 1e-15);
+    assert.ok(Math.abs(trigger.transform.translation.y - (grip - 0.02)) <= 1e-15);
+    assert.equal(trigger.transform.translation.x, 0);
   }
 });

@@ -60,7 +60,7 @@ describe("createThrowingCircleArchetype", (): void => {
     assert(Math.abs(x.low + x.high) <= 1e-12);
     const circle = place.affordance("circle");
     assert.deepEqual(circle.frame.translation, { x: 0, y: 0, z: 0 });
-    assert(Math.abs(circle.width! - x.size) <= 1e-12);
+    assert(circle.width !== undefined && Math.abs(circle.width - x.size) <= 1e-12);
   });
 
   test("ends the javelin runway at the arc, the runway at the rule's width behind it", (): void => {

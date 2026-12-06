@@ -43,7 +43,7 @@ describe("createRelayBatonArchetype", (): void => {
     const grip = baton.affordance("grip");
     assert.deepEqual(grip.frame.translation, { x: 0, y: y.size / 2, z: 0 });
     assert.equal(grip.length, y.size);
-    assert(Math.abs(grip.aperture! - archetypeExtent(baton, "x").size) <= 1e-12);
+    assert(grip.aperture !== undefined && Math.abs(grip.aperture - archetypeExtent(baton, "x").size) <= 1e-12);
     assert.equal(grip.grip, "power");
   });
 

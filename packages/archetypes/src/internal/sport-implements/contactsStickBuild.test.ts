@@ -35,7 +35,7 @@ describe("contactsStickBuild", (): void => {
     assert.equal(grip.grip, "two-hand");
     assert.equal(grip.symmetry, "half");
     near(grip.frame.translation, { x: 0, y: (LENGTH + HEAD) / 2, z: 0 });
-    assert(Math.abs(grip.length! - (LENGTH - HEAD)) <= 1e-12);
+    assert(grip.length !== undefined && Math.abs(grip.length - (LENGTH - HEAD)) <= 1e-12);
   });
 
   test("runs the grip's line up the shaft with its normal toward +Z", (): void => {

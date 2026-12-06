@@ -7,14 +7,15 @@ test("throws from the pouch at release with the long end's tangential speed ω·
     const engine = createSiegeEngineArchetype({ kind }, 5);
     const rate: number = 180;
     const launch = launchSiegeEngineArchetype(engine, rate);
-    const length: number = engine.dimensions.armLength!;
-    const angle: number = (engine.dimensions.release! * Math.PI) / 180;
+    const { armLength: length, release } = engine.dimensions;
+    assert.ok(length !== undefined && release !== undefined, kind);
+    const angle: number = (release * Math.PI) / 180;
     const { x, y, z } = launch.velocity;
     // π rad/s at the long end.
     assert.ok(Math.abs(Math.hypot(x, y, z) - Math.PI * length) <= 1e-9, kind);
     // Square to the arm's radius (0, sin a, cos a) and turning its long end up.
     assert.ok(Math.abs(y * Math.sin(angle) + z * Math.cos(angle)) <= 1e-9, kind);
     assert.ok(y * Math.cos(angle) - z * Math.sin(angle) > 0, kind);
-    assert.deepEqual(launch.origin, engine.articulate({ arm: engine.dimensions.release! }).affordance("pouch").frame.translation);
+    assert.deepEqual(launch.origin, engine.articulate({ arm: release }).affordance("pouch").frame.translation);
   }
 });

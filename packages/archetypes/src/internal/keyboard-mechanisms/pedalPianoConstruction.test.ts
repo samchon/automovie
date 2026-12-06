@@ -25,7 +25,7 @@ function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
 
-describe("pedalPianoConstruction",(): void => {
+describe("pedalPianoConstruction", (): void => {
   test("runs the neck out of the case front to the plate, both topped at the pedal's rest height", (): void => {
     const piano = pedal();
     near(archetypeExtent(piano, "z", ["damper-pedal-neck"]).low, FRONT - PIANO_PEDAL_DIMENSIONS.thickness, "neck from inside the case");
@@ -43,7 +43,9 @@ describe("pedalPianoConstruction",(): void => {
     assert.deepEqual(hinge.frame.translation, { x: PIANO_PEDAL_DIMENSIONS.right, y: PIANO_PEDAL_DIMENSIONS.restHeight, z: FRONT });
     assert.deepEqual(hinge.parts, ["damper-pedal-neck", "damper-pedal-plate"]);
     near(Math.abs(AutoMovieEngineQuaternion.rotateVector(hinge.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).x), 1, "hinge axis across X");
-    near(PIANO_PEDAL_DIMENSIONS.projection * Math.sin((hinge.travel! * Math.PI) / 180), PIANO_PEDAL_DIMENSIONS.drop, "stroke");
+    const travel: number | undefined = hinge.travel;
+    assert(travel !== undefined, "hinge travel");
+    near(PIANO_PEDAL_DIMENSIONS.projection * Math.sin((travel * Math.PI) / 180), PIANO_PEDAL_DIMENSIONS.drop, "stroke");
   });
 
   test("puts the foot's pedal on the plate, riding the hinge", (): void => {

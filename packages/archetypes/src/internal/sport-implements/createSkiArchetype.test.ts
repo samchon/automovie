@@ -63,7 +63,7 @@ describe("createSkiArchetype", (): void => {
     assert.deepEqual(right.frame.translation, { x: -half, y: 0, z: STANCE });
     const base = ski.affordance("base");
     assert.equal(left.length, base.depth);
-    assert(base.depth! <= 1.8, "the running length lies on the ski");
+    assert(base.depth !== undefined && base.depth <= 1.8, "the running length lies on the ski");
   });
 
   test("weighs the maker's 1840 g", (): void => {

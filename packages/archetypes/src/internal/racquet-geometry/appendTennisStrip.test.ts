@@ -5,12 +5,19 @@ import type { ITennisStripMesh } from "./ITennisStripMesh";
 
 type Vec = [number, number, number];
 
-function vertex(mesh: ITennisStripMesh, i: number): Vec {
-  return [mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!];
+function vertex(mesh: ITennisStripMesh, i: number | undefined): Vec {
+  assert(i !== undefined, "vertex index");
+  const [x, y, z] = mesh.positions.slice(3 * i, 3 * i + 3);
+  assert(x !== undefined && y !== undefined && z !== undefined, `vertex ${i}`);
+  return [x, y, z];
+}
+
+function corners(mesh: ITennisStripMesh, t: number): [Vec, Vec, Vec] {
+  return [vertex(mesh, mesh.indices[3 * t]), vertex(mesh, mesh.indices[3 * t + 1]), vertex(mesh, mesh.indices[3 * t + 2])];
 }
 
 function normal(mesh: ITennisStripMesh, t: number): Vec {
-  const [a, b, c] = [0, 1, 2].map((k: number): Vec => vertex(mesh, mesh.indices[3 * t + k]!)) as [Vec, Vec, Vec];
+  const [a, b, c] = corners(mesh, t);
   const u: Vec = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const v: Vec = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
   return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
@@ -28,8 +35,13 @@ describe("appendTennisStrip", (): void => {
     for (let p: number = 0; p < 3; ++p) {
       const corners: Vec[] = [0, 1, 2, 3].map((k: number): Vec => vertex(mesh, 4 * p + k));
       for (const c of corners) near(c[0], 0.5 * p, `point ${p} along`);
-      assert.deepEqual(corners.map((c: Vec): number => c[1]), [-0.01, 0.01, 0.01, -0.01]);
-      assert.deepEqual(corners.map((c: Vec): number => c[2]), [0.098, 0.098, 0.102, 0.102]);
+      const expected: Vec[] = [[0, -0.01, 0.098], [0, 0.01, 0.098], [0, 0.01, 0.102], [0, -0.01, 0.102]];
+      for (const [k, [, y, z]] of expected.entries()) {
+        const c: Vec | undefined = corners[k];
+        assert(c !== undefined, `point ${p} corner ${k}`);
+        near(c[1], y, `point ${p} corner ${k} across`);
+        near(c[2], z, `point ${p} corner ${k} depth`);
+      }
     }
   });
 
@@ -68,8 +80,8 @@ describe("appendTennisStrip", (): void => {
     const triangles: number = mesh.indices.length / 3;
     for (let t: number = 0; t < triangles - 4; ++t) {
       const n: Vec = normal(mesh, t);
-      const corners: Vec[] = [0, 1, 2].map((k: number): Vec => vertex(mesh, mesh.indices[3 * t + k]!));
-      const out: Vec = [0, (corners[0][1] + corners[1][1] + corners[2][1]) / 3, (corners[0][2] + corners[1][2] + corners[2][2]) / 3 - 0.5];
+      const [a, b, c] = corners(mesh, t);
+      const out: Vec = [0, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3 - 0.5];
       assert(n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0, `side triangle ${t} outward`);
       near(n[0], 0, `side triangle ${t} parallel to the path`);
     }

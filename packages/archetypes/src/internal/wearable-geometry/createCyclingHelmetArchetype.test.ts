@@ -18,6 +18,7 @@ import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
+import { UP } from "../world-axes/UP";
 import { createCyclingHelmetArchetype } from "./createCyclingHelmetArchetype";
 
 interface IHelmetCase {
@@ -41,8 +42,7 @@ const HELMETS: readonly IHelmetCase[] = [
     params: { width: 0.22, depth: 0.28, height: 0.16, mass: 0.3 },
   },
 ];
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+const DOWN: IAutoMovieVector3 = AutoMovieEngineVector3.scale(UP, -1);
 const IDENTITY: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -62,10 +62,15 @@ describe("createCyclingHelmetArchetype", (): void => {
     test(`keeps ${row.id} open below the crown and places both grips on its shell`, (): void => {
       const model: ReturnType<typeof createCyclingHelmetArchetype> =
         createCyclingHelmetArchetype({ ...row.params, id: row.id }, row.seed);
-      const width: number = model.dimensions.width!;
-      const depth: number = model.dimensions.depth!;
-      const height: number = model.dimensions.height!;
-      const mass: number = model.dimensions.mass!;
+      const { width, depth, height, mass }: typeof model.dimensions =
+        model.dimensions;
+      assert.ok(
+        width !== undefined &&
+          depth !== undefined &&
+          height !== undefined &&
+          mass !== undefined,
+        "every drawn dimension",
+      );
       const roof: number = height - 0.02;
       const shapes: IAutoMoviePhysicalShape[] = model.shapes();
       const byId: ReadonlyMap<string, IAutoMoviePhysicalShape> = new Map(

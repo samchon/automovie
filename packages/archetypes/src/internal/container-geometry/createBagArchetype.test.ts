@@ -86,7 +86,8 @@ describe("createBagArchetype", (): void => {
         const made: Bag = bag(kind, seed);
         const handle = made.affordance("handle");
         const bar = archetypeExtent(made, "y", ["handle"]);
-        assert.ok(Math.abs(handle.length! - 0.115) <= 1e-9, `${kind}@${seed}`);
+        assert(handle.length !== undefined, `${kind}@${seed}`);
+        assert.ok(Math.abs(handle.length - 0.115) <= 1e-9, `${kind}@${seed}`);
         assert.ok(Math.abs(bar.low - archetypeExtent(made, "y", ["body"]).high - 0.05) <= 1e-9, `${kind}@${seed}`);
         assert.ok(Math.abs(handle.frame.translation.y - (bar.low + bar.high) / 2) <= 1e-9, `${kind}@${seed}`);
       }
@@ -95,10 +96,13 @@ describe("createBagArchetype", (): void => {
   test("tops a handbag's 11.5 cm handle at its drawn drop", (): void => {
     for (const seed of [0, 1, 2]) {
       const made: Bag = bag("handbag", seed);
-      assert.ok(Math.abs(made.affordance("handle").length! - 0.115) <= 1e-9);
+      const length: number | undefined = made.affordance("handle").length;
+      const handleDrop: number | undefined = made.dimensions.handleDrop;
+      assert(length !== undefined && handleDrop !== undefined);
+      assert.ok(Math.abs(length - 0.115) <= 1e-9);
       const drop: number =
         archetypeExtent(made, "y", ["handle"]).high - archetypeExtent(made, "y", ["body"]).high;
-      assert.ok(Math.abs(drop - made.dimensions.handleDrop!) <= 1e-9);
+      assert.ok(Math.abs(drop - handleDrop) <= 1e-9);
     }
   });
 });

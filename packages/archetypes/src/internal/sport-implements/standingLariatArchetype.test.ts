@@ -80,11 +80,12 @@ describe("standingLariatArchetype", (): void => {
   });
 
   test("hangs a slack rope between ends one above the other doubled, its sag the fold's drop below their middle", (): void => {
-    const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 3, 0);
+    const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 3.2, 0);
     const standing = standingLariatArchetype(top, from, 4, 16);
-    // 1.8 m apart with 4 m of rope: the fold hangs (4 − 1.8) / 2 = 1.1 m below the lower end.
-    near(Math.min(...standing.points.map((p: IAutoMovieVector3): number => p.y)), 1.2 - 1.1, 1e-12, "fold");
-    near(standing.sag, (3 + 1.2) / 2 - point(standing.points, 8).y, 1e-12, "sag below the middle");
+    // 2 m apart with 4 m of rope: the fold hangs (4 − 2) / 2 = 1 m below the lower end, 3 m along the rope from the top: the twelfth of sixteen samples.
+    near(point(standing.points, 12).y, 1.2 - 1, 1e-12, "fold");
+    near(Math.min(...standing.points.map((p: IAutoMovieVector3): number => p.y)), 1.2 - 1, 1e-12, "nothing below the fold");
+    near(standing.sag, (3.2 + 1.2) / 2 - point(standing.points, 8).y, 1e-12, "sag below the middle");
   });
 
   test("leaves a rope of no length at coincident ends a point, taut", (): void => {

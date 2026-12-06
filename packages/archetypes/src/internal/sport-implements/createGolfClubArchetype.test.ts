@@ -53,8 +53,8 @@ describe("createGolfClubArchetype", (): void => {
     const grip = archetypeExtent(club, "y", ["grip"]);
     const handle = club.affordance("grip");
     assert(Math.abs(handle.frame.translation.y - (grip.low + grip.high) / 2) <= 1e-12);
-    assert(Math.abs(handle.length! - grip.size) <= 1e-12);
-    assert(Math.abs(handle.aperture! - archetypeExtent(club, "x", ["grip"]).size) <= 1e-12);
+    assert(handle.length !== undefined && Math.abs(handle.length - grip.size) <= 1e-12);
+    assert(handle.aperture !== undefined && Math.abs(handle.aperture - archetypeExtent(club, "x", ["grip"]).size) <= 1e-12);
     assert.equal(handle.grip, "two-hand");
   });
 
@@ -64,7 +64,7 @@ describe("createGolfClubArchetype", (): void => {
     const x = archetypeExtent(club, "x", ["head"]);
     assert(Math.abs(face.frame.translation.z - archetypeExtent(club, "z", ["head"]).high) <= 1e-12);
     assert(Math.abs(face.frame.translation.x - (x.low + x.high) / 2) <= 1e-12);
-    assert(Math.abs(face.width! - x.size) <= 1e-12);
+    assert(face.width !== undefined && Math.abs(face.width - x.size) <= 1e-12);
   });
 
   test("draws the mass inside its band and refuses a driver longer than its maker's", (): void => {

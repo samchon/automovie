@@ -103,9 +103,11 @@ describe("createKendoArmourArchetype", (): void => {
   test("hangs the tare's three flaps from the belt without overlap", (): void => {
     const tare: Armour = createKendoArmourArchetype({ kind: "tare" }, 4);
     const belt = archetypeExtent(tare, "x", ["belt"]);
-    const flaps = (["rightFlap", "middleFlap", "leftFlap"] as const).map((id) => archetypeExtent(tare, "x", [id]));
-    assert(flaps[0]!.low >= belt.low && flaps[2]!.high <= belt.high, "flaps within the belt's width");
-    for (let k: number = 1; k < 3; ++k) assert(flaps[k]!.low > flaps[k - 1]!.high, `flap ${k} clear of its neighbour`);
+    const [right, middle, left] = (["rightFlap", "middleFlap", "leftFlap"] as const).map((id) => archetypeExtent(tare, "x", [id]));
+    assert(right !== undefined && middle !== undefined && left !== undefined, "three flaps");
+    assert(right.low >= belt.low && left.high <= belt.high, "flaps within the belt's width");
+    assert(middle.low > right.high, "flap 1 clear of its neighbour");
+    assert(left.low > middle.high, "flap 2 clear of its neighbour");
     const beltDepth: number = archetypeExtent(tare, "z", ["belt"]).high;
     for (const id of ["leftFlap", "middleFlap", "rightFlap"]) {
       near(archetypeExtent(tare, "z", [id]).low, beltDepth, `${id} before the belt`);

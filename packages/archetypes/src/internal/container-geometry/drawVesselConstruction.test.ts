@@ -1,0 +1,74 @@
+import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { VESSEL_BANDS } from "./VESSEL_BANDS";
+import { VESSEL_MODELS } from "./VESSEL_MODELS";
+import { VESSEL_WALL } from "./VESSEL_WALL";
+import { drawVesselConstruction } from "./drawVesselConstruction";
+
+function close(actual: number, expected: number, label: string): void {
+  assert.ok(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual} is not ${expected}`);
+}
+
+function vessel(kind: "bowl" | "ashtray" | "saucepan" | "stockpot" | "vase", seed: number) {
+  const { builder, d } = drawVesselConstruction(kind, {}, seed);
+  return { model: builder.build(d.mass), d };
+}
+
+const WALLS: readonly string[] = ["wallFront", "wallBack", "wallLeft", "wallRight"];
+
+test("draws a pot or a vase from its bands, and a bowl or an ashtray whole from one read model", (): void => {
+  const rows: archetypeBandSweep.IRow[] = [];
+  for (const kind of ["saucepan", "stockpot", "vase"] as const)
+    for (const dimension of ["diameter", "height", "mass"] as const) {
+      const band = VESSEL_BANDS[kind][dimension];
+      assert(band !== undefined, `${kind} ${dimension}`);
+      rows.push({ name: `${kind} ${dimension}`, minimum: band.minimum, maximum: band.maximum, source: band.source, measure: (seed: number): number => drawVesselConstruction(kind, {}, seed).d[dimension] });
+    }
+  assert.deepEqual(archetypeBandSweep(rows), []);
+  assert.deepEqual(drawVesselConstruction("bowl", {}).d, VESSEL_MODELS.bowl.ikea365);
+  assert.deepEqual(drawVesselConstruction("ashtray", { model: "harris" }, 4).d, VESSEL_MODELS.ashtray.harris);
+});
+
+test("refuses a fixed figure that the chosen model owns", (): void => {
+  assert.throws(() => drawVesselConstruction("bowl", { diameter: 0.2 }), { name: "AutoMovieArchetypeRefusal", axis: "diameter" });
+});
+
+test("walls a floor disc into a square well as wide as the diameter and as tall as the height", (): void => {
+  for (const seed of [0, 1, 2]) {
+    const { model, d } = vessel("vase", seed);
+    close(archetypeExtent(model, "x", WALLS).size, d.diameter, `width ${seed}`);
+    close(archetypeExtent(model, "z", WALLS).size, d.diameter, `depth ${seed}`);
+    close(archetypeExtent(model, "y", WALLS).high, d.height, `height ${seed}`);
+    close(archetypeExtent(model, "y", WALLS).low, VESSEL_WALL, `wall foot ${seed}`);
+    const floor = archetypeExtent(model, "y", ["floor"]);
+    close(floor.low, 0, `floor ${seed}`);
+    close(floor.high, VESSEL_WALL, `floor top ${seed}`);
+    close(model.body.mass, d.mass, `mass ${seed}`);
+  }
+});
+
+test("rests things on the rim and inside on the largest square both the walls and the 12-sided floor hold", (): void => {
+  const { model, d } = vessel("saucepan", 1);
+  const rim = model.affordance("rim");
+  close(rim.frame.translation.y, d.height, "rim height");
+  assert.equal(rim.width, d.diameter);
+  const inside = model.affordance("inside");
+  close(inside.frame.translation.y, VESSEL_WALL, "floor top");
+  // The square inscribed in the hull's inner circle, of radius r cos(pi / 12).
+  const span: number = Math.min(d.diameter - 2 * VESSEL_WALL, d.diameter * Math.cos(Math.PI / 12) * Math.SQRT1_2);
+  close(inside.width ?? NaN, span, "inside width");
+  close(inside.depth ?? NaN, span, "inside depth");
+  assert.equal(inside.materialPart, "floor");
+});
+
+test("makes a bowl of ceramic, an ashtray and a vase of glass, and a pot of steel", (): void => {
+  for (const [kind, material] of [
+    ["bowl", "ceramic"],
+    ["ashtray", "glass"],
+    ["vase", "glass"],
+    ["saucepan", "steel"],
+    ["stockpot", "steel"],
+  ] as const)
+    assert.equal(vessel(kind, 1).model.physicalMaterial, material, kind);
+});

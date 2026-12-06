@@ -1,37 +1,38 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, test } from "../../../../../test/src/support/unit";
-import { createHandgunArchetype } from "./createHandgunArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
+import { contactsHandgunActions } from "./contactsHandgunActions";
+import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
 
-const FRAMES = ["fullSize", "compact", "revolver", "flintlock"] as const;
+const D: Readonly<Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>>> = { sightRadius: 0.16, gripDepth: 0.05, triggerReach: 0.07, triggerTravel: 0.005 };
 
-test("sets the front sight a sight radius ahead of the rear, on one sight line", (): void => {
-  for (const frame of FRAMES)
-    for (const seed of [1, 2]) {
-      const gun = createHandgunArchetype({ frame }, seed);
-      const radius = gun.dimensions.sightRadius;
-      assert.ok(radius !== undefined && radius > 0, frame);
-      const rear = gun.affordance("sight").frame.translation;
-      const front = gun.affordance("frontSight").frame.translation;
-      assert.ok(Math.abs(front.z - rear.z - radius) <= 1e-12, `${frame} ${seed}`);
-      assert.equal(front.y, rear.y, frame);
-      assert.equal(front.x, 0);
-      // The muzzle points along +Z below the sight line.
-      const muzzle = gun.affordance("muzzle").frame.translation;
-      assert.ok(muzzle.y < rear.y, frame);
-      assert.ok(muzzle.z >= front.z - 1e-12, frame);
-    }
+function lay(mouth: "socket" | "surface") {
+  const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeHandgun.Affordance, AutoMovieArchetypeHandgun.Dimension> =
+    new AutoMovieArchetypeBuilder({
+      name: "contacts",
+      material: "composite",
+      draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension>("handgun", HANDGUN_UNITS, undefined),
+    });
+  builder.box("trigger", { x: 0.008, y: 0.02, z: 0.006 }, { x: 0, y: 0.08, z: 0.067 });
+  contactsHandgunActions(builder, D, 0.12, 0.03, 0.2, mouth);
+  return builder.build(1);
+}
+
+test("sets the front sight a sight radius ahead of the rear, both 7.5 mm over the bore", (): void => {
+  const gun = lay("surface");
+  assert.ok(vclose(gun.affordance("sight").frame.translation, { x: 0, y: 0.1275, z: 0.03 }, 1e-15));
+  assert.ok(vclose(gun.affordance("frontSight").frame.translation, { x: 0, y: 0.1275, z: 0.19 }, 1e-15));
 });
 
-test("sizes the grip by the drawn grip depth and reaches the trigger at the drawn reach", (): void => {
-  for (const frame of FRAMES) {
-    const gun = createHandgunArchetype({ frame }, 3);
-    const { gripDepth, triggerReach, triggerTravel } = gun.dimensions;
-    assert.ok(gripDepth !== undefined && triggerReach !== undefined && triggerTravel !== undefined, frame);
-    const grip = gun.affordance("grip");
-    assert.equal(grip.aperture, gripDepth);
-    assert.equal(grip.frame.translation.z, gripDepth / 2);
-    assert.ok(grip.length !== undefined && Math.abs(grip.frame.translation.y - grip.length / 2) <= 1e-15, frame);
-    const trigger = gun.affordance("trigger");
-    assert.equal(trigger.frame.translation.z, triggerReach);
-    assert.equal(trigger.travel, triggerTravel);
+test("opens the muzzle on the bore line at the muzzle, facing +Z, as the kind asked", (): void => {
+  for (const mouth of ["socket", "surface"] as const) {
+    const muzzle = lay(mouth).affordance("muzzle");
+    assert.equal(muzzle.kind, mouth);
+    assert.deepEqual(muzzle.frame.translation, { x: 0, y: 0.12, z: 0.2 });
+    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(muzzle.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, 1e-12));
   }
 });

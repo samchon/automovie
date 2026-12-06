@@ -65,7 +65,8 @@ describe("createJavelinArchetype", (): void => {
         const middle: number = (cord.low + cord.high) / 2;
         assert(Math.abs(massCentre(javelin) - middle) <= 1e-9, `${kind} ${seed}`);
         assert(Math.abs(javelin.affordance("grip").frame.translation.y - middle) <= 1e-12);
-        assert(Math.abs(javelin.affordance("grip").length! - cord.size) <= 1e-12);
+        const length: number | undefined = javelin.affordance("grip").length;
+        assert(length !== undefined && Math.abs(length - cord.size) <= 1e-12);
       }
   });
 
@@ -77,7 +78,8 @@ describe("createJavelinArchetype", (): void => {
     const javelin: Javelin = createJavelinArchetype({ kind: "men" }, 2);
     const cord: number = archetypeExtent(javelin, "x", ["cord"]).size;
     assert(cord > archetypeExtent(javelin, "x", ["shaft"]).size);
-    assert(Math.abs(javelin.affordance("grip").aperture! - cord) <= 1e-12);
+    const aperture: number | undefined = javelin.affordance("grip").aperture;
+    assert(aperture !== undefined && Math.abs(aperture - cord) <= 1e-12);
   });
 
   test("stands the point on the floor and faces its surface down the shaft", (): void => {

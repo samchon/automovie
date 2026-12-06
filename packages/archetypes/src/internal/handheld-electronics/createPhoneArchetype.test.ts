@@ -23,8 +23,8 @@ describe("createPhoneArchetype", (): void => {
       near(body.halfExtents, { x: width / 2, y: height / 2, z: thickness / 2 });
       const screen = phone.affordance("screen");
       near(screen.frame.translation, { ...body.transform.position, z: body.transform.position.z + thickness / 2 });
-      assert.ok(nclose(screen.width!, 0.94 * width, 1e-9));
-      assert.ok(nclose(screen.depth!, 0.94 * height, 1e-9));
+      assert.ok(nclose(screen.width ?? 0, 0.94 * width, 1e-9));
+      assert.ok(nclose(screen.depth ?? 0, 0.94 * height, 1e-9));
     }
   });
 });

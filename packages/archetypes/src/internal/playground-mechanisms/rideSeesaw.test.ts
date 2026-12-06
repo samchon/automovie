@@ -17,8 +17,13 @@ function near(actual: number, expected: number, tolerance: number, label: string
   assert(Math.abs(actual - expected) <= tolerance, `${label}: ${actual}, ${expected} expected`);
 }
 
+function drawn(value: number | undefined, label: string): number {
+  assert(value !== undefined, `${label} drawn`);
+  return value;
+}
+
 function frontEnd(seesaw: ReturnType<typeof AutoMovieArchetypeSeesaw.create>, beam: IAutoMovieTransform) {
-  const end = AutoMovieEngineQuaternion.rotateVector(beam.rotation, AutoMovieEngineVector3.create(0, 0, seesaw.dimensions.length! / 2));
+  const end = AutoMovieEngineQuaternion.rotateVector(beam.rotation, AutoMovieEngineVector3.create(0, 0, drawn(seesaw.dimensions.length, "length") / 2));
   return AutoMovieEngineVector3.add(beam.translation, end);
 }
 
@@ -26,7 +31,7 @@ describe("rideSeesaw", (): void => {
   test("rests an end on the ground at the limit angle", (): void => {
     const seesaw = AutoMovieArchetypeSeesaw.create({}, 1);
     const ride = rideSeesaw(seesaw, PLACEMENT, RIDE);
-    near(Math.sin((ride.limit * Math.PI) / 180), seesaw.dimensions.pivot! / (seesaw.dimensions.length! / 2), 1e-12, "limit");
+    near(Math.sin((ride.limit * Math.PI) / 180), drawn(seesaw.dimensions.pivot, "pivot") / (drawn(seesaw.dimensions.length, "length") / 2), 1e-12, "limit");
     near(frontEnd(seesaw, ride.beam(RIDE.settle + RIDE.swing)).y, 0, 1e-9, "front end on the ground after the drop");
   });
 
@@ -55,7 +60,7 @@ describe("rideSeesaw", (): void => {
   test("raises the beam on the post's pivot", (): void => {
     const seesaw = AutoMovieArchetypeSeesaw.create({}, 4);
     const ride = rideSeesaw(seesaw, PLACEMENT, RIDE);
-    assert.deepEqual(ride.beam(0).translation, { x: 0, y: seesaw.dimensions.pivot!, z: 0 });
+    assert.deepEqual(ride.beam(0).translation, { x: 0, y: drawn(seesaw.dimensions.pivot, "pivot"), z: 0 });
   });
 
   test("refuses push-offs closer than one rock, out of order, or a rock without duration", (): void => {

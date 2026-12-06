@@ -52,6 +52,6 @@ describe("createTransitionRackArchetype", (): void => {
     const rack = createTransitionRackArchetype({}, 3);
     const bar = rack.affordance("bar");
     assert(Math.abs(bar.frame.translation.y - archetypeExtent(rack, "y", ["bar"]).high) <= 1e-12);
-    assert(Math.abs(bar.width! - archetypeExtent(rack, "x", ["bar"]).size) <= 1e-12);
+    assert(bar.width !== undefined && Math.abs(bar.width - archetypeExtent(rack, "x", ["bar"]).size) <= 1e-12);
   });
 });

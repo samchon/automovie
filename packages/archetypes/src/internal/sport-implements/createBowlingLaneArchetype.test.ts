@@ -15,7 +15,8 @@ const SPACING: number = FOOT;
 const APPROACH: number = 15 * FOOT;
 const PINS = ["pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9", "pin10"] as const;
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -64,7 +65,9 @@ describe("createBowlingLaneArchetype", (): void => {
     const rows: number[][] = [[1], [2, 3], [4, 5, 6], [7, 8, 9, 10]];
     rows.forEach((row: number[], r: number): void =>
       row.forEach((pin: number, c: number): void => {
-        const at = lane.affordance(PINS[pin - 1]!).frame.translation;
+        const id = PINS[pin - 1];
+        assert(id !== undefined, `pin${pin}`);
+        const at = lane.affordance(id).frame.translation;
         near(at.z, HEADPIN + (r * SPACING * Math.sqrt(3)) / 2, `pin${pin} depth`);
         // Facing +Z with +Y up, the bowler's left is +X.
         near(at.x, (r / 2 - c) * SPACING, `pin${pin} across`);
@@ -79,8 +82,8 @@ describe("createBowlingLaneArchetype", (): void => {
     assert.deepEqual(foul.translation, { x: 0, y: 0, z: 0 });
     const out = AutoMovieEngineQuaternion.rotateVector(foul.rotation, AutoMovieEngineVector3.create(0, 1, 0));
     near(out.z, 1, "foul line faces +Z");
-    near(lane.affordance("lane").depth!, PIT, "lane surface depth");
-    near(lane.affordance("approach").depth!, APPROACH, "approach surface depth");
+    near(lane.affordance("lane").depth,PIT, "lane surface depth");
+    near(lane.affordance("approach").depth,APPROACH, "approach surface depth");
     near(lane.affordance("lane").frame.translation.z, PIT / 2, "lane surface centre");
     near(lane.body.mass, 1000, "nominal assembly mass");
   });

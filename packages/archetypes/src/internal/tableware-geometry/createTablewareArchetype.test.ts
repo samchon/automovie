@@ -42,7 +42,7 @@ describe("createTablewareArchetype", (): void => {
       assert.ok(
         Math.abs(left.frame.translation.x - right.frame.translation.x - archetypeExtent(plate, "x").size) <= 1e-9,
       );
-      assert.ok(Math.abs(left.aperture! - archetypeExtent(plate, "y").size) <= 1e-9);
+      assert.ok(Math.abs((left.aperture ?? 0) - archetypeExtent(plate, "y").size) <= 1e-9);
     }
   });
 });

@@ -53,8 +53,8 @@ describe("createVaultingTableArchetype", (): void => {
     const table = createVaultingTableArchetype({ kind: "men" }, 2);
     const surface = table.affordance("surface");
     assert(Math.abs(surface.frame.translation.y - archetypeExtent(table, "y").high) <= 1e-12);
-    assert(Math.abs(surface.width! - archetypeExtent(table, "x", ["top"]).size) <= 1e-12);
-    assert(Math.abs(surface.depth! - archetypeExtent(table, "z", ["top"]).size) <= 1e-12);
+    assert(surface.width !== undefined && Math.abs(surface.width - archetypeExtent(table, "x", ["top"]).size) <= 1e-12);
+    assert(surface.depth !== undefined && Math.abs(surface.depth - archetypeExtent(table, "z", ["top"]).size) <= 1e-12);
   });
 
   test("refuses a women's table at the men's height", (): void => {

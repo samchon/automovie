@@ -10,7 +10,8 @@ const BLADE_HEIGHT: readonly [number, number] = [0.05, 0.076];
 /** The rule's shaft section, metres: width and depth. */
 const SHAFT: readonly [number, number] = [0.03, 0.025];
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -54,8 +55,8 @@ describe("createIceHockeyStickArchetype", (): void => {
     const grip = stick.affordance("grip");
     const y = archetypeExtent(stick, "y", ["shaft"]);
     near(grip.frame.translation.y, (y.low + y.high) / 2, "grip middle");
-    near(grip.length!, y.size, "grip length");
-    near(grip.aperture!, SHAFT[1], "aperture");
+    near(grip.length,y.size, "grip length");
+    near(grip.aperture,SHAFT[1], "aperture");
     assert.equal(grip.symmetry, "half");
   });
 
@@ -65,7 +66,7 @@ describe("createIceHockeyStickArchetype", (): void => {
     near(blade.frame.translation.z, archetypeExtent(stick, "z", ["blade"]).high, "face");
     near(blade.frame.translation.x, BLADE_LENGTH / 2, "face middle");
     near(blade.frame.translation.y, archetypeExtent(stick, "y", ["blade"]).size / 2, "face height");
-    near(blade.width!, BLADE_LENGTH, "face width");
+    near(blade.width,BLADE_LENGTH, "face width");
   });
 
   test("draws the mass inside its band and takes an authored mass exactly", (): void => {

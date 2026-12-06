@@ -9,7 +9,8 @@ const HEAD: number = 0.254;
 
 const RIMS: string[] = Array.from({ length: 12 }, (_, i: number): string => `rim-${i}`);
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -58,8 +59,8 @@ describe("createLacrosseCrosseArchetype", (): void => {
     const grip = crosse.affordance("grip");
     const y = archetypeExtent(crosse, "y", ["shaft"]);
     near(grip.frame.translation.y, (y.low + y.high) / 2, "grip middle");
-    near(grip.length!, y.size, "grip length");
-    near(grip.aperture!, archetypeExtent(crosse, "x", ["shaft"]).size, "aperture is the shaft's diameter");
+    near(grip.length,y.size, "grip length");
+    near(grip.aperture,archetypeExtent(crosse, "x", ["shaft"]).size, "aperture is the shaft's diameter");
   });
 
   test("draws the mass inside its band and repeats for a seed", (): void => {

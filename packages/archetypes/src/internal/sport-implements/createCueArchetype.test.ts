@@ -9,7 +9,8 @@ const OUNCE: number = 0.028349523125;
 const LENGTH: number = 58 * INCH;
 const BUTTS = { standard: 1.25 * INCH, skinny: 1.205 * INCH, average: 1.295 * INCH } as const;
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -27,7 +28,7 @@ describe("createCueArchetype", (): void => {
       const cue = createCueArchetype({ buttSize }, 1);
       near(archetypeExtent(cue, "y", ["butt"]).size, diameter, buttSize);
       near(archetypeExtent(cue, "y").low, 0, `${buttSize} on the floor`);
-      near(cue.affordance("butt").aperture!, diameter, `${buttSize} aperture`);
+      near(cue.affordance("butt").aperture,diameter, `${buttSize} aperture`);
     }
   });
 
@@ -40,8 +41,9 @@ describe("createCueArchetype", (): void => {
   });
 
   test("draws every butt and shaft pairing and the mass across the makers' band", (): void => {
-    const pairs: Set<string> = new Set();
-    for (let seed: number = 0; seed < 200; ++seed) pairs.add(createCueArchetype({}, seed).name!);
+    const pairs: Set<string | null> = new Set();
+    for (let seed: number = 0; seed < 200; ++seed) pairs.add(createCueArchetype({}, seed).name);
+    assert.equal(pairs.has(null), false);
     assert.equal(pairs.size, 12);
     assert.deepEqual(
       archetypeBandSweep([
@@ -61,8 +63,8 @@ describe("createCueArchetype", (): void => {
     const cue = createCueArchetype({}, 3);
     near(cue.affordance("butt").frame.translation.x, -LENGTH / 4, "butt grip");
     near(cue.affordance("shaft").frame.translation.x, LENGTH / 4, "bridge");
-    near(cue.affordance("butt").length!, LENGTH / 2, "butt length");
-    near(cue.affordance("shaft").length!, LENGTH / 2, "shaft length");
+    near(cue.affordance("butt").length,LENGTH / 2, "butt length");
+    near(cue.affordance("shaft").length,LENGTH / 2, "shaft length");
     near(cue.affordance("tip").frame.translation.x, archetypeExtent(cue, "x").high, "tip");
     assert.equal(cue.affordance("shaft").grip, "precision");
   });

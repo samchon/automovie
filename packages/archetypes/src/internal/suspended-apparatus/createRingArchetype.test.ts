@@ -9,7 +9,7 @@ const SIZE: number = 6.1;
 const PLATFORM: number = 1;
 const APRON: number = 0.85;
 const ROPE: number = 0.04;
-const LEVELS: readonly number[] = [0.4, 0.7, 1, 1.3];
+const LEVELS = [0.4, 0.7, 1, 1.3] as const;
 const SIDES = ["north", "south", "east", "west"] as const;
 
 function near(actual: number, expected: number, label: string): void {
@@ -41,8 +41,8 @@ describe("createRingArchetype", (): void => {
       near((archetypeExtent(ring, "x", [post]).low + archetypeExtent(ring, "x", [post]).high) / 2, (x * SIZE) / 2, `${post} x`);
       near((archetypeExtent(ring, "z", [post]).low + archetypeExtent(ring, "z", [post]).high) / 2, (z * SIZE) / 2, `${post} z`);
       near(archetypeExtent(ring, "y", [post]).low, PLATFORM, `${post} on the canvas`);
-      near(archetypeExtent(ring, "y", [post]).high, PLATFORM + LEVELS[3]!, `${post} top`);
-      near(ring.affordance(id).frame.translation.y, PLATFORM + LEVELS[3]!, `${id} on the post's top`);
+      near(archetypeExtent(ring, "y", [post]).high, PLATFORM + LEVELS[3], `${post} top`);
+      near(ring.affordance(id).frame.translation.y, PLATFORM + LEVELS[3], `${id} on the post's top`);
     }
   });
 
@@ -71,7 +71,7 @@ describe("createRingArchetype", (): void => {
       ["westRope", -1, 0],
     ] as const) {
       const rope = ring.affordance(id);
-      assert.deepEqual(rope.frame.translation, { x: (x * SIZE) / 2, y: PLATFORM + LEVELS[3]!, z: (z * SIZE) / 2 });
+      assert.deepEqual(rope.frame.translation, { x: (x * SIZE) / 2, y: PLATFORM + LEVELS[3], z: (z * SIZE) / 2 });
       const out = AutoMovieEngineQuaternion.rotateVector(rope.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0));
       near(out.x, -x, `${id} faces in along x`);
       near(out.z, -z, `${id} faces in along z`);

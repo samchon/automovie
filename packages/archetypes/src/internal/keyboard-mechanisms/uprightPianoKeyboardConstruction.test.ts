@@ -33,7 +33,8 @@ function piano() {
   return builder.build(200);
 }
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -107,7 +108,7 @@ describe("uprightPianoKeyboardConstruction", (): void => {
     near(p.affordance("damperPedalHinge").frame.translation.z, BACK, "pedal at the case front");
     const keybed = p.affordance("keybed");
     near(keybed.frame.translation.y, D.keyHeight, "surface at the white tops");
-    near(keybed.width!, 52 * WHITE, "surface width");
-    near(keybed.depth!, D.keyLength, "surface depth");
+    near(keybed.width,52 * WHITE, "surface width");
+    near(keybed.depth,D.keyLength, "surface depth");
   });
 });

@@ -18,7 +18,8 @@ const SIDE_RAILS = ["rail-left", "rail-left-foot", "rail-right", "rail-right-foo
 
 type Table = ReturnType<typeof createCueTableArchetype>;
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -103,8 +104,8 @@ describe("createCueTableArchetype", (): void => {
     const table: Table = createCueTableArchetype({}, 5);
     const bed = table.affordance("bed");
     near(bed.frame.translation.y, archetypeExtent(table, "y", BED).high, "bed surface height");
-    near(bed.width!, archetypeExtent(table, "x", BED).size, "bed surface width");
-    near(bed.depth!, archetypeExtent(table, "z", BED).size, "bed surface depth");
+    near(bed.width,archetypeExtent(table, "x", BED).size, "bed surface width");
+    near(bed.depth,archetypeExtent(table, "z", BED).size, "bed surface depth");
     const nose: number = archetypeExtent(table, "y", ["rail-head"]).high;
     for (const [ledge, rail] of [
       ["leftRail", "rail-left"],
@@ -116,7 +117,7 @@ describe("createCueTableArchetype", (): void => {
       assert.equal(affordance.kind, "ledge");
       near(affordance.frame.translation.y, nose, `${ledge} at the nose`);
       const along: "x" | "z" = ledge === "headRail" || ledge === "footRail" ? "x" : "z";
-      near(affordance.length!, archetypeExtent(table, along, [rail]).size, `${ledge} length`);
+      near(affordance.length,archetypeExtent(table, along, [rail]).size, `${ledge} length`);
     }
   });
 });

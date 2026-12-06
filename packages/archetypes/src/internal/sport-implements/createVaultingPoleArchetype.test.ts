@@ -19,7 +19,8 @@ function links(pole: Pole): string[] {
   return pole.parts.map((p) => p.id).filter((id) => /^link\d+$/.test(id));
 }
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -67,7 +68,8 @@ describe("createVaultingPoleArchetype", (): void => {
   test("hinges every joint, each carrying the link below and riding the hinge above, all bending alike both ways", (): void => {
     const pole: Pole = createVaultingPoleArchetype({ series: "305" }, 3);
     const n: number = links(pole).length;
-    const travel: number = pole.affordance("bend1").travel!;
+    const travel: number | undefined = pole.affordance("bend1").travel;
+    assert(travel !== undefined, "bend travel");
     assert(travel > 0);
     for (let k: number = 1; k < n; ++k) {
       const bend = pole.affordance(`bend${k}` as const);
@@ -87,11 +89,11 @@ describe("createVaultingPoleArchetype", (): void => {
     near(pole.affordance("lowerGrip").frame.translation.y, length - 0.2 - 0.5 - HAND / 2, "lower hand");
     for (const grip of ["topGrip", "lowerGrip"] as const) {
       assert.equal(pole.affordance(grip).length, HAND);
-      near(pole.affordance(grip).aperture!, archetypeExtent(pole, "x", ["link0"]).size, `${grip} aperture`);
+      near(pole.affordance(grip).aperture,archetypeExtent(pole, "x", ["link0"]).size, `${grip} aperture`);
     }
     const shaft = pole.affordance("shaft");
     near(shaft.frame.translation.y, length / 2, "shaft middle");
-    near(shaft.length!, length, "shaft length");
+    near(shaft.length,length, "shaft length");
   });
 
   test("plants the tip at the bottom, riding the lowest hinge", (): void => {

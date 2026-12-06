@@ -46,7 +46,7 @@ describe("createDiscusArchetype", (): void => {
     assert(Math.abs(y.low) <= 1e-12);
     const grip = discus.affordance("grip");
     assert.deepEqual(grip.frame.translation, { x: 0, y: y.size / 2, z: 0 });
-    assert(Math.abs(grip.aperture! - y.size) <= 1e-12);
+    assert(grip.aperture !== undefined && Math.abs(grip.aperture - y.size) <= 1e-12);
     assert.equal(grip.grip, "hook");
   });
 

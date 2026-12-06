@@ -12,17 +12,19 @@ function built(kind: (typeof KINDS)[number], id?: string) {
   builder.box("shaft", AutoMovieEngineVector3.create(0.03, 1, 0.03), AutoMovieEngineVector3.create(0, 0.5, 0), {
     color: "#000000",
   });
-  return builder.build(d.mass!);
+  const mass: number | undefined = d.mass;
+  assert(mass !== undefined, `${kind} mass`);
+  return builder.build(mass);
 }
 
 describe("drawStickBuild", (): void => {
   test("draws every dimension of each kind inside that kind's band", (): void => {
     for (const kind of KINDS)
       for (let seed: number = 0; seed < 50; ++seed) {
-        const { d } = drawStickBuild(kind, {}, seed);
+        const values: Map<string, number | undefined> = new Map(Object.entries(drawStickBuild(kind, {}, seed).d));
         for (const [dimension, band] of Object.entries(STICK_BUILD_BANDS[kind])) {
-          const value: number = d[dimension as keyof typeof d]!;
-          assert(value >= band.minimum && value <= band.maximum, `${kind} ${dimension} ${value}`);
+          const value: number | undefined = values.get(dimension);
+          assert(value !== undefined && value >= band.minimum && value <= band.maximum, `${kind} ${dimension} ${value}`);
         }
       }
   });
@@ -42,10 +44,10 @@ describe("drawStickBuild", (): void => {
   });
 
   test("names the stick by its kind, sounds the lacrosse shaft as metal and the rest as wood", (): void => {
-    const names: string[] = [];
+    const names: (string | null)[] = [];
     for (const kind of KINDS) {
       const stick = built(kind);
-      names.push(stick.name!);
+      names.push(stick.name);
       assert.equal(stick.acoustic, kind === "lacrosse" ? "metal" : "wood", kind);
     }
     assert.deepEqual(names, ["ice hockey stick", "field hockey stick", "lacrosse crosse", "cricket bat"]);

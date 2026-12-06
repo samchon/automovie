@@ -2,7 +2,23 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
 import { createHandgunArchetype } from "./createHandgunArchetype";
+import { flintlockHandgunActions } from "./flintlockHandgunActions";
+import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
+
+function flintlock(model: "seaService" | "lightDragoon") {
+  const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeHandgun.Affordance, AutoMovieArchetypeHandgun.Dimension> =
+    new AutoMovieArchetypeBuilder({
+      name: "flintlock",
+      material: "composite",
+      draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension>("handgun", HANDGUN_UNITS, undefined),
+    });
+  flintlockHandgunActions(builder, createHandgunArchetype({ frame: "flintlock", model }).dimensions);
+  return builder.build(1);
+}
 
 /** The z component of a shape's rotated local axis. */
 function along(rotation: IAutoMovieQuaternion, axis: "x" | "y" | "z"): number {
@@ -12,7 +28,7 @@ function along(rotation: IAutoMovieQuaternion, axis: "x" | "y" | "z"): number {
 }
 
 /** The least z any of the gun's collision shapes reaches. */
-function rearmost(gun: ReturnType<typeof createHandgunArchetype>): number {
+function rearmost(gun: ReturnType<typeof flintlock>): number {
   let least: number = Infinity;
   for (const shape of gun.shapes()) {
     const { position, rotation } = shape.transform;
@@ -38,7 +54,7 @@ test("spans a flintlock pistol from its butt to its muzzle over the read overall
     ["seaService", 0.5],
     ["lightDragoon", 0.397],
   ] as const) {
-    const gun = createHandgunArchetype({ frame: "flintlock", model });
+    const gun = flintlock(model);
     const muzzle: number = gun.affordance("muzzle").frame.translation.z;
     assert.ok(Math.abs(muzzle - rearmost(gun) - length) <= 1e-12, `${model}: ${muzzle - rearmost(gun)} m, ${length} m read`);
   }

@@ -50,8 +50,8 @@ describe("createHammerThrowArchetype", (): void => {
     const handle = hammer.affordance("handle");
     const y = archetypeExtent(hammer, "y", ["handle"]);
     assert.deepEqual(handle.frame.translation, { x: 0, y: (y.low + y.high) / 2, z: 0 });
-    assert(Math.abs(handle.length! - archetypeExtent(hammer, "x", ["handle"]).size) <= 1e-12);
-    assert(Math.abs(handle.aperture! - y.size) <= 1e-12);
+    assert(handle.length !== undefined && Math.abs(handle.length - archetypeExtent(hammer, "x", ["handle"]).size) <= 1e-12);
+    assert(handle.aperture !== undefined && Math.abs(handle.aperture - y.size) <= 1e-12);
     assert.equal(handle.grip, "two-hand");
   });
 

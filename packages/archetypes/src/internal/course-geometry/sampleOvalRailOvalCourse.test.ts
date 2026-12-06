@@ -18,7 +18,10 @@ describe("sampleOvalRailOvalCourse", (): void => {
     // 2 π 12 + 80 split into 8 equal steps: the eighth would close the lap.
     const points = sampleOvalRailOvalCourse(OVAL, LAP / 8);
     assert.equal(points.length, 8);
-    assert(AutoMovieEngineVector3.distance(points[7]!, points[0]!) > 1, "the last sample is not the start");
+    const [start] = points;
+    const last = points[7];
+    assert(start !== undefined && last !== undefined, "eight samples");
+    assert(AutoMovieEngineVector3.distance(last, start) > 1, "the last sample is not the start");
   });
 
   test("keeps every sample on the course's level", (): void => {

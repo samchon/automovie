@@ -9,7 +9,8 @@ const WIDTH: number = 0.108;
 const DEPTH: number = 0.067;
 const HANDLE_SHARE: number = 0.52;
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -38,12 +39,12 @@ describe("createCricketBatArchetype", (): void => {
     const grip = bat.affordance("grip");
     const handle = archetypeExtent(bat, "y", ["handle"]);
     near(grip.frame.translation.y, (handle.low + handle.high) / 2, "grip middle");
-    near(grip.length!, handle.size, "grip length");
+    near(grip.length,handle.size, "grip length");
     assert.equal(grip.symmetry, "round");
     const face = bat.affordance("blade");
     near(face.frame.translation.z, DEPTH / 2, "face");
     near(face.frame.translation.y, archetypeExtent(bat, "y", ["blade"]).size / 2, "face height");
-    near(face.width!, WIDTH, "face width");
+    near(face.width,WIDTH, "face width");
   });
 
   test("draws the mass inside its band and refuses one outside it", (): void => {

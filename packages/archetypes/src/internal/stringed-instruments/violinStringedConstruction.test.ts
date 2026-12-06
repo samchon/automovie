@@ -32,7 +32,8 @@ function violin() {
   return builder.build(0.4);
 }
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -68,7 +69,7 @@ describe("violinStringedConstruction", (): void => {
       const share: number = (k - 1) / 3 - 0.5;
       near(string.frame.translation.x, D.neck - D.scale / 2, `string${k} middle`);
       near(string.frame.translation.y, D.rib + (D.neckThickness + D.bridgeHeight) / 2, `string${k} height`);
-      near(string.length!, Math.hypot(D.scale, D.bridgeHeight - D.neckThickness, share * (D.bridgeSpacing - D.nutSpacing)), `string${k} length`);
+      near(string.length,Math.hypot(D.scale, D.bridgeHeight - D.neckThickness, share * (D.bridgeSpacing - D.nutSpacing)), `string${k} length`);
     }
     assert(v.affordance("string1").frame.translation.z < 0, "the E at -Z");
   });

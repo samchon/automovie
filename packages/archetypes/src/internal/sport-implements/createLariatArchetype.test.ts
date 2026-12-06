@@ -38,7 +38,11 @@ describe("createLariatArchetype", (): void => {
     assert.deepEqual(
       archetypeBandSweep([
         band("rope diameter", DIAMETER, (l) => archetypeExtent(l, "y", ["spoke"]).size),
-        band("loop", LOOP, (l) => l.affordance("loop").width!),
+        band("loop", LOOP, (l) => {
+          const width: number | undefined = l.affordance("loop").width;
+          assert(width !== undefined, "loop width");
+          return width;
+        }),
         band("spoke", SPOKE, (l) => archetypeExtent(l, "z", ["spoke"]).size),
       ]),
       [],

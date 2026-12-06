@@ -21,7 +21,8 @@ function strung(count: number, atNut: number, atBridge: number) {
   return builder.build(1);
 }
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -46,9 +47,10 @@ describe("stringsStringedConstruction", (): void => {
       const to = AutoMovieEngineVector3.create(BRIDGE.x, BRIDGE.y, share * 0.054);
       const string = strings.affordance(`string${k}` as const);
       assert.equal(string.kind, "bar");
-      near(string.length!, AutoMovieEngineVector3.distance(from, to), `string${k} length`);
+      near(string.length,AutoMovieEngineVector3.distance(from, to), `string${k} length`);
       const along = AutoMovieEngineQuaternion.rotateVector(string.frame.rotation, AutoMovieEngineVector3.create(1, 0, 0));
-      const unit = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(from, to), 1 / string.length!);
+      assert(string.length !== undefined, `string${k} length`);
+      const unit = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(from, to), 1 / string.length);
       near(Math.abs(AutoMovieEngineVector3.dot(along, unit)), 1, `string${k} bar along the string`);
     }
   });

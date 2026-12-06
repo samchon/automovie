@@ -10,7 +10,8 @@ const HAIR: number = 0.649;
 const MASS: number = 0.061;
 const HEAD: number = 0.023;
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -51,6 +52,6 @@ describe("createViolinBow", (): void => {
     assert.equal(grip.grip, "precision");
     assert(grip.frame.translation.x > OVERALL - HAIR, "past the frog");
     near(grip.frame.translation.y, (archetypeExtent(bow, "y", ["stick"]).low + archetypeExtent(bow, "y", ["stick"]).high) / 2, "on the stick's axis");
-    near(grip.aperture!, archetypeExtent(bow, "y", ["stick"]).size, "the stick's thickness");
+    near(grip.aperture,archetypeExtent(bow, "y", ["stick"]).size, "the stick's thickness");
   });
 });

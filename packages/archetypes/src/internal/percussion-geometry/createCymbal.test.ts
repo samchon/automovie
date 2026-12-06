@@ -38,7 +38,11 @@ describe("createCymbal", (): void => {
       const z = archetypeExtent(cymbal, "z", [leg]);
       return Math.atan2(Math.abs(x.high) > Math.abs(x.low) ? x.high : x.low, Math.abs(z.high) > Math.abs(z.low) ? z.high : z.low);
     });
-    const gaps: number[] = feet.map((a: number, k: number): number => (((feet[(k + 1) % 3]! - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+    const gaps: number[] = feet.map((a: number, k: number): number => {
+      const next: number | undefined = feet[(k + 1) % 3];
+      assert(next !== undefined, `foot ${k + 1}`);
+      return (((next - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    });
     for (const gap of gaps) near(gap, (2 * Math.PI) / 3, 0.05, "120 degrees apart");
   });
 

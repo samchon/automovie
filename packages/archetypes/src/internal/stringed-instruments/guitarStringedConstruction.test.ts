@@ -26,7 +26,8 @@ function guitar() {
   return builder.build(2);
 }
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -56,7 +57,7 @@ describe("guitarStringedConstruction", (): void => {
       const x: number = nut - (fret(n - 1) + fret(n)) / 2;
       near(at.frame.translation.x, x, `fret${n} place`);
       near(at.frame.translation.y, D.bodyDepth, `fret${n} on the board`);
-      near(at.length!, D.nut + ((D.saddle - D.nut) * (nut - x)) / D.scale, `fret${n} width`);
+      near(at.length,D.nut + ((D.saddle - D.nut) * (nut - x)) / D.scale, `fret${n} width`);
     }
   });
 
@@ -67,7 +68,7 @@ describe("guitarStringedConstruction", (): void => {
       const string = g.affordance(`string${k}` as const);
       near(string.frame.translation.x, nut - D.scale / 2, `string${k} middle`);
       const share: number = (k - 1) / 5 - 0.5;
-      near(string.length!, Math.hypot(D.scale, share * (D.saddle - D.nut)), `string${k} length`);
+      near(string.length,Math.hypot(D.scale, share * (D.saddle - D.nut)), `string${k} length`);
     }
     assert(g.affordance("string1").frame.translation.z < g.affordance("string6").frame.translation.z, "string1 at -Z");
   });
@@ -75,11 +76,11 @@ describe("guitarStringedConstruction", (): void => {
   test("grips the neck along its length and offers the soundboard from the saddle to the joint", (): void => {
     const g = guitar();
     const nut: number = fret(JOINT);
-    near(g.affordance("neck").length!, nut, "neck grip length");
+    near(g.affordance("neck").length,nut, "neck grip length");
     near(g.affordance("neck").frame.translation.x, nut / 2, "neck grip middle");
     const body = g.affordance("body");
-    near(body.width!, D.scale - nut, "soundboard from the saddle");
+    near(body.width,D.scale - nut, "soundboard from the saddle");
     near(body.frame.translation.x, (nut - D.scale) / 2, "soundboard middle");
-    near(body.depth!, D.saddle, "soundboard depth");
+    near(body.depth,D.saddle, "soundboard depth");
   });
 });

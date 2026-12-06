@@ -17,6 +17,11 @@ function near(actual: number, expected: number, tolerance: number, label: string
   assert(Math.abs(actual - expected) <= tolerance, `${label}: ${actual}, ${expected} expected`);
 }
 
+function defined(value: number | undefined, label: string): number {
+  assert(value !== undefined, `${label} defined`);
+  return value;
+}
+
 function refusal(thrown: unknown): AutoMovieArchetypeRefusal {
   assert(thrown instanceof AutoMovieArchetypeRefusal, String(thrown));
   return thrown;
@@ -50,10 +55,11 @@ describe("rideSwing", (): void => {
   test("passes each turning point at rest on its half swing's cosine", (): void => {
     const ride = rideSwing(AutoMovieArchetypeSwing.create({}, 1), PLACEMENT, RIDE);
     for (let k: number = 0; k < RIDE.halves; ++k) {
-      near(ride.angle(k * ride.half), ride.turns[k]!, 1e-9, `turn ${k}`);
-      near(ride.angle(k * ride.half + ride.half / 2), (ride.turns[k]! + ride.turns[k + 1]!) / 2, 1e-9, `half ${k} middle`);
+      const turn: number = defined(ride.turns[k], `turn ${k}`);
+      near(ride.angle(k * ride.half), turn, 1e-9, `turn ${k}`);
+      near(ride.angle(k * ride.half + ride.half / 2), (turn + defined(ride.turns[k + 1], `turn ${k + 1}`)) / 2, 1e-9, `half ${k} middle`);
     }
-    near(ride.angle(RIDE.halves * ride.half), ride.turns[RIDE.halves]!, 1e-9, "last turn");
+    near(ride.angle(RIDE.halves * ride.half), defined(ride.turns[RIDE.halves], "last turn"), 1e-9, "last turn");
     near(ride.angle(-1), RIDE.start, 1e-12, "held at the start before the ride");
     const h: number = 1e-5;
     near((ride.angle(2 * ride.half + h) - ride.angle(2 * ride.half - h)) / (2 * h), 0, 1e-3, "still at a turning point");
@@ -63,14 +69,14 @@ describe("rideSwing", (): void => {
     const swing = AutoMovieArchetypeSwing.create({}, 2);
     const ride = rideSwing(swing, PLACEMENT, RIDE);
     const seat: IAutoMovieTransform = ride.seat(0);
-    assert.deepEqual(seat.translation, { x: 0, y: swing.dimensions.pivot!, z: 0 });
+    assert.deepEqual(seat.translation, { x: 0, y: defined(swing.dimensions.pivot, "pivot"), z: 0 });
     const down = AutoMovieEngineQuaternion.rotateVector(seat.rotation, AutoMovieEngineVector3.create(0, -1, 0));
     near(down.z, Math.sin((RIDE.start * Math.PI) / 180), 1e-12, "seat toward +Z");
   });
 
   test("refuses a pendulum length out of range, naming the length", (): void => {
     const swing = AutoMovieArchetypeSwing.create({}, 3);
-    for (const length of [0, -1, swing.dimensions.pivot! - swing.dimensions.clearance! + 1.01])
+    for (const length of [0, -1, defined(swing.dimensions.pivot, "pivot") - defined(swing.dimensions.clearance, "clearance") + 1.01])
       assert.equal(refusal(caught((): unknown => rideSwing(swing, PLACEMENT, { ...RIDE, length }))).axis, "length", `length ${length}`);
   });
 

@@ -8,7 +8,8 @@ import { createDrumstick } from "./createDrumstick";
 const LENGTH: number = 16 * 0.0254;
 const DIAMETER: number = 0.565 * 0.0254;
 
-function near(actual: number, expected: number, tolerance: number, label: string): void {
+function near(actual: number | undefined, expected: number, tolerance: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= tolerance, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -37,7 +38,7 @@ describe("createDrumstick", (): void => {
     near(grip.frame.translation.x, face.frame.translation.x, 1e-12, "grip in line with the face");
     near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).z, 1, 1e-12, "face toward +Z");
     assert(grip.frame.translation.y < archetypeExtent(stick, "y", ["shaft"]).high, "grip on the shaft");
-    near(grip.aperture!, DIAMETER, 1e-6, "grip aperture");
+    near(grip.aperture,DIAMETER, 1e-6, "grip aperture");
     near(stick.body.mass, 0.05, 1e-12, "mass");
   });
 });

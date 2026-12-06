@@ -5,7 +5,8 @@ import { archetypeExtent } from "../../../../../test/src/support/archetypes/arch
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createClimbingRope } from "./createClimbingRope";
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -30,7 +31,7 @@ describe("createClimbingRope", (): void => {
   test("lays a rope longer than its anchor is high no lower than the floor", (): void => {
     const rope = createClimbingRope({ anchor: 5, length: 9 }, 2);
     near(archetypeExtent(rope, "y").low, 0, "end on the floor");
-    near(rope.affordance("line").length!, 5, "the hanging part");
+    near(rope.affordance("line").length,5, "the hanging part");
   });
 
   test("grips the line at the rope's middle, pointing up to the anchor, with the rope's length and radius", (): void => {
@@ -40,7 +41,7 @@ describe("createClimbingRope", (): void => {
     assert.deepEqual(line.frame.translation, { x: 0, y: 7, z: 0 });
     const along = AutoMovieEngineQuaternion.rotateVector(line.frame.rotation, AutoMovieEngineVector3.create(1, 0, 0));
     near(along.y, 1, "+X up the rope");
-    near(line.length!, 6, "length");
-    near(line.radius!, 0.02, "radius");
+    near(line.length,6, "length");
+    near(line.radius,0.02, "radius");
   });
 });

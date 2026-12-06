@@ -24,7 +24,7 @@ describe("createStationeryArchetype", (): void => {
               ["width", [width, width], (s: number) => archetypeExtent(make(kind, s), "x").size],
               ["length", [length, length], (s: number) => archetypeExtent(make(kind, s), "z").size],
               // The grip's aperture is the slab's thickness, read at the pinch.
-              ["thickness", [thickness, thickness], (s: number) => make(kind, s).affordance("grip").aperture!],
+              ["thickness", [thickness, thickness], (s: number) => make(kind, s).affordance("grip").aperture ?? 0],
               ["mass", mass, (s: number) => make(kind, s).body.mass],
             ] as const
           ).map(([name, [minimum, maximum], measure]) => ({
@@ -48,8 +48,8 @@ describe("createStationeryArchetype", (): void => {
         const height = archetypeExtent(slab, "y");
         assert.ok(Math.abs(height.low) <= 1e-12, `${kind}@${seed}`);
         assert.ok(Math.abs(grip.frame.translation.z - archetypeExtent(slab, "z").high) <= 1e-9, `${kind}@${seed}`);
-        assert.ok(Math.abs(grip.aperture! - height.size) <= 1e-9, `${kind}@${seed}`);
-        assert.ok(Math.abs(grip.length! - archetypeExtent(slab, "x").size) <= 1e-9, `${kind}@${seed}`);
+        assert.ok(Math.abs((grip.aperture ?? 0) - height.size) <= 1e-9, `${kind}@${seed}`);
+        assert.ok(Math.abs((grip.length ?? 0) - archetypeExtent(slab, "x").size) <= 1e-9, `${kind}@${seed}`);
         assert.ok(Math.abs(slab.affordance("face").frame.translation.y - height.high) <= 1e-9, `${kind}@${seed}`);
       }
   });

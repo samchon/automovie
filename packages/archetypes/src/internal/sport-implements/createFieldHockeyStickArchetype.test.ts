@@ -9,7 +9,8 @@ const RING: number = 0.051;
 /** FIH: the greatest mass, kilograms. */
 const MASS: number = 0.737;
 
-function near(actual: number, expected: number, label: string): void {
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
@@ -38,8 +39,8 @@ describe("createFieldHockeyStickArchetype", (): void => {
     const grip = stick.affordance("grip");
     const y = archetypeExtent(stick, "y", ["shaft"]);
     near(grip.frame.translation.y, (y.low + y.high) / 2, "grip middle");
-    near(grip.length!, y.size, "grip length");
-    near(grip.aperture!, RING, "aperture");
+    near(grip.length,y.size, "grip length");
+    near(grip.aperture,RING, "aperture");
     assert.equal(grip.symmetry, "round");
     near(stick.affordance("blade").frame.translation.z, archetypeExtent(stick, "z", ["head"]).high, "face");
   });

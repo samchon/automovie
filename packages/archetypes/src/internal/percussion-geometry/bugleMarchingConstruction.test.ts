@@ -16,7 +16,7 @@ const FLARE: number = 0.06;
 
 function bugle() {
   const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeInstrument.Affordance, AutoMovieArchetypeInstrument.Dimension>({
-    material: "brass",
+    material: "composite",
     name: "bugle",
     draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeInstrument.Dimension>("bugle", INSTRUMENT_BUILD_UNITS, undefined),
   });

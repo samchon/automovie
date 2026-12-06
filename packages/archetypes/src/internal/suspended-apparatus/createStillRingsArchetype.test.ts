@@ -18,7 +18,7 @@ function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
-function ring(rings: Rings, side: "left" | "right"): string[] {
+function ringParts(side: "left" | "right"): string[] {
   return Array.from({ length: SECTIONS }, (_, i: number): string => `${side}-ring-${i}`);
 }
 
@@ -30,8 +30,8 @@ describe("createStillRingsArchetype", (): void => {
   test("draws the rings, their spacing and the straps across the norms", (): void => {
     assert.deepEqual(
       archetypeBandSweep([
-        band("opening", (r) => archetypeExtent(r, "x", ring(r, "left")).size - 2 * archetypeExtent(r, "z", ring(r, "left")).size),
-        band("diameter", (r) => archetypeExtent(r, "z", ring(r, "left")).size),
+        band("opening", (r) => archetypeExtent(r, "x", ringParts("left")).size - 2 * archetypeExtent(r, "z", ringParts("left")).size),
+        band("diameter", (r) => archetypeExtent(r, "z", ringParts("left")).size),
         band("spacing", (r) => r.affordance("leftPivot").frame.translation.x - r.affordance("rightPivot").frame.translation.x),
         band("strapLength", (r) => archetypeExtent(r, "y", ["left-strap"]).size),
       ]),
@@ -42,7 +42,7 @@ describe("createStillRingsArchetype", (): void => {
   test("hangs each ring's inner bottom at the inner height, its pivot the suspension above", (): void => {
     const rings: Rings = createStillRingsArchetype({ innerHeight: 2.9, suspension: 3, opening: 0.18, diameter: 0.028 }, 1);
     for (const side of ["left", "right"] as const) {
-      const y = archetypeExtent(rings, "y", ring(rings, side));
+      const y = archetypeExtent(rings, "y", ringParts(side));
       near(y.low + 0.028, 2.9, `${side} ring's inner bottom`);
       near(y.size, 0.18 + 2 * 0.028, `${side} ring's outer height`);
       near(rings.affordance(`${side}Pivot`).frame.translation.y, 5.9, `${side} pivot`);
@@ -53,7 +53,7 @@ describe("createStillRingsArchetype", (): void => {
   test("runs strap and cable unbroken from the ring's top to the pivot", (): void => {
     const rings: Rings = createStillRingsArchetype({}, 2);
     for (const side of ["left", "right"] as const) {
-      near(archetypeExtent(rings, "y", [`${side}-strap`]).low, archetypeExtent(rings, "y", ring(rings, side)).high, `${side} strap on the ring`);
+      near(archetypeExtent(rings, "y", [`${side}-strap`]).low, archetypeExtent(rings, "y", ringParts(side)).high, `${side} strap on the ring`);
       near(archetypeExtent(rings, "y", [`${side}-cable`]).high, rings.affordance(`${side}Pivot`).frame.translation.y, `${side} cable to the pivot`);
       assert(archetypeExtent(rings, "y", [`${side}-cable`]).low <= archetypeExtent(rings, "y", [`${side}-strap`]).high + 1e-9, `${side} cable meets the strap`);
     }
@@ -64,7 +64,7 @@ describe("createStillRingsArchetype", (): void => {
     for (const side of ["left", "right"] as const) {
       const pivot = rings.affordance(`${side}Pivot`);
       assert.equal(pivot.kind, "hinge");
-      assert.deepEqual(pivot.parts, [`${side}-cable`, `${side}-strap`, ...ring(rings, side)]);
+      assert.deepEqual(pivot.parts, [`${side}-cable`, `${side}-strap`, ...ringParts(side)]);
       assert.equal(pivot.travel, 80);
       assert.equal(pivot.reverse, 80);
       assert.equal(rings.affordance(`${side}Grip`).rides, `${side}Pivot`);

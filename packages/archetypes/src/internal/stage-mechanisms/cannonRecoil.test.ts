@@ -13,7 +13,7 @@ test("starts a field gun's run back at the shot's momentum over the gun's mass",
   assert.ok(track.profile.type === "braked");
   assert.equal(track.profile.start, 2);
   assert.equal(track.profile.from, 0);
-  assert.ok(Math.abs(track.profile.rate * gun.dimensions.mass! - 6.1 * POUND * 1439 * FOOT) <= 1e-9);
+  assert.ok(Math.abs(track.profile.rate * (gun.dimensions.mass ?? Number.NaN) - 6.1 * POUND * 1439 * FOOT) <= 1e-9);
   // Gibbon's run of 1.5 to 2 yd.
   assert.ok(track.profile.to >= 1.5 * 3 * FOOT && track.profile.to <= 2 * 3 * FOOT);
 });
