@@ -1,5 +1,8 @@
 import type {
+  IAutoMovieCapsuleShape,
+  IAutoMovieCylinderShape,
   IAutoMovieModelPart,
+  IAutoMoviePrimitiveShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -28,15 +31,42 @@ function edited(
   edit: (part: IAutoMovieModelPart) => void,
 ): Parameters<typeof readQuadrupedJoints>[0] {
   const parts: IAutoMovieModelPart[] = structuredClone(source.parts);
-  edit(parts.find((part: IAutoMovieModelPart): boolean => part.id === id)!);
+  edit(find(parts, id));
   return { archetype: source.archetype, record: source.record, parts };
 }
 
-function shapeHeight(part: IAutoMovieModelPart): number {
-  assert.ok(part.geometry.type === "primitive");
-  const shape = part.geometry.shape;
-  assert.ok(shape.type === "capsule" || shape.type === "cylinder");
-  return shape.height;
+function find(
+  parts: readonly IAutoMovieModelPart[],
+  id: string,
+): IAutoMovieModelPart {
+  const part: IAutoMovieModelPart | undefined = parts.find(
+    (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
+  );
+  assert.ok(part !== undefined, `${id} is laid`);
+  return part;
+}
+
+/** A bar's round shape, a capsule or a cylinder. */
+function bar(
+  part: IAutoMovieModelPart,
+): IAutoMovieCapsuleShape | IAutoMovieCylinderShape {
+  const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
+  assert.ok(geometry.type === "primitive", `${part.id} is a primitive`);
+  const shape: IAutoMoviePrimitiveShape = geometry.shape;
+  assert.ok(
+    shape.type === "capsule" || shape.type === "cylinder",
+    `${part.id} is a bar`,
+  );
+  return shape;
+}
+
+function point(
+  points: readonly IAutoMovieVector3[],
+  index: number,
+): IAutoMovieVector3 {
+  const found: IAutoMovieVector3 | undefined = points[index];
+  assert.ok(found !== undefined, `joint ${index} is read`);
+  return found;
 }
 
 describe("QuadrupedJoints.read", (): void => {
@@ -48,15 +78,17 @@ describe("QuadrupedJoints.read", (): void => {
       assert.equal(points.length, 5, limb);
       AutoMovieArchetypeQuadrupedBody.BONES[limb].forEach(
         (bone: string, index: number): void => {
+          const from: IAutoMovieVector3 = point(points, index);
+          const to: IAutoMovieVector3 = point(points, index + 1);
           const span: number = Math.hypot(
-            points[index + 1]!.x - points[index]!.x,
-            points[index + 1]!.y - points[index]!.y,
-            points[index + 1]!.z - points[index]!.z,
+            to.x - from.x,
+            to.y - from.y,
+            to.z - from.z,
           );
-          const part: IAutoMovieModelPart = animal.parts.find(
-            (candidate: IAutoMovieModelPart): boolean => candidate.id === bone,
-          )!;
-          assert.ok(Math.abs(span - shapeHeight(part)) <= 1e-12, bone);
+          assert.ok(
+            Math.abs(span - bar(find(animal.parts, bone)).height) <= 1e-12,
+            bone,
+          );
         },
       );
     }
@@ -68,8 +100,7 @@ describe("QuadrupedJoints.read", (): void => {
     const original: IQuadrupedJointsReadResult = readQuadrupedJoints(animal);
     const subnormal: IQuadrupedJointsReadResult = readQuadrupedJoints(
       edited(animal, "tail", (part: IAutoMovieModelPart): void => {
-        if (part.geometry.type === "primitive" && part.geometry.shape.type !== "box")
-          (part.geometry.shape as { radius: number }).radius = Number.MIN_VALUE;
+        bar(part).radius = Number.MIN_VALUE;
       }),
     );
     assert.deepEqual(subnormal.limbs, original.limbs);
@@ -82,7 +113,7 @@ describe("QuadrupedJoints.read", (): void => {
       (): unknown =>
         readQuadrupedJoints(
           edited(animal, "tail", (part: IAutoMovieModelPart): void => {
-            (part.geometry as { shape: { radius: number } }).shape.radius = 0;
+            bar(part).radius = 0;
           }),
         ),
       /Quadruped tail requires positive dimensions/,
@@ -91,9 +122,7 @@ describe("QuadrupedJoints.read", (): void => {
 
   test("refuses repeated, missing or detached bars", (): void => {
     const animal: ReturnType<typeof dog> = dog();
-    const humerus: IAutoMovieModelPart = animal.parts.find(
-      (part: IAutoMovieModelPart): boolean => part.id === "leftForeHumerus",
-    )!;
+    const humerus: IAutoMovieModelPart = find(animal.parts, "leftForeHumerus");
     assert.throws(
       (): unknown => readQuadrupedJoints({ archetype: animal.archetype, record: animal.record, parts: [...animal.parts, humerus] }),
       /Repeated quadruped part: leftForeHumerus/,
@@ -113,7 +142,8 @@ describe("QuadrupedJoints.read", (): void => {
       (): unknown =>
         readQuadrupedJoints(
           edited(animal, "leftForeRadius", (part: IAutoMovieModelPart): void => {
-            part.transform!.translation.y += 0.01;
+            assert.ok(part.transform !== null, "the radius is placed");
+            part.transform.translation.y += 0.01;
           }),
         ),
       /junction leftFore\/1 has a gap/,

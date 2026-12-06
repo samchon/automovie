@@ -15,7 +15,7 @@ import { contactsHandgunActions } from "./contactsHandgunActions";
  */
 export function flintlockHandgunActions(builder: HandgunActionsBuilder, d: HandgunActionsDrawn): void {
   const bore: number = d.height! - HANDGUN_ACTIONS_ESTIMATES.bore;
-  const muzzle: number = d.length! - HANDGUN_ACTIONS_ESTIMATES.bore;
+  const muzzle: number = d.length!;
   const breech: number = muzzle - d.barrel!;
   const wood: IFlintlockWood = {
     color: "#6b4a2f",

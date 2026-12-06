@@ -45,6 +45,7 @@ export function EquineStirrup(
     tread,
     width,
     drop,
+    leathers,
     saddle,
     barrel,
     color,
@@ -70,7 +71,6 @@ export function EquineStirrup(
   // The iron hangs plumb from its eye, and the leather's free run swings with
   // the iron from where it leaves the barrel; the bar stays on the saddle.
   const plumb: string[] = [];
-  const swung: string[] = [];
   function iron(id: string): string {
     plumb.push(id);
     return id;
@@ -173,23 +173,28 @@ export function EquineStirrup(
     placed(route[0]!, wrap),
     round,
   );
-  // The run below the leather's last touch of the barrel hangs free and swings;
-  // the runs wrapped on the barrel above it stay.
+  // The run below the leather's last touch of the barrel hangs free, a span
+  // from that touch to the eye's lower rail that swings and stretches with the
+  // iron; the runs wrapped on the barrel above it stay.
   const free: number = route.length - 1;
+  function leatherRun(end: number, index: number): string {
+    return end === -1 && index === 1
+      ? `leather-${side}`
+      : `leather-${side}-${end}-${index}`;
+  }
   for (const end of [-1, 1])
     for (let index: number = 1; index < route.length; ++index) {
-      const id: string =
-        end === -1 && index === 1
-          ? `leather-${side}`
-          : `leather-${side}-${end}-${index}`;
-      if (index === free) swung.push(id);
-      builder.rod(
-        id,
-        LEATHER_RADIUS,
-        placed(route[index - 1]!, end * wrap),
-        placed(route[index]!, end * wrap),
-        leather,
-      );
+      const from: IAutoMovieVector3 = placed(route[index - 1]!, end * wrap);
+      const to: IAutoMovieVector3 = placed(route[index]!, end * wrap);
+      if (index === free)
+        builder.span(
+          leatherRun(end, index),
+          builder.anchor(index === 1 ? `${prefix}-bar` : leatherRun(end, index - 1), from),
+          builder.anchor(`${prefix}-bearing`, to),
+          LEATHER_RADIUS,
+          leather,
+        );
+      else builder.rod(leatherRun(end, index), LEATHER_RADIUS, from, to, leather);
     }
 
   // The two hanging runs meet on the underside of the round lower eye rail.
@@ -221,7 +226,24 @@ export function EquineStirrup(
     ),
     extent: null,
     travel: HANG,
-    parts: swung,
+  });
+  // The leather lengthens or shortens along its free run within the leathers'
+  // range, carrying the iron down or up; at rest it keeps the drawn drop.
+  const length: AutoMovieArchetypeEquine.Affordance = `${side}StirrupLeather`;
+  const top: IAutoMovieVector3 = placed(route[free - 1]!, 0);
+  builder.affordance({
+    id: length,
+    kind: "slider",
+    frame: AutoMovieArchetypeFrame.facing(
+      top,
+      AutoMovieEngineVector3.create(0, 0, sign),
+      AutoMovieEngineVector3.subtract(point(0, lower), top),
+    ),
+    extent: null,
+    // An authored drop outside the read leathers widens their range to it.
+    travel: Math.max(leathers[1], drop) - drop,
+    ...(drop > leathers[0] ? { reverse: drop - leathers[0] } : {}),
+    rides: swing,
   });
   // The iron hangs plumb from its eye as the leather swings: it turns back
   // about the eye's fore-and-aft line as far as the leather swings out.
@@ -237,7 +259,7 @@ export function EquineStirrup(
     travel: HANG,
     reverse: HANG,
     parts: plumb,
-    rides: swing,
+    rides: length,
     follows: { type: "ratio", id: swing, ratio: -1 },
   });
   builder.affordance({

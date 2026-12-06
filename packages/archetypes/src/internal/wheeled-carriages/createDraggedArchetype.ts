@@ -4,7 +4,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { DraggedRecipe } from "./DraggedRecipe";
+import { DRAGGED_DIMENSIONS } from "./DRAGGED_DIMENSIONS";
+import { DRAGGED_SIZES } from "./DRAGGED_SIZES";
+import { DRAGGED_UNITS } from "./DRAGGED_UNITS";
 import { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
 
 /**
@@ -19,15 +21,15 @@ export function createDraggedArchetype(
   AutoMovieArchetypeDragged.Dimension
 > {
   const d: Record<AutoMovieArchetypeDragged.Dimension, number> = {
-    ...DraggedRecipe.SIZES[params.kind],
+    ...DRAGGED_SIZES[params.kind],
   };
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDragged.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDragged.Dimension>(
       "dragged",
-      DraggedRecipe.UNITS,
+      DRAGGED_UNITS,
       undefined,
     );
-  for (const key of DraggedRecipe.DIMENSIONS) {
+  for (const key of DRAGGED_DIMENSIONS) {
     const value: number = params[key] ?? d[key];
     d[key] = value;
     if (value <= 0)

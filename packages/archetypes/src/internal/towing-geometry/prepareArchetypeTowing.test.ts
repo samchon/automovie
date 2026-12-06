@@ -2,7 +2,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeCart } from "../../index";
-import type { IArchetypeTowingOptions } from "./IArchetypeTowingOptions";
 import type { IArchetypeTowingPlane } from "./IArchetypeTowingPlane";
 import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
 import { prepareArchetypeTowing } from "./prepareArchetypeTowing";
@@ -56,28 +55,6 @@ describe("ArchetypeTowing.prepare", (): void => {
     assert.deepEqual(
       level.front?.pivot,
       carriage.affordance("frontAxle").frame.translation,
-    );
-  });
-
-  test("refuses authored terrain when an untyped caller supplies fixed support", (): void => {
-    const carriage: Cart = AutoMovieArchetypeCart.create({ kind: "carriage" });
-    const support: ReturnType<typeof AutoMovieArchetypeCart.towing> =
-      AutoMovieArchetypeCart.towing(carriage);
-    assert.ok(support.kind === "fixedGround");
-
-    assert.throws(
-      (): IArchetypeTowingPrepared<Id> =>
-        prepareArchetypeTowing(carriage, "coupling", {
-          type: "terrain",
-          support,
-          ground,
-        } as unknown as IArchetypeTowingOptions<Id>),
-      {
-        name: "AutoMovieArchetypeRefusal",
-        kind: "parameter",
-        axis: "ground",
-        value: "coupling",
-      },
     );
   });
 });

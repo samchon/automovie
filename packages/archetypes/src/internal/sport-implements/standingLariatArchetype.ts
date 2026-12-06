@@ -1,14 +1,21 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionCatenary,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 
 import { type IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
 
 /**
  * Lay the standing part of a caught lariat between its two held ends, the horn
  * (or the hand) and the catch on the animal: straight and tensioned once the
- * ends are as far apart as the rope is long, sagging in a parabola of the same
- * length when they are closer.
+ * ends are as far apart as the rope is long, hanging in the catenary of the
+ * same length when they are closer.
+ *
+ * The points lie at equal arc distances along the rope. The sag is the rope's
+ * arc middle's drop below the straight line between the ends.
  */
 export function standingLariatArchetype(
   from: IAutoMovieVector3,
@@ -17,21 +24,38 @@ export function standingLariatArchetype(
   segments: number = AutoMovieArchetypeLariat.SEGMENTS,
 ): AutoMovieArchetypeLariat.IStanding {
   const chord: number = AutoMovieEngineVector3.distance(from, to);
-  const taut: boolean = chord >= length;
-  const sag: number =
-    taut || chord === 0 ? 0 : Math.sqrt((3 * chord * (length - chord)) / 8);
-  const points: IAutoMovieVector3[] = [];
-  const line: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from, to);
-  for (let k: number = 0; k <= segments; ++k) {
-    const u: number = k / segments;
-    points.push(
-      AutoMovieEngineVector3.add(line(u), {
-        x: 0,
-        y: -4 * sag * u * (1 - u),
-        z: 0,
-      }),
-    );
+  if (chord >= length) {
+    const line: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from, to);
+    const points: IAutoMovieVector3[] = [];
+    for (let k: number = 0; k <= segments; ++k) points.push(line(k / segments));
+    return { points, taut: true, sag: 0 };
   }
-  return { points, taut, sag };
+  const prepared = AutoMovieEngineMotionCatenary.prepare({ from, to, length });
+  if (prepared.success === false)
+    throw new AutoMovieArchetypeRefusal({
+      kind: "parameter",
+      archetype: "lariat",
+      axis: "length",
+      value: length,
+      reason: "the rope's catenary between these ends is not representable",
+      fix: prepared.fix,
+    });
+  const curve: AutoMovieEngineMotionCatenary.ICurve = prepared.value;
+  const points: IAutoMovieVector3[] = [];
+  for (let k: number = 0; k <= segments; ++k)
+    points.push(curve.point((k * length) / segments));
+  const middle: IAutoMovieVector3 = curve.point(length / 2);
+  const horizontal: number = Math.hypot(to.x - from.x, to.z - from.z);
+  // The straight line's height under the middle: halfway between the ends
+  // when they hang one above the other, as a doubled rope's fold does.
+  const share: number =
+    horizontal === 0
+      ? 0.5
+      : Math.hypot(middle.x - from.x, middle.z - from.z) / horizontal;
+  return {
+    points,
+    taut: false,
+    sag: from.y + share * (to.y - from.y) - middle.y,
+  };
 }

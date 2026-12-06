@@ -8,7 +8,9 @@ import type { IEquineJumpFlight } from "./IEquineJumpFlight";
  * Parameter flight: The planned flight.
  * Returns: The holds in film order.
  */
-export function holdsEquineJump(flight: IEquineJumpFlight): IQuadrupedRideClockHold[] {
+export function holdsEquineJump(
+  flight: Pick<IEquineJumpFlight, "stretch" | "hold">,
+): IQuadrupedRideClockHold[] {
   return flight.stretch === undefined
     ? [flight.hold]
     : [flight.stretch, flight.hold];

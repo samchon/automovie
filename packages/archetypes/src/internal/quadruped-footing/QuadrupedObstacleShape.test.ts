@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometry,
   IAutoMovieModelPart,
   IAutoMoviePrimitiveShape,
   IAutoMovieVector3,
@@ -8,8 +9,12 @@ import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConve
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { QuadrupedObstacleShape } from "./QuadrupedObstacleShape";
 
+function solid(id: string, geometry: IAutoMovieGeometry): IAutoMovieModelPart {
+  return { id, name: null, geometry, material: null, attachedBone: null, transform: null };
+}
+
 function part(shape: IAutoMoviePrimitiveShape): IAutoMovieModelPart {
-  return { id: "obstacle", geometry: { type: "primitive", shape } } as IAutoMovieModelPart;
+  return solid("obstacle", { type: "primitive", shape });
 }
 
 const CUBE: IAutoMovieVector3[] = [-1, 1].flatMap((x: number) =>
@@ -45,7 +50,7 @@ describe("QuadrupedObstacleShape", (): void => {
 
   test("bounds a mesh part by its own convex cell's points, copied", (): void => {
     const cell: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(CUBE);
-    const rock = { id: "rock", geometry: cell.geometry } as IAutoMovieModelPart;
+    const rock: IAutoMovieModelPart = solid("rock", cell.geometry);
     const shape = QuadrupedObstacleShape(rock, new Map([["rock", cell]]));
     assert.ok(shape.kind === "hull");
     assert.deepEqual(shape.points, cell.points);
@@ -54,11 +59,11 @@ describe("QuadrupedObstacleShape", (): void => {
 
   test("refuses a plane, and a mesh without its own matching cell", (): void => {
     assert.throws(
-      () => QuadrupedObstacleShape(part({ type: "plane", width: 1, depth: 1 } as IAutoMoviePrimitiveShape)),
+      () => QuadrupedObstacleShape(part({ type: "plane", width: 1, depth: 1 })),
       /physical part/,
     );
     const cell: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(CUBE);
-    const rock = { id: "rock", geometry: cell.geometry } as IAutoMovieModelPart;
+    const rock: IAutoMovieModelPart = solid("rock", cell.geometry);
     assert.throws(() => QuadrupedObstacleShape(rock), /matching convex material/);
     const other: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(CUBE);
     assert.throws(() => QuadrupedObstacleShape(rock, new Map([["rock", other]])), /matching convex material/);

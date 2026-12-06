@@ -14,7 +14,7 @@ import { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArc
 
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "../../animals/AutoMovieArchetypeQuadrupedHeadAttachment";
 
-import { OxRecipe } from "./OxRecipe";
+import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
 
 import { buildOxBody } from "./buildOxBody";
 
@@ -75,7 +75,7 @@ export function createOxArchetype(
           const x: number = (sign * rig.headRadius) / 2;
           const y: number = rig.poll.y + rig.headRadius / 2;
           const hornRadius: number =
-            OX_BODY_MEASURES.horn * OxRecipe.CONSTRUCTION.hornRadius;
+            OX_BODY_MEASURES.horn * OX_CONSTRUCTION.hornRadius;
           const horn: IAutoMovieVector3 =
             AutoMovieArchetypeQuadrupedHeadAttachment.attach(
               rig,
@@ -95,7 +95,7 @@ export function createOxArchetype(
             { color: "#c0ac7a" },
           );
           const earRadius: number =
-            OX_BODY_MEASURES.ear * OxRecipe.CONSTRUCTION.earRadius;
+            OX_BODY_MEASURES.ear * OX_CONSTRUCTION.earRadius;
           const ear: IAutoMovieVector3 =
             AutoMovieArchetypeQuadrupedHeadAttachment.attach(
               rig,

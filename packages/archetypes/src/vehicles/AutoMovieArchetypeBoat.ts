@@ -280,7 +280,7 @@ export namespace AutoMovieArchetypeBoat {
     | "spiritII"
     | "minnesotaII";
 
-  /** A canoe's layups, each with its own read mass (`BOAT_MODELS.layups`). */
+  /** A canoe's layups, each with its own read mass. */
   export type Layup =
     | "fiberglass"
     | "tuffStuff"

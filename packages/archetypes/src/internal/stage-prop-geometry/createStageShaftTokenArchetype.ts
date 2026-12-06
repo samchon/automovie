@@ -3,7 +3,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { PROJECTILE_STEEL_OVER_ASH } from "./PROJECTILE_STEEL_OVER_ASH";
 import { STAGE_SHAFT_TOKEN_PINCH } from "./STAGE_SHAFT_TOKEN_PINCH";
-import { StageTokenConstruction } from "./StageTokenConstruction";
+import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
 import { projectileFlight } from "./projectileFlight";
 import { AutoMovieArchetypeStageShaftToken } from "../../weapons/AutoMovieArchetypeStageShaftToken";
 
@@ -16,7 +16,7 @@ export function createStageShaftTokenArchetype(
   AutoMovieArchetypeStageShaftToken.Dimension
 > {
   const kind: AutoMovieArchetypeStageShaftToken.Kind = params.kind;
-  return StageTokenConstruction(kind, params, seed, (builder, d, model) => {
+  return buildStageTokenConstruction(kind, params, seed, (builder, d, model) => {
     const length: number = d.length!;
     const head: number = kind === "bolt" ? d.head! : 0;
     const r: number = d.diameter! / 2;

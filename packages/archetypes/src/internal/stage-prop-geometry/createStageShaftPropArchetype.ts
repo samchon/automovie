@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { StageShaftConstruction } from "./StageShaftConstruction";
+import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 
 import { AutoMovieArchetypeStageShaftProp } from "../../props/AutoMovieArchetypeStageShaftProp";
 
@@ -15,7 +15,7 @@ export function createStageShaftPropArchetype(
   AutoMovieArchetypeStageShaftProp.Dimension
 > {
   const kind: AutoMovieArchetypeStageShaftProp.Kind = params.kind;
-  return StageShaftConstruction(
+  return buildStageShaftConstruction(
     kind,
     params,
     seed,

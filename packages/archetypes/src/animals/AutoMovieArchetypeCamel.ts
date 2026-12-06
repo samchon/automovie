@@ -3,7 +3,7 @@ import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadru
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
 import type { CamelCohortsName } from "../internal/quadruped-anatomy/CamelCohortsName";
 import { createCamel } from "../internal/quadruped-anatomy/createCamel";
-import { CamelRecipe } from "../internal/quadruped-anatomy/CamelRecipe";
+import { CAMEL_CONSTRUCTION } from "../internal/quadruped-anatomy/CAMEL_CONSTRUCTION";
 import type { CreateCohortQuadrupedAffordance } from "../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeCamel {
    * Named normalized hump estimates: radius/withers and distance behind trunk
    * midpoint/trunk length.
    */
-  export const CONSTRUCTION: Readonly<IConstruction> = CamelRecipe.CONSTRUCTION;
+  export const CONSTRUCTION: Readonly<IConstruction> = CAMEL_CONSTRUCTION;
 
   /** The hump's estimated size and place, the shape of `CONSTRUCTION`. */
   export interface IConstruction {

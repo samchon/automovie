@@ -3,7 +3,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMovingWalkwayData } from "../internal/passenger-conveyance/AutoMovieArchetypeMovingWalkwayData";
+import { CONVEYANCE_ESTIMATE_SOURCE } from "../internal/passenger-conveyance/CONVEYANCE_ESTIMATE_SOURCE";
+import { MOVING_WALKWAY_KONE_SOURCE } from "../internal/passenger-conveyance/MOVING_WALKWAY_KONE_SOURCE";
 
 import { createMovingWalkwayArchetype } from "../internal/passenger-conveyance/createMovingWalkwayArchetype";
 import { beltMovingWalkwayArchetype } from "../internal/passenger-conveyance/beltMovingWalkwayArchetype";
@@ -101,23 +102,23 @@ export namespace AutoMovieArchetypeMovingWalkway {
     length: AutoMovieArchetypeBand.metres(
       10,
       250,
-      `${AutoMovieArchetypeMovingWalkwayData.KONE}, 5.8 horizontal autowalk lengths`,
+      `${MOVING_WALKWAY_KONE_SOURCE}, 5.8 horizontal autowalk lengths`,
     ),
     width: AutoMovieArchetypeBand.metres(
       1,
       1.4,
-      `${AutoMovieArchetypeMovingWalkwayData.KONE}, 5.3 horizontal autowalk pallet widths`,
+      `${MOVING_WALKWAY_KONE_SOURCE}, 5.3 horizontal autowalk pallet widths`,
     ),
     handrail: AutoMovieArchetypeBand.metres(
       0.9,
       1.1,
-      `${AutoMovieArchetypeMovingWalkwayData.KONE}, 5.12 balustrade heights`,
+      `${MOVING_WALKWAY_KONE_SOURCE}, 5.12 balustrade heights`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       3000,
       30000,
-      AutoMovieArchetypeMovingWalkwayData.ESTIMATE,
+      CONVEYANCE_ESTIMATE_SOURCE,
       true,
     ),
   };

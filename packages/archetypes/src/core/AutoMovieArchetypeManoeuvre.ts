@@ -105,6 +105,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    *   swept length over the time, falls outside the range, with the radii that
    *   range allows over the same sweep and time; on `end` when the arc does not
    *   run forward.
+   * @throws {Error} For a `step` that is not positive.
    */
   export function arc(
     archetype: string,
@@ -126,6 +127,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    * @throws {AutoMovieArchetypeRefusal} On `inner` when a file's speed falls
    *   outside the range, with the inner radii for which every file stays inside
    *   it; on `files` for a count that is not a positive whole number.
+   * @throws {Error} For a `step` that is not positive.
    */
   export function wheel(
     archetype: string,
@@ -147,6 +149,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    * @param to The last film second, after `from`.
    * @param step Seconds between samples, positive.
    * @returns The samples in time order.
+   * @throws {Error} For a `step` that is not positive.
    */
   export function station(
     plan: AutoMovieArchetypeTrajectory.IPlan,
@@ -170,6 +173,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    * @param step Seconds between samples, positive.
    * @returns The samples in time order; before the leader has gone `gap` the
    *   follower stands at the path's start.
+   * @throws {Error} For a `step` that is not positive.
    */
   export function follow(
     plan: AutoMovieArchetypeTrajectory.IPlan,

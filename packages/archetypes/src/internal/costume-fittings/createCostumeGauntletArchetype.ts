@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { ArmourLimb } from "./ArmourLimb";
+import { limbArmourCells } from "./limbArmourCells";
 
-import { CostumeConstruction } from "./CostumeConstruction";
+import { buildCostumeConstruction } from "./buildCostumeConstruction";
 
 import { AutoMovieArchetypeCostumeGauntlet } from "../../weapons/AutoMovieArchetypeCostumeGauntlet";
 
@@ -14,5 +14,5 @@ export function createCostumeGauntletArchetype(
   AutoMovieArchetypeCostumeGauntlet.Affordance,
   AutoMovieArchetypeCostumeGauntlet.Dimension
 > {
-  return CostumeConstruction("gauntlet", params, seed, ArmourLimb);
+  return buildCostumeConstruction("gauntlet", params, seed, limbArmourCells);
 }

@@ -22,12 +22,16 @@ describe("Quadruped support plane", (): void => {
       },
     );
 
+    const [target] = targets;
     assert.equal(targets.length, 1);
-    near(targets[0]!, { x: 0, y: 2 - span, z: 0.5 });
+    assert.ok(target !== undefined, "the goal is asked once");
+    near(target, { x: 0, y: 2 - span, z: 0.5 });
+    const [first, second, third] = solved;
     assert.equal(solved.length, 3);
-    near(solved[0]!, { x: 0, y: 2, z: 7 });
-    near(solved[1]!, { x: 0.5, y: 1, z: 8 });
-    assert.deepEqual(solved[2], ankle);
+    assert.ok(first !== undefined && second !== undefined, "three joints");
+    near(first, { x: 0, y: 2, z: 7 });
+    near(second, { x: 0.5, y: 1, z: 8 });
+    assert.deepEqual(third, ankle);
   });
 
   test("refuses a support plane whose root and ankle coincide", (): void => {

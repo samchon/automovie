@@ -9,7 +9,7 @@ import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMov
 
 /** Admit and plan complete authored equipment without mutating a builder. */
 export function prepareQuadrupedEquipmentArchetype(
-  rig: AutoMovieArchetypeQuadrupedBody.IRig,
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius" | "back" | "trunk" | "barrel">,
   params: AutoMovieArchetypeQuadrupedEquipment.IParams,
   archetype: string,
   spheres: readonly AutoMovieArchetypeQuadrupedEquipment.ISphere[] = [],
@@ -39,7 +39,7 @@ const METAL: string = "#575851";
    */
 function planYoke(
   plan: IQuadrupedEquipmentPlan,
-  rig: AutoMovieArchetypeQuadrupedBody.IRig,
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius" | "back">,
   yoke: AutoMovieArchetypeQuadrupedEquipment.IYoke,
 ): void {
   for (const key of ["width", "radius", "neckAt"] as const)
@@ -123,7 +123,7 @@ function planYoke(
    */
 function planPack(
   plan: IQuadrupedEquipmentPlan,
-  rig: AutoMovieArchetypeQuadrupedBody.IRig,
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "neckRadius" | "back" | "trunk" | "barrel">,
   pack: AutoMovieArchetypeQuadrupedEquipment.IPack,
 ): void {
   for (const key of ["length", "width", "thickness", "railRadius"] as const)

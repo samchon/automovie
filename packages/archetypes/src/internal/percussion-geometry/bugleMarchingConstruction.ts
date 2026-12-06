@@ -53,7 +53,9 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
       r,
       AutoMovieEngineVector3.create(x, y, lower),
       AutoMovieEngineVector3.create(x, y, upper),
-      { color: BUGLE_MARCHING_BRASS },
+      // Round ends close each elbow over the runs' ends; flat ends stop on the
+      // runs' axes and leave the outer quarter of each joint open.
+      { color: BUGLE_MARCHING_BRASS, round: true },
     );
   builder.rod(
     "bell",

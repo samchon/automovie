@@ -5,7 +5,7 @@ import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
 import { STAGE_POLE_BLADE_PROP_SIDE_BLADE } from "./STAGE_POLE_BLADE_PROP_SIDE_BLADE";
 import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
-import { StageShaftConstruction } from "./StageShaftConstruction";
+import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 import { AutoMovieArchetypeStagePoleBladeProp } from "../../props/AutoMovieArchetypeStagePoleBladeProp";
 import { addEdgeStagePoleBladeProp } from "./addEdgeStagePoleBladeProp";
 import { addOutlineStagePoleBladeProp } from "./addOutlineStagePoleBladeProp";
@@ -21,7 +21,7 @@ export function createStagePoleBladePropArchetype(
 > {
   const kind: AutoMovieArchetypeStagePoleBladeProp.Kind = params.kind;
   const blade: IStagePoleBladePropBlade = STAGE_POLE_BLADE_PROP_BLADES[kind];
-  return StageShaftConstruction(
+  return buildStageShaftConstruction(
     kind,
     params,
     seed,

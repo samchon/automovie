@@ -1,27 +1,18 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
-  IAutoMovieBone,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 
+import { COSTUME_ARMOUR_PIECES } from "./COSTUME_ARMOUR_PIECES";
+import { COSTUME_ARMOUR_SLOTS } from "./COSTUME_ARMOUR_SLOTS";
 import type { IAssembleCostumeArmourParams } from "./IAssembleCostumeArmourParams";
 import type { IAssembleCostumeArmourPiece } from "./IAssembleCostumeArmourPiece";
 import type { AssembleCostumeArmourModel } from "./AssembleCostumeArmourModel";
 import type { AssembleCostumeArmourSlot } from "./AssembleCostumeArmourSlot";
-import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
+import { invertCostumeArmour } from "./invertCostumeArmour";
+import { refuseCostumeArmour } from "./refuseCostumeArmour";
+import { restFrameCostumeArmour } from "./restFrameCostumeArmour";
+import { rigidCostumeArmour } from "./rigidCostumeArmour";
+import { segmentCostumeArmour } from "./segmentCostumeArmour";
 
 /**
  * Bind separate digital costume pieces to one performer's named bones.
@@ -51,7 +42,7 @@ export function assembleCostumeArmour(
   params: IAssembleCostumeArmourParams,
 ): readonly IAssembleCostumeArmourPiece[] {
   if (params.subject.trim().length === 0)
-    throw refuse(
+    throw refuseCostumeArmour(
       "subject",
       params.subject,
       "name the performer who wears the costume",
@@ -60,27 +51,27 @@ export function assembleCostumeArmour(
     params.pieces,
   );
   if (entries.length === 0)
-    throw refuse("pieces", "empty", "supply at least one costume piece");
+    throw refuseCostumeArmour("pieces", "empty", "supply at least one costume piece");
 
   const ids: Set<string> = new Set();
   return entries.map(([name, model]): IAssembleCostumeArmourPiece => {
     // Object.entries widens the record's Slot keys to strings; each is a slot.
-    const bone: AssembleCostumeArmourSlot = SLOTS.find(
+    const bone: AssembleCostumeArmourSlot = COSTUME_ARMOUR_SLOTS.find(
       (slot: AssembleCostumeArmourSlot): boolean => slot === name,
     )!;
     if (
       model.archetype !== "armour" ||
-      !PIECES[bone].some(
+      !COSTUME_ARMOUR_PIECES[bone].some(
         (kind: AutoMovieArchetypeArmour.Kind): boolean => kind === model.name,
       )
     )
-      throw refuse(
+      throw refuseCostumeArmour(
         "slot",
         bone,
         "supply a generated costume piece for this bone",
       );
     if (ids.has(model.id) || model.id === params.subject)
-      throw refuse(
+      throw refuseCostumeArmour(
         "id",
         model.id,
         "give every piece and its performer a distinct scene id",
@@ -88,226 +79,20 @@ export function assembleCostumeArmour(
     ids.add(model.id);
 
     const wear: IAutoMovieAffordance = model.affordance("wear");
-    const covered: IAutoMovieTransform = segment(bone, params.body, model);
-    const slotFrame: IAutoMovieTransform = restFrame(params.body, bone);
+    const covered: IAutoMovieTransform = segmentCostumeArmour(bone, params.body, model);
+    const slotFrame: IAutoMovieTransform = restFrameCostumeArmour(params.body, bone);
     return {
       model,
       worn: {
         subject: params.subject,
         bone,
-        offset: rigid(
+        offset: rigidCostumeArmour(
           AutoMovieArchetypeFrame.compose(
-            AutoMovieArchetypeFrame.compose(invert(slotFrame), covered),
-            invert(wear.frame),
+            AutoMovieArchetypeFrame.compose(invertCostumeArmour(slotFrame), covered),
+            invertCostumeArmour(wear.frame),
           ),
         ),
       },
     };
-  });
-}
-
-/**
- * Every wearer socket a costume piece can occupy, in declaration order.
- */
-const SLOTS: readonly AssembleCostumeArmourSlot[] = [
-  "head",
-  "chest",
-  "leftHand",
-  "rightHand",
-  "leftLowerArm",
-  "rightLowerArm",
-  "leftLowerLeg",
-  "rightLowerLeg",
-];
-
-/**
- * The piece names each existing wearer socket can carry.
- */
-const PIECES: Readonly<
-  Record<AssembleCostumeArmourSlot, readonly AutoMovieArchetypeArmour.Kind[]>
-> = {
-  head: ["openHelmet", "closedHelmet", "brimmedHelmet"],
-  chest: ["cuirass", "mail"],
-  leftHand: ["gauntlet"],
-  rightHand: ["gauntlet"],
-  leftLowerArm: ["vambrace"],
-  rightLowerArm: ["vambrace"],
-  leftLowerLeg: ["greave"],
-  rightLowerLeg: ["greave"],
-};
-
-/**
- * The rest body's up direction, world.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/**
- * The rest body's facing, world: the canonical body faces `+Z`.
- */
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/**
- * The covered segment's centre frame on the rest body, world: `+Y` up the
- * segment, `+Z` toward the front.
- */
-function segment(
-  slot: AssembleCostumeArmourSlot,
-  body: IAssembleCostumeArmourWearer,
-  model: AssembleCostumeArmourModel,
-): IAutoMovieTransform {
-  if (slot === "head") {
-    const joint: IAutoMovieVector3 = restAt(body, "head");
-    const reach: number = body.measure.stature - joint.y;
-    return frameAt(
-      AutoMovieEngineVector3.add(
-        joint,
-        AutoMovieEngineVector3.scale(UP, reach / 2),
-      ),
-      UP,
-    );
-  }
-  if (slot === "chest") {
-    const joint: IAutoMovieVector3 = restAt(body, "chest");
-    const height: number | undefined = model.dimensions.height;
-    if (height === undefined || height <= 0)
-      throw refuse("height", model.id, "use a trunk piece with its height");
-    return frameAt(
-      { x: joint.x, y: body.measure.shoulderHeight - height / 2, z: joint.z },
-      UP,
-    );
-  }
-  const side: AutoMovieHumanSide = slot.startsWith("left") ? "left" : "right";
-  if (slot === "leftHand" || slot === "rightHand") {
-    const wrist: IAutoMovieVector3 = restAt(body, slot);
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        restAt(body, `${side}MiddleProximal`),
-        wrist,
-      ),
-    );
-    return frameAt(
-      AutoMovieEngineVector3.add(
-        wrist,
-        AutoMovieEngineVector3.scale(along, body.measure.hand / 2),
-      ),
-      AutoMovieEngineVector3.scale(along, -1),
-    );
-  }
-  const upper: IAutoMovieVector3 = restAt(body, slot);
-  const lower: IAutoMovieVector3 = restAt(
-    body,
-    slot.endsWith("Arm") ? `${side}Hand` : `${side}Foot`,
-  );
-  return frameAt(
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(upper, lower), 0.5),
-    AutoMovieEngineVector3.subtract(upper, lower),
-  );
-}
-
-/**
- * A frame at a point with `+Y` along `up` and `+Z` as near the body's front as
- * `up` allows.
- */
-function frameAt(
-  at: IAutoMovieVector3,
-  up: IAutoMovieVector3,
-): IAutoMovieTransform {
-  return AutoMovieArchetypeFrame.facing(
-    at,
-    up,
-    AutoMovieEngineVector3.cross(up, FORWARD),
-  );
-}
-
-/**
- * A bone's rest frame in the world: its rest joint and its rotation chained
- * from the root.
- */
-function restFrame(
-  body: IAssembleCostumeArmourWearer,
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieTransform {
-  const chain: IAutoMovieQuaternion[] = [];
-  for (let current: AutoMovieHumanoidBone | null = bone; current !== null; ) {
-    const record: IAutoMovieBone | undefined =
-      body.bones[AutoMovieEngineBoneIndex[current]];
-    if (record === undefined) throw missing(current);
-    chain.push(record.rest.rotation);
-    current = record.parent;
-  }
-  const rotation: IAutoMovieQuaternion = chain.reduceRight(
-    (
-      world: IAutoMovieQuaternion,
-      local: IAutoMovieQuaternion,
-    ): IAutoMovieQuaternion => AutoMovieEngineQuaternion.multiply(world, local),
-    AutoMovieEngineQuaternion.identity(),
-  );
-  return {
-    translation: restAt(body, bone),
-    rotation: AutoMovieEngineQuaternion.normalize(rotation),
-    scale: { ...AutoMovieArchetypeFrame.UNIT },
-  };
-}
-
-/**
- * A joint's rest position, or the refusal naming the missing joint.
- */
-function restAt(
-  body: IAssembleCostumeArmourWearer,
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieVector3 {
-  const at: IAutoMovieVector3 | undefined =
-    body.rest[AutoMovieEngineBoneIndex[bone]];
-  if (at === undefined) throw missing(bone);
-  return at;
-}
-
-/**
- * The inverse of a unit-scale frame.
- */
-function invert(frame: IAutoMovieTransform): IAutoMovieTransform {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    frame.rotation,
-  );
-  return {
-    translation: AutoMovieEngineQuaternion.rotateVector(
-      rotation,
-      AutoMovieEngineVector3.scale(frame.translation, -1),
-    ),
-    rotation,
-    scale: { ...AutoMovieArchetypeFrame.UNIT },
-  };
-}
-
-/**
- * A unit-scale frame as the rigid offset the worn record takes.
- */
-function rigid(frame: IAutoMovieTransform): IAutoMovieRigidTransform {
-  return { position: frame.translation, rotation: frame.rotation };
-}
-
-/**
- * Refuse a body that lacks a joint the slot's segment reads.
- */
-function missing(bone: AutoMovieHumanoidBone): AutoMovieArchetypeRefusal {
-  return refuse("body", bone, "supply the wearer's canonical rigged body");
-}
-
-/**
- * Produce the assembly refusal with its offending option.
- */
-function refuse(
-  axis: string,
-  value: unknown,
-  fix: string,
-): AutoMovieArchetypeRefusal {
-  return new AutoMovieArchetypeRefusal({
-    kind: "parameter",
-    archetype: "costumeArmour",
-    axis,
-    value,
-    feasible: null,
-    reason: "the selected costume pieces cannot be assembled for this wearer",
-    fix,
   });
 }

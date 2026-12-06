@@ -9,7 +9,7 @@ import type { IEquineJumpFlight } from "./IEquineJumpFlight";
  * Returns: True for a swing spanning the hold.
  */
 export function carriesEquineFlightClock(
-  flight: IEquineJumpFlight | undefined,
+  flight: Pick<IEquineJumpFlight, "phase"> | undefined,
   liftoff: number,
   coming: number,
 ): boolean {

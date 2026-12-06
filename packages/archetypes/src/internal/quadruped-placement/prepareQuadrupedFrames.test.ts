@@ -27,14 +27,17 @@ describe("prepareQuadrupedFrames", (): void => {
     const frames = prepareQuadrupedFrames(horse, chain)(horse);
     assert.equal(frames.length, chain.length);
     for (let k = 1; k < chain.length; k++) {
-      const above = horse.parts.find((part) => part.id === chain[k - 1])!;
-      const end = AutoMovieEngineQuaternion.rotateVector(frames[k - 1]!.rotation, {
+      const above = horse.parts.find((part) => part.id === chain[k - 1]);
+      const upper = frames[k - 1];
+      const lower = frames[k];
+      assert.ok(above !== undefined && upper !== undefined && lower !== undefined, `${chain[k]} is framed`);
+      const end = AutoMovieEngineQuaternion.rotateVector(upper.rotation, {
         x: 0,
         y: length(above),
         z: 0,
       });
-      const joint = frames[k]!.translation;
-      const top = frames[k - 1]!.translation;
+      const joint = lower.translation;
+      const top = upper.translation;
       for (const axis of ["x", "y", "z"] as const)
         assert.ok(Math.abs(top[axis] + end[axis] - joint[axis]) < 1e-9, `${chain[k]} ${axis}`);
     }

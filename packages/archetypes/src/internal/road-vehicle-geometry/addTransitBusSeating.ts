@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -77,10 +78,19 @@ export function addTransitBusSeating(
 /**
  * Bus geometry and affordances share the same builder.
  */
-type BusBuilder = AutoMovieArchetypeBuilder<
-  AutoMovieArchetypeTransitBus.Affordance,
-  AutoMovieArchetypeTransitBus.Dimension
->;
+type BusBuilder = {
+  box(
+    id: string,
+    size: IAutoMovieVector3,
+    at: IAutoMovieVector3,
+    options?: AutoMovieArchetypeBuilder.IOptions,
+  ): void;
+  affordance(
+    affordance: IAutoMovieAffordance & {
+      id: AutoMovieArchetypeTransitBus.Affordance;
+    },
+  ): void;
+};
 /**
  * Nominal seat width including the gap between pads.
  */

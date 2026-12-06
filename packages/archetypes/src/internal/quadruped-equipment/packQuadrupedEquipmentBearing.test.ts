@@ -1,7 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
@@ -12,16 +10,16 @@ type Rod = Parameters<IQuadrupedEquipmentPlan["rod"]>;
 
 // The barrel's axis lies 0.25 m below a 1.5 m back: its oval is 0.3 m across
 // and 0.25 m deep about (0, 1.25).
-const RIG = {
+const RIG: Parameters<typeof packQuadrupedEquipmentBearing>[1] = {
   back: 1.5,
   barrel: { halfWidth: 0.3, halfDepth: 0.25 },
-} as AutoMovieArchetypeQuadrupedBody.IRig;
+};
 
-const PACK = {
+const PACK: Parameters<typeof packQuadrupedEquipmentBearing>[2] = {
   length: 0.6,
   railRadius: 0.02,
   clearance: 0.005,
-} as AutoMovieArchetypeQuadrupedEquipment.IPack;
+};
 
 function recording(): { plan: IQuadrupedEquipmentPlan; rods: Rod[] } {
   const rods: Rod[] = [];
@@ -54,7 +52,9 @@ describe("packQuadrupedEquipmentBearing", (): void => {
     const { plan, rods } = recording();
     const rail: IAutoMovieVector3 = { x: 0.35, y: 1.7, z: 0 };
     packQuadrupedEquipmentBearing(plan, RIG, PACK, "left", rail, "#000000");
-    const at: IAutoMovieVector3 = rods[0]![2];
+    const [first] = rods;
+    assert.ok(first !== undefined, "a rail is laid");
+    const at: IAutoMovieVector3 = first[2];
     // The seat is a ring vertex of the oval pushed out along its normal.
     const vertex = { x: at.x, y: at.y - 1.25 };
     const angles: number[] = Array.from({ length: 9 }, (_: unknown, j: number): number => (j * Math.PI) / 16);

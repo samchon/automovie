@@ -7,8 +7,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeEscalatorData } from "../internal/passenger-conveyance/AutoMovieArchetypeEscalatorData";
-import "../internal/passenger-conveyance/createEscalatorConstants";
+import { CONVEYANCE_ESTIMATE_SOURCE } from "../internal/passenger-conveyance/CONVEYANCE_ESTIMATE_SOURCE";
+import { ESCALATOR_KONE_SOURCE } from "../internal/passenger-conveyance/ESCALATOR_KONE_SOURCE";
 import { profileEscalatorArchetype } from "../internal/passenger-conveyance/profileEscalatorArchetype";
 import { stationEscalatorArchetype } from "../internal/passenger-conveyance/stationEscalatorArchetype";
 import { treadEscalatorArchetype } from "../internal/passenger-conveyance/treadEscalatorArchetype";
@@ -150,23 +150,23 @@ export namespace AutoMovieArchetypeEscalator {
     rise: AutoMovieArchetypeBand.metres(
       2,
       12,
-      `${AutoMovieArchetypeEscalatorData.KONE}, Table 5.2 retail, office and airport rises`,
+      `${ESCALATOR_KONE_SOURCE}, Table 5.2 retail, office and airport rises`,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.58,
       1.1,
-      `${AutoMovieArchetypeEscalatorData.KONE}, 5.3 EN 115-1 step widths`,
+      `${ESCALATOR_KONE_SOURCE}, 5.3 EN 115-1 step widths`,
     ),
     handrail: AutoMovieArchetypeBand.metres(
       0.9,
       1.1,
-      `${AutoMovieArchetypeEscalatorData.KONE}, 5.12 balustrade heights`,
+      `${ESCALATOR_KONE_SOURCE}, 5.12 balustrade heights`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       4000,
       12000,
-      AutoMovieArchetypeEscalatorData.ESTIMATE,
+      CONVEYANCE_ESTIMATE_SOURCE,
       true,
     ),
   };

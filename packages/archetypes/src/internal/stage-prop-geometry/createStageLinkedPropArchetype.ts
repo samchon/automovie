@@ -6,7 +6,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { StageShaftConstruction } from "./StageShaftConstruction";
+import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 
 import { AutoMovieArchetypeStageLinkedProp } from "../../props/AutoMovieArchetypeStageLinkedProp";
 
@@ -18,7 +18,7 @@ export function createStageLinkedPropArchetype(
   AutoMovieArchetypeStageLinkedProp.Affordance,
   AutoMovieArchetypeStageLinkedProp.Dimension
 > {
-  return StageShaftConstruction(
+  return buildStageShaftConstruction(
     "linked",
     params,
     seed,

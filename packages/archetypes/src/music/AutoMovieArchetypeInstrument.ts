@@ -8,7 +8,7 @@ import { INSTRUMENT_BUILD_UNITS } from "../internal/instrument-construction/INST
 import { INSTRUMENT_BUILD_BANDS } from "../internal/instrument-construction/INSTRUMENT_BUILD_BANDS";
 
 import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
-import { createCymbalInstrumentArchetype } from "../internal/percussion-geometry/createCymbalInstrumentArchetype";
+import { createCymbal as createCymbalImplementation } from "../internal/percussion-geometry/createCymbal";
 import { createDrumstick as createDrumstickImplementation } from "../internal/percussion-geometry/createDrumstick";
 import { createViolinBow as createViolinBowImplementation } from "../internal/stringed-instruments/createViolinBow";
 
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeInstrument {
   export function createCymbal(
     params: ICreateCymbalParams | undefined = undefined,
   ): AutoMovieArchetype<"edge" | "bell", never> {
-    return createCymbalInstrumentArchetype(params);
+    return createCymbalImplementation(params);
   }
 
   /**

@@ -1,0 +1,20 @@
+import { assert, test } from "../../../../../test/src/support/unit";
+import { createSandbagArchetype } from "./createSandbagArchetype";
+
+test("lays the bag on the ground and puts a carrying handle across each end's top", (): void => {
+  for (const seed of [1, 2]) {
+    const bag = createSandbagArchetype({}, seed);
+    const { length, height, width } = bag.dimensions;
+    assert.ok(length !== undefined && height !== undefined && width !== undefined);
+    for (const [id, sign] of [
+      ["leftEnd", 1],
+      ["rightEnd", -1],
+    ] as const) {
+      const handle = bag.affordance(id);
+      assert.deepEqual(handle.frame.translation, { x: (sign * length) / 2, y: height, z: width / 2 });
+      assert.equal(handle.length, width);
+      assert.equal(handle.grip, "power");
+    }
+    assert.equal(bag.affordance("top").frame.translation.y, height);
+  }
+});

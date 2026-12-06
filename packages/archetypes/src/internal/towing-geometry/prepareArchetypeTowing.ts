@@ -8,7 +8,6 @@ import type { IArchetypeTowingOptions } from "./IArchetypeTowingOptions";
 import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
 import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
 import type { ArchetypeTowingGround } from "./ArchetypeTowingGround";
-import { requireSingleAxleArchetypeTowing } from "./requireSingleAxleArchetypeTowing";
 import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
 import type { IArchetypeTowingPlane } from "./IArchetypeTowingPlane";
 import { refuseTowingArchetypeTowing } from "./refuseTowingArchetypeTowing";
@@ -31,7 +30,6 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
 ): IArchetypeTowingPrepared<Id> {
   const support: ArchetypeTowingSupport<Id> | undefined = options.support;
   const terrain: ArchetypeTowingGround | undefined = options.ground;
-  if (terrain !== undefined) requireSingleAxleArchetypeTowing(trailer, coupling, support);
   const axle: IAutoMovieVector3 = {
     ...(support?.axle ?? options.axle ?? { x: 0, y: 0, z: 0 }),
   };

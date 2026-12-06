@@ -63,11 +63,6 @@ export function createBicycleArchetype(
         (radius - d.bottomBracket) ** 2,
     ),
   );
-  const fore: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-    0,
-    radius,
-    rear.z + d.wheelbase,
-  );
   const angle: number = d.seatAngle * AutoMovieArchetypeUnits.DEGREE;
   const saddle: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
@@ -83,6 +78,18 @@ export function createBicycleArchetype(
     0,
     saddle.y - AutoMovieArchetypeBicycle.HEAD.drop,
     bars.z - AutoMovieArchetypeBicycle.HEAD.back,
+  );
+  // The front axle lies off the steering axis by the fork's offset,
+  // perpendicular to it, at the wheel's radius above the ground: down the axis
+  // (0, -sin, cos) by `along`, then forward along its normal (0, cos, sin).
+  const steer: number = d.headAngle * AutoMovieArchetypeUnits.DEGREE;
+  const sin: number = Math.sin(steer);
+  const cos: number = Math.cos(steer);
+  const along: number = (head.y + d.forkOffset * cos - radius) / sin;
+  const fore: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    radius,
+    head.z + along * cos + d.forkOffset * sin,
   );
 
   for (const [end, at] of [

@@ -10,16 +10,22 @@ const UNIT = { x: 1, y: 1, z: 1 };
 function ball(x: number, y: number): IAutoMovieModelPart {
   return {
     id: "ball",
+    name: null,
     geometry: { type: "primitive", shape: { type: "sphere", radius: 0.25 } },
+    material: null,
+    attachedBone: null,
     transform: { translation: { x, y, z: 0 }, rotation: IDENTITY, scale: UNIT },
-  } as IAutoMovieModelPart;
+  };
 }
 
 const SHEET: IAutoMovieModelPart = {
   id: "sheet",
+  name: null,
   geometry: { type: "primitive", shape: { type: "plane", width: 1, depth: 1 } },
+  material: null,
+  attachedBone: null,
   transform: { translation: { x: 0, y: -5, z: 0 }, rotation: IDENTITY, scale: UNIT },
-} as IAutoMovieModelPart;
+};
 
 const SOURCE = { parts: [ball(0, 1), SHEET], convexCells: new Map(), spans: [] };
 

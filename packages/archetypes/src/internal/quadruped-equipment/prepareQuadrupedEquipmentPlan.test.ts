@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import { DOG_RECIPE_UNITS } from "../quadruped-anatomy/DOG_RECIPE_UNITS";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
 import { prepareQuadrupedEquipmentPlan } from "./prepareQuadrupedEquipmentPlan";
@@ -24,7 +25,7 @@ function builder(): AutoMovieArchetypeBuilder<
     name: "equipment",
     draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension>(
       "equipment",
-      {} as Record<AutoMovieArchetypeQuadrupedBody.Dimension, "m">,
+      DOG_RECIPE_UNITS,
       undefined,
     ),
   });

@@ -1,15 +1,14 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
 import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
 
-const RIG = {
+const RIG: Parameters<typeof prepareQuadrupedLeadPlan>[0] = {
   neck: { x: 0, y: 1, z: 0.4 },
   poll: { x: 0, y: 1.6, z: 1.2 },
   neckRadius: 0.12,
-} as AutoMovieArchetypeQuadrupedBody.IRig;
+};
 
 const TACK: AutoMovieArchetypeQuadrupedLead.IParams = {
   width: 0.05,
@@ -71,7 +70,8 @@ describe("prepareQuadrupedLeadPlan", (): void => {
       () => prepareQuadrupedLeadPlan(RIG, { ...TACK, leadRadius: Number.MAX_VALUE }, "dog"),
       (error: unknown): boolean =>
         refusal("collar.leadRadius")(error) &&
-        (error as AutoMovieArchetypeRefusal).feasible === null,
+        error instanceof AutoMovieArchetypeRefusal &&
+        error.feasible === null,
     );
   });
 

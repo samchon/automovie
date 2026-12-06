@@ -1,7 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
 import { prepareQuadrupedEquipmentPlan } from "./prepareQuadrupedEquipmentPlan";
@@ -11,18 +9,17 @@ type Rod = Parameters<IQuadrupedEquipmentPlan["rod"]>;
 
 // The neck runs (0, 0.6, 0.8) from its root, length 1; its dorsal normal is
 // (0, 0.8, -0.6).
-const RIG = {
+const RIG: Parameters<typeof yokeQuadrupedEquipmentBearing>[1] = {
   neck: { x: 0, y: 1, z: 0.4 },
   poll: { x: 0, y: 1.6, z: 1.2 },
   neckRadius: 0.12,
-} as AutoMovieArchetypeQuadrupedBody.IRig;
+};
 
-const YOKE = {
-  width: 0.8,
+const YOKE: Parameters<typeof yokeQuadrupedEquipmentBearing>[2] = {
   radius: 0.03,
   neckAt: 0.5,
   clearance: 0.01,
-} as AutoMovieArchetypeQuadrupedEquipment.IYoke;
+};
 
 function recording(): { plan: IQuadrupedEquipmentPlan; rods: Rod[] } {
   const rods: Rod[] = [];
@@ -31,6 +28,12 @@ function recording(): { plan: IQuadrupedEquipmentPlan; rods: Rod[] } {
     rods.push(rod);
   };
   return { plan, rods };
+}
+
+function laid(rods: readonly Rod[], k: number): Rod {
+  const rod: Rod | undefined = rods[k];
+  assert.ok(rod !== undefined, `rod ${k} is laid`);
+  return rod;
 }
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
@@ -46,14 +49,14 @@ describe("yokeQuadrupedEquipmentBearing", (): void => {
       rods.map(([id]: Rod): string => id),
       ["yoke-bearing", "yoke-bearing-link"],
     );
-    const [, radius, from, to, , clearance] = rods[0]!;
+    const [, radius, from, to, , clearance] = laid(rods, 0);
     assert.equal(radius, 0.03);
     assert.equal(clearance, 0.01);
     // Stations 0.47 and 0.53 along the neck, offset 0.15 along the normal.
     assert.ok(near(from, { x: 0, y: 1 + 0.282 + 0.12, z: 0.4 + 0.376 - 0.09 }));
     assert.ok(near(to, { x: 0, y: 1 + 0.318 + 0.12, z: 0.4 + 0.424 - 0.09 }));
     // Its middle links to the beam.
-    const [, , start, end] = rods[1]!;
+    const [, , start, end] = laid(rods, 1);
     assert.ok(near(start, { x: 0, y: (from.y + to.y) / 2, z: (from.z + to.z) / 2 }));
     assert.deepEqual(end, beam);
   });
@@ -65,7 +68,7 @@ describe("yokeQuadrupedEquipmentBearing", (): void => {
     ] as const) {
       const { plan, rods } = recording();
       yokeQuadrupedEquipmentBearing(plan, RIG, { ...YOKE, neckAt }, { x: 0, y: 3, z: 0 }, "#000000");
-      const [, , from, to] = rods[0]!;
+      const [, , from, to] = laid(rods, 0);
       assert.ok(near(from, { x: 0, y: 1 + 0.6 * low + 0.12, z: 0.4 + 0.8 * low - 0.09 }), `${neckAt}`);
       assert.ok(near(to, { x: 0, y: 1 + 0.6 * high + 0.12, z: 0.4 + 0.8 * high - 0.09 }), `${neckAt}`);
     }
@@ -74,7 +77,7 @@ describe("yokeQuadrupedEquipmentBearing", (): void => {
   test("lays no link when the beam already lies on the rail's middle", (): void => {
     const first = recording();
     yokeQuadrupedEquipmentBearing(first.plan, RIG, YOKE, { x: 0, y: 3, z: 0 }, "#000000");
-    const middle: IAutoMovieVector3 = first.rods[1]![2];
+    const middle: IAutoMovieVector3 = laid(first.rods, 1)[2];
     const { plan, rods } = recording();
     yokeQuadrupedEquipmentBearing(plan, RIG, YOKE, middle, "#000000");
     assert.deepEqual(rods.map(([id]: Rod): string => id), ["yoke-bearing"]);

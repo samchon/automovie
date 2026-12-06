@@ -34,9 +34,15 @@ function near(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1e-12;
 }
 
+function joint(points: readonly IAutoMovieVector3[], k: number): IAutoMovieVector3 {
+  const point: IAutoMovieVector3 | undefined = points[k];
+  assert.ok(point !== undefined, `joint ${k} is laid`);
+  return point;
+}
+
 function bar(points: readonly IAutoMovieVector3[], k: number): number {
-  const a: IAutoMovieVector3 = points[k]!;
-  const b: IAutoMovieVector3 = points[k + 1]!;
+  const a: IAutoMovieVector3 = joint(points, k);
+  const b: IAutoMovieVector3 = joint(points, k + 1);
   return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 }
 
@@ -48,13 +54,13 @@ describe("conformQuadrupedAttachments", (): void => {
     for (const limb of ["leftFore", "rightHind"] as const)
       conformed[limb].forEach((point: IAutoMovieVector3, k: number): void => {
         assert.equal(point.x, 0.18);
-        assert.equal(point.z, source[k]!.z);
-        assert.ok(near(point.y, source[k]!.y + 0.21), `${limb} ${k}`);
+        assert.equal(point.z, joint(source, k).z);
+        assert.ok(near(point.y, joint(source, k).y + 0.21), `${limb} ${k}`);
       });
     // A vertical terminal bar stands on its own end.
     const upright: IAutoMovieVector3[] = chain(0.9);
     upright[4] = { x: 0.18, y: -0.24, z: 0.48 };
-    assert.ok(near(conformQuadrupedAttachments(limbs(upright), PARENTS, 0.05).leftFore[4]!.y, 0));
+    assert.ok(near(joint(conformQuadrupedAttachments(limbs(upright), PARENTS, 0.05).leftFore, 4).y, 0));
   });
 
   test("pulls a root outside the section onto it, keeping every bar length, the foot and both distal bars", (): void => {
@@ -66,13 +72,14 @@ describe("conformQuadrupedAttachments", (): void => {
         PARENTS,
         0.05,
       )[limb];
-      assert.equal(conformed[0]!.x, 0.18);
-      assert.ok(near(conformed[0]!.y, 1.2) && near(conformed[0]!.z, 0.3), limb);
+      const root: IAutoMovieVector3 = joint(conformed, 0);
+      assert.equal(root.x, 0.18);
+      assert.ok(near(root.y, 1.2) && near(root.z, 0.3), limb);
       for (let k: number = 0; k < 4; ++k)
         assert.ok(near(bar(conformed, k), bar(source, k)), `${limb} bar ${k}`);
       for (const k of [2, 3, 4]) {
-        assert.ok(near(conformed[k]!.y, source[k]!.y + 0.21), `${limb} ${k}`);
-        assert.ok(near(conformed[k]!.z, source[k]!.z), `${limb} ${k}`);
+        assert.ok(near(joint(conformed, k).y, joint(source, k).y + 0.21), `${limb} ${k}`);
+        assert.ok(near(joint(conformed, k).z, joint(source, k).z), `${limb} ${k}`);
       }
     }
   });
@@ -82,10 +89,10 @@ describe("conformQuadrupedAttachments", (): void => {
     assert.throws(() => conformQuadrupedAttachments(limbs(chain(0.9).slice(1)), PARENTS, 0.05), pattern);
     assert.throws(() => conformQuadrupedAttachments(limbs(chain(0.9)), PARENTS, 0), pattern);
     const repeated: IAutoMovieVector3[] = chain(0.9);
-    repeated[1] = { ...repeated[0]! };
+    repeated[1] = { ...joint(repeated, 0) };
     assert.throws(() => conformQuadrupedAttachments(limbs(repeated), PARENTS, 0.05), pattern);
     const bent: IAutoMovieVector3[] = chain(0.9);
-    bent[2] = { ...bent[2]!, x: 0.19 };
+    bent[2] = { ...joint(bent, 2), x: 0.19 };
     assert.throws(() => conformQuadrupedAttachments(limbs(bent), PARENTS, 0.05), pattern);
   });
 

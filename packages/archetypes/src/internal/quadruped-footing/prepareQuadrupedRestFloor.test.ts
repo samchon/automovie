@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometry,
   IAutoMovieModelPart,
   IAutoMoviePrimitiveShape,
   IAutoMovieQuaternion,
@@ -17,8 +18,12 @@ const ABOUT_Z: IAutoMovieQuaternion = { x: 0, y: 0, z: HALF, w: HALF };
 const ABOUT_X: IAutoMovieQuaternion = { x: HALF, y: 0, z: 0, w: HALF };
 const FLIPPED: IAutoMovieQuaternion = { x: 1, y: 0, z: 0, w: 0 };
 
+function solid(id: string, geometry: IAutoMovieGeometry): IAutoMovieModelPart {
+  return { id, name: null, geometry, material: null, attachedBone: null, transform: null };
+}
+
 function part(shape: IAutoMoviePrimitiveShape): IAutoMovieModelPart {
-  return { id: "solid", geometry: { type: "primitive", shape } } as IAutoMovieModelPart;
+  return solid("solid", { type: "primitive", shape });
 }
 
 function at(y: number, rotation: IAutoMovieQuaternion = IDENTITY): IAutoMovieTransform {
@@ -61,7 +66,7 @@ describe("prepareQuadrupedRestFloor", (): void => {
       [-1, 1].flatMap((y: number) => [-1, 1].map((z: number) => ({ x: x / 4, y: y / 4, z: z / 4 }))),
     );
     const cell: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(cube);
-    const rock = { id: "rock", geometry: cell.geometry } as IAutoMovieModelPart;
+    const rock: IAutoMovieModelPart = solid("rock", cell.geometry);
     const lowest = prepareQuadrupedRestFloor(rock, new Map([["rock", cell]]));
     assert.ok(near(lowest(at(1)), 0.75));
     // Turned a quarter about Z it still rests on a face; an eighth puts an edge down.
@@ -70,7 +75,7 @@ describe("prepareQuadrupedRestFloor", (): void => {
   });
 
   test("gives a drawing plane no floor", (): void => {
-    const plane = prepareQuadrupedRestFloor(part({ type: "plane", width: 1, depth: 1 } as IAutoMoviePrimitiveShape));
+    const plane = prepareQuadrupedRestFloor(part({ type: "plane", width: 1, depth: 1 }));
     assert.equal(plane(at(1)), Infinity);
   });
 
@@ -82,7 +87,7 @@ describe("prepareQuadrupedRestFloor", (): void => {
       { x: 0, y: 0, z: 1 },
     ]);
     assert.throws(
-      () => prepareQuadrupedRestFloor({ id: "rock", geometry: cube.geometry } as IAutoMovieModelPart),
+      () => prepareQuadrupedRestFloor(solid("rock", cube.geometry)),
       /matching convex material/,
     );
     assert.throws(() => prepareQuadrupedRestFloor(part({ type: "sphere", radius: 0 })), /positive dimensions/);

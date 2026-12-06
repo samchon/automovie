@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedRecipe } from "../quadruped-anatomy/QuadrupedRecipe";
+import { QUADRUPED_SPECIES } from "../quadruped-anatomy/QUADRUPED_SPECIES";
 
 import type { IQuadrupedAnimalProps } from "./IQuadrupedAnimalProps";
 
@@ -37,7 +37,7 @@ export function QuadrupedAnimal<Id extends string>(
   builder.publish({
     kind: "quadruped",
     species: {
-      ...QuadrupedRecipe.SPECIES[props.kind],
+      ...QUADRUPED_SPECIES[props.kind],
       stance: props.body.stance,
     },
     barrel: AutoMovieArchetypeQuadrupedBody.lay(

@@ -47,9 +47,8 @@ export namespace AutoMovieArchetypeCar {
    * openings, reclining seats, controls, bonnet and class-specific cargo area.
    * `AutoMovieArchetypeCar.vehicle` gives the running gear that a vehicle law
    * (`AutoMovieMotionVehicle.drive`) steers and rolls along a trajectory.
-   * `HumanTravelCar.getIn` stages entry by a front door;
-   * `HumanTravelCarExit.getOut` stages exit from the rear bench through an
-   * already-open adjacent rear door. Rear-door entry, sliding doors and
+   * The gait lexicon's `getIn` stages entry by a front door; its `getOut`
+   * stages exit from the rear bench through an already-open adjacent rear door. Rear-door entry, sliding doors and
    * tailgates serve static staging.
    *
    * @param params The class, its read model and tyre, the driving side and any

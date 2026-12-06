@@ -7,7 +7,7 @@ import { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchety
  * direction unless the author asks for it.
  */
 export function climbEscalatorArchetype(
-  ride: AutoMovieArchetypeEscalator.IRideResult,
+  ride: Pick<AutoMovieArchetypeEscalator.IRideResult, "direction" | "flight">,
   heading: AutoMovieArchetypeEscalator.RideDirection,
   against?: boolean,
 ): (t: number) => IAutoMovieTransform {

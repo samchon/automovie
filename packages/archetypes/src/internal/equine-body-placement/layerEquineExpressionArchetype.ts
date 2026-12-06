@@ -16,6 +16,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { EquineNodding } from "./EquineNodding";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 import { admitEquineExpressionAdmission } from "./admitEquineExpressionAdmission";
 import { localEquineExpressionAdmission } from "./localEquineExpressionAdmission";
@@ -65,7 +66,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
 ): AutoMovieArchetypeEquineExpression.IRide<Id, D> {
   const species: AutoMovieArchetypeQuadruped.ISpecies =
     AutoMovieArchetypeQuadruped.species(animal);
-  if (species.nodding !== AutoMovieArchetypeQuadruped.BRIDLED)
+  if (species.nodding !== EquineNodding)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: animal.archetype,

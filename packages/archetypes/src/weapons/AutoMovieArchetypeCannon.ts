@@ -5,7 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
-import { FIELD_GUN } from "../internal/firearm-geometry/FIELD_GUN";
+import { FIELD_GUN_CARRIAGE } from "../internal/firearm-geometry/FIELD_GUN_CARRIAGE";
+import { FIELD_GUN_SERVICE } from "../internal/firearm-geometry/FIELD_GUN_SERVICE";
+import { FIELD_GUN_SOURCE } from "../internal/firearm-geometry/FIELD_GUN_SOURCE";
+import { FIELD_GUN_TUBE } from "../internal/firearm-geometry/FIELD_GUN_TUBE";
 import { CANNON_CWT } from "../internal/stage-mechanisms/CANNON_CWT";
 import { CANNON_DOUGLAS } from "../internal/stage-mechanisms/CANNON_DOUGLAS";
 import { CANNON_GRIFFITHS } from "../internal/stage-mechanisms/CANNON_GRIFFITHS";
@@ -33,7 +36,7 @@ export namespace AutoMovieArchetypeCannon {
    * the pitch times its turns; `screwRise` translates it in its brass box, and
    * `elevation` follows the base ring's reference height through a table at
    * every whole degree. The pitch is borrowed from the mountain howitzer's
-   * screw, provisional (`FIELD_GUN.SCREW`). The table models vertical coupling;
+   * screw, provisional (`FIELD_GUN_SCREW`). The table models vertical coupling;
    * the ring's breadth and the screw head's full contact geometry remain
    * unread. The elevation coupling is reversible, so an author may name either
    * the screw or the desired elevation in a state, but never both; existing
@@ -272,56 +275,56 @@ export namespace AutoMovieArchetypeCannon {
   > = {
     fieldGun: {
       length: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.TUBE.whole,
-        FIELD_GUN.TUBE.whole,
-        FIELD_GUN.SOURCE,
+        FIELD_GUN_TUBE.whole,
+        FIELD_GUN_TUBE.whole,
+        FIELD_GUN_SOURCE,
       ),
       trunnionHeight: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.CARRIAGE.trunnionHeight,
-        FIELD_GUN.CARRIAGE.trunnionHeight,
-        FIELD_GUN.SOURCE,
+        FIELD_GUN_CARRIAGE.trunnionHeight,
+        FIELD_GUN_CARRIAGE.trunnionHeight,
+        FIELD_GUN_SOURCE,
       ),
       wheelDiameter: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.CARRIAGE.wheel,
-        FIELD_GUN.CARRIAGE.wheel,
-        FIELD_GUN.SOURCE,
+        FIELD_GUN_CARRIAGE.wheel,
+        FIELD_GUN_CARRIAGE.wheel,
+        FIELD_GUN_SOURCE,
       ),
       track: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.CARRIAGE.track,
-        FIELD_GUN.CARRIAGE.track,
-        FIELD_GUN.SOURCE,
+        FIELD_GUN_CARRIAGE.track,
+        FIELD_GUN_CARRIAGE.track,
+        FIELD_GUN_SOURCE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
-        FIELD_GUN.TUBE.mass +
-          FIELD_GUN.CARRIAGE.mass +
-          2 * FIELD_GUN.CARRIAGE.wheelMass,
-        FIELD_GUN.TUBE.mass +
-          FIELD_GUN.CARRIAGE.mass +
-          2 * FIELD_GUN.CARRIAGE.wheelMass,
-        `${FIELD_GUN.SOURCE}: the piece's 884 lb and the gun-carriage complete without implements, 900 lb`,
+        FIELD_GUN_TUBE.mass +
+          FIELD_GUN_CARRIAGE.mass +
+          2 * FIELD_GUN_CARRIAGE.wheelMass,
+        FIELD_GUN_TUBE.mass +
+          FIELD_GUN_CARRIAGE.mass +
+          2 * FIELD_GUN_CARRIAGE.wheelMass,
+        `${FIELD_GUN_SOURCE}: the piece's 884 lb and the gun-carriage complete without implements, 900 lb`,
       ),
       muzzleVelocity: AutoMovieArchetypeBand.of(
         "m/s",
-        FIELD_GUN.SERVICE.velocity,
-        FIELD_GUN.SERVICE.velocity,
+        FIELD_GUN_SERVICE.velocity,
+        FIELD_GUN_SERVICE.velocity,
         "the 1861 Ordnance Manual, p. 393, Initial Velocities of Cannon-Balls, ballistic pendulum at Washington Arsenal: the 6-pdr. field-gun's shot at 1.25 lb, 1439 ft/s (https://archive.org/details/ordnancemanualfo00unitrich)",
       ),
       recoil: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.SERVICE.recoil.least,
-        FIELD_GUN.SERVICE.recoil.most,
+        FIELD_GUN_SERVICE.recoil.least,
+        FIELD_GUN_SERVICE.recoil.most,
         'Gibbon, The Artillerist\'s Manual (1860), p. 272: "under some circumstances the 6-pdr. gun will recoil but 1 1/2 or 2 yards"; the run depends on the ground, the elevation and the charge (Roberts, p. 77), so the band is provisional',
         true,
       ),
       ball: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.SERVICE.shot,
-        FIELD_GUN.SERVICE.shot,
+        FIELD_GUN_SERVICE.shot,
+        FIELD_GUN_SERVICE.shot,
         "the 1861 Ordnance Manual, p. 34, shot table: the 6-pdr. shot's diameter, 3.58 in",
       ),
       bore: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.TUBE.bore,
-        FIELD_GUN.TUBE.bore,
-        FIELD_GUN.SOURCE,
+        FIELD_GUN_TUBE.bore,
+        FIELD_GUN_TUBE.bore,
+        FIELD_GUN_SOURCE,
       ),
     },
     navalGun: {

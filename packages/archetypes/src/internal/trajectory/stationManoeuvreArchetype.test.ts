@@ -12,11 +12,12 @@ test("turns a station's offset with its translating carrier", (): void => {
     (t: number): number => (t < 1 ? 0 : 90),
   );
   const samples = stationManoeuvreArchetype(carrier, { x: 1, y: 0, z: 0 }, 0, 2, 1);
-  at(samples[0]!, 0, { x: 1, y: 0, z: 0 });
-  at(samples[2]!, 2, { x: 2, y: 0, z: 1 });
+  at(samples[0], 0, { x: 1, y: 0, z: 0 });
+  at(samples[2], 2, { x: 2, y: 0, z: 1 });
 });
 
-function at(sample: AutoMovieArchetypeTrajectory.ISample, time: number, point: IAutoMovieVector3): void {
+function at(sample: AutoMovieArchetypeTrajectory.ISample | undefined, time: number, point: IAutoMovieVector3): void {
+  assert.ok(sample, `no sample at ${time} s`);
   assert.equal(sample.time, time);
   assert.ok(
     Math.hypot(sample.x - point.x, (sample.y ?? 0) - point.y, sample.z - point.z) <= 32 * Number.EPSILON,

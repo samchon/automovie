@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "./STAGE_PRACTICE_SWORD_PROP_EDGE";
-import { StageBladeConstruction } from "./StageBladeConstruction";
+import { buildStageBladeConstruction } from "./buildStageBladeConstruction";
 import { roundGuardStageBladeConstruction } from "./roundGuardStageBladeConstruction";
 import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 
@@ -18,7 +18,7 @@ export function createStagePracticeSwordPropArchetype(
   AutoMovieArchetypeStagePracticeSwordProp.Affordance,
   AutoMovieArchetypeStagePracticeSwordProp.Dimension
 > {
-  return StageBladeConstruction(
+  return buildStageBladeConstruction(
     "shinai",
     params,
     seed,

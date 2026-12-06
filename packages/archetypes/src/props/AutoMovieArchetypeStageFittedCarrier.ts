@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
-import { REFERENCEStageFittedCarrierArchetype } from "../internal/stage-prop-geometry/REFERENCEStageFittedCarrierArchetype";
+import { galleryStageFittedCarrierParams } from "../internal/stage-prop-geometry/galleryStageFittedCarrierParams";
 
 import { createStageFittedCarrierArchetype } from "../internal/stage-prop-geometry/createStageFittedCarrierArchetype";
 
@@ -63,6 +63,6 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
    * @returns A fresh display input for standalone carrier inspection.
    */
   export function REFERENCE(): Readonly<IParams> {
-    return REFERENCEStageFittedCarrierArchetype();
+    return galleryStageFittedCarrierParams();
   }
 }

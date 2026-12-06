@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { StageCarrierConstruction } from "./StageCarrierConstruction";
+import { buildStageCarrierConstruction } from "./buildStageCarrierConstruction";
 import { facingWearerStageCarrierConstruction } from "./facingWearerStageCarrierConstruction";
 
 import { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
@@ -17,7 +17,7 @@ export function createStageHolsterArchetype(
   AutoMovieArchetypeStageHolster.Affordance,
   AutoMovieArchetypeStageHolster.Dimension
 > {
-  return StageCarrierConstruction("holster", params, seed, (builder, d) => {
+  return buildStageCarrierConstruction("holster", params, seed, (builder, d) => {
     builder.box(
       "loop",
       AutoMovieEngineVector3.create(0.01, 0.06, 0.06),

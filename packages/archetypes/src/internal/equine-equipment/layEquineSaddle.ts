@@ -11,6 +11,7 @@ import type { EquineTackDimensions } from "./EquineTackDimensions";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import { EQUINE_SADDLE_WEIGHT } from "./EQUINE_SADDLE_WEIGHT";
 import { reinEquineSaddle } from "./reinEquineSaddle";
+import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 
 /**
  * Lay the riding saddle, its stirrups and its reins on an equid under
@@ -60,6 +61,7 @@ export function layEquineSaddle(
       ),
       width: d.stirrupWidth,
       drop: d.stirrupDrop,
+      leathers: [HORSE_BANDS.stirrupDrop.minimum, HORSE_BANDS.stirrupDrop.maximum],
       saddle: edge,
       barrel,
       color: "#4a3324",

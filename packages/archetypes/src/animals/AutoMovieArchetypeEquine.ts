@@ -6,7 +6,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { HorseRecipe } from "../internal/quadruped-anatomy/HorseRecipe";
+import { HORSE_JENSEN_MEANS } from "../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
 
 import { rigEquineArchetype } from "../internal/quadruped-anatomy/rigEquineArchetype";
 import { equidEquineArchetype } from "../internal/equine-equipment/equidEquineArchetype";
@@ -124,6 +124,12 @@ export namespace AutoMovieArchetypeEquine {
    *   hang plumb. A mounting rider's legs set the swings, as far as each foot
    *   needs to bear in its iron clear of the barrel; at rest the irons hang
    *   against the barrel.
+   * - `leftStirrupLeather`, `rightStirrupLeather`: sliders along each
+   *   leather's free run from where it leaves the barrel, riding its swing and
+   *   carrying the iron; travel lengthens the tread's drop, reverse travel
+   *   shortens it, in metres, within the leathers' range (`travel` and
+   *   `reverse` on the affordance). At rest each tread keeps its drawn
+   *   `stirrupDrop`.
    * - `leftRein`, `rightRein`: the reins where the hands hold them above the
    *   withers, each frame at the middle of the held run, which runs forward to
    *   the mouth.
@@ -162,6 +168,8 @@ export namespace AutoMovieArchetypeEquine {
     | "rightStirrupSwing"
     | "leftStirrupLevel"
     | "rightStirrupLevel"
+    | "leftStirrupLeather"
+    | "rightStirrupLeather"
     | "leftRein"
     | "rightRein"
     | "lead"
@@ -386,7 +394,7 @@ export namespace AutoMovieArchetypeEquine {
    * The paper reports no relation between the measures, so the relation is
    * `mass`'s law.
    */
-  export const JENSEN: Readonly<IMeans> = HorseRecipe.JENSEN;
+  export const JENSEN: Readonly<IMeans> = HORSE_JENSEN_MEANS;
 
   /**
    * An equid's mass from its height at the withers and its heart girth, where

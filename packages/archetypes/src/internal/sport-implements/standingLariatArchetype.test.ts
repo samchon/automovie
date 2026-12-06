@@ -10,13 +10,23 @@ function near(actual: number, expected: number, tolerance: number, label: string
 
 function polyline(points: IAutoMovieVector3[]): number {
   let sum: number = 0;
-  for (let k: number = 1; k < points.length; ++k) sum += AutoMovieEngineVector3.distance(points[k - 1]!, points[k]!);
+  for (let k: number = 1; k < points.length; ++k) {
+    const [a, b] = [points[k - 1], points[k]];
+    assert(a !== undefined && b !== undefined, `point ${k}`);
+    sum += AutoMovieEngineVector3.distance(a, b);
+  }
   return sum;
+}
+
+function point(points: IAutoMovieVector3[], k: number): IAutoMovieVector3 {
+  const p: IAutoMovieVector3 | undefined = points[k];
+  assert(p !== undefined, `point ${k}`);
+  return p;
 }
 
 describe("standingLariatArchetype", (): void => {
   const from: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 1.2, 0);
-  // The ends lie 10 m apart.
+  // The ends lie 10 m apart at one height.
   const to: IAutoMovieVector3 = AutoMovieEngineVector3.create(6, 1.2, 8);
 
   test("runs a rope no longer than the ends' distance straight between them, taut and unsagging", (): void => {
@@ -32,25 +42,56 @@ describe("standingLariatArchetype", (): void => {
     }
   });
 
-  test("hangs a longer rope in a parabola from end to end, sagging most at its middle", (): void => {
-    const standing = standingLariatArchetype(from, to, 10.4, 16);
+  test("hangs a longer rope from end to end below the line between them, at equal arc steps", (): void => {
+    const standing = standingLariatArchetype(from, to, 12, 64);
     assert.equal(standing.taut, false);
-    near(standing.sag, Math.sqrt((3 * 10 * 0.4) / 8), 1e-12, "sag");
-    assert.deepEqual(standing.points[0], from);
-    near(AutoMovieEngineVector3.distance(standing.points[16]!, to), 0, 1e-12, "far end");
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(from, to)(0.5);
-    near(middle.y - standing.points[8]!.y, standing.sag, 1e-12, "middle drop");
-    near(standing.points[8]!.x, middle.x, 1e-12, "middle hangs straight down");
-    near(standing.points[8]!.z, middle.z, 1e-12, "middle hangs straight down");
-    for (let k: number = 1; k < 16; ++k) assert(standing.points[k]!.y < AutoMovieEngineVector3.prepareLerp(from, to)(k / 16).y, `point ${k} below the chord`);
+    near(AutoMovieEngineVector3.distance(point(standing.points, 0), from), 0, 1e-12, "first end");
+    near(AutoMovieEngineVector3.distance(point(standing.points, 64), to), 0, 1e-12, "far end");
+    for (let k: number = 1; k < 64; ++k) assert(point(standing.points, k).y < 1.2, `point ${k} below the line`);
+    // Equal arc steps along a smooth curve make the chords nearly equal.
+    const steps: number[] = standing.points.slice(1).map((p: IAutoMovieVector3, k: number): number => AutoMovieEngineVector3.distance(point(standing.points, k), p));
+    near(Math.max(...steps) - Math.min(...steps), 0, 12 / 64 / 100, "equal steps");
   });
 
-  test("keeps the rope's length to the parabola's second order while it sags a little", (): void => {
-    // The parabola's length runs short of the rope by about 0.9 slack² / chord, its fourth-order term.
-    for (const slack of [0.01, 0.1, 0.3]) {
-      const standing = standingLariatArchetype(from, to, 10 + slack, 512);
-      near(polyline(standing.points), 10 + slack, (slack * slack) / 10, `slack ${slack}`);
+  test("keeps the rope's length, as fine polylines converge to it", (): void => {
+    for (const length of [10.01, 10.4, 20, 100]) {
+      const coarse: number = polyline(standingLariatArchetype(from, to, length, 64).points);
+      const fine: number = polyline(standingLariatArchetype(from, to, length, 1024).points);
+      assert(coarse < fine && fine <= length + 1e-9, `length ${length}: polylines run short of the arc`);
+      near(fine, length, (length - coarse) / 100, `length ${length}`);
     }
+  });
+
+  test("sags as the catenary of its length: the vertex radius from sag and length reproduces the span", (): void => {
+    // For a level catenary of span c, length L and sag s: a = (L²/4 − s²) / (2s), and c = 2a·asinh(L / (2a)).
+    for (const length of [10.4, 15, 40]) {
+      const s: number = standingLariatArchetype(from, to, length).sag;
+      const a: number = ((length * length) / 4 - s * s) / (2 * s);
+      near(2 * a * Math.asinh(length / (2 * a)), 10, 1e-9, `length ${length}`);
+    }
+  });
+
+  test("hangs a rope between coincident ends doubled, its fold half the length below them", (): void => {
+    const standing = standingLariatArchetype(from, from, 3, 16);
+    assert.equal(standing.taut, false);
+    near(standing.sag, 1.5, 1e-12, "sag");
+    near(AutoMovieEngineVector3.distance(point(standing.points, 8), AutoMovieEngineVector3.create(0, 1.2 - 1.5, 0)), 0, 1e-12, "the fold");
+    near(polyline(standing.points), 3, 1e-12, "the doubled rope's length");
+  });
+
+  test("hangs a slack rope between ends one above the other doubled, its sag the fold's drop below their middle", (): void => {
+    const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 3, 0);
+    const standing = standingLariatArchetype(top, from, 4, 16);
+    // 1.8 m apart with 4 m of rope: the fold hangs (4 − 1.8) / 2 = 1.1 m below the lower end.
+    near(Math.min(...standing.points.map((p: IAutoMovieVector3): number => p.y)), 1.2 - 1.1, 1e-12, "fold");
+    near(standing.sag, (3 + 1.2) / 2 - point(standing.points, 8).y, 1e-12, "sag below the middle");
+  });
+
+  test("leaves a rope of no length at coincident ends a point, taut", (): void => {
+    const standing = standingLariatArchetype(from, from, 0, 4);
+    assert.equal(standing.taut, true);
+    assert.equal(standing.sag, 0);
+    for (const p of standing.points) assert.deepEqual(p, from);
   });
 
   test("draws the lariat's 16 segments by default", (): void => {

@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import type { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
-import { CamelRecipe } from "./CamelRecipe";
+import { CAMEL_CONSTRUCTION } from "./CAMEL_CONSTRUCTION";
 import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
@@ -52,11 +52,11 @@ export function createCamel(
       const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
       const hump: AutoMovieArchetypeQuadrupedEquipment.ISphere = {
         id: "hump",
-        radius: m.withers * CamelRecipe.CONSTRUCTION.humpRadius,
+        radius: m.withers * CAMEL_CONSTRUCTION.humpRadius,
         centre: {
           x: 0,
           y: rig.back,
-          z: -rig.trunk * CamelRecipe.CONSTRUCTION.humpBehind,
+          z: -rig.trunk * CAMEL_CONSTRUCTION.humpBehind,
         },
       };
       const equipment:

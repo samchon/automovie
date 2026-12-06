@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { arcManoeuvreArchetype } from "./arcManoeuvreArchetype";
 
@@ -19,9 +20,9 @@ const ARC: AutoMovieArchetypeManoeuvre.IArc = {
 test("visits the three cardinal points of a half turn", (): void => {
   const samples: AutoMovieArchetypeTrajectory.ISample[] = arcManoeuvreArchetype("arc", ARC, RANGE, 1);
   assert.equal(samples.length, 3);
-  at(samples[0]!, 1, { x: 0, y: 0, z: 2 });
-  at(samples[1]!, 2, { x: 2, y: 0, z: 0 });
-  at(samples[2]!, 3, { x: 0, y: 0, z: -2 });
+  at(samples[0], 1, { x: 0, y: 0, z: 2 });
+  at(samples[1], 2, { x: 2, y: 0, z: 0 });
+  at(samples[2], 3, { x: 0, y: 0, z: -2 });
 });
 
 test("refuses a radius outside the gait's speed range with both bounds", (): void => {
@@ -29,16 +30,19 @@ test("refuses a radius outside the gait's speed range with both bounds", (): voi
   assert.throws(
     () => arcManoeuvreArchetype("arc", { ...ARC, radius: 0.5 }, RANGE, 1),
     (error: unknown): boolean => {
-      const refusal = error as { axis: string; feasible: { minimum: number; maximum: number } };
-      assert.equal(refusal.axis, "radius");
-      assert.ok(Math.abs(refusal.feasible.minimum - 2 / Math.PI) <= ROUNDING);
-      assert.ok(Math.abs(refusal.feasible.maximum - 12 / Math.PI) <= ROUNDING);
+      assert.ok(error instanceof AutoMovieArchetypeRefusal && error.feasible?.kind === "range");
+      assert.equal(error.axis, "radius");
+      const { minimum, maximum } = error.feasible;
+      assert.ok(minimum !== null && maximum !== null);
+      assert.ok(Math.abs(minimum - 2 / Math.PI) <= ROUNDING);
+      assert.ok(Math.abs(maximum - 12 / Math.PI) <= ROUNDING);
       return true;
     },
   );
 });
 
-function at(sample: AutoMovieArchetypeTrajectory.ISample, time: number, point: IAutoMovieVector3): void {
+function at(sample: AutoMovieArchetypeTrajectory.ISample | undefined, time: number, point: IAutoMovieVector3): void {
+  assert.ok(sample, `no sample at ${time} s`);
   assert.equal(sample.time, time);
   assert.ok(
     Math.hypot(sample.x - point.x, (sample.y ?? 0) - point.y, sample.z - point.z) <= ROUNDING,

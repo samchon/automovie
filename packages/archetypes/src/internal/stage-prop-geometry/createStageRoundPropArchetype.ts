@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { StageTokenConstruction } from "./StageTokenConstruction";
+import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
 
 import { stageTokenSphere } from "./stageTokenSphere";
 
@@ -14,7 +14,7 @@ export function createStageRoundPropArchetype(
   AutoMovieArchetypeStageRoundProp.Affordance,
   AutoMovieArchetypeStageRoundProp.Dimension
 > {
-  return StageTokenConstruction(
+  return buildStageTokenConstruction(
     "roundShot",
     params,
     seed,

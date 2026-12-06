@@ -8,7 +8,7 @@ import { AutoMovieArchetypeEquineGaitedProfile } from "../../animals/AutoMovieAr
 
 import { shapeEquineIcelandicProfile } from "./shapeEquineIcelandicProfile";
 
-import { HorseRecipe } from "../quadruped-anatomy/HorseRecipe";
+import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 
@@ -26,7 +26,7 @@ export function createHorseArchetype(
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
     new AutoMovieArchetypeDrawSession(
-      HorseRecipe.PROFILE.archetype,
+      HORSE_PROFILE.archetype,
       AutoMovieArchetypeEquine.UNITS,
       seed,
       params,
@@ -45,11 +45,11 @@ export function createHorseArchetype(
         }).name;
   const profile: AutoMovieArchetypeEquine.IProfile =
     breed === "icelandic"
-      ? shapeEquineIcelandicProfile(HorseRecipe.PROFILE)
+      ? shapeEquineIcelandicProfile(HORSE_PROFILE)
       : breed === undefined || breed === "warmblood"
-        ? HorseRecipe.PROFILE
+        ? HORSE_PROFILE
         : AutoMovieArchetypeEquineGaitedProfile.shape(
-            HorseRecipe.PROFILE,
+            HORSE_PROFILE,
             breed,
           );
   return AutoMovieArchetypeEquine.equid(profile, params, draw);

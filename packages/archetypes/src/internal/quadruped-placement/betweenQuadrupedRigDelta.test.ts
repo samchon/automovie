@@ -34,19 +34,20 @@ describe("betweenQuadrupedRigDelta", (): void => {
     const deltas = betweenQuadrupedRigDelta(neutral, current);
     assert.equal(deltas.length, 23);
     deltas.forEach((delta, i): void => {
+      assert.ok(delta !== undefined, `bone ${i} has a delta`);
       if (i === 8) {
-        near(Math.abs(delta!.rotation.w), 1);
-        for (const value of [delta!.rotation.x, delta!.rotation.y, delta!.rotation.z]) near(value, 0);
-        for (const value of Object.values(delta!.translation)) near(value, 0);
+        near(Math.abs(delta.rotation.w), 1);
+        for (const value of [delta.rotation.x, delta.rotation.y, delta.rotation.z]) near(value, 0);
+        for (const value of Object.values(delta.translation)) near(value, 0);
         return;
       }
-      near(delta!.rotation.x, 0);
-      near(delta!.rotation.y, Math.SQRT1_2);
-      near(delta!.rotation.z, 0);
-      near(delta!.rotation.w, Math.SQRT1_2);
-      near(delta!.translation.x, 0);
-      near(delta!.translation.y, 1);
-      near(delta!.translation.z, 0);
+      near(delta.rotation.x, 0);
+      near(delta.rotation.y, Math.SQRT1_2);
+      near(delta.rotation.z, 0);
+      near(delta.rotation.w, Math.SQRT1_2);
+      near(delta.translation.x, 0);
+      near(delta.translation.y, 1);
+      near(delta.translation.z, 0);
     });
   });
 
@@ -56,7 +57,9 @@ describe("betweenQuadrupedRigDelta", (): void => {
       error.message === "Quadruped deltas require both complete actual FK states";
     const [neutral, current] = rig(-1);
     assert.throws(() => betweenQuadrupedRigDelta(neutral.slice(1), current), incomplete);
-    assert.throws(() => betweenQuadrupedRigDelta(neutral, [...current, current[0]!]), incomplete);
+    const [first] = current;
+    assert.ok(first !== undefined, "the rig has a trunk");
+    assert.throws(() => betweenQuadrupedRigDelta(neutral, [...current, first]), incomplete);
     const holed: (IAutoMovieTransform | undefined)[] = [...current];
     holed[5] = undefined;
     assert.throws(() => betweenQuadrupedRigDelta(neutral, holed), incomplete);
@@ -64,7 +67,9 @@ describe("betweenQuadrupedRigDelta", (): void => {
 
   test("refuses a frame that is not rigid, naming its bone", (): void => {
     const [neutral, current] = rig(-1);
-    current[8] = { ...current[8]!, scale: { x: 2, y: 2, z: 2 } };
+    const head: IAutoMovieTransform | undefined = current[8];
+    assert.ok(head !== undefined, "the rig has a head");
+    current[8] = { ...head, scale: { x: 2, y: 2, z: 2 } };
     assert.throws(
       () => betweenQuadrupedRigDelta(neutral, current),
       (error: unknown) =>

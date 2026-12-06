@@ -1,7 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { DeerCohortsName } from "../internal/quadruped-anatomy/DeerCohortsName";
-import { DeerRecipe } from "../internal/quadruped-anatomy/DeerRecipe";
+import { DEER_ANTLERS } from "../internal/quadruped-anatomy/DEER_ANTLERS";
+import { DEER_CONSTRUCTION } from "../internal/quadruped-anatomy/DEER_CONSTRUCTION";
 import type { CreateCohortQuadrupedAffordance } from "../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 
@@ -80,13 +81,13 @@ export namespace AutoMovieArchetypeDeer {
    * The body study samples different trait counts. The separate 1997 skull and
    * limb references come from older animals.
    */
-  export const ANTLERS: Readonly<IAntlers> = DeerRecipe.ANTLERS;
+  export const ANTLERS: Readonly<IAntlers> = DEER_ANTLERS;
 
   /**
    * Authored tines per beam and their length/main-beam and radius/main-beam
    * ratios.
    */
-  export const CONSTRUCTION: Readonly<IConstruction> = DeerRecipe.CONSTRUCTION;
+  export const CONSTRUCTION: Readonly<IConstruction> = DEER_CONSTRUCTION;
 
   /** A mature Boso stag's measured antler sizes, the shape of `ANTLERS`. */
   export interface IAntlers {

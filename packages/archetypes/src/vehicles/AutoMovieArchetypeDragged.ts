@@ -1,6 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { DraggedRecipe } from "../internal/wheeled-carriages/DraggedRecipe";
+import { DRAGGED_DIMENSIONS } from "../internal/wheeled-carriages/DRAGGED_DIMENSIONS";
+import { DRAGGED_SIZES } from "../internal/wheeled-carriages/DRAGGED_SIZES";
+import { DRAGGED_UNITS } from "../internal/wheeled-carriages/DRAGGED_UNITS";
 
 import { createDraggedArchetype } from "../internal/wheeled-carriages/createDraggedArchetype";
 
@@ -72,7 +74,7 @@ export namespace AutoMovieArchetypeDragged {
     | "mass";
 
   /** Every dimension, in declaration order. */
-  export const DIMENSIONS: readonly Dimension[] = DraggedRecipe.DIMENSIONS;
+  export const DIMENSIONS: readonly Dimension[] = DRAGGED_DIMENSIONS;
 
   /** The parameters: the kind and any dimension fixed. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -85,7 +87,7 @@ export namespace AutoMovieArchetypeDragged {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = DraggedRecipe.UNITS;
+  > = DRAGGED_UNITS;
 
   /**
    * Construction estimates per kind, none read from a maker: a walking plough
@@ -95,5 +97,5 @@ export namespace AutoMovieArchetypeDragged {
    */
   export const SIZES: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>
-  > = DraggedRecipe.SIZES;
+  > = DRAGGED_SIZES;
 }

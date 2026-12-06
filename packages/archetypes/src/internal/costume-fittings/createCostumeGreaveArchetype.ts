@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { ArmourLimb } from "./ArmourLimb";
+import { limbArmourCells } from "./limbArmourCells";
 
-import { CostumeConstruction } from "./CostumeConstruction";
+import { buildCostumeConstruction } from "./buildCostumeConstruction";
 
 import { AutoMovieArchetypeCostumeGreave } from "../../weapons/AutoMovieArchetypeCostumeGreave";
 
@@ -14,5 +14,5 @@ export function createCostumeGreaveArchetype(
   AutoMovieArchetypeCostumeGreave.Affordance,
   AutoMovieArchetypeCostumeGreave.Dimension
 > {
-  return CostumeConstruction("greave", params, seed, ArmourLimb);
+  return buildCostumeConstruction("greave", params, seed, limbArmourCells);
 }

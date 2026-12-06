@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
-import { OxRecipe } from "../internal/quadruped-anatomy/OxRecipe";
+import { OX_CONSTRUCTION } from "../internal/quadruped-anatomy/OX_CONSTRUCTION";
 import type { CreateCohortQuadrupedAffordance } from "../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 
@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeOx {
    * Radius/length ratios of coarse identifying rods; not anatomical
    * measurements.
    */
-  export const CONSTRUCTION: Readonly<IConstruction> = OxRecipe.CONSTRUCTION;
+  export const CONSTRUCTION: Readonly<IConstruction> = OX_CONSTRUCTION;
 
   /**
    * The coarse horn and ear rods' proportions, the shape of `CONSTRUCTION`; not

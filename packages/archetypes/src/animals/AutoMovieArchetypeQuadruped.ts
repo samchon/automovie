@@ -17,7 +17,9 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQua
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedLameness } from "./AutoMovieArchetypeQuadrupedLameness";
 import type { EquineFootworkTechnique } from "../internal/equine-footing/EquineFootworkTechnique";
-import { QuadrupedRecipe } from "../internal/quadruped-anatomy/QuadrupedRecipe";
+import { EquineNodding } from "../internal/equine-body-placement/EquineNodding";
+import { QUADRUPED_KINDS } from "../internal/quadruped-anatomy/QUADRUPED_KINDS";
+import { QUADRUPED_SPECIES } from "../internal/quadruped-anatomy/QUADRUPED_SPECIES";
 import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import { QuadrupedRecord } from "../internal/quadruped-placement/QuadrupedRecord";
 import type { IQuadrupedTimedCuesCued } from "../internal/quadruped-gait/IQuadrupedTimedCuesCued";
@@ -87,7 +89,7 @@ export namespace AutoMovieArchetypeQuadruped {
     | "deer";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = QuadrupedRecipe.KINDS;
+  export const KINDS: readonly Kind[] = QUADRUPED_KINDS;
 
   /** The four existing equids, which share the horse tack contract. */
   export const EQUIDS: readonly ("horse" | "pony" | "donkey" | "mule")[] = [
@@ -251,7 +253,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * Equid head-carried vocabulary: neck, head, bridle, optional ear plates, the
    * optional jaw, upper lip and nostrils.
    */
-  export const BRIDLED: readonly string[] = QuadrupedRecipe.BRIDLED;
+  export const BRIDLED: readonly string[] = EquineNodding;
 
   /**
    * Each kind's species. Every equid stands at the horse's angles
@@ -265,7 +267,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * their duty factors, limb phases or transitions.
    */
   export const SPECIES: Readonly<Record<Kind, ISpecies>> =
-    QuadrupedRecipe.SPECIES;
+    QUADRUPED_SPECIES;
 
   /**
    * What a quadruped's producer publishes with it

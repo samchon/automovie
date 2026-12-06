@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 
 import { PROJECTILE_FUZE } from "./PROJECTILE_FUZE";
-import { StageTokenConstruction } from "./StageTokenConstruction";
+import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
 
 import { stageTokenSphere } from "./stageTokenSphere";
 
@@ -18,7 +18,7 @@ export function createStageGrenadePropArchetype(
   AutoMovieArchetypeStageGrenadeProp.Affordance,
   AutoMovieArchetypeStageGrenadeProp.Dimension
 > {
-  return StageTokenConstruction(
+  return buildStageTokenConstruction(
     "grenade",
     params,
     seed,

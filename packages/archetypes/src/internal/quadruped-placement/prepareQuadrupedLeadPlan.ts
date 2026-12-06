@@ -12,7 +12,7 @@ import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
  * Admit one neck and retain its independent fixed-size assembly plan.
  */
 export function prepareQuadrupedLeadPlan(
-  rig: AutoMovieArchetypeQuadrupedBody.IRig,
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius">,
   tack: AutoMovieArchetypeQuadrupedLead.IParams,
   archetype: string,
 ): IQuadrupedLeadPlan {

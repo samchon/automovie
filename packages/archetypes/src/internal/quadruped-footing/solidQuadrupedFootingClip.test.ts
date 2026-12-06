@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometry,
   IAutoMovieModelPart,
   IAutoMoviePrimitiveShape,
   IAutoMovieVector3,
@@ -8,8 +9,12 @@ import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConve
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidQuadrupedFootingClip } from "./solidQuadrupedFootingClip";
 
+function solid(id: string, geometry: IAutoMovieGeometry): IAutoMovieModelPart {
+  return { id, name: null, geometry, material: null, attachedBone: null, transform: null };
+}
+
 function part(shape: IAutoMoviePrimitiveShape): IAutoMovieModelPart {
-  return { id: "solid", geometry: { type: "primitive", shape } } as IAutoMovieModelPart;
+  return solid("solid", { type: "primitive", shape });
 }
 
 const CUBE: IAutoMovieVector3[] = [-1, 1].flatMap((x: number) =>
@@ -37,7 +42,7 @@ describe("solidQuadrupedFootingClip", (): void => {
 
   test("clips a mesh part by its own convex cell, with its faces", (): void => {
     const cell: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(CUBE);
-    const rock = { id: "rock", geometry: cell.geometry } as IAutoMovieModelPart;
+    const rock: IAutoMovieModelPart = solid("rock", cell.geometry);
     const solid = solidQuadrupedFootingClip(rock, new Map([["rock", cell]]));
     assert.ok(solid?.kind === "hull");
     assert.deepEqual(solid.points, cell.points);
@@ -46,11 +51,11 @@ describe("solidQuadrupedFootingClip", (): void => {
 
   test("gives no solid for a plane and refuses a mesh without its matching cell", (): void => {
     assert.equal(
-      solidQuadrupedFootingClip(part({ type: "plane", width: 1, depth: 1 } as IAutoMoviePrimitiveShape), undefined),
+      solidQuadrupedFootingClip(part({ type: "plane", width: 1, depth: 1 }), undefined),
       undefined,
     );
     const cell: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(CUBE);
-    const rock = { id: "rock", geometry: cell.geometry } as IAutoMovieModelPart;
+    const rock: IAutoMovieModelPart = solid("rock", cell.geometry);
     assert.throws(() => solidQuadrupedFootingClip(rock, undefined), /matching convex cell/);
   });
 });

@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { StageShaftConstruction } from "./StageShaftConstruction";
+import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 
 import { AutoMovieArchetypeStageHammerProp } from "../../props/AutoMovieArchetypeStageHammerProp";
 
@@ -16,7 +16,7 @@ export function createStageHammerPropArchetype(
   AutoMovieArchetypeStageHammerProp.Affordance,
   AutoMovieArchetypeStageHammerProp.Dimension
 > {
-  return StageShaftConstruction(
+  return buildStageShaftConstruction(
     "offsetHammer",
     params,
     seed,

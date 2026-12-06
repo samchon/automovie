@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { ArmourTorso } from "./ArmourTorso";
+import { torsoArmourCells } from "./torsoArmourCells";
 
-import { CostumeConstruction } from "./CostumeConstruction";
+import { buildCostumeConstruction } from "./buildCostumeConstruction";
 
 import { AutoMovieArchetypeCostumeMail } from "../../weapons/AutoMovieArchetypeCostumeMail";
 
@@ -14,5 +14,5 @@ export function createCostumeMailArchetype(
   AutoMovieArchetypeCostumeMail.Affordance,
   AutoMovieArchetypeCostumeMail.Dimension
 > {
-  return CostumeConstruction("mail", params, seed, ArmourTorso);
+  return buildCostumeConstruction("mail", params, seed, torsoArmourCells);
 }

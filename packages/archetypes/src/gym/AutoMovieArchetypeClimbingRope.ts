@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
 import { CLIMBING_ROPE_BANDS } from "../internal/suspended-apparatus/CLIMBING_ROPE_BANDS";
 import { CLIMBING_ROPE_UNITS } from "../internal/suspended-apparatus/CLIMBING_ROPE_UNITS";
-import { createClimbingRopeArchetype } from "../internal/suspended-apparatus/createClimbingRopeArchetype";
+import { createClimbingRope } from "../internal/suspended-apparatus/createClimbingRope";
 
 /** Public operations for Auto Movie Archetype Climbing Rope. */
 export namespace AutoMovieArchetypeClimbingRope {
@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeClimbingRope {
     AutoMovieArchetypeClimbingRope.Affordance,
     AutoMovieArchetypeClimbingRope.Dimension
   > {
-    return createClimbingRopeArchetype(params, seed);
+    return createClimbingRope(params, seed);
   }
 
   /**

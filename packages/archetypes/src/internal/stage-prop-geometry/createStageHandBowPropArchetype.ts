@@ -6,7 +6,7 @@ import { BOW_BRACE } from "./BOW_BRACE";
 import { BOW_DRAW_LENGTH } from "./BOW_DRAW_LENGTH";
 import { BOW_STRING } from "./BOW_STRING";
 import type { IStageHandBowPropWood } from "./IStageHandBowPropWood";
-import { StageBowConstruction } from "./StageBowConstruction";
+import { buildStageBowConstruction } from "./buildStageBowConstruction";
 import { bowLimbs } from "./bowLimbs";
 import { AutoMovieArchetypeStageHandBowProp } from "../../weapons/AutoMovieArchetypeStageHandBowProp";
 
@@ -19,7 +19,7 @@ export function createStageHandBowPropArchetype(
   AutoMovieArchetypeStageHandBowProp.Dimension
 > {
   const kind: AutoMovieArchetypeStageHandBowProp.Kind = params.kind;
-  return StageBowConstruction(kind, params, seed, (builder, d) => {
+  return buildStageBowConstruction(kind, params, seed, (builder, d) => {
     // The string a brace height clear of the belly; each limb a straight rod from the grip to its nock, lifted so the lower limb's tilted collider, a capsule as long as the rod, rests on the floor.
     const length: number = d.length!;
     const r: number = d.depth! / 2;

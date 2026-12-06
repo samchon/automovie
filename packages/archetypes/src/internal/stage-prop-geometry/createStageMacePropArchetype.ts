@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { StageShaftConstruction } from "./StageShaftConstruction";
+import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 
 import { AutoMovieArchetypeStageMaceProp } from "../../props/AutoMovieArchetypeStageMaceProp";
 
@@ -14,7 +14,7 @@ export function createStageMacePropArchetype(
   AutoMovieArchetypeStageMaceProp.Affordance,
   AutoMovieArchetypeStageMaceProp.Dimension
 > {
-  return StageShaftConstruction(
+  return buildStageShaftConstruction(
     "mace",
     params,
     seed,

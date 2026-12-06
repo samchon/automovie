@@ -12,6 +12,7 @@ import { EQUINE_SIDE_SADDLE_WIDTH } from "./EQUINE_SIDE_SADDLE_WIDTH";
 import { EQUINE_SIDE_SADDLE_WEIGHT } from "./EQUINE_SIDE_SADDLE_WEIGHT";
 import { EQUINE_SIDE_SADDLE_HEAD } from "./EQUINE_SIDE_SADDLE_HEAD";
 import { EQUINE_SIDE_SADDLE_SHORTER } from "./EQUINE_SIDE_SADDLE_SHORTER";
+import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 
 /**
  * Lay the side saddle, its heads, its stirrup and its reins on an equid under
@@ -125,6 +126,10 @@ export function layEquineSideSaddle(
     ),
     width: d.stirrupWidth,
     drop: d.stirrupDrop - EQUINE_SIDE_SADDLE_SHORTER,
+    leathers: [
+      HORSE_BANDS.stirrupDrop.minimum - EQUINE_SIDE_SADDLE_SHORTER,
+      HORSE_BANDS.stirrupDrop.maximum - EQUINE_SIDE_SADDLE_SHORTER,
+    ],
     saddle: { x: EQUINE_SIDE_SADDLE_WIDTH / 2, y: top - 0.02 },
     barrel: solidsQuadrupedAttachments(rig).trunk,
     color: "#3a2a20",

@@ -7,11 +7,13 @@ import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
 
 /** Prepare indexed floor readers. Only a declared span changes its geometry. */
 export function preparePoseQuadrupedRestFloor(
-  source: Pick<AutoMovieArchetype, "parts" | "convexCells" | "spans">,
+  source: Pick<AutoMovieArchetype, "parts" | "convexCells"> & {
+    readonly spans: readonly Pick<AutoMovieArchetypeSpan.ISpan, "id">[];
+  },
   parts: readonly IAutoMovieModelPart[] = source.parts,
 ): readonly QuadrupedRestFloorPartFloor[] {
   const flexible: ReadonlySet<string> = new Set(
-    source.spans.map((span: AutoMovieArchetypeSpan.ISpan): string => span.id),
+    source.spans.map((span: Pick<AutoMovieArchetypeSpan.ISpan, "id">): string => span.id),
   );
   return parts.map((part: IAutoMovieModelPart): QuadrupedRestFloorPartFloor => {
     if (flexible.has(part.id))

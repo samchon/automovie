@@ -1,0 +1,97 @@
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
+import { BOW_BANDS } from "../archery-geometry/BOW_BANDS";
+import { BOW_BRACES } from "./BOW_BRACES";
+import { BOW_MODELS } from "./BOW_MODELS";
+import { BOW_UNITS } from "./BOW_UNITS";
+import { BOW_WEIGHTS } from "./BOW_WEIGHTS";
+import type { IStageBowConstructionModel } from "./IStageBowConstructionModel";
+import type { IStageBowConstructionWeight } from "./IStageBowConstructionWeight";
+
+/**
+ * Prepare the stored digital bow silhouette.
+ *
+ * Resolve a display model and dimensions on the original draw axes before
+ * invoking the selected shape.
+ * Parameter kind: The saved profile label.
+ * Parameter build: The selected digital shape and contact builder.
+ * Parameter params: See the input options of the selected form.
+ * Parameter seed: Uses the original named draw session to resolve omitted settings.
+ * Returns: The digital model and its authored contact frames.
+ * For inputs the selected catalogue profile
+ * cannot use.
+ */
+export function buildStageBowConstruction(
+  kind: AutoMovieArchetypeBow.Kind,
+  params: Omit<AutoMovieArchetypeBow.IParams, "kind">,
+  seed: number | undefined,
+  build: (
+    builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeBow.Affordance,
+      AutoMovieArchetypeBow.Dimension
+    >,
+    dimensions: Readonly<
+      Partial<Record<AutoMovieArchetypeBow.Dimension, number>>
+    >,
+  ) => AutoMovieArchetype<
+    AutoMovieArchetypeBow.Affordance,
+    AutoMovieArchetypeBow.Dimension
+  >,
+): AutoMovieArchetype<
+  AutoMovieArchetypeBow.Affordance,
+  AutoMovieArchetypeBow.Dimension
+> {
+  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBow.Dimension> =
+    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBow.Dimension>(
+      "bow",
+      BOW_UNITS,
+      seed,
+      params,
+    );
+
+  // A longbow is one of the three read approximations, its mass and draw whole; a recurve one of the maker's two lengths with its brace band; a horse bow one of the two read bows, drawn at one of its maker's draw weights.
+  const model: IStageBowConstructionModel =
+    draw.model<AutoMovieArchetypeBow.Model>(
+      "model",
+      params.model,
+      BOW_MODELS[kind],
+    );
+  const weight: IStageBowConstructionWeight =
+    draw.model<AutoMovieArchetypeBow.Weight>(
+      "weight",
+      params.weight,
+      BOW_WEIGHTS[kind],
+    );
+  const bands: Readonly<
+    Partial<Record<AutoMovieArchetypeBow.Dimension, IAutoMovieArchetypeBand>>
+  > = {
+    ...BOW_BANDS[kind],
+    ...(model.name === undefined ? {} : BOW_BRACES[model.name]),
+  };
+  const d: Partial<Record<AutoMovieArchetypeBow.Dimension, number>> = {
+    ...draw.dimensions(bands, BOW_BANDS),
+    ...model.figures,
+    ...weight.figures,
+  };
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeBow.Affordance,
+    AutoMovieArchetypeBow.Dimension
+  > = new AutoMovieArchetypeBuilder({
+    material: "composite",
+    acoustic: "wood",
+    id: params.id,
+    name:
+      kind === "longbow"
+        ? "longbow"
+        : kind === "recurve"
+          ? "recurve bow"
+          : kind === "crossbow"
+            ? "crossbow"
+            : "horse bow",
+    draw,
+  });
+  return build(builder, d);
+}

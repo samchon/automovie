@@ -17,7 +17,8 @@ import type { DeerCohortsName } from "./DeerCohortsName";
 
 import { buildDeerBody } from "./buildDeerBody";
 
-import { DeerRecipe } from "./DeerRecipe";
+import { DEER_ANTLERS } from "./DEER_ANTLERS";
+import { DEER_CONSTRUCTION } from "./DEER_CONSTRUCTION";
 
 import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -83,7 +84,7 @@ export function createDeerArchetype(
       }
       if (params.antlers === false) return;
       const radius: number =
-        (DeerRecipe.ANTLERS.baseLong + DeerRecipe.ANTLERS.baseShort) / 4;
+        (DEER_ANTLERS.baseLong + DEER_ANTLERS.baseShort) / 4;
       const base: IAutoMovieVector3 =
         AutoMovieArchetypeQuadrupedHeadAttachment.attach(
           rig,
@@ -95,10 +96,10 @@ export function createDeerArchetype(
           radius,
         );
       const root: number = base.x - rig.poll.x;
-      const lateral: number = DeerRecipe.ANTLERS.tipWidth / 2 - root;
+      const lateral: number = DEER_ANTLERS.tipWidth / 2 - root;
       // A tip spacing wider than the beam leaves it no rise.
       const riseSquared: number =
-        DeerRecipe.ANTLERS.curve * DeerRecipe.ANTLERS.curve -
+        DEER_ANTLERS.curve * DEER_ANTLERS.curve -
         lateral * lateral;
       if (riseSquared <= 0)
         throw new RangeError(
@@ -120,22 +121,22 @@ export function createDeerArchetype(
             radius,
             { x: rig.poll.x + sign * root, y: base.y, z: base.z },
             {
-              x: rig.poll.x + (sign * DeerRecipe.ANTLERS.tipWidth) / 2,
+              x: rig.poll.x + (sign * DEER_ANTLERS.tipWidth) / 2,
               y: base.y + rise,
               z: base.z,
             },
             { color: "#b2a184" },
           );
-          for (let i: number = 1; i <= DeerRecipe.CONSTRUCTION.tines; i++) {
-            const share: number = i / (DeerRecipe.CONSTRUCTION.tines + 1);
+          for (let i: number = 1; i <= DEER_CONSTRUCTION.tines; i++) {
+            const share: number = i / (DEER_CONSTRUCTION.tines + 1);
             const startX: number =
               rig.poll.x + sign * (root + lateral * share);
             const startY: number = base.y + rise * share;
             const length: number =
-              DeerRecipe.ANTLERS.curve * DeerRecipe.CONSTRUCTION.tineLength;
+              DEER_ANTLERS.curve * DEER_CONSTRUCTION.tineLength;
             builder.rod(
               `${side}AntlerTine${i}`,
-              radius * DeerRecipe.CONSTRUCTION.tineRadius,
+              radius * DEER_CONSTRUCTION.tineRadius,
               { x: startX, y: startY, z: base.z },
               {
                 x: startX,

@@ -2,6 +2,7 @@ import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { admitSteeringTrajectoryArchetype } from "./admitSteeringTrajectoryArchetype";
 
 // A 10 m straight into a 90 degree turn of radius 8 m and out, at 4 m/s.
@@ -39,14 +40,11 @@ test("refuses a fast easement with the transition that halves its rate", (): voi
   assert.throws(
     () => admitSteeringTrajectoryArchetype("car", plan(4), 1 / 16, "is too fast"),
     (error: unknown): boolean => {
-      const refusal = error as {
-        axis: string;
-        feasible: { kind: string; minimum: number; maximum: null };
-      };
-      assert.equal(refusal.axis, "trajectory.transition");
-      assert.equal(refusal.feasible.kind, "range");
-      assert.ok(Math.abs(refusal.feasible.minimum - 8) <= 1e-12);
-      assert.equal(refusal.feasible.maximum, null);
+      assert.ok(error instanceof AutoMovieArchetypeRefusal && error.feasible?.kind === "range");
+      assert.equal(error.axis, "trajectory.transition");
+      const { minimum, maximum } = error.feasible;
+      assert.ok(minimum !== null && Math.abs(minimum - 8) <= 1e-12, `${minimum}`);
+      assert.equal(maximum, null);
       return true;
     },
   );

@@ -15,7 +15,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 import { readQuadrupedJoints } from "./readQuadrupedJoints";
-import { preparePrepareQuadrupedPose } from "../quadruped-placement/preparePrepareQuadrupedPose";
+import { prepareQuadrupedPose } from "../quadruped-placement/prepareQuadrupedPose";
 import type { IQuadrupedPosePlanPrepared } from "../quadruped-placement/IQuadrupedPosePlanPrepared";
 import type { IQuadrupedPosePlanSample } from "../quadruped-placement/IQuadrupedPosePlanSample";
 import type { QuadrupedPosePlanGoals } from "../quadruped-placement/QuadrupedPosePlanGoals";
@@ -75,7 +75,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
   const contactCarriers: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
     ...params.contacts,
   ];
-  const prepared: IQuadrupedPosePlanPrepared<Id, Dimension> = preparePrepareQuadrupedPose(
+  const prepared: IQuadrupedPosePlanPrepared<Id, Dimension> = prepareQuadrupedPose(
     animal,
     partCarriers,
     contactCarriers,

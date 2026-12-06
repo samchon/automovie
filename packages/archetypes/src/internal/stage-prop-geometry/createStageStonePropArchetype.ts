@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { StageTokenConstruction } from "./StageTokenConstruction";
+import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
 
 import { stageTokenSphere } from "./stageTokenSphere";
 
@@ -14,7 +14,7 @@ export function createStageStonePropArchetype(
   AutoMovieArchetypeStageStoneProp.Affordance,
   AutoMovieArchetypeStageStoneProp.Dimension
 > {
-  return StageTokenConstruction("stone", params, seed, (builder, d, model) =>
+  return buildStageTokenConstruction("stone", params, seed, (builder, d, model) =>
     stageTokenSphere(builder, d, "stone", model),
   );
 }

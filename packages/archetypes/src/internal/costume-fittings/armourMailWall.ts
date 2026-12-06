@@ -5,7 +5,7 @@ import { ARMOUR_PROFILE_TORSO } from "./ARMOUR_PROFILE_TORSO";
 import { refuseArmourProfile } from "./refuseArmourProfile";
 
 /**
- * The shirt's torso/neck/side/sleeve coverage is shared with ArmourTorso.
+ * The shirt's torso/neck/side/sleeve coverage is shared with torsoArmourCells.
  */
 export function armourMailWall(
   size: IAutoMovieVector3,

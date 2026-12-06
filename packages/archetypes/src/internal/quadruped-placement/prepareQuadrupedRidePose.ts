@@ -13,7 +13,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 import type { IPrepareQuadrupedPosePrepared } from "./IPrepareQuadrupedPosePrepared";
-import { preparePrepareQuadrupedPose } from "./preparePrepareQuadrupedPose";
+import { prepareQuadrupedPose } from "./prepareQuadrupedPose";
 import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
 import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import type { IQuadrupedLimbRange } from "../quadruped-anatomy/IQuadrupedLimbRange";
@@ -67,7 +67,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   const bindings: ReturnType<typeof ofQuadrupedCarriage> =
     ofQuadrupedCarriage(animal, species);
   const pose: IPrepareQuadrupedPosePrepared<Id, Dimension> =
-    preparePrepareQuadrupedPose(animal, bindings.parts, bindings.contacts, true);
+    prepareQuadrupedPose(animal, bindings.parts, bindings.contacts, true);
   const neutral: IQuadrupedPosePlanState = pose.read();
   const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
     x: 1,

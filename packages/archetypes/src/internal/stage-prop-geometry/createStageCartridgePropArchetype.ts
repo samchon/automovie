@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { StageTokenConstruction } from "./StageTokenConstruction";
+import { buildStageTokenConstruction } from "./buildStageTokenConstruction";
 
 import { AutoMovieArchetypeStageCartridgeProp } from "../../weapons/AutoMovieArchetypeStageCartridgeProp";
 
@@ -16,7 +16,7 @@ export function createStageCartridgePropArchetype(
   AutoMovieArchetypeStageCartridgeProp.Affordance,
   AutoMovieArchetypeStageCartridgeProp.Dimension
 > {
-  return StageTokenConstruction("cartridge", params, seed, (builder, d) => {
+  return buildStageTokenConstruction("cartridge", params, seed, (builder, d) => {
     const r: number = d.diameter! / 2;
     builder.rod(
       "paper",

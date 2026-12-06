@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { StageBladeConstruction } from "./StageBladeConstruction";
+import { buildStageBladeConstruction } from "./buildStageBladeConstruction";
 
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "../../props/AutoMovieArchetypeStageTwoHandedSwordProp";
 
@@ -14,7 +14,7 @@ export function createStageTwoHandedSwordPropArchetype(
   AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
   AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
 > {
-  return StageBladeConstruction(
+  return buildStageBladeConstruction(
     "longsword",
     params,
     seed,

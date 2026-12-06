@@ -22,8 +22,8 @@ import { joinQuadrupedEquipmentBearing } from "./joinQuadrupedEquipmentBearing";
  */
 export function packQuadrupedEquipmentBearing(
   plan: IQuadrupedEquipmentPlan,
-  rig: AutoMovieArchetypeQuadrupedBody.IRig,
-  pack: AutoMovieArchetypeQuadrupedEquipment.IPack,
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "back" | "barrel">,
+  pack: Pick<AutoMovieArchetypeQuadrupedEquipment.IPack, "length" | "railRadius" | "clearance">,
   side: "left" | "right",
   rail: IAutoMovieVector3,
   color: string,

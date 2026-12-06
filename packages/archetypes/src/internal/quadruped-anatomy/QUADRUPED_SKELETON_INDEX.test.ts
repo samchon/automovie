@@ -25,10 +25,16 @@ describe("QUADRUPED_SKELETON_INDEX", (): void => {
       const fore = ["ForeScapula", "ForeHumerus", "ForeRadius", "ForeCannon", "ForePastern"];
       const hind = ["HindFemur", "HindTibia", "HindCannon", "HindPastern"];
       for (const chain of [fore, hind]) {
-        const places = chain.map(
-          (name) => QUADRUPED_SKELETON_INDEX[`${side}${name}` as keyof typeof QUADRUPED_SKELETON_INDEX],
-        );
-        for (let k = 1; k < places.length; k++) assert.ok(places[k - 1]! < places[k]!);
+        const index: Map<string, number> = new Map(Object.entries(QUADRUPED_SKELETON_INDEX));
+        const places: number[] = chain.map((name: string): number => {
+          const place: number | undefined = index.get(`${side}${name}`);
+          assert.ok(place !== undefined, `${side}${name} is a bone`);
+          return place;
+        });
+        places.reduce((previous: number, place: number): number => {
+          assert.ok(previous < place, `${side} ${chain.join(", ")}`);
+          return place;
+        });
       }
     }
     assert.ok(QUADRUPED_SKELETON_INDEX.neck < QUADRUPED_SKELETON_INDEX.head);

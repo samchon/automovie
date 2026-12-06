@@ -85,8 +85,11 @@ describe("prepareTimingQuadrupedGaitArchetype", (): void => {
 
   test("omits the hind duty when no bracket row separates it", (): void => {
     const table: AutoMovieArchetypeQuadrupedGait.ClockSource = source();
-    const canter: AutoMovieArchetypeQuadrupedGait.IGait =
-      table.table.gaits.canter!;
+    const canter: AutoMovieArchetypeQuadrupedGait.IGait | undefined =
+      table.table.gaits.canter;
+    assert.ok(canter !== undefined, "the source has a canter");
+    const [row] = canter.rows;
+    assert.ok(row !== undefined, "the canter has a row");
     const shared: AutoMovieArchetypeQuadrupedGait.ClockSource = {
       ...table,
       table: {
@@ -94,7 +97,7 @@ describe("prepareTimingQuadrupedGaitArchetype", (): void => {
         gaits: {
           canter: {
             ...canter,
-            rows: [canter.rows[0]!, { ...canter.rows[0]!, speed: 6 }],
+            rows: [row, { ...row, speed: 6 }],
           },
         },
       },

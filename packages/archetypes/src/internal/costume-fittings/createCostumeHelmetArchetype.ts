@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { ArmourHelmet } from "./ArmourHelmet";
+import { helmetArmourCells } from "./helmetArmourCells";
 
-import { CostumeConstruction } from "./CostumeConstruction";
+import { buildCostumeConstruction } from "./buildCostumeConstruction";
 
 import { AutoMovieArchetypeCostumeHelmet } from "../../weapons/AutoMovieArchetypeCostumeHelmet";
 
@@ -15,5 +15,5 @@ export function createCostumeHelmetArchetype(
   AutoMovieArchetypeCostumeHelmet.Dimension
 > {
   const kind: AutoMovieArchetypeCostumeHelmet.Kind = params.kind;
-  return CostumeConstruction(kind, params, seed, ArmourHelmet);
+  return buildCostumeConstruction(kind, params, seed, helmetArmourCells);
 }

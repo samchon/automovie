@@ -27,6 +27,11 @@ export interface IEquineStirrupProps {
    */
   drop: number;
   /**
+   * The least and the greatest drop the leather adjusts to, metres; `drop`
+   * lies between them.
+   */
+  leathers: readonly [number, number];
+  /**
    * Saddle box side's absolute x and its thickness midpoint y.
    */
   saddle: IEquineStirrupSection;

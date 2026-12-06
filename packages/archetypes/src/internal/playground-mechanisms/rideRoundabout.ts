@@ -1,12 +1,12 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type {
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRoundaboutRide } from "../../architecture/AutoMovieArchetypeRoundaboutRide";
+import { ROUNDABOUT_RATE } from "./ROUNDABOUT_RATE";
+import { UNIT_SCALE } from "./UNIT_SCALE";
+import { Y_AXIS } from "./Y_AXIS";
 
 /**
  * A roundabout turned by a pusher on the ride's clock: the disc model
@@ -22,20 +22,20 @@ export function rideRoundabout(
   placement: IAutoMovieTransform,
   ride: AutoMovieArchetypeRoundaboutRide.IRideParams,
 ): AutoMovieArchetypeRoundaboutRide.IRideResult {
-  if (ride.release <= RATE)
+  if (ride.release <= ROUNDABOUT_RATE)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "roundabout",
       axis: "release",
       value: ride.release,
-      feasible: { kind: "range", minimum: RATE, maximum: null, unit: "s" },
+      feasible: { kind: "range", minimum: ROUNDABOUT_RATE, maximum: null, unit: "s" },
       reason: "the pusher releases the disc after the ride starts",
       fix: "give a positive release second",
     });
   const released: number = ride.driven(ride.release);
-  const speed: number = (released - ride.driven(ride.release - RATE)) / RATE;
+  const speed: number = (released - ride.driven(ride.release - ROUNDABOUT_RATE)) / ROUNDABOUT_RATE;
   const spin: (angleDeg: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    AutoMovieEngineQuaternion.prepareAxisAngle(Y_AXIS);
   function angle(t: number): number {
     return t <= ride.release
       ? ride.driven(Math.max(0, t))
@@ -46,24 +46,9 @@ export function rideRoundabout(
     angle,
     disc: (t: number): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
-        scale: ONE,
+        scale: UNIT_SCALE,
         translation: { x: 0, y: 0, z: 0 },
         rotation: spin(angle(t)),
       }),
   };
 }
-
-/**
- * A unit scale: the rides move rigid frames.
- */
-const ONE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
-
-/**
- * The spindle's axis.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/**
- * The step that reads the driven angle's rate at release, seconds.
- */
-const RATE: number = 1e-3;

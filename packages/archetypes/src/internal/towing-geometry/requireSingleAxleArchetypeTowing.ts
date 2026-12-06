@@ -9,7 +9,7 @@ import { refuseTowingArchetypeTowing } from "./refuseTowingArchetypeTowing";
  * other support.
  */
 export function requireSingleAxleArchetypeTowing<Id extends string, D extends string>(
-  trailer: AutoMovieArchetype<Id, D>,
+  trailer: Pick<AutoMovieArchetype<Id, D>, "archetype">,
   coupling: Id,
   support: ArchetypeTowingSupport<Id> | undefined,
 ): IArchetypeTowingSingleAxleSupport {

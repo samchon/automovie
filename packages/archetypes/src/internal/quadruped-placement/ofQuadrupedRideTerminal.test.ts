@@ -23,7 +23,10 @@ function near(actual: number, expected: number): void {
 }
 
 describe("ofQuadrupedRideTerminal", (): void => {
-  const pastern = AutoMovieArchetypeHorse.create().parts.find((part) => part.id === "leftForePastern")!;
+  const pastern: IAutoMovieModelPart | undefined = AutoMovieArchetypeHorse.create().parts.find(
+    (part: IAutoMovieModelPart): boolean => part.id === "leftForePastern",
+  );
+  assert.ok(pastern !== undefined, "the horse has a left fore pastern");
   const bar = (type: "capsule" | "cylinder"): IAutoMovieModelPart => ({
     ...pastern,
     geometry: { type: "primitive", shape: { type, radius: RADIUS, height: HEIGHT } },

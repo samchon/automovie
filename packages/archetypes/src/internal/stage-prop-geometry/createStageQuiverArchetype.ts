@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { StageCarrierConstruction } from "./StageCarrierConstruction";
+import { buildStageCarrierConstruction } from "./buildStageCarrierConstruction";
 import { facingWearerStageCarrierConstruction } from "./facingWearerStageCarrierConstruction";
 
 import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
@@ -17,7 +17,7 @@ export function createStageQuiverArchetype(
   AutoMovieArchetypeStageQuiver.Affordance,
   AutoMovieArchetypeStageQuiver.Dimension
 > {
-  return StageCarrierConstruction(
+  return buildStageCarrierConstruction(
     "quiver",
     params,
     seed,

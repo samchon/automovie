@@ -35,17 +35,27 @@ export function stringsStringedConstruction(
       bridge.z + share * atBridge,
     );
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(from, to);
+    const length: number = AutoMovieEngineVector3.length(along);
+    // The frame keeps `out` and projects `along` off it, so `out` is the up
+    // direction made perpendicular to the string: the bar then lies along the
+    // string's own slope from the nut to the bridge.
+    const rise: number = along.y / length;
+    const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      (-rise * along.x) / length,
+      1 - rise * rise,
+      (-rise * along.z) / length,
+    );
     builder.affordance({
       id: `string${k}`,
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        out,
         along,
       ),
       extent: null,
-      length: AutoMovieEngineVector3.length(along),
+      length,
     });
   }
 }

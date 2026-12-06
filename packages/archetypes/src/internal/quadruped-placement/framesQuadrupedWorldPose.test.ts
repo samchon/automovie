@@ -1,4 +1,4 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { framesQuadrupedWorldPose } from "./framesQuadrupedWorldPose";
@@ -11,6 +11,15 @@ const ABOUT_X = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
 
 function near(actual: number, expected: number): void {
   assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} is not ${expected}`);
+}
+
+function posed(
+  frames: readonly (IAutoMovieTransform | undefined)[],
+  place: number,
+): IAutoMovieTransform {
+  const frame: IAutoMovieTransform | undefined = frames[place];
+  assert.ok(frame !== undefined, `place ${place} is posed`);
+  return frame;
 }
 
 describe("framesQuadrupedWorldPose", (): void => {
@@ -28,19 +37,19 @@ describe("framesQuadrupedWorldPose", (): void => {
       { root: { translation: { x: 10, y: 1, z: 0 }, rotation: ABOUT_Y, scale: UNIT }, local },
       { translation: { x: 10, y: 0, z: 0 }, rotation: ABOUT_Y, scale: UNIT },
     );
-    const trunk = frames[0]!;
+    const trunk: IAutoMovieTransform = posed(frames, 0);
     near(trunk.translation.x, 0);
     near(trunk.translation.y, 1);
     near(trunk.translation.z, 0);
     near(Math.abs(trunk.rotation.w), 1);
-    const neck = frames[2]!;
+    const neck: IAutoMovieTransform = posed(frames, 2);
     near(neck.translation.x, 0);
     near(neck.translation.y, 1);
     near(neck.translation.z, 1);
     near(Math.abs(neck.rotation.x), Math.SQRT1_2);
     near(Math.abs(neck.rotation.w), Math.SQRT1_2);
     // The neck's quarter turn about +X lays the head's +Y attachment along +Z.
-    const head = frames[8]!;
+    const head: IAutoMovieTransform = posed(frames, 8);
     near(head.translation.x, 0);
     near(head.translation.y, 1);
     near(head.translation.z, 1.5);
@@ -55,8 +64,9 @@ describe("framesQuadrupedWorldPose", (): void => {
       { translation: { x: 0, y: 0, z: 0 }, rotation: ABOUT_Y, scale: UNIT },
     );
     // -Z in the world is +X in the placement's model space.
-    near(frames[0]!.translation.x, 2);
-    near(frames[0]!.translation.z, 0);
-    assert.deepEqual(frames[0]!.scale, UNIT);
+    const trunk: IAutoMovieTransform = posed(frames, 0);
+    near(trunk.translation.x, 2);
+    near(trunk.translation.z, 0);
+    assert.deepEqual(trunk.scale, UNIT);
   });
 });

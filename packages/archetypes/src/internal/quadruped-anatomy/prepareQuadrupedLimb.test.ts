@@ -44,8 +44,10 @@ describe("QuadrupedLimb.prepare", (): void => {
     assert.deepEqual(solved[0], root);
     assert.deepEqual(solved[4], goal);
     assert.notEqual(solved[0], root, "the root is copied");
-    for (let index: number = 0; index < 4; index++)
-      assert.ok(Math.abs(distance(solved[index]!, solved[index + 1]!) - 1) <= 1e-12);
+    solved.reduce((previous: IAutoMovieVector3, next: IAutoMovieVector3): IAutoMovieVector3 => {
+      assert.ok(Math.abs(distance(previous, next) - 1) <= 1e-12);
+      return next;
+    });
     for (const point of solved) assert.equal(point.x, 0);
   });
 
@@ -61,9 +63,11 @@ describe("QuadrupedLimb.prepare", (): void => {
 
   test("refuses controls that cannot form a planar four-bar chain", (): void => {
     const points: IAutoMovieVector3[] = straight(1);
+    const [root] = points;
+    assert.ok(root !== undefined, "the limb has a root");
     for (const source of [
       points.slice(1),
-      [points[0]!, points[0]!, ...points.slice(2)],
+      [root, root, ...points.slice(2)],
       points.map((point: IAutoMovieVector3, index: number): IAutoMovieVector3 =>
         index === 2 ? { ...point, x: 1e-6 } : point,
       ),

@@ -87,7 +87,11 @@ export namespace AutoMovieArchetypeBicycle {
    * The free dimensions, metres unless stated:
    *
    * - `wheelDiameter`: a wheel with its tyre.
-   * - `wheelbase`: axle to axle.
+   * - `headAngle`: the steering axis from the horizontal, degrees. With
+   *   `forkOffset`, it sets the front axle, and so the wheelbase, from the
+   *   head of the fork, as a frame's own geometry does.
+   * - `forkOffset`: the front axle ahead of the steering axis, perpendicular
+   *   to it.
    * - `bottomBracket`: the crank axle above the ground.
    * - `crank`: a crank arm's length, axle to pedal spindle.
    * - `stance`: the distance between the two crank arms' outer faces across the
@@ -103,7 +107,8 @@ export namespace AutoMovieArchetypeBicycle {
    */
   export type Dimension =
     | "wheelDiameter"
-    | "wheelbase"
+    | "headAngle"
+    | "forkOffset"
     | "bottomBracket"
     | "crank"
     | "stance"
@@ -120,7 +125,8 @@ export namespace AutoMovieArchetypeBicycle {
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
   > = {
     wheelDiameter: "m",
-    wheelbase: "m",
+    headAngle: "degrees",
+    forkOffset: "m",
     bottomBracket: "m",
     crank: "m",
     stance: "m",
@@ -150,10 +156,17 @@ export namespace AutoMovieArchetypeBicycle {
       "ISO 5775 622 mm bead seat plus twice a 25 to 40 mm tyre (Wikipedia, ISO 5775, https://en.wikipedia.org/wiki/ISO_5775)",
       true,
     ),
-    wheelbase: AutoMovieArchetypeBand.metres(
-      0.97,
-      1.05,
-      BICYCLE_DATA_GEOMETRY,
+    headAngle: AutoMovieArchetypeBand.of(
+      "degrees",
+      71,
+      74,
+      "road bicycle head tube angles of about 71 to 74 degrees (Wikipedia, Bicycle and motorcycle geometry, https://en.wikipedia.org/wiki/Bicycle_and_motorcycle_geometry; road.cc, Bike geometry 101, https://road.cc/content/feature/bike-geometry-101-learn-why-frame-angles-trail-matter-267512)",
+      true,
+    ),
+    forkOffset: AutoMovieArchetypeBand.metres(
+      0.04,
+      0.055,
+      "road fork offsets (rake) of 40 to 55 mm (Wikipedia, Bicycle and motorcycle geometry, https://en.wikipedia.org/wiki/Bicycle_and_motorcycle_geometry; road.cc, How to read a bike geometry table, https://road.cc/content/feature/how-read-bike-geometry-table-268675)",
       true,
     ),
     bottomBracket: AutoMovieArchetypeBand.metres(

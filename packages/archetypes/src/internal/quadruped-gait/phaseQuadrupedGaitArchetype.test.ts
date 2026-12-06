@@ -1,5 +1,5 @@
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { phaseQuadrupedGaitArchetype } from "./phaseQuadrupedGaitArchetype";
 
@@ -34,7 +34,7 @@ const SOURCE: AutoMovieArchetypeQuadrupedGait.ClockSource = {
 
 describe("phaseQuadrupedGaitArchetype", (): void => {
   test("reads the declared touchdown on the left lead", (): void => {
-    for (const limb of Object.keys(PHASES) as AutoMovieArchetypeQuadrupedBody.Limb[])
+    for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS)
       assert.equal(
         phaseQuadrupedGaitArchetype(SOURCE, { gait: "canter", lead: "left" }, limb),
         PHASES[limb],

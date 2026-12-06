@@ -35,7 +35,8 @@ describe("ofSeaArchetype", (): void => {
       assert.ok(sea.components.length > 0);
       assert.equal(sea.components.length, baseline.components.length);
       for (const [index, part] of sea.components.entries()) {
-        const base: AutoMovieArchetypeSea.IComponent = baseline.components[index]!;
+        const base: AutoMovieArchetypeSea.IComponent | undefined = baseline.components[index];
+        assert.ok(base, `baseline component ${index}`);
         // Froude scaling: frequency as 1/sqrt(H), wavenumber as 1/H, amplitude as H.
         near((part.frequency * Math.sqrt(height)) / base.frequency, 1);
         near((part.wavenumber * height) / base.wavenumber, 1);

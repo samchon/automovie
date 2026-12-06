@@ -84,8 +84,12 @@ describe("layerCanineAttentionArchetype", (): void => {
       marks.map(({ label }) => label),
       ["attendOn", "attendOff", "attendOn", "attendOff"],
     );
-    for (const [index, time] of [0.5, 0.75, 1.3, 2.2].entries())
-      assert.ok(nclose(marks[index]!.time, time));
+    for (const [index, time] of [0.5, 0.75, 1.3, 2.2].entries()) {
+      const mark: AutoMovieArchetypeRide.IRideInstant | undefined =
+        marks[index];
+      assert.ok(mark !== undefined, `mark ${index} is laid`);
+      assert.ok(nclose(mark.time, time));
+    }
     assert.deepEqual(
       turned.instants.filter((instant) => !attentionMark(instant)),
       base.instants,

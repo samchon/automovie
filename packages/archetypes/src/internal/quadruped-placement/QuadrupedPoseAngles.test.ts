@@ -32,11 +32,17 @@ const RIG: Parameters<typeof QuadrupedPoseAngles>[0] = {
 const ROOT: IAutoMovieTransform = { ...NEUTRAL, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
 const NECK: number = AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck;
 
+function neck(frames: readonly (IAutoMovieTransform | undefined)[]): IAutoMovieTransform {
+  const frame: IAutoMovieTransform | undefined = frames[NECK];
+  assert.ok(frame !== undefined, "the neck is posed");
+  return frame;
+}
+
 test("aims a carried neck along a world direction at any representable magnitude", (): void => {
   const lower = QuadrupedPoseAngles(RIG, AutoMovieEngineKinematics.prepareArticulatedRig(RIG));
   for (const scale of [1, Number.MAX_VALUE]) {
     const aimed = lower(ROOT, undefined, { neck: { kind: "direction", direction: { x: scale, y: scale, z: 0 } } });
-    const facing = AutoMovieEngineQuaternion.rotateVector(aimed.frames[NECK]!.rotation, { x: 0, y: 1, z: 0 });
+    const facing = AutoMovieEngineQuaternion.rotateVector(neck(aimed.frames).rotation, { x: 0, y: 1, z: 0 });
     assert.ok(vclose(facing, { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 }, ROUNDING), `scale ${scale}`);
   }
 });
@@ -44,6 +50,6 @@ test("aims a carried neck along a world direction at any representable magnitude
 test("cancels the carried yaw for a world rotation goal and refuses a zero direction", (): void => {
   const lower = QuadrupedPoseAngles(RIG, AutoMovieEngineKinematics.prepareArticulatedRig(RIG));
   const aligned = lower(ROOT, undefined, { neck: { kind: "rotation", rotation: NEUTRAL.rotation } });
-  assert.ok(qclose(aligned.frames[NECK]!.rotation, NEUTRAL.rotation, ROUNDING));
+  assert.ok(qclose(neck(aligned.frames).rotation, NEUTRAL.rotation, ROUNDING));
   assert.throws(() => lower(ROOT, undefined, { neck: { kind: "direction", direction: NEUTRAL.translation } }));
 });

@@ -1,4 +1,8 @@
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
@@ -12,6 +16,17 @@ function near(actual: number, expected: number): void {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
 }
 
+function placed(part: IAutoMovieModelPart): IAutoMovieVector3 {
+  assert.ok(part.transform !== null, `${part.id} is placed`);
+  return part.transform.translation;
+}
+
+function at<T>(items: readonly T[], k: number): T {
+  const item: T | undefined = items[k];
+  assert.ok(item !== undefined, `item ${k} exists`);
+  return item;
+}
+
 describe("emitApplyQuadrupedCarrierPose", (): void => {
   const horse = AutoMovieArchetypeHorse.create();
   const rest = prepareQuadrupedFrames(horse, QUADRUPED_SKELETON_BONES)(horse);
@@ -23,18 +38,19 @@ describe("emitApplyQuadrupedCarrierPose", (): void => {
       ...frame,
       translation: { ...frame.translation, y: frame.translation.y + 0.5 },
     }));
-    const before = horse.parts.map((part) => part.transform!.translation.y);
+    const before: number[] = horse.parts.map((part): number => placed(part).y);
     const moved = emitApplyQuadrupedCarrierPose(horse, rest, lifted, carriage.parts, carriage.contacts);
     assert.equal(moved.parts.length, horse.parts.length);
     moved.parts.forEach((part, k): void => {
-      assert.equal(part.id, horse.parts[k]!.id);
-      near(part.transform!.translation.y, before[k]! + 0.5);
-      near(part.transform!.translation.x, horse.parts[k]!.transform!.translation.x);
+      const source: IAutoMovieModelPart = at(horse.parts, k);
+      assert.equal(part.id, source.id);
+      near(placed(part).y, at(before, k) + 0.5);
+      near(placed(part).x, placed(source).x);
     });
     moved.affordances.forEach((contact, k): void =>
-      near(contact.frame.translation.y, horse.affordances[k]!.frame.translation.y + 0.5),
+      near(contact.frame.translation.y, at(horse.affordances, k).frame.translation.y + 0.5),
     );
-    horse.parts.forEach((part, k): void => assert.equal(part.transform!.translation.y, before[k]));
+    horse.parts.forEach((part, k): void => assert.equal(placed(part).y, before[k]));
   });
 
   test("moves a part by its own carrier, not the trunk's, when only that bone moves", (): void => {
@@ -47,7 +63,7 @@ describe("emitApplyQuadrupedCarrierPose", (): void => {
     horse.parts.forEach((part, k): void => {
       const shift = part.id === "head" ? 0.25 : carriage.parts[k] === undefined ? 0 : null;
       if (shift === null) return;
-      near(moved.parts[k]!.transform!.translation.z, part.transform!.translation.z + shift);
+      near(placed(at(moved.parts, k)).z, placed(part).z + shift);
     });
   });
 });

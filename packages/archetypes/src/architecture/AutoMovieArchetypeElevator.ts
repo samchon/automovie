@@ -3,7 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "../internal/building-access/ADA_RANGES";
-import { AutoMovieArchetypeElevatorData } from "../internal/passenger-conveyance/AutoMovieArchetypeElevatorData";
+import { ELEVATOR_ADA_SOURCE } from "../internal/passenger-conveyance/ELEVATOR_ADA_SOURCE";
+import { ELEVATOR_CALL_SOURCE } from "../internal/passenger-conveyance/ELEVATOR_CALL_SOURCE";
 
 import { createElevatorArchetype } from "../internal/passenger-conveyance/createElevatorArchetype";
 
@@ -159,27 +160,27 @@ export namespace AutoMovieArchetypeElevator {
     width: AutoMovieArchetypeBand.metres(
       2.03,
       2.03,
-      AutoMovieArchetypeElevatorData.ADA,
+      ELEVATOR_ADA_SOURCE,
     ),
     depth: AutoMovieArchetypeBand.metres(
       1.37,
       1.37,
-      AutoMovieArchetypeElevatorData.ADA,
+      ELEVATOR_ADA_SOURCE,
     ),
     returnDepth: AutoMovieArchetypeBand.metres(
       1.295,
       1.295,
-      AutoMovieArchetypeElevatorData.ADA,
+      ELEVATOR_ADA_SOURCE,
     ),
     door: AutoMovieArchetypeBand.metres(
       1.049,
       1.065,
-      AutoMovieArchetypeElevatorData.ADA,
+      ELEVATOR_ADA_SOURCE,
     ),
     callHeight: AutoMovieArchetypeBand.metres(
       ADA_RANGES.reach.low,
       ADA_RANGES.reach.high,
-      AutoMovieArchetypeElevatorData.CALL,
+      ELEVATOR_CALL_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

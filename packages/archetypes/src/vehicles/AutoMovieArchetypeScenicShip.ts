@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ScenicShipRecipe } from "../internal/watercraft-geometry/ScenicShipRecipe";
+import { SCENIC_SHIP_KINDS } from "../internal/watercraft-geometry/SCENIC_SHIP_KINDS";
 
 import { createScenicShipArchetype } from "../internal/watercraft-geometry/createScenicShipArchetype";
 
@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeScenicShip {
   export type Kind = "oared" | "squareSail" | "wheelhouse";
 
   /** Kind choices in historical sequence. */
-  export const KINDS: readonly Kind[] = ScenicShipRecipe.KINDS;
+  export const KINDS: readonly Kind[] = SCENIC_SHIP_KINDS;
 
   /**
    * Hull length, maximum beam, draft below still water and deck freeboard in

@@ -28,8 +28,8 @@ import { joinQuadrupedEquipmentBearing } from "./joinQuadrupedEquipmentBearing";
  */
 export function yokeQuadrupedEquipmentBearing(
   plan: IQuadrupedEquipmentPlan,
-  rig: AutoMovieArchetypeQuadrupedBody.IRig,
-  yoke: AutoMovieArchetypeQuadrupedEquipment.IYoke,
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius">,
+  yoke: Pick<AutoMovieArchetypeQuadrupedEquipment.IYoke, "radius" | "neckAt" | "clearance">,
   beam: IAutoMovieVector3,
   color: string,
 ): void {

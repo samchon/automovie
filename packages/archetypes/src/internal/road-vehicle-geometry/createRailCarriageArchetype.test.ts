@@ -39,10 +39,11 @@ describe("createRailCarriageArchetype", (): void => {
   });
 
   test("draws a repeatable seeded height inside the 17 to 19 inch band", (): void => {
-    const heights: number[] = [31, 32, 33].map(
-      (seed: number): number =>
-        createRailCarriageArchetype({}, seed).dimensions.seatHeight!,
-    );
+    const heights: number[] = [31, 32, 33].map((seed: number): number => {
+      const height: number | undefined = createRailCarriageArchetype({}, seed).dimensions.seatHeight;
+      assert.ok(height !== undefined, `seed ${seed} draws a seat height`);
+      return height;
+    });
     for (const height of heights) {
       assert.ok(height >= 17 * AutoMovieArchetypeUnits.INCH);
       assert.ok(height <= 19 * AutoMovieArchetypeUnits.INCH);

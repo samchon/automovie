@@ -2,7 +2,7 @@ import "@automovie/engine";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { PianoPedalConstruction } from "./PianoPedalConstruction";
+import { pedalPianoConstruction } from "./pedalPianoConstruction";
 
 import { KEYBOARD_CONSTRUCTION_ESTIMATES } from "./KEYBOARD_CONSTRUCTION_ESTIMATES";
 import { KEYBOARD_CONSTRUCTION_KEYS } from "./KEYBOARD_CONSTRUCTION_KEYS";
@@ -46,7 +46,7 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
       color: "#1d1b1a",
     },
   );
-  PianoPedalConstruction(builder, back);
+  pedalPianoConstruction(builder, back);
   for (const [id, sign] of [
     ["cheek-left", 1],
     ["cheek-right", -1],

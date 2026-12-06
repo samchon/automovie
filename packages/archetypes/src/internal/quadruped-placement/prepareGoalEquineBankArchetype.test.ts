@@ -50,20 +50,23 @@ describe("prepareGoalEquineBankArchetype", (): void => {
     const { plan, asked } = ground();
     const sat = prepareGoalEquineBankArchetype(WINDOWS, NEUTRAL, ATTACHMENT, plan)(5, GOAL, STILL);
     const tucked = -0.5 + AutoMovieArchetypeEquineBank.TUCK * 1;
-    near(sat.x!, 0.2);
+    assert.ok(sat.x !== undefined, "the sitting goal sets its X");
+    near(sat.x, 0.2);
     near(sat.z, tucked);
     assert.deepEqual(asked, [{ x: 0.2, y: -1, z: tucked }]);
     assert.deepEqual(sat.surface, { point: { x: 0.2, y: -1.2, z: tucked }, normal: { x: 0, y: 1, z: 0 } });
     near(sat.lift, 0);
     near(sat.fold, AutoMovieArchetypeEquineBank.HOCK);
-    near(Math.abs(sat.orientation!.w), 1);
+    assert.ok(sat.orientation !== undefined, "the sitting goal orients the hoof");
+    near(Math.abs(sat.orientation.w), 1);
   });
 
   test("blends from the gait's goal by the slide's share while sitting down", (): void => {
     const { plan } = ground();
     // Halfway through the entry the minimum-jerk share is one half.
     const half = prepareGoalEquineBankArchetype(WINDOWS, NEUTRAL, ATTACHMENT, plan)(1, GOAL, STILL);
-    near(half.x!, 0.25);
+    assert.ok(half.x !== undefined, "the blended goal sets its X");
+    near(half.x, 0.25);
     near(half.z, (0.4 + (-0.5 + AutoMovieArchetypeEquineBank.TUCK)) / 2);
     near(half.lift, 0.04);
     near(half.fold, 15 + AutoMovieArchetypeEquineBank.HOCK / 2);
@@ -79,12 +82,16 @@ describe("prepareGoalEquineBankArchetype", (): void => {
     };
     const sat = prepareGoalEquineBankArchetype(WINDOWS, NEUTRAL, ATTACHMENT, plan)(5, GOAL, placement);
     const tucked = -0.5 + AutoMovieArchetypeEquineBank.TUCK;
-    near(asked[0]!.x, 10 + tucked);
-    near(asked[0]!.y, -1);
-    near(asked[0]!.z, -0.2);
-    near(sat.surface!.point.x, 0.2);
-    near(sat.surface!.point.y, -1.2);
-    near(sat.surface!.point.z, tucked);
-    near(sat.surface!.normal.y, 1);
+    const [query] = asked;
+    assert.ok(query !== undefined, "the footing is asked");
+    near(query.x, 10 + tucked);
+    near(query.y, -1);
+    near(query.z, -0.2);
+    const surface = sat.surface;
+    assert.ok(surface !== undefined && surface !== null, "the footing lands the hoof");
+    near(surface.point.x, 0.2);
+    near(surface.point.y, -1.2);
+    near(surface.point.z, tucked);
+    near(surface.normal.y, 1);
   });
 });

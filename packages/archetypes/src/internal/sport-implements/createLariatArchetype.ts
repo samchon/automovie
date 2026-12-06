@@ -98,6 +98,8 @@ export function createLariatArchetype(
     1,
     Math.round((d.length - used) / (2 * Math.PI * LARIAT_COIL)),
   );
+  // The coil hangs 0.3 m of rope past the hand: an authored allowance,
+  // unsourced, not a measured figure.
   const coilCentre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     r,

@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import { HorseRecipe } from "./HorseRecipe";
+import { HORSE_BODY } from "./HORSE_BODY";
 
 import { acrossQuadrupedBarrel } from "./acrossQuadrupedBarrel";
 
@@ -13,7 +13,7 @@ import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine
 /** The equid's joints and landmarks at rest. */
 export function rigEquineArchetype(
   dimensions: Readonly<Partial<Record<AutoMovieArchetypeEquine.Dimension, number>>>,
-  body: AutoMovieArchetypeQuadrupedBody.IBody = HorseRecipe.BODY,
+  body: AutoMovieArchetypeQuadrupedBody.IBody = HORSE_BODY,
 ): AutoMovieArchetypeEquine.IRig {
   const rest: AutoMovieArchetypeQuadrupedBody.IRig =
     AutoMovieArchetypeQuadrupedBody.rig(body, dimensions);

@@ -2,7 +2,13 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
-import { HorseRecipe } from "../internal/quadruped-anatomy/HorseRecipe";
+import { HORSE_BACK } from "../internal/quadruped-anatomy/HORSE_BACK";
+import { HORSE_BODY } from "../internal/quadruped-anatomy/HORSE_BODY";
+import { HORSE_BUTTOCK } from "../internal/quadruped-anatomy/HORSE_BUTTOCK";
+import { HORSE_LENGTHS } from "../internal/quadruped-anatomy/HORSE_LENGTHS";
+import { HORSE_MASS_SHARES } from "../internal/quadruped-anatomy/HORSE_MASS_SHARES";
+import { HORSE_PROFILE } from "../internal/quadruped-anatomy/HORSE_PROFILE";
+import { HORSE_STANCE } from "../internal/quadruped-anatomy/HORSE_STANCE";
 import type { IQuadrupedProportionsLengths } from "../internal/quadruped-anatomy/IQuadrupedProportionsLengths";
 import type { IQuadrupedProportionsMassShares } from "../internal/quadruped-anatomy/IQuadrupedProportionsMassShares";
 import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
@@ -106,7 +112,7 @@ export namespace AutoMovieArchetypeHorse {
    * https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4019204/fullTextXML).
    */
   export const LENGTHS: Readonly<IQuadrupedProportionsLengths> =
-    HorseRecipe.LENGTHS;
+    HORSE_LENGTHS;
 
   /**
    * Each bone's standing direction, degrees from straight down toward the
@@ -118,14 +124,14 @@ export namespace AutoMovieArchetypeHorse {
    * angles.
    */
   export const STANCE: Readonly<IQuadrupedProportionsStance> =
-    HorseRecipe.STANCE;
+    HORSE_STANCE;
 
   /**
    * The back, where the saddle sits, as a fraction of the height at the
    * withers: an estimate, no source read gives it. The withers themselves are a
    * ball on the trunk whose top stands at the withers height.
    */
-  export const BACK: number = HorseRecipe.BACK;
+  export const BACK: number = HORSE_BACK;
 
   /**
    * Mass shares, percent of body mass (Kubo et al. 1992, Table 5): the torso
@@ -135,7 +141,7 @@ export namespace AutoMovieArchetypeHorse {
    * metatarsus 0.4 and the digit 0.3.
    */
   export const MASS: Readonly<IQuadrupedProportionsMassShares> =
-    HorseRecipe.MASS;
+    HORSE_MASS_SHARES;
 
   /**
    * The point of buttock behind the point of shoulder, as a fraction of the
@@ -146,7 +152,7 @@ export namespace AutoMovieArchetypeHorse {
    * (https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6933663/fullTextXML).
    * The point of shoulder is taken at the shoulder joint.
    */
-  export const BUTTOCK: number = HorseRecipe.BUTTOCK;
+  export const BUTTOCK: number = HORSE_BUTTOCK;
 
   /**
    * The horse's body, the shared quadruped body's proportions: `LENGTHS`,
@@ -165,7 +171,7 @@ export namespace AutoMovieArchetypeHorse {
    * pastern alike, and each limb 0.08 m inside the barrel's side. The feet are
    * hooves, shod.
    */
-  export const BODY: AutoMovieArchetypeQuadrupedBody.IBody = HorseRecipe.BODY;
+  export const BODY: AutoMovieArchetypeQuadrupedBody.IBody = HORSE_BODY;
 
   /** The band of each free dimension. */
   export const BANDS: typeof HORSE_BANDS = HORSE_BANDS;
@@ -174,5 +180,5 @@ export namespace AutoMovieArchetypeHorse {
    * The horse's profile: its girth in the warmbloods' proportion to its height,
    * so its mass is their mean mass times the cube of its height's ratio.
    */
-  export const PROFILE: AutoMovieArchetypeEquine.IProfile = HorseRecipe.PROFILE;
+  export const PROFILE: AutoMovieArchetypeEquine.IProfile = HORSE_PROFILE;
 }

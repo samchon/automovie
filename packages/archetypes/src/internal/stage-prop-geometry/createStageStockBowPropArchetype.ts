@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { StageBowConstruction } from "./StageBowConstruction";
+import { buildStageBowConstruction } from "./buildStageBowConstruction";
 
 import { buildCrossbow } from "../stage-mechanisms/buildCrossbow";
 
@@ -14,5 +14,5 @@ export function createStageStockBowPropArchetype(
   AutoMovieArchetypeStageStockBowProp.Affordance,
   AutoMovieArchetypeStageStockBowProp.Dimension
 > {
-  return StageBowConstruction("crossbow", params, seed, buildCrossbow);
+  return buildStageBowConstruction("crossbow", params, seed, buildCrossbow);
 }

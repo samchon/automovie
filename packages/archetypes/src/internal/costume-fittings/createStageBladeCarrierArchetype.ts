@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 
-import { StageCarrierConstruction } from "../stage-prop-geometry/StageCarrierConstruction";
+import { buildStageCarrierConstruction } from "../stage-prop-geometry/buildStageCarrierConstruction";
 import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
 
 import { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
@@ -21,7 +21,7 @@ export function createStageBladeCarrierArchetype(
   AutoMovieArchetypeStageBladeCarrier.Dimension
 > {
   const kind: AutoMovieArchetypeStageBladeCarrier.Kind = params.kind;
-  return StageCarrierConstruction(kind, params, seed, (builder, d) => {
+  return buildStageCarrierConstruction(kind, params, seed, (builder, d) => {
     const length: number = d.length!;
     const thick: number = d.thickness! + HOLSTER_THROAT_LIP;
     builder.box(

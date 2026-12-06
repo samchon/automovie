@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { STAGE_FENCING_PROP_SABRE_EDGE } from "./STAGE_FENCING_PROP_SABRE_EDGE";
-import { StageBladeConstruction } from "./StageBladeConstruction";
+import { buildStageBladeConstruction } from "./buildStageBladeConstruction";
 import { roundGuardStageBladeConstruction } from "./roundGuardStageBladeConstruction";
 import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 
@@ -19,7 +19,7 @@ export function createStageFencingPropArchetype(
   AutoMovieArchetypeStageFencingProp.Dimension
 > {
   const kind: AutoMovieArchetypeStageFencingProp.Kind = params.kind;
-  return StageBladeConstruction(
+  return buildStageBladeConstruction(
     kind,
     params,
     seed,

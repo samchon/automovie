@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
-import { REFERENCEStageBayonetArchetype } from "../internal/stage-prop-geometry/REFERENCEStageBayonetArchetype";
+import { galleryStageBayonetParams } from "../internal/stage-prop-geometry/galleryStageBayonetParams";
 
 import { createStageBayonetArchetype } from "../internal/stage-prop-geometry/createStageBayonetArchetype";
 
@@ -88,6 +88,6 @@ export namespace AutoMovieArchetypeStageBayonet {
    * @returns A fresh musket input for standalone bayonet inspection.
    */
   export function REFERENCE(): Readonly<IParams> {
-    return REFERENCEStageBayonetArchetype();
+    return galleryStageBayonetParams();
   }
 }
