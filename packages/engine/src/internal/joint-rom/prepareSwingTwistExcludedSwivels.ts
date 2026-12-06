@@ -1,14 +1,7 @@
-import type {
-  IAutoMovieJointAxes,
-  IAutoMovieJointConstraint,
-  IAutoMovieJointRotationFrame,
-  IAutoMovieQuaternion,
-  IAutoMovieRestFrame,
-  IAutoMovieSwivelArcs,
-} from "@automovie/interface";
-
-import { AutoMovieEngineSwivelArcs } from "../../kinematics/AutoMovieEngineSwivelArcs";
+import type { IAutoMovieQuaternion, IAutoMovieSwivelArcs } from "@automovie/interface";
 import { prepareSwingTwistRefusedArcs } from "./prepareSwingTwistRefusedArcs";
+import type { ISwingTwistExcludedSwivelsProps } from "./ISwingTwistExcludedSwivelsProps";
+import { prepareArcsCover } from "../swivel-arcs/prepareArcsCover";
 
 /**
  * Prepare the swivels a joint's swing-twist range provably refuses: for a joint whose
@@ -66,30 +59,5 @@ export function prepareSwingTwistExcludedSwivels(
   return (
     rotation: (swivel: number) => IAutoMovieQuaternion,
   ): ((low: number, high: number) => boolean) =>
-    AutoMovieEngineSwivelArcs.prepareCovers(arcs(rotation));
-}
-
-interface ISwingTwistExcludedSwivelsProps {
-  /**
-   * The basis the caller decomposes the rotation on, admitted and normalized
-   * (`normalizeJointAxes`).
-   */
-  basis: IAutoMovieJointAxes;
-
-  /**
-   * The rest frame the caller lifts its angles by; omitted, they are clinical.
-   */
-  frame?: IAutoMovieRestFrame | undefined;
-
-  /**
-   * The joint's resolved range of motion; one without a swing-twist gate
-   * refuses nothing.
-   */
-  constraint: IAutoMovieJointConstraint | null;
-
-  /**
-   * The frame the range reads the joint in (`scanJointRom`'s: the caller's
-   * rig's, or `swingTwistRange.of`'s).
-   */
-  joint: IAutoMovieJointRotationFrame;
+    prepareArcsCover(arcs(rotation));
 }

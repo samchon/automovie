@@ -9,11 +9,10 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
 } from "@automovie/interface";
-
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+import { prepareResolvePose } from "../../pose-resolution/prepareResolvePose";
+import { add } from "../../vectors/vector3";
+import { multiply, rotateVector } from "../../rotation/quaternion";
 
 /** Resolve one bone with a cached demand or bind raw forward kinematics. */
 export function prepareResolveAttachment(
@@ -23,12 +22,12 @@ export function prepareResolveAttachment(
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   prepared?: IAutoMovieSkeletonPoseResolution.IBoneDemand,
 ): (parentPose: IAutoMoviePose) => IAutoMovieTransform {
-  const index: number = AutoMovieEngineBoneIndex[attachment.parentBone];
+  const index: number = BONE_INDEX[attachment.parentBone];
   const raw:
     | ((pose: IAutoMoviePose) => IAutoMovieResolvedBone[])
     | undefined =
     prepared === undefined
-      ? AutoMovieEngineKinematics.prepareResolvePose(
+      ? prepareResolvePose(
           parentSkeleton,
           jointAxes,
           restFrames,
@@ -47,14 +46,14 @@ export function prepareResolveAttachment(
         `resolveAttachment: parent bone "${attachment.parentBone}" is not in the skeleton`,
       );
     return {
-      translation: AutoMovieEngineVector3.add(
+      translation: add(
         seat.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        rotateVector(
           seat.worldRotation,
           offset.translation,
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: multiply(
         seat.worldRotation,
         offset.rotation,
       ),

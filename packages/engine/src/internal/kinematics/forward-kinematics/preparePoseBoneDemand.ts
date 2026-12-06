@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 
 /** Select unique, reachable rows in ascending order. Omission selects all. */
@@ -12,7 +12,7 @@ export function preparePoseBoneDemand(
     requested === undefined,
   );
   for (const name of requested ?? []) {
-    const row: number = rig.rows[AutoMovieEngineBoneIndex[name]] ?? -1;
+    const row: number = rig.rows[BONE_INDEX[name]] ?? -1;
     if (row >= 0) demanded[row] = true;
   }
   return [...demanded.keys()].filter((row: number): boolean => demanded[row]!);

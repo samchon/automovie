@@ -1,4 +1,6 @@
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { DEG2RAD } from "../rotation/quaternion";
+import type { IMeridian } from "./IMeridian";
+import { clampUnit } from "./clampUnit";
 
 /**
  * Prepare the spherical distance, degrees, from a unit direction to a rectangle of
@@ -26,7 +28,6 @@ export function prepareSphericalBoxMiss(
   middle: readonly [number, number],
   outer: readonly [number, number] | null,
 ): (x: number, y: number, z: number) => number {
-  const DEG2RAD: number = AutoMovieEngineQuaternion.DEG2RAD;
   const [lowest, highest]: readonly [number, number] = middle;
   const bandOf: (x: number) => number = (x: number): number => {
     const abduction: number = Math.asin(clampUnit(-x)) / DEG2RAD;
@@ -63,19 +64,4 @@ export function prepareSphericalBoxMiss(
     }
     return least;
   };
-}
-
-/**
- * One bounding meridian's outer angle.
- */
-interface IMeridian {
-  sine: number;
-  cosine: number;
-}
-
-/**
- * A value within the unit interval either way.
- */
-function clampUnit(value: number): number {
-  return Math.max(-1, Math.min(1, value));
 }

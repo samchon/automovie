@@ -1,16 +1,21 @@
-import {
-  type IAutoMovieVector3,
-  type IAutoMovieHeightSurface,
-  type IAutoMoviePropSupportFace,
+import type {
+  IAutoMoviePropSupportFace,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineSpace } from "../../space/index";
-import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
+import { transformPoint } from "../matrix/matrix4";
+import {
+  cross as crossVector3,
+  dot,
+  length as lengthVector3,
+  subtract,
+} from "../vectors/vector3";
 import type { IModelRestFaces } from "./IModelRestFaces";
 import type { IModelRestPart } from "./IModelRestPart";
+import type { ITriangle } from "./ITriangle";
+import { STEEPNESS } from "./STEEPNESS";
+import { determinantOfRows } from "../matrix/matrix3/determinantOfRows";
+import { partFaces } from "./partFaces";
 
 /**
  * The faces a staged model offers to rest things on and to hang things from,
@@ -49,11 +54,16 @@ export function modelRestFaces(
 ): IModelRestFaces {
   const upward: IAutoMoviePropSupportFace[] = [];
   const downward: IAutoMoviePropSupportFace[] = [];
-  const mirrored: boolean = determinant(matrix) < 0;
+  const mirrored: boolean =
+    determinantOfRows([
+      [matrix[0]!, matrix[4]!, matrix[8]!],
+      [matrix[1]!, matrix[5]!, matrix[9]!],
+      [matrix[2]!, matrix[6]!, matrix[10]!],
+    ]) < 0;
   for (const part of parts) {
     const points: IAutoMovieVector3[] = part.points.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineMatrix4.transformPoint(matrix, point),
+        transformPoint(matrix, point),
     );
     const flip: boolean = part.mirrored !== mirrored;
     const up: ITriangle[] = [];
@@ -73,11 +83,11 @@ export function modelRestFaces(
         points[
           part.indices === null ? 3 * index + 2 : part.indices[3 * index + 2]!
         ]!;
-      const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(b, a),
-        AutoMovieEngineVector3.subtract(c, a),
+      const cross: IAutoMovieVector3 = crossVector3(
+        subtract(b, a),
+        subtract(c, a),
       );
-      const length: number = AutoMovieEngineVector3.length(cross);
+      const length: number = lengthVector3(cross);
       if (length === 0) continue;
       const sign: number = flip ? -1 : 1;
       const normal: IAutoMovieVector3 = {
@@ -87,7 +97,7 @@ export function modelRestFaces(
       };
       const triangle: ITriangle = {
         normal,
-        offset: AutoMovieEngineVector3.dot(normal, a),
+        offset: dot(normal, a),
         vertices: [a, b, c],
       };
       if (normal.y >= STEEPNESS) up.push(triangle);
@@ -97,175 +107,4 @@ export function modelRestFaces(
     downward.push(...partFaces(down, tolerance));
   }
   return { upward, downward };
-}
-
-/**
- * The least world-Y component of a unit normal that makes a face a top, and its
- * negative an underside.
- */
-const STEEPNESS: number = 0.95;
-
-/**
- * One placed triangle with its outward unit normal and plane offset.
- */
-interface ITriangle {
-  /**
-   * Outward unit normal in world.
-   */
-  normal: IAutoMovieVector3;
-
-  /**
-   * The plane's signed distance from the world origin along the normal.
-   */
-  offset: number;
-
-  /**
-   * The triangle's three vertices in world metres.
-   */
-  vertices: IAutoMovieVector3[];
-}
-
-/**
- * One part's triangles of one orientation grouped into coplanar faces, in face
- * order.
- */
-function partFaces(
-  triangles: ITriangle[],
-  tolerance: number,
-): IAutoMoviePropSupportFace[] {
-  // A canonical triangle order first, so the groups the greedy pass seeds do
-  // not depend on the order the mesh lists its triangles in. Seeds then arrive
-  // in ascending offset, and a group whose offset lies more than the tolerance
-  // below the triangle's cannot take it, so the backward scan stops there and a
-  // terrain-sized mesh of distinct planes stays linear rather than quadratic.
-  triangles.sort(compareTriangles);
-  const groups: IGroup[] = [];
-  for (const triangle of triangles) {
-    let group: IGroup | undefined;
-    for (let index: number = groups.length - 1; index >= 0; --index) {
-      const candidate: IGroup = groups[index]!;
-      if (candidate.offset < triangle.offset - tolerance) break;
-      if (
-        triangle.vertices.every(
-          (vertex: IAutoMovieVector3): boolean =>
-            Math.abs(
-              AutoMovieEngineVector3.dot(candidate.normal, vertex) -
-                candidate.offset,
-            ) <= tolerance,
-        )
-      ) {
-        group = candidate;
-        break;
-      }
-    }
-    if (group === undefined)
-      groups.push({
-        normal: triangle.normal,
-        offset: triangle.offset,
-        points: [...triangle.vertices],
-      });
-    else group.points.push(...triangle.vertices);
-  }
-  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
-  return groups
-    .map((group: IGroup): IOrderedFace => {
-      const hull: IAutoMovieVector3[] = hullOf(group.points);
-      const height: IAutoMovieHeightSurface = {
-        height: {
-          kind: "plane",
-          originHeight: group.offset / group.normal.y,
-          slopeX: -group.normal.x / group.normal.y,
-          slopeZ: -group.normal.z / group.normal.y,
-        },
-      };
-      return {
-        first: hull[0]!,
-        level: prepareSurfaceGround(height)(hull[0]!.x, hull[0]!.z),
-        face: {
-          polygon: {
-            outer: AutoMovieEngineSpace.footprintRing(hull),
-            holes: [],
-          },
-          height,
-        },
-      };
-    })
-    .sort(
-      (a: IOrderedFace, b: IOrderedFace): number =>
-        a.level - b.level || a.first.x - b.first.x || a.first.z - b.first.z,
-    )
-    .map((entry: IOrderedFace): IAutoMoviePropSupportFace => entry.face);
-}
-
-/**
- * One coplanar group: the plane its first triangle seeded and every vertex
- * that joined it.
- */
-interface IGroup {
-  /**
-   * The seed triangle's outward unit normal.
-   */
-  normal: IAutoMovieVector3;
-
-  /**
-   * The seed triangle's plane offset.
-   */
-  offset: number;
-
-  /**
-   * Every vertex of the group's triangles in world metres.
-   */
-  points: IAutoMovieVector3[];
-}
-
-/**
- * One face with the keys it is ordered by.
- */
-interface IOrderedFace {
-  /**
-   * The hull's first vertex.
-   */
-  first: IAutoMovieVector3;
-
-  /**
-   * The face's height at that vertex.
-   */
-  level: number;
-
-  /**
-   * The face.
-   */
-  face: IAutoMoviePropSupportFace;
-}
-
-/**
- * Order triangles by plane offset, then normal, then vertex coordinates.
- */
-function compareTriangles(a: ITriangle, b: ITriangle): number {
-  const keys: number[] = [
-    a.offset - b.offset,
-    a.normal.x - b.normal.x,
-    a.normal.z - b.normal.z,
-    ...a.vertices.flatMap(
-      (vertex: IAutoMovieVector3, index: number): number[] => [
-        vertex.x - b.vertices[index]!.x,
-        vertex.y - b.vertices[index]!.y,
-        vertex.z - b.vertices[index]!.z,
-      ],
-    ),
-  ];
-  return keys.find((key: number): boolean => key !== 0) ?? 0;
-}
-
-/**
- * The determinant of a column-major affine matrix's linear part; negative when
- * it mirrors.
- */
-function determinant(m: readonly number[]): number {
-  return (
-    m[0]! * (m[5]! * m[10]! - m[9]! * m[6]!) -
-    m[4]! * (m[1]! * m[10]! - m[9]! * m[2]!) +
-    m[8]! * (m[1]! * m[6]! - m[5]! * m[2]!)
-  );
 }

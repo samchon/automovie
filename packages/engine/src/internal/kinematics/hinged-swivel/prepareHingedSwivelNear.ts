@@ -2,9 +2,9 @@ import type { IAutoMovieSwivelNear } from "@automovie/interface";
 
 import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import type { IHingedSwivelNearProps } from "./IHingedSwivelNearProps";
-import { AutoMovieEngineHingedArmSwivel } from "../../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { HINGED_SWIVEL_GOLDEN } from "./HINGED_SWIVEL_GOLDEN";
 import { prepareRefineHingedSwivel } from "../../hinged-arm-fit/prepareRefineHingedSwivel";
+import { hingedSwivelReach } from "./hingedSwivelReach";
 
 /**
  * The swivel of a hinged chain continued from the seed of a nearby fit
@@ -48,7 +48,7 @@ export function prepareHingedSwivelNear<T extends IHingedSwivelScore>(
     const near: IAutoMovieSwivelNear = props.near;
     // The bracket's half-width: one step for each frame the continuation
     // spans (`IAutoMovieSwivelNear.steps`), a rate limit on the swivel.
-    const half: number = AutoMovieEngineHingedArmSwivel.reach(near);
+    const half: number = hingedSwivelReach(near);
     const ratio: number = near.tolerance / (2 * half);
     const contraction: number =
       ratio === 0

@@ -1,7 +1,7 @@
 import type { IAutoMovieJointAxes, IAutoMovieJointAxesIssue } from "@automovie/interface";
 
 import { validateClinicalJointAxesBasis } from "./validateClinicalJointAxesBasis";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { normalize } from "../../vectors/vector3/normalize";
 
 /**
  * Admit a clinical axis basis and return its unit axes.
@@ -18,9 +18,9 @@ export function normalizeClinicalJointAxes(
     throw new Refusal(`${issue.path} ${issue.expected}`);
   }
   return {
-    flexion: AutoMovieEngineVector3.normalize(axes.flexion),
-    abduction: AutoMovieEngineVector3.normalize(axes.abduction),
-    twist: AutoMovieEngineVector3.normalize(axes.twist),
+    flexion: normalize(axes.flexion),
+    abduction: normalize(axes.abduction),
+    twist: normalize(axes.twist),
     ...(axes.twistPlacement === undefined
       ? {}
       : { twistPlacement: axes.twistPlacement }),

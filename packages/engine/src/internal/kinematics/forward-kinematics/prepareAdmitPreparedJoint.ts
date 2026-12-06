@@ -1,6 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
+import type { IJointComposer } from "../joint-rotation/IJointComposer";
+import { prepareJointToQuaternionOnBasis } from "../joint-rotation/prepareJointToQuaternionOnBasis";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 
 /** Convert the clinical angles in the prepared basis and compose the rotation. */
@@ -11,8 +12,8 @@ export function prepareAdmitPreparedJoint(
   abduction: number | null,
   twist: number | null,
 ) => IAutoMovieQuaternion {
-  const compose: AutoMovieEngineKinematicsJointRotation.IComposer =
-    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+  const compose: IJointComposer =
+    prepareJointToQuaternionOnBasis(
       convention.basis,
       convention.frame,
     );

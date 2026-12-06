@@ -35,8 +35,8 @@ export function prepareResolvePoseBoneDemand(
     prepareAdmitPreparedJoints(rig, demand.closure);
   const compose: ReturnType<typeof prepareComposePoseFrames> =
     prepareComposePoseFrames(tables);
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create();
+  const rotation: IAutoMovieQuaternion = identity();
+  const origin: IAutoMovieVector3 = create();
   const read: IPoseFrameReaders = prepareReadPoseFrameBones(
     rig,
     demand,

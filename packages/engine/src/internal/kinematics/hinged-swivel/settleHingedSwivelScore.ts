@@ -1,4 +1,4 @@
-import type { IHingedSwivelComparisonScore } from "./IHingedSwivelComparisonScore";
+import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import type { IHingedSwivelDeferredScore } from "./IHingedSwivelDeferredScore";
 import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
 
@@ -8,7 +8,7 @@ import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
  * readers answer them; an illegal one is ranked by its overshoot, so its
  * readers stay deferred. The deviation stays the bound it was.
  */
-export function settleHingedSwivelScore(scored: IHingedSwivelComparisonScore): IHingedSwivelDeferredScore {
+export function settleHingedSwivelScore(scored: IHingedSwivelScore): IHingedSwivelDeferredScore {
   if (
     (scored.exact === undefined && scored.tiebreak === undefined) ||
     !isHingedSwivelLegal(scored)

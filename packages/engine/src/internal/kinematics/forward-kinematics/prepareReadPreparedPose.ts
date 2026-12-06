@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import type { IPoseFrames } from "./IPoseFrames";
@@ -41,7 +41,7 @@ export function prepareReadPreparedPose(
         return bones;
       },
       index: (name: AutoMovieHumanoidBone): number =>
-        rig.rows[AutoMovieEngineBoneIndex[name]] ?? -1,
+        rig.rows[BONE_INDEX[name]] ?? -1,
       position: (index: number, into: IAutoMovieVector3): IAutoMovieVector3 => {
         const at: number = 3 * row(index);
         into.x = frames.position[at]!;

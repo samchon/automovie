@@ -5,12 +5,11 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
 import { skeletonRestFrames } from "./skeletonRestFrames";
+import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+import { placeTransformedPoint } from "../film-shared/placeTransformedPoint";
+import { add } from "../vectors/vector3";
+import { rotateVector } from "../rotation/quaternion";
 
 /**
  * Visit complete vertices in model part and mesh order.
@@ -34,7 +33,7 @@ export function visitModelRestVertices(
     model.skeleton === null ? null : skeletonRestFrames(model.skeleton);
   for (const part of model.parts) {
     const mesh: IAutoMovieMesh =
-      AutoMovieEngineGeometry.realizeGeometry(part.geometry).mesh;
+      realizeGeometry(part.geometry).mesh;
     const local: IAutoMovieTransform | null = part.transform;
     const frame:
       | Pick<IAutoMovieTransform, "translation" | "rotation">
@@ -49,13 +48,13 @@ export function visitModelRestVertices(
       const placed: IAutoMovieVector3 =
         local === null
           ? point
-          : AutoMovieEngineBeat.placeTransformedPoint(local, point);
+          : placeTransformedPoint(local, point);
       visit(
         frame === undefined
           ? placed
-          : AutoMovieEngineVector3.add(
+          : add(
               frame.translation,
-              AutoMovieEngineQuaternion.rotateVector(frame.rotation, placed),
+              rotateVector(frame.rotation, placed),
             ),
       );
     }

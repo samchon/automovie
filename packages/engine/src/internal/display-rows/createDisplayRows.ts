@@ -1,5 +1,5 @@
+import type { IAutoMovieDisplayRows } from "@automovie/interface";
 import { DISPLAY_ROW_LANES } from "./DISPLAY_ROW_LANES";
-import type { IDisplayRows } from "./IDisplayRows";
 
 /**
  * Allocate a performer's rows on a consumer's clock, every lane +0 until
@@ -9,8 +9,8 @@ import type { IDisplayRows } from "./IDisplayRows";
  * @returns The rows.
  */
 export function createDisplayRows(
-  clock: Omit<IDisplayRows, "values">,
-): IDisplayRows {
+  clock: Omit<IAutoMovieDisplayRows, "values">,
+): IAutoMovieDisplayRows {
   return {
     ...clock,
     values: new Float64Array(

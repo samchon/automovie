@@ -1,40 +1,12 @@
-import type {
-  IAutoMovieJointAxes,
-  IAutoMovieJointAxesIssue,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-
-const CLINICAL_AXES: readonly ClinicalAxisName[] = [
-  "flexion",
-  "abduction",
-  "twist",
-];
-
-/**
- * Length at or below which an axis names no direction.
- */
-const MIN_AXIS_LENGTH: number = 1e-9;
-
-/**
- * Largest absolute cosine two axes may have and still count as orthogonal.
- */
-const MAX_AXIS_DOT: number = 1e-6;
-
-/**
- * The axis pairs whose orthogonality is checked, reported on the second.
- */
-const CLINICAL_AXIS_PAIRS: readonly (readonly [
-  ClinicalAxisName,
-  ClinicalAxisName,
-])[] = [
-  ["flexion", "abduction"],
-  ["flexion", "twist"],
-  ["abduction", "twist"],
-];
-
-type ClinicalAxisName = "flexion" | "abduction" | "twist";
+import type { IAutoMovieJointAxes, IAutoMovieJointAxesIssue, IAutoMovieVector3 } from "@automovie/interface";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
+import { length as lengthVector3 } from "../../vectors/vector3/length";
+import { normalize as normalizeVector3 } from "../../vectors/vector3/normalize";
+import { CLINICAL_AXES } from "./CLINICAL_AXES";
+import { MIN_AXIS_LENGTH } from "./MIN_AXIS_LENGTH";
+import { MAX_AXIS_DOT } from "./MAX_AXIS_DOT";
+import { CLINICAL_AXIS_PAIRS } from "./CLINICAL_AXIS_PAIRS";
+import type { ClinicalAxisName } from "./ClinicalAxisName";
 
 /**
  * Report clinical axis basis issues in diagnostic order.
@@ -47,7 +19,7 @@ export function validateClinicalJointAxesBasis(
   let usable: number = 0;
 
   for (const jointAxis of CLINICAL_AXES) {
-    const length: number = AutoMovieEngineVector3.length(axes[jointAxis]);
+    const length: number = lengthVector3(axes[jointAxis]);
     if (length <= MIN_AXIS_LENGTH)
       issues.push({
         path: `${path}.${jointAxis}`,
@@ -59,13 +31,13 @@ export function validateClinicalJointAxesBasis(
 
   if (usable === CLINICAL_AXES.length) {
     const unit: Record<ClinicalAxisName, IAutoMovieVector3> = {
-      flexion: AutoMovieEngineVector3.normalize(axes.flexion),
-      abduction: AutoMovieEngineVector3.normalize(axes.abduction),
-      twist: AutoMovieEngineVector3.normalize(axes.twist),
+      flexion: normalizeVector3(axes.flexion),
+      abduction: normalizeVector3(axes.abduction),
+      twist: normalizeVector3(axes.twist),
     };
     for (const [a, b] of CLINICAL_AXIS_PAIRS)
       if (
-        Math.abs(AutoMovieEngineVector3.dot(unit[a], unit[b])) > MAX_AXIS_DOT
+        Math.abs(dotVector3(unit[a], unit[b])) > MAX_AXIS_DOT
       )
         issues.push({
           path: `${path}.${b}`,

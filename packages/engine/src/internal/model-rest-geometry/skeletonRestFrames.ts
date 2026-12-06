@@ -4,10 +4,9 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieTransform,
 } from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IAuthoredBone } from "./IAuthoredBone";
+import { add } from "../vectors/vector3";
+import { multiply, rotateVector } from "../rotation/quaternion";
 
 /**
  * Every bone's rest-pose frame in model space, composed down the parent
@@ -74,14 +73,14 @@ export function skeletonRestFrames(
       const parent: Pick<IAutoMovieTransform, "translation" | "rotation"> =
         resolve(bone.parent);
       frame = {
-        translation: AutoMovieEngineVector3.add(
+        translation: add(
           parent.translation,
-          AutoMovieEngineQuaternion.rotateVector(
+          rotateVector(
             parent.rotation,
             bone.rest.translation,
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: multiply(
           parent.rotation,
           bone.rest.rotation,
         ),

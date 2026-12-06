@@ -5,7 +5,7 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 
 /**
  * Index a skeleton's parent-child topology once, for forward-kinematics work
@@ -30,7 +30,7 @@ export function indexSkeletonTopology(
   const children: (IAutoMovieBone[] | undefined)[] = [];
   const named: boolean[] = [];
   for (const bone of skeleton.bones) {
-    const index: number = AutoMovieEngineBoneIndex[bone.bone];
+    const index: number = BONE_INDEX[bone.bone];
     if (named[index] === true)
       throw new Error(`Skeleton topology has duplicate bone "${bone.bone}".`);
     named[index] = true;
@@ -38,7 +38,7 @@ export function indexSkeletonTopology(
       roots.push(bone);
       continue;
     }
-    const parent: number = AutoMovieEngineBoneIndex[bone.parent];
+    const parent: number = BONE_INDEX[bone.parent];
     const siblings: IAutoMovieBone[] = children[parent] ?? [];
     siblings.push(bone);
     children[parent] = siblings;
@@ -46,7 +46,7 @@ export function indexSkeletonTopology(
   const reachableBones: AutoMovieHumanoidBone[] = [];
   function walk(bone: IAutoMovieBone): void {
     reachableBones.push(bone.bone);
-    for (const child of children[AutoMovieEngineBoneIndex[bone.bone]] ?? [])
+    for (const child of children[BONE_INDEX[bone.bone]] ?? [])
       walk(child);
   }
   for (const root of roots) walk(root);

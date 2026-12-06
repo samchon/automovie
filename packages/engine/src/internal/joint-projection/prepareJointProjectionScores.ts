@@ -1,12 +1,5 @@
-import type {
-  AutoMovieClinicalAxis,
-  IAutoMovieJointPose,
-  IAutoMovieQuaternion,
-  IAutoMovieRestFrame,
-} from "@automovie/interface";
-
-import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
-import { readNormalizedQuaternionScalars } from "../../internal/rotation/readNormalizedQuaternionScalars";
+import type { AutoMovieClinicalAxis, IAutoMovieJointPose, IAutoMovieQuaternion, IAutoMovieRestFrame } from "@automovie/interface";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "./IJointProjectionScorer";
@@ -14,6 +7,8 @@ import { prepareAdmitJointProjectionCandidate } from "./prepareAdmitJointProject
 import { prepareClinicalAxis } from "../hinged-arm-fit/prepareClinicalAxis";
 import { sameJointPose } from "./sameJointPose";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
+import type { ICandidate } from "./ICandidate";
+import { prepareScore } from "./prepareScore";
 
 /**
  * Rank the analytic box projector's admitted candidates under the
@@ -26,7 +21,7 @@ import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinge
  */
 export function prepareJointProjectionScores(
   mobile: readonly AutoMovieClinicalAxis[],
-  compose: AutoMovieEngineKinematicsJointRotation.IComposer,
+  compose: IJointComposer,
   frame: IAutoMovieRestFrame | undefined,
 ): IJointProjectionScorer {
   const axes: readonly IPrepareClinicalAxisClinicalAxis[] = mobile.map(
@@ -95,104 +90,5 @@ export function prepareJointProjectionScores(
     return requested
       ? { joint: best.joint, quaternion: { ...best.quaternion } }
       : best.joint;
-  };
-}
-
-/**
- * Four rounded products followed by three additions give gamma(4): Higham,
- * Accuracy and Stability of Numerical Algorithms, section 3.1;
- * https://epubs.siam.org/doi/10.1137/18M1226312 recalls gamma(n).
- */
-const GAMMA: number =
-  (4 * (Number.EPSILON / 2)) / (1 - 4 * (Number.EPSILON / 2));
-
-/**
- * One admitted candidate of a projection.
- */
-interface ICandidate extends IScore {
-  /**
-   * The admitted joint.
-   */
-  joint: IAutoMovieJointPose;
-
-  /**
-   * Its unnormalized composition.
-   */
-  quaternion: IAutoMovieQuaternion;
-
-  /**
-   * Squared clinical distance from the query reference.
-   */
-  distance: number;
-}
-
-/**
- * A composition's score against the target.
- */
-interface IScore {
-  /**
-   * Absolute normalized target dot.
-   */
-  value: number;
-
-  /**
-   * Four-product roundoff radius.
-   */
-  error: number;
-}
-
-/**
- * A reader of one joint's composition and score.
- */
-function prepareScore(
-  compose: AutoMovieEngineKinematicsJointRotation.IComposer,
-): (
-  local: IAutoMovieQuaternion,
-  joint: IAutoMovieJointPose,
-  distance: number,
-) => ICandidate {
-  return (
-    local: IAutoMovieQuaternion,
-    joint: IAutoMovieJointPose,
-    distance: number,
-  ): ICandidate => {
-    const { x, y, z, w }: IAutoMovieQuaternion = compose(joint);
-    return {
-      ...readNormalizedQuaternionScalars(x, y, z, w, normalizedScore, local),
-      joint,
-      quaternion: { x, y, z, w },
-      distance,
-    };
-  };
-}
-
-/**
- * The absolute dot and its roundoff radius; four least-subnormal units cover
- * gradual-underflow product errors.
- */
-function normalizedScore(
-  normalizedX: number,
-  normalizedY: number,
-  normalizedZ: number,
-  normalizedW: number,
-  local: IAutoMovieQuaternion,
-): IScore {
-  const x: number = local.x * normalizedX;
-  const y: number = local.y * normalizedY;
-  const z: number = local.z * normalizedZ;
-  const w: number = local.w * normalizedW;
-  let value: number = 0;
-  value += x;
-  value += y;
-  value += z;
-  value += w;
-  let magnitude: number = 0;
-  magnitude += Math.abs(x);
-  magnitude += Math.abs(y);
-  magnitude += Math.abs(z);
-  magnitude += Math.abs(w);
-  return {
-    value: Math.abs(value),
-    error: (GAMMA * magnitude) / (1 - GAMMA) + 4 * Number.MIN_VALUE,
   };
 }

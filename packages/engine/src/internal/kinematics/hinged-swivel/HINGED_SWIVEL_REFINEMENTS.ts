@@ -1,0 +1,7 @@
+import { ROM_TOLERANCE } from "../../joint-rom/ROM_TOLERANCE";
+import { HINGED_SWIVEL_GOLDEN } from "./HINGED_SWIVEL_GOLDEN";
+import { HINGED_SWIVEL_SWEEP_STEP } from "./HINGED_SWIVEL_SWEEP_STEP";
+
+export const HINGED_SWIVEL_REFINEMENTS: number = Math.ceil(
+  Math.log(ROM_TOLERANCE / (2 * HINGED_SWIVEL_SWEEP_STEP)) / Math.log(HINGED_SWIVEL_GOLDEN),
+);

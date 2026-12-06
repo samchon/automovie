@@ -1,15 +1,13 @@
-import type {
-  IAutoMovieJointConstraint,
-  IAutoMovieRestFrame,
-  IAutoMovieSwingTwistBasis,
-  IAutoMovieAngleRange,
-  IAutoMovieVector3,
-  IAutoMovieAxisFrame,
-} from "@automovie/interface";
-
+import type { IAutoMovieJointConstraint, IAutoMovieRestFrame, IAutoMovieSwingTwistBasis, IAutoMovieAngleRange } from "@automovie/interface";
 import type { ISwingTwistReachBound } from "./ISwingTwistReachBound";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { SWING_TWIST_REACH_MARGIN } from "./SWING_TWIST_REACH_MARGIN";
+import { cross as crossVector3 } from "../../vectors/vector3/cross";
+import { dot as dotVector3 } from "../../vectors/vector3/dot";
+import type { IInterval } from "./IInterval";
+import { OVERLAP } from "./OVERLAP";
+import { unit } from "./unit";
+import { admitted } from "./admitted";
+import { swingsOfLatitude } from "./swingsOfLatitude";
+import { swingsOfLongitude } from "./swingsOfLongitude";
 
 /**
  * Prepare a joint's bound.
@@ -39,9 +37,9 @@ export function prepareSwingTwistReachBound(
     !unit(basis.u) ||
     !unit(basis.f) ||
     !unit(basis.a) ||
-    Math.abs(AutoMovieEngineVector3.dot(basis.u, basis.f)) > 1e-9 ||
-    Math.abs(AutoMovieEngineVector3.dot(basis.u, basis.a)) > 1e-9 ||
-    Math.abs(AutoMovieEngineVector3.dot(basis.f, basis.a)) > 1e-9 ||
+    Math.abs(dotVector3(basis.u, basis.f)) > 1e-9 ||
+    Math.abs(dotVector3(basis.u, basis.a)) > 1e-9 ||
+    Math.abs(dotVector3(basis.f, basis.a)) > 1e-9 ||
     Math.abs(Math.abs(across) - 1) > 1e-9
   )
     return null;
@@ -50,14 +48,14 @@ export function prepareSwingTwistReachBound(
   const near: IInterval[] = admitted(flexion, frame?.flexion, -90, 90);
   const far: IInterval[] = admitted(flexion, frame?.flexion, 90, 270);
   const sides: IInterval[] = admitted(abduction, frame?.abduction, -180, 180);
-  const firstAcross: number = AutoMovieEngineVector3.dot(basis.e1, basis.a);
-  const secondAcross: number = AutoMovieEngineVector3.dot(basis.e2, basis.a);
+  const firstAcross: number = dotVector3(basis.e1, basis.a);
+  const secondAcross: number = dotVector3(basis.e2, basis.a);
   return (cosine: number, sine: number): ISwingTwistReachBound => {
     // w = cosine e1 + sine e2, on the scan's own circle axes.
     const k: number = (cosine * firstAcross + sine * secondAcross) / across;
-    const c: number = AutoMovieEngineVector3.dot(
+    const c: number = dotVector3(
       basis.a,
-      AutoMovieEngineVector3.cross(basis.u, {
+      crossVector3(basis.u, {
         x: cosine * basis.e1.x + sine * basis.e2.x,
         y: cosine * basis.e1.y + sine * basis.e2.y,
         z: cosine * basis.e1.z + sine * basis.e2.z,
@@ -150,127 +148,5 @@ export function prepareSwingTwistReachBound(
     return alone
       ? { most: bound, cell, low, high }
       : { most: bound, cell, low: null, high: null };
-  };
-}
-
-/**
- * A closed interval of degrees.
- */
-interface IInterval {
-  /**
-   * Its least.
-   */
-  low: number;
-
-  /**
-   * Its greatest.
-   */
-  high: number;
-}
-
-/**
- * How far two intervals of reached swings must overlap to be joined as one,
- * degrees: far above their margins, so the join never bridges a gap the margins
- * hide.
- */
-const OVERLAP: number = 0.01;
-
-/**
- * Degrees per radian.
- */
-const DEG: number = 180 / Math.PI;
-
-/**
- * Whether a vector is unit to rounding.
- */
-function unit(v: IAutoMovieVector3): boolean {
-  return Math.abs(AutoMovieEngineVector3.dot(v, v) - 1) < 1e-9;
-}
-
-/**
- * The rig angles within `[from, to]` whose clinical reading (`sign * rig +
- * neutral`) has a full-turn alias inside the interval: one rig interval and its
- * full-turn aliases, each widened by the margin.
- */
-function admitted(
-  range: IAutoMovieAngleRange,
-  frame: IAutoMovieAxisFrame | undefined,
-  from: number,
-  to: number,
-): IInterval[] {
-  const sign: number = frame?.sign ?? 1;
-  const neutral: number = frame?.neutral ?? 0;
-  const width: number = range.max - range.min + 2 * SWING_TWIST_REACH_MARGIN;
-  if (width >= 360) return [{ low: from, high: to }];
-  // Reduce before subtraction so even a large clinical neutral leaves a
-  // bounded turn index and the interval keeps its authored width.
-  const first: number = sign === 1 ? range.min : range.max;
-  const low: number =
-    ((first % 360) - (neutral % 360)) * sign - SWING_TWIST_REACH_MARGIN;
-  const high: number = low + width;
-  const out: IInterval[] = [];
-  for (
-    let turn: number = Math.ceil((from - high) / 360);
-    low + 360 * turn <= to;
-    ++turn
-  ) {
-    const a: number = Math.max(from, low + 360 * turn);
-    const b: number = Math.min(to, high + 360 * turn);
-    if (a <= b) out.push({ low: a, high: b });
-  }
-  return out;
-}
-
-/**
- * The swings in [0, 180] at which `asin(k sin s)`, degrees, lies in an interval
- * within [-90, 90]: `sin s` between the interval's sines over `k`, which is a
- * swing interval and its mirror about a quarter turn.
- */
-function swingsOfLatitude(f: IInterval, k: number): IInterval[] {
-  const low: number = Math.sin(f.low / DEG) - 1e-9;
-  const high: number = Math.sin(f.high / DEG) + 1e-9;
-  if (Math.abs(k) < 1e-12)
-    return low <= 0 && high >= 0 ? [{ low: 0, high: 180 }] : [];
-  const least: number = Math.max(0, Math.min(low / k, high / k));
-  const most: number = Math.min(1, Math.max(low / k, high / k));
-  if (least > most) return [];
-  const first: number = Math.asin(least) * DEG;
-  const last: number = Math.asin(most) * DEG;
-  return [
-    {
-      low: Math.max(0, first - SWING_TWIST_REACH_MARGIN),
-      high: Math.min(180, last + SWING_TWIST_REACH_MARGIN),
-    },
-    {
-      low: Math.max(0, 180 - last - SWING_TWIST_REACH_MARGIN),
-      high: Math.min(180, 180 - first + SWING_TWIST_REACH_MARGIN),
-    },
-  ];
-}
-
-/**
- * The swings in [0, 180] at which the abduction lies in a rig interval within
- * [-180, 180]. On the near reading the abduction is `atan2(c sin s, cos s)`,
- * whose size on `c`'s side runs monotonically from 0 to half a turn as the
- * swing does; the far reading's is that less half a turn on the same side. A
- * size `t` is reached at `s = atan2(sin t, |c| cos t)`.
- */
-function swingsOfLongitude(
-  a: IInterval,
-  c: number,
-  far: boolean,
-): IInterval | null {
-  const side: number = c > 0 ? 1 : -1;
-  const first: number = a.low * side + (far ? 180 : 0);
-  const second: number = a.high * side + (far ? 180 : 0);
-  const least: number = Math.max(0, Math.min(first, second));
-  const most: number = Math.min(180, Math.max(first, second));
-  if (least > most) return null;
-  function at(t: number): number {
-    return Math.atan2(Math.sin(t / DEG), Math.abs(c) * Math.cos(t / DEG)) * DEG;
-  }
-  return {
-    low: Math.max(0, at(least) - SWING_TWIST_REACH_MARGIN),
-    high: Math.min(180, at(most) + SWING_TWIST_REACH_MARGIN),
   };
 }

@@ -1,8 +1,7 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
-
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
+import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 
 /**
  * Admit a joint through a projector query's clamp. The exact native arrow
@@ -25,7 +24,7 @@ export function prepareReadJointProjectionClamp({
     const native: boolean =
       clamp === initial
         ? nativeInitial
-        : AutoMovieEngineKinematics.borrowClampJoint(clamp) !== undefined;
+        : borrowClampJoint(clamp) !== undefined;
     if (native) return clamp(joint);
     const shown: IAutoMovieJointPose = Reflect.apply(clamp, props, [joint]);
     return {

@@ -1,6 +1,7 @@
-import type { IHingedSwivelComparisonScore } from "./IHingedSwivelComparisonScore";
+import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import { prepareTiedHingedSwivelComparison } from "./prepareTiedHingedSwivelComparison";
 import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
+import { OVERSHOOT_ROUNDING } from "./OVERSHOOT_ROUNDING";
 
 /**
  * Prepare the comparison of actual hinged swivel candidates under the articulation's existing
@@ -36,10 +37,10 @@ import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
  */
 export function prepareHingedSwivelAhead(
   tie?: number,
-): (a: IHingedSwivelComparisonScore, b: IHingedSwivelComparisonScore) => boolean {
-  const tied: (a: IHingedSwivelComparisonScore, b: IHingedSwivelComparisonScore) => boolean =
+): (a: IHingedSwivelScore, b: IHingedSwivelScore) => boolean {
+  const tied: (a: IHingedSwivelScore, b: IHingedSwivelScore) => boolean =
     prepareTiedHingedSwivelComparison(tie);
-  return (a: IHingedSwivelComparisonScore, b: IHingedSwivelComparisonScore): boolean => {
+  return (a: IHingedSwivelScore, b: IHingedSwivelScore): boolean => {
     // A legal candidate is ahead of an illegal one whatever their deviations,
     // and two legal ones tie at zero: legality alone, which a candidate may
     // know more cheaply than its overshoot (`positive`), decides these.
@@ -59,8 +60,3 @@ export function prepareHingedSwivelAhead(
     return tied(a, b);
   };
 }
-
-/**
- * Existing positive-overshoot chart rounding, degrees; zero never uses a band.
- */
-const OVERSHOOT_ROUNDING: number = 1e-9;

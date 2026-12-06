@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieDisplayRows,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -7,7 +8,6 @@ import type {
 
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import { DISPLAY_ROW_LANES } from "./DISPLAY_ROW_LANES";
-import type { IDisplayRows } from "./IDisplayRows";
 import { displayRowBase } from "./displayRowBase";
 
 /**
@@ -26,7 +26,7 @@ import { displayRowBase } from "./displayRowBase";
  *   not resolve.
  */
 export function prepareWriteDisplayRows(
-  rows: IDisplayRows,
+  rows: IAutoMovieDisplayRows,
 ): (
   frame: number,
   sample: number,

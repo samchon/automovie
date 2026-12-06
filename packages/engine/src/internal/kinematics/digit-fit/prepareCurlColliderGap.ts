@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieCurlChainUntilContact,
-  AutoMovieHumanoidBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieCurlChainUntilContact, AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
 import type { DigitColliderGap } from "./DigitColliderGap";
-import { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { type AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
+import { preparePhysicalShapeDistanceRead } from "../../physical-shape/query/preparePhysicalShapeDistanceRead";
+import { rotateVector } from "../../rotation/quaternion";
+import { addScaled, dot, prepareLerp } from "../../vectors/vector3";
+import { ROUND_OFF } from "./ROUND_OFF";
 
 /** Prepare a collider's signed gap to a phalanx, its shape and rest overlap
  * first, then its frame, then the phalanx's bone and radius. A measured root
@@ -27,7 +24,7 @@ export function prepareCurlColliderGap(
       frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
     ): ((bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap) => {
     const distance: AutoMovieEnginePhysics.ISegmentDistance =
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+        preparePhysicalShapeDistanceRead(shape)(
           frame,
         );
     return (_bone: AutoMovieHumanoidBone, radius: number): DigitColliderGap =>
@@ -35,12 +32,12 @@ export function prepareCurlColliderGap(
           distance(from, to) - radius;
   };
 
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = rotateVector(
     shape.transform.rotation,
     { x: 0, y: 1, z: 0 },
   );
   const away: number = Math.sign(
-    AutoMovieEngineVector3.dot(shape.transform.position, axis),
+    dot(shape.transform.position, axis),
   );
   const shortened:
     | IAutoMovieCurlChainUntilContact.ICollider["shape"]
@@ -52,7 +49,7 @@ export function prepareCurlColliderGap(
           halfLength: (1 - restOverlap.colliderShare) * shape.halfLength,
           transform: {
             ...shape.transform,
-            position: AutoMovieEngineVector3.addScaled(
+            position: addScaled(
               shape.transform.position,
               axis,
               away * restOverlap.colliderShare * shape.halfLength,
@@ -63,11 +60,11 @@ export function prepareCurlColliderGap(
     frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
   ): ((bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap) => {
     const distance: AutoMovieEnginePhysics.ISegmentDistance =
-      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(frame);
+      preparePhysicalShapeDistanceRead(shape)(frame);
     const after: AutoMovieEnginePhysics.ISegmentDistance | undefined =
       shortened === undefined
         ? undefined
-        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shortened)(
+        : preparePhysicalShapeDistanceRead(shortened)(
             frame,
           );
     return (bone: AutoMovieHumanoidBone, radius: number): DigitColliderGap => {
@@ -80,7 +77,7 @@ export function prepareCurlColliderGap(
           restOverlap.chainShare >= 1
             ? Infinity
             : distance(
-                AutoMovieEngineVector3.prepareLerp(
+                prepareLerp(
                   from,
                   to,
                 )(restOverlap.chainShare),
@@ -97,6 +94,3 @@ export function prepareCurlColliderGap(
     };
   };
 }
-
-/** Neutral contact remains admissible across equivalent rigid frames. */
-const ROUND_OFF: number = 1e-9;

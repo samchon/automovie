@@ -7,6 +7,10 @@ import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
 import { readExactHingedSwivelDeviation } from "./readExactHingedSwivelDeviation";
 import type { IHingedSwivelBoundedBranch } from "./IHingedSwivelBoundedBranch";
 import { HINGED_SWIVEL_SWEEP_STEP } from "./HINGED_SWIVEL_SWEEP_STEP";
+import { COUNT } from "./COUNT";
+import { GROUP_SIZE } from "./GROUP_SIZE";
+import type { IRange } from "./IRange";
+import { compareGroups } from "./compareGroups";
 
 /**
  * Prepare the sweep's choice over the branches, in their order.
@@ -235,24 +239,4 @@ export function prepareBoundedHingedSwivelSweep<T extends IHingedSwivelScore>(
       ? visit(props.branches, undefined)
       : result;
   };
-}
-
-/**
- * The steps of a turn.
- */
-const COUNT: number = Math.ceil(360 / HINGED_SWIVEL_SWEEP_STEP);
-
-/** Balance the number of group bounds against the cost of opening a group. */
-const GROUP_SIZE: number = Math.ceil(Math.sqrt(COUNT));
-
-/** A group of coarse steps, with the bound of the brackets it contains. */
-interface IRange {
-  first: number;
-  last: number;
-  bound: number;
-}
-
-/** Visit lower bounds first, with a group's first step breaking a tie. */
-function compareGroups(a: IRange, b: IRange): number {
-  return a.bound - b.bound || a.first - b.first;
 }

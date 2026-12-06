@@ -1,5 +1,5 @@
+import type { IAutoMovieDisplayRows } from "@automovie/interface";
 import { DISPLAY_ROW_LANES } from "./DISPLAY_ROW_LANES";
-import type { IDisplayRows } from "./IDisplayRows";
 
 /**
  * The first lane of a row at an instant: `((f·S + s)·(P + 1) + row)·8`.
@@ -11,7 +11,7 @@ import type { IDisplayRows } from "./IDisplayRows";
  * @returns The index of the row's `tx` lane in `values`.
  */
 export function displayRowBase(
-  rows: Pick<IDisplayRows, "offsets" | "order">,
+  rows: Pick<IAutoMovieDisplayRows, "offsets" | "order">,
   frame: number,
   sample: number,
   row: number,

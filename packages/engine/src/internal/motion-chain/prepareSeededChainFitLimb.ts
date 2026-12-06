@@ -7,8 +7,8 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import type { IRig as IHingedChainRig } from "../hinged-arm-fit/prepare-hinged-chain-source/IRig";
@@ -65,10 +65,7 @@ export function prepareSeededChainFitLimb(
     ...limb,
     jointAxes:
       poseResolution?.jointAxes ??
-      AutoMovieEngineKinematics.skeletonJointAxes(
-        limb.skeleton,
-        limb.jointAxes,
-      ),
+      skeletonJointAxes(limb.skeleton, limb.jointAxes),
   };
   const constants: AutoMovieEngineMotionPlanting.IChainConstants | null =
     plantingPrepareChainConstants(source);
@@ -86,7 +83,7 @@ export function prepareSeededChainFitLimb(
   ) => IAutoMoviePreparedChainPlant =
     plantingPreparePlaceChainPlant(constants);
   const parent: number =
-    constants.parent === null ? -1 : AutoMovieEngineBoneIndex[constants.parent];
+    constants.parent === null ? -1 : BONE_INDEX[constants.parent];
   const readParent: ((pose: IAutoMoviePose) => IAutoMovieResolvedBones) | null =
     constants.parent === null
       ? null

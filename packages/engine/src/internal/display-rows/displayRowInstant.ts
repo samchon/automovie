@@ -1,4 +1,4 @@
-import type { IDisplayRows } from "./IDisplayRows";
+import type { IAutoMovieDisplayRows } from "@automovie/interface";
 
 /**
  * The second an instant's rows hold, `(f + offsets[s]) / rate + start`: a
@@ -12,7 +12,7 @@ import type { IDisplayRows } from "./IDisplayRows";
  * @returns The instant's second.
  */
 export function displayRowInstant(
-  rows: Pick<IDisplayRows, "rate" | "start" | "offsets">,
+  rows: Pick<IAutoMovieDisplayRows, "rate" | "start" | "offsets">,
   frame: number,
   sample: number,
 ): number {

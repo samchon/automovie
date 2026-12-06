@@ -1,18 +1,18 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieAngleRange,
-  IAutoMovieJointConstraint,
-  IAutoMovieJointPose,
-  IAutoMoviePreparedJointRotationFrame,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedJointAngles,
-  IAutoMovieSwingTwistRange,
-} from "@automovie/interface";
-
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
-import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
+import type { AutoMovieHumanoidBone, IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMoviePreparedJointRotationFrame, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles, IAutoMovieSwingTwistRange } from "@automovie/interface";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
+import { gatedRange } from "./gatedRange";
+import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
+import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
+import { prepareAbductionRange } from "./prepareAbductionRange";
+import { prepareSwingConeBlend } from "./prepareSwingConeBlend";
+import type { IJointRecord } from "./IJointRecord";
+import { prepareRecord } from "./prepareRecord";
+import { prepareClampAxis } from "./prepareClampAxis";
+import { nearestNeutral } from "./nearestNeutral";
+import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
+import { prepareSwingTwistOvershoot } from "../kinematics/swing-twist/prepareSwingTwistOvershoot";
+import { prepareProjectSwingTwist } from "../kinematics/swing-twist/prepareProjectSwingTwist";
 
 /**
  * Prepare one joint, given as its bone and its range, for the projection of its
@@ -46,38 +46,39 @@ export function prepareClampJointRomValues(
   // A ball joint gated by swing and twist is brought into its range as a
   // rotation (`AutoMovieEngineSwingTwistRange.prepareProject`) and read back in the reading the
   // three-angle box prefers.
-  const range: IAutoMoviePreparedJointRotationFrame | undefined =
-    constraint.swingTwist === undefined || constraint.swingTwist === null
-      ? undefined
-      : (rig ?? AutoMovieEngineSwingTwistRange.humanoid(bone, constraint));
+  const range: IAutoMoviePreparedJointRotationFrame | undefined = gatedRange(
+    bone,
+    constraint,
+    rig,
+  );
   if (range !== undefined) {
-    const compose: AutoMovieEngineKinematicsJointRotation.IComposer =
-      AutoMovieEngineKinematics.prepareJointToQuaternion(
+    const compose: IJointComposer =
+      prepareJointToQuaternion(
         range.axes,
         range.frame,
       );
     const readRotation: (
       q: IAutoMovieQuaternion,
     ) => IAutoMovieSwingTwistRange.IReading =
-      AutoMovieEngineSwingTwistRange.prepareRead(range);
+      prepareReadSwingTwist(range);
     const overshoot: (
       q: IAutoMovieQuaternion,
       reading?: IAutoMovieSwingTwistRange.IReading,
-    ) => number = AutoMovieEngineSwingTwistRange.prepareOvershoot(
+    ) => number = prepareSwingTwistOvershoot(
       constraint,
       range,
     );
     const project: (
       q: IAutoMovieQuaternion,
       reading?: IAutoMovieSwingTwistRange.IReading,
-    ) => IAutoMovieQuaternion = AutoMovieEngineSwingTwistRange.prepareProject(
+    ) => IAutoMovieQuaternion = prepareProjectSwingTwist(
       constraint,
       range,
     );
     const decompose: (
       q: IAutoMovieQuaternion,
     ) => IAutoMovieResolvedJointAngles =
-      AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+      prepareDecomposeJointRotation(
         range.axes,
         range.frame,
         { bone, constraint },
@@ -118,7 +119,7 @@ export function prepareClampJointRomValues(
   const anchorFlexion: number = nearestNeutral(constraint.flexion);
   const anchorAbduction: number = nearestNeutral(constraint.abduction);
   const abductionAt: (flexion: number | null) => IAutoMovieAngleRange | null =
-    AutoMovieEngineKinematics.prepareAbductionRange(constraint);
+    prepareAbductionRange(constraint);
   return (
     flexion: number | null,
     abduction: number | null,
@@ -143,7 +144,7 @@ export function prepareClampJointRomValues(
       // leaves the box (#1245). A resting axis anchors at its own rest, 0.
       const anchorF: number = f === null ? 0 : anchorFlexion;
       const anchorA: number = a === null ? 0 : anchorAbduction;
-      const blend: number = AutoMovieEngineKinematics.prepareSwingConeBlend(
+      const blend: number = prepareSwingConeBlend(
         anchorF,
         anchorA,
         constraint.swingDeg,
@@ -158,69 +159,4 @@ export function prepareClampJointRomValues(
     }
     return record(f, a, t, input);
   };
-}
-
-/**
- * The input record where the projected angles are its own, else a fresh record
- * of them.
- */
-type IJointRecord = (
-  flexion: number | null,
-  abduction: number | null,
-  twist: number | null,
-  input: IAutoMovieJointPose | undefined,
-) => IAutoMovieJointPose;
-
-/**
- * Prepare one bone's records.
- */
-function prepareRecord(bone: AutoMovieHumanoidBone): IJointRecord {
-  return (
-    flexion: number | null,
-    abduction: number | null,
-    twist: number | null,
-    input: IAutoMovieJointPose | undefined,
-  ): IAutoMovieJointPose =>
-    input !== undefined &&
-    Object.is(input.flexion, flexion) &&
-    Object.is(input.abduction, abduction) &&
-    Object.is(input.twist, twist)
-      ? input
-      : { bone, flexion, abduction, twist };
-}
-
-/**
- * Prepare one axis for its interval: null rest stays null, an immobile axis (no
- * interval) goes to neutral.
- */
-function prepareClampAxis(
-  allowed: IAutoMovieAngleRange | null,
-): (angle: number | null) => number | null {
-  // immobile axis: forced back to neutral
-  if (allowed === null)
-    return (angle: number | null): number | null =>
-      angle === null ? null : 0;
-  return (angle: number | null): number | null =>
-    angle === null
-      ? null
-      : angle < allowed.min
-        ? allowed.min
-        : angle > allowed.max
-          ? allowed.max
-          : angle;
-}
-
-/**
- * The point of `allowed` closest to neutral: neutral itself when the range
- * brackets it, else the nearer bound. This is the swing cone's pull target: the
- * joint's most-retracted reachable articulation on that axis.
- */
-function nearestNeutral(allowed: IAutoMovieAngleRange | null): number {
-  return allowed === null
-    ? 0
-    : allowed.min > 0
-      ? allowed.min
-      : allowed.max < 0
-        ? allowed.max
-        : 0;
 }

@@ -1,7 +1,7 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
-
-import type { AutoMovieEngineDistalTwistSwivelRange } from "../../kinematics/AutoMovieEngineDistalTwistSwivelRange";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareDistalEndSwivelNearest } from "./prepareDistalEndSwivelNearest";
+import { APART } from "./APART";
+import type { IDistalTwistSwivelRange } from "../kinematics/distal-swivel/IDistalTwistSwivelRange";
 
 /**
  * Prepare the arc of swivels around a given one over which a chain whose mid segment
@@ -36,12 +36,12 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
  */
 export function prepareDistalEndSwivelAdmitted(
   arcs: readonly IAutoMovieSwivelArcs.IArc[] | "all",
-  range: AutoMovieEngineDistalTwistSwivelRange.IRange | null,
+  range: IDistalTwistSwivelRange | null,
   resolution: number = 0,
 ): (swivel: number) => IAutoMovieSwivelArcs.IArc | null {
   if (arcs === "all") return (): null => null;
   const nearest: (swivel: number) => number | null =
-    AutoMovieEngineKinematics.prepareDistalEndSwivelNearest(arcs, range);
+    prepareDistalEndSwivelNearest(arcs, range);
   // A hoisted function declaration does not see the narrowing above.
   const refusals: readonly IAutoMovieSwivelArcs.IArc[] = arcs;
   function admitted(at: number): boolean {
@@ -88,10 +88,3 @@ export function prepareDistalEndSwivelAdmitted(
     };
   };
 }
-
-/**
- * How far past an end a swivel is tested, degrees: `distalEndSwivelNearest`'s
- * step, far above the closed form's rounding and far below the swivel's
- * resolution.
- */
-const APART: number = 1e-6;

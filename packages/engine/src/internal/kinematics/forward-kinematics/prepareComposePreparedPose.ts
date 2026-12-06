@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { identity } from "../../rotation/quaternion/identity";
+import { create } from "../../vectors/vector3/create";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import type { IPoseFrames } from "./IPoseFrames";
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
@@ -30,8 +30,8 @@ export function prepareComposePreparedPose(
     closure,
     output,
   );
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create();
+  const rotation: IAutoMovieQuaternion = identity();
+  const origin: IAutoMovieVector3 = create();
   return (
     articulations: Float64Array,
     root: IAutoMoviePose["root"],

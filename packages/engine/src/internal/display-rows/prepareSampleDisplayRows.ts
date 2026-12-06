@@ -1,6 +1,6 @@
+import type { IAutoMovieDisplayRows } from "@automovie/interface";
 import { prepareSegment } from "../keyframes/keyframeSearch/prepareSegment";
 import { DISPLAY_ROW_LANES } from "./DISPLAY_ROW_LANES";
-import type { IDisplayRows } from "./IDisplayRows";
 import { displayRowInstant } from "./displayRowInstant";
 
 /**
@@ -25,7 +25,7 @@ import { displayRowInstant } from "./displayRowInstant";
  *   the caller's output.
  */
 export function prepareSampleDisplayRows(
-  rows: IDisplayRows,
+  rows: IAutoMovieDisplayRows,
 ): (t: number, output: Float64Array) => void {
   const samples: number = rows.offsets.length;
   const keys: number = rows.frames * samples;

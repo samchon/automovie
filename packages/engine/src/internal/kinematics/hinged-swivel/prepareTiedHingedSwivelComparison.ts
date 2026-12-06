@@ -1,4 +1,4 @@
-import type { IHingedSwivelComparisonScore } from "./IHingedSwivelComparisonScore";
+import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import { readExactHingedSwivelDeviation } from "./readExactHingedSwivelDeviation";
 import { prepareHingedSwivelRank } from "./prepareHingedSwivelRank";
 import { readHingedSwivelSecondKey } from "./readHingedSwivelSecondKey";
@@ -10,9 +10,9 @@ import { readHingedSwivelSecondKey } from "./readHingedSwivelSecondKey";
  */
 export function prepareTiedHingedSwivelComparison(
   tie?: number,
-): (a: IHingedSwivelComparisonScore, b: IHingedSwivelComparisonScore) => boolean {
+): (a: IHingedSwivelScore, b: IHingedSwivelScore) => boolean {
   if (tie === undefined)
-    return (a: IHingedSwivelComparisonScore, b: IHingedSwivelComparisonScore): boolean => {
+    return (a: IHingedSwivelScore, b: IHingedSwivelScore): boolean => {
     const early: number | undefined =
         a.deviation < b.deviation ? readExactHingedSwivelDeviation(a) : undefined;
     if (early !== undefined && early < b.deviation) return true;
@@ -26,7 +26,7 @@ export function prepareTiedHingedSwivelComparison(
   // not transitive, so the candidate a fold kept depended on the order the
   // candidates were met in. A bound's bucket never exceeds its exact value's.
   const rank: (deviation: number) => number = prepareHingedSwivelRank(tie);
-  return (a: IHingedSwivelComparisonScore, b: IHingedSwivelComparisonScore): boolean => {
+  return (a: IHingedSwivelScore, b: IHingedSwivelScore): boolean => {
     const early: number | undefined =
       a.deviation < b.deviation ? rank(readExactHingedSwivelDeviation(a)) : undefined;
     if (early !== undefined && early < rank(b.deviation)) return true;

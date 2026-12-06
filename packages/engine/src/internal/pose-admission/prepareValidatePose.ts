@@ -1,23 +1,20 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
-  IAutoMovieValidatePose,
-  IAutoMovieViolationAppendRotationSink,
-} from "@automovie/interface";
-
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import type { AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieValidatePose, IAutoMovieViolationAppendRotationSink } from "@automovie/interface";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
+import { prepareValidateJointRom } from "../joint-rom/prepareValidateJointRom";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { validateTransformScalars } from "../model-validation/validateTransformScalars";
+import type { IPreparedPoseInput } from "./IPreparedPoseInput";
+import type { IValidatePreparedPose } from "./IValidatePreparedPose";
 
 /** Prepare a rig's per-bone rotation validators for repeated pose reads. */
 export function prepareValidatePose(
   skeleton: IAutoMovieValidatePose.IInput["skeleton"],
 ): IValidatePreparedPose {
-  type Validate = ReturnType<typeof AutoMovieEngineKinematics.prepareValidateJointRom>;
+  type Validate = ReturnType<typeof prepareValidateJointRom>;
   const byBone = new Map<AutoMovieHumanoidBone, Validate | null>();
   for (const bone of skeleton.bones) {
     try {
-      const constraint = AutoMovieEngineKinematics.getConstraint(
+      const constraint = readJointRomConstraint(
         bone.bone,
         bone.constraint,
       );
@@ -25,7 +22,7 @@ export function prepareValidatePose(
         bone.bone,
         constraint === null
           ? null
-          : AutoMovieEngineKinematics.prepareValidateJointRom(
+          : prepareValidateJointRom(
               bone.bone,
               constraint,
             ),
@@ -40,8 +37,8 @@ export function prepareValidatePose(
     props: IPreparedPoseInput & { collector: Sink },
   ): Sink;
   function read(
-    props: IPreparedPoseInput & { collector?: ViolationCollector },
-  ): ViolationCollector;
+    props: IPreparedPoseInput & { collector?: AutoMovieEngineViolationCollector },
+  ): AutoMovieEngineViolationCollector;
   function read(
     props: IPreparedPoseInput & { collector?: IAutoMovieViolationAppendRotationSink },
   ): IAutoMovieViolationAppendRotationSink;
@@ -50,7 +47,7 @@ export function prepareValidatePose(
   ): IAutoMovieViolationAppendRotationSink {
     const path: string = props.path ?? "$input";
     const collector: IAutoMovieViolationAppendRotationSink =
-      props.collector ?? new ViolationCollector();
+      props.collector ?? new AutoMovieEngineViolationCollector();
     const seen = new Set<AutoMovieHumanoidBone>();
 
     if (props.pose.skeleton !== skeleton.id)
@@ -61,7 +58,7 @@ export function prepareValidatePose(
         props.pose.skeleton,
       );
     if (props.pose.root !== null)
-      AutoMovieEngineValidation.validateTransformScalars({
+      validateTransformScalars({
         transform: props.pose.root,
         path: `${path}.root`,
         label: "root transform",
@@ -94,18 +91,4 @@ export function prepareValidatePose(
     return collector;
   }
   return read;
-}
-
-type IPreparedPoseInput = Omit<IAutoMovieValidatePose.IInput, "skeleton">;
-
-interface IValidatePreparedPose {
-  <Sink extends IAutoMovieViolationAppendRotationSink>(
-    props: IPreparedPoseInput & { collector: Sink },
-  ): Sink;
-  (
-    props: IPreparedPoseInput & { collector?: ViolationCollector },
-  ): ViolationCollector;
-  (
-    props: IPreparedPoseInput & { collector?: IAutoMovieViolationAppendRotationSink },
-  ): IAutoMovieViolationAppendRotationSink;
 }

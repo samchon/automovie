@@ -1,12 +1,18 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { multiply } from "../../rotation/quaternion/multiply";
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+import { add } from "../../vectors/vector3/add";
+import { subtract } from "../../vectors/vector3/subtract";
+import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
+import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import type { NeutralChildDirection } from "./NeutralChildDirection";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
@@ -19,40 +25,52 @@ export function prepareNeutralChildDirection(
   joint: AutoMovieHumanoidBone,
   child: AutoMovieHumanoidBone,
 ): NeutralChildDirection | undefined {
-  const jointIndex = AutoMovieEngineBoneIndex[joint];
-  const jointRow = rig.rows[jointIndex]!;
-  const childRow = rig.rows[AutoMovieEngineBoneIndex[child]]!;
+  const jointIndex: number = BONE_INDEX[joint];
+  const jointRow: number = rig.rows[jointIndex]!;
+  const childRow: number = rig.rows[BONE_INDEX[child]]!;
   const { parents, names, rests, offsets } = rig.tables;
-  const parentRow = parents[jointRow];
+  const parentRow: number | undefined = parents[jointRow];
   if (parentRow === undefined || parentRow < 0 || parents[childRow] !== jointRow)
     return undefined;
 
-  const parent = names[parentRow]!;
-  const demand = preparePoseDemand(rig, [parent, joint]);
-  const fixed = prepareReadPreparedPoseBones(rig, demand).map(
-    prepareAdmitPreparedJoints(rig)([]),
-    null,
-  );
-  const origin = fixed[jointIndex]!.worldPosition;
-  const parentRotation = fixed[AutoMovieEngineBoneIndex[parent]]!.worldRotation;
+  const parent: AutoMovieHumanoidBone = names[parentRow]!;
+  const demand: IPreparedPoseDemand = preparePoseDemand(rig, [parent, joint]);
+  const fixed: IAutoMovieResolvedBones = prepareReadPreparedPoseBones(
+    rig,
+    demand,
+  ).map(prepareAdmitPreparedJoints(rig)([]), null);
+  const origin: IAutoMovieVector3 = fixed[jointIndex]!.worldPosition;
+  const parentRotation: IAutoMovieQuaternion =
+    fixed[BONE_INDEX[parent]]!.worldRotation;
   const rest: IAutoMovieQuaternion = {
-    x: rests[4 * jointRow]!, y: rests[4 * jointRow + 1]!,
-    z: rests[4 * jointRow + 2]!, w: rests[4 * jointRow + 3]!,
+    x: rests[4 * jointRow]!,
+    y: rests[4 * jointRow + 1]!,
+    z: rests[4 * jointRow + 2]!,
+    w: rests[4 * jointRow + 3]!,
   };
   const offset: IAutoMovieVector3 = {
-    x: offsets[3 * childRow]!, y: offsets[3 * childRow + 1]!, z: offsets[3 * childRow + 2]!,
+    x: offsets[3 * childRow]!,
+    y: offsets[3 * childRow + 1]!,
+    z: offsets[3 * childRow + 2]!,
   };
-  const admit = rig.joints[jointIndex]!.admit;
-  return ({ flexion, abduction, twist }) => {
-    const rotation = AutoMovieEngineQuaternion.multiply(
+  const admit: IPreparedRigJoint["admit"] = rig.joints[jointIndex]!.admit;
+  return ({
+    flexion,
+    abduction,
+    twist,
+  }: Pick<
+    IAutoMovieJointPose,
+    "flexion" | "abduction" | "twist"
+  >): IAutoMovieVector3 => {
+    const rotation: IAutoMovieQuaternion = multiply(
       parentRotation,
-      AutoMovieEngineQuaternion.multiply(rest, admit(flexion, abduction, twist)),
+      multiply(rest, admit(flexion, abduction, twist)),
     );
-    const position = AutoMovieEngineVector3.add(
+    const position: IAutoMovieVector3 = add(
       origin,
-      AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+      rotateVector(rotation, offset),
     );
     // Preserve the rounding of a displacement between the two resolved origins.
-    return AutoMovieEngineVector3.subtract(position, origin);
+    return subtract(position, origin);
   };
 }

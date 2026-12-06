@@ -1,14 +1,5 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieSkeletonPoseResolution,
-} from "@automovie/interface";
-
-import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
+import type { AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import type { IPreparedPoseDemand } from "../kinematics/forward-kinematics/IPreparedPoseDemand";
 import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "../kinematics/forward-kinematics/IPreparedSkeletonRig";
@@ -18,6 +9,10 @@ import { prepareComposePreparedPose } from "../kinematics/forward-kinematics/pre
 import { preparePoseDemand } from "../kinematics/forward-kinematics/preparePoseDemand";
 import type { IPoseFrameReaders } from "../kinematics/forward-kinematics/IPoseFrameReaders";
 import { prepareReadPoseFrameBones } from "../kinematics/forward-kinematics/prepareReadPoseFrameBones";
+import type { IEditBinding } from "./IEditBinding";
+import type { IEditWrite } from "./IEditWrite";
+import type { IEditSchedule } from "./IEditSchedule";
+import { restoreRow } from "./restoreRow";
 
 /**
  * Admit the fixed source once and recompose edited subtrees under their fixed
@@ -106,7 +101,7 @@ export function preparePoseOverlay(
         let binding: IEditBinding | undefined = prior?.edits[index];
         if (binding === undefined || binding.bone !== bone) {
           const joint: IPreparedRigJoint =
-            rig.joints[AutoMovieEngineBoneIndex[bone]] ?? rig.unnamed;
+            rig.joints[BONE_INDEX[bone]] ?? rig.unnamed;
           binding = {
             bone,
             joint,
@@ -160,35 +155,4 @@ export function preparePoseOverlay(
       edits: readonly IAutoMovieJointPose[],
     ): IAutoMovieResolvedBones => resolve(edits, read.map),
   };
-}
-
-interface IEditBinding {
-  readonly bone: AutoMovieHumanoidBone;
-  readonly joint: IPreparedRigJoint;
-  readonly demanded: boolean;
-}
-
-interface IEditWrite {
-  readonly joint: IPreparedRigJoint;
-  readonly index: number;
-}
-
-interface IEditSchedule {
-  readonly edits: readonly IEditBinding[];
-  readonly writes: readonly IEditWrite[];
-  readonly affected: readonly number[];
-  readonly compose: ReturnType<typeof prepareComposePreparedPose> | undefined;
-}
-
-/** Restore only the components overwritten by a candidate. */
-function restoreRow(
-  source: Float64Array,
-  target: Float64Array,
-  row: number,
-  width: number,
-): void {
-  const start: number = row * width;
-  const end: number = start + width;
-  for (let index: number = start; index < end; ++index)
-    target[index] = source[index]!;
 }

@@ -3,8 +3,9 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieEngineDefaultJointAxes } from "../../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
+import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
+import type { IJointComposer } from "../joint-rotation/IJointComposer";
+import { prepareJointToQuaternionOnBasis } from "../joint-rotation/prepareJointToQuaternionOnBasis";
 import { normalizeClinicalJointAxes } from "../joint-axes/normalizeClinicalJointAxes";
 import { refusedOnUse } from "../joint-axes/refusedOnUse";
 
@@ -19,20 +20,20 @@ import { refusedOnUse } from "../joint-axes/refusedOnUse";
 export function prepareJointComposer(
   axes: IAutoMovieJointAxes | undefined,
   frame: IAutoMovieRestFrame | undefined,
-): AutoMovieEngineKinematicsJointRotation.IComposer {
-  return refusedOnUse<AutoMovieEngineKinematicsJointRotation.IComposer>(
+): IJointComposer {
+  return refusedOnUse<IJointComposer>(
     axes,
     "jointToQuaternion axes",
-    (): AutoMovieEngineKinematicsJointRotation.IComposer =>
-      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+    (): IJointComposer =>
+      prepareJointToQuaternionOnBasis(
         normalizeClinicalJointAxes(
-          axes ?? AutoMovieEngineDefaultJointAxes,
+          axes ?? DEFAULT_JOINT_AXES,
           "jointToQuaternion axes",
         ),
         frame,
       ),
     (
       refuse: () => never,
-    ): AutoMovieEngineKinematicsJointRotation.IComposer => refuse,
+    ): IJointComposer => refuse,
   );
 }

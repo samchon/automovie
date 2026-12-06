@@ -1,25 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieAxisFrame, IAutoMovieRestFrame } from "@automovie/interface";
-
-/**
- * A reversed axis at the rig's own rest.
- */
-const REVERSED: IAutoMovieAxisFrame = { sign: -1, neutral: 0 };
-
-/**
- * A left hand or finger segment, read on the hand's basis.
- */
-const LEFT_HAND: IAutoMovieRestFrame = {
-  flexion: REVERSED,
-  abduction: REVERSED,
-};
-
-/**
- * A right leg's bone: abduction about Z and twist about Y.
- */
-const RIGHT_LEG: IAutoMovieRestFrame = {
-  abduction: REVERSED,
-  twist: REVERSED,
-};
+import type { AutoMovieHumanoidBone, IAutoMovieRestFrame } from "@automovie/interface";
+import { REVERSED } from "./REVERSED";
+import { LEFT_HAND } from "./LEFT_HAND";
+import { RIGHT_LEG } from "./RIGHT_LEG";
 
 /** Clinical rest-frame calibration of the canonical humanoid. */
 export const HUMANOID_REST_FRAMES: Partial<

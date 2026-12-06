@@ -10,9 +10,9 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineBoneNames } from "../../../kinematics/AutoMovieEngineBoneNames";
-import type { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
+import type { IJointComposer } from "../joint-rotation/IJointComposer";
 import { identity } from "../../rotation/quaternion/identity";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import { NO_JOINT_AXES } from "../joint-axes/NO_JOINT_AXES";
@@ -60,16 +60,16 @@ export function preparePoseResolution(
 ): (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] {
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     skeletonJointAxes(skeleton, jointAxes);
-  const fallback: AutoMovieEngineKinematicsJointRotation.IComposer =
+  const fallback: IJointComposer =
     prepareJointComposer(undefined, undefined);
-  const composers: (AutoMovieEngineKinematicsJointRotation.IComposer | undefined)[] =
+  const composers: (IJointComposer | undefined)[] =
     [];
   if (axes !== NO_JOINT_AXES || restFrames !== undefined)
-    for (const bone of AutoMovieEngineBoneNames) {
+    for (const bone of BONE_NAMES) {
       const basis: IAutoMovieJointAxes | undefined = axes[bone];
       const frame: IAutoMovieRestFrame | undefined = restFrames?.[bone];
       if (basis !== undefined || frame !== undefined)
-        composers[AutoMovieEngineBoneIndex[bone]] = prepareJointComposer(
+        composers[BONE_INDEX[bone]] = prepareJointComposer(
           basis,
           frame,
         );
@@ -77,7 +77,7 @@ export function preparePoseResolution(
 
   const demand: boolean[] = [];
   for (const bone of requested ?? [])
-    demand[AutoMovieEngineBoneIndex[bone]] = true;
+    demand[BONE_INDEX[bone]] = true;
 
   // Reserve a bone's row before its children, and drop a row that neither
   // outputs nor parents a kept one.
@@ -87,7 +87,7 @@ export function preparePoseResolution(
   let nextOutput: number = 0;
   function visit(bone: IAutoMovieBone, parent: number): void {
     const place: number = nodes.length;
-    const index: number = AutoMovieEngineBoneIndex[bone.bone];
+    const index: number = BONE_INDEX[bone.bone];
     const output: number =
       requested === undefined || demand[index] === true
         ? indexed
@@ -122,7 +122,7 @@ export function preparePoseResolution(
   return (pose: IAutoMoviePose): IAutoMovieResolvedBone[] => {
     const articulation: (IAutoMovieQuaternion | undefined)[] = [];
     for (const joint of pose.joints) {
-      const index: number = AutoMovieEngineBoneIndex[joint.bone];
+      const index: number = BONE_INDEX[joint.bone];
       articulation[index] = (composers[index] ?? fallback)(joint);
     }
     for (let row: number = 0; row < tables.count; ++row) {

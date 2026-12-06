@@ -1,10 +1,9 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
-
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import { prepareReadJointProjectionClamp } from "./prepareReadJointProjectionClamp";
+import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 
 /**
  * A reader of one query's reference clamp and of what its later candidate
@@ -16,7 +15,7 @@ export function prepareJointProjectionClamp(
   return (raw: IAutoMovieJointPose): IJointProjectionClamp => {
     const initial: IJointClamp = props.clamp;
     const nativeInitial: boolean =
-      AutoMovieEngineKinematics.borrowClampJoint(initial) !== undefined;
+      borrowClampJoint(initial) !== undefined;
     const admit: IJointProjectionClamp["admit"] =
       prepareReadJointProjectionClamp({ props, initial, nativeInitial });
     return {

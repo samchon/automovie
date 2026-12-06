@@ -2,8 +2,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { normalize } from "../rotation/quaternion";
 
 /**
  * Admit source or composed rigid data before normalizing its nonzero
@@ -37,7 +36,7 @@ export function admitRigidTransform(raw: IAutoMovieTransform): IAutoMovieTransfo
     throw new RangeError("Articulated rotations need a nonzero quaternion");
   return {
     translation,
-    rotation: AutoMovieEngineQuaternion.normalize(rotation),
+    rotation: normalize(rotation),
     scale: { x: 1, y: 1, z: 1 },
   };
 }

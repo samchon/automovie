@@ -1,116 +1,16 @@
 import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
-
 import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
 import type { IDigitTaskDescentResult } from "./IDigitTaskDescentResult";
 import type { IDigitTaskDescentReading } from "./IDigitTaskDescentReading";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-
-/**
- * Prepare a Jacobian, probing feasible differences only for missing columns.
- */
-function prepareJacobian(
-  n: number,
-  project: IAutoMovieFitDigitDescent.IProps["project"],
-  step: number,
-): (
-  f: (x: readonly number[]) => number[],
-  x: readonly number[],
-  analytic?: readonly (readonly number[] | undefined)[],
-) => number[][] {
-  return (
-    f: (x: readonly number[]) => number[],
-    x: readonly number[],
-    analytic?: readonly (readonly number[] | undefined)[],
-  ): number[][] => {
-    function difference(i: number): number[] {
-      const up: number[] = [...x];
-      const down: number[] = [...x];
-      up[i] = up[i]! + step;
-      down[i] = down[i]! - step;
-      const projectedUp: number[] = [...project(up)];
-      const projectedDown: number[] = [...project(down)];
-
-      // A separable bound can shorten just this coordinate's probe. Its
-      // residual difference must use that actual feasible displacement;
-      // dividing by 2*step would halve a derivative at either active end.
-      const clipped: boolean =
-        projectedUp.length === n &&
-        projectedDown.length === n &&
-        x.every(
-          (value: number, index: number): boolean =>
-            index === i ||
-            (Object.is(projectedUp[index], value) &&
-              Object.is(projectedDown[index], value)),
-        ) &&
-        (!Object.is(projectedUp[i], up[i]) ||
-          !Object.is(projectedDown[i], down[i]));
-      const span: number = clipped
-        ? projectedUp[i]! - projectedDown[i]!
-        : 2 * step;
-      const divisor: number = span === 0 ? 2 * step : span;
-      const a: number[] = f(clipped ? projectedUp : up);
-      const b: number[] = f(clipped ? projectedDown : down);
-      return a.map((v: number, k: number): number => (v - b[k]!) / divisor);
-    }
-    const columns: (readonly number[])[] = x.map(
-      (_v: number, i: number): readonly number[] =>
-        analytic?.[i] ?? difference(i),
-    );
-    return columns[0]!.map((_r: number, k: number): number[] =>
-      columns.map((c: readonly number[]): number => c[k]!),
-    );
-  };
-}
-
-/**
- * A residual's squared length.
- */
-function squared(r: readonly number[]): number {
-  return r.reduce((sum: number, v: number): number => sum + v * v, 0);
-}
-
-/**
- * The normal matrix of some columns of a Jacobian.
- */
-function gram(
-  J: readonly (readonly number[])[],
-  at: readonly number[],
-): number[][] {
-  return at.map((i: number): number[] =>
-    at.map((j: number): number =>
-      J.reduce(
-        (s: number, row: readonly number[]): number => s + row[i]! * row[j]!,
-        0,
-      ),
-    ),
-  );
-}
-
-/**
- * Some columns of a Jacobian times a residual.
- */
-function times(
-  J: readonly (readonly number[])[],
-  at: readonly number[],
-  r: readonly number[],
-): number[] {
-  return at.map((i: number): number =>
-    J.reduce(
-      (s: number, row: readonly number[], k: number): number =>
-        s + row[i]! * r[k]!,
-      0,
-    ),
-  );
-}
-
-/**
- * A normal matrix with its damping on the diagonal.
- */
-function damped(A: number[][], mu: number): number[][] {
-  return A.map((row: number[], i: number): number[] =>
-    row.map((v: number, j: number): number => (i === j ? v + mu : v)),
-  );
-}
+import { prepareDenseSolver } from "../../dense-linear-algebra/prepareDenseSolver";
+import { solveDenseSystem } from "../../dense-linear-algebra/solveDenseSystem";
+import { prepareJacobian } from "./prepareJacobian";
+import { squared } from "./squared";
+import { gram } from "./gram";
+import { times } from "./times";
+import { damped } from "./damped";
+import { TAU } from "./TAU";
+import type { ILinearization } from "./ILinearization";
 
 /**
  * Prepare the digit task-priority descent and retain the actual primary
@@ -262,7 +162,7 @@ export function prepareDescendDigitTasks(
       // The primary's damped step and its damped null space.
       const A1: number[][] = damped(G, mu);
       const solvePrimary: ((right: readonly number[]) => number[]) | null =
-        AutoMovieEngineMath.prepareLinearSystem(A1);
+        prepareDenseSolver(A1);
       if (solvePrimary === null) break;
       const h1: number[] = solvePrimary(right);
       let h: number[] = h1;
@@ -292,7 +192,7 @@ export function prepareDescendDigitTasks(
               0,
             ),
         );
-        const z: number[] | null = AutoMovieEngineMath.solveLinearSystem(
+        const z: number[] | null = solveDenseSystem(
           damped(gram(M, local), mu),
           times(M, local, b).map((v: number): number => -v),
         );
@@ -364,57 +264,4 @@ export function prepareDescendDigitTasks(
     }
     return { values: x, primary: r1, primaryJacobian: J1 };
   };
-}
-
-/**
- * The damping start of Levenberg-Marquardt relative to the largest diagonal
- * entry of the normal matrix (Madsen, Nielsen and Tingleff 2004, section 3.2,
- * tau = 1e-3 for a start believed close).
- */
-const TAU: number = 1e-3;
-
-/**
- * Quantities fixed by one accepted iterate, independent of damping retries.
- */
-interface ILinearization {
-  /**
-   * Existing primary reach tolerance, metres, at this exact x/Jacobian.
-   */
-  met: number;
-
-  /**
-   * Whether the primary is served under that unchanged tolerance.
-   */
-  served: boolean;
-
-  primarySquared: number;
-  secondarySquared: number;
-
-  /**
-   * Active-set complement, in the original variable order.
-   */
-  free: number[];
-
-  /** Coordinate indices of the reduced secondary system. */
-  local: number[];
-
-  /**
-   * Each variable's place in the complement, -1 outside it.
-   */
-  places: number[];
-
-  /**
-   * Primary normal matrix before adding the changing damping.
-   */
-  gram: number[][];
-
-  /**
-   * Negative primary gradient restricted to those free variables.
-   */
-  right: number[];
-
-  /**
-   * Secondary Jacobian restricted to the same free variables.
-   */
-  secondary: number[][];
 }

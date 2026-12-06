@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveAttachment as prepareAttachmentReader } from "../internal/kinematics/attachment/prepareResolveAttachment";
-import type { IPreparedRigReaders } from "../internal/kinematics/forward-kinematics/IPreparedRigReaders";
+import { prepareRigNeutralChildDirection as prepareOwnChildDirection } from "../internal/kinematics/forward-kinematics/prepareRigNeutralChildDirection";
 import { prepareAdmitPreparedSkeletonPoseSource as prepareSourceAdmission } from "../internal/kinematics/forward-kinematics/prepareAdmitPreparedSkeletonPoseSource";
 import type { NeutralChildDirection } from "../internal/kinematics/forward-kinematics/NeutralChildDirection";
 import { prepareSkeletonPoseResolution as prepareRigReaders } from "../internal/kinematics/forward-kinematics/prepareSkeletonPoseResolution";
@@ -71,10 +71,7 @@ export namespace AutoMovieEngineSkeletonPose {
     joint: AutoMovieHumanoidBone,
     child: AutoMovieHumanoidBone,
   ): NeutralChildDirection | undefined {
-    const own = rig as IPreparedRigReaders;
-    return own.owner === own && own.resolveMap === own.admits && own.prepareBones === own.demand
-      ? own.childDirection(joint, child)
-      : undefined;
+    return prepareOwnChildDirection(rig, joint, child);
   }
 
   /**

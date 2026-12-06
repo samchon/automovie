@@ -3,7 +3,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 
 /**
@@ -12,7 +12,7 @@ import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
  * composed here.
  */
 export function preparePairJointProjection(
-  compose: AutoMovieEngineKinematicsJointRotation.IComposer,
+  compose: IJointComposer,
 ): (
   joint: IAutoMovieJointPose,
   requested: boolean,

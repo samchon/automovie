@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieDisplayRows,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IDisplayRows } from "../internal/display-rows/IDisplayRows";
 import { createDisplayRows } from "../internal/display-rows/createDisplayRows";
 import { displayRowInstant } from "../internal/display-rows/displayRowInstant";
 import { prepareSampleDisplayRows } from "../internal/display-rows/prepareSampleDisplayRows";
@@ -26,7 +26,7 @@ export namespace AutoMovieEngineDisplayRows {
    * seconds, frame count and per-frame sample offsets in frames), the
    * displayed parts in row order, and the packed values.
    */
-  export type IRows = IDisplayRows;
+  export type IRows = IAutoMovieDisplayRows;
 
   /**
    * Allocate zeroed rows for a clock and its displayed parts.

@@ -4,9 +4,6 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import type { IArticulatedMotion } from "./IArticulatedMotion";
@@ -19,6 +16,8 @@ import { couplingOrder } from "./couplingOrder";
 import { isScalarJoint } from "./isScalarJoint";
 import { prepareArticulatedMotion } from "./prepareArticulatedMotion";
 import { prepareResolveTravels } from "./prepareResolveTravels";
+import { add } from "../vectors/vector3";
+import { multiply, rotateVector } from "../rotation/quaternion";
 
 /**
  * Prepare generic rigid FK over an admitted rig binding.
@@ -72,23 +71,23 @@ export function prepareArticulatedRigReader<Bone extends string>(
   ): IAutoMovieTransform {
     const node: IPreparedArticulation<Bone> = ordered[k]!;
     const motion: IArticulatedMotion = motions[k]!(angles, travel);
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const offset: IAutoMovieVector3 = add(
       node.rest.translation,
-      AutoMovieEngineQuaternion.rotateVector(
+      rotateVector(
         node.rest.rotation,
         motion.translation,
       ),
     );
-    const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const local: IAutoMovieQuaternion = multiply(
       node.rest.rotation,
       motion.rotation,
     );
     return admitRigidTransform({
-      translation: AutoMovieEngineVector3.add(
+      translation: add(
         parent.translation,
-        AutoMovieEngineQuaternion.rotateVector(parent.rotation, offset),
+        rotateVector(parent.rotation, offset),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, local),
+      rotation: multiply(parent.rotation, local),
       scale: { x: 1, y: 1, z: 1 },
     });
   }

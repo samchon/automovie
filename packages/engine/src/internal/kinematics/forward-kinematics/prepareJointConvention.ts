@@ -3,7 +3,7 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
+import { normalizeClinicalJointAxes } from "../joint-axes/normalizeClinicalJointAxes";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 
 /** Normalize the clinical axis basis once per convention. */
@@ -13,7 +13,7 @@ export function prepareJointConvention(
 ): IPreparedJointConvention {
   return {
     axes,
-    basis: AutoMovieEngineKinematics.normalizeJointAxes(
+    basis: normalizeClinicalJointAxes(
       axes,
       "jointToQuaternion axes",
     ),

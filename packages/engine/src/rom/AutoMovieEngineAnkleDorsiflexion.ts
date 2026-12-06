@@ -1,3 +1,5 @@
+import { ANKLE_DORSIFLEXION } from "../internal/humanoid-rom/ANKLE_DORSIFLEXION";
+
 /**
  * Ankle dorsiflexion limits by load condition, in degrees.
  *
@@ -10,4 +12,4 @@
  */
 export const AutoMovieEngineAnkleDorsiflexion: Readonly<
   Record<"loaded" | "unloaded", number>
-> = { loaded: 39, unloaded: 20 };
+> = ANKLE_DORSIFLEXION;

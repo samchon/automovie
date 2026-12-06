@@ -7,12 +7,13 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineBoneNames } from "../../../kinematics/AutoMovieEngineBoneNames";
-import { AutoMovieEngineDefaultJointAxes } from "../../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
+import { copy as copyQuaternion } from "../../rotation/quaternion/copy";
+import { BONE_COUNT } from "../../skeleton-bones/BONE_COUNT";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
+import { copy as copyVector3 } from "../../vectors/vector3/copy";
+import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
+import { skeletonJointAxes } from "../joint-axes/skeletonJointAxes";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
@@ -42,7 +43,7 @@ export function prepareSkeletonRig(
   topology: IAutoMovieSkeletonTopology,
 ): IPreparedSkeletonRig {
   const fallbackAxes: IAutoMovieJointAxes = copyJointAxes(
-    AutoMovieEngineDefaultJointAxes,
+    DEFAULT_JOINT_AXES,
   );
   const fallback: IPreparedJointConvention = prepareJointConvention(
     fallbackAxes,
@@ -51,12 +52,12 @@ export function prepareSkeletonRig(
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> = {};
   const conventions: (IPreparedJointConvention | undefined)[] = [];
   const given: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    AutoMovieEngineKinematics.skeletonJointAxes(skeleton, jointAxes);
+    skeletonJointAxes(skeleton, jointAxes);
   for (const bone of definedConventionBones(given)) {
     const own: IAutoMovieJointAxes = copyJointAxes(given[bone]!);
     const frame: IAutoMovieRestFrame | undefined = restFrames?.[bone];
     axes[bone] = own;
-    conventions[AutoMovieEngineBoneIndex[bone]] = prepareJointConvention(
+    conventions[BONE_INDEX[bone]] = prepareJointConvention(
       own,
       frame === undefined ? undefined : copyRestFrame(frame),
     );
@@ -65,7 +66,7 @@ export function prepareSkeletonRig(
     for (const bone of definedConventionBones(restFrames)) {
       if (axes[bone] !== undefined) continue;
       axes[bone] = fallbackAxes;
-      conventions[AutoMovieEngineBoneIndex[bone]] = prepareJointConvention(
+      conventions[BONE_INDEX[bone]] = prepareJointConvention(
         fallbackAxes,
         copyRestFrame(restFrames[bone]!),
       );
@@ -79,7 +80,7 @@ export function prepareSkeletonRig(
   ): IPoseFrameNode[] {
     const below: IPoseFrameNode[] = [];
     for (const child of topology.children[
-      AutoMovieEngineBoneIndex[bone.bone]
+      BONE_INDEX[bone.bone]
     ] ?? [])
       below.push(...subtree(child, row, row + 1 + below.length));
     return [
@@ -87,8 +88,8 @@ export function prepareSkeletonRig(
         name: bone.bone,
         parent,
         span: 1 + below.length,
-        translation: AutoMovieEngineVector3.copy(bone.rest.translation),
-        rotation: AutoMovieEngineQuaternion.copy(bone.rest.rotation),
+        translation: copyVector3(bone.rest.translation),
+        rotation: copyQuaternion(bone.rest.rotation),
       },
       ...below,
     ];
@@ -99,9 +100,9 @@ export function prepareSkeletonRig(
   const bones: Int32Array = Int32Array.from(
     nodes,
     ({ name }: IPoseFrameNode): number =>
-      AutoMovieEngineBoneIndex[name],
+      BONE_INDEX[name],
   );
-  const rows: Int32Array = new Int32Array(AutoMovieEngineBoneNames.length).fill(
+  const rows: Int32Array = new Int32Array(BONE_COUNT).fill(
     -1,
   );
   bones.forEach((bone: number, row: number): void => {
@@ -121,7 +122,7 @@ export function prepareSkeletonRig(
     tables: preparePoseFrameTables(nodes),
     rows,
     bones,
-    joints: AutoMovieEngineBoneNames.map(
+    joints: BONE_NAMES.map(
       (_: AutoMovieHumanoidBone, bone: number): IPreparedRigJoint =>
         jointOf(conventions[bone] ?? fallback, rows[bone]!),
     ),
