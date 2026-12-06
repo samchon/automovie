@@ -23,12 +23,12 @@ import {
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
-import type { IRecoveryCancellation } from "../IRecoveryCancellation";
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
-import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { observeRecoverySection } from "../section-connectivity/observeRecoverySection";
 import {

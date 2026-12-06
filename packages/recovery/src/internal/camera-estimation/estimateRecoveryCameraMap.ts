@@ -7,8 +7,8 @@ import type {
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
-import type { IRecoveryCancellation } from "../IRecoveryCancellation";
-import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { admitRecoveryCameraMap } from "./admitRecoveryCameraMap";
 import { createRecoveryCameraMap } from "./createRecoveryCameraMap";
 import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";

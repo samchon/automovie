@@ -9,8 +9,8 @@ import type {
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
-import type { IRecoveryCancellation } from "../IRecoveryCancellation";
-import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { fitRecoveryBezierPolyline } from "./fitRecoveryBezierPolyline";
 
 /**

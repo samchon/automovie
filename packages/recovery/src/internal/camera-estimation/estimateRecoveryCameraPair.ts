@@ -12,8 +12,8 @@ import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageF
 import {
   extractRecoveryImageFeatures,
 } from "../image-descriptors/extractRecoveryImageFeatures";
-import type { IRecoveryCancellation } from "../IRecoveryCancellation";
-import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { admitRecoveryCameraPair } from "./admitRecoveryCameraPair";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 

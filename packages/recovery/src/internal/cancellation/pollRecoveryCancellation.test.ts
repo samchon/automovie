@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IRecoveryCancellation } from "./IRecoveryCancellation";
 import { pollRecoveryCancellation } from "./pollRecoveryCancellation";
 

@@ -17,8 +17,8 @@ import {
 import {
   prepareRecoveryImageSupports,
 } from "../image-observations/prepareRecoveryImageSupports";
-import type { IRecoveryCancellation } from "../IRecoveryCancellation";
-import { pollRecoveryCancellation } from "../pollRecoveryCancellation";
+import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
+import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { fitRecoveryImageProfiles } from "../profile-fitting/fitRecoveryImageProfiles";
 
 /**
