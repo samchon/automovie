@@ -73,15 +73,36 @@ export function assembleRecoveryChart(
       const binding: (typeof chart.boundaries)[number] =
           chart.boundaries[side]!,
         knots: readonly number[] =
-          side === 0 || side === 2 ? chart.partition.u : chart.partition.v;
+          side === 0 || side === 2 ? chart.partition.u : chart.partition.v,
+        bindingKnots: readonly number[] = binding.knots,
+        canonicalKnots: readonly number[] = binding.canonicalKnots;
+      const ownKnotIndex: Map<number, number> = new Map();
+      for (let i: number = 0; i < bindingKnots.length; ++i)
+        if (!ownKnotIndex.has(bindingKnots[i]!))
+          ownKnotIndex.set(bindingKnots[i]!, i);
+      const canonicalKnotIndex: Map<number, number> = new Map();
+      for (let i: number = 0; i < canonicalKnots.length; ++i)
+        if (!canonicalKnotIndex.has(canonicalKnots[i]!))
+          canonicalKnotIndex.set(canonicalKnots[i]!, i);
+      function locateCanonicalSpan(parameter: number): number {
+        if (parameter === 1) return canonicalKnots.length - 2;
+        let low: number = 1;
+        let high: number = canonicalKnots.length;
+        while (low < high) {
+          const mid: number = (low + high) >>> 1;
+          if (parameter < canonicalKnots[mid]!) high = mid;
+          else low = mid + 1;
+        }
+        return low - 1;
+      }
       function canonicalParameter(value: number): number {
-        const own: number = binding.knots.indexOf(value);
-        return own < 0
+        const own: number | undefined = ownKnotIndex.get(value);
+        return own === undefined
           ? binding.reversed
             ? 1 - value
             : value
-          : binding.canonicalKnots[
-              binding.reversed ? binding.knots.length - 1 - own : own
+          : canonicalKnots[
+              binding.reversed ? bindingKnots.length - 1 - own : own
             ]!;
       }
       function endpoint(parameter: number): Readonly<AutoMovieVector3Tuple> {
@@ -89,21 +110,15 @@ export function assembleRecoveryChart(
           previous: Readonly<AutoMovieVector3Tuple> | undefined =
             endpoints.get(key);
         if (previous) return previous;
-        const knot: number = binding.canonicalKnots.indexOf(parameter),
-          which: number =
-            parameter === 1
-              ? binding.canonicalKnots.length - 2
-              : binding.canonicalKnots.findIndex(
-                  (end: number, i: number): boolean => i > 0 && parameter < end,
-                ) - 1;
+        const knot: number | undefined = canonicalKnotIndex.get(parameter),
+          which: number = locateCanonicalSpan(parameter);
         const original: AutoMovieCubicBezierControls3 =
             binding.canonicalCurve.spans[which]!,
           localParameter: number =
-            (parameter - binding.canonicalKnots[which]!) /
-            (binding.canonicalKnots[which + 1]! -
-              binding.canonicalKnots[which]!);
+            (parameter - canonicalKnots[which]!) /
+            (canonicalKnots[which + 1]! - canonicalKnots[which]!);
         const point: Readonly<AutoMovieVector3Tuple> =
-          knot >= 0
+          knot !== undefined
             ? parameter === 1
               ? original[3]
               : original[0]
@@ -129,14 +144,9 @@ export function assembleRecoveryChart(
           key: string = `${binding.id}:${a}:${b}`;
         let span: IRecoveryChartAssemblySpan | undefined = spans.get(key);
         if (!span) {
-          const which: number =
-            a === 1
-              ? binding.canonicalKnots.length - 2
-              : binding.canonicalKnots.findIndex(
-                  (end: number, i: number): boolean => i > 0 && a < end,
-                ) - 1;
-          const start: number = binding.canonicalKnots[which]!,
-            end: number = binding.canonicalKnots[which + 1]!;
+          const which: number = locateCanonicalSpan(a);
+          const start: number = canonicalKnots[which]!,
+            end: number = canonicalKnots[which + 1]!;
           if (a < start || b > end || b <= a)
             throw new Error(
               "A canonical boundary interval crosses an unregistered coefficient knot",
@@ -214,13 +224,13 @@ export function assembleRecoveryChart(
         }),
       });
   }
-  const sharedBoundarySpans: number = [...spans.values()].filter(
-    (span: { uses: number }): boolean => span.uses > 1,
-  ).length,
-    unmatchedBoundarySpans: number = [...spans.values()].filter(
-      (span: { uses: number; boundary: string }): boolean =>
-        span.uses === 1 && boundaryUses.get(span.boundary)! > 1,
-    ).length;
+  let sharedBoundarySpans: number = 0;
+  let unmatchedBoundarySpans: number = 0;
+  for (const span of spans.values()) {
+    if (span.uses > 1) ++sharedBoundarySpans;
+    else if (span.uses === 1 && boundaryUses.get(span.boundary)! > 1)
+      ++unmatchedBoundarySpans;
+  }
   if (unmatchedBoundarySpans)
     diagnostics.push(
       `${unmatchedBoundarySpans} shared analytic boundary spans have unmatched tessellation partitions; coarse/fine edge samples remain unqualified`,

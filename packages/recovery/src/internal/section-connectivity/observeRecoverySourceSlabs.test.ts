@@ -96,4 +96,56 @@ describe("observeRecoverySourceSlabs", (): void => {
     };
     assert.throws(() => observe([{ beforeMm: 1, afterMm: 2 }], [broad, lineage(2)]), /actual cut-emitting faces/u);
   });
+
+  test("indexes sections and publications once across repeated slab pairs without O(P*N) rescanning (#4834)", (): void => {
+    const rawSections: number[] = [1, 2, 3];
+    const rawPublications: IAutoMovieRecoverySourceLineage[] = [
+      lineage(1),
+      lineage(2),
+      lineage(3),
+    ];
+    function runPairs(pairCount: number): { readonly sectionReads: number; readonly pubReads: number } {
+      let sectionReads: number = 0;
+      let pubReads: number = 0;
+      const trackedSections: number[] = new Proxy(rawSections, {
+        get(target, prop, receiver): unknown {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++sectionReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const trackedPublications: IAutoMovieRecoverySourceLineage[] = new Proxy(
+        rawPublications,
+        {
+          get(target, prop, receiver): unknown {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++pubReads;
+            return Reflect.get(target, prop, receiver);
+          },
+        },
+      );
+      const pairs: IAutoMovieRecoverySlabPair[] = Array.from(
+        { length: pairCount },
+        (_, i: number): IAutoMovieRecoverySlabPair =>
+          i % 2 === 0 ? { beforeMm: 1, afterMm: 2 } : { beforeMm: 2, afterMm: 3 },
+      );
+      const result = observeRecoverySourceSlabs({
+        prepared: prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases: false }, vertices),
+        heights,
+        axis: [0, 0, 1],
+        exactCoordinateAliases: false,
+        index: createRecoveryScalarIndex(triangles, heights),
+        pairs,
+        sectionCoordinatesMm: trackedSections,
+        publications: trackedPublications,
+      });
+      assert.equal(result.length, pairCount);
+      return { sectionReads, pubReads };
+    }
+    const one = runPairs(1);
+    const eight = runPairs(8);
+    // Indexed once up front: exact same section and publication array reads for 1 pair vs 8 pairs.
+    assert.equal(one.sectionReads, rawSections.length);
+    assert.equal(eight.sectionReads, rawSections.length);
+    assert.equal(one.pubReads, rawPublications.length);
+    assert.equal(eight.pubReads, rawPublications.length);
+  });
 });

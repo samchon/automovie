@@ -37,20 +37,38 @@ export function observeRecoverySourceSlabs(
   const heights: number[] = [...new Set(input.heights)].sort(
     (a: number, b: number): number => a - b,
   );
+  const sectionByCoordinateMm: Map<number, number> = new Map();
+  for (let index: number = 0; index < input.sectionCoordinatesMm.length; ++index) {
+    const coordinateMm: number = input.sectionCoordinatesMm[index]!;
+    if (!sectionByCoordinateMm.has(coordinateMm))
+      sectionByCoordinateMm.set(coordinateMm, index);
+  }
+  const publicationsByCoordinateMm: Map<
+    number,
+    IAutoMovieRecoverySourceLineage[]
+  > = new Map();
+  for (const record of input.publications) {
+    let group: IAutoMovieRecoverySourceLineage[] | undefined =
+      publicationsByCoordinateMm.get(record.coordinateMm);
+    if (group === undefined) {
+      group = [];
+      publicationsByCoordinateMm.set(record.coordinateMm, group);
+    }
+    group.push(record);
+  }
   const records: IAutoMovieRecoverySlabObservation[] = [];
   for (const pair of input.pairs) {
     input.checkpoint?.();
     const ports: Array<IObserveRecoverySourceSlabsPort> = [];
+    const portById: Map<string, IObserveRecoverySourceSlabsPort> = new Map();
     for (const side of ["before", "after"] as const) {
       const coordinateMm: number =
         side === "before" ? pair.beforeMm : pair.afterMm;
-      const section: number = input.sectionCoordinatesMm.indexOf(
-        coordinateMm,
-      );
-      if (section < 0)
+      const section: number | undefined =
+        sectionByCoordinateMm.get(coordinateMm);
+      if (section === undefined)
         throw new Error("Source slab bound has no observed section");
-      for (const record of input.publications) {
-        if (record.coordinateMm !== coordinateMm) continue;
+      for (const record of publicationsByCoordinateMm.get(coordinateMm) ?? []) {
         if (record.exactSourceTriangleIds === undefined)
           throw new Error(
             "Source slab ports require actual cut-emitting faces",
@@ -64,7 +82,14 @@ export function observeRecoverySourceSlabs(
             : publication.success && publication.type === "open"
               ? { kind: "open", section, curve: publication.reportIndex }
               : { kind: "boundary", name: id };
-        ports.push({ id, side, record, reference });
+        const entry: IObserveRecoverySourceSlabsPort = {
+          id,
+          side,
+          record,
+          reference,
+        };
+        ports.push(entry);
+        if (!portById.has(id)) portById.set(id, entry);
       }
     }
     const candidates: number[] = [
@@ -137,10 +162,7 @@ export function observeRecoverySourceSlabs(
         ),
       );
     for (const port of observed.ports) {
-      const owner: (typeof ports)[number] = ports.find(
-        (candidate: (typeof ports)[number]): boolean =>
-          candidate.id === port.id,
-      )!;
+      const owner: (typeof ports)[number] = portById.get(port.id)!;
       record.ports.push({
         id: port.id,
         side: owner.side,

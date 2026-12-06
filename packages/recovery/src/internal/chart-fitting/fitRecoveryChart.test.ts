@@ -56,9 +56,9 @@ test("fits fixed and independent controls and identifies one unobserved control"
   assert.equal(
     !unseenFit.qualified &&
       unseenFit.unsupportedControls === 1 &&
-      Number.isFinite(unseenFit.rmsMm),
+      nclose(unseenFit.rmsMm, 0),
     true,
-    "insufficient observed rank remains an unqualified fit",
+    "insufficient observed rank remains an unqualified fit while fitting the observed control exactly",
   );
 });
 

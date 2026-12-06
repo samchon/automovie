@@ -50,9 +50,9 @@ describe("findRecoveryCubicCriticalParameters", (): void => {
       assert.ok(
         transformed.breaks.every(
           (t: number, i: number): boolean =>
-            Number.isFinite(t) && t > 0 && t < 1 && (i === 0 || t > transformed.breaks[i - 1]!),
+            t > 0 && t < 1 && (i === 0 || t > transformed.breaks[i - 1]!),
         ),
-        "critical candidates interior finite sorted",
+        "critical candidates strictly interior and sorted",
       );
     }
     assert.equal(JSON.stringify(controls), before, "source controls unchanged");

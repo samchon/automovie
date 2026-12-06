@@ -18,6 +18,7 @@ export function createRecoveryChartBoundary(
     fit: IAutoMoviePolylineFit;
     parameters: number[];
     knots: number[];
+    canonicalIntervals: readonly number[];
   };
   interface IBoundaryTrieNode {
     readonly children: Map<string, IBoundaryTrieNode>;
@@ -26,11 +27,14 @@ export function createRecoveryChartBoundary(
   const root: IBoundaryTrieNode = { children: new Map() };
   let registrySize: number = 0;
   function findBoundaryNode(
-    canonical: readonly string[],
+    word: readonly string[],
+    reversed: boolean,
     create: boolean,
   ): IBoundaryTrieNode | undefined {
     let node: IBoundaryTrieNode = root;
-    for (const part of canonical) {
+    const last: number = word.length - 1;
+    for (let step: number = 0; step < word.length; ++step) {
+      const part: string = word[reversed ? last - step : step]!;
       let next: IBoundaryTrieNode | undefined = node.children.get(part);
       if (next === undefined) {
         if (!create) return undefined;
@@ -50,57 +54,66 @@ export function createRecoveryChartBoundary(
     word: readonly string[],
     pointsMm: readonly Readonly<AutoMovieVector3Tuple>[],
   ): IAutoMovieRecoveryChartBoundary.IFittedBoundary => {
+    const length: number = word.length;
     if (
-      word.length !== pointsMm.length ||
-      word.length < 2 ||
+      length !== pointsMm.length ||
+      length < 2 ||
       word.some((id: string): boolean => !id)
     )
       throw new Error(
         "A complete private boundary word and physical observations are required",
       );
     const reversed: boolean = isReversedRecoveryWord(word);
-    const canonicalWord: readonly string[] = reversed
-      ? [...word].reverse()
-      : word;
-    const points: Readonly<AutoMovieVector3Tuple>[] = reversed
-      ? [...pointsMm].reverse()
-      : [...pointsMm];
+    const last: number = length - 1;
     function registerCorner(i: number): string {
-      const previous: IRecoveryChartBoundaryPrevious | undefined = corners.get(
-        word[i]!,
-      );
+      const id: string = word[i]!;
+      const observed: Readonly<AutoMovieVector3Tuple> = pointsMm[i]!;
+      const previous: IRecoveryChartBoundaryPrevious | undefined =
+        corners.get(id);
       if (
         previous &&
-        previous.point.some(
-          (x: number, k: number): boolean => x !== pointsMm[i]![k],
-        )
+        (previous.point[0] !== observed[0] ||
+          previous.point[1] !== observed[1] ||
+          previous.point[2] !== observed[2])
       )
         throw new Error(
           "One private corner identity has conflicting physical observations",
         );
       const corner: IRecoveryChartBoundaryCorner = previous ?? {
         id: `corner.${corners.size}`,
-        point: pointsMm[i]!,
+        point: observed,
       };
-      corners.set(word[i]!, corner);
+      corners.set(id, corner);
       return corner.id;
     }
     const cornerIds: [string, string] = [
       registerCorner(0),
-      registerCorner(word.length - 1),
+      registerCorner(last),
     ];
-    let value: Value | undefined = findBoundaryNode(canonicalWord, false)?.value;
-    if (
-      value &&
-      value.points.some(
-        (point: Readonly<AutoMovieVector3Tuple>, i: number): boolean =>
-          point.some((x: number, k: number): boolean => x !== points[i]![k]),
-      )
-    )
-      throw new Error(
-        "One private boundary identity has conflicting physical observations",
-      );
+    let value: Value | undefined = findBoundaryNode(
+      word,
+      reversed,
+      false,
+    )?.value;
+    if (value !== undefined) {
+      for (let step: number = 0; step < length; ++step) {
+        const stored: Readonly<AutoMovieVector3Tuple> = value.points[step]!;
+        const incoming: Readonly<AutoMovieVector3Tuple> =
+          pointsMm[reversed ? last - step : step]!;
+        if (
+          stored[0] !== incoming[0] ||
+          stored[1] !== incoming[1] ||
+          stored[2] !== incoming[2]
+        )
+          throw new Error(
+            "One private boundary identity has conflicting physical observations",
+          );
+      }
+    }
     if (!value) {
+      const points: Readonly<AutoMovieVector3Tuple>[] = reversed
+        ? [...pointsMm].reverse()
+        : [...pointsMm];
       const corners: number[] = [],
         accepted: IRecoveryChartBoundaryAcceptedItem[] = [];
       for (let i: number = 1; i + 1 < points.length; i++) {
@@ -172,8 +185,11 @@ export function createRecoveryChartBoundary(
         throw new Error(
           "The canonical boundary correspondence is not a strict normalized chart",
         );
-      value = { id, points, fit, parameters, knots };
-      findBoundaryNode(canonicalWord, true)!.value = value;
+      const canonicalIntervals: number[] = knots
+        .slice(1)
+        .map((end: number, i: number): number => end - knots[i]!);
+      value = { id, points, fit, parameters, knots, canonicalIntervals };
+      findBoundaryNode(word, reversed, true)!.value = value;
       ++registrySize;
     }
     const knots: number[] = reversed
@@ -182,9 +198,11 @@ export function createRecoveryChartBoundary(
     const curve: IAutoMovieCubicBezierCurve64 = {
       ...value.fit.curve,
       phaseUnit: "normalized",
-      phaseIntervals: knots
-        .slice(1)
-        .map((end: number, i: number): number => end - knots[i]!),
+      phaseIntervals: reversed
+        ? knots
+            .slice(1)
+            .map((end: number, i: number): number => end - knots[i]!)
+        : [...value.canonicalIntervals],
       spans: reversed
         ? [...value.fit.curve.spans]
             .reverse()
@@ -203,9 +221,7 @@ export function createRecoveryChartBoundary(
     const canonicalCurve: IAutoMovieCubicBezierCurve64 = {
       ...value.fit.curve,
       phaseUnit: "normalized",
-      phaseIntervals: value.knots
-        .slice(1)
-        .map((end: number, i: number): number => end - value.knots[i]!),
+      phaseIntervals: [...value.canonicalIntervals],
     };
     return {
       id: value.id,

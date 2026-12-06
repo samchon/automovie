@@ -52,8 +52,11 @@ describe("approximateRecoveryConicsAhn", (): void => {
       assert.ok(fitted.success && fitted.type === "complete", "preprocessed inflection complete");
       assert.ok(
         fitted.arcs.length >= 2 &&
-          fitted.arcs.every((arc: IAutoMovieRegisteredConicArc): boolean => Number.isFinite(arc.weight) && arc.weight > 0),
-        "finite positive conics",
+          fitted.arcs.every(
+            (arc: IAutoMovieRegisteredConicArc): boolean =>
+              arc.weight > 0 && arc.maximumSampleErrorMm <= 0.001,
+          ),
+        "positive conic weights meeting declared tolerance",
       );
       let previous: number = origin;
       for (const arc of fitted.arcs) {
