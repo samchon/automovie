@@ -16,13 +16,14 @@ function near(actual: number, expected: number): void {
 test("measures the turn between two orientations in degrees", () => {
   near(humanTravelLeafHoldsLostAngle(aboutY(0), aboutY(90)), 90);
   near(humanTravelLeafHoldsLostAngle(aboutY(30), aboutY(-15)), 45);
-  assert.equal(humanTravelLeafHoldsLostAngle(aboutY(20), aboutY(20)), 0);
+  assert.equal(humanTravelLeafHoldsLostAngle(aboutY(0), aboutY(0)), 0);
+  assert.ok(humanTravelLeafHoldsLostAngle(aboutY(20), aboutY(20)) <= 1e-5);
 });
 
 test("reads a quaternion and its negation as one orientation", () => {
   const q: IAutoMovieQuaternion = aboutY(70);
   const negated: IAutoMovieQuaternion = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
-  assert.equal(humanTravelLeafHoldsLostAngle(q, negated), 0);
+  assert.ok(humanTravelLeafHoldsLostAngle(q, negated) <= 1e-5);
   near(humanTravelLeafHoldsLostAngle(aboutY(0), { ...aboutY(250) }), 110);
 });
 

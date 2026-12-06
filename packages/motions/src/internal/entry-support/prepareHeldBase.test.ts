@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
@@ -8,14 +7,17 @@ import { humanFixtureBody } from "../../../../../test/src/support/motions/humanF
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareAuthoredHumanPhaseSequence } from "../phase-clock/prepareAuthoredHumanPhaseSequence";
 import { prepareHeldBase } from "./prepareHeldBase";
 
 describe("prepareHeldBase", () => {
   test("holds an admitted base through the phase duration and refuses a mismatched entry base", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const phases = { end: 2 } as IAutoMovieMotionHumanBase.IProps<string>["phases"];
-
     const kneeling = motionActionContext(body, {}, { base: { kind: "kneeling" } });
+    const phases = prepareAuthoredHumanPhaseSequence(kneeling, {
+      phases: [{ name: "hold", length: 2, fixed: true, event: false }],
+    });
+
     const part: IAutoMovieMotionHumanPreparedPart = prepareHeldBase(
       kneeling,
       { phases },
@@ -31,7 +33,9 @@ describe("prepareHeldBase", () => {
     assert.throws(
       () => prepareHeldBase(standing, { phases }, "lying"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "state",
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "base" &&
+        error.axis === "base",
     );
   });
 });
