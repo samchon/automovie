@@ -8,7 +8,13 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": false,
     "jsx": "react-jsx",
-    "types": ["*"]
+    "types": ["*"],
+    "plugins": [
+      {
+        "transform": "@ttsc/lint",
+        "configFile": "../../test-runner/lint.config.ts"
+      }
+    ]
   },
   "include": ["run.cts", "StagedCrowdBrowser.ts", "StagedCrowdScenario.ts"]
 }

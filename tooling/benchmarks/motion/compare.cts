@@ -59,6 +59,7 @@ interface ITrialObservation extends IObservation {
 
 interface ITrial {
   arm: ArmName;
+  revision: string;
   repeat: number;
   observed: IObservation[];
   ok: boolean;
@@ -75,14 +76,6 @@ interface IPairedTimes {
 const defaultWorkloads = "humans,office,office-40,selective-set-down,monkey,staged-crowd,dojo,vehicles";
 const benchmark = path.join(__dirname, "run.cts");
 const head = path.resolve(__dirname, "../../..");
-
-// The 0.5.0 release contains the Office take and does not register its first
-// missing action. There is no completed baseline performance for this input.
-const officeRelease = {
-  revision: "a35966edab9d59618ed28b94f7141858bd259398",
-  inputHash: "514ca7484dc5214fc28191ffee47bd6777ebf8b929621956f7329525e9af5e1d",
-  action: "rubEyes",
-};
 
 function record(fields: object): void {
   process.stdout.write(JSON.stringify(fields) + "\n");
@@ -126,18 +119,21 @@ async function run(arm: IArm, workload: Workload, args: readonly string[], seed:
     observed.some((item) => item.stage === "office-acceptance" && officeJob(item) &&
       item.inputHash === result?.inputHash && item.judgment === null && digest(item.outputHash) &&
       hasTiming(item.take) && hasTiming(item.verify));
+  // A baseline that predates an action registered on the head refuses the
+  // Office take with `missing-action`; `accepted` admits it only when the
+  // paired head trial succeeds on the exact same `inputHash`.
   const officeBaselineRefusal = arm.name === "base" && workload === "office" &&
-    arm.revision === officeRelease.revision && status.code === 1 && result === undefined
+    status.code === 1 && result === undefined
     ? observed.find((item) => item.stage === "office-refusal" && officeJob(item) &&
-      item.inputHash === officeRelease.inputHash && item.kind === "missing-action" &&
-      item.action === officeRelease.action)
+      digest(item.inputHash) && item.kind === "missing-action" &&
+      typeof item.action === "string" && item.action.length > 0)
     : undefined;
   // The baseline may refuse a Gallery take the head accepts; it still reports
   // every take, and a refused take exits with 1.
   const galleryRefusal = arm.name === "base" && galleryWorkloads.includes(workload) &&
     status.code === 1 && observed.some((item) => item.stage === "result" && item.judgment !== null);
   return {
-    arm: arm.name, repeat, observed,
+    arm: arm.name, revision: arm.revision, repeat, observed,
     ok: (status.code === 0 || galleryRefusal) &&
       resultCoverage(workload, args, observed, arm.name) && acceptsOffice,
     officeBaselineRefusal,
@@ -246,7 +242,7 @@ function accepted(workload: Workload, args: readonly string[], trials: readonly 
     )) return false;
     record({
       type: "baseline-refusal", workload, args, repeat: trial.repeat,
-      revision: officeRelease.revision, result: refusal,
+      revision: trial.revision, result: refusal,
     });
     return true;
   });

@@ -131,6 +131,58 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
     sourcefile: file,
     target: "node22",
   }).code;
+  const headVirtualRoots: readonly string[] = [
+    path.join(benchmarkRoot, "tooling", "benchmarks", "motion"),
+    path.join(benchmarkRoot, "tooling", "test-runner", "src", "support"),
+  ];
+  const isWithin = (base: string, target: string): boolean => {
+    const rel = path.relative(base, target);
+    return rel === "" || (!rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+  };
+  const resolveHeadFallback = (virtualTarget: string): string | undefined => {
+    const rel = path.relative(root, virtualTarget);
+    if (rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) return undefined;
+    const candidateBase = path.join(benchmarkRoot, rel);
+    if (!headVirtualRoots.some((dir) => isWithin(dir, candidateBase))) return undefined;
+    for (const suffix of ["", ".ts", ".tsx", ".cts", `${path.sep}index.ts`, `${path.sep}index.tsx`]) {
+      const candidate = candidateBase + suffix;
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile())
+        return path.join(root, path.relative(benchmarkRoot, candidate));
+    }
+    return undefined;
+  };
+  if (root !== benchmarkRoot) {
+    const moduleInternals = Module as typeof Module & {
+      _resolveFilename(
+        request: string,
+        parent: NodeJS.Module | undefined,
+        isMain: boolean,
+        options?: unknown,
+      ): string;
+    };
+    const originalResolve = moduleInternals._resolveFilename;
+    moduleInternals._resolveFilename = (
+      request: string,
+      parent: NodeJS.Module | undefined,
+      isMain: boolean,
+      options?: unknown,
+    ): string => {
+      try {
+        return originalResolve.call(moduleInternals, request, parent, isMain, options);
+      } catch (error: unknown) {
+        if (
+          (error as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND" &&
+          parent?.filename !== undefined &&
+          request.startsWith(".") &&
+          isWithin(root, parent.filename)
+        ) {
+          const fallback = resolveHeadFallback(path.resolve(path.dirname(parent.filename), request));
+          if (fallback !== undefined) return fallback;
+        }
+        throw error;
+      }
+    };
+  }
   for (const extension of [".ts", ".tsx"]) {
     const native = require.extensions[extension];
     require.extensions[extension] = (module: NodeJS.Module, file: string): void => {
@@ -142,8 +194,15 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
         assert(native, `No installed TypeScript loader for ${file}`);
         return native(module, file);
       }
-      const content = fs.readFileSync(file, "utf8");
-      (module as ICompilableModule)._compile(compile(observe === undefined ? content : observe(path.relative(root, file), content), file), file);
+      const sourceFile =
+        root !== benchmarkRoot && !fs.existsSync(file)
+          ? path.join(benchmarkRoot, relative)
+          : file;
+      const content = fs.readFileSync(sourceFile, "utf8");
+      (module as ICompilableModule)._compile(
+        compile(observe === undefined ? content : observe(relative, content), file),
+        file,
+      );
     };
   }
   // Both arms execute the head's benchmark fixture while relative and
