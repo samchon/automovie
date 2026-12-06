@@ -128,12 +128,14 @@ export function flattenRigidParts(
               1,
             ),
           );
+    if (geometries.length === 0 || materials.length === 0)
+      throw new Error(`${owner} cannot be flattened for instancing.`);
     const geometry: THREE.BufferGeometry<
       THREE.NormalBufferAttributes,
       THREE.BufferGeometryEventMap
     > = mergeGeometries(geometries, true);
     if (geometry !== null) merged = geometry;
-    if (geometry === null || materials.length === 0)
+    if (geometry === null)
       throw new Error(`${owner} cannot be flattened for instancing.`);
   } catch (error) {
     reportSceneRetirement(

@@ -1,3 +1,5 @@
+import type { IFormationCycleMatrixBlend } from "./IFormationCycleMatrixBlend";
+
 /**
  * One rigid part's sample read from a baked cycle table: three rows of four
  * values per part, `samples` samples per row, optionally blended with an
@@ -17,15 +19,5 @@ export interface IFormationCycleMatrixRead {
   readonly sample: number;
 
   /** The adjacent sample and its weight, or absent for an exact read. */
-  readonly blend?: IFormationCycleMatrixRead.IBlend;
-}
-export namespace IFormationCycleMatrixRead {
-  /** An adjacent sample mixed into the read. */
-  export interface IBlend {
-    /** Zero-based adjacent sample. */
-    readonly second: number;
-
-    /** Weight of the adjacent sample, in [0, 1]. */
-    readonly share: number;
-  }
+  readonly blend?: IFormationCycleMatrixBlend;
 }

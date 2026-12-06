@@ -144,4 +144,63 @@ describe("the player's read cursor", (): void => {
     updatePlayer(player, 0.5);
     assert.equal(object.position.x, 0.5);
   });
+
+  test("preserves bit-exact poses across monotone, reversed, shuffled and repeated reads on long clips", (): void => {
+    const keyCount: number = 64;
+    const dense: IAutoMovieMotion = {
+      id: "dense-64",
+      skeleton: "rig",
+      duration: keyCount - 1,
+      loop: "none",
+      keyframes: Array.from(
+        { length: keyCount },
+        (_: unknown, index: number) => ({
+          time: index,
+          pose: { skeleton: "rig", root: root(index * 0.5), joints: [] },
+          expression: HAPPY,
+          easing: "linear" as const,
+          bezier: null,
+        }),
+      ),
+    };
+    const queryTimes: number[] = [];
+    for (let i: number = 0; i < keyCount - 1; ++i)
+      for (const offset of [0, 0.25, 0.5, 0.75]) queryTimes.push(i + offset);
+    queryTimes.push(keyCount - 1);
+
+    // Reference: fresh player without carried cursor state (reset to 0 before each read).
+    const reference: IFixture = fixture();
+    setPlayerMotion(reference.player, dense);
+    const expected: number[] = queryTimes.map((t: number): number => {
+      reference.player.cursor.segment = 0;
+      updatePlayer(reference.player, t);
+      return reference.object.position.x;
+    });
+
+    // Forward monotone, reversed, repeated and deterministic shuffled orders must match bit-exact.
+    const carried: IFixture = fixture();
+    setPlayerMotion(carried.player, dense);
+    for (let i: number = 0; i < queryTimes.length; ++i) {
+      updatePlayer(carried.player, queryTimes[i]!);
+      assert.ok(Object.is(carried.object.position.x, expected[i]));
+    }
+    assert.equal(carried.player.cursor.segment, keyCount - 2);
+    for (let i: number = queryTimes.length - 1; i >= 0; --i) {
+      updatePlayer(carried.player, queryTimes[i]!);
+      assert.ok(Object.is(carried.object.position.x, expected[i]));
+    }
+    for (let step: number = 0; step < queryTimes.length; ++step) {
+      const idx: number = (step * 37 + 11) % queryTimes.length;
+      updatePlayer(carried.player, queryTimes[idx]!);
+      assert.ok(Object.is(carried.object.position.x, expected[idx]));
+    }
+    // Repeated reads at the exact same interior second leave the cursor and pose unchanged.
+    updatePlayer(carried.player, 12.25);
+    const seg: number = carried.player.cursor.segment;
+    for (let r: number = 0; r < 5; ++r) {
+      updatePlayer(carried.player, 12.25);
+      assert.equal(carried.player.cursor.segment, seg);
+      assert.ok(Object.is(carried.object.position.x, 12.25 * 0.5));
+    }
+  });
 });
