@@ -14,6 +14,8 @@ Build no approval structure at any level. A supervisor or manager never rules, h
 
 Send every message to a subagent by steering, which delivers it into the subagent's current turn. Use no other delivery mode for any message or recipient. When a live worker has no running turn to steer, a subagent the supervisor delegates to interrupts and restarts it with the message. Never let an order queue. To deliver a critical order, have that subagent clear the stale queue and send the critical instruction first. It then sends one consolidated follow-up with what is still needed.
 
+Send each worker one complete, current rule set that replaces every earlier one, and say that it does. A supervisor's imprecise or piecemeal rules cause worker violations. When a rule changes, restate the whole set with the change, never a lone correction. Send no message that neither changes the set nor carries a result or an answer the worker needs.
+
 Run no check on a worker's behalf and relay no check results; each worker reads the shared [type-check log](../development/testing.md#type-checking) itself.
 
 Stay responsive to the user throughout. A turn started by a timer or a background-task notification may be unable to message subagents, so never rely on one for delivery.

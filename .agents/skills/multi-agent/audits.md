@@ -23,6 +23,7 @@ With [subject groups](supervisor.md#subject-groups), each middle manager audits 
   - an own tsc or ttsc, a whole-repository script, a poll or a wait script in place of the shared type-check log;
   - a commit without a clean type-check cycle, or a HEAD that does not compile by itself;
   - an order left queued, or an approval, hold or ruling any supervisor or manager gave;
+  - a supervisor or manager that sent rules piecemeal or imprecisely, or without replacing the earlier set, or sent messages that change no rule and carry no needed result;
   - a user order reinterpreted, narrowed or excepted, or a report to the user not in the user's language;
   - more than 31 subagents, or a worker split below a whole subject;
   - a skill page the worker did not read before its research.
