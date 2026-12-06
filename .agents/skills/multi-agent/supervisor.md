@@ -2,6 +2,8 @@
 
 The lead supervisor assigns scopes, relays user orders, resolves needs across groups and pushes audited revisions.
 
+Before designing the roster, the supervisor reads every page of this skill and the pages its workers' scopes route to.
+
 The supervisor does no other work. It researches nothing, reads only its instructions, worker reports and audit evidence, and writes only briefs, messages and audit reports.
 
 Relay each user order or suggestion verbatim and at once to every worker it applies to. When a worker asks for approval or confirmation within its scope, return the decision to it.

@@ -2,7 +2,9 @@
 
 ## Autonomy
 
-Within its scope, a worker chooses sources, design and method, then edits, verifies and commits. It never asks the supervisor to approve or confirm anything within its scope.
+Before its research, a worker reads `AGENTS.md`, the `AGENTS.md` of each folder it changes and every skill page its scope routes to.
+
+Within its scope, a worker chooses sources, design and method, then edits, verifies and commits. It never asks the supervisor to approve or confirm anything within its scope, and never waits for a supervisor's reply.
 
 A worker sends its assigned supervisor only results and these needs:
 
