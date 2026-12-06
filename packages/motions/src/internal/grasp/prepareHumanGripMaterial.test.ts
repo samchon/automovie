@@ -1,5 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieHumanCanonicalBody } from "@automovie/human/canonical";
+import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,

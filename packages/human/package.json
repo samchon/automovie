@@ -6,31 +6,6 @@
     "node": ">=22.23.2"
   },
   "main": "src/index.ts",
-  "exports": {
-    ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
-    },
-    "./canonical": {
-      "types": "./src/canonical/index.ts",
-      "default": "./src/canonical/index.ts"
-    },
-    "./typings": {
-      "types": "./src/typings/index.ts",
-      "default": "./src/typings/index.ts"
-    },
-    "./package.json": "./package.json"
-  },
-  "typesVersions": {
-    "*": {
-      "canonical": [
-        "src/canonical/index.ts"
-      ],
-      "typings": [
-        "src/typings/index.ts"
-      ]
-    }
-  },
   "scripts": {
     "test": "node --enable-source-maps ../../test/unit.config.mts --package",
     "build": "rimraf lib && ttsc",
@@ -67,25 +42,7 @@
         "types": "./lib/index.d.ts",
         "default": "./lib/index.js"
       },
-      "./canonical": {
-        "types": "./lib/canonical/index.d.ts",
-        "default": "./lib/canonical/index.js"
-      },
-      "./typings": {
-        "types": "./lib/typings/index.d.ts",
-        "default": "./lib/typings/index.js"
-      },
       "./package.json": "./package.json"
-    },
-    "typesVersions": {
-      "*": {
-        "canonical": [
-          "lib/canonical/index.d.ts"
-        ],
-        "typings": [
-          "lib/typings/index.d.ts"
-        ]
-      }
     }
   },
   "devDependencies": {

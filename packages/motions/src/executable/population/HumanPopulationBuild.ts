@@ -1,4 +1,4 @@
-import { AutoMovieHumanBodyAnatomy, AutoMovieHumanSex } from "@automovie/human/canonical";
+import { AutoMovieHumanBodyAnatomy, AutoMovieHumanSex } from "@automovie/human";
 import type {
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanParameters,
