@@ -25,7 +25,9 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
   name: "nose",
   centres: [AutoMovieHumanF1Joints.noseRoot, AutoMovieHumanF1Joints.noseTip],
   halves: [],
-  up: AutoMovieHumanF1Placement.direction("nose.up"),
+  get up() {
+    return AutoMovieHumanF1Placement.direction("nose.up");
+  },
   layout: AutoMovieHumanConicSection.limb(1),
   // Match the conic curvatures at the anterior median where the tip turns
   // into the wing. Ramp in over the distal wall and carry the match to the cap.
@@ -86,7 +88,9 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
       name: "nose.dorsum",
       stations: { start: 6, end: 27.78 },
       phases: { start: -2.97, end: 2.97 },
-      axis: AutoMovieHumanF1Placement.direction("nose.dorsum.axis"),
+      get axis() {
+        return AutoMovieHumanF1Placement.direction("nose.dorsum.axis");
+      },
       rows: 31,
       columns: 57,
       heights: AutoMovieHumanConicRelief.mirrored(31, 57, [
@@ -160,7 +164,9 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
       name: "nose.floor",
       stations: { start: 8.5, end: 25 },
       phases: { start: 2.0416, end: 4.2416 },
-      axis: AutoMovieHumanF1Placement.direction("nose.floor.axis"),
+      get axis() {
+        return AutoMovieHumanF1Placement.direction("nose.floor.axis");
+      },
       rows: 15,
       columns: 17,
       heights: AutoMovieHumanConicRelief.mirrored(
@@ -189,7 +195,9 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
       name: "nose.under",
       stations: { start: 22.5, end: 27 },
       phases: { start: 2.0416, end: 4.2416 },
-      axis: AutoMovieHumanF1Placement.direction("nose.under.axis"),
+      get axis() {
+        return AutoMovieHumanF1Placement.direction("nose.under.axis");
+      },
       rows: 16,
       columns: 21,
       heights: AutoMovieHumanConicRelief.mirrored(
@@ -221,8 +229,12 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
       name: "nose.side",
       stations: { start: 3, end: 27.5 },
       phases: { start: -2.3916, end: 2.3916 },
-      axis: AutoMovieHumanF1Placement.direction("nose.side.axis"),
-      turn: AutoMovieHumanF1Placement.direction("nose.side.turn"),
+      get axis() {
+        return AutoMovieHumanF1Placement.direction("nose.side.axis");
+      },
+      get turn() {
+        return AutoMovieHumanF1Placement.direction("nose.side.turn");
+      },
       rows: 26,
       columns: 49,
       heights: AutoMovieHumanConicRelief.mirrored(
