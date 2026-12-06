@@ -13,6 +13,9 @@ describe("moved", () => {
     type: "posture",
     name: "base",
     slot: 0,
+    over: false,
+    channels: [],
+    driven: [],
     start: 0,
     end: 1,
     read: () => ({

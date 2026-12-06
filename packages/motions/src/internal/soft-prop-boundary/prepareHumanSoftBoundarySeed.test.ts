@@ -49,6 +49,7 @@ const CORD_DOMAIN: IAutoMovieSoftBodyDomain = {
     gravity: { x: 0, y: -9.81, z: 0 },
     drag: 0,
     iterations: 2,
+    stiffness: { structural: 1, shear: 1, bend: 1 },
     referenceSpeed: 1,
     maxSteps: 4,
   },

@@ -12,13 +12,13 @@ describe("throwInRelease", () => {
 
   test("returns undefined without a prop and solves 45-degree ballistic velocity and bilateral grips when aimed", () => {
     assert.equal(
-      throwInRelease({ action: "throwIn" }, clock, releasePoint, 45),
+      throwInRelease({ kind: "throwIn" }, clock, releasePoint, 45),
       undefined,
     );
 
     const target: IAutoMovieVector3 = { x: 0, y: 1.9, z: 8 };
     const result = throwInRelease(
-      { action: "throwIn", prop: "ball", at: target },
+      { kind: "throwIn", prop: "ball", at: target },
       clock,
       releasePoint,
       45,
@@ -46,7 +46,7 @@ describe("throwInRelease", () => {
     assert.throws(
       () =>
         throwInRelease(
-          { action: "throwIn", prop: "ball" },
+          { kind: "throwIn", prop: "ball" },
           clock,
           releasePoint,
           30,
@@ -60,7 +60,7 @@ describe("throwInRelease", () => {
       () =>
         throwInRelease(
           {
-            action: "throwIn",
+            kind: "throwIn",
             prop: "ball",
             at: { x: 0, y: 10, z: 1 },
           },

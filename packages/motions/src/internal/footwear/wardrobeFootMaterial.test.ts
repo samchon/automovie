@@ -76,8 +76,8 @@ describe("wardrobeFootMaterial (#4671)", async () => {
   };
   const shoe: IAutoMovieMotionHumanProp = {
     subject: "shoe",
-    kind: "footwear",
     frame: { position: ZERO, rotation: IDENTITY },
+    points: {},
     shapes: [sole],
   };
 

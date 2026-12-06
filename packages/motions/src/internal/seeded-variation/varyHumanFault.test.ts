@@ -40,6 +40,8 @@ function emptyPart(): IAutoMovieMotionHumanPreparedPart {
 describe("varyHumanFault", async () => {
   const context = motionActionContext(await humanFixtureBody("m-average"), {});
   const discipline: IAutoMovieMotionHumanVariation.IDiscipline = {
+    name: "test",
+    ranges: [],
     faults: [
       {
         key: "overstride",
@@ -86,7 +88,6 @@ describe("varyHumanFault", async () => {
   test("scales joint track weights by the sampled fault strength and drops tracks when chance is zero", () => {
     const angles = prepareHumanCurve({
       type: "vector",
-      width: 3,
       keys: [{ type: "stop", time: 0, value: { x: 10, y: 0, z: 0 } }],
     });
     const weighted = prepareHumanCurve({

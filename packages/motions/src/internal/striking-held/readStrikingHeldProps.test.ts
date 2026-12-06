@@ -30,7 +30,8 @@ describe("readStrikingHeldProps", async () => {
         side: "right",
         prop: "stick",
         grip: "power",
-        offset: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        affordances: [],
       },
     };
     const holds = readStrikingHeldProps(context, heldTool);

@@ -96,8 +96,8 @@ describe("prepareSettlement", async () => {
     });
     const result = settlement.finish(2);
     assert.deepEqual(
-      result.hands.map(({ person, side, particle }) => ({ person, side, particle })),
-      [{ person: "actor", side: "right", particle: 0 }],
+      result.hands.map(({ person, side }) => ({ person, side })),
+      [{ person: "actor", side: "right" }],
     );
     // Particle 0 was moved by the replacing grip to y = 1.4 at step 2.
     assert.ok(Math.abs(result.steps[2]![1]! - 1.4) < 1e-12);

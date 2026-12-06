@@ -23,7 +23,8 @@ describe("readStrikingHeldGrips", () => {
         side: "left",
         prop: "baton",
         grip: "power",
-        offset: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        affordances: [],
       },
     };
     const windows = readStrikingHeldGrips(withProp);

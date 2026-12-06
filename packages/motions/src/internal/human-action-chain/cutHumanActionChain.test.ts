@@ -38,7 +38,7 @@ describe("cutHumanActionChain", () => {
       () =>
         cutHumanActionChain(
           { type: "sequence", parts: [] },
-          { type: "anchor-event", of: "cue" },
+          { type: "anchor-event", of: "cue", event: "bell" },
         ),
       /append one first/u,
     );
@@ -49,7 +49,7 @@ describe("cutHumanActionChain", () => {
             type: "sequence",
             parts: [{ type: "at", anchor: "cue", offset: 0, part: intentNode("ann", "stand") }],
           },
-          { type: "anchor-event", of: "cue2" },
+          { type: "anchor-event", of: "cue2", event: "bell" },
         ),
       /cut it first, then sync it/u,
     );

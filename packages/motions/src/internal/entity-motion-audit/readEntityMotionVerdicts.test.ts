@@ -106,7 +106,7 @@ describe("readEntityMotionVerdicts", () => {
         entity,
         start: 0,
         end: 1,
-        rate: 24,
+        rate: () => null,
         instants: [],
         cycles: [],
         pose: (t: number): IAutoMovieMotionPose<"base"> => ({

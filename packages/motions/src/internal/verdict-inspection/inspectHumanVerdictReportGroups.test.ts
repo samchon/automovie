@@ -39,7 +39,7 @@ describe("inspectHumanVerdictReportGroups", () => {
     const packet = inspectHumanVerdictReportGroups(report, performers);
     assert.equal(packet.findings.length, 1);
     const witness = packet.findings[0]!.witness;
-    assert.ok(witness !== undefined);
+    assert.ok(witness !== undefined && witness.measurements !== undefined);
     assert.equal(witness.measurements[1]!.value, 0.4);
     assert.ok(packet.findings[0]!.message.includes("(rightHand)"));
 
