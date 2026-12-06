@@ -22,6 +22,10 @@ export function stopContactImpactBody(
     // change's own frame matches the change's own surface; the base body's
     // frame would read the unstopped pose.
     at: stopped.at?.bind(stopped),
+    bounds:
+      "bounds" in stopped
+        ? stopped.bounds?.bind(stopped)
+        : body.bounds?.bind(body),
     departure:
       "departure" in stopped
         ? stopped.departure?.bind(stopped)

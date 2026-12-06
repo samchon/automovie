@@ -263,3 +263,236 @@ describe("prepareResolveContactEvents body frames", () => {
     assert.ok(direct > 0);
   });
 });
+
+describe("prepareResolveContactEvents swept-bounds broadphase and islands (#4774)", () => {
+  interface IGridCounts {
+    frames: number;
+    reads: number;
+    prepares: number;
+  }
+
+  /**
+   * Build `duos` fighter pairs (`2 * duos` fighters) spaced on a 10 m grid so
+   * each pair's swept bounds stay disjoint when `bounded` is true.
+   */
+  function buildSparseGrid(
+    duos: number,
+    bounded: boolean,
+    staggered: boolean,
+  ): {
+    readonly weapons: IWeapon[];
+    readonly bodies: IBody[];
+    readonly counts: IGridCounts;
+  } {
+    const counts: IGridCounts = { frames: 0, reads: 0, prepares: 0 };
+    const weapons: IWeapon[] = [];
+    const bodies: IBody[] = [];
+    for (let i: number = 0; i < duos; ++i) {
+      const cx: number = (i % 15) * 16;
+      const cz: number = Math.floor(i / 15) * 16;
+      const delay: number = staggered ? (i % 7) * 0.0625 : 0;
+      const strikerId: string = `f${String(i).padStart(3, "0")}a`;
+      const targetId: string = `f${String(i).padStart(3, "0")}b`;
+      const fistId: string = `${strikerId}-fist`;
+      const guardId: string = `${targetId}-guard`;
+
+      // Striker sphere body far behind its own punch so only target is hit.
+      const ax: number = cx - 4;
+      const sphereDistance =
+        (sx: number, sz: number) =>
+        (point: IAutoMovieVector3): number => {
+          ++counts.reads;
+          return Math.hypot(point.x - sx, point.y, point.z - sz) - 0.5;
+        };
+      const sphereBounds = (sx: number, sz: number): IAutoMovieResolveContactEvents.IBounds => ({
+        min: { x: sx - 0.5, y: -0.5, z: sz - 0.5 },
+        max: { x: sx + 0.5, y: 0.5, z: sz + 0.5 },
+      });
+      const makeBody = (
+        id: string,
+        sx: number,
+        sz: number,
+        carried?: string,
+      ): IBody => {
+        const dist = sphereDistance(sx, sz);
+        const bodyBounds = sphereBounds(sx, sz);
+        const base: Omit<IBody, "id" | "stopped"> = {
+          distance: dist,
+          at: () => {
+            ++counts.frames;
+            return { distance: dist };
+          },
+          ...(bounded ? { bounds: () => bodyBounds } : {}),
+          ...(carried === undefined ? {} : { carried: () => carried }),
+        };
+        return {
+          id,
+          ...base,
+          stopped: () => {
+            ++counts.prepares;
+            return base;
+          },
+        };
+      };
+
+      bodies.push(makeBody(strikerId, ax, cz));
+      bodies.push(makeBody(targetId, cx, cz, i % 3 === 0 ? guardId : undefined));
+      weapons.push({
+        id: fistId,
+        owner: strikerId,
+        radius: 0.125,
+        position: (t: number): IAutoMovieVector3 => ({
+          x: cx - 1.53125 - delay + t,
+          y: 0,
+          z: cz,
+        }),
+        ...(bounded
+          ? {
+              bounds: (
+                from: number,
+                to: number,
+              ): IAutoMovieResolveContactEvents.IBounds => ({
+                min: { x: cx - 1.65625 - delay + from, y: -0.125, z: cz - 0.125 },
+                max: { x: cx - 1.40625 - delay + to, y: 0.125, z: cz + 0.125 },
+              }),
+            }
+          : {}),
+      });
+      weapons.push({
+        id: guardId,
+        owner: targetId,
+        radius: 0.125,
+        position: (): IAutoMovieVector3 => ({ x: cx + 0.5, y: 0, z: cz }),
+        ...(bounded
+          ? {
+              bounds: (): IAutoMovieResolveContactEvents.IBounds => ({
+                min: { x: cx + 0.375, y: -0.125, z: cz - 0.125 },
+                max: { x: cx + 0.625, y: 0.125, z: cz + 0.125 },
+              }),
+            }
+          : {}),
+      });
+    }
+    return { weapons, bodies, counts };
+  }
+
+  test("matches unculled events, ties, mutual stops, and times on duo and ring-of-8", () => {
+    for (const duos of [1, 4]) {
+      const plain = buildSparseGrid(duos, false, true);
+      const bounded = buildSparseGrid(duos, true, true);
+      const expected = prepareResolveContactEvents({
+        weapons: plain.weapons,
+        bodies: plain.bodies,
+        step: 0.0625,
+      })(0, 2);
+      const actual = prepareResolveContactEvents({
+        weapons: bounded.weapons,
+        bodies: bounded.bodies,
+        step: 0.0625,
+      })(0, 2);
+      assert.deepEqual(
+        actual.map(({ weapon, against }) => [weapon, against]),
+        expected.map(({ weapon, against }) => [weapon, against]),
+      );
+      for (let i: number = 0; i < expected.length; ++i)
+        assert.ok(
+          Math.abs(actual[i]!.time - expected[i]!.time) <= 1e-9,
+          `event ${i}: ${actual[i]!.time} vs ${expected[i]!.time}`,
+        );
+    }
+  });
+
+  test("scales frames, pair reads, and body preparations strictly linearly across 2, 8, 100, and 300 fighters", () => {
+    const one = buildSparseGrid(1, true, false);
+    const oneEvents = prepareResolveContactEvents({
+      weapons: one.weapons,
+      bodies: one.bodies,
+      step: 0.0625,
+    })(0, 2);
+    assert.equal(oneEvents.length, 2);
+    for (const duos of [4, 50, 150]) {
+      const grid = buildSparseGrid(duos, true, false);
+      const events = prepareResolveContactEvents({
+        weapons: grid.weapons,
+        bodies: grid.bodies,
+        step: 0.0625,
+      })(0, 2);
+      // Every third duo adds a mutual carried stop; the rest stop the striker alone.
+      const mutuals: number = Math.ceil(duos / 3);
+      assert.equal(events.length, duos + mutuals);
+      // Independent islands never restart or query one another: exact linear scaling.
+      assert.equal(grid.counts.frames, duos * one.counts.frames, `duos=${duos} frames`);
+      assert.equal(grid.counts.reads, duos * one.counts.reads, `duos=${duos} reads`);
+      // Each duo prepares both bodies once on entry plus once per stopped owner.
+      assert.equal(grid.counts.prepares, duos * 3 + mutuals, `duos=${duos} prepares`);
+    }
+  });
+
+  test("culls per-step body composition inside one dense connected island and stays bit-exact", () => {
+    // 6 bodies along x = 0, 2, 4, 6, 8, 10: a single weapon sweeps from x = -1
+    // across all of them on [0, 12], so all 6 bodies share one island, while at
+    // each grid second only the nearest body overlaps the weapon's frame box.
+    function run(bounded: boolean): {
+      readonly events: IAutoMovieResolveContactEvents.IEvent[];
+      readonly frames: number;
+      readonly reads: number;
+    } {
+      let frames: number = 0;
+      let reads: number = 0;
+      const bodies: IBody[] = [0, 1, 2, 3, 4, 5].map((k: number): IBody => {
+        const cx: number = k * 2 + 1;
+        const dist = (point: IAutoMovieVector3): number => {
+          ++reads;
+          return Math.hypot(point.x - cx, point.y, point.z) - 0.25;
+        };
+        const box: IAutoMovieResolveContactEvents.IBounds = {
+          min: { x: cx - 0.25, y: -0.25, z: -0.25 },
+          max: { x: cx + 0.25, y: 0.25, z: 0.25 },
+        };
+        return {
+          id: `b${k}`,
+          distance: dist,
+          at: () => {
+            ++frames;
+            return { distance: dist };
+          },
+          ...(bounded ? { bounds: () => box } : {}),
+        };
+      });
+      const weapons: IWeapon[] = [
+        {
+          id: "sweep-fist",
+          owner: "striker",
+          radius: 0.1,
+          position: (t: number): IAutoMovieVector3 => ({
+            x: -1 + 10 * t,
+            y: 0,
+            z: 0,
+          }),
+          ...(bounded
+            ? {
+                bounds: (
+                  from: number,
+                  to: number,
+                ): IAutoMovieResolveContactEvents.IBounds => ({
+                  min: { x: -1.1 + 10 * from, y: -0.1, z: -0.1 },
+                  max: { x: -0.9 + 10 * to, y: 0.1, z: 0.1 },
+                }),
+              }
+            : {}),
+        },
+      ];
+      const events = prepareResolveContactEvents({
+        weapons,
+        bodies,
+        step: 0.05,
+      })(0, 2);
+      return { events, frames, reads };
+    }
+    const plain = run(false);
+    const bounded = run(true);
+    assert.deepEqual(bounded.events, plain.events);
+    assert.ok(bounded.frames < plain.frames, `frames ${bounded.frames} < ${plain.frames}`);
+    assert.ok(bounded.reads < plain.reads, `reads ${bounded.reads} < ${plain.reads}`);
+  });
+});

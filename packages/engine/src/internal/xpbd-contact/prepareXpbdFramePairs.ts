@@ -7,7 +7,9 @@ import type { XpbdFramePairsBounds } from "./XpbdFramePairsBounds";
  * Prepare the substep candidate pairs from fat bounds kept across substeps.
  *
  * Müller et al. 2020, "Detailed Rigid Body Simulation with Extended Position
- * Based Dynamics", section 3.5 and Algorithm 2, collect the pairs once per
+ * Based Dynamics", section 3.5 and Algorithm 2 (matching InteractiveComputerGraphics
+ * PositionBasedDynamics `TimeStepController::collisionDetection`,
+ * `Simulation/TimeStepController.cpp:91-93,189-193`, MIT), collect the pairs once per
  * step from bounds widened by `k · Δt · v` with `k = 2` and test them every
  * substep. Here a collider's speed bound is its body's linear speed plus its
  * angular speed times the bounds' farthest corner from the body centre, the
@@ -65,10 +67,14 @@ export function prepareXpbdFramePairs(
       Math.max(Math.abs(min.y - center.y), Math.abs(max.y - center.y)),
       Math.max(Math.abs(min.z - center.z), Math.abs(max.z - center.z)),
     );
+    const omega: number = Math.hypot(
+      angularVelocity.x,
+      angularVelocity.y,
+      angularVelocity.z,
+    );
     const speed: number =
       Math.hypot(velocity.x, velocity.y, velocity.z) +
-      Math.hypot(angularVelocity.x, angularVelocity.y, angularVelocity.z) *
-        reach;
+      (omega === 0 ? 0 : omega * reach);
     const margin: number = 2 * speed * horizon;
     return {
       min: { x: min.x - margin, y: min.y - margin, z: min.z - margin },

@@ -1,3 +1,4 @@
+import type { ContactImpactBodyBounds } from "./ContactImpactBodyBounds";
 import type { ContactImpactBodyFrames } from "./ContactImpactBodyFrames";
 import type { IContactImpactScanState } from "./IContactImpactScanState";
 import type { IContactImpactScanStep } from "./IContactImpactScanStep";
@@ -13,7 +14,7 @@ export interface IContactImpactScan {
    * The state before any step, with the weapon's initial contact at the
    * search's start when the scan begins there.
    */
-  start(): IContactImpactScanStep;
+  start(bodyBounds?: ContactImpactBodyBounds): IContactImpactScanStep;
 
   /**
    * Read the next grid step: the contact whose crossing lies in the bracket
@@ -24,5 +25,6 @@ export interface IContactImpactScan {
     state: IContactImpactScanState,
     limit?: number,
     posed?: ContactImpactBodyFrames,
+    bodyBounds?: ContactImpactBodyBounds,
   ): IContactImpactScanStep;
 }

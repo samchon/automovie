@@ -1,7 +1,10 @@
 import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
 import { bracketedRoot } from "../numeric-search/bracketedSearch/bracketedRoot";
+import type { ContactImpactBodyBounds } from "./ContactImpactBodyBounds";
 import type { ContactImpactBodyFrames } from "./ContactImpactBodyFrames";
 import type { ContactImpactScanReader } from "./ContactImpactScanReader";
+import { contactBoundsDistance } from "./contactBoundsDistance";
+import { contactWeaponFrameBounds } from "./contactWeaponFrameBounds";
 import type { IContactImpactScan } from "./IContactImpactScan";
 import type { IContactImpactScanState } from "./IContactImpactScanState";
 import type { IContactImpactScanStep } from "./IContactImpactScanStep";
@@ -55,6 +58,7 @@ export function prepareContactImpactScan(
     stops: IAutoMovieResolveContactEvents.IStops,
     start: number,
     end: number,
+    candidates?: readonly number[],
   ): IContactImpactScan => {
     // The grid's steps are counted by a whole-number index `next`: a count past
     // 2^53, where `next + 1` stops moving, gives a scan that never reaches the
@@ -83,18 +87,40 @@ export function prepareContactImpactScan(
         start: () => ({ state: opening, hit: undefined }),
         advance: (state) => ({ state, hit: undefined }),
       };
-    const others: readonly IContactImpactScanOther[] = bodies.flatMap(
-      (body, place): IContactImpactScanOther[] =>
-        body.id === weapon.owner
-          ? []
-          : [
-              {
-                body,
-                place,
-                distance: prepareContactImpactScanDistance(weapon, body),
-              },
-            ],
-    );
+    const others: readonly IContactImpactScanOther[] =
+      candidates === undefined
+        ? bodies.flatMap(
+            (body, place): IContactImpactScanOther[] =>
+              body.id === weapon.owner
+                ? []
+                : [
+                    {
+                      body,
+                      place,
+                      distance: prepareContactImpactScanDistance(weapon, body),
+                    },
+                  ],
+          )
+        : candidates.flatMap((place: number): IContactImpactScanOther[] => {
+            const body: IAutoMovieResolveContactEvents.IBody = bodies[place]!;
+            return body.id === weapon.owner
+              ? []
+              : [
+                  {
+                    body,
+                    place,
+                    distance: prepareContactImpactScanDistance(weapon, body),
+                  },
+                ];
+          });
+    if (others.length === 0)
+      return {
+        start: () => ({ state: { ...opening, next: Infinity }, hit: undefined }),
+        advance: (state) => ({
+          state: { ...state, next: Infinity },
+          hit: undefined,
+        }),
+      };
 
     // The bounds each side closes at on this search's grid: every body's that
     // states one, then the weapon's, where both sides of a pair do.
@@ -175,16 +201,25 @@ export function prepareContactImpactScan(
       certify?: number,
       limit: number = until,
       posed?: ContactImpactBodyFrames,
+      bodyBounds?: ContactImpactBodyBounds,
     ): IContactImpactScanGapResult {
       if (t < live || t > gone)
-        return { ...state, distance: Infinity, against: -1, safe: 0 };
+        return {
+          ...state,
+          distance: Infinity,
+          against: -1,
+          safe: 0,
+          exact: true,
+        };
       let free: number = Infinity;
+      let exact: boolean = true;
       const departures: (number | null | undefined)[] = [...state.departures];
       const ahead: (number | undefined)[] = [...state.ahead];
       const frame: IAutoMovieResolveContactEvents.IWeaponFrame = sample(
         t,
         stops,
       );
+      let weaponBox: IAutoMovieResolveContactEvents.IBounds | undefined;
       let least: number = Infinity;
       let against: number = -1;
       others.forEach(({ body, place, distance }: IContactImpactScanOther, at: number): void => {
@@ -199,6 +234,38 @@ export function prepareContactImpactScan(
         if (advanced !== undefined && t < advanced) {
           free = Math.min(free, advanced - t);
           return;
+        }
+        if (bodyBounds !== undefined) {
+          const bodyBox: IAutoMovieResolveContactEvents.IBounds | undefined =
+            bodyBounds(place, t);
+          if (bodyBox !== undefined) {
+            weaponBox ??= contactWeaponFrameBounds(weapon, frame);
+            const boxGap: number = contactBoundsDistance(weaponBox, bodyBox);
+            if (boxGap > 0) {
+              if (
+                certify === undefined ||
+                t >= limit ||
+                bounds[at] === undefined ||
+                moving === undefined
+              ) {
+                free = 0;
+                exact = false;
+                return;
+              }
+              const lower: number = boxGap * (1 - 4 * Number.EPSILON);
+              const spared: number = clear(at, t, lower, certify, limit);
+              const nextGrid: number = Math.min(
+                limit,
+                start + (certify + 1) * input.step,
+              );
+              if (t + spared >= nextGrid) {
+                free = Math.min(free, spared);
+                if (spared > 0) ahead[at] = t + spared;
+                exact = false;
+                return;
+              }
+            }
+          }
         }
         const d: number = distance(t, frame, stops, posed?.(place, t));
 
@@ -245,7 +312,7 @@ export function prepareContactImpactScan(
           against = place;
         }
       });
-      return { distance: least, against, safe: free, departures, ahead };
+      return { distance: least, against, safe: free, exact, departures, ahead };
     }
 
     /**
@@ -317,9 +384,17 @@ export function prepareContactImpactScan(
       };
     }
     return {
-      start: (): IContactImpactScanStep => {
+      start: (bodyBounds?: ContactImpactBodyBounds): IContactImpactScanStep => {
         if (first !== 1) return { state: opening, hit: undefined };
-        const read: IContactImpactScanGapResult = gap(opening, start, true);
+        const read: IContactImpactScanGapResult = gap(
+          opening,
+          start,
+          true,
+          undefined,
+          until,
+          undefined,
+          bodyBounds,
+        );
         const state: IContactImpactScanState = {
           ...opening,
           next: start >= until ? Infinity : opening.next,
@@ -331,12 +406,16 @@ export function prepareContactImpactScan(
               state: { ...state, next: Infinity },
               hit: { against: read.against, time: start },
             }
-          : { state: { ...state, cleared: read.distance }, hit: undefined };
+          : {
+              state: { ...state, cleared: read.exact ? read.distance : undefined },
+              hit: undefined,
+            };
       },
       advance: (
         given: IContactImpactScanState,
         limit: number = until,
         posed?: ContactImpactBodyFrames,
+        bodyBounds?: ContactImpactBodyBounds,
       ): IContactImpactScanStep => {
         if (given.next === Infinity) return { state: given, hit: undefined };
         const stop: number = Math.min(until, limit);
@@ -357,13 +436,12 @@ export function prepareContactImpactScan(
         // grid alone.
         for (
           let reads: number = 0;
-          state.cleared !== undefined &&
           state.continuing > 0 &&
           reads < CONTACT_IMPACT_SCAN_CONTINUOUS;
           ++reads
         ) {
           const tt: number = state.previous + state.continuing;
-          if (!(tt < t)) break;
+          if (tt >= t) break;
           const between: IContactImpactScanGapResult = gap(state, tt, false, next - 1, stop);
           const eligible: IContactImpactScanState = {
             ...state,
@@ -378,7 +456,15 @@ export function prepareContactImpactScan(
             continuing: between.safe,
           };
         }
-        const reached: IContactImpactScanGapResult = gap(state, t, false, next, stop, posed);
+        const reached: IContactImpactScanGapResult = gap(
+          state,
+          t,
+          false,
+          next,
+          stop,
+          posed,
+          bodyBounds,
+        );
         const eligible: IContactImpactScanState = {
           ...state,
           continuing: 0,
@@ -391,7 +477,7 @@ export function prepareContactImpactScan(
           ...eligible,
           next: t >= stop ? Infinity : next + 1,
           previous: t,
-          cleared: reached.distance,
+          cleared: reached.exact ? reached.distance : undefined,
           continuing: safe,
         };
 
@@ -400,7 +486,7 @@ export function prepareContactImpactScan(
         // scan resumes at the first step not certified, with the step before
         // it as the bracket's clear end, which is the bracket every step
         // read would have left; a window certified to its end is finished.
-        if (read.next === Infinity || !(safe > 0))
+        if (read.next === Infinity || safe <= 0)
           return { state: read, hit: undefined };
         if (t + safe > stop)
           return { state: { ...read, next: Infinity }, hit: undefined };
