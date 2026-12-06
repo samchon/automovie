@@ -1,5 +1,3 @@
-import "../../../generation/AutoMovieHumanBodySurfaceRead";
-
 /**
  * Fewest rings of the rounded dome closing a chain at a critical point, plus
  * one.

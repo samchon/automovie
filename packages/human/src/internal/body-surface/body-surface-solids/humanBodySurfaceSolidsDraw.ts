@@ -2,6 +2,10 @@ import { AutoMovieEngineLoftStations, AutoMovieEngineSolidChain, AutoMovieEngine
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanSurfaceBoundary, IAutoMovieHumanSurfaceContext, IAutoMovieHumanSurfaceMerge, IAutoMovieLoftChain, IAutoMovieLoftContract, IAutoMovieSolidBody, IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
 import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySurfaceReadCapHeight";
 import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
+import type { IHumanBodySurfaceSolidsBridge } from "./IHumanBodySurfaceSolidsBridge";
+import type { IHumanBodySurfaceSolidsGroup } from "./IHumanBodySurfaceSolidsGroup";
+import type { IHumanBodySurfaceSolidsPole } from "./IHumanBodySurfaceSolidsPole";
+import type { IHumanBodySurfaceSolidsRings } from "./IHumanBodySurfaceSolidsRings";
 
 /**
  * Draw every merge's seam and faces into the body's mesh.
@@ -35,7 +39,7 @@ export function humanBodySurfaceSolidsDraw(
 
   // Seams first: their rails become the faces' trims.
   const mesh: IAutoMovieSolidMesh.IMesh = AutoMovieEngineSolidMesh.create();
-  const groups: IDrawGroup[] = [];
+  const groups: IHumanBodySurfaceSolidsGroup[] = [];
   const loops: Map<string, IAutoMovieSolidMesh.ILoop[]> = new Map();
   const domains: Map<string, IAutoMovieSolidMesh.ILoop[]> = new Map();
   const grids: Map<
@@ -136,8 +140,8 @@ export function humanBodySurfaceSolidsDraw(
   // step by the events' ring loft) keeps that ring: the face's grid stops
   // one station short of it and its edge there is bridged to the ring's
   // shared vertices.
-  const poles: IDrawPole[] = [];
-  const bridges: IDrawBridge[] = [];
+  const poles: IHumanBodySurfaceSolidsPole[] = [];
+  const bridges: IHumanBodySurfaceSolidsBridge[] = [];
   for (const [name, trims] of loops) {
     const chain: IAutoMovieLoftChain = context.chains.get(name)!;
     const s: IAutoMovieSolidSurface = surfaces.get(name)!;
@@ -152,7 +156,7 @@ export function humanBodySurfaceSolidsDraw(
         ? b.ring
         : null;
     }
-    const rings: IDrawRings = {
+    const rings: IHumanBodySurfaceSolidsRings = {
       bottom: ringOf("bottom"),
       top: ringOf("top"),
     };
@@ -229,7 +233,7 @@ export function humanBodySurfaceSolidsDraw(
           station,
           boundary.chart[0]![1],
         );
-        const n: Vec3 = AutoMovieEngineSolidVector.cross(j.u, j.v);
+        const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(j.u, j.v);
         const sign: number = s.orientation * (inverted.has(name) ? -1 : 1);
         bridges.push({
           chain: name,
@@ -324,29 +328,3 @@ export function humanBodySurfaceSolidsDraw(
   }
   return diagnostics;
 }
-
-interface IDrawGroup {
-  name: string;
-  start: number;
-}
-
-interface IDrawPole {
-  at: number;
-  chain: string;
-  station: number;
-  point: Vec3;
-}
-
-interface IDrawBridge {
-  chain: string;
-  ring: number[];
-  cycle: number[];
-  out: Vec3;
-}
-
-interface IDrawRings {
-  bottom: number[] | null;
-  top: number[] | null;
-}
-
-type Vec3 = AutoMovieVector3Tuple;

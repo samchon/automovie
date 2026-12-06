@@ -1,6 +1,6 @@
 import { AutoMovieEngineKinematics, AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieFitHumanPhysicalStandingPose, IAutoMoviePhysicalJoint, IAutoMoviePhysicalJointAxis, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { openHumanPhysicalArms } from "../openHumanPhysicalArms";
+import { openHumanPhysicalArms } from "../physical-arms/openHumanPhysicalArms";
 import type { IHumanPhysicalSoleVertex } from "../physical-sole/IHumanPhysicalSoleVertex";
 import { findLowestHumanPhysicalSoleVertex } from "../physical-sole/findLowestHumanPhysicalSoleVertex";
 import { plantHumanPhysicalSole } from "../physical-sole/plantHumanPhysicalSole";

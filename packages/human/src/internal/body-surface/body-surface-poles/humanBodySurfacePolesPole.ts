@@ -11,8 +11,6 @@ import { humanLoftMeshCap } from "../../loft-sampling/loft-mesh/humanLoftMeshCap
 import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
 import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
 import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
-import "../../../generation/AutoMovieHumanBodySurfaceRead";
-
 
 /**
  * Close a chain end with a fan to its pole.

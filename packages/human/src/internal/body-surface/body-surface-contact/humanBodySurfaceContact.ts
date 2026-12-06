@@ -8,8 +8,7 @@ import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/AutoM
 import { humanBodyWebBuild } from "../../body-anatomy/body-web/humanBodyWebBuild";
 import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
 import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
-import "../../../generation/AutoMovieHumanBodySurfacePhases";
-import "../../../generation/AutoMovieHumanBodySurfaceRead";
+import type { IHumanBodySurfaceContactChild } from "./IHumanBodySurfaceContactChild";
 
 /**
  * Generate an event's contact ring from its parent and hand out its arcs.
@@ -30,7 +29,7 @@ import "../../../generation/AutoMovieHumanBodySurfaceRead";
 export function humanBodySurfaceContact(
   context: IAutoMovieHumanSurfaceContext,
   event: IAutoMovieHumanBranchEvent,
-  emitted: IEmitted,
+  emitted: AutoMovieHumanBodySurfaceContact.IEmitted,
 ): void {
   const parent: IAutoMovieLoftChain = humanBodySurfaceReadChain(
     context,
@@ -56,7 +55,7 @@ export function humanBodySurfaceContact(
     ring,
   });
 
-  const children: IContactChildrenItem[] = event.splits.map(
+  const children: IHumanBodySurfaceContactChild[] = event.splits.map(
     (split: IAutoMovieHumanBranchSplit) => ({
       name: split.child,
       arcs: split.arcs.map((arc: [number, number]): number[] =>
@@ -173,11 +172,4 @@ export function humanBodySurfaceContact(
       c.arcs.forEach((_: number[], k: number): void => {
         for (const v of span(c.arcs, k)) emitted.pinned.add(v);
       });
-}
-
-type IEmitted = AutoMovieHumanBodySurfaceContact.IEmitted;
-
-interface IContactChildrenItem {
-  name: string;
-  arcs: number[][];
 }

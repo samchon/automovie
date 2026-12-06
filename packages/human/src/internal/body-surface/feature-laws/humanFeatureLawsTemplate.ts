@@ -7,8 +7,6 @@ import { humanSegmentFramePerpendicular } from "../../kinematics/segment-frame/h
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 
-type IDatums = AutoMovieHumanFeatureLaws.IDatums;
-
 /**
  * A law's template for a person.
  *
@@ -24,7 +22,7 @@ type IDatums = AutoMovieHumanFeatureLaws.IDatums;
  * @evidence contracts/development/implementation.md#reuse-equivalent-work The span's construction is the template record's own `between`.
  * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
  */
-export function humanFeatureLawsTemplate(law: AutoMovieHumanFeatureLaws.ILaw, datums: IDatums, scale: number): AutoMovieHumanFeatureTemplate.ITemplate {
+export function humanFeatureLawsTemplate(law: AutoMovieHumanFeatureLaws.ILaw, datums: AutoMovieHumanFeatureLaws.IDatums, scale: number): AutoMovieHumanFeatureTemplate.ITemplate {
   if (scale <= 0) throw new Error("feature law: the length of " + law.name + " must be positive");
   if (law.landmarks.length === 2) {
     if (datums.to === undefined) throw new Error("feature law: " + law.name + " runs between two landmarks and was given one");

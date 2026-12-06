@@ -1,10 +1,8 @@
 import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySurfaceReadCapHeight";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type { IAutoMovieHumanSurfaceContext, IAutoMovieHumanSurfacePole, IAutoMovieLoftChain } from "@automovie/interface";
-import "../../../generation/AutoMovieHumanBodySurfaceRead";
 import { HUMAN_BODY_SURFACE_POLES_ASPECT } from "./HUMAN_BODY_SURFACE_POLES_ASPECT";
 import { HUMAN_BODY_SURFACE_POLES_FLOOR } from "./HUMAN_BODY_SURFACE_POLES_FLOOR";
-
 
 /**
  * Station where a rounded pole's dome starts, or null to close at the end.

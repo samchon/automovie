@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanF1Joints,
 } from "@automovie/interface";
 
-import { continueHumanBoneAxis } from "../internal/kinematics/continueHumanBoneAxis";
+import { continueHumanBoneAxis } from "../internal/kinematics/bone-axis/continueHumanBoneAxis";
 import { humanF1JointsArmRoot } from "../internal/kinematics/f1-joints/humanF1JointsArmRoot";
 import { humanF1JointsArmTurn } from "../internal/kinematics/f1-joints/humanF1JointsArmTurn";
 import { humanF1JointsArmpit } from "../internal/kinematics/f1-joints/humanF1JointsArmpit";

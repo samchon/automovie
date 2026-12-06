@@ -1,10 +1,9 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovieHumanLandmarkSurface";
 import type { HumanLandmarkSurfaceV } from "./HumanLandmarkSurfaceV";
+import type { IHumanLandmarkSurfacePolar } from "./IHumanLandmarkSurfacePolar";
 
 import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
-
-type ISurface = AutoMovieHumanLandmarkSurface.ISurface;
 
 /**
  * Build the surface.
@@ -21,7 +20,7 @@ type ISurface = AutoMovieHumanLandmarkSurface.ISurface;
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains the knots and their second derivatives.
  * @evidence contracts/development/common.md#meaningful-documentation States each input's role and each refusal.
  */
-export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landmarks: readonly HumanLandmarkSurfaceV[], toward: HumanLandmarkSurfaceV): ISurface {
+export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landmarks: readonly HumanLandmarkSurfaceV[], toward: HumanLandmarkSurfaceV): AutoMovieHumanLandmarkSurface.ISurface {
   if (landmarks.length < 3) throw new Error("landmark surface needs at least three landmarks");
   function wrap(a: number): number {
     return a - 2 * Math.PI * Math.floor(a / (2 * Math.PI));
@@ -50,7 +49,7 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
   const origin: [number, number, number] = [0, 1, 2].map(
     (k: number): number => centre[k]! - AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(centre, mean), n) * n[k]!,
   ) as [number, number, number];
-  function polar(p: HumanLandmarkSurfaceV): ICreatePolarResult {
+  function polar(p: HumanLandmarkSurfaceV): IHumanLandmarkSurfacePolar {
     const q: [number, number, number] = AutoMovieEngineSolidVector.sub(p, origin);
     return {
       theta: wrap(Math.atan2(AutoMovieEngineSolidVector.dot(q, pv), AutoMovieEngineSolidVector.dot(q, pu))),
@@ -58,7 +57,7 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
       r: Math.hypot(AutoMovieEngineSolidVector.dot(q, pu), AutoMovieEngineSolidVector.dot(q, pv)),
     };
   }
-  const knots: ICreateKnot[] = landmarks.map(polar).sort(
+  const knots: IHumanLandmarkSurfacePolar[] = landmarks.map(polar).sort(
     (a: { theta: number }, b: { theta: number }): number => a.theta - b.theta,
   );
   const K: number = knots.length;
@@ -110,16 +109,4 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
       return q.off - offset(q.theta);
     },
   };
-}
-
-interface ICreatePolarResult {
-  theta: number;
-  off: number;
-  r: number;
-}
-
-interface ICreateKnot {
-  theta: number;
-  off: number;
-  r: number;
 }

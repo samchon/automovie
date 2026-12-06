@@ -1,6 +1,7 @@
 import type { AutoMovieHumanMoundLaw } from "../../../generation/AutoMovieHumanMoundLaw";
 import { humanMoundLawSum } from "./humanMoundLawSum";
 import { humanMoundLawVolume } from "./humanMoundLawVolume";
+import { HUMAN_MOUND_LAW_HALVINGS } from "./HUMAN_MOUND_LAW_HALVINGS";
 
 /**
  * The projection at which a base holds a volume, mm.
@@ -22,15 +23,10 @@ export function humanMoundLawProjection(target: number, radii: AutoMovieHumanMou
   const most: number = humanMoundLawVolume({ radii, projection: (2 * total) / 3 });
   if (target > most) throw new Error("mound law: a volume of " + target + " mm^3 is more than this base holds, " + most + " mm^3");
   let [low, high]: [number, number] = [0, (2 * total) / 3];
-  for (let k: number = 0; k < HALVINGS; ++k) {
+  for (let k: number = 0; k < HUMAN_MOUND_LAW_HALVINGS; ++k) {
     const middle: number = (low + high) / 2;
     if ((Math.PI / 3) * middle ** 2 * (total - middle) < target) low = middle;
     else high = middle;
   }
   return (low + high) / 2;
 }
-
-/**
- * Halvings of the projection's bracket: sixty take a bracket of a few hundred millimetres under one unit of a double.
- */
-const HALVINGS: number = 60;

@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanBodyFrame, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyFrameCreate } from "./humanBodyFrameCreate";
 
 const TOLERANCE: number = 1e-9;
@@ -22,6 +24,9 @@ describe("humanBodyFrameCreate", () => {
   });
 });
 
+const AVERAGE: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(M_AVERAGE.params);
+
+// An average man's measures at another stature.
 function measures(stature: number): IAutoMovieHumanBodyMeasures {
-  return { stature } as IAutoMovieHumanBodyMeasures;
+  return { ...AVERAGE, stature };
 }

@@ -31,7 +31,25 @@ function segment(
   near: number,
   far: number,
 ): IAutoMovieHumanBindingLimb {
-  return { from, to, near, far } as IAutoMovieHumanBindingLimb;
+  return {
+    bone: "fixture",
+    slot: 0,
+    parent: null,
+    from,
+    to,
+    near,
+    far,
+    turn: 0,
+    planes: [],
+    lips: null,
+    midline: 0,
+    clear: null,
+    side: 1,
+    rivals: [],
+    own: [],
+    contest: 0,
+    kids: [],
+  };
 }
 
 function near(actual: number, expected: number): void {

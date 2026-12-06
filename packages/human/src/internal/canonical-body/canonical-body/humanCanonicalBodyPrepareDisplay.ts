@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanBindBone, IAutoMovieHumanBonePlacement, IAutoMovieHumanCanonicalBody, IAutoMoviePose, IAutoMovieQuaternion } from "@automovie/interface";
 
+import { humanCanonicalBodyFlip } from "./humanCanonicalBodyFlip";
 import { humanCanonicalBodyPlacer } from "./humanCanonicalBodyPlacer";
+import { humanCanonicalBodyReflectRotation } from "./humanCanonicalBodyReflectRotation";
 
 /** Prepare one body's repeated placements in Human's registered frame. */
 export function humanCanonicalBodyPrepareDisplay(
@@ -10,10 +12,10 @@ export function humanCanonicalBodyPrepareDisplay(
     (j: IAutoMovieHumanCanonicalBody.IJoint): IAutoMovieHumanBindBone => ({
       bone: j.bone,
       parent: j.parent,
-      position: flip(j.position),
-      tip: j.tip === null ? null : flip(j.tip),
+      position: humanCanonicalBodyFlip(j.position),
+      tip: j.tip === null ? null : humanCanonicalBodyFlip(j.tip),
       radius: j.radius,
-      ...(j.heel === undefined ? {} : { heel: flip(j.heel) }),
+      ...(j.heel === undefined ? {} : { heel: humanCanonicalBodyFlip(j.heel) }),
     }),
   );
   const placed: (
@@ -26,25 +28,13 @@ export function humanCanonicalBodyPrepareDisplay(
         (
           p: IAutoMovieHumanCanonicalBody.IPlacement,
         ): IAutoMovieHumanBonePlacement => {
-          const q: IAutoMovieQuaternion = reflectRotation(p.rotation);
+          const q: IAutoMovieQuaternion = humanCanonicalBodyReflectRotation(p.rotation);
           return {
             bone: p.bone,
-            position: flip([p.position.x, p.position.y, p.position.z]),
+            position: humanCanonicalBodyFlip([p.position.x, p.position.y, p.position.z]),
             rotation: [q.x, q.y, q.z, q.w],
           };
         },
       ),
   };
-}
-
-/** Swap a point between Human's frame and the canonical one. */
-function flip(p: readonly number[]): [number, number, number] {
-  return [p[2]!, p[1]!, p[0]!];
-}
-
-/**
- * A rotation conjugated by the reflection: its axis reflects and its sense reverses.
- */
-function reflectRotation(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
-  return { x: -q.z, y: -q.y, z: -q.x, w: q.w };
 }

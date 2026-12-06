@@ -21,8 +21,6 @@ import { humanSkeletonLawBody } from "../../kinematics/skeleton-law/humanSkeleto
 import { humanSkeletonLawComplete } from "../../kinematics/skeleton-law/humanSkeletonLawComplete";
 
 
-type IOutput = AutoMovieHumanCanonicalBind.IOutput;
-
 /**
  * Place the stock bind skeleton, heel planes and ear ray station from Human
  * measurements. The calibration frame has +X forward, +Y up and +Z left.
@@ -34,7 +32,7 @@ type IOutput = AutoMovieHumanCanonicalBind.IOutput;
  * @returns Parent-first bind bones, stature, two heel-plane points and the
  * ear ray offset, all in Human calibration millimetres.
  */
-export function humanCanonicalBindOf(params: IAutoMovieHumanParameters): IOutput {
+export function humanCanonicalBindOf(params: IAutoMovieHumanParameters): AutoMovieHumanCanonicalBind.IOutput {
   // The resolved inputs and frame; every solve behind this record is an
   // explicit request this function never makes.
   const original: IAutoMovieHumanBodySources.IOriginal =

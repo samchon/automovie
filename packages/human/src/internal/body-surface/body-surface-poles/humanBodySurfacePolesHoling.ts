@@ -1,7 +1,6 @@
 import type { IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automovie/interface";
 import { humanBodyRootsPrepareInside } from "../../root-attachment/body-roots/humanBodyRootsPrepareInside";
 import { humanBodyRootsPrepareStation } from "../../root-attachment/body-roots/humanBodyRootsPrepareStation";
-import "../../../generation/AutoMovieHumanBodySurfaceRead";
 
 /**
  * The test that sorts a chain's cells: the key of the hole a cell with a

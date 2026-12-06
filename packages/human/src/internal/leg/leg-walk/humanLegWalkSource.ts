@@ -3,7 +3,7 @@ import { HUMAN_LEG_WALK_ORDER } from "./HUMAN_LEG_WALK_ORDER";
 import { HUMAN_LEG_WALK_SITES } from "./HUMAN_LEG_WALK_SITES";
 import { humanWalkPartSource } from "../../construction/walk-part/humanWalkPartSource";
 
-import { continueHumanBoneAxis } from "../../kinematics/continueHumanBoneAxis";
+import { continueHumanBoneAxis } from "../../kinematics/bone-axis/continueHumanBoneAxis";
 
 /**
  * Declare the base leg and its authoritative bone-to-station mapping. define

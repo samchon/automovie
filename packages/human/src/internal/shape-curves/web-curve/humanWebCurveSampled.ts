@@ -1,21 +1,32 @@
 import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanWebCurve } from "@automovie/interface";
 
+import { HUMAN_WEB_CURVE_LEVEL } from "./HUMAN_WEB_CURVE_LEVEL";
+import { HUMAN_WEB_CURVE_LEVEL_SAMPLES } from "./HUMAN_WEB_CURVE_LEVEL_SAMPLES";
+import { HUMAN_WEB_CURVE_STEPS } from "./HUMAN_WEB_CURVE_STEPS";
+
 /**
  * A curve read by its depth along a direction from its start: the point where
  * it first reaches a depth, so a web's rows are level sets of that depth. A
  * curve that leaves its start across the direction (a saddle's own column)
  * reaches its first depths at their square root. Past its ends it runs on
  * along its end tangents.
+ *
+ * The level's root keeps its own Illinois loop rather than
+ * `AutoMovieEngineMath.bracketedCrossing`, deliberately: a reading is the
+ * curve's point, so the loop stops once that point's depth lies within
+ * `HUMAN_WEB_CURVE_LEVEL` of the goal and returns the point it already
+ * evaluated, where the engine stops on the bracket's width and returns the
+ * bracket, which would cost another curve evaluation per level.
  */
 export function humanWebCurveSampled(
   curve: IAutoMovieHumanWebCurve.SampledCurve,
   direction: AutoMovieVector3Tuple,
 ): IAutoMovieHumanWebCurve.SampledResult {
   const samples: AutoMovieVector3Tuple[] = Array.from(
-    { length: LEVEL_SAMPLES + 1 },
+    { length: HUMAN_WEB_CURVE_LEVEL_SAMPLES + 1 },
     (_: unknown, i: number): AutoMovieVector3Tuple =>
-      curve(i / LEVEL_SAMPLES),
+      curve(i / HUMAN_WEB_CURVE_LEVEL_SAMPLES),
   );
   const start: AutoMovieVector3Tuple = samples[0]!;
   const depth: number[] = samples.map((p: AutoMovieVector3Tuple): number =>
@@ -25,9 +36,9 @@ export function humanWebCurveSampled(
     ),
   );
   // Depth never falls back along a column: hold its running maximum.
-  for (let i: number = 1; i <= LEVEL_SAMPLES; i++)
+  for (let i: number = 1; i <= HUMAN_WEB_CURVE_LEVEL_SAMPLES; i++)
     depth[i] = Math.max(depth[i]!, depth[i - 1]!);
-  const end: number = depth[LEVEL_SAMPLES]!;
+  const end: number = depth[HUMAN_WEB_CURVE_LEVEL_SAMPLES]!;
   function along(i: number, j: number): AutoMovieVector3Tuple {
     return AutoMovieEngineVector3.normalizeTuple(
       AutoMovieEngineSolidVector.sub(samples[j]!, samples[i]!),
@@ -37,11 +48,11 @@ export function humanWebCurveSampled(
     if (goal <= 0) return start;
     if (goal >= end) {
       const t: AutoMovieVector3Tuple = along(
-        LEVEL_SAMPLES - 1,
-        LEVEL_SAMPLES,
+        HUMAN_WEB_CURVE_LEVEL_SAMPLES - 1,
+        HUMAN_WEB_CURVE_LEVEL_SAMPLES,
       );
       return AutoMovieEngineSolidVector.add(
-        samples[LEVEL_SAMPLES]!,
+        samples[HUMAN_WEB_CURVE_LEVEL_SAMPLES]!,
         AutoMovieEngineSolidVector.scale(
           t,
           (goal - end) /
@@ -50,7 +61,7 @@ export function humanWebCurveSampled(
       );
     }
     let lo: number = 0;
-    let hi: number = LEVEL_SAMPLES;
+    let hi: number = HUMAN_WEB_CURVE_LEVEL_SAMPLES;
     while (hi - lo > 1) {
       const mid: number = (lo + hi) >> 1;
       if (depth[mid]! < goal) lo = mid;
@@ -60,8 +71,8 @@ export function humanWebCurveSampled(
     // bracket it, by the Illinois rule on its parameter (regula falsi that
     // halves the stale end's value), so the reading is as smooth as the
     // curve and takes a few evaluations instead of forty.
-    let a: number = lo / LEVEL_SAMPLES;
-    let b: number = hi / LEVEL_SAMPLES;
+    let a: number = lo / HUMAN_WEB_CURVE_LEVEL_SAMPLES;
+    let b: number = hi / HUMAN_WEB_CURVE_LEVEL_SAMPLES;
     let fa: number =
       AutoMovieEngineSolidVector.dot(
         AutoMovieEngineSolidVector.sub(samples[lo]!, start),
@@ -74,7 +85,7 @@ export function humanWebCurveSampled(
       ) - goal;
     let side: number = 0;
     let point: AutoMovieVector3Tuple = samples[hi]!;
-    for (let i: number = 0; i < STEPS; i++) {
+    for (let i: number = 0; i < HUMAN_WEB_CURVE_STEPS; i++) {
       const m: number = (a * fb - b * fa) / (fb - fa);
       point = curve(m);
       const fm: number =
@@ -82,7 +93,7 @@ export function humanWebCurveSampled(
           AutoMovieEngineSolidVector.sub(point, start),
           direction,
         ) - goal;
-      if (Math.abs(fm) <= LEVEL || b - a <= 1e-15) return point;
+      if (Math.abs(fm) <= HUMAN_WEB_CURVE_LEVEL || b - a <= 1e-15) return point;
       if (fm < 0) {
         a = m;
         fa = fm;
@@ -98,18 +109,3 @@ export function humanWebCurveSampled(
     return point;
   };
 }
-
-/**
- * Samples of a column read for its levels.
- */
-const LEVEL_SAMPLES: number = 256;
-
-/**
- * Most Illinois steps of a level's bracket on the curve's own parameter.
- */
-const STEPS: number = 40;
-
-/**
- * Depth within which a point lies on its level, mm.
- */
-const LEVEL: number = 1e-9;

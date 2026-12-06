@@ -15,7 +15,7 @@ import { humanF1Assemble } from "./humanF1Assemble";
 import { HUMAN_F1_ROOT_RAILS_ARM } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_ARM";
 import { humanF1RootRailsForArm } from "../../shape-curves/f1-root-rails/humanF1RootRailsForArm";
 import { humanF1TrunkChart } from "./humanF1TrunkChart";
-import { AutoMovieHumanF1Arm } from "../../arm/AutoMovieHumanF1Arm";
+import { HUMAN_F1_ARM } from "../../arm/f1-arm/HUMAN_F1_ARM";
 
 
 /**
@@ -35,7 +35,7 @@ export function humanF1LegacyArmscye(
         );
   // Stations past the arm's first knot as the stored arm dates them, carried to the pose: the first sections lie in the shoulder's turn.
   function past(mm: number): number {
-    return placed.station(HUMAN_F1_BODY.arm.name, AutoMovieHumanF1Arm.knots[0]! + mm);
+    return placed.station(HUMAN_F1_BODY.arm.name, HUMAN_F1_ARM.knots[0]! + mm);
   }
   const chart: (p: readonly number[]) => IHumanF1Chart = humanF1TrunkChart(placed);
   const armpit: IHumanF1Chart = chart(placed.point("armpit"));

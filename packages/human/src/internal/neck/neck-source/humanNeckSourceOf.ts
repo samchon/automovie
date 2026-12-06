@@ -1,7 +1,8 @@
 import type { IAutoMovieHumanHeadInputs, IAutoMovieHumanHeadNeck, IAutoMovieHumanNeckPrior, IAutoMovieHumanNeckSource } from "@automovie/interface";
 import { HUMAN_NECK_PRIOR_PRIOR } from "../neck-prior/HUMAN_NECK_PRIOR_PRIOR";
 import { humanNeckSourceEven } from "./humanNeckSourceEven";
-import { humanNeckSourceOdd } from "./humanNeckSourceOdd";
+import { humanNeckSourceMean } from "./humanNeckSourceMean";
+import { humanNeckSourcePerimeter } from "./humanNeckSourcePerimeter";
 import { humanNeckSourcePoint } from "./humanNeckSourcePoint";
 
 
@@ -51,7 +52,7 @@ export function humanNeckSourceOf(
       ): IAutoMovieHumanNeckSource.IRow => {
         const width: number =
           (scale * Math.exp(logs(k))) /
-          perimeter(ring, aspect, HUMAN_NECK_PRIOR_PRIOR.order);
+          humanNeckSourcePerimeter(ring, aspect, HUMAN_NECK_PRIOR_PRIOR.order);
         return {
           ring,
           origin: [
@@ -84,7 +85,7 @@ export function humanNeckSourceOf(
 
   // posterior secant are evaluated in the unchanged local prior frame.
   for (const row of rows) row.origin[0] += translationX;
-  const centre: [number, number, number] = mean(top);
+  const centre: [number, number, number] = humanNeckSourceMean(top);
   const posterior: [number, number, number] = humanNeckSourcePoint(top, Math.PI);
   const registration: NonNullable<IAutoMovieHumanHeadNeck["registration"]> = {
     priorCervicaleX: priorPosterior[0],
@@ -97,7 +98,7 @@ export function humanNeckSourceOf(
     scale,
     order: HUMAN_NECK_PRIOR_PRIOR.order,
     samples: HUMAN_NECK_PRIOR_PRIOR.samples,
-    bottom: mean(rows[0]!),
+    bottom: humanNeckSourceMean(rows[0]!),
     registration,
     head: {
       level: centre[1],
@@ -109,37 +110,4 @@ export function humanNeckSourceOf(
       registration,
     },
   };
-}
-
-/**
- * Exact full-period mean of the authored harmonics, calibration mm.
- */
-function mean(row: IAutoMovieHumanNeckSource.IRow): [number, number, number] {
-  return [
-    row.origin[0] + row.depth * row.ring.x[0]!,
-    row.origin[1] + row.scale * row.ring.y[0]!,
-    row.origin[2],
-  ];
-}
-
-/**
- * Retained XZ polygon normalization; it is not the nonplanar row's 3D length.
- */
-function perimeter(
-  ring: IAutoMovieHumanNeckPrior.IRing,
-  aspect: number,
-  order: number,
-): number {
-  let sum: number = 0;
-  let previous: [number, number] = [aspect * humanNeckSourceEven(ring.x, 0), humanNeckSourceOdd(ring.z, 0)];
-  for (let j: number = 1; j <= order; j++) {
-    const phase: number = (2 * Math.PI * j) / order;
-    const next: [number, number] = [
-      aspect * humanNeckSourceEven(ring.x, phase),
-      humanNeckSourceOdd(ring.z, phase),
-    ];
-    sum += Math.hypot(next[0] - previous[0], next[1] - previous[1]);
-    previous = next;
-  }
-  return sum;
 }

@@ -28,7 +28,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { M_AVERAGE } from "../../../../../../test/src/features/internal/people/M_AVERAGE";
+import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
 import { assert, test } from "../../../../../../test/src/support/unit";
 
 import { humanCanonicalBodyPrepare } from "../canonical-body/humanCanonicalBodyPrepare";

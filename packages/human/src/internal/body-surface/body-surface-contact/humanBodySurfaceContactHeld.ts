@@ -1,6 +1,3 @@
-import "../../../generation/AutoMovieHumanBodySurfacePhases";
-import "../../../generation/AutoMovieHumanBodySurfaceRead";
-
 /**
  * Normals with every slit pinch on its faces' own normal. A pinch lies on
  * the parent and on both children, where the skin turns, so the parent's

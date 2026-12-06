@@ -3,8 +3,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { F_SMALL } from "../../../../../../test/src/features/internal/people/F_SMALL";
-import { M_LARGE } from "../../../../../../test/src/features/internal/people/M_LARGE";
+import { F_SMALL } from "../../../../../../test/src/support/people/F_SMALL";
+import { M_LARGE } from "../../../../../../test/src/support/people/M_LARGE";
 import { assert, test } from "../../../../../../test/src/support/unit";
 
 import { humanCanonicalBodyDisplay } from "./humanCanonicalBodyDisplay";

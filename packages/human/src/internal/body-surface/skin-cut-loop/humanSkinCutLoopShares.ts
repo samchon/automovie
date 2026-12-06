@@ -1,7 +1,6 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 import type { AutoMovieHumanSkinCutLoop } from "../../../generation/AutoMovieHumanSkinCutLoop";
-
-type IInput = AutoMovieHumanSkinCutLoop.IInput;
+import { HUMAN_SKIN_CUT_LOOP_STEPS } from "./HUMAN_SKIN_CUT_LOOP_STEPS";
 
 /**
  * The loop's shares, or the premise that failed: the centre not on the part's side, or a ray that does not cross the surface within
@@ -10,7 +9,7 @@ type IInput = AutoMovieHumanSkinCutLoop.IInput;
  * Each ray is walked outward in `STEPS` equal steps to the first change of sign and the crossing is closed in by bisection to the
  * rounding of the share, so a share is the first crossing from the centre and nothing is interpolated between columns.
  */
-export function humanSkinCutLoopShares(input: IInput): IAutoMovieResult<number[]> {
+export function humanSkinCutLoopShares(input: AutoMovieHumanSkinCutLoop.IInput): IAutoMovieResult<number[]> {
   function value(clock: number, share: number): number {
     return input.side(
       input.point(
@@ -30,8 +29,8 @@ export function humanSkinCutLoopShares(input: IInput): IAutoMovieResult<number[]
     let inside: number = 0;
     // Infinity marks a ray with no sign change within reach.
     let outside: number = Infinity;
-    for (let step: number = 1; step <= STEPS; ++step) {
-      const share: number = (input.reach * step) / STEPS;
+    for (let step: number = 1; step <= HUMAN_SKIN_CUT_LOOP_STEPS; ++step) {
+      const share: number = (input.reach * step) / HUMAN_SKIN_CUT_LOOP_STEPS;
       if (value(clock, share) < 0) inside = share;
       else {
         outside = share;
@@ -52,8 +51,3 @@ export function humanSkinCutLoopShares(input: IInput): IAutoMovieResult<number[]
   }
   return { success: true, value: out };
 }
-
-/**
- * Steps a ray is walked in before the crossing is bracketed.
- */
-const STEPS: number = 256;

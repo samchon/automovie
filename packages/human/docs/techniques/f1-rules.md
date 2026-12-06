@@ -29,7 +29,7 @@ This records the basis of F1's construction and identifies the controls that sti
 | The crossing marched by arclength where a child lies along its parent | `AutoMovieEngineSolidIntersectionWalk` | Source: OpenCascade's walking intersection |
 | Chords that give way where they do not fit | `AutoMovieEngineSolidJoinClamp` | Source: Blender's clamped bevel overlap. The shrink, spread and lean shares are ESTIMATES, checked on 23 changed persons |
 | Each child's chords, reaches and places | `HUMAN_F1_DIGIT_ROOTS`, `HUMAN_F1_ARM_ROOT` | ESTIMATE, within what the surfaces' curvatures admit |
-| Proximal arm curvature at the shoulder's split quarter | `AutoMovieHumanF1Arm`, `AutoMovieHumanConicSection.matchShoulders` | Derived from the two actual conics. The station window is an ESTIMATE based on the observed shoulder rail. |
+| Proximal arm curvature at the shoulder's split quarter | `HUMAN_F1_ARM`, `AutoMovieHumanConicSection.matchShoulders` | Derived from the two actual conics. The station window is an ESTIMATE based on the observed shoulder rail. |
 | Axillary floor between the arm and trunk rails | `AutoMovieHumanRootMerge` | Derived from the retained trunk and arm surfaces and their receiving rails. |
 | An arm port around a contact that turns back in the arm's phase | `AutoMovieHumanF1.constructionFrom` | Derived from the live contact and host chart metric when the merge fails. The 4 mm enclosure and the fairing of its rail are ESTIMATES. |
 | The thumb's ray over the thenar | `HUMAN_F1_FINGER_THUMB` | ESTIMATE for the four sections inside the hand, own for the rest |

@@ -2,8 +2,6 @@ import type { IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automo
 import { humanBodySurfacePolesHoling } from "./humanBodySurfacePolesHoling";
 import { humanBodySurfacePolesLeave } from "./humanBodySurfacePolesLeave";
 import { humanLoftMeshZipper } from "../../loft-sampling/loft-mesh/humanLoftMeshZipper";
-import "../../../generation/AutoMovieHumanBodySurfaceRead";
-
 
 /**
  * Zipper between two rings of different phase sets (a child's band next to

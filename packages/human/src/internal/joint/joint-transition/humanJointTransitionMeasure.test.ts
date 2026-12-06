@@ -9,7 +9,8 @@ const TOLERANCE: number = 1e-12;
 
 describe("humanJointTransitionMeasure", () => {
   test("charts the joint's plane with an orthonormal (u, v) square to the normal", () => {
-    for (const normal of [[0, 1, 0], [1, 0, 0], [0.6, 0.8, 0]] as AutoMovieVector3Tuple[]) {
+    const normals: AutoMovieVector3Tuple[] = [[0, 1, 0], [1, 0, 0], [0.6, 0.8, 0]];
+    for (const normal of normals) {
       const { u, v } = humanJointTransitionMeasure(measure(ring(0.1), normal, 0.001, 1));
       const dot = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
         a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

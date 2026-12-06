@@ -2,10 +2,6 @@ import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { AutoMovieHumanSkinDatum } from "../../../generation/AutoMovieHumanSkinDatum";
 
-type IFrame = AutoMovieHumanSkinDatum.IFrame;
-
-type IWall = AutoMovieHumanSkinDatum.IWall;
-
 /**
  * A skin datum on a scaled wall: its in-plane offset from the path point at its own station scaled by the ratio there. A ratio of
  * exactly one returns the point itself.
@@ -17,12 +13,12 @@ type IWall = AutoMovieHumanSkinDatum.IWall;
  * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one point.
  */
-export function humanSkinDatumSkin(point: AutoMovieVector3Tuple, wall: IWall): AutoMovieVector3Tuple {
+export function humanSkinDatumSkin(point: AutoMovieVector3Tuple, wall: AutoMovieHumanSkinDatum.IWall): AutoMovieVector3Tuple {
   const station: number = wall.station(point);
   const [a, b]: readonly [number, number] = wall.ratio(station);
   if (a <= 0 || b <= 0) throw new Error("skin datum ratios must be positive");
   if (a === 1 && b === 1) return point;
-  const frame: IFrame = wall.at(station);
+  const frame: AutoMovieHumanSkinDatum.IFrame = wall.at(station);
   const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(point, [
     frame.origin[0]!,
     frame.origin[1]!,

@@ -3,9 +3,10 @@ import type { AutoMovieVector3Tuple, IAutoMovieLoftViewFullSource, IAutoMovieRes
 import type { AutoMovieHumanJoinLoop } from "../../../generation/AutoMovieHumanJoinLoop";
 import { humanJoinLoopAddress } from "./humanJoinLoopAddress";
 import { humanSkinCutLoopShares } from "../../body-surface/skin-cut-loop/humanSkinCutLoopShares";
+import { HUMAN_JOIN_LOOP_PHASES } from "./HUMAN_JOIN_LOOP_PHASES";
+import { HUMAN_JOIN_LOOP_REACH } from "./HUMAN_JOIN_LOOP_REACH";
+import { HUMAN_JOIN_LOOP_STEP_MM } from "./HUMAN_JOIN_LOOP_STEP_MM";
 
-
-type IContact = AutoMovieHumanJoinLoop.IContact;
 
 /**
  * Generate the contact of a part on a host.
@@ -23,7 +24,7 @@ type IContact = AutoMovieHumanJoinLoop.IContact;
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; the readers die with the call.
  * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
  */
-export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): IContact {
+export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): AutoMovieHumanJoinLoop.IContact {
   const [onto, from]: IAutoMovieLoftViewFullSource.IReader[] = [
     AutoMovieEngineLoftViewFullSource.create(host),
     AutoMovieEngineLoftViewFullSource.create(part),
@@ -34,17 +35,17 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
   }
 
   // The part's skin cut by the surface: on each station line, the one place the line passes from the host's side to the part's.
-  const stations: number[] = Array.from({ length: PHASES }, (_: unknown, j: number): number => {
-    const phase: number = (2 * Math.PI * j) / PHASES;
+  const stations: number[] = Array.from({ length: HUMAN_JOIN_LOOP_PHASES }, (_: unknown, j: number): number => {
+    const phase: number = (2 * Math.PI * j) / HUMAN_JOIN_LOOP_PHASES;
     function at(s: number): number {
       return side(from!.point(s, phase));
     }
     const crossings: number[] = [];
     let previous: number = at(from!.domain[0]);
-    for (let s: number = from!.domain[0] + STEP_MM; s <= from!.domain[1]; s += STEP_MM) {
+    for (let s: number = from!.domain[0] + HUMAN_JOIN_LOOP_STEP_MM; s <= from!.domain[1]; s += HUMAN_JOIN_LOOP_STEP_MM) {
       const d: number = at(s);
       if (previous < 0 !== d < 0) {
-        let [lo, hi]: [number, number] = [s - STEP_MM, s];
+        let [lo, hi]: [number, number] = [s - HUMAN_JOIN_LOOP_STEP_MM, s];
         for (let i: number = 0; i < 40; ++i) {
           const middle: number = (lo + hi) / 2;
           if (at(middle) < 0 === previous < 0) lo = middle;
@@ -65,7 +66,7 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
   stations.forEach((station: number, j: number): void => {
     const p: readonly number[] = from!.point(
       station,
-      (2 * Math.PI * j) / PHASES,
+      (2 * Math.PI * j) / HUMAN_JOIN_LOOP_PHASES,
     );
     const [s, t]: [number, number] = chart(
       p,
@@ -80,7 +81,7 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
     points.push([s, phase]);
   });
   const centre: [number, number] = [0, 1].map(
-    (k: number): number => points.reduce((sum: number, p: [number, number]): number => sum + p[k]!, 0) / PHASES,
+    (k: number): number => points.reduce((sum: number, p: [number, number]): number => sum + p[k]!, 0) / HUMAN_JOIN_LOOP_PHASES,
   ) as [number, number];
   const semi: [number, number] = [0, 1].map((k: number): number =>
     Math.max(
@@ -94,7 +95,7 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
     Math.atan2((p[1] - centre[1]) / semi[1], (p[0] - centre[0]) / semi[0]),
   );
   const steps: number[] = clocks.map((clock: number, j: number): number => {
-    const d: number = clock - clocks[(j + PHASES - 1) % PHASES]!;
+    const d: number = clock - clocks[(j + HUMAN_JOIN_LOOP_PHASES - 1) % HUMAN_JOIN_LOOP_PHASES]!;
     return Math.atan2(Math.sin(d), Math.cos(d));
   });
   const turn: number = steps.reduce(
@@ -105,7 +106,7 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
     (d: number): boolean => Math.sign(turn) * d <= 0,
   ).length;
   if (Math.abs(Math.abs(turn) - 2 * Math.PI) > 1e-6 || back > 0)
-    throw new Error("join loop: the loop is not star-shaped about its centre on the host's chart (" + back + " of " + PHASES + " steps turn back)");
+    throw new Error("join loop: the loop is not star-shaped about its centre on the host's chart (" + back + " of " + HUMAN_JOIN_LOOP_PHASES + " steps turn back)");
 
   // The host's own skin cut by the same surface, along each column's ray from the centre.
   const shapeResult: IAutoMovieResult<number[]> = humanSkinCutLoopShares(
@@ -116,7 +117,7 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
       sense: 1,
       count,
       side: (p: AutoMovieVector3Tuple): number => -side(p),
-      reach: REACH,
+      reach: HUMAN_JOIN_LOOP_REACH,
     },
   );
   if (!shapeResult.success) throw new Error("join loop: " + shapeResult.reason);
@@ -141,7 +142,7 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
     },
     part: {
       station: stations[first]! / 1000,
-      phase: (2 * Math.PI * first) / PHASES,
+      phase: (2 * Math.PI * first) / HUMAN_JOIN_LOOP_PHASES,
     },
     host: {
       station: (centre[0] + shape[0]! * semi[0]) / 1000,
@@ -151,20 +152,3 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
     stations,
   };
 }
-
-/**
- * Part phases the cut is read at: one a degree.
- */
-const PHASES: number = 360;
-
-/**
- * The step a station line is walked in before a passing is bisected, mm.
- */
-const STEP_MM: number = 0.5;
-
-/**
- * How far past the loop's half extents on the host's chart a ray is walked for its crossing, as a share: a loop inside its own box
- * lies within `sqrt(2)` of its centre, and the host's skin is read where the part's stands off it by the gap, so twice the box is
- * walked and a ray that has not crossed by then is refused.
- */
-const REACH: number = 2;

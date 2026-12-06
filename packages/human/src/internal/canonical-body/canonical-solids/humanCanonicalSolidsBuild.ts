@@ -1,6 +1,9 @@
 import { AutoMovieEngineKinematics, AutoMovieEnginePhysicalHullFaces, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieHumanCanonicalSolids, IAutoMoviePhysicalHullFaces, IAutoMovieResolveHumanoidRingModules, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
+import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "./HUMAN_CANONICAL_SOLIDS_DIGIT";
+import type { IHumanCanonicalSolidsRun } from "./IHumanCanonicalSolidsRun";
+
 /**
  * Build the convex collision pieces for the stock ring modules in module
  * order. A piece keeps the module's rig carrier and an ordered suffix when
@@ -73,7 +76,7 @@ export function humanCanonicalSolidsBuild(
       }),
     ),
   )) {
-    if (DIGIT.test(module.bone)) continue;
+    if (HUMAN_CANONICAL_SOLIDS_DIGIT.test(module.bone)) continue;
     const carrier: AutoMovieHumanoidBone = joints.get(module.bone)!.carrier;
     const layers: IAutoMovieVector3[][] = [
       ...module.rings.map(
@@ -83,13 +86,13 @@ export function humanCanonicalSolidsBuild(
       ),
       ...(module.pole === null ? [] : [[reflect(module.pole)]]),
     ];
-    const runs: IRun[] = [];
+    const runs: IHumanCanonicalSolidsRun[] = [];
     let start: number = 0;
     while (start + 1 < layers.length) {
       let end: number = start + 1;
 
       // Keep the widest run whose points and edges meet its hull surface.
-      let accepted: IRun | undefined;
+      let accepted: IHumanCanonicalSolidsRun | undefined;
       while (end + 1 < layers.length) {
         const run: IAutoMovieVector3[][] = layers.slice(start, end + 2);
         const points: IAutoMovieVector3[] = run.flat();
@@ -102,7 +105,7 @@ export function humanCanonicalSolidsBuild(
       runs.push(accepted ?? { points: layers.slice(start, end + 1).flat() });
       start = end;
     }
-    runs.forEach(({ points, hull }: IRun, index: number): void => {
+    runs.forEach(({ points, hull }: IHumanCanonicalSolidsRun, index: number): void => {
       const solid: ReturnType<typeof AutoMovieEnginePhysics.hullFacesMass> =
         AutoMovieEnginePhysics.hullFacesMass(
           hull ?? AutoMovieEnginePhysicalHullFaces.build(points),
@@ -124,17 +127,3 @@ export function humanCanonicalSolidsBuild(
   }
   return solids;
 }
-
-/**
- * The points of a ring run and its hull when the surface test built it.
- */
-interface IRun {
-  points: IAutoMovieVector3[];
-  hull?: IAutoMoviePhysicalHullFaces.IHull;
-}
-
-/**
- * A phalanx of the hand, whose collider stays a capsule.
- */
-const DIGIT: RegExp =
-  /(?:Thumb|Index|Middle|Ring|Little)(?:Metacarpal|Proximal|Intermediate|Distal)$/;

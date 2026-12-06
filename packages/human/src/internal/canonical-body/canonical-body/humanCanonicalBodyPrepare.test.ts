@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { F_AVERAGE } from "../../../../../../test/src/features/internal/people/F_AVERAGE";
-import { M_AVERAGE } from "../../../../../../test/src/features/internal/people/M_AVERAGE";
+import { F_AVERAGE } from "../../../../../../test/src/support/people/F_AVERAGE";
+import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
 import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { assert, test } from "../../../../../../test/src/support/unit";

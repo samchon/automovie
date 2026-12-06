@@ -1,5 +1,3 @@
-import "../../../generation/AutoMovieHumanBodySurfaceRead";
-
 /**
  * Share of a chain's median layer radius below which an end layer is a point
  * ring.

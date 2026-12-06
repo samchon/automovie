@@ -18,5 +18,23 @@ describe("humanLimbCapsuleFamily", () => {
 });
 
 function limb(bone: string, kids: IAutoMovieHumanBindingLimb[]): IAutoMovieHumanBindingLimb {
-  return { bone, kids } as unknown as IAutoMovieHumanBindingLimb;
+  return {
+    bone,
+    slot: 0,
+    parent: null,
+    from: [0, 0, 0],
+    to: [0, 1, 0],
+    near: 1,
+    far: 1,
+    turn: 0,
+    planes: [],
+    lips: null,
+    midline: 0,
+    clear: null,
+    side: 1,
+    rivals: [],
+    own: [],
+    contest: 0,
+    kids,
+  };
 }

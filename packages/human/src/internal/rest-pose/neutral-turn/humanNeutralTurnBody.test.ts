@@ -26,5 +26,5 @@ function joint(
   position: [number, number, number],
   toward: [number, number, number],
 ): IAutoMovieHumanJointCentres.IJoint {
-  return { bone, parent, position, toward, tip: null, radius: 1 } as IAutoMovieHumanJointCentres.IJoint;
+  return { bone, parent, position, toward, tip: null, radius: 1 };
 }

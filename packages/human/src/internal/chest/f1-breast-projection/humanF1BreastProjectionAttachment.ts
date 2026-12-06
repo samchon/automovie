@@ -1,7 +1,8 @@
-import { AutoMovieEngineConstructionPortCurve, AutoMovieEngineLoftViewFullSource, AutoMovieEngineNaturalSpline, AutoMovieEngineSolidVector } from "@automovie/engine";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief, IAutoMovieLoftViewFullSource, IAutoMovieSolidSurface } from "@automovie/interface";
+import { AutoMovieEngineNaturalSpline, AutoMovieEngineSolidVector } from "@automovie/engine";
+import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
 import type { AutoMovieHumanF1BreastProjection } from "../../../generation/AutoMovieHumanF1BreastProjection";
 import { HUMAN_F1_BREAST_PROJECTION_MARGIN } from "./HUMAN_F1_BREAST_PROJECTION_MARGIN";
+import { humanF1BreastProjectionChords } from "./humanF1BreastProjectionChords";
 import { humanF1BreastProjectionMirror } from "./humanF1BreastProjectionMirror";
 import { humanF1BreastProjectionNet } from "./humanF1BreastProjectionNet";
 import { humanF1BreastProjectionSmoother } from "./humanF1BreastProjectionSmoother";
@@ -9,19 +10,17 @@ import { humanF1BreastProjectionWindow } from "./humanF1BreastProjectionWindow";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 
-type IAttachmentPlan = AutoMovieHumanF1BreastProjection.IAttachmentPlan;
-
 /** Read the actual chord changes and distribute them across the two owners. */
 export function humanF1BreastProjectionAttachment(
-  original: IAttachment,
-  current: IAttachment,
+  original: AutoMovieHumanF1BreastProjection.IAttachment,
+  current: AutoMovieHumanF1BreastProjection.IAttachment,
   underbust: number,
-): IAttachmentPlan {
+): AutoMovieHumanF1BreastProjection.IAttachmentPlan {
   const count: number = current.loop.shape?.length ?? 0;
-  const empty: IAttachmentPlan = { advance: 0, wall: [] };
+  const empty: AutoMovieHumanF1BreastProjection.IAttachmentPlan = { advance: 0, wall: [] };
   if (count === 0 || original.loop.shape?.length !== count) return empty;
-  const prior: AutoMovieVector3Tuple[] | null = chords(original, count);
-  const next: AutoMovieVector3Tuple[] | null = chords(current, count);
+  const prior: AutoMovieVector3Tuple[] | null = humanF1BreastProjectionChords(original, count);
+  const next: AutoMovieVector3Tuple[] | null = humanF1BreastProjectionChords(current, count);
   if (prior === null || next === null) return empty;
   const frame = current.breast.axis.at(current.breast.stations[0]!);
   const axis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
@@ -85,44 +84,4 @@ export function humanF1BreastProjectionAttachment(
   );
   relief.axis = axis;
   return { advance, wall: [relief, humanF1BreastProjectionMirror(relief, relief.name + ".twin")] };
-}
-
-type IAttachment = AutoMovieHumanF1BreastProjection.IAttachment;
-
-/** Read the same angular correspondence as the mammary port. */
-function chords(
-  attachment: IAttachment,
-  count: number,
-): AutoMovieVector3Tuple[] | null {
-  const { trunk, breast, loop, rail } = attachment;
-  const chest: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
-    trunk,
-  );
-  const mound: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
-    breast,
-  );
-  const station: number = mound.domain[0] + rail;
-  const ring: (phase: number) => AutoMovieVector3Tuple = mound.pointAt(
-    station,
-  );
-  const skin: AutoMovieVector3Tuple[] = AutoMovieEngineConstructionPortCurve.chart(loop, count).addresses.map(
-    ([s, t]): AutoMovieVector3Tuple => chest.point(s, t),
-  );
-  const surface: IAutoMovieSolidSurface = {
-    name: breast.name,
-    orientation: 1,
-    point: (s: number, t: number): AutoMovieVector3Tuple =>
-      s === station ? ring(t) : mound.point(s, t),
-    jet: mound.jet,
-  };
-  const phases = AutoMovieEngineConstructionPortCurve.correspondence(
-    { surface, station, into: 1 },
-    skin,
-    "angle",
-  );
-  return phases.success
-    ? skin.map((p, k): AutoMovieVector3Tuple =>
-        AutoMovieEngineSolidVector.sub(ring(phases.value[k]!), p),
-      )
-    : null;
 }

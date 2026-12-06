@@ -1,6 +1,8 @@
 import { AutoMovieEngineLoftChain, AutoMovieEngineLoftParameter, AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanNeckSurface, IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
+import { HUMAN_NECK_SURFACE_SAMPLING_PHASES } from "./HUMAN_NECK_SURFACE_SAMPLING_PHASES";
+
 
 /**
  * Copy one source ring and its independent dense measurement in metres.
@@ -28,7 +30,7 @@ export function humanNeckSurfaceSamplingSection(
   const dense: AutoMovieVector3Tuple[] = AutoMovieEngineLoftChain.ring(
     chain,
     station,
-    MEASURE_PHASES,
+    HUMAN_NECK_SURFACE_SAMPLING_PHASES,
   );
   let circumference: number = 0;
   let minX: number = Infinity;
@@ -76,11 +78,3 @@ export function humanNeckSurfaceSamplingSection(
     depth: (maxX - minX) * scale,
   };
 }
-
-/**
- * Existing landmark/perimeter sampling density, independent of display LOD.
- */
-const MEASURE_PHASES: number[] = Array.from(
-  { length: 256 },
-  (_: unknown, i: number): number => (2 * Math.PI * i) / 256,
-);

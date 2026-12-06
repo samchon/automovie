@@ -2,6 +2,7 @@ import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBreastConnection, IAutoMovieHumanGlutealParent, IAutoMovieHumanMassSource, IAutoMovieResult } from "@automovie/interface";
 import { humanGlutealParentTrunkOnly } from "../../trunk/gluteal-parent/humanGlutealParentTrunkOnly";
 import { humanResultFailure } from "../../result/humanResultFailure";
+import type { IHumanBreastConnectionContact } from "./IHumanBreastConnectionContact";
 
 /**
  * Find a common interior root plane using the parent source at every tested
@@ -46,7 +47,7 @@ export function humanBreastConnectionCreate(
         input.shoulder,
       ],
     });
-  function read(phi: number): IAutoMovieResult<IFootprintContact> {
+  function read(phi: number): IAutoMovieResult<IHumanBreastConnectionContact> {
     const local: [number, number] = shape(phi).p;
     const y: number = wall[1] + local[0];
     const z: number = wall[2] - local[1];
@@ -62,7 +63,7 @@ export function humanBreastConnectionCreate(
     let lower: number = -Infinity;
     let upper: number = wall[0];
     for (let k: number = 0; k < count; k++) {
-      const contact: IAutoMovieResult<IFootprintContact> = read(
+      const contact: IAutoMovieResult<IHumanBreastConnectionContact> = read(
         (2 * Math.PI * k) / count,
       );
       if (!contact.success) return contact;
@@ -99,9 +100,9 @@ export function humanBreastConnectionCreate(
           contact(
             phi: number,
           ): IAutoMovieResult<IAutoMovieHumanMassSource.IContact> {
-            const value: IAutoMovieResult<IFootprintContact> = read(phi);
+            const value: IAutoMovieResult<IHumanBreastConnectionContact> = read(phi);
             if (!value.success) return value;
-            const { y, z, chord }: IFootprintContact = value.value;
+            const { y, z, chord }: IHumanBreastConnectionContact = value.value;
             return root[0] >= chord.back.x && root[0] <= chord.front.x
               ? { success: true, value: { point: [root[0], y, z], chord } }
               : humanResultFailure("Breast root leaves its actual parent at this phase");
@@ -114,22 +115,4 @@ export function humanBreastConnectionCreate(
   return humanResultFailure(
     "Breast root phase refinement did not reach its declared numerical accuracy",
   );
-}
-
-/**
- * Own footprint coordinates with the actual parent contact interval.
- */
-interface IFootprintContact {
-  /**
-   * World height, mm.
-   */
-  y: number;
-  /**
-   * World across coordinate, mm.
-   */
-  z: number;
-  /**
-   * Actual whole-parent interval.
-   */
-  chord: IAutoMovieHumanGlutealParent.IChord;
 }

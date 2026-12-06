@@ -2,8 +2,6 @@ import type { IAutoMovieHumanSurfaceContext, IAutoMovieLoftChain } from "@automo
 import { humanBodySurfacePolesHoling } from "./humanBodySurfacePolesHoling";
 import { humanBodySurfacePolesLeave } from "./humanBodySurfacePolesLeave";
 import { humanLoftMeshBand } from "../../loft-sampling/loft-mesh/humanLoftMeshBand";
-import "../../../generation/AutoMovieHumanBodySurfaceRead";
-
 
 /**
  * Band between two rings of one phase set, leaving out every cell with a
