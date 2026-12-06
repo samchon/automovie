@@ -28,7 +28,7 @@ describe("solidJoinCreate", (): void => {
     for (const keep of ["outside", "inside"] as const) {
       const created: IAutoMovieSolidJoin.IResult = solidJoinCreate(REFUSED, keep);
       assert.equal(created.join, null);
-      assert.deepEqual(details(created), details(solidJoinCompose(REFUSED, keep)), keep);
+      assert.deepEqual(details(created), details(solidJoinCompose(REFUSED, keep, false)), keep);
     }
   });
 });

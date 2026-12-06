@@ -1,8 +1,9 @@
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
 import { physicalPushRecoverySelectSwingTime } from "./physicalPushRecoverySelectSwingTime";
 
 describe("physicalPushRecoverySelectSwingTime", () => {
-  const region = (remaining: number) => [{ x: remaining, z: 0 }];
+  const region = (remaining: number): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] => [{ x: remaining, y: 0 }];
 
   test("takes the first candidate time whose capture region is accepted", () => {
     const asked: number[] = [];
@@ -10,7 +11,7 @@ describe("physicalPushRecoverySelectSwingTime", () => {
       asked.push(polygon[0]!.x);
       return polygon[0]!.x >= 0.3;
     });
-    assert.deepEqual(chosen, { time: 0.3, region: [{ x: 0.3, z: 0 }] });
+    assert.deepEqual(chosen, { time: 0.3, region: [{ x: 0.3, y: 0 }] });
     assert.deepEqual(asked, [0.2, 0.3]);
   });
 

@@ -1,9 +1,11 @@
-import type { IAutoMovieInstanceSetPlacement } from "@automovie/interface";
+import type { IAutoMovieInstanceSetPlacement, IAutoMovieInstanceVariation } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareSeededInstanceRotation } from "./prepareSeededInstanceRotation";
 
-function placement(variation: IAutoMovieInstanceSetPlacement["variation"]): IAutoMovieInstanceSetPlacement {
+// A uniform unit scale with no palette or traits, so only the rotation range varies.
+function placement(rotation: Pick<IAutoMovieInstanceVariation, "rotationDeg">): IAutoMovieInstanceSetPlacement {
+  const variation: IAutoMovieInstanceVariation = { scale: { min: 1, max: 1 }, palette: [], traits: [], ...rotation };
   return { seed: 9, variation } as IAutoMovieInstanceSetPlacement;
 }
 

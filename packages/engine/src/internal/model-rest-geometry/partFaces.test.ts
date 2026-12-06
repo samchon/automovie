@@ -22,8 +22,8 @@ function triangles(): ITriangle[] {
 
 function plane(face: IAutoMoviePropSupportFace): [number, number, number] {
   const height = face.height.height;
-  assert.equal(height.kind, "plane");
-  return height.kind === "plane" ? [height.originHeight, height.slopeX, height.slopeZ] : [NaN, NaN, NaN];
+  assert.ok(height !== undefined && height.kind === "plane");
+  return [height.originHeight, height.slopeX, height.slopeZ];
 }
 
 function corners(face: IAutoMoviePropSupportFace): string[] {

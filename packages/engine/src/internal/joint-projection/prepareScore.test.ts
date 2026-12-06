@@ -1,4 +1,4 @@
-import type { IAutoMovieJointPose, IAutoMovieQuaternion } from "@automovie/interface";
+import type { AutoMovieClinicalAxis, IAutoMovieJointPose, IAutoMovieQuaternion } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareScore } from "./prepareScore";
@@ -22,8 +22,8 @@ describe("prepareScore", () => {
   });
 
   test("composes the given joint", () => {
-    const seen: IAutoMovieJointPose[] = [];
-    prepareScore((joint: IAutoMovieJointPose) => {
+    const seen: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>[] = [];
+    prepareScore((joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>) => {
       seen.push(joint);
       return IDENTITY;
     })(IDENTITY, JOINT, 0);

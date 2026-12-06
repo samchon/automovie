@@ -1,4 +1,4 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
+import type { IAutoMovieChainBone, IAutoMovieQuaternion } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import type { ITwoBoneSource } from "./ITwoBoneSource";
@@ -7,9 +7,9 @@ import { prepareTwoBoneTarget } from "./prepareTwoBoneTarget";
 const Q: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 function source(): ITwoBoneSource {
-  const frame = { bone: "leftUpperArm" as const, localRotation: Q, worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: Q };
+  const frame: IAutoMovieChainBone = { worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: Q };
   return {
-    frames: { upper: frame, lower: { ...frame, bone: "leftLowerArm" }, end: { x: 7, y: 0, z: 0 } },
+    frames: { upper: frame, lower: frame, end: { x: 7, y: 0, z: 0 } },
     root: { x: 1, y: 1, z: 1 },
     l1: 3,
     l2: 4,

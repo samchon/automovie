@@ -21,6 +21,7 @@ function merge(width: IAutoMovieSolidJoin.IInput["width"]): IAutoMovieSolidJoin.
       width,
     },
     "outside",
+    false,
   );
 }
 

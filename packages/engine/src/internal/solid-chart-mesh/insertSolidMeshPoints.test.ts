@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
@@ -32,9 +33,9 @@ describe("insertSolidMeshPoints", () => {
   ];
   const keepAll = (): boolean => true;
 
-  function reasonOf(result: { success: boolean }): string {
-    assert.equal(result.success, false);
-    return (result as { reason: string }).reason;
+  function reasonOf(result: IAutoMovieResult<unknown>): string {
+    assert.ok(result.success === false);
+    return result.reason;
   }
 
   test("refuses a period that is not positive", () => {
