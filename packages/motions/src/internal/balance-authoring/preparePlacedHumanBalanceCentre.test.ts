@@ -1,16 +1,40 @@
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { prepareHumanBalanceReadingPlacement } from "../balance-reading/prepareHumanBalanceReadingPlacement";
+import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePlacedHumanBalanceCentre } from "./preparePlacedHumanBalanceCentre";
 
-describe("preparePlacedHumanBalanceCentre", async () => {
-  const body = await humanFixtureBody("m-average");
-  const context = motionActionContext(body, {});
+describe("preparePlacedHumanBalanceCentre", () => {
+  test("places the standing centre symmetrically between left and right supports and translates rigidly with root", async () => {
+    const body = await humanFixtureBody("m-average");
+    const context = motionActionContext(body, {});
+    const read = preparePlacedHumanBalanceCentre(context);
+    const origin: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const [centre, base] = read(origin);
 
-  test("pairs the placed centre with its support base", () => {
-    const posture = context.entry.posture;
-    const placed = prepareHumanBalanceReadingPlacement(body)(posture);
-    assert.deepEqual(preparePlacedHumanBalanceCentre(context)(posture), [placed.centre, placed.base]);
+    assert.ok(Math.abs(centre.x) <= 1e-3);
+    assert.ok(base.some((p: IAutoMovieVector3): boolean => p.x < -0.02));
+    assert.ok(base.some((p: IAutoMovieVector3): boolean => p.x > 0.02));
+
+    const delta: IAutoMovieVector3 = { x: 2, y: 0.35, z: -1.5 };
+    const shifted: IAutoMovieMotionHumanPosture = {
+      ...origin,
+      root: {
+        x: origin.root.x + delta.x,
+        y: origin.root.y + delta.y,
+        z: origin.root.z + delta.z,
+      },
+    };
+    const [shiftedCentre, shiftedBase] = read(shifted);
+    assert.ok(Math.abs(shiftedCentre.x - (centre.x + delta.x)) <= 1e-9);
+    assert.ok(Math.abs(shiftedCentre.y - (centre.y + delta.y)) <= 1e-9);
+    assert.ok(Math.abs(shiftedCentre.z - (centre.z + delta.z)) <= 1e-9);
+    assert.equal(shiftedBase.length, base.length);
+    for (let i: number = 0; i < base.length; ++i) {
+      assert.ok(Math.abs(shiftedBase[i]!.x - (base[i]!.x + delta.x)) <= 1e-9);
+      assert.ok(Math.abs(shiftedBase[i]!.y - (base[i]!.y + delta.y)) <= 1e-9);
+      assert.ok(Math.abs(shiftedBase[i]!.z - (base[i]!.z + delta.z)) <= 1e-9);
+    }
   });
 });

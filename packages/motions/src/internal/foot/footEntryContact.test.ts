@@ -1,22 +1,35 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { entryFootPoint } from "./entryFootPoint";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { footEntryContact } from "./footEntryContact";
 
-const context = motionActionContext(motionHumanBody("m-average"), {});
+describe("footEntryContact", () => {
+  test("anchors bilateral soles symmetrically at floor level with identity rotation and places the ball ahead of the sole", async () => {
+    const context = motionActionContext(await humanFixtureBody("m-average"), {});
+    const leftSole = footEntryContact(context, "left", undefined);
+    const rightSole = footEntryContact(context, "right", undefined);
+    const leftBall = footEntryContact(context, "left", "ball");
 
-test("bears the foot where it stands as the action begins, on its sole or its named point", () => {
-  assert.deepEqual(footEntryContact(context, "left", undefined), {
-    effector: { type: "foot", side: "left" },
-    target: {
-      type: "world",
-      transform: { position: entryFootPoint(context, "left", "sole"), rotation: AutoMovieEngineQuaternion.identity() },
-    },
+    assert.deepEqual(leftSole.effector, { type: "foot", side: "left" });
+    assert.deepEqual(leftBall.effector, { type: "foot", side: "left", point: "ball" });
+    assert.equal(leftSole.target.type, "world");
+    assert.equal(rightSole.target.type, "world");
+    assert.equal(leftBall.target.type, "world");
+    if (
+      leftSole.target.type !== "world" ||
+      rightSole.target.type !== "world" ||
+      leftBall.target.type !== "world"
+    )
+      return;
+
+    assert.deepEqual(leftSole.target.transform.rotation, AutoMovieEngineQuaternion.identity());
+    assert.ok(leftSole.target.transform.position.x > 0);
+    assert.ok(
+      Math.abs(leftSole.target.transform.position.x + rightSole.target.transform.position.x) <= 1e-6,
+    );
+    assert.ok(Math.abs(leftSole.target.transform.position.y) <= 0.03);
+    assert.ok(leftBall.target.transform.position.z > leftSole.target.transform.position.z + 0.03);
   });
-  const ball = footEntryContact(context, "right", "ball");
-  assert.deepEqual(ball.effector, { type: "foot", side: "right", point: "ball" });
-  assert.ok(ball.target.type === "world" && ball.target.transform.position.z === entryFootPoint(context, "right", "ball").z);
 });

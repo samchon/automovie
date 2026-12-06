@@ -1,24 +1,35 @@
-import { humanFixtureBody } from "../../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../../../tooling/test-runner/src/support/unit";
-import { prepareHumanCarriedCouplingSeatReach } from "../../seat/prepareHumanCarriedCouplingSeatReach";
+import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+
+import { humanFixtureBody } from "../../../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../../../test/src/support/unit";
+import type { IPalmSeat } from "./IPalmSeat";
 import { seatedOn } from "./seatedOn";
 
-describe("seatedOn", async () => {
-  const bearer = await humanFixtureBody("m-average");
-
-  test("seats nothing when no seat is named", () => {
+describe("seatedOn", () => {
+  test("returns no palm seats when none are requested", async () => {
+    const bearer: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     assert.deepEqual(seatedOn(bearer, [], 90), []);
   });
 
-  test("places each seat at its own hand's reach for the elbow", () => {
-    const reach = prepareHumanCarriedCouplingSeatReach(bearer);
+  test("mirrors left and right palms across X and swings the forearm-plus-half-hand arc with elbow flexion", async () => {
+    const bearer: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const along: number = bearer.measure.forearm + bearer.measure.hand / 2;
     const seats = [
       { hand: "left", at: "thighFrontLeft" },
       { hand: "right", at: "upperBack" },
     ] as const;
-    assert.deepEqual(seatedOn(bearer, seats, 75), [
-      { hand: "left", at: "thighFrontLeft", point: reach.left(75) },
-      { hand: "right", at: "upperBack", point: reach.right(75) },
-    ]);
+    const hanging: IPalmSeat[] = seatedOn(bearer, seats, 0);
+    const angled: IPalmSeat[] = seatedOn(bearer, seats, 60);
+    const horizontal: IPalmSeat[] = seatedOn(bearer, seats, 90);
+
+    assert.ok(hanging[0]!.point.x > 0);
+    assert.ok(Math.abs(hanging[0]!.point.x + hanging[1]!.point.x) <= 1e-9);
+    assert.ok(Math.abs(horizontal[0]!.point.x - hanging[0]!.point.x) <= 1e-12);
+    assert.ok(Math.abs(horizontal[0]!.point.y - hanging[0]!.point.y - along) <= 1e-9);
+    assert.ok(Math.abs(horizontal[0]!.point.z - hanging[0]!.point.z - along) <= 1e-9);
+    assert.ok(Math.abs(angled[1]!.point.y - hanging[1]!.point.y - 0.5 * along) <= 1e-9);
+    assert.ok(
+      Math.abs(angled[1]!.point.z - hanging[1]!.point.z - (Math.sqrt(3) / 2) * along) <= 1e-9,
+    );
   });
 });

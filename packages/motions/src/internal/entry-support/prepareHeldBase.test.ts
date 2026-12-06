@@ -1,23 +1,37 @@
-import type { IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareEnteredBase } from "./prepareEnteredBase";
 import { prepareHeldBase } from "./prepareHeldBase";
 
-describe("prepareHeldBase", async () => {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const phases = { end: 2 } as IAutoMovieMotionHumanBase.IProps<string>["phases"];
+describe("prepareHeldBase", () => {
+  test("holds an admitted base through the phase duration and refuses a mismatched entry base", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const phases = { end: 2 } as IAutoMovieMotionHumanBase.IProps<string>["phases"];
 
-  test("holds the entry of the base it requires", () => {
-    const context = motionActionContext(body, {}, { base: { kind: "kneeling" } });
-    assert.deepEqual(prepareHeldBase(context, { phases }, "kneeling"), prepareEnteredBase(context, { phases }));
-  });
+    const kneeling = motionActionContext(body, {}, { base: { kind: "kneeling" } });
+    const part: IAutoMovieMotionHumanPreparedPart = prepareHeldBase(
+      kneeling,
+      { phases },
+      "kneeling",
+    );
+    assert.ok((part.tracks?.length ?? 0) > 0);
+    for (const track of part.tracks ?? []) {
+      assert.equal(track.start, 0);
+      assert.equal(track.end, 2);
+    }
 
-  test("refuses an entry on another base", () => {
-    const context = motionActionContext(body, {}, { base: { kind: "standing" } });
-    assert.throws(() => prepareHeldBase(context, { phases }, "lying"), AutoMovieMotionHumanRefusal);
+    const standing = motionActionContext(body, {}, { base: { kind: "standing" } });
+    assert.throws(
+      () => prepareHeldBase(standing, { phases }, "lying"),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal && error.kind === "state",
+    );
   });
 });

@@ -1,24 +1,48 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { entryFootPoint } from "./entryFootPoint";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { footprintFrame } from "./footprintFrame";
 
-const context = motionActionContext(motionHumanBody("m-average"), {});
+describe("footprintFrame", () => {
+  test("places bilateral pattern frames symmetrically at the entry balls and factors the entry foot rotation through heading", async () => {
+    const context = motionActionContext(await humanFixtureBody("m-average"), {});
+    const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0,
+      y: 1,
+      z: 0,
+    })(35);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(heading);
 
-test("frames the pattern on the entry ball, turned to the heading", () => {
-  const heading = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);
-  const frame = footprintFrame(context, "left", heading, AutoMovieEngineQuaternion.inverse(heading));
-  assert.ok(frame.target.type === "world");
-  assert.deepEqual(frame.target.transform.position, entryFootPoint(context, "left", "ball"));
-  assert.equal(frame.target.transform.rotation, heading);
-});
+    const left = footprintFrame(context, "left", heading, inverse);
+    const right = footprintFrame(context, "right", heading, inverse);
+    assert.equal(left.target.type, "world");
+    assert.equal(right.target.type, "world");
+    if (left.target.type !== "world" || right.target.type !== "world") return;
 
-test("keeps the entry foot's rotation relative to the heading", () => {
-  const rotation = context.entry.feet.right.rotation;
-  const frame = footprintFrame(context, "right", rotation, AutoMovieEngineQuaternion.inverse(rotation));
-  assert.ok(qclose(frame.relativeRotation, AutoMovieEngineQuaternion.identity(), 1e-12));
+    assert.equal(left.target.transform.rotation, heading);
+    assert.ok(left.target.transform.position.x > 0);
+    assert.ok(
+      Math.abs(left.target.transform.position.x + right.target.transform.position.x) <= 1e-6,
+    );
+
+    // heading * relativeRotation reconstructs the displayed entry foot attitude.
+    const reconstructed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      heading,
+      left.relativeRotation,
+    );
+    assert.ok(qclose(reconstructed, context.entry.feet.left.rotation, 1e-9));
+
+    const ownRotation: IAutoMovieQuaternion = context.entry.feet.right.rotation;
+    const aligned = footprintFrame(
+      context,
+      "right",
+      ownRotation,
+      AutoMovieEngineQuaternion.inverse(ownRotation),
+    );
+    assert.ok(qclose(aligned.relativeRotation, AutoMovieEngineQuaternion.identity(), 1e-12));
+  });
 });
