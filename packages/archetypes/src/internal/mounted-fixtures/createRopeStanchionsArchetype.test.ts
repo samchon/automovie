@@ -1,7 +1,7 @@
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { ROPE_STANCHIONS_BASE_THICKNESS } from "../street-fixtures/ROPE_STANCHIONS_BASE_THICKNESS";
 import { createRopeStanchionsArchetype } from "./createRopeStanchionsArchetype";
 

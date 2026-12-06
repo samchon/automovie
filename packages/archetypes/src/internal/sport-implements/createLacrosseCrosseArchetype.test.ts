@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createLacrosseCrosseArchetype } from "./createLacrosseCrosseArchetype";
 
 /** World Lacrosse Sixes Rules §2.2.1: the crosse's length band and the head's length, metres. */

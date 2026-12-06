@@ -1,6 +1,6 @@
 import type { IAutoMovieProductionRenderFrame } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { partitionProductionFrames } from "./partitionProductionFrames";
 
 /** A well-formed fingerprint whose hex digits all repeat one character. */

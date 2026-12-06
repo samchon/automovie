@@ -3,7 +3,7 @@ import type {
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { planVideoEncoding } from "./planVideoEncoding";
 
 function spec(fps: number, width: number = 64, height: number = 36): IAutoMovieRenderSpec {

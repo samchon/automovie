@@ -1,5 +1,5 @@
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createStagePoleBladePropArchetype } from "./createStagePoleBladePropArchetype";
 
 test("stops the shaft where the blade's first section begins and holds it there in two hands", (): void => {

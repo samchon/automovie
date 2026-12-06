@@ -5,7 +5,7 @@ import {
   type IAutoMovieViewerInspectorAction,
   type IAutoMovieViewerInspectorState,
 } from "@automovie/viewer";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { locateInspectorFinding } from "../internal/inspection/locateInspectorFinding";
 

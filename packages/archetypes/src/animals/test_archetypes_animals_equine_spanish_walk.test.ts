@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A Spanish walk reads its named footprints once and preserves its swing.

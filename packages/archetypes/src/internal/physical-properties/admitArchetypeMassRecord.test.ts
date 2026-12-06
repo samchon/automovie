@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { admitArchetypeMassRecord } from "./admitArchetypeMassRecord";
 
 const CENTRE = { x: 0, y: 0, z: 0 };

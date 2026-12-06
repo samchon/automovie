@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import type { IQuadrupedLimbPrepared } from "./IQuadrupedLimbPrepared";
 import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 import { prepareQuadrupedLimb } from "./prepareQuadrupedLimb";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /**
  * An actual terminal-axis goal constrains the full four-bar geometry.

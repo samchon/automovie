@@ -1,7 +1,7 @@
 import { AutoMovieRenderDelivery } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { createProductionAudioProbe } from "../../../../tooling/test-runner/src/support/render/createProductionAudioProbe";
+import { createProductionAudioProbe } from "../../../../test/src/support/render/createProductionAudioProbe";
 
 /**
  * `AutoMovieRenderDelivery.assertAacProfile` accepts a probed audio track of

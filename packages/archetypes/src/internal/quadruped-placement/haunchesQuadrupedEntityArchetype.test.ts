@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
 import { QUADRUPED_ENTITY_SOLE } from "./QUADRUPED_ENTITY_SOLE";

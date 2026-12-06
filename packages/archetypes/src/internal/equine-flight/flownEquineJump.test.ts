@@ -1,5 +1,5 @@
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";
 import { flownEquineJump } from "./flownEquineJump";
 

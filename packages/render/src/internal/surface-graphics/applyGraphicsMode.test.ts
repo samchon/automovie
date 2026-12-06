@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { applyGraphicsMode } from "./applyGraphicsMode";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 

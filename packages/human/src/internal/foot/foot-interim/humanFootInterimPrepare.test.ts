@@ -7,8 +7,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { M_AVERAGE } from "../../../../../../tooling/test-runner/src/support/people/M_AVERAGE";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanFootBreadthMeasure } from "../foot-breadth/humanFootBreadthMeasure";
 import { humanFootInterimPrepare } from "./humanFootInterimPrepare";

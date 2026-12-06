@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createSafeArchetype } from "./createSafeArchetype";
 
 // The AMSEC BFX6030's published figures, inches: 59.25 tall, 30 wide, 26 deep,

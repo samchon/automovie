@@ -11,7 +11,7 @@ import { TestValidator } from "@nestia/e2e";
 import { PerspectiveCamera } from "three";
 
 import { planCaptureLayout } from "../internal/capture-layout/planCaptureLayout";
-import { createCaptureFolderDouble } from "../../../../tooling/test-runner/src/support/render/createCaptureFolderDouble";
+import { createCaptureFolderDouble } from "../../../../test/src/support/render/createCaptureFolderDouble";
 
 /**
  * `compareCaptureRounds` pairs this round's cells with an earlier round's,

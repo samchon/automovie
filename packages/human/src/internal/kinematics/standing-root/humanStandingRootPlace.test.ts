@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanStandingRootPlace } from "./humanStandingRootPlace";
 
 const IDENTITY: AutoMovieMatrix3Tuple = [

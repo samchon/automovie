@@ -15,9 +15,9 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { compileMaterialShaderSource } from "../../../../tooling/test-runner/src/support/render/compileMaterialShaderSource";
-import { createSkinnedTubeModel } from "../../../../tooling/test-runner/src/support/render/createSkinnedTubeModel";
-import { singleMaterial } from "../../../../tooling/test-runner/src/support/render/singleMaterial";
+import { compileMaterialShaderSource } from "../../../../test/src/support/render/compileMaterialShaderSource";
+import { createSkinnedTubeModel } from "../../../../test/src/support/render/createSkinnedTubeModel";
+import { singleMaterial } from "../../../../test/src/support/render/singleMaterial";
 
 /**
  * A skinned mesh is worn at its bind pose: its feature edges are measured once

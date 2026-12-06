@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { captionLanguageComparisonKey } from "./captionLanguageComparisonKey";
 
 test("folds case only for a valid language tag", () => {

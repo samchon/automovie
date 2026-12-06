@@ -11,8 +11,8 @@ import type {
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
 
-import { createCaptureMemory } from "../../../../../tooling/test-runner/src/support/render/capture/createCaptureMemory";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createCaptureMemory } from "../../../../../test/src/support/render/capture/createCaptureMemory";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
 import type { ICaptureFolder } from "../capture-evidence/ICaptureFolder";
 import { openCaptureFolder } from "../capture-evidence/openCaptureFolder";

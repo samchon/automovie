@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieHeightRule, IAutoMovieTransform } from "@automovie/interface";
 
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { placeEnvironmentHeight } from "./placeEnvironmentHeight";
 
 function frame(x: number, y: number, z: number, yaw: number): IAutoMovieTransform {

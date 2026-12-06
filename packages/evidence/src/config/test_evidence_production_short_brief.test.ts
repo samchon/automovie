@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { ProductionWorkflowFixture } from "../../../../tooling/test-runner/src/support/evidence/ProductionWorkflowFixture";
+import { ProductionWorkflowFixture } from "../../../../test/src/support/evidence/ProductionWorkflowFixture";
 
 /**
  * A short production composes its brief canon and its scene-file screenplay as

@@ -1,7 +1,7 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 
-import { createCaptureRequest } from "../../../../../tooling/test-runner/src/support/viewer/createCaptureRequest";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createCaptureRequest } from "../../../../../test/src/support/viewer/createCaptureRequest";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createInspectorAddressWriter } from "./createInspectorAddressWriter";
 import { formatInspectorAddress } from "./formatInspectorAddress";
 import { readInspectorAddress } from "./readInspectorAddress";

@@ -1,6 +1,6 @@
 import type { IAutoMovieProceduralSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { proceduralPatternGlsl } from "./proceduralPatternGlsl";
 
 const kinds: IAutoMovieProceduralSurface["kind"][] = ["wood", "stone", "plaster", "clay", "fabric", "brushedMetal"];

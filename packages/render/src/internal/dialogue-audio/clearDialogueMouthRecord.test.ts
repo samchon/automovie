@@ -1,6 +1,6 @@
 import type { IAutoMovieDialogueMouthTrack } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { clearDialogueMouthRecord } from "./clearDialogueMouthRecord";
 import { createDialogueMouthRecord } from "./createDialogueMouthRecord";
 import type { IDialogueMouthRecord } from "./IDialogueMouthRecord";

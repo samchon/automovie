@@ -1,5 +1,5 @@
 import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gaitEquineGaitedProfile } from "./gaitEquineGaitedProfile";
 
 describe("gaitEquineGaitedProfile", (): void => {

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareLiftSchedule } from "./prepareLiftSchedule";
 
 function props(schedule: AutoMovieArchetypeEnvironment.ILiftKey[]): AutoMovieArchetypeEnvironment.ILiftProps {

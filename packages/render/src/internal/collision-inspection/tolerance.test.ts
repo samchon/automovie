@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { tolerance } from "./tolerance";
 
 test("adds thirty-two float32 ulps at the largest coordinate, at least unit scale, to the error", () => {

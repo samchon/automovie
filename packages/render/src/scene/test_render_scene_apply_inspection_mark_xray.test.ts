@@ -6,8 +6,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
-import { singleMaterial } from "../../../../tooling/test-runner/src/support/render/singleMaterial";
+import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
+import { singleMaterial } from "../../../../test/src/support/render/singleMaterial";
 
 /**
  * With `xray` on, marks are drawn without the depth test and after everything

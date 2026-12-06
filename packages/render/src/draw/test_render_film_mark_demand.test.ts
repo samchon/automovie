@@ -22,8 +22,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
-import { InspectorMountRecording } from "../../../../tooling/test-runner/src/support/viewer/InspectorMountRecording";
+import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
+import { InspectorMountRecording } from "../../../../test/src/support/viewer/InspectorMountRecording";
 
 /**
  * Film mark readers follow the placed request and clock.

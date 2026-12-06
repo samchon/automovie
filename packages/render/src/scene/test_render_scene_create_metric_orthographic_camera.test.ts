@@ -2,7 +2,7 @@ import { AutoMovieRenderSceneLayout } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Native calibrated projection preserves physical pixel charts and inverse

@@ -7,8 +7,8 @@ import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 import { readShadowLightSource } from "../internal/environment-lighting/readShadowLightSource";
-import { createScenePassRendererDouble } from "../../../../tooling/test-runner/src/support/render/createScenePassRendererDouble";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { createScenePassRendererDouble } from "../../../../test/src/support/render/createScenePassRendererDouble";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Scene-pass admission reaches the same point/VSM refusal as an authored scene

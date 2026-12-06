@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { applyRigidContactMotionRigidContactFrames } from "./applyRigidContactMotionRigidContactFrames";
 import { chainRigidContactMotionsRigidContactFrames } from "./chainRigidContactMotionsRigidContactFrames";

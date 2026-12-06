@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { frameAtCostumeArmour } from "./frameAtCostumeArmour";
 
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

@@ -1,6 +1,6 @@
 import type { IAutoMovieDialogueMouthTrack } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieRenderDrawActivity } from "../../draw/IAutoMovieRenderDrawActivity";
 import type { IDrawSession } from "./IDrawSession";
 import { speakDrawSession } from "./speakDrawSession";

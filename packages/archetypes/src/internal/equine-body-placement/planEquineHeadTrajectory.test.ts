@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { EquineHeadTrajectoryTurnReader } from "./EquineHeadTrajectoryTurnReader";
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";

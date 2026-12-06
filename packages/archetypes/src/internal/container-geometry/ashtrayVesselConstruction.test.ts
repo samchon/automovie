@@ -1,6 +1,6 @@
-import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { ashtrayVesselConstruction } from "./ashtrayVesselConstruction";
 
 test("draws one read ashtray whole: its diameter, height and weight", (): void => {

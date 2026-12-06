@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { equineExpressionObservation } from "../../../../../tooling/test-runner/src/support/archetypes/equineExpressionObservation";
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { equineExpressionObservation } from "../../../../../test/src/support/archetypes/equineExpressionObservation";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { stageEquineEncounterArchetype } from "./stageEquineEncounterArchetype";

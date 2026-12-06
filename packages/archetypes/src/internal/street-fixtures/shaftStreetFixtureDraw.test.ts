@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { shaftStreetFixtureDraw } from "./shaftStreetFixtureDraw";
 
 const ROUNDING: number = 1e-12;

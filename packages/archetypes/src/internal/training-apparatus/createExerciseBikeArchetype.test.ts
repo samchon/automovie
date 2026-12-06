@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createExerciseBikeArchetype } from "./createExerciseBikeArchetype";
 
 const PARAMS = { saddleHeight: 0.9, handlebarHeight: 1.05, handlebarWidth: 0.5, saddleWidth: 0.16, crank: 0.17 };

@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieModelPart, IAutoMoviePrimitiveShape, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { rootQuadrupedLamenessArchetype } from "./rootQuadrupedLamenessArchetype";
 
 function part(shape: IAutoMoviePrimitiveShape, rotation: IAutoMovieQuaternion): IAutoMovieModelPart {

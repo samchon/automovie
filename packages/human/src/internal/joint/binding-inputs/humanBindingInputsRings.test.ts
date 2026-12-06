@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanChainRings, IAutoMovieHumanLimbFrame, IAutoMovieLoftChain } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanLimbFrameLayers } from "../../kinematics/limb-frame/humanLimbFrameLayers";
 import { humanBindingInputsRings } from "./humanBindingInputsRings";
 

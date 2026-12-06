@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { armourJointObservation } from "../../../../tooling/test-runner/src/support/archetypes/armourJointObservation";
+import { armourJointObservation } from "../../../../test/src/support/archetypes/armourJointObservation";
 
 /**
  * Actual helmet and limb walls retain positive shared joints and their gauge.

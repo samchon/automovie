@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createStilt } from "./createStilt";
 

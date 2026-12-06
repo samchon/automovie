@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { upSiegeClearance } from "./upSiegeClearance";
 
 test("steps a nonzero value one binary64 place up and keeps zero a positive zero", (): void => {

@@ -1,6 +1,6 @@
 import type { IAutoMovieScript, IAutoMovieSequence, IAutoMovieSequenceEntry, IAutoMovieShot } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { planCaptionSidecar } from "./planCaptionSidecar";
 
 const base = { temporal: null, interactsWith: [] };

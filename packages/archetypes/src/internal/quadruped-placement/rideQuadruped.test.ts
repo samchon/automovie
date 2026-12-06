@@ -1,8 +1,8 @@
 import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";

@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanBindBone, IAutoMovieHumanBonePlacement, IAutoMoviePolygonBodyCue } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createHumanPolygonFixture } from "../../../../../tooling/test-runner/src/support/human/createHumanPolygonFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createHumanPolygonFixture } from "../../../../../test/src/support/human/createHumanPolygonFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanPolygonPresentation } from "./prepareHumanPolygonPresentation";
 
 const fixture: ReturnType<typeof createHumanPolygonFixture> = createHumanPolygonFixture();

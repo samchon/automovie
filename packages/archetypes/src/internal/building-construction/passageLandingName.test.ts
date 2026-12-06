@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { passageLandingName } from "./passageLandingName";
 
 test("names a bare anchor by its path and an opening by its opening path", (): void => {

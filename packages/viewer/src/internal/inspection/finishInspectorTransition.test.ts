@@ -4,8 +4,8 @@ import type {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { filmResponseRendererFields } from "../../../../../tooling/test-runner/src/support/viewer/filmResponseRendererFields";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { filmResponseRendererFields } from "../../../../../test/src/support/viewer/filmResponseRendererFields";
 import type { IInspectorTransition } from "./IInspectorTransition";
 import { finishInspectorTransition } from "./finishInspectorTransition";
 

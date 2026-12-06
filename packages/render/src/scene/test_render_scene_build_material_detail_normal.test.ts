@@ -8,9 +8,9 @@ import { AutoMovieRenderMaterial } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Material construction registers a detail normal map with its own UV transform

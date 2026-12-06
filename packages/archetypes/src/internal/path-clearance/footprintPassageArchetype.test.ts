@@ -1,6 +1,6 @@
 import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { footprintPassageArchetype } from "./footprintPassageArchetype";
 
 const model = (parts: IAutoMovieModelPart[], name: string | null): IAutoMovieModel => ({

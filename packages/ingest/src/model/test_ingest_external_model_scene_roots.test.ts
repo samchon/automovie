@@ -2,12 +2,12 @@ import type {
   AutoMovieExternalModelIngestProfile,
   IAutoMovieExternalModelInspection,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { createExternalModelHierarchyFixture } from "../../../../tooling/test-runner/src/support/ingest/model-hierarchy/createExternalModelHierarchyFixture";
-import { inspectExternalModelHierarchyFixture } from "../../../../tooling/test-runner/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { createExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/createExternalModelHierarchyFixture";
+import { inspectExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * Scene selections reference unique roots of the already validated node forest. Sharing a root between scenes does not give the node another parent.

@@ -1,7 +1,7 @@
-import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createBollardArchetype } from "./createBollardArchetype";
 

@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionCamera } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { observedProjection } from "./observedProjection";
 
 test("records the picture size, both matrices and the layer mask", () => {

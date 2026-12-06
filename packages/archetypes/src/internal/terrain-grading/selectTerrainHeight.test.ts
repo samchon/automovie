@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentModule, IAutoMovieHeightRule, IAutoMovieTerrainRecipe, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { ITerrainBase } from "./ITerrainBase";
 import type { ITerrainGrades } from "./ITerrainGrades";
 import { selectTerrainHeight } from "./selectTerrainHeight";

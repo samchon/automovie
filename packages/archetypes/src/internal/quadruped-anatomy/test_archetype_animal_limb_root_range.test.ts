@@ -5,7 +5,7 @@ import { TestValidator } from "@nestia/e2e";
 import type { IQuadrupedRootRangeConstraint } from "./IQuadrupedRootRangeConstraint";
 import type { IQuadrupedRootRangeRange } from "./IQuadrupedRootRangeRange";
 import { intersectQuadrupedRootRange } from "./intersectQuadrupedRootRange";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /**
  * One whole-body vertical interval must satisfy all four actual limb

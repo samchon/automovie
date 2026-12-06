@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";

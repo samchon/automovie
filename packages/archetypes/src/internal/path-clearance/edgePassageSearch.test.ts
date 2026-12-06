@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { edgePassageSearch } from "./edgePassageSearch";
 
 test("closes on the refused edge from its refused side in forty halvings", (): void => {

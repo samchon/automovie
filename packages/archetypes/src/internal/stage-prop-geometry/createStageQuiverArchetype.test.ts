@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createStageQuiverArchetype } from "./createStageQuiverArchetype";
 
 test("spreads the arrows over the mouth on Vogel's spiral, each a golden angle round from the last", (): void => {

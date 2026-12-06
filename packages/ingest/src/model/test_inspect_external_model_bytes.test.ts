@@ -1,10 +1,10 @@
 import { AutoMovieIngestExternalModel } from "@automovie/ingest";
 import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * External model inspection binds exact containers, profiles and sidecars.

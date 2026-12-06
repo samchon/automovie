@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 import { AutoMovieRenderInspectionRequest } from "@automovie/render";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../../test/src/support/unit.ts";
 import { writeInspectorInspection } from "./writeInspectorInspection";
 
 test("uses the same identity for separately built equivalent inspections", (): void => {

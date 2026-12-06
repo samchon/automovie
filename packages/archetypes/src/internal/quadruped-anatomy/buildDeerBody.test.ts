@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { buildDeerBody } from "./buildDeerBody";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";

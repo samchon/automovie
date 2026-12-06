@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeMotorcycle } from "../../vehicles/AutoMovieArchetypeMotorcycle";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { vehicleMotorcycleArchetype } from "./vehicleMotorcycleArchetype";
 
 describe("vehicleMotorcycleArchetype", (): void => {

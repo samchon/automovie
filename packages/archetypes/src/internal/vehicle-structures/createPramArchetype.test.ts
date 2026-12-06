@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createPramArchetype } from "./createPramArchetype";
 
 function near(actual: number | undefined, expected: number): void {

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
 
 function at(bone: string): IAutoMovieHumanBonePlacement {

@@ -4,7 +4,7 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeModelSweep } from "../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { archetypeModelSweep } from "../../../../test/src/support/archetypes/archetypeModelSweep";
 
 /**
  * A carrier is one read model whole, and a cart's shafts fit the horse that

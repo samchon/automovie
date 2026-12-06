@@ -1,8 +1,8 @@
 import { AutoMovieEnginePhysicalHullFaces, AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IAutoMovieHumanCanonicalBody, IAutoMovieHumanCanonicalSolids } from "@automovie/interface";
 
-import { M_AVERAGE } from "../../../../../../tooling/test-runner/src/support/people/M_AVERAGE";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanCanonicalBodyPrepare } from "../canonical-body/humanCanonicalBodyPrepare";
 import { humanCanonicalBodyVector } from "../canonical-body/humanCanonicalBodyVector";
 import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "./HUMAN_CANONICAL_SOLIDS_DIGIT";

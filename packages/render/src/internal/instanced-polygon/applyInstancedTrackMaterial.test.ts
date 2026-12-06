@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { compileMaterialShaderSource } from "../../../../../tooling/test-runner/src/support/render/compileMaterialShaderSource";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { compileMaterialShaderSource } from "../../../../../test/src/support/render/compileMaterialShaderSource";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { applyInstancedTrackMaterial } from "./applyInstancedTrackMaterial";
 import { INSTANCED_TRACK_PATCH_KEY } from "./INSTANCED_TRACK_PATCH_KEY";

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { serializeWebVttCueTextImplementation } from "./serializeWebVttCueTextImplementation";
 
 test("escapes cue text and preserves blank lines inside a cue", () => {

@@ -2,8 +2,8 @@ import type { IAutoMoviePlanViewerFrameTimesRequest } from "@automovie/interface
 import { AutoMovieRenderScrub } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Plan the film seconds a still capture writes, on the encoded frame grid.

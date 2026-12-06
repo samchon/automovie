@@ -1,7 +1,7 @@
-import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { assertArchetypeSurfaces } from "../../../../../tooling/test-runner/src/support/archetypes/assertArchetypeSurfaces";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { assertArchetypeSurfaces } from "../../../../../test/src/support/archetypes/assertArchetypeSurfaces";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 import { createProjectileArchetype } from "./createProjectileArchetype";

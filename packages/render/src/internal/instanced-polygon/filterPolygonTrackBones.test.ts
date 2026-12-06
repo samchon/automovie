@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { filterPolygonTrackBones } from "./filterPolygonTrackBones";
 import { HUMANOID_DIGIT_BONES } from "./HUMANOID_DIGIT_BONES";
 

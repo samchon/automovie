@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 import { createInstrumentBuild } from "./createInstrumentBuild";

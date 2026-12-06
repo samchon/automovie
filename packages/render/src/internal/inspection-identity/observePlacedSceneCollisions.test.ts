@@ -2,8 +2,8 @@ import { AutoMovieEngineKinematics, AutoMovieEnginePhysicalGeometry } from "@aut
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createCollisionShellGeometry } from "../../../../../tooling/test-runner/src/support/render/createCollisionShellGeometry";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createCollisionShellGeometry } from "../../../../../test/src/support/render/createCollisionShellGeometry";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
 import { observePlacedScene } from "./observePlacedScene";

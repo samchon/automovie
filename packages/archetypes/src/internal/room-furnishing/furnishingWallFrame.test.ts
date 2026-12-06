@@ -1,6 +1,6 @@
 import type { AutoMovieFurnishingWall } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { furnishingWallFrame } from "./furnishingWallFrame";
 
 // A 4 m by 2 m room: X runs from -2 to 2 and Z from -1 to 1.

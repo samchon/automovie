@@ -1,5 +1,5 @@
-import { archetypeTrajectoryPlan } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeTrajectoryPlan";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeTrajectoryPlan } from "../../../../../test/src/support/archetypes/archetypeTrajectoryPlan";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
 import { facingManoeuvreArchetype } from "./facingManoeuvreArchetype";
 

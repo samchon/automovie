@@ -1,7 +1,7 @@
 import { AutoMovieEngineSpace } from "@automovie/engine";
 import type { IAutoMovieFootprint, IAutoMovieHeightRule, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { admitTerrainRoute } from "./admitTerrainRoute";
 import { bakeTerrainHeight } from "./bakeTerrainHeight";
 

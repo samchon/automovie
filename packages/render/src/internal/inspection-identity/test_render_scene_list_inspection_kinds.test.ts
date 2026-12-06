@@ -2,7 +2,7 @@ import type { IAutoMovieInspectionKind } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { listInspectionKinds } from "./listInspectionKinds";
-import { InspectionScene } from "../../../../../tooling/test-runner/src/support/render/InspectionScene";
+import { InspectionScene } from "../../../../../test/src/support/render/InspectionScene";
 
 /**
  * The mark kinds a request may name are listed by one rule: the supplied marks'

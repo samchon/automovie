@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentModule, IAutoMovieTerrainRecipe } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
 import { bakeTerrainHeight } from "./bakeTerrainHeight";

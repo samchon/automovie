@@ -12,8 +12,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Inspection binds the actual replacement graph before bounds or drawing.

@@ -1,6 +1,6 @@
 import type { AutoMovieQuaternionTuple } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { humanNeutralTurnBody } from "./humanNeutralTurnBody";
 import { humanNeutralTurnStraighten } from "./humanNeutralTurnStraighten";

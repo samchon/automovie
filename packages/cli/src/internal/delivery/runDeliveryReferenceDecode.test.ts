@@ -2,8 +2,8 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { deliveryDecodeRecordingFilter } from "../../../../../tooling/test-runner/src/support/cli/deliveryDecodeRecordingFilter";
-import { deliveryDecodeRecordings } from "../../../../../tooling/test-runner/src/support/cli/deliveryDecodeRecordings";
+import { deliveryDecodeRecordingFilter } from "../../../../../test/src/support/cli/deliveryDecodeRecordingFilter";
+import { deliveryDecodeRecordings } from "../../../../../test/src/support/cli/deliveryDecodeRecordings";
 import { runDeliveryReferenceDecode } from "./runDeliveryReferenceDecode";
 
 describe("runDeliveryReferenceDecode", () => {

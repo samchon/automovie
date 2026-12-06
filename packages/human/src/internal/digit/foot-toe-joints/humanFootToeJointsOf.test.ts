@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieHumanFootToeLines } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanFootToeJointsOf } from "./humanFootToeJointsOf";
 
 const TOLERANCE: number = 1e-9;

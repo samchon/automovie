@@ -15,8 +15,8 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { rejectsError } from "../../../../tooling/test-runner/src/support/archetypes/rejectsError";
-import { createCaptureMemory } from "../../../../tooling/test-runner/src/support/render/capture/createCaptureMemory";
+import { rejectsError } from "../../../../test/src/support/archetypes/rejectsError";
+import { createCaptureMemory } from "../../../../test/src/support/render/capture/createCaptureMemory";
 
 /** A source of two seconds at 10 fps, drawn 16 by 9. */
 const SOURCE: IAutoMovieCaptureSubject = {

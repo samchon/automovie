@@ -1,7 +1,7 @@
 import type { IAutoMovieBuiltEnvironment, IAutoMovieVector3 } from "@automovie/interface";
 
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { buildingFrame } from "./buildingFrame";
 import { emitBuildingStair } from "./emitBuildingStair";
 import type { IBuildingPlansStair } from "./IBuildingPlansStair";

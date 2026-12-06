@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { weightOfMass } from "./weightOfMass";
 
 test("weighs a part by its volume times its relative density, one when undeclared", (): void => {

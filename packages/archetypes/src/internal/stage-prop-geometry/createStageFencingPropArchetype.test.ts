@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createStageFencingPropArchetype } from "./createStageFencingPropArchetype";
 
 test("gives the sabre alone a knuckle bow and an edge over its last 80%", (): void => {

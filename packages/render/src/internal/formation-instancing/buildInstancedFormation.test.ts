@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createFormationShadowInputs } from "../../../../../tooling/test-runner/src/support/render/createFormationShadowInputs";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createFormationShadowInputs } from "../../../../../test/src/support/render/createFormationShadowInputs";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readBoundCollisionInstances } from "../collision-inspection/readBoundCollisionInstances";
 import type { IAutoMovieRenderFormationViewerObject } from "../../scene/IAutoMovieRenderFormationViewerObject";
 

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { QuadrupedObstacleShape } from "./QuadrupedObstacleShape";
 
 function solid(id: string, geometry: IAutoMovieGeometry): IAutoMovieModelPart {

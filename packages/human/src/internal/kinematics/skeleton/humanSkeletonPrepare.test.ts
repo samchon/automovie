@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
-import { M_AVERAGE } from "../../../../../../tooling/test-runner/src/support/people/M_AVERAGE";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanSkeletonPrepare } from "./humanSkeletonPrepare";
 
 describe("humanSkeletonPrepare", () => {

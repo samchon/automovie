@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createInspectionMarkCoverageKey } from "./createInspectionMarkCoverageKey";
 
 describe("createInspectionMarkCoverageKey", (): void => {

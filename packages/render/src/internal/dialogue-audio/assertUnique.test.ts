@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { assertUnique } from "./assertUnique";
 
 test("accepts distinct ids and refuses the first repeated one by kind", () => {

@@ -9,8 +9,8 @@ import { AutoMovieRenderSceneTexture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { DataTexture } from "three";
 
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { material } from "../../../../tooling/test-runner/src/support/engine/material";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { material } from "../../../../test/src/support/engine/material";
 
 /**
  * Runtime data-table facts participate in texture accounting independently of

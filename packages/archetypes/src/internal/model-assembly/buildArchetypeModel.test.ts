@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
 import { addArchetypeBuilderPart } from "./addArchetypeBuilderPart";

@@ -1,7 +1,7 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
 
 /** A shadow with the requested map size and the frame extents of its light kind. */

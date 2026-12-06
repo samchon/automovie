@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareTrackedRideKeys } from "./prepareTrackedRideKeys";
 
 const STATIONS: readonly number[] = [0, 2, 4, 6, 8, 10];

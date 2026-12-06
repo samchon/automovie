@@ -10,8 +10,8 @@ import { TestValidator } from "@nestia/e2e";
 import { Bone, Group, Vector3, type Object3D } from "three";
 
 import { prepareApplyPose } from "./prepareApplyPose";
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /** Pose root and staged translations are copied, exactly in these coordinates. */
 const EXACT_POSITION: number = 0;

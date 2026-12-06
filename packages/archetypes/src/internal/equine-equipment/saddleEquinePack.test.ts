@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { EQUINE_PACK_CARGO } from "./EQUINE_PACK_CARGO";
 import { EQUINE_PACK_MULE } from "./EQUINE_PACK_MULE";
 import { saddleEquinePack } from "./saddleEquinePack";

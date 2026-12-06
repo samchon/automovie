@@ -1,6 +1,6 @@
 import { Plane, Vector3 } from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { flipCameraPlane } from "./flipCameraPlane";
 
 describe("flipCameraPlane", (): void => {

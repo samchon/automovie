@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";

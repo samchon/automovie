@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { prepareResolveHumanPosture } from "../../../motions/src/internal/body-kinematics/prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
 import { prepareHeld as humanHandAttitudePrepareHeld } from "../../../motions/src/internal/body-kinematics/human-hand-attitude/prepareHeld";
 
 /**

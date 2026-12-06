@@ -3,7 +3,7 @@ import { AutoMovieRenderInspection } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
+import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
 
 /**
  * Two kinds in one picture never share a colour and no kind takes a colour the

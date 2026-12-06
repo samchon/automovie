@@ -1,6 +1,6 @@
 import { Box3, Plane, Vector3 } from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
 
 test("classifies the outside corner for either plane orientation", () => {

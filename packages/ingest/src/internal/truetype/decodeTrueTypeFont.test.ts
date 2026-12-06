@@ -1,6 +1,6 @@
 import type { IAutoMovieFont } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { decodeTrueTypeFont } from "./decodeTrueTypeFont";
 
 /** Big-endian table bytes written by `fill`. */

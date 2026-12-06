@@ -20,11 +20,11 @@ import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
 import { describeDrawScene } from "../internal/draw-session/describeDrawScene";
-import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { primitivePart } from "../../../../tooling/test-runner/src/support/engine/primitivePart";
-import { singleMaterial } from "../../../../tooling/test-runner/src/support/render/singleMaterial";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { primitivePart } from "../../../../test/src/support/engine/primitivePart";
+import { singleMaterial } from "../../../../test/src/support/render/singleMaterial";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /** Two metres up, unrotated and unscaled. */
 const RAISED: IAutoMovieTransform = {

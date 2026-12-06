@@ -1,6 +1,6 @@
 import type { IAutoMovieSoftBodySurface, IAutoMovieSoftBounds } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
 import { softPropCordSurface } from "./softPropCordSurface";
 

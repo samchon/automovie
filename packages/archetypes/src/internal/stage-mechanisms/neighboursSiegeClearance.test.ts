@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { neighboursSiegeClearance } from "./neighboursSiegeClearance";
 
 test("adds each angle's binary64 neighbours that stay inside the domain", (): void => {

@@ -3,7 +3,7 @@ import type {
   IAutoMovieProductionPngProfile,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { assertProductionPngPicture } from "./assertProductionPngPicture";
 
 /** A 64 × 32 preview profile. */

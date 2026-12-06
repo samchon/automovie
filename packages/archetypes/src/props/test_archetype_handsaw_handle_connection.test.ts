@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
 
 /**
  * The hand saw's heel joins the transverse grip to the blade across its bands.

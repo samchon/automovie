@@ -6,7 +6,7 @@ import type {
 import { AutoMovieRenderDialogueMouthRecorder } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /**
  * The draw page records the dialogue mouth its subject read for each actor, so

@@ -5,7 +5,7 @@ import type {
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createControlChannelWriter } from "./createControlChannelWriter";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
 import { writeControlChannelFrame } from "./writeControlChannelFrame";

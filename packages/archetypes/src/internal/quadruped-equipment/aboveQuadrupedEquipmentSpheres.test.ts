@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { aboveQuadrupedEquipmentSpheres } from "./aboveQuadrupedEquipmentSpheres";
 
 /** The next float above a positive finite value. */

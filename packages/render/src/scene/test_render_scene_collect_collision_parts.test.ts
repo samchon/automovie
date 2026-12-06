@@ -10,7 +10,7 @@ import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * `AutoMovieRenderInspectionGeometry.collectCollisionParts` reads the visible

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
 
 // Three legs: [0, 2), [2, 5) and [5, 6) metres along the path.

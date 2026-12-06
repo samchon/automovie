@@ -2,7 +2,7 @@ import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderShadowTextureHost } from "../../scene/IAutoMovieRenderShadowTextureHost";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readSceneShadowTextureTargets } from "./readSceneShadowTextureTargets";
 
 function host(enabled: boolean, type: THREE.ShadowMapType, maxTextureSize: number = 4096): IAutoMovieRenderShadowTextureHost {

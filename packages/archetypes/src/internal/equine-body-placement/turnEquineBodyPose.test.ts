@@ -2,8 +2,8 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { pointEquineBodyPose } from "./pointEquineBodyPose";
 import { turnEquineBodyPose } from "./turnEquineBodyPose";
 

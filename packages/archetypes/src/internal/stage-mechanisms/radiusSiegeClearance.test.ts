@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { radiusSiegeClearance } from "./radiusSiegeClearance";
 
 /** The binary64 value just below a positive one. */

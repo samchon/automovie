@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { multiples } from "./multiples";
 
 test("lists every multiple of the step inside the range, ends included", () => {

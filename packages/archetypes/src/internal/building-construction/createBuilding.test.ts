@@ -2,7 +2,7 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { buildingFrame } from "./buildingFrame";
 import { createBuilding } from "./createBuilding";
 

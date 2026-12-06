@@ -9,8 +9,8 @@ import type { IQuadrupedRideClockTimingReader } from "../quadruped-placement/IQu
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuadrupedStridePlanPreparedStride";
-import { archetypeTrajectoryPlan } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeTrajectoryPlan";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeTrajectoryPlan } from "../../../../../test/src/support/archetypes/archetypeTrajectoryPlan";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";
 import type { IEquineJumpFlight } from "./IEquineJumpFlight";
 import type { IEquineJumpRequest } from "./IEquineJumpRequest";

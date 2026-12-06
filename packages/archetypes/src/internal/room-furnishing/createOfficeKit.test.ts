@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { createOfficeKit } from "./createOfficeKit";

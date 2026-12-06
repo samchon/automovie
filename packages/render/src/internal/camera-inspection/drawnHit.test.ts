@@ -2,7 +2,7 @@ import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMeshRayHit } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
 import { drawnHit } from "./drawnHit";

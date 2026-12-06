@@ -9,8 +9,8 @@ import type {
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
 
-import { createCaptureMemory } from "../../../../../tooling/test-runner/src/support/render/capture/createCaptureMemory";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createCaptureMemory } from "../../../../../test/src/support/render/capture/createCaptureMemory";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { parseCapturePlanRequest } from "../capture-host/parseCapturePlanRequest";
 import { planRenderCapture } from "../capture-host/planRenderCapture";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";

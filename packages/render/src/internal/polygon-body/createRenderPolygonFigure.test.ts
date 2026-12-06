@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
-import { createHumanPolygonFixture } from "../../../../../tooling/test-runner/src/support/human/createHumanPolygonFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createHumanPolygonFixture } from "../../../../../test/src/support/human/createHumanPolygonFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRenderPolygonFigure } from "./createRenderPolygonFigure";
 
 const fixture: ReturnType<typeof createHumanPolygonFixture> = createHumanPolygonFixture();

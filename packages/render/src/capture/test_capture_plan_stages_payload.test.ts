@@ -8,7 +8,7 @@ import type {
 import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { captureStageSubject } from "../../../../tooling/test-runner/src/support/render/captureStageSubject";
+import { captureStageSubject } from "../../../../test/src/support/render/captureStageSubject";
 
 /**
  * Prepare fixed stage patterns once while giving each still its own controls.

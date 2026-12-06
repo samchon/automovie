@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { stillPlacedAtPath } from "./stillPlacedAtPath";
 
 test("an object in the scene is still placed when its path is unchanged", () => {

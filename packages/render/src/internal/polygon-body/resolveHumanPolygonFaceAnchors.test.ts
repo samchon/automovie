@@ -3,7 +3,7 @@ import type { IAutoMovieHumanBindBone, IAutoMovieVector3 } from "@automovie/inte
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";
 
 function bone(name: string, position: [number, number, number]): [string, IAutoMovieHumanBindBone] {

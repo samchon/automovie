@@ -1,7 +1,7 @@
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { triangleEntry } from "./triangleEntry";
 
 test("bounds one triangle of the posed values and centres the entry", () => {

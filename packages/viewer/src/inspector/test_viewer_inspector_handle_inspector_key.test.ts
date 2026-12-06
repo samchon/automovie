@@ -2,7 +2,7 @@ import {
   AutoMovieViewerInspector,
   AutoMovieViewerInspectorPlayhead,
 } from "@automovie/viewer";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 /**
  * The inspector's playback keys move the playhead as a video player's do, hand

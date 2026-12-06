@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitQuadrupedEquipmentBox } from "./admitQuadrupedEquipmentBox";
 
 const SIZE = { x: 2, y: 2, z: 2 };

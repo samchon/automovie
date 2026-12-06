@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { sameInspectionPoint } from "./sameInspectionPoint";
 
 test("two present points are the same only when every coordinate is equal", () => {

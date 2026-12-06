@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { cornerUnderlay } from "./cornerUnderlay";
 import { parseInspectionRequestUnderlay } from "./parseInspectionRequestUnderlay";
 import { pinUnderlay } from "./pinUnderlay";

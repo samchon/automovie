@@ -3,8 +3,8 @@ import { AutoMovieRenderDrawFilm } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createFilmResponseRendererDouble } from "../../../../../tooling/test-runner/src/support/render/createFilmResponseRendererDouble";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { createFilmResponseRendererDouble } from "../../../../../test/src/support/render/createFilmResponseRendererDouble";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /**
  * A frame's shutter samples are placed at the midpoints of equal strata of the

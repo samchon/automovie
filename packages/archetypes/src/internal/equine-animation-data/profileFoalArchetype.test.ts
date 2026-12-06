@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
 import { HORSE_LENGTHS } from "../quadruped-anatomy/HORSE_LENGTHS";
 import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";

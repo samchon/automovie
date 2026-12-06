@@ -13,8 +13,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { filmResponseRendererFields } from "../../../../tooling/test-runner/src/support/viewer/filmResponseRendererFields";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { filmResponseRendererFields } from "../../../../test/src/support/viewer/filmResponseRendererFields";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * An opted-in Inspector reads the actual asynchronous placement before its

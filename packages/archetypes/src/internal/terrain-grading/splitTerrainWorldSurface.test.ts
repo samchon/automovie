@@ -1,6 +1,6 @@
 import type { IAutoMovieHeightRule, IAutoMovieVector3, IAutoMovieWorldSurface } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { splitTerrainWorldSurface } from "./splitTerrainWorldSurface";
 
 const v = (x: number, z: number): IAutoMovieVector3 => ({ x, y: 0, z });

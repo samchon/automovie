@@ -1,7 +1,7 @@
 import type { IAutoMovieColor, IAutoMovieFont, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicLayer } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 
 const ORDER: number = -1_000_000;

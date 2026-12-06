@@ -5,9 +5,9 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../../tooling/test-runner/src/support/render/InspectionScene";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { InspectorMountRecording } from "../../../../../tooling/test-runner/src/support/viewer/InspectorMountRecording";
+import { InspectionScene } from "../../../../../test/src/support/render/InspectionScene";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { InspectorMountRecording } from "../../../../../test/src/support/viewer/InspectorMountRecording";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import { readInspectorFacts } from "./readInspectorFacts";
 

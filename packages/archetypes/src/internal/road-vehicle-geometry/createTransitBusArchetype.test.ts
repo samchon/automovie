@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createTransitBusArchetype } from "./createTransitBusArchetype";
 
 // The New Flyer Xcelsior 40-foot figures the bus is drawn from, in inches:

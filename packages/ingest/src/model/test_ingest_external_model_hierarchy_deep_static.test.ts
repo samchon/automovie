@@ -1,10 +1,10 @@
 import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { createExternalModelHierarchyChain } from "../../../../tooling/test-runner/src/support/ingest/model-hierarchy/createExternalModelHierarchyChain";
-import { inspectExternalModelHierarchyFixture } from "../../../../tooling/test-runner/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { createExternalModelHierarchyChain } from "../../../../test/src/support/ingest/model-hierarchy/createExternalModelHierarchyChain";
+import { inspectExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * Source node depth is graph data, so static admission walks parents without consuming one JavaScript call frame per node.

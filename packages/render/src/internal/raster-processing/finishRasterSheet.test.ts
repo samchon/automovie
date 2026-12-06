@@ -1,6 +1,6 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { addRasterSheetFrame } from "./addRasterSheetFrame";
 import { createRasterSheet } from "./createRasterSheet";
 import { finishRasterSheet } from "./finishRasterSheet";

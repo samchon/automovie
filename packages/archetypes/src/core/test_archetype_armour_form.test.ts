@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { ARMOUR_RECORDS } from "../../../../tooling/test-runner/src/support/archetypes/ARMOUR_RECORDS";
-import { armourActual } from "../../../../tooling/test-runner/src/support/archetypes/armourActual";
+import { ARMOUR_RECORDS } from "../../../../test/src/support/archetypes/ARMOUR_RECORDS";
+import { armourActual } from "../../../../test/src/support/archetypes/armourActual";
 
 /**
  * Every real armour piece has actual visible/physical walls and empty cavities.

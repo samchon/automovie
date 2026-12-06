@@ -1,6 +1,6 @@
 import type { IAutoMovieStageSetPiece } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { stagedBox } from "./stagedBox";
 
 function near(actual: number, expected: number): void {

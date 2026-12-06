@@ -1,7 +1,7 @@
 import { PointsMaterial, ShaderLib } from "three";
 
-import { compileMaterialShaderSource } from "../../../../../tooling/test-runner/src/support/render/compileMaterialShaderSource";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { compileMaterialShaderSource } from "../../../../../test/src/support/render/compileMaterialShaderSource";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createInspectionDotsImplementation } from "./createInspectionDotsImplementation";
 
 test("keeps one colour and xyz per dot and sets the width to three strokes", () => {

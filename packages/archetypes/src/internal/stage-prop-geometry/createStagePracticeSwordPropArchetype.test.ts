@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createStagePracticeSwordPropArchetype } from "./createStagePracticeSwordPropArchetype";
 
 test("binds the shinai 3 mm proud of the shaft from 74% to 77% and cuts with the last 23%", (): void => {

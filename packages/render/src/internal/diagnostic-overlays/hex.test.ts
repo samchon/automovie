@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { format } from "./format";
 import { hex } from "./hex";
 import { formatInspectionFour } from "./formatInspectionFour";

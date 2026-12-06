@@ -4,8 +4,8 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A holster asked for without a kind is the belt holster it was before the carrier kinds: the same model, contacts and sizes.

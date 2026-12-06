@@ -1,9 +1,9 @@
 import type { IAutoMovieHumanCalibrationBone } from "@automovie/interface";
 
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/AutoMovieHumanCanonicalBind";
-import { F_AVERAGE } from "../../../../../../tooling/test-runner/src/support/people/F_AVERAGE";
-import { M_AVERAGE } from "../../../../../../tooling/test-runner/src/support/people/M_AVERAGE";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { F_AVERAGE } from "../../../../../../test/src/support/people/F_AVERAGE";
+import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { humanCanonicalBindOf } from "./humanCanonicalBindOf";
 

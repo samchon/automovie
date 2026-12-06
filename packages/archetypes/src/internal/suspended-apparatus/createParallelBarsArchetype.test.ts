@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createParallelBarsArchetype } from "./createParallelBarsArchetype";
 
 /** The upright posts' radius and their set-in from the bars' ends, as a share of half the length. */

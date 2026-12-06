@@ -10,8 +10,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
-import { readMarkPolyline } from "../../../../tooling/test-runner/src/support/render/readMarkPolyline";
+import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
+import { readMarkPolyline } from "../../../../test/src/support/render/readMarkPolyline";
 
 /**
  * Construction curves handed over as marks, and mesh defects the inspection

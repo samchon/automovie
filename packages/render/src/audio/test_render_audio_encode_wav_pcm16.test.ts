@@ -7,8 +7,8 @@ import type {
 import { AutoMovieRenderAudio } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * The film's one mixer places cue trims sample-accurately and sums them, and

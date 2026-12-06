@@ -8,7 +8,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
+import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
 
 /**
  * The near-surface measure reports how much of a delivered frame surfaces

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { meanArchetypeMassArithmetic } from "./meanArchetypeMassArithmetic";
 
 test("takes the weighted mean of coordinates", (): void => {

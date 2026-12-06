@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createCrosstieArchetype } from "./createCrosstieArchetype";
 
 test("lays the tie on the ground behind the origin, its top and front ledge on its upper face", (): void => {

@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Scenic containers stand on the ground and expose a placement surface on a

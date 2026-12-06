@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { assertArchetypeSurface } from "../../../../../tooling/test-runner/src/support/archetypes/assertArchetypeSurface";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assertArchetypeSurface } from "../../../../../test/src/support/archetypes/assertArchetypeSurface";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createAtmArchetype } from "./createAtmArchetype";
 
 describe("createAtmArchetype", (): void => {

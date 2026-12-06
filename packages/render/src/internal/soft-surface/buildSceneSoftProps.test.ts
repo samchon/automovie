@@ -3,7 +3,7 @@ import * as THREE from "three";
 
 import { readBoundCollisionCord } from "../collision-inspection/readBoundCollisionCord";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/IAutoMovieRenderSceneSoftProps";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildSceneSoftProps } from "./buildSceneSoftProps";
 
 const sheet: IAutoMovieSoftBodySurface = {

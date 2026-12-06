@@ -10,7 +10,7 @@ import {
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
 
 /**
  * Jewelry contacts follow the ribbon material and the selected loop length.

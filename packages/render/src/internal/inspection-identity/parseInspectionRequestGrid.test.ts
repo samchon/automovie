@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionGrid } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { IFloorText } from "./IFloorText";
 import { parseInspectionRequestFloor } from "./parseInspectionRequestFloor";
 import { parseInspectionRequestGrid } from "./parseInspectionRequestGrid";

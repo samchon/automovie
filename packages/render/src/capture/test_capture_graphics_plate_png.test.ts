@@ -13,7 +13,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { planGuidePassOutputs } from "../internal/capture-guides/planGuidePassOutputs";
-import { createCaptureMemory } from "../../../../tooling/test-runner/src/support/render/capture/createCaptureMemory";
+import { createCaptureMemory } from "../../../../test/src/support/render/capture/createCaptureMemory";
 
 /**
  * The graphics plate is planned as a pass and written as an RGBA PNG that keeps

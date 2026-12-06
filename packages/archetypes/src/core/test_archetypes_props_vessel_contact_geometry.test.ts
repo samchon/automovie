@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
 
 /**
  * Vessel floors support their entire inside site and stockpot bars join their

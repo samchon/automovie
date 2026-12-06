@@ -1,6 +1,6 @@
 import type { IAutoMovieProductionVideoProbe, IAutoMovieProductionVideoProfile } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { assertProductionVideoProfile } from "./assertProductionVideoProfile";
 
 /** A 4 x 2 raster at exactly 24 frames per second. */

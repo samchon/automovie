@@ -1,5 +1,5 @@
 import { AutoMovieViewerDisplay } from "@automovie/viewer";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 

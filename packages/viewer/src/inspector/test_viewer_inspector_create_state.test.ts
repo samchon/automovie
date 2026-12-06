@@ -2,7 +2,7 @@ import {
   AutoMovieViewerInspector,
   type IAutoMovieViewerInspectorState,
 } from "@automovie/viewer";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 /**
  * `AutoMovieViewerInspector.createState` reads an address into the opening state; text

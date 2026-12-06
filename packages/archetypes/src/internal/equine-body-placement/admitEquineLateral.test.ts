@@ -5,8 +5,8 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { planArchetypeTrajectoryLegs } from "../trajectory/planArchetypeTrajectoryLegs";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { EquineLateralTechnique } from "./EquineLateralTechnique";
 import type { IEquineLateralWindow } from "./IEquineLateralWindow";
 import { admitEquineLateral } from "./admitEquineLateral";

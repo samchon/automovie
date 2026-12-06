@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildMediumShader } from "./buildMediumShader";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 import type { IMediumLight } from "./IMediumLight";

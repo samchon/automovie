@@ -6,7 +6,7 @@ import {
   type InterleavedBufferAttribute,
 } from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { isPoints } from "../three-kinds/isPoints";
 import { buildInspectionMarks } from "./buildInspectionMarks";

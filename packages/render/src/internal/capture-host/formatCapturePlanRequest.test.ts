@@ -3,7 +3,7 @@ import type {
   IAutoMovieCaptureRequestEntry,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { formatCapturePlanRequest } from "./formatCapturePlanRequest";
 import { parseCapturePlanRequest } from "./parseCapturePlanRequest";
 

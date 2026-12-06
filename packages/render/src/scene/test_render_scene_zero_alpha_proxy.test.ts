@@ -9,8 +9,8 @@ import {
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { primitivePart } from "../../../../tooling/test-runner/src/support/engine/primitivePart";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { primitivePart } from "../../../../test/src/support/engine/primitivePart";
 
 /**
  * A transparent collision proxy stays in the model part lookup, and its mesh

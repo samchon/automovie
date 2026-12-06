@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Line2 } from "#three-addon/lines/Line2";
 import { LineSegments2 } from "#three-addon/lines/LineSegments2";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { isLineSegments2 } from "./isLineSegments2";
 
 describe("isLineSegments2", (): void => {

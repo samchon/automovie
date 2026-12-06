@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";

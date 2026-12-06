@@ -1,9 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
 import { prepareLegEquineHeadTrajectory } from "./prepareLegEquineHeadTrajectory";
 

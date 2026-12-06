@@ -7,8 +7,8 @@ import { AutoMovieRenderTypography } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { createHash } from "node:crypto";
 
-import { rejectsError } from "../../../../tooling/test-runner/src/support/archetypes/rejectsError";
-import { syntheticTrueTypeFont } from "../../../../tooling/test-runner/src/support/engine/syntheticTrueTypeFont";
+import { rejectsError } from "../../../../test/src/support/archetypes/rejectsError";
+import { syntheticTrueTypeFont } from "../../../../test/src/support/engine/syntheticTrueTypeFont";
 
 /**
  * A shot's font sources decode to the decoder's records by id, and a source
@@ -40,7 +40,7 @@ export async function test_render_typography_decode_font_sources(): Promise<void
       data: Buffer.from(data).toString("base64"),
       digest: `sha256:${createHash("sha256").update(data).digest("hex")}`,
       origin:
-        "tooling/test-runner/src/support/engine/syntheticTrueTypeFont.ts#syntheticTrueTypeFont",
+        "test/src/support/engine/syntheticTrueTypeFont.ts#syntheticTrueTypeFont",
     };
   }
   async function readAsset(path: string): Promise<Uint8Array> {

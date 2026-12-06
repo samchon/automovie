@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { projectFurnishingRect } from "./projectFurnishingRect";
 
 const BOX = { minX: -1, maxX: 1, minZ: -0.5, maxZ: 0.5 };

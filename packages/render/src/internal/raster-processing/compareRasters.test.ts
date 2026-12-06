@@ -1,6 +1,6 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { compareRasters } from "./compareRasters";
 
 function raster(width: number, height: number, pixels: number[]): IAutoMovieRasterImage {

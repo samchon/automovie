@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { dualSkinHemisphereSign } from "./dualSkinHemisphereSign";
 
 function palette(first: readonly number[], second: readonly number[]): Float64Array {

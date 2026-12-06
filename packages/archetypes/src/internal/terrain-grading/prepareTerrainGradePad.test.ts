@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentModule, IAutoMovieTerrainRecipe, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareTerrainGradePad } from "./prepareTerrainGradePad";
 
 function frame(x: number, y: number, z: number, rotation: IAutoMovieTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 }): IAutoMovieTransform {

@@ -5,8 +5,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { compileMaterialShaderSource } from "../../../../../tooling/test-runner/src/support/render/compileMaterialShaderSource";
-import { createFilmResponseRendererDouble } from "../../../../../tooling/test-runner/src/support/render/createFilmResponseRendererDouble";
+import { compileMaterialShaderSource } from "../../../../../test/src/support/render/compileMaterialShaderSource";
+import { createFilmResponseRendererDouble } from "../../../../../test/src/support/render/createFilmResponseRendererDouble";
 
 /**
  * Occlusion changes only indirect light: the patched lit materials multiply

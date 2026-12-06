@@ -1,5 +1,5 @@
-import { assertArchetypeSurface } from "../../../../../tooling/test-runner/src/support/archetypes/assertArchetypeSurface";
-import { describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assertArchetypeSurface } from "../../../../../test/src/support/archetypes/assertArchetypeSurface";
+import { describe, test } from "../../../../../test/src/support/unit";
 import { createScenicStandardArchetype } from "./createScenicStandardArchetype";
 
 describe("createScenicStandardArchetype", (): void => {

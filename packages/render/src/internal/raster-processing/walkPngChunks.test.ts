@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IPngChunk } from "./IPngChunk";
 import type { IPngChunkWalk } from "./IPngChunkWalk";
 import { walkPngChunks } from "./walkPngChunks";

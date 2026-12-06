@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { createCollisionShellGeometry } from "../../../../../tooling/test-runner/src/support/render/createCollisionShellGeometry";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createCollisionShellGeometry } from "../../../../../test/src/support/render/createCollisionShellGeometry";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import type { IPosedSurface } from "./IPosedSurface";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";

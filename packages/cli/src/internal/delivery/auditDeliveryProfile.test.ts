@@ -10,7 +10,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "node:test";
 
-import { writeDeliveryMp4Header } from "../../../../../tooling/test-runner/src/support/cli/writeDeliveryMp4Header";
+import { writeDeliveryMp4Header } from "../../../../../test/src/support/cli/writeDeliveryMp4Header";
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import type { IDeliveryProfileFinding } from "./IDeliveryProfileFinding";
 import { auditDeliveryProfile } from "./auditDeliveryProfile";

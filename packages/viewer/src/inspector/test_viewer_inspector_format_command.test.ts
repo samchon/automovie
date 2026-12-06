@@ -1,5 +1,5 @@
 import { AutoMovieViewerInspector } from "@automovie/viewer";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 /**
  * `AutoMovieViewerInspector.formatCommand` writes a request as `automovie capture`

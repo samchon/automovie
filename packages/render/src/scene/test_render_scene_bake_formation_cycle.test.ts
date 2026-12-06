@@ -5,7 +5,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { collectSceneMeshes } from "../internal/scene-assembly/collectSceneMeshes";
-import { createSkinnedTubeModel } from "../../../../tooling/test-runner/src/support/render/createSkinnedTubeModel";
+import { createSkinnedTubeModel } from "../../../../test/src/support/render/createSkinnedTubeModel";
 
 /**
  * `bakeFormationCycle` bakes a model's pose takes into part-matrix tables.

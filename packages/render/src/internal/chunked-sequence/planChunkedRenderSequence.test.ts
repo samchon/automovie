@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderSpec, IAutoMovieSequenceRenderFrame, IAutoMovieSequenceRenderPlan } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { planChunkedRenderSequence } from "./planChunkedRenderSequence";
 
 describe("planChunkedRenderSequence", (): void => {

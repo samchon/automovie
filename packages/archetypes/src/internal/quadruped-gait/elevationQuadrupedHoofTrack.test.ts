@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { elevationQuadrupedHoofTrack } from "./elevationQuadrupedHoofTrack";
 
 /** A neutral chain whose cannon runs from y 0.75 to y 0.25 above a hoof at 0.125. */

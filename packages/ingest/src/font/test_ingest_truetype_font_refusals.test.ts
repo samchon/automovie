@@ -1,9 +1,9 @@
 import { AutoMovieIngestFont } from "@automovie/ingest";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 import assert from "node:assert/strict";
 
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { syntheticTrueTypeFont } from "../../../../tooling/test-runner/src/support/engine/syntheticTrueTypeFont";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { syntheticTrueTypeFont } from "../../../../test/src/support/engine/syntheticTrueTypeFont";
 
 /**
  * The TrueType decoder refuses every input outside its admitted subset, each

@@ -1,7 +1,7 @@
 import { AutoMovieEngineHandAnthropometry } from "@automovie/engine";
 import type { IAutoMovieHandAnthropometry } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanDigitJointsAt } from "./humanDigitJointsAt";
 
 const TOLERANCE: number = 1e-12;

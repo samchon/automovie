@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { declareHumanPolygonBody } from "./declareHumanPolygonBody";
 
 function segment(bone: string): IAutoMoviePhysicalSegment {

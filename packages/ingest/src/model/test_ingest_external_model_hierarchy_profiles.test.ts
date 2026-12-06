@@ -3,12 +3,12 @@ import type {
   IAutoMovieExternalModelInspection,
   IAutoMovieExternalMotionNodeInspection,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { createExternalModelHierarchyFixture } from "../../../../tooling/test-runner/src/support/ingest/model-hierarchy/createExternalModelHierarchyFixture";
-import { inspectExternalModelHierarchyFixture } from "../../../../tooling/test-runner/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { createExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/createExternalModelHierarchyFixture";
+import { inspectExternalModelHierarchyFixture } from "../../../../test/src/support/ingest/model-hierarchy/inspectExternalModelHierarchyFixture";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * All model profiles admit a node forest before reporting model or motion facts. Each refusal changes the same resident, otherwise accepted model declaration.

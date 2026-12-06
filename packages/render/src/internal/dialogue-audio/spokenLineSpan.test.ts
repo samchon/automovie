@@ -1,6 +1,6 @@
 import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { spokenLineSpan } from "./spokenLineSpan";
 
 test("places a spoken line over its speech span without its audio fields", () => {

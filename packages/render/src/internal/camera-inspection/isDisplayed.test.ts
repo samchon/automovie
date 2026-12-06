@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { isDisplayed } from "./isDisplayed";
 
 test("displays an object whose every ancestor up to the scene is visible", () => {

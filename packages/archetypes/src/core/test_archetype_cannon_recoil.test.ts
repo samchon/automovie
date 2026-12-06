@@ -14,7 +14,7 @@ import type {
 import { AutoMovieMotionProp } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
 
 /**
  * A field gun's recoil track, played by the prop law, runs the gun back on

@@ -10,9 +10,9 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vertexColourMesh } from "../../../../tooling/test-runner/src/support/render/vertexColourMesh";
-import { vertexColourModel } from "../../../../tooling/test-runner/src/support/render/vertexColourModel";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vertexColourMesh } from "../../../../test/src/support/render/vertexColourMesh";
+import { vertexColourModel } from "../../../../test/src/support/render/vertexColourModel";
 
 /**
  * The mounted flame shares its fixed shape preparation across visible samples.

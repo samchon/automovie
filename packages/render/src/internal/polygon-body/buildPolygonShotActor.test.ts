@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanBonePlacement, IAutoMovieRigidTransform } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createHumanPolygonFixture } from "../../../../../tooling/test-runner/src/support/human/createHumanPolygonFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createHumanPolygonFixture } from "../../../../../test/src/support/human/createHumanPolygonFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildPolygonShotActor } from "./buildPolygonShotActor";
 import type { IBuildPolygonShotActorInput } from "./IBuildPolygonShotActorInput";
 import type { IBuildPolygonShotActorResult } from "./IBuildPolygonShotActorResult";

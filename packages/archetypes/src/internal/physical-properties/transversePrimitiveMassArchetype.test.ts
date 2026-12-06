@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { transversePrimitiveMassArchetype } from "./transversePrimitiveMassArchetype";
 
 test("gives a box's central moment per unit mass across two edges, (a² + b²) / 12", (): void => {

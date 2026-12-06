@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { valueFrictionArchetype } from "./valueFrictionArchetype";
 
 test("keeps a single coefficient and reduces a measured range to its midpoint", (): void => {

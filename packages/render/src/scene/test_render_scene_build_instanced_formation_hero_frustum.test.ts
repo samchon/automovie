@@ -3,7 +3,7 @@ import { AutoMovieRenderFormation } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { Group, PerspectiveCamera } from "three";
 
-import { createFormationShadowInputs } from "../../../../tooling/test-runner/src/support/render/createFormationShadowInputs";
+import { createFormationShadowInputs } from "../../../../test/src/support/render/createFormationShadowInputs";
 
 /**
  * Cull placed heroes against each frame's resolved camera and cropped lens.

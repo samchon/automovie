@@ -6,12 +6,12 @@ import type {
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import { Group } from "three";
 
-import { createHumanPolygonFixture } from "../../../../tooling/test-runner/src/support/human/createHumanPolygonFixture";
+import { createHumanPolygonFixture } from "../../../../test/src/support/human/createHumanPolygonFixture";
 import {
   assert,
   describe,
   it,
-} from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/unit";
 
 describe("AutoMovieRenderHumanPolygon playback", (): void => {
   it("refreshes the staged subtree once per draw, even when a pose read reenters", (): void => {

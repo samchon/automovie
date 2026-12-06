@@ -23,10 +23,10 @@ import {
   subject,
   transferWitness,
 } from "../scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange";
-import { nclose } from "../../../tooling/test-runner/src/support/numeric/nclose";
-import { MOTION_HUMAN_PEOPLE } from "../../../tooling/test-runner/src/support/people/MOTION_HUMAN_PEOPLE";
-import { qclose } from "../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../test/src/support/numeric/nclose";
+import { MOTION_HUMAN_PEOPLE } from "../../../test/src/support/people/MOTION_HUMAN_PEOPLE";
+import { qclose } from "../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../test/src/support/numeric/vclose";
 
 /**
  * The opt-in carton exchange keeps both performers grounded and exposes a

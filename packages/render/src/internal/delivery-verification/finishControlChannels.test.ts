@@ -1,7 +1,7 @@
 import { AutoMovieEnginePicture } from "@automovie/engine";
 import type { IAutoMovieControlRecord } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createControlChannelWriter } from "./createControlChannelWriter";
 import { finishControlChannels } from "./finishControlChannels";
 import type { IControlChannelWriter } from "./IControlChannelWriter";

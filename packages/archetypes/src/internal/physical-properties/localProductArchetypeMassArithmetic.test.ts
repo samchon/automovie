@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { localProductArchetypeMassArithmetic } from "./localProductArchetypeMassArithmetic";
 
 test("forms a normal product and an exactly representable subnormal one", (): void => {

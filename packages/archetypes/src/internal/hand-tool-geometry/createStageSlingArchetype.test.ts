@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createStageSlingArchetype } from "./createStageSlingArchetype";
 
 function figure(dimensions: Readonly<Partial<Record<string, number>>>, name: string): number {

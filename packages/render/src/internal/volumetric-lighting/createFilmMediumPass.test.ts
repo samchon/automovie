@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createFilmMediumPass } from "./createFilmMediumPass";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 

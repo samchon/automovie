@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { followInspectionSource } from "./followInspectionSource";
 
 function close(actual: THREE.Matrix4, expected: THREE.Matrix4): void {

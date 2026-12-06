@@ -15,9 +15,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEnvironment } from "../environments/AutoMovieArchetypeEnvironment";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /** The terrain's placement: world X, Y and Z of its local origin. */
 const ORIGIN: { x: number; y: number; z: number } = { x: -5, y: 1, z: 2 };

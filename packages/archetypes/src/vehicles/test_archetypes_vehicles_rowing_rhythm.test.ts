@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBoat } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /** Covers multiplication and percentage conversion in the fitted relation. */
 const RHYTHM_ROUNDING: number = 8 * Number.EPSILON;

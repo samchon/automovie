@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { suspendFog } from "./suspendFog";
 
 test("takes the fog off and puts the same fog back", () => {

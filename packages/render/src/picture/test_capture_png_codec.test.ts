@@ -3,7 +3,7 @@ import { AutoMovieRenderPicture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import zlib from "node:zlib";
 
-import { rejectsError } from "../../../../tooling/test-runner/src/support/archetypes/rejectsError";
+import { rejectsError } from "../../../../test/src/support/archetypes/rejectsError";
 
 /**
  * PNG stills are written and read by the render package alone, through

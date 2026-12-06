@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { drawBedConstruction } from "./drawBedConstruction";
 
 test("takes a mattress's width and length from its named European size over the drawn bands", (): void => {

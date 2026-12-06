@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { blendDualSkinVertex } from "./blendDualSkinVertex";
 
 type IQuaternion = [x: number, y: number, z: number, w: number];

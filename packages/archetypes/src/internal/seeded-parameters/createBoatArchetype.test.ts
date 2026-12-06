@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createBoatArchetype } from "./createBoatArchetype";
 
 test("refuses a model another kind of boat makes, listing the kind's own hulls in catalogue order", (): void => {

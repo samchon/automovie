@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "../path-runs/humanPathRunsIdentity";
 import { humanMaterialPathCreate } from "./humanMaterialPathCreate";

@@ -1,6 +1,6 @@
 import type { IAutoMovieGeometry } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { buildingModel } from "./buildingModel";
 
 const BOX: IAutoMovieGeometry = { type: "primitive", shape: { type: "box", width: 1, height: 2, depth: 3 } };

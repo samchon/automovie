@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { boundSweptCollision } from "./boundSweptCollision";
 
 test("pads the exact endpoint union by half the feature displacement", () => {

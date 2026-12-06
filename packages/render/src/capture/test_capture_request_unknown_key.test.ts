@@ -1,7 +1,7 @@
 import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * A key the grammar does not have stops the request in either host, naming the key, so a mistyped option is never silently ignored; a key given twice stops it too.

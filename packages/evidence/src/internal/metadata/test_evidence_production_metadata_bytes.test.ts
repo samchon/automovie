@@ -5,7 +5,7 @@ import path from "node:path";
 import {
   verifyEvidenceMetadataRewrite,
 } from "./verifyEvidenceMetadataRewrite";
-import { ProductionWorkflowFixture } from "../../../../../tooling/test-runner/src/support/evidence/ProductionWorkflowFixture";
+import { ProductionWorkflowFixture } from "../../../../../test/src/support/evidence/ProductionWorkflowFixture";
 
 /**
  * A metadata-only rewrite preserves authored bytes.

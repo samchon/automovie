@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { addBuildingElement } from "./addBuildingElement";
 import { BUILDING_ROOT } from "./BUILDING_ROOT";
 import { buildingFrame } from "./buildingFrame";

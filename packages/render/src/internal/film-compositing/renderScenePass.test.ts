@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createScenePassRendererDouble } from "../../../../../tooling/test-runner/src/support/render/createScenePassRendererDouble";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createScenePassRendererDouble } from "../../../../../test/src/support/render/createScenePassRendererDouble";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieRenderScenePassRenderer } from "../../scene/IAutoMovieRenderScenePassRenderer";
 import { renderScenePass } from "./renderScenePass";
 

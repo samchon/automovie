@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderFramebufferContext } from "../../scene/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readShadowCubeDepth } from "./readShadowCubeDepth";
 
 const RENDERBUFFER: number = 0x8d41;

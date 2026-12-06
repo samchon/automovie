@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { cradleSiegeStructure } from "./cradleSiegeStructure";
 
 const EPSILON: number = 1e-12;

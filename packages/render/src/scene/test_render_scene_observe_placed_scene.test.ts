@@ -10,8 +10,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import { Group, PerspectiveCamera, Scene } from "three";
 
-import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { IDENTITY_TRANSFORM } from "../../../../test/src/support/engine/IDENTITY_TRANSFORM";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Observe a placed native scene and separately declared contact and continuity

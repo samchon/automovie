@@ -1,7 +1,7 @@
 import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound } from "@automovie/interface";
 
-import { createDialogueReceiptFixture } from "../../../../../tooling/test-runner/src/support/engine/createDialogueReceiptFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createDialogueReceiptFixture } from "../../../../../test/src/support/engine/createDialogueReceiptFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { mixFilmSound } from "./mixFilmSound";
 
 describe("mixFilmSound", (): void => {

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { flattenRigidParts } from "./flattenRigidParts";
 
 test("merges world-rest clones with part indices, filled colour and relief, and retires them", () => {

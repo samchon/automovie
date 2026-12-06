@@ -8,8 +8,8 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { observeQuadrupedAttachment } from "../../../../tooling/test-runner/src/support/archetypes/animals/observeQuadrupedAttachment";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { observeQuadrupedAttachment } from "../../../../test/src/support/archetypes/animals/observeQuadrupedAttachment";
 
 /** Roundoff for normalized duty times and phase rebasing in one stride. */
 const CLOCK_ROUNDOFF: number = 32 * Number.EPSILON;

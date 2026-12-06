@@ -3,9 +3,9 @@ import type {
   IAutoMovieSceneEnvironment,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { createFilmResponseRendererDouble } from "../../../../tooling/test-runner/src/support/render/createFilmResponseRendererDouble";
-import { createScenePassRendererDouble } from "../../../../tooling/test-runner/src/support/render/createScenePassRendererDouble";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { createFilmResponseRendererDouble } from "../../../../test/src/support/render/createFilmResponseRendererDouble";
+import { createScenePassRendererDouble } from "../../../../test/src/support/render/createScenePassRendererDouble";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import {
   AutoMovieRenderFilmResponseShaders,
   AutoMovieRenderFilmResponseStage,

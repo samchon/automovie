@@ -3,8 +3,8 @@ import * as THREE from "three";
 
 import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
 import { applySampledObjectMotion } from "./applySampledObjectMotion";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /**
  * Share a mesh's current skin pose between its point, bounds and ray queries.

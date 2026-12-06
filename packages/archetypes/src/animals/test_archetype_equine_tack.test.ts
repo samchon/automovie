@@ -18,8 +18,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { ofEquineSaddleProp } from "../internal/equine-equipment/ofEquineSaddleProp";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { observeBarrelCell } from "../../../../tooling/test-runner/src/support/archetypes/observeBarrelCell";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { observeBarrelCell } from "../../../../test/src/support/archetypes/observeBarrelCell";
 
 /**
  * The alternative mounted supports keep the horse's body and add only their own

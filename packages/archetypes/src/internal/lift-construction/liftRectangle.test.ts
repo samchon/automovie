@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { liftRectangle } from "./liftRectangle";
 
 test("lists the corners counterclockwise from the lower-left edge pair", (): void => {

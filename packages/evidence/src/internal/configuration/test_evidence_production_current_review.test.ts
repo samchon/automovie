@@ -9,7 +9,7 @@ import path from "node:path";
 import type { IProductionConfigProps } from "./IProductionConfigProps";
 import { collectProductionClaims } from "./collectProductionClaims";
 import { createGraphConfig } from "./createGraphConfig";
-import { ProductionWorkflowFixture } from "../../../../../tooling/test-runner/src/support/evidence/ProductionWorkflowFixture";
+import { ProductionWorkflowFixture } from "../../../../../test/src/support/evidence/ProductionWorkflowFixture";
 
 /**
  * Current reviews replace legacy rounds as one exclusive, scope-bound

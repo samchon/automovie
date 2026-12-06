@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { flag } from "./flag";
 
 test("reads an inspection switch as 1, true, empty, 0 or false, else its default", () => {

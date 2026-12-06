@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { archetypeTrajectoryPlan } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeTrajectoryPlan";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeTrajectoryPlan } from "../../../../../test/src/support/archetypes/archetypeTrajectoryPlan";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IEquineJumpBaulk } from "./IEquineJumpBaulk";
 import type { IEquineJumpJump } from "./IEquineJumpJump";
 import { admitEquineJump } from "./admitEquineJump";

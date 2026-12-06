@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionRequest, IAutoMovieMark } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { listInspectionKinds } from "./listInspectionKinds";
 import { parseInspectionRequest } from "./parseInspectionRequest";
 

@@ -1,8 +1,8 @@
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createBellFrameArchetype } from "./createBellFrameArchetype";
 
 const BELL = createBellFrameArchetype({}, 71);

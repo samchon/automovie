@@ -1,7 +1,7 @@
 import type { IAutoMovieCrowdAgent, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeTrajectoryPlan } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeTrajectoryPlan";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeTrajectoryPlan } from "../../../../../test/src/support/archetypes/archetypeTrajectoryPlan";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 import { obstaclePassageArchetype } from "./obstaclePassageArchetype";
 

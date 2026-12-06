@@ -7,7 +7,7 @@ import type {
   IAutoMovieInspectionDrawable,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
 import { parseCapturePlanRequest } from "./parseCapturePlanRequest";
 import { planRenderCapture } from "./planRenderCapture";

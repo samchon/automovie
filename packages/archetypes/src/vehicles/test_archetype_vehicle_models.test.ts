@@ -6,7 +6,7 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeModelSweep } from "../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { archetypeModelSweep } from "../../../../test/src/support/archetypes/archetypeModelSweep";
 
 /**
  * A vehicle is one read model whole: every seed's figures are all one model's,

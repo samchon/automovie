@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { AutoMovieRenderSpaceGroupName } from "../../scene/buildSpace";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { applyShadowParticipation } from "./applyShadowParticipation";
 
 const opaque = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial();

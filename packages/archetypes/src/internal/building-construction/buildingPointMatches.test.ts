@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { buildingPointMatches } from "./buildingPointMatches";
 
 test("matches a planar point to the building point with the same X and Z", (): void => {

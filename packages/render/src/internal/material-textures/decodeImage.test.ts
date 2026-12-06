@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { decodeImage } from "./decodeImage";
 
 /** The eight-byte PNG signature (W3C PNG, 2nd edition, section 5.2). */

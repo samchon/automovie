@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { hurdleHeightBand } from "./hurdleHeightBand";
 
 test("admits the rule's height to 3 mm either way, in metres", (): void => {

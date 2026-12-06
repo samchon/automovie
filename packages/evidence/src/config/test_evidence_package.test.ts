@@ -10,8 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { createEngineeringClaims } from "../internal/claims/createEngineeringClaims";
-import { ProductionWorkflowFixture } from "../../../../tooling/test-runner/src/support/evidence/ProductionWorkflowFixture";
-import { repositoryRoot } from "../../../../tooling/test-runner/src/support/evidence/repositoryRoot";
+import { ProductionWorkflowFixture } from "../../../../test/src/support/evidence/ProductionWorkflowFixture";
+import { repositoryRoot } from "../../../../test/src/support/evidence/repositoryRoot";
 
 /**
  * The package's one-object factory keeps coding ordinary and narrative

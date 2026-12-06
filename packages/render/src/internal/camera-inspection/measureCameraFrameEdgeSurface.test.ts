@@ -1,6 +1,6 @@
 import { BoxGeometry, Frustum, Matrix4, Mesh, PerspectiveCamera } from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
 
 test("counts the visible cube's faces and refuses an exhausted triangle budget", () => {

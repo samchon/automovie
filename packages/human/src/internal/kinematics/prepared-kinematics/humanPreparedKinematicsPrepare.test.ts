@@ -9,7 +9,7 @@ import type {
   IAutoMovieHumanPreparedKinematics,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { humanPreparedKinematicsPrepare } from "./humanPreparedKinematicsPrepare";
 
 test("rebinds only a demanded joint whose pose or parent changed", () => {

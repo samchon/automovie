@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { boxLiftShaftParts } from "./boxLiftShaftParts";
 
 test("makes an unrotated unit-scale box of the given sides centred at the given point", (): void => {

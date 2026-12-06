@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { layStagePeriodGunConstruction } from "./layStagePeriodGunConstruction";
 
 const PROFILE = { name: "test gun", record: "hand profile", overall: 1.2, barrel: 0.8, depth: 0.14, width: 0.06, radius: 0.012, pull: 0.36, mass: 4 };

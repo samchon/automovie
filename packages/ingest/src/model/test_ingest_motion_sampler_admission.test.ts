@@ -1,14 +1,14 @@
 import { AutoMovieIngestExternalModel } from "@automovie/ingest";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import type { ITest12MotionAdoptionContext } from "../../../../tooling/test-runner/src/support/ingest/test12Motion/ITest12MotionAdoptionContext";
-import { test12MotionAdoptionRefusalFacts1 } from "../../../../tooling/test-runner/src/support/ingest/test12Motion/test12MotionAdoptionRefusalFacts1";
-import { test12MotionAdoptionRefusalFacts2 } from "../../../../tooling/test-runner/src/support/ingest/test12Motion/test12MotionAdoptionRefusalFacts2";
-import { test12MotionAdoptionRefusalFacts3 } from "../../../../tooling/test-runner/src/support/ingest/test12Motion/test12MotionAdoptionRefusalFacts3";
-import { test12MotionFixture } from "../../../../tooling/test-runner/src/support/ingest/test12Motion/test12MotionFixture";
-import { test12MotionInspect } from "../../../../tooling/test-runner/src/support/ingest/test12Motion/test12MotionInspect";
-import { test12MotionSkeleton } from "../../../../tooling/test-runner/src/support/ingest/test12Motion/test12MotionSkeleton";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import type { ITest12MotionAdoptionContext } from "../../../../test/src/support/ingest/test12Motion/ITest12MotionAdoptionContext";
+import { test12MotionAdoptionRefusalFacts1 } from "../../../../test/src/support/ingest/test12Motion/test12MotionAdoptionRefusalFacts1";
+import { test12MotionAdoptionRefusalFacts2 } from "../../../../test/src/support/ingest/test12Motion/test12MotionAdoptionRefusalFacts2";
+import { test12MotionAdoptionRefusalFacts3 } from "../../../../test/src/support/ingest/test12Motion/test12MotionAdoptionRefusalFacts3";
+import { test12MotionFixture } from "../../../../test/src/support/ingest/test12Motion/test12MotionFixture";
+import { test12MotionInspect } from "../../../../test/src/support/ingest/test12Motion/test12MotionInspect";
+import { test12MotionSkeleton } from "../../../../test/src/support/ingest/test12Motion/test12MotionSkeleton";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Motion import admits an authored sampler layout and identifies each malformed byte or adoption field.

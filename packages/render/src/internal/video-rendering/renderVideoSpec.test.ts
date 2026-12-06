@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderAdapters, IAutoMovieRenderResult, IAutoMovieRenderSpec } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { renderVideoSpec } from "./renderVideoSpec";
 
 describe("renderVideoSpec", (): void => {

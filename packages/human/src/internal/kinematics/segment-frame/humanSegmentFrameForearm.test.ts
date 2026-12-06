@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanSegmentFrameForearm } from "./humanSegmentFrameForearm";
 
 const near = (a: IAutoMovieHumanSegmentFrame, b: IAutoMovieHumanSegmentFrame): boolean =>

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createFilmSampleSum } from "./createFilmSampleSum";
 import { disposeFilmSampleSum } from "./disposeFilmSampleSum";
 import type { IFilmSampleSum } from "./IFilmSampleSum";

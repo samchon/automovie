@@ -5,9 +5,9 @@ import {
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeBandSweep } from "../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { archetypeBandSweep } from "../../../../test/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../test/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../test/src/support/archetypes/archetypeModelSweep";
 
 /**
  * A pool cue is the makers' 58 in, half butt and half shaft, its butt one of

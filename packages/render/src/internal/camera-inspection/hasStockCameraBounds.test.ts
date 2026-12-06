@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { hasStockCameraBounds } from "./hasStockCameraBounds";
 
 test("knows a plain mesh with stock geometry reads", () => {

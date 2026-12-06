@@ -1,5 +1,5 @@
-import { assertArchetypeSurfaces } from "../../../../../tooling/test-runner/src/support/archetypes/assertArchetypeSurfaces";
-import { test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assertArchetypeSurfaces } from "../../../../../test/src/support/archetypes/assertArchetypeSurfaces";
+import { test } from "../../../../../test/src/support/unit";
 import { createBowArchetype } from "./createBowArchetype";
 
 test("makes a longbow's limbs and grip of wood and leaves its string unstated", (): void => {

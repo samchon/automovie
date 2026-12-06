@@ -1,6 +1,6 @@
 import type { IAutoMovieIrradianceVolume } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createFilmIndirectStage } from "./createFilmIndirectStage";
 import { createFilmProbeTexture } from "./createFilmProbeTexture";
 import { disposeFilmIndirectStage } from "./disposeFilmIndirectStage";

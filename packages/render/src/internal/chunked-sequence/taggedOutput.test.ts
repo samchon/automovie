@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { baseName } from "./baseName";
 import { escapeConcatEntry } from "./escapeConcatEntry";
 import { taggedOutput } from "./taggedOutput";

@@ -2,7 +2,7 @@ import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { ITriangleHierarchy } from "./ITriangleHierarchy";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { queryEntry } from "./queryEntry";

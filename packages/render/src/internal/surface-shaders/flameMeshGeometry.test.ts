@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { flameMeshGeometry } from "./flameMeshGeometry";
 
 function mesh(normals: number[] | null, indices: number[] | null): IAutoMovieMesh {

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createPolearmArchetype } from "./createPolearmArchetype";
 
 test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head it draws", (): void => {

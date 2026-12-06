@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IResourceRetirementScope } from "./IResourceRetirementScope";
 import { createResourceRetirementScope } from "./createResourceRetirementScope";
 import { ownScopedResource } from "./ownScopedResource";

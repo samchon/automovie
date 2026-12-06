@@ -1,5 +1,5 @@
 import { AutoMovieViewerInspectorPlayhead } from "@automovie/viewer";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 /**
  * The inspector's playhead is an external store whose snapshot changes identity

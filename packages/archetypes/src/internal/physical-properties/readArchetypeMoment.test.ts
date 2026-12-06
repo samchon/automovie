@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readArchetypeMoment } from "./readArchetypeMoment";
 
 test("reads a physical model's moment about an offset axis by the parallel-axis theorem", (): void => {

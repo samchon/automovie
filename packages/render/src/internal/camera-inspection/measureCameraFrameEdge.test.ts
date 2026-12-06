@@ -7,7 +7,7 @@ import {
   type Vector3,
 } from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 
 test("measures the crossed side and extent from the closest extremal corner", () => {

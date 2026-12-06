@@ -1,7 +1,7 @@
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { ofQuadrupedRideTerminal } from "./ofQuadrupedRideTerminal";
 
 // A fore limb whose last bar runs from 0.3 m down to the ground and forward,

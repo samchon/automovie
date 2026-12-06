@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { liftElement } from "./liftElement";
 
 test("places an unrotated unit-scale element at the given position in its parent", (): void => {

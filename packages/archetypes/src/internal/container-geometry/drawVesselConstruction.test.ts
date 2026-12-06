@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { VESSEL_BANDS } from "./VESSEL_BANDS";
 import { VESSEL_MODELS } from "./VESSEL_MODELS";
 import { VESSEL_WALL } from "./VESSEL_WALL";

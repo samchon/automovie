@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFramebufferContext } from "../../scene/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
 import type { IAutoMovieRenderShadowRetirementHost } from "../../scene/IAutoMovieRenderShadowRetirementHost";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resetSceneShadowTargets } from "./resetSceneShadowTargets";
 
 type Host = IAutoMovieRenderFramebufferRenderer & IAutoMovieRenderShadowRetirementHost;

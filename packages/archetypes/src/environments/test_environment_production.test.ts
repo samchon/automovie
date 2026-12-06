@@ -20,15 +20,15 @@ import { AutoMovieMotionHumanBody } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanFootSockets } from "../../../motions/src/internal/foot-support/prepareHumanFootSockets";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { bankedParkRide } from "../../../../tooling/test-runner/src/support/archetypes/environments/bankedParkRide";
-import { bridgeCampus } from "../../../../tooling/test-runner/src/support/archetypes/environments/bridgeCampus";
-import { compileEnvironmentExample } from "../../../../tooling/test-runner/src/support/archetypes/environments/compileEnvironmentExample";
-import { environmentLiftSchedule } from "../../../../tooling/test-runner/src/support/archetypes/environments/environmentLiftSchedule";
-import { hillsideStop } from "../../../../tooling/test-runner/src/support/archetypes/environments/hillsideStop";
-import { pondTrail } from "../../../../tooling/test-runner/src/support/archetypes/environments/pondTrail";
-import { railShuttle } from "../../../../tooling/test-runner/src/support/archetypes/environments/railShuttle";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { bankedParkRide } from "../../../../test/src/support/archetypes/environments/bankedParkRide";
+import { bridgeCampus } from "../../../../test/src/support/archetypes/environments/bridgeCampus";
+import { compileEnvironmentExample } from "../../../../test/src/support/archetypes/environments/compileEnvironmentExample";
+import { environmentLiftSchedule } from "../../../../test/src/support/archetypes/environments/environmentLiftSchedule";
+import { hillsideStop } from "../../../../test/src/support/archetypes/environments/hillsideStop";
+import { pondTrail } from "../../../../test/src/support/archetypes/environments/pondTrail";
+import { railShuttle } from "../../../../test/src/support/archetypes/environments/railShuttle";
 
 /**
  * A reusable environment reaches an active production shot.

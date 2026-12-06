@@ -1,7 +1,7 @@
 import type { IAutoMovieCamera } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { buildCamera } from "./buildCamera";
 
 test("builds a perspective camera with the declared lens and pose", () => {

@@ -5,8 +5,8 @@ import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadruped
 import type { IQuadrupedRideClockTimingReader } from "../quadruped-placement/IQuadrupedRideClockTimingReader";
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
-import { archetypeTrajectoryPlan } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeTrajectoryPlan";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeTrajectoryPlan } from "../../../../../test/src/support/archetypes/archetypeTrajectoryPlan";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { EQUINE_JUMP_LONGEST } from "./EQUINE_JUMP_LONGEST";
 import { flownEquineJump } from "./flownEquineJump";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { certifiedSign } from "./certifiedSign";
 
 test("signs a determinant beyond sixteen machine epsilons of its magnitude", () => {

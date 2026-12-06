@@ -4,7 +4,7 @@ import { AutoMovieRenderInspection } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createCollisionShellGeometry } from "../../../../tooling/test-runner/src/support/render/createCollisionShellGeometry";
+import { createCollisionShellGeometry } from "../../../../test/src/support/render/createCollisionShellGeometry";
 
 /**
  * Inspect a witness inside nested directed shells.

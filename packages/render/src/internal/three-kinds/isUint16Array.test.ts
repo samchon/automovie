@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { isUint16Array } from "./isUint16Array";
 
 describe("isUint16Array", (): void => {

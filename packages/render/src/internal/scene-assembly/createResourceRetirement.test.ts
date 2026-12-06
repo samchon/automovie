@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createResourceRetirement } from "./createResourceRetirement";
 
 /** The reason a promise rejects, or a marker when it fulfils. */

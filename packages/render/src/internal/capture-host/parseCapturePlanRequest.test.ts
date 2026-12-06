@@ -1,6 +1,6 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { parseCapturePlanRequest } from "./parseCapturePlanRequest";
 
 /** The request read from an address query. */

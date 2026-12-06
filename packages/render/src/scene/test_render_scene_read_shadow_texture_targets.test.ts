@@ -6,8 +6,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import type * as ThreeTypes from "three";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Exercises retained CPU shadow target profiles and distinct prospective

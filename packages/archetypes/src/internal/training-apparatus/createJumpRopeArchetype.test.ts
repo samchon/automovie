@@ -1,6 +1,6 @@
-import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createJumpRopeArchetype } from "./createJumpRopeArchetype";
 
 const INCH: number = 0.0254;

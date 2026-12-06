@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentModule, IAutoMovieModel } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createEnvironmentProp } from "./createEnvironmentProp";
 
 const s: number = Math.SQRT1_2;

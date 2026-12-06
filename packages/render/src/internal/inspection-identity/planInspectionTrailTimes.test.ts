@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { planInspectionTrailTimes } from "./planInspectionTrailTimes";
 
 test("samples whole ticks within the reach on both sides of the second", () => {

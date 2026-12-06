@@ -3,7 +3,7 @@ import type {
   IAutoMovieAuditEncodedPresentationProbe,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { auditEncodedPresentation } from "./auditEncodedPresentation";
 
 type IStream = IAutoMovieAuditEncodedPresentationProbe.IStream;

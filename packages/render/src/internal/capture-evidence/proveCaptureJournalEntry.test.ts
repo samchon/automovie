@@ -1,7 +1,7 @@
 import { AutoMovieEnginePicture } from "@automovie/engine";
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { digestCaptureJournalText } from "./digestCaptureJournalText";
 import type { ICaptureJournalReuse } from "./ICaptureJournalReuse";

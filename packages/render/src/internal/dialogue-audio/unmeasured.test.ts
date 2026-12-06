@@ -4,8 +4,8 @@ import type {
   IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 
-import { createDialogueReceiptFixture } from "../../../../../tooling/test-runner/src/support/engine/createDialogueReceiptFixture";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createDialogueReceiptFixture } from "../../../../../test/src/support/engine/createDialogueReceiptFixture";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { unmeasured } from "./unmeasured";
 
 test("records a bound line as unmeasured for its actor and reason", () => {

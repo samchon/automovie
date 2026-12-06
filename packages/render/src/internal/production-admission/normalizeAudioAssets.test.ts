@@ -1,6 +1,6 @@
 import type { IAutoMovieProductionAudioAssetIdentity } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { normalizeAudioAssets } from "./normalizeAudioAssets";
 
 /** A two-second stereo placeholder stem at the mix rate. */

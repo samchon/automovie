@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createDrinkwareArchetype } from "./createDrinkwareArchetype";
 
 test("fills a vessel from empty to full and refuses a fill outside that on its axis", (): void => {

@@ -1,6 +1,6 @@
 import type { IAutoMoviePlaybackEvent } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resolveCaptureCue } from "./resolveCaptureCue";
 
 /** A cue played by an entry at a source second and a film second. */

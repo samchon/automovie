@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createBenchArchetype } from "./createBenchArchetype";
 import { BENCH_LEG } from "./BENCH_LEG";
 import { BENCH_PAD } from "./BENCH_PAD";

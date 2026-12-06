@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { BASE64_CHUNK_BYTES } from "./BASE64_CHUNK_BYTES";
 import { encodeChunkedBase64 } from "./encodeChunkedBase64";
 

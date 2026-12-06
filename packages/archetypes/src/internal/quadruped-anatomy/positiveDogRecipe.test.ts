@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { positiveDogRecipe } from "./positiveDogRecipe";
 
 describe("positiveDogRecipe", (): void => {

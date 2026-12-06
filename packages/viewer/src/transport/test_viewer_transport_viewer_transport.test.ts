@@ -1,5 +1,5 @@
 import { AutoMovieViewerTransport } from "@automovie/viewer";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 /**
  * `AutoMovieViewerTransport` plays a review interval on a wall clock, placing

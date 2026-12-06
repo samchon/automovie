@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { planArchetypeTrajectoryTimed } from "../trajectory/planArchetypeTrajectoryTimed";
 import type { IQuadrupedHoofTrackStraightAnchor } from "./IQuadrupedHoofTrackStraightAnchor";

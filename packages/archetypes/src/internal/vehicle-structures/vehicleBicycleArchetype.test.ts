@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { vehicleBicycleArchetype } from "./vehicleBicycleArchetype";
 
 function near(actual: number, expected: number, tolerance: number = 1e-9): void {

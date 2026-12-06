@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { placeOnOvalCourse } from "./placeOnOvalCourse";
 
 test("places both straight joins and wraps signed distances at the turn apex", (): void => {

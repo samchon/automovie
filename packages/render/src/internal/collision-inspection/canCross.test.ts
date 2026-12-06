@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { canCross } from "./canCross";
 
 const box = { low: [0, 0, 0], high: [1, 1, 1] };

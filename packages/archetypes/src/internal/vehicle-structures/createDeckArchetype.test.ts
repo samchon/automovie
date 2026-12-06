@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordance, IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createDeckArchetype } from "./createDeckArchetype";
 
 // ISO 5480 as the bands read it: toprail top 1 m, toprail 34 mm, lower rails

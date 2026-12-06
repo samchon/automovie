@@ -10,7 +10,7 @@ import path from "node:path";
 
 import { createNarrativeUnitFiles } from "./createNarrativeUnitFiles";
 import { createSettingsFiles } from "./createSettingsFiles";
-import { ProductionWorkflowFixture } from "../../../../../tooling/test-runner/src/support/evidence/ProductionWorkflowFixture";
+import { ProductionWorkflowFixture } from "../../../../../test/src/support/evidence/ProductionWorkflowFixture";
 
 /**
  * Native selectors reach a short's scene files and plain settings files.

@@ -3,8 +3,8 @@ import type {
   IAutoMovieProductionTtsReceipt,
 } from "@automovie/interface";
 
-import { createDialogueReceiptFixture } from "../../../../../tooling/test-runner/src/support/engine/createDialogueReceiptFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createDialogueReceiptFixture } from "../../../../../test/src/support/engine/createDialogueReceiptFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitDialogueReceipt } from "./admitDialogueReceipt";
 
 const SAMPLES: Float32Array = Float32Array.from(

@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionLegendEntry, IAutoMovieInspectionRequest } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { IInspectionUnderlayPlacement } from "../diagnostic-overlays/IInspectionUnderlayPlacement";
 import { parseInspectionRequest } from "./parseInspectionRequest";
 import { surfaceLegend } from "./surfaceLegend";

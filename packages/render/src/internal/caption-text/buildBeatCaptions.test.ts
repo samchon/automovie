@@ -1,6 +1,6 @@
 import type { IAutoMovieScript, IAutoMovieScriptNode } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildBeatCaptions } from "./buildBeatCaptions";
 
 function script(tree: IAutoMovieScriptNode[] | null | undefined): IAutoMovieScript {

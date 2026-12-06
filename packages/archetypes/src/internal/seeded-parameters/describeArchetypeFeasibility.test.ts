@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { describeArchetypeFeasibility } from "./describeArchetypeFeasibility";
 
 test("reads a range by whichever bounds it has, with its unit", (): void => {

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { archetypeSpanAnchor } from "./archetypeSpanAnchor";
 
 /** A quarter turn about +Y carries local +X to world -Z and local +Z to world +X. */

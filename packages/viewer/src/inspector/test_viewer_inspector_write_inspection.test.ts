@@ -1,5 +1,5 @@
 import { AutoMovieRenderInspectionRequest } from "@automovie/render";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { writeInspectorInspection } from "../internal/inspection/writeInspectorInspection";
 

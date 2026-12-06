@@ -6,7 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 import fs from "node:fs";
 import path from "node:path";
 
-import { repositoryRoot } from "../../../../tooling/test-runner/src/support/evidence/repositoryRoot";
+import { repositoryRoot } from "../../../../test/src/support/evidence/repositoryRoot";
 
 /**
  * Scaffold generation selects the installation's layers and expands its name

@@ -7,8 +7,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { createScenePassRendererDouble } from "../../../../tooling/test-runner/src/support/render/createScenePassRendererDouble";
-import { observeThrownValue as caughtFailure } from "../../../../tooling/test-runner/src/support/motions/observeThrownValue";
+import { createScenePassRendererDouble } from "../../../../test/src/support/render/createScenePassRendererDouble";
+import { observeThrownValue as caughtFailure } from "../../../../test/src/support/motions/observeThrownValue";
 
 /**
  * A filter change retires all retained per-light shadow products, including a

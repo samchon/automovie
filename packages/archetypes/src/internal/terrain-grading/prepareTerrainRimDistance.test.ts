@@ -1,6 +1,6 @@
 import { AutoMovieEngineSpace } from "@automovie/engine";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareTerrainRimDistance } from "./prepareTerrainRimDistance";
 
 test("measures a plan point's clearance to the ring's nearest edge, the closing edge included", (): void => {

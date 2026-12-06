@@ -10,7 +10,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
+import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
 
 /**
  * A pick reports every drawn surface under one point of a frame, nearest first,

@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { observeQuadrupedAttachment } from "../../../../tooling/test-runner/src/support/archetypes/animals/observeQuadrupedAttachment";
+import { observeQuadrupedAttachment } from "../../../../test/src/support/archetypes/animals/observeQuadrupedAttachment";
 
 /**
  * Whole-solid support uses the full radius of a rounded terminal.

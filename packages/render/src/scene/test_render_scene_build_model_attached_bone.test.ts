@@ -6,9 +6,9 @@ import { AutoMovieRenderSceneLayout } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import type * as THREE from "three";
 
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { primitivePart } from "../../../../tooling/test-runner/src/support/engine/primitivePart";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { primitivePart } from "../../../../test/src/support/engine/primitivePart";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * A rigid part naming an absent attachment bone must throw instead of silently

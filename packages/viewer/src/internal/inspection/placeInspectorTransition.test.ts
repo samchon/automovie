@@ -1,9 +1,9 @@
 import type { AutoMovieRenderDrawFilm } from "@automovie/render";
 import * as THREE from "three";
 
-import { createRecordedFilmSubject } from "../../../../../tooling/test-runner/src/support/render/createRecordedFilmSubject";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { filmResponseRendererFields } from "../../../../../tooling/test-runner/src/support/viewer/filmResponseRendererFields";
+import { createRecordedFilmSubject } from "../../../../../test/src/support/render/createRecordedFilmSubject";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { filmResponseRendererFields } from "../../../../../test/src/support/viewer/filmResponseRendererFields";
 import type { IInspectorTransition } from "./IInspectorTransition";
 import { disposeInspectorTransition } from "./disposeInspectorTransition";
 import { finishInspectorTransition } from "./finishInspectorTransition";

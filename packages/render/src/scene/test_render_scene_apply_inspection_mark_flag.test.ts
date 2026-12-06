@@ -5,7 +5,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
+import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
 
 /**
  * A flagged mark is drawn in the flag colour and counted under a flag entry of

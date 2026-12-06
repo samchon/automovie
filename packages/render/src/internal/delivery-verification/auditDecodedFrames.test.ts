@@ -1,6 +1,6 @@
 import type { IAutoMovieDecodedFrameAudit } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { auditDecodedFrames } from "./auditDecodedFrames";
 
 const A: string = "0123456789abcdef0123456789abcdef";

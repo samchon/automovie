@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { archetypeTrajectoryPlan } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeTrajectoryPlan";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeTrajectoryPlan } from "../../../../../test/src/support/archetypes/archetypeTrajectoryPlan";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readEquineObstacle } from "./readEquineObstacle";
 
 /** A leg along +X: yaw 90 turns +Z onto +X, from (2, 0.5, 0) at 4 m/s. */

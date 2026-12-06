@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { archetypeBoxCorners } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBoxCorners";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { archetypeBoxCorners } from "../../../../../test/src/support/archetypes/archetypeBoxCorners";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { prepareAssemblyRest } from "./prepareAssemblyRest";

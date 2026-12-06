@@ -9,8 +9,8 @@ import type {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
-import { InspectorMountRecording } from "../../../../../tooling/test-runner/src/support/viewer/InspectorMountRecording";
+import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
+import { InspectorMountRecording } from "../../../../../test/src/support/viewer/InspectorMountRecording";
 import type { IInspectorBeauty } from "./IInspectorBeauty";
 import { drawInspectorBeauty } from "./drawInspectorBeauty";
 

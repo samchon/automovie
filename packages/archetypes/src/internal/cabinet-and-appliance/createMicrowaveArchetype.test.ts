@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createMicrowaveArchetype } from "./createMicrowaveArchetype";
 
 test("keeps the door shut, as no source states its opening", (): void => {

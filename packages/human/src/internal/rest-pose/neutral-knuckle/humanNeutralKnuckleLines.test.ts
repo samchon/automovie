@@ -1,6 +1,6 @@
 import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanChainRings, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutralBody } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanNeutralTurnBody } from "../neutral-turn/humanNeutralTurnBody";
 import { humanNeutralKnuckleLines } from "./humanNeutralKnuckleLines";
 

@@ -13,10 +13,10 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectorMountRecording } from "../../../../tooling/test-runner/src/support/viewer/InspectorMountRecording";
-import { filmResponseRendererFields } from "../../../../tooling/test-runner/src/support/viewer/filmResponseRendererFields";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { InspectorMountRecording } from "../../../../test/src/support/viewer/InspectorMountRecording";
+import { filmResponseRendererFields } from "../../../../test/src/support/viewer/filmResponseRendererFields";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 const FILM: string = "box-crossing";
 const FPS: number = 8;

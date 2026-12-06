@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { cylinderSiegeClearance } from "./cylinderSiegeClearance";
 
 /** Asserts `low` bounds `exact` from below within a few binary64 places. */

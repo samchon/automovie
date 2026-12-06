@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readObservedPlacedMatrix } from "./readObservedPlacedMatrix";
 
 test("reads a placed object's drawn world matrix once and reuses it", () => {

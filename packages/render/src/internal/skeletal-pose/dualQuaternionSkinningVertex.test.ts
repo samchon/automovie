@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
 
 const MINIMAL_SKIN_SHADER: string = [

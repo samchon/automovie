@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { taperTerrainShoulder } from "./taperTerrainShoulder";
 
 test("weighs the grade fully inside its shoulder and not at all beyond it", (): void => {

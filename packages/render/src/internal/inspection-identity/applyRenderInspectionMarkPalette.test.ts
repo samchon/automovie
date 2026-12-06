@@ -1,7 +1,7 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 import { Color, Scene } from "three";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { applyRenderInspection } from "./applyRenderInspection";
 import { parseInspectionRequest } from "./parseInspectionRequest";

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { CORD_RADIAL_SEGMENTS } from "./CORD_RADIAL_SEGMENTS";
 import { CORD_RING_SIZE } from "./CORD_RING_SIZE";
 import { softPropCordTopology } from "./softPropCordTopology";

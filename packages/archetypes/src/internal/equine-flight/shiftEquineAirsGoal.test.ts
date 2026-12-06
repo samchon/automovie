@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IEquineBodyPoseFolded } from "../equine-body-placement/IEquineBodyPoseFolded";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import { shiftEquineAirsGoal } from "./shiftEquineAirsGoal";

@@ -22,11 +22,11 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { InspectionScene } from "../../../../../tooling/test-runner/src/support/render/InspectionScene";
-import { PhysicalFixtures } from "../../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { readMarkArrows } from "../../../../../tooling/test-runner/src/support/render/readMarkArrows";
-import { singleMaterial } from "../../../../../tooling/test-runner/src/support/render/singleMaterial";
+import { InspectionScene } from "../../../../../test/src/support/render/InspectionScene";
+import { PhysicalFixtures } from "../../../../../test/src/support/engine/PhysicalFixtures";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { readMarkArrows } from "../../../../../test/src/support/render/readMarkArrows";
+import { singleMaterial } from "../../../../../test/src/support/render/singleMaterial";
 
 /**
  * Force marks carry the solver's own contact witnesses and the allocator's own

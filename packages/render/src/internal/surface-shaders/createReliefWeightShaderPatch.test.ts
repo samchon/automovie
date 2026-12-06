@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createReliefWeightShaderPatch } from "./createReliefWeightShaderPatch";
 import { reliefWeightFragment } from "./reliefWeightFragment";
 import { reliefWeightVertex } from "./reliefWeightVertex";

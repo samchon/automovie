@@ -9,9 +9,9 @@ import * as THREE from "three";
 import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 
-import { InspectionScene } from "../../../../tooling/test-runner/src/support/render/InspectionScene";
-import { compileMaterialShaderSource } from "../../../../tooling/test-runner/src/support/render/compileMaterialShaderSource";
-import { singleMaterial } from "../../../../tooling/test-runner/src/support/render/singleMaterial";
+import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";
+import { compileMaterialShaderSource } from "../../../../test/src/support/render/compileMaterialShaderSource";
+import { singleMaterial } from "../../../../test/src/support/render/singleMaterial";
 
 /**
  * Each of the four mark shapes is built into screen-space line and point

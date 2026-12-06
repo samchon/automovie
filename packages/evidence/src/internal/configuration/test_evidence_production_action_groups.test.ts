@@ -11,7 +11,7 @@ import path from "node:path";
 
 import type { IProductionConfigProps } from "./IProductionConfigProps";
 import { createGraphConfig } from "./createGraphConfig";
-import { ProductionWorkflowFixture } from "../../../../../tooling/test-runner/src/support/evidence/ProductionWorkflowFixture";
+import { ProductionWorkflowFixture } from "../../../../../test/src/support/evidence/ProductionWorkflowFixture";
 
 /**
  * Subordinate action groups retain their owning H2's native evidence and

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { seesawHandleId } from "./seesawHandleId";
 
 test("names the front handles at +z and the rear handles at -z, per hand", (): void => {

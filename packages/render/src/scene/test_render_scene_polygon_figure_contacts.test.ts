@@ -8,9 +8,9 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import type * as THREE from "three";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import type { IMotionHumanPerson } from "../../../../tooling/test-runner/src/support/people/IMotionHumanPerson";
-import { MOTION_HUMAN_PEOPLE } from "../../../../tooling/test-runner/src/support/people/MOTION_HUMAN_PEOPLE";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import type { IMotionHumanPerson } from "../../../../test/src/support/people/IMotionHumanPerson";
+import { MOTION_HUMAN_PEOPLE } from "../../../../test/src/support/people/MOTION_HUMAN_PEOPLE";
 
 /**
  * Polygon figures bind their profile joins and the fitted joins of their current face.

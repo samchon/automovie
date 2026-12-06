@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { exceedsF32 } from "./exceedsF32";
 
 test("admits every magnitude up to the largest finite binary32", () => {

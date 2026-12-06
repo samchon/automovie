@@ -1,7 +1,7 @@
 import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
 import type { AutoMovieRenderTransitionDisplays } from "../../scene/AutoMovieRenderTransitionDisplays";
 import type { IDrawBeautyLayer } from "../film-compositing/IDrawBeautyLayer";

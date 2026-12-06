@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { measureCollisionDisplacement } from "./measureCollisionDisplacement";
 
 test("uses the farthest matched feature and refuses unmatched snapshots", () => {

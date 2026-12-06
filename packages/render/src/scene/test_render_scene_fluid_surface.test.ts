@@ -15,9 +15,9 @@ import {
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
-import { fluidDomain } from "../../../../tooling/test-runner/src/support/motions/fluidDomain";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { fluidDomain } from "../../../../test/src/support/motions/fluidDomain";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Draw one prepared water patch and its spray from the same film clock.

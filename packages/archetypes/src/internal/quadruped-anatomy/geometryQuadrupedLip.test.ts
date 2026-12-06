@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { geometryQuadrupedLip } from "./geometryQuadrupedLip";
 
 /** A level head half a metre long, its capsule 0.1 m in radius. */

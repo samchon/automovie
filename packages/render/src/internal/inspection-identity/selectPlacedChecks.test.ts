@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../scene/IAutoMovieRenderSelectPlacedChecksCustody";
 import type { IAutoMovieRenderSelectPlacedChecksGrip } from "../../scene/IAutoMovieRenderSelectPlacedChecksGrip";
 import type { IAutoMovieRenderSelectPlacedChecksSupport } from "../../scene/IAutoMovieRenderSelectPlacedChecksSupport";

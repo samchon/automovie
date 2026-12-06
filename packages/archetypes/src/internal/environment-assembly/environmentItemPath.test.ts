@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { environmentItemPath } from "./environmentItemPath";
 
 test("quotes the item key as a JSON string index", (): void => {

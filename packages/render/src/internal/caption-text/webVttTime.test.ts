@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { webVttTime } from "./webVttTime";
 
 test("formats milliseconds with full precision and unbounded hours", () => {

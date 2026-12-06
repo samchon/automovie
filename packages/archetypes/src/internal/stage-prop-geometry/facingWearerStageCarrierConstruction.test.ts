@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { facingWearerStageCarrierConstruction } from "./facingWearerStageCarrierConstruction";
 
 test("turns the site's +Y toward the wearer at -X with its line along +Z, at the given point", (): void => {

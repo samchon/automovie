@@ -2,7 +2,7 @@ import type { IAutoMovieFluidSurface } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/IAutoMovieRenderFluidSurfaceObject";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildFluidSurface } from "./buildFluidSurface";
 
 function surface(step: number, bounds: IAutoMovieFluidSurface["bounds"]): IAutoMovieFluidSurface {

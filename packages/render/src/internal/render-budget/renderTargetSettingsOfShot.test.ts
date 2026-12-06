@@ -1,7 +1,7 @@
 import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 
-import { createCompiledShotSourceFixture } from "../../../../../tooling/test-runner/src/support/render/createCompiledShotSourceFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createCompiledShotSourceFixture } from "../../../../../test/src/support/render/createCompiledShotSourceFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { renderTargetSettingsOfShot } from "./renderTargetSettingsOfShot";
 
 function environment(shadows: IAutoMovieSceneEnvironment["shadows"]): IAutoMovieSceneEnvironment {
