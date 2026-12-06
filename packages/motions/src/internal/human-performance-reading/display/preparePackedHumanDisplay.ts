@@ -48,12 +48,11 @@ export function preparePackedHumanDisplay(
   const totalInstants: number = frames * sampleCount;
   const instants: number[] = new Array<number>(totalInstants);
   for (let f: number = 0; f < frames; ++f) {
-    const isFinalWithDuration: boolean =
-      duration !== undefined && f === frames - 1;
     for (let s: number = 0; s < sampleCount; ++s) {
-      const requested: number = isFinalWithDuration
-        ? duration + offsets[s]! / rate
-        : (f + offsets[s]!) / rate + start;
+      const requested: number =
+        duration !== undefined && f === frames - 1
+          ? duration + offsets[s]! / rate
+          : (f + offsets[s]!) / rate + start;
       instants[f * sampleCount + s] = Math.min(end, Math.max(0, requested));
     }
   }

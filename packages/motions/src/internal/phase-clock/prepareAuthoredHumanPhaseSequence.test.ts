@@ -5,7 +5,7 @@ import type {
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, before, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanPhaseSequence } from "./prepareAuthoredHumanPhaseSequence";
 
@@ -16,10 +16,9 @@ const HIP_SCALED: IAutoMovieMotionHumanPhasesScaled = {
   reference: 0.75,
 };
 
-let context: IAutoMovieMotionHumanActionContext;
-before(async (): Promise<void> => {
-  context = motionActionContext(await humanFixtureBody("m-average"), {});
-});
+async function baseContext(): Promise<IAutoMovieMotionHumanActionContext> {
+  return motionActionContext(await humanFixtureBody("m-average"), {});
+}
 
 function refuses(axis: string, value: unknown): (error: unknown) => boolean {
   return (error: unknown): boolean =>
@@ -30,7 +29,8 @@ function refuses(axis: string, value: unknown): (error: unknown) => boolean {
 }
 
 describe("prepareAuthoredHumanPhaseSequence", () => {
-  test("opens each phase where the earlier phases' seconds end, at a neutral manner", () => {
+  test("opens each phase where the earlier phases' seconds end, at a neutral manner", async () => {
+    const context = await baseContext();
     const phases = prepareAuthoredHumanPhaseSequence(context, {
       phases: [
         { name: "reach", length: 1 },
@@ -48,7 +48,8 @@ describe("prepareAuthoredHumanPhaseSequence", () => {
     );
   });
 
-  test("applies pace to moving and still scaled spans while keeping fixed spans unscaled by pace", () => {
+  test("applies pace to moving and still scaled spans while keeping fixed spans unscaled by pace", async () => {
+    const context = await baseContext();
     const taller: IAutoMovieMotionHumanActionContext = {
       ...context,
       body: {
@@ -89,7 +90,8 @@ describe("prepareAuthoredHumanPhaseSequence", () => {
     assert.equal(phases.uses, undefined);
   });
 
-  test("refuses reserved or repeated names, collapsed sequences, and non-positive scaled references", () => {
+  test("refuses reserved or repeated names, collapsed sequences, and non-positive scaled references", async () => {
+    const context = await baseContext();
     assert.throws(
       (): unknown =>
         prepareAuthoredHumanPhaseSequence(context, {

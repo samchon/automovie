@@ -5,7 +5,7 @@ import type {
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, before, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanPhase } from "./prepareAuthoredHumanPhase";
 
@@ -23,12 +23,14 @@ const STATURE_SCALED: IAutoMovieMotionHumanPhasesScaled = {
   reference: 7,
 };
 
-let context: IAutoMovieMotionHumanActionContext;
-before(async (): Promise<void> => {
-  context = motionActionContext(await humanFixtureBody("m-average"), {});
-});
+async function baseContext(): Promise<IAutoMovieMotionHumanActionContext> {
+  return motionActionContext(await humanFixtureBody("m-average"), {});
+}
 
-function scaledContext(hipHeight: number): IAutoMovieMotionHumanActionContext {
+function scaledContext(
+  context: IAutoMovieMotionHumanActionContext,
+  hipHeight: number,
+): IAutoMovieMotionHumanActionContext {
   return {
     ...context,
     body: {
@@ -45,7 +47,8 @@ function scaledContext(hipHeight: number): IAutoMovieMotionHumanActionContext {
 }
 
 describe("prepareAuthoredHumanPhase", () => {
-  test("lays the delay, approach, hold and release out as a phrase, the release mirroring the approach", () => {
+  test("lays the delay, approach, hold and release out as a phrase, the release mirroring the approach", async () => {
+    const context = await baseContext();
     const phases = prepareAuthoredHumanPhase(context, {
       approach: 1,
       hold: 0.5,
@@ -70,13 +73,14 @@ describe("prepareAuthoredHumanPhase", () => {
     );
   });
 
-  test("takes the release's own length when given and mirrors scaled lengths by default", () => {
+  test("takes the release's own length when given and mirrors scaled lengths by default", async () => {
+    const context = await baseContext();
     const phases = prepareAuthoredHumanPhase(context, { approach: 1, release: 0.5 });
     assert.equal(phases.time("contact"), 1);
     assert.equal(phases.end, 1.5);
 
     // hipHeight 3 m vs 0.75 m scales by sqrt(4) = 2 (1.5 s); stature 1.75 m vs 7 m scales by sqrt(1/4) = 0.5 (1 s).
-    const taller: IAutoMovieMotionHumanActionContext = scaledContext(3);
+    const taller: IAutoMovieMotionHumanActionContext = scaledContext(context, 3);
     const mirrored = prepareAuthoredHumanPhase(taller, {
       approach: HIP_SCALED,
       hold: 0.25,
@@ -92,7 +96,8 @@ describe("prepareAuthoredHumanPhase", () => {
     assert.deepEqual([explicit.time("release"), explicit.end], [1.5, 2.5]);
   });
 
-  test("refuses a negative delay, a collapsed phrase, or an invalid scaled duration on its own axis", () => {
+  test("refuses a negative delay, a collapsed phrase, or an invalid scaled duration on its own axis", async () => {
+    const context = await baseContext();
     assert.throws(
       (): unknown => prepareAuthoredHumanPhase(context, { approach: 1, delay: -0.25 }),
       (error: unknown): boolean =>
@@ -109,7 +114,7 @@ describe("prepareAuthoredHumanPhase", () => {
     );
     assert.throws(
       (): unknown =>
-        prepareAuthoredHumanPhase(scaledContext(3), {
+        prepareAuthoredHumanPhase(scaledContext(context, 3), {
           approach: HIP_SCALED,
           release: { ...HIP_SCALED, duration: -0.25 },
         }),

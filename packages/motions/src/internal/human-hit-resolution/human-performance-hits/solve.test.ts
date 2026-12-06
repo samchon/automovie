@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
@@ -23,6 +24,11 @@ import { HumanPerformanceState } from "../../performance-state/HumanPerformanceS
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { solve } from "./solve";
 
+const IDENTITY: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
 describe("humanPerformanceHits.solve", () => {
   test("binds zero target bone projections on a no-event take with many performers", async () => {
     const { state, prepared } = await crowdFixture(8);
@@ -34,29 +40,27 @@ describe("humanPerformanceHits.solve", () => {
     const { state, prepared } = await crowdFixture(8, {
       flights: [
         {
-          prop: "ball",
-          source: { subject: "actor-0", entry: 0 },
+          entry: 0,
           launch: 0.25,
           end: 0.5,
-          trajectory: {} as IAutoMovieMotionHumanPropFlight.IFlight["trajectory"],
           contact: {
             point: { x: 2, y: 1.2, z: 0 },
             normal: { x: -1, y: 0, z: 0 },
             velocity: { x: 4, y: 0, z: 0 },
+            offset: IDENTITY,
             outcome: "stick",
             struck: { kind: "person", subject: "actor-2", bone: "chest" },
           },
         },
         {
-          prop: "ball",
-          source: { subject: "actor-0", entry: 1 },
+          entry: 1,
           launch: 0.75,
           end: 1.0,
-          trajectory: {} as IAutoMovieMotionHumanPropFlight.IFlight["trajectory"],
           contact: {
             point: { x: 2, y: 1.1, z: 0 },
             normal: { x: -1, y: 0, z: 0 },
             velocity: { x: 3, y: 0, z: 0 },
+            offset: IDENTITY,
             outcome: "stick",
             struck: { kind: "person", subject: "actor-2", bone: "chest" },
           },
@@ -170,11 +174,18 @@ interface IBindingRecord {
   readonly kind: "contact" | "regions" | "other";
 }
 
+interface IFlightSeed {
+  readonly entry: number;
+  readonly launch: number;
+  readonly end: number;
+  readonly contact: IAutoMovieMotionHumanPropFlight.IContact;
+}
+
 async function crowdFixture(
   count: number,
   options?: {
     readonly blasts?: readonly IAutoMovieMotionHumanBlast.IBlast[];
-    readonly flights?: readonly IAutoMovieMotionHumanPropFlight.IFlight[];
+    readonly flights?: readonly IFlightSeed[];
   },
 ): Promise<{
   readonly state: IHumanPerformanceState;
@@ -184,7 +195,7 @@ async function crowdFixture(
   const colliderBones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
     body.colliders.bones,
   );
-  const props: readonly IAutoMovieMotionHumanProp[] =
+  const props: IAutoMovieMotionHumanProp[] =
     options?.flights === undefined
       ? []
       : [
@@ -195,7 +206,8 @@ async function crowdFixture(
               position: { x: 0, y: 1, z: 0 },
               rotation: { x: 0, y: 0, z: 0, w: 1 },
             },
-            body: { mass: 0.5 },
+            points: {},
+            body: { mass: 0.5, centerOfMass: null },
           },
         ];
   const stand: IAutoMovieMotionHumanPlaying = {
@@ -266,12 +278,44 @@ async function crowdFixture(
       };
     },
   );
+  const templateSegment: IAutoMovieMotionHumanSegment =
+    initial.people[0]!.segments[0]!;
+  const builtFlights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
+    options?.flights?.map(
+      (seed): IAutoMovieMotionHumanPropFlight.IFlight => ({
+        prop: "ball",
+        launch: seed.launch,
+        end: seed.end,
+        source: {
+          ...templateSegment,
+          entry: seed.entry,
+          subject: "actor-0",
+        },
+        published: {
+          prop: "ball",
+          time: seed.launch,
+          point: { x: 0, y: 1.2, z: 0 },
+          velocity: seed.contact.velocity,
+        },
+        projectile: {
+          origin: { x: 0, y: 1.2, z: 0 },
+          velocity: seed.contact.velocity,
+          gravity: { x: 0, y: -9.81, z: 0 },
+        },
+        at: () => ({
+          position: seed.contact.point,
+          velocity: seed.contact.velocity,
+        }),
+        frame: () => IDENTITY,
+        contact: seed.contact,
+      }),
+    ) ?? [];
   const patchedProps = initial.props.map((propState) =>
     options?.flights === undefined
       ? propState
       : {
           ...propState,
-          flights: () => options.flights!,
+          flights: () => builtFlights,
         },
   );
   const state: IHumanPerformanceState = indexHumanPerformanceView({

@@ -90,7 +90,7 @@ describe("preparePackedHumanDisplay", () => {
         });
       },
     };
-    const performers: readonly IAutoMovieMotionHumanPerformer[] = [
+    const performers: IAutoMovieMotionHumanPerformer[] = [
       {
         subject: "mover",
         body,

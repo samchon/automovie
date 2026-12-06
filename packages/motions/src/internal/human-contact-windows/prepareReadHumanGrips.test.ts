@@ -57,6 +57,7 @@ function propState(
     writers: () => [],
     travel: () => undefined,
     flights: () => [],
+    frame: () => frame,
   };
 }
 
