@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { admitHumanQuadraticProgram } from "./admitHumanQuadraticProgram";
-import { equilibrateHumanQuadraticProgram } from "./equilibrateHumanQuadraticProgram";
+import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 import { prepareHumanQuadraticSolve } from "./prepareHumanQuadraticSolve";
 
 describe("prepareHumanQuadraticSolve", () => {
@@ -16,23 +15,10 @@ describe("prepareHumanQuadraticSolve", () => {
       q: new Float64Array([-2, -8]),
       rows: [{ index: [0, 1], coef: [1, 1], l: -Infinity, u: 3 }],
     };
-    const admitted = admitHumanQuadraticProgram(problem, undefined);
-    const prepared = equilibrateHumanQuadraticProgram(
-      problem,
-      admitted,
-      new Float64Array(1),
-    );
-    const solve = prepareHumanQuadraticSolve(prepared.core, 1e-5);
-    const e0: number = prepared.core.e[0]!;
+    const { scaled } = humanQuadraticPreparationScaled(problem);
+    const solve = prepareHumanQuadraticSolve(scaled, 1e-5);
 
-    const result = solve(
-      problem.rows,
-      {
-        lo: new Float64Array([-Infinity]),
-        hi: new Float64Array([3 * e0]),
-        weight: new Float64Array([-1]),
-      },
-    );
+    const result = solve(problem.rows, scaled);
     assert.ok(result.state.status === "solved" || result.state.status === "polished");
     assert.ok(Math.abs(result.state.x[0]! - 1.2) <= 2e-3);
     assert.ok(Math.abs(result.state.x[1]! - 1.8) <= 2e-3);
@@ -49,37 +35,20 @@ describe("prepareHumanQuadraticSolve", () => {
         { index: [0], coef: [1], l: -Infinity, u: 1 },
       ],
     };
-    const incAdmitted = admitHumanQuadraticProgram(contradictory, undefined);
-    const incPrepared = equilibrateHumanQuadraticProgram(
-      contradictory,
-      incAdmitted,
-      new Float64Array(2),
-    );
-    const incSolve = prepareHumanQuadraticSolve(incPrepared.core, 1e-5);
-    const infeasibleResult = incSolve(contradictory.rows, {
-      lo: new Float64Array([2 * incPrepared.core.e[0]!, -Infinity]),
-      hi: new Float64Array([Infinity, 1 * incPrepared.core.e[1]!]),
-      weight: new Float64Array([-1, -1]),
-    });
+    const { scaled: incScaled } = humanQuadraticPreparationScaled(contradictory);
+    const incSolve = prepareHumanQuadraticSolve(incScaled, 1e-5);
+    const infeasibleResult = incSolve(contradictory.rows, incScaled);
     assert.equal(infeasibleResult.state.status, "infeasible");
 
     assert.throws(
       () =>
-        solve(
-          problem.rows,
-          {
-            lo: new Float64Array([-Infinity]),
-            hi: new Float64Array([3 * e0]),
-            weight: new Float64Array([-1]),
-          },
-          {
-            x: new Float64Array(1),
-            z: new Float64Array(1),
-            y: new Float64Array(1),
-            status: "solved",
-            residual: { primal: 0, dual: 0 },
-          },
-        ),
+        solve(problem.rows, scaled, {
+          x: new Float64Array(1),
+          z: new Float64Array(1),
+          y: new Float64Array(1),
+          status: "solved",
+          residual: { primal: 0, dual: 0 },
+        }),
       RangeError,
     );
   });

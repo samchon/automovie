@@ -24,7 +24,7 @@ describe("walkPoleFrameWrite", () => {
 
     const written = walkPoleFrameWrite(
       posture,
-      [{ side: "right", wrist, rotation }],
+      [{ side: "right", wrist, rotation, grip: wrist }],
       (side) => ({ x: side === "left" ? 0.3 : -0.3, y: 0.95, z: -0.1 }),
     );
 

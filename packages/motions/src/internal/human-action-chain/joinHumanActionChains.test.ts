@@ -1,19 +1,21 @@
-import type { IAutoMovieComposition, IAutoMovieIntent } from "@automovie/interface";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieMotionHumanPlaying,
+} from "@automovie/interface";
 
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { joinHumanActionChains } from "./joinHumanActionChains";
 
-function intentNode(subject: string, name: string): IAutoMovieComposition {
+function intentNode(subject: string, capability: string): IAutoMovieComposition {
   return {
     type: "intent",
     intent: {
       subject,
-      name,
-      params: {},
-      plan: (() => {
-        throw new Error("unprepared");
-      }) as unknown as IAutoMovieIntent["plan"],
+      capability,
+      parameters: {},
     },
   };
 }
@@ -22,17 +24,22 @@ describe("joinHumanActionChains", () => {
   test("sequences parallel performer prefixes before their parallel shared act and rejects duplicate subjects", () => {
     const annPrefix = intentNode("ann", "approach");
     const bobPrefix = intentNode("bob", "wait");
-    const annPart = {
-      chain: { subject: "ann", node: annPrefix },
-      playing: { name: "shake" },
-    } as unknown as AutoMovieMotionHumanChain.IPart<{ role: string }>;
-    const bobPart = {
-      chain: { subject: "bob", node: bobPrefix },
-      playing: { name: "shake" },
-    } as unknown as AutoMovieMotionHumanChain.IPart<{ role: string }>;
+    const playing: IAutoMovieMotionHumanPlaying<{ role: string }> = {
+      name: "shake",
+      params: { role: "lead" },
+      template: () => preparedMotion.of([]),
+    };
+    const annPart: AutoMovieMotionHumanChain.IPart<{ role: string }> = {
+      chain: new AutoMovieMotionHumanChainCore("ann", annPrefix),
+      playing,
+    };
+    const bobPart: AutoMovieMotionHumanChain.IPart<{ role: string }> = {
+      chain: new AutoMovieMotionHumanChainCore("bob", bobPrefix),
+      playing,
+    };
 
-    const joined = joinHumanActionChains([annPart, bobPart], (subject, playing) =>
-      intentNode(subject, `${subject}:${playing.name ?? "act"}`),
+    const joined = joinHumanActionChains([annPart, bobPart], (subject, item) =>
+      intentNode(subject, `${subject}:${item.name ?? "act"}`),
     );
 
     assert.equal(joined.node.type, "sequence");
@@ -46,8 +53,9 @@ describe("joinHumanActionChains", () => {
 
     assert.throws(
       () =>
-        joinHumanActionChains([annPart, { ...bobPart, chain: { subject: "ann", node: bobPrefix } }], (subject) =>
-          intentNode(subject, "act"),
+        joinHumanActionChains(
+          [annPart, { ...bobPart, chain: new AutoMovieMotionHumanChainCore("ann", bobPrefix) }],
+          (subject) => intentNode(subject, "act"),
         ),
       /one person takes two parts/u,
     );

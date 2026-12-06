@@ -40,7 +40,6 @@ describe("prepareHumanRegripTwist", () => {
       {},
       {
         holds: { right: "driver" },
-        carried: { right: IDENTITY },
         props: [screwdriver],
         posture: {
           ...base.entry.posture,
@@ -48,9 +47,9 @@ describe("prepareHumanRegripTwist", () => {
             rightArm: {
               point: { x: 0, y: 0, z: 0 },
               bend: { x: -0.25, y: 0.7, z: 0.1 },
-              elbow: 15,
-              on: "driver",
-              clearanceOn: "driver",
+              elbow: "placed",
+              on: "chest",
+              clearanceOn: { clear: [], rests: [] },
             },
           },
         },

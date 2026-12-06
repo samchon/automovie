@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
+import { preparedCurve } from "../../../../../test/src/support/motions/preparedCurve";
 import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
 import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
@@ -50,14 +51,14 @@ describe("prepareHumanLayerWindow", () => {
     const dummyTrack = (
       start: number,
       end: number,
-    ): IAutoMovieMotionHumanPreparedTrack =>
-      ({
-        type: "joint",
-        bone: "neck",
-        start,
-        end,
-        read: () => [0, 0, 0],
-      }) as unknown as IAutoMovieMotionHumanPreparedTrack;
+    ): IAutoMovieMotionHumanPreparedTrack => ({
+      type: "joint",
+      bone: "neck",
+      blend: "add",
+      start,
+      end,
+      angles: preparedCurve.held(0, 0, 0),
+    });
 
     const headLayer: IAutoMovieMotionHumanLayer = {
       name: "breathe",
@@ -89,6 +90,7 @@ describe("prepareHumanLayerWindow", () => {
       }),
       clipped: [],
     });
+    self.layered[0]!.layers[0]!.cues = [];
 
     const whole = prepareHumanLayerWindow(self, person, {
       type: "wholeFilm",
@@ -109,7 +111,7 @@ describe("prepareHumanLayerWindow", () => {
       fade: 0.5,
     });
     assert.ok(Math.abs(shortWindow.fade - 0.1) <= 1e-12);
-    assert.equal(self.layered[0]!.layers[0]!.cues.length, 4);
+    assert.equal(self.layered[0]!.layers[0]!.cues?.length, 4);
 
     // Touching exact boundary [0.5, 1.5] against [1.5, 2.5] is allowed (until == since).
     const boundarySafe = prepareHumanLayerWindow(self, person, {

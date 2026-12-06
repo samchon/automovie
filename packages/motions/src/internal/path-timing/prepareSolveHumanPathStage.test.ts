@@ -13,6 +13,8 @@ describe("prepareSolveHumanPathStage", () => {
       },
       velocities: [],
       accelerations: [{ lower: [-4], upper: [4] }],
+      start: 0,
+      end: 0,
     });
     const solve = prepareSolveHumanPathStage(stages[0]!);
 

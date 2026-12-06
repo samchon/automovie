@@ -27,9 +27,9 @@ describe("prepareHumanLaunchBeneath", () => {
           ...baseContext.entry.pose,
           joints: [
             { bone: "rightUpperArm", flexion: 25, abduction: -10, twist: 5 },
-            { bone: "rightIndexProximal", flexion: 45 },
-            { bone: "leftUpperArm", flexion: 30 },
-            { bone: "spine", flexion: 12 },
+            { bone: "rightIndexProximal", flexion: 45, abduction: 0, twist: 0 },
+            { bone: "leftUpperArm", flexion: 30, abduction: 0, twist: 0 },
+            { bone: "spine", flexion: 12, abduction: 0, twist: 0 },
           ],
         },
       },
@@ -43,13 +43,13 @@ describe("prepareHumanLaunchBeneath", () => {
           kind: "grip",
           support: { kind: "prop", subject: "ball", carries: true },
           start: 0,
-          end: 0.4,
+          end: 0.5,
         },
       ],
       launches: [
         {
           prop: "ball",
-          time: 0.4,
+          time: 0.5,
           point: { x: 0.2, y: 1.3, z: 0.4 },
           touching: ["right"],
           velocity: { x: 0, y: 3, z: 4 },
@@ -60,7 +60,7 @@ describe("prepareHumanLaunchBeneath", () => {
     const active: IAutoMovieMotionHumanPosture | undefined =
       prepareHumanLaunchBeneath({
         context,
-        entryTime: 2.1,
+        entryTime: 2.25,
         offset: 2.0,
         motion,
       });
@@ -73,7 +73,7 @@ describe("prepareHumanLaunchBeneath", () => {
     assert.equal(
       prepareHumanLaunchBeneath({
         context,
-        entryTime: 2.4,
+        entryTime: 2.5,
         offset: 2.0,
         motion,
       }),
@@ -82,7 +82,7 @@ describe("prepareHumanLaunchBeneath", () => {
     assert.equal(
       prepareHumanLaunchBeneath({
         context,
-        entryTime: 2.1,
+        entryTime: 2.25,
         offset: 2.0,
         motion: baseMotion,
       }),

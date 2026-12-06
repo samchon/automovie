@@ -36,7 +36,7 @@ describe("planHumanPainClutch", () => {
     const body = await humanFixtureBody("m-average");
     const occupied = motionActionContext<AutoMovieMotionHumanExpression.IPainClutch>(
       body,
-      { site: "temple", hand: "right" },
+      { site: "head", hand: "right" },
       { holds: { right: "cup" } },
     );
     assert.throws(

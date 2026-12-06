@@ -39,7 +39,7 @@ describe("balanceRecovery", () => {
           motionActionContext(body, params, { base: { kind: "seated" } }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "state",
+        error instanceof AutoMovieMotionHumanRefusal && error.kind === "base",
     );
     assert.throws(
       () =>

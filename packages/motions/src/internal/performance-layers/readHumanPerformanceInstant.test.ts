@@ -22,7 +22,7 @@ describe("readHumanPerformanceInstant", () => {
       ...template,
       subject: "actor",
       id: "wave",
-      entry: 0,
+      entry: 99,
       entryTime: 1.0,
       offset: 0.8,
       end: 2.6,

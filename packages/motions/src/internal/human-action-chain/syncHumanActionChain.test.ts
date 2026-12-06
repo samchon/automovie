@@ -1,18 +1,15 @@
-import type { IAutoMovieComposition, IAutoMovieIntent } from "@automovie/interface";
+import type { IAutoMovieComposition } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { syncHumanActionChain } from "./syncHumanActionChain";
 
-function intentNode(subject: string, name: string): IAutoMovieComposition {
+function intentNode(subject: string, capability: string): IAutoMovieComposition {
   return {
     type: "intent",
     intent: {
       subject,
-      name,
-      params: {},
-      plan: (() => {
-        throw new Error("unprepared");
-      }) as unknown as IAutoMovieIntent["plan"],
+      capability,
+      parameters: {},
     },
   };
 }

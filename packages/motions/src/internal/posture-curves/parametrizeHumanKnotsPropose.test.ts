@@ -11,6 +11,7 @@ describe("parametrizeHumanKnotsPropose", () => {
         position: [s],
         velocity: [1],
         acceleration: [0],
+        jerk: [0],
       }),
       1e-3,
     );
@@ -29,6 +30,7 @@ describe("parametrizeHumanKnotsPropose", () => {
         position: [s],
         velocity: [1],
         acceleration: [s < 0.5 ? 200 : 0],
+        jerk: [0],
       }),
       1e-3,
     );

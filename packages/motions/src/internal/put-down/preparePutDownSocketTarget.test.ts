@@ -53,7 +53,7 @@ describe("preparePutDownSocketTarget", () => {
       mug: makeReader(mug),
     };
     const context = {
-      params: { prop: "mug" },
+      params: { prop: "mug", onto: { prop: "shelf", point: "slot" } },
       offset: 0,
       prop: (name: string): IAutoMovieMotionHumanPropReader => readers[name]!,
     };

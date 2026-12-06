@@ -27,7 +27,7 @@ describe("handbackSides", () => {
     ]);
     const gripsByProp: Record<
       string,
-      readonly IAutoMovieMotionHumanPerformanceState.IGrip[]
+      IAutoMovieMotionHumanPerformanceState.IGrip[]
     > = {
       racket: [
         { subject: "actor", side: "left", start: 0, end: 2 },

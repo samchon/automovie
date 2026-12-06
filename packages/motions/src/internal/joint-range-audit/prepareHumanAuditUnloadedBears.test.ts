@@ -15,7 +15,7 @@ function plantWindow(
     contact: {
       part,
       kind: "plant",
-      support: { kind: "floor" },
+      support: { kind: "ground" },
       start,
       end,
     },

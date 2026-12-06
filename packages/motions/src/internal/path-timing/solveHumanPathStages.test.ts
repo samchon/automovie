@@ -23,6 +23,8 @@ describe("solveHumanPathStages", () => {
           upper: [4],
         },
       ],
+      start: 0,
+      end: 0,
     };
 
     const stages = solveHumanPathStages(problem);
@@ -49,6 +51,8 @@ describe("solveHumanPathStages", () => {
           path: { gridpoints: [0, 0.5, 0.5], first: [[1], [1], [1]], second: [[0], [0], [0]] },
           velocities: [],
           accelerations: [],
+          start: 0,
+          end: 0,
         }),
       /Invalid times/u,
     );
@@ -58,6 +62,8 @@ describe("solveHumanPathStages", () => {
           path: { gridpoints: [0, 1], first: [[1], [1]], second: [[0], [0]] },
           velocities: [{ first: [[0], [1]], lower: [[1], [0]], upper: [[2], [2]] }],
           accelerations: [],
+          start: 0,
+          end: 0,
         }),
       /BoxConstraint is infeasible/u,
     );

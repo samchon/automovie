@@ -106,7 +106,13 @@ describe("human strike scan swept bounds (#4774)", async () => {
       "performer" | "initial" | "standing" | "ready" | "layers" | "overlays"
     > {
       return {
-        performer: { subject, body },
+        performer: {
+          subject,
+          body,
+          at: { x, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
         initial: {
           root: { x, y: 0, z: 0 },
           yaw: 0,

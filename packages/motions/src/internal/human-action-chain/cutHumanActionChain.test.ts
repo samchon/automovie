@@ -1,18 +1,15 @@
-import type { IAutoMovieComposition, IAutoMovieIntent } from "@automovie/interface";
+import type { IAutoMovieComposition } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { cutHumanActionChain } from "./cutHumanActionChain";
 
-function intentNode(subject: string, name: string): IAutoMovieComposition {
+function intentNode(subject: string, capability: string): IAutoMovieComposition {
   return {
     type: "intent",
     intent: {
       subject,
-      name,
-      params: {},
-      plan: (() => {
-        throw new Error("unprepared");
-      }) as unknown as IAutoMovieIntent["plan"],
+      capability,
+      parameters: {},
     },
   };
 }
@@ -21,9 +18,10 @@ describe("cutHumanActionChain", () => {
   test("attaches until to the final intent while preserving earlier sequence parts", () => {
     const first = intentNode("ann", "walk");
     const second = intentNode("ann", "stand");
+    const until = { type: "anchor-event" as const, of: "cueTrack", event: "bell" };
     const cut = cutHumanActionChain(
       { type: "sequence", parts: [first, second] },
-      { of: "cueTrack", event: "bell" },
+      until,
     );
 
     assert.equal(cut.type, "sequence");
@@ -32,12 +30,16 @@ describe("cutHumanActionChain", () => {
     assert.equal(cut.parts[0], first);
     assert.equal(cut.parts[1]?.type, "intent");
     if (cut.parts[1]?.type !== "intent") return;
-    assert.deepEqual(cut.parts[1].intent.until, { of: "cueTrack", event: "bell" });
+    assert.deepEqual(cut.parts[1].intent.until, until);
   });
 
   test("rejects empty sequences and already-synchronized trailing actions", () => {
     assert.throws(
-      () => cutHumanActionChain({ type: "sequence", parts: [] }, { of: "cue" }),
+      () =>
+        cutHumanActionChain(
+          { type: "sequence", parts: [] },
+          { type: "anchor-event", of: "cue" },
+        ),
       /append one first/u,
     );
     assert.throws(
@@ -47,7 +49,7 @@ describe("cutHumanActionChain", () => {
             type: "sequence",
             parts: [{ type: "at", anchor: "cue", offset: 0, part: intentNode("ann", "stand") }],
           },
-          { of: "cue2" },
+          { type: "anchor-event", of: "cue2" },
         ),
       /cut it first, then sync it/u,
     );
