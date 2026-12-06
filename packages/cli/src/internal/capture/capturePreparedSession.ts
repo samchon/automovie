@@ -13,6 +13,7 @@ import type { IAutoMovieCliCaptureHostInput } from "../../capture/IAutoMovieCliC
 import { readProductionRevision } from "../production/readProductionRevision";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
+import { resolveCaptureFolder } from "./resolveCaptureFolder";
 
 /** Capture and publish one prepared subject, closing its session on completion or failure. */
 export async function capturePreparedSession(
@@ -22,9 +23,10 @@ export async function capturePreparedSession(
 ): Promise<IAutoMovieCaptureCompleteRecord> {
   const { render } = host;
   try {
-    const root: string = path.resolve(
+    const root: string = resolveCaptureFolder(
       host.root,
-      props.out ?? path.join("media", "capture", session.subject.name),
+      props.out ?? null,
+      session.subject.name,
     );
     props.admitFolder?.(root);
 

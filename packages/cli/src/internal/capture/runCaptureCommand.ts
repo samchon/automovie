@@ -1,4 +1,4 @@
-import type { IAutoMovieCapturePlanRequest, IAutoMovieCaptureStorage, IAutoMovieCaptureCompleteRecord, IAutoMovieCaptureVideoSource, IAutoMovieCaptureCellRecord, IAutoMovieCaptureCellComparison, IAutoMovieCaptureFindingDiff } from "@automovie/interface";
+import type { IAutoMovieCapturePlanRequest, IAutoMovieCaptureStorage, IAutoMovieCaptureCompleteRecord, IAutoMovieCaptureVideoSource, IAutoMovieCaptureCellRecord } from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -12,13 +12,19 @@ import { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
 import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
+import { assertDeclaredCaptureRecord } from "./assertDeclaredCaptureRecord";
 import { beginCaptureStage } from "./beginCaptureStage";
+import { captureRecordPath } from "./captureRecordPath";
+import { createCaptureTimingObserver } from "./createCaptureTimingObserver";
+import { describeCaptureRecord } from "./describeCaptureRecord";
 import { digestCaptureSource } from "./digestCaptureSource";
+import { printCaptureRetainedFrames } from "./printCaptureRetainedFrames";
 import { readVideoPresentation } from "./readVideoPresentation";
 import { sealWorldRoot } from "./sealWorldRoot";
 import { readCaptureHostOptions } from "./readCaptureHostOptions";
 import { readCaptureRetainedFrames } from "./readCaptureRetainedFrames";
 import { readCaptureVideoProbe } from "./readCaptureVideoProbe";
+import { resolveCaptureFolder } from "./resolveCaptureFolder";
 
 /** Dispatch a capture request using the production host. */
 export async function runCaptureCommand(
@@ -44,7 +50,7 @@ export async function runCaptureCommand(
   // Both read modes answer from retained bytes or arithmetic, so neither
   // opens a browser, a decoder or the capture folder.
   if (options.retained !== null)
-    return printRetainedFrames(
+    return printCaptureRetainedFrames(
       write,
       await readCaptureRetainedFrames({
         ...options.retained,
@@ -63,19 +69,11 @@ export async function runCaptureCommand(
   const request: IAutoMovieCapturePlanRequest =
     render.AutoMovieRenderCapture.parsePlanRequest(options.request);
 
-  function recordPath(folder: string): string {
-    return path.join(
-      folder,
-      ...(request.round === null ? [] : ["rounds", request.round]),
-      "record.json",
-    );
-  }
   function admitFolder(folder: string): void {
-    if (props.expectedRecord === undefined) return;
-    const file: string = recordPath(folder);
-    if (path.relative(props.expectedRecord, file) !== "")
-      throw new Error(
-        `The configured capture would write ${file}. The check declares ${props.expectedRecord}.`,
+    if (props.expectedRecord !== undefined)
+      assertDeclaredCaptureRecord(
+        props.expectedRecord,
+        captureRecordPath(folder, request.round),
       );
   }
   if (options.out !== null && props.expectedRecord !== undefined)
@@ -112,10 +110,7 @@ export async function runCaptureCommand(
     // A video file: probe it, then capture its own frames.
     const file: string = path.resolve(root, options.file);
     const name: string = request.subject ?? path.parse(file).name;
-    folder = path.resolve(
-      root,
-      options.out ?? path.join("media", "capture", name),
-    );
+    folder = resolveCaptureFolder(root, options.out, name);
     if (options.out === null) admitFolder(folder);
     const ffmpeg: string = resolveFfmpeg({
       env: props.env,
@@ -241,14 +236,14 @@ export async function runCaptureCommand(
       await host.close();
     }
     backend = host.backend;
-    folder = path.resolve(
-      root,
-      options.out ?? path.join("media", "capture", record.subject.name),
-    );
+    folder = resolveCaptureFolder(root, options.out, record.subject.name);
     if (seal !== null) {
       if (recordText === undefined)
         throw new Error("The capture completed without writing its record.");
-      sealed = await seal.finish(recordPath(folder), recordText);
+      sealed = await seal.finish(
+        captureRecordPath(folder, request.round),
+        recordText,
+      );
     }
   } else
     throw new Error(
@@ -256,133 +251,24 @@ export async function runCaptureCommand(
     );
 
   // What was written, and what was not drawn.
-  const failed: FailedCell[] = record.rows.filter(
-    (row: IAutoMovieCaptureCellRecord): row is FailedCell => !row.success,
-  );
-  const lines: string[] = [
-    `capture ${record.subject.name}: ${record.rows.length - failed.length} of ${record.rows.length} cells drawn into ${folder}`,
-    `backend ${backend}`,
-    ...(options.resume
-      ? [`resumed ${reused} of ${record.rows.length} cells`]
-      : []),
-    ...(sealed === undefined
-      ? []
-      : [`world root manifest ${sealed.file} sha256 ${sealed.sha256}`]),
-    ...record.sheets.map((sheet: string): string => path.join(folder, sheet)),
-    ...failed.map(
-      (row: FailedCell): string => `not drawn ${row.name}: ${row.cause}`,
-    ),
-    ...(record.comparison === null
-      ? []
-      : record.comparison.entries.flatMap(
-          (entry: IAutoMovieCaptureCellComparison): string[] =>
-            entry.state === "unmatched"
-              ? [
-                  `unmatched ${entry.current ?? entry.earlier}: ${entry.cause}`,
-                ]
-              : entry.mode === "difference" && entry.changed !== 0
-                ? [`changed ${entry.current}: ${entry.changed} pixels`]
-                : [],
-        )),
-    ...(record.comparison === null
-      ? []
-      : describeFindings(record.comparison.findings)),
-  ];
+  const lines: string[] = describeCaptureRecord({
+    record,
+    folder,
+    backend,
+    resumed: options.resume ? reused : null,
+    sealed: sealed ?? null,
+  });
   if (props.recorded !== undefined) {
     if (recordText === undefined)
       throw new Error("The capture completed without writing its record.");
-    props.recorded(recordPath(folder), recordText);
+    props.recorded(captureRecordPath(folder, request.round), recordText);
   }
   const output: string = `${lines.join("\n")}\n`;
   drawn?.();
   write(output);
-  return failed.length === 0 ? 0 : 1;
-}
-
-/** Report times relative to the capture invocation on the CLI diagnostic stream. */
-function createCaptureTimingObserver(): AutoMovieCliCaptureHost.Observer {
-  const started: number = performance.now();
-  return (activity: AutoMovieCliCaptureHost.Activity): void => {
-    const event = {
-      ...activity,
-      sinceStartMilliseconds: performance.now() - started,
-    };
-    process.stderr.write(`capture timing ${JSON.stringify(event)}\n`);
-  };
-}
-
-/**
- * The finding outcome, then each fixed, new, worse or unmatched finding, one
- * per line.
- */
-function describeFindings(diff: IAutoMovieCaptureFindingDiff): string[] {
-  if (!diff.success)
-    return [
-      `findings not compared: no diagnostics in ${diff.lacking
-        .map((side: "earlier" | "current"): string =>
-          side === "earlier" ? "the earlier round" : "this capture",
-        )
-        .join(" or ")}`,
-    ];
-  return [
-    `findings ${diff.outcome}`,
-    ...diff.entries.flatMap(
-      (entry: IAutoMovieCaptureFindingDiff.IEntry): string[] => {
-        const name: string = `${entry.category} ${entry.check} ${entry.code} ${entry.key} in ${entry.scope}`;
-        return entry.state === "unmatched"
-          ? [`unmatched ${name}: ${entry.cause}`]
-          : entry.state === "carried"
-            ? entry.change === "worse"
-              ? [`worse ${name}`]
-              : []
-            : [`${entry.state} ${name}`];
-      },
-    ),
-  ];
-}
-
-/**
- * Print a retained lookup as one JSON line without the PNG bytes, which stay
- * at their recorded file. An unavailable frame is unverified evidence, so it
- * sets status 1 like an undrawn capture cell.
- */
-function printRetainedFrames(
-  write: (text: string) => void,
-  found: AutoMovieCliCaptureTypes.IRetainedFrames,
-): number {
-  write(
-    JSON.stringify({
-      requested: found.requested,
-      truncated: found.truncated,
-      frames: found.frames.map(
-        (
-          frame: AutoMovieCliCaptureTypes.RetainedFrame,
-        ): AutoMovieCliCaptureTypes.IUnavailableFrame | IPrintedPicture =>
-          !frame.success
-            ? frame
-            : {
-                success: true,
-                frame: frame.frame,
-                file: frame.file,
-                fileSha256: frame.fileSha256,
-                inspection: frame.inspection,
-                ...(frame.presentation === undefined
-                  ? {}
-                  : { presentation: frame.presentation }),
-              },
-      ),
-    }) + "\n",
-  );
-  return found.frames.some(
-    (frame: AutoMovieCliCaptureTypes.RetainedFrame): boolean => !frame.success,
+  return record.rows.every(
+    (row: IAutoMovieCaptureCellRecord): boolean => row.success,
   )
-    ? 1
-    : 0;
+    ? 0
+    : 1;
 }
-
-/** A retained picture as printed: its address and identity, not its bytes. */
-type IPrintedPicture = Omit<AutoMovieCliCaptureTypes.IRetainedPicture, "bytes">;
-
-/** A capture row whose cell was not drawn. */
-type FailedCell = IAutoMovieCaptureCellRecord.ICellMetadata &
-  IAutoMovieCaptureCellRecord.IFailed;
