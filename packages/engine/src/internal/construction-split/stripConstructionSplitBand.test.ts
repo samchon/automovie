@@ -48,7 +48,16 @@ describe("stripConstructionSplitBand", () => {
 
   test("refuses a column whose loop point is the child's rail point", () => {
     const events: IAutoMovieConstructionSplitBandTrace.IEvent[] = [];
-    const out = stripConstructionSplitBand("strip", loop, down, [1, 0, 0], { ...child, surface: tube(0) }, undefined, "angle", "common", [], (e) => events.push(e));
+    const out = stripConstructionSplitBand("strip", loop, down, [1, 0, 0], { ...child, surface: tube(0) }, undefined, "length", "common", [], (e) => events.push(e));
+    const reason: string = "column 0: the loop point and the child's rail point coincide or the child's station speed vanishes";
+    assert.deepEqual(out, { success: false, reason });
+    assert.deepEqual(events, [{ kind: "refusal", stage: "columns", reason, pass: null }]);
+  });
+
+  test("refuses a column where the child's station speed vanishes", () => {
+    const events: IAutoMovieConstructionSplitBandTrace.IEvent[] = [];
+    const flat: IAutoMovieSolidSurface = { ...tube(-3), jet: (u: number, v: number) => ({ ...tube(-3).jet(u, v), u: [0, 0, 0] }) };
+    const out = stripConstructionSplitBand("strip", loop, down, [1, 0, 0], { ...child, surface: flat }, undefined, "angle", "common", [], (e) => events.push(e));
     const reason: string = "column 0: the loop point and the child's rail point coincide or the child's station speed vanishes";
     assert.deepEqual(out, { success: false, reason });
     assert.deepEqual(events, [{ kind: "refusal", stage: "columns", reason, pass: null }]);

@@ -3,13 +3,13 @@ import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovie
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createConstructionSplitBandBuild } from "./createConstructionSplitBandBuild";
 
-// A cylinder of radius r about the vertical line through (cx, 0), its stations running along z from z0 in direction dir.
-const cylinder = (name: string, r: number, cx: number, z0: number, dir: 1 | -1, orientation: 1 | -1): IAutoMovieSolidSurface => ({
+// A cylinder of radius r about the vertical line through (0, cy), its stations running along z from z0 in direction dir.
+const cylinder = (name: string, r: number, cy: number, z0: number, dir: 1 | -1, orientation: 1 | -1): IAutoMovieSolidSurface => ({
   name,
   orientation,
   period: 2 * Math.PI,
   jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
-    p: [cx + r * Math.cos(v), r * Math.sin(v), z0 + dir * u],
+    p: [r * Math.cos(v), cy + r * Math.sin(v), z0 + dir * u],
     u: [0, 0, dir],
     v: [-r * Math.sin(v), r * Math.cos(v), 0],
     uu: [0, 0, 0],
@@ -17,7 +17,7 @@ const cylinder = (name: string, r: number, cx: number, z0: number, dir: 1 | -1, 
     vv: [-r * Math.cos(v), -r * Math.sin(v), 0],
   }),
 });
-// The host tube of radius 2 ends at z = 0; a radius-0.8 child tube below starts at z = -3.
+// The host tube of radius 2 ends at z = 0; a radius-0.8 child tube below is centred at (0, 1) inside the upper semicircle and starts at z = -3.
 const input: IAutoMovieConstructionSplitBand.IInput = {
   name: "band",
   host: { surface: cylinder("host", 2, 0, 0, 1, -1), station: 0, into: -1 },
@@ -43,8 +43,8 @@ describe("createConstructionSplitBandBuild", () => {
     assert.ok(band.length > 0);
   });
 
-  test("refuses a closed arc whose chord has no direction", () => {
-    assert.deepEqual(createConstructionSplitBandBuild({ ...input, arc: [0, 2 * Math.PI] }), {
+  test("refuses a zero-span arc whose chord has no direction", () => {
+    assert.deepEqual(createConstructionSplitBandBuild({ ...input, arc: [0, 0] }), {
       success: false,
       reason: "the chord gives no direction square to it in the end plane toward the arc",
     });

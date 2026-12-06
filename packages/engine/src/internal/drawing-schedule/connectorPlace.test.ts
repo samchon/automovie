@@ -5,7 +5,11 @@ import { assert, test } from "../../../../../tooling/test-runner/src/support/uni
 import { connectorPlace } from "./connectorPlace";
 
 const ENVIRONMENT = {
-  buildings: [{ id: "house", space: "house-root" }],
+  id: "site",
+  buildings: [
+    { id: "house", space: "house-root" },
+    { id: "grounds", space: "yard" },
+  ],
   spaces: [
     { id: "house-root", parent: null },
     { id: "hall", parent: "house-root" },

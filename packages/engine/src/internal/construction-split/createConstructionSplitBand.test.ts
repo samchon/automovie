@@ -4,12 +4,12 @@ import { assert, describe, test } from "../../../../../tooling/test-runner/src/s
 import { createConstructionSplitBand } from "./createConstructionSplitBand";
 import { createConstructionSplitBandBuild } from "./createConstructionSplitBandBuild";
 
-const cylinder = (name: string, r: number, cx: number, z0: number, dir: 1 | -1, orientation: 1 | -1): IAutoMovieSolidSurface => ({
+const cylinder = (name: string, r: number, cy: number, z0: number, dir: 1 | -1, orientation: 1 | -1): IAutoMovieSolidSurface => ({
   name,
   orientation,
   period: 2 * Math.PI,
   jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
-    p: [cx + r * Math.cos(v), r * Math.sin(v), z0 + dir * u],
+    p: [r * Math.cos(v), cy + r * Math.sin(v), z0 + dir * u],
     u: [0, 0, dir],
     v: [-r * Math.sin(v), r * Math.cos(v), 0],
     uu: [0, 0, 0],

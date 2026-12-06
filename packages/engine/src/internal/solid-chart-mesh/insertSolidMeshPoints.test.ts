@@ -4,9 +4,11 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { insertSolidMeshPoints } from "./insertSolidMeshPoints";
+import { orientSolidChart } from "./orientSolidChart";
 
 type Triangle = IAutoMovieSolidMeshPlan.ITriangle;
 
@@ -108,6 +110,71 @@ describe("insertSolidMeshPoints", () => {
     assert.ok(
       reasonOf(insertSolidMeshPoints(chart([4, 0]), [], halves, keepAll)).startsWith(
         "interior point coincides with another authoritative vertex; diagnostic=",
+      ),
+    );
+  });
+
+  // Replaces legacy test_engine_geometry_solid_mesh_insert_collinear (#4818).
+  test("inserts grid points that round off an existing diagonal onto alternating sides without collinear triangles", () => {
+    const a: AutoMovieVector2Tuple = [20.916666666666668, 2.7791011935602015];
+    const b: AutoMovieVector2Tuple = [22.15, 2.5374402202071407];
+    const onLine: AutoMovieVector2Tuple[] = [
+      [21.225, 2.7186859502219365],
+      [21.533333333333335, 2.6582707068836706],
+      [21.84166666666667, 2.5978554635454056],
+    ];
+    const vertices: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map([
+      [0, a],
+      [1, b],
+      [2, [22.15, 2.9]],
+      [3, [20.916666666666668, 2.4]],
+      ...onLine.map(
+        (point: AutoMovieVector2Tuple, k: number): [number, AutoMovieVector2Tuple] => [
+          4 + k,
+          point,
+        ],
+      ),
+    ]);
+    assert.deepEqual(
+      onLine.map((point: AutoMovieVector2Tuple): number => orientSolidChart(a, b, point)),
+      [1, -1, 1],
+    );
+    const triangles: Triangle[] = [
+      { vertices: [0, 1, 2], lifts: [0, 0, 0] },
+      { vertices: [1, 0, 3], lifts: [0, 0, 0] },
+    ];
+    const area = (triangle: Triangle): number => {
+      const [p, q, r] = triangle.vertices.map(
+        (id: number): Readonly<AutoMovieVector2Tuple> => vertices.get(id)!,
+      ) as [AutoMovieVector2Tuple, AutoMovieVector2Tuple, AutoMovieVector2Tuple];
+      return ((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / 2;
+    };
+    const inserted: IAutoMovieResult<Triangle[]> = insertSolidMeshPoints(
+      vertices,
+      [],
+      triangles,
+      keepAll,
+    );
+    assert.ok(inserted.success, inserted.success ? "" : inserted.reason);
+    if (!inserted.success) return;
+    assert.equal(inserted.value.length, 8);
+    assert.ok(
+      nclose(
+        inserted.value.reduce((sum: number, triangle: Triangle): number => sum + area(triangle), 0),
+        triangles.reduce((sum: number, triangle: Triangle): number => sum + area(triangle), 0),
+      ),
+    );
+    const line: Set<number> = new Set([0, 1, 4, 5, 6]);
+    assert.ok(
+      inserted.value.every(
+        (triangle: Triangle): boolean =>
+          !triangle.vertices.every((id: number): boolean => line.has(id)),
+      ),
+    );
+    assert.ok(
+      inserted.value.every(
+        (triangle: Triangle): boolean =>
+          !(triangle.vertices.includes(0) && triangle.vertices.includes(1)),
       ),
     );
   });
