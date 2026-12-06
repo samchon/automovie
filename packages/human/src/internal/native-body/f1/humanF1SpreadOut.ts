@@ -7,6 +7,7 @@ import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
  * that much more station. A cutter whose wall turns from its flared mouth
  * into its canal within a few millimetres is spread so it turns more gently.
  *
+ * @param family The family.
  * @param mouth The station of the last knot that stays, mm.
  * @param mm The distance, mm.
  */

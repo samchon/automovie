@@ -62,6 +62,7 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
   /**
    * A body point's coordinates in a frame.
    *
+   * @param frame The frame.
    * @param p A body point, mm.
    * @returns `[u, v, w]`: along lateral, up and axis, mm.
    */
@@ -75,6 +76,7 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
   /**
    * A frame's point as a body point.
    *
+   * @param frame The frame.
    * @param u Along lateral, mm.
    * @param v Along up, mm.
    * @param w Along the axis, mm.

@@ -71,6 +71,7 @@ export namespace AutoMovieHumanApertureSpan {
    * The phase at which a chain's section at a station passes nearest a
    * point: the copy of an owner's ring point in a neighbour's chart.
    *
+   * @param chain The chain.
    * @param s Its station, inside its range.
    * @param point The point, mm.
    * @param guess A phase near the answer.

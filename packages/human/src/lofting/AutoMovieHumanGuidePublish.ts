@@ -15,6 +15,7 @@ export namespace AutoMovieHumanGuidePublish {
   /**
    * A guide's published jet.
    *
+   * @param guide The guide.
    * @param scale A factor on the guide's radius and its derivatives.
    * @returns The arclength jet.
    */

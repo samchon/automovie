@@ -12,6 +12,14 @@ import { humanSkeletonPrepare } from "../internal/kinematics/skeleton/humanSkele
  * anatomical-left frame. The bind supplies the rest bones a skin follows.
  * Clinical values start at anatomical neutral, and exported placement rotations
  * are relative to the bind.
+ *
+ * Both operations read their joint radii and neutral from the realized
+ * continuous skin. That realization does not yet finish for a person's
+ * parameters, so both currently refuse with "Stickman skeleton needs the
+ * trunk chain", as 0.5.0 did; motion and display read
+ * `AutoMovieHumanCanonicalBody` instead. Reopens when the skin realization
+ * completes, or when the radii and neutral rings derive from the parameters
+ * without it.
  */
 export namespace AutoMovieHumanSkeleton {
   /**

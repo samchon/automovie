@@ -68,6 +68,7 @@ export namespace AutoMovieHumanLegSectionLaw {
    * World points of the law's section at a station, canonical, at the leg's
    * phases.
    *
+   * @param law The law.
    * @param s The station.
    * @param frame The section plane at the station.
    * @param centre The chart origin's offset from the frame origin, `[along u,

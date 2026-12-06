@@ -63,6 +63,8 @@ export namespace AutoMovieHumanForearmBelly {
 
   /**
    * Build the span from the fixed inputs alone.
+   *
+   * @param inputs The fixed inputs.
    */
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,

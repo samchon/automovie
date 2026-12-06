@@ -79,6 +79,7 @@ export namespace AutoMovieHumanLegAxis {
   /**
    * The frame's station derivative at s.
    *
+   * @param frames The frames.
    * @param s Station.
    * @param side 0 for the central difference; 1 or -1 for the one-sided
    *   difference of second order toward that side, where nothing exists past a

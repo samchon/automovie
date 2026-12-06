@@ -76,6 +76,9 @@ export namespace AutoMovieHumanConicSection {
    *
    * Use each anchor index at most once. On `limb(1)`, anchors 0 and 4 admit
    * groove seeds. The groove median has a level one higher than its inflections.
+   *
+   * @param depth The limb's median depth.
+   * @param after Indices into `limb(depth).anchors` after which a groove stands, each at most once.
    */
   export function inflected(
     depth: number,
@@ -90,6 +93,10 @@ export namespace AutoMovieHumanConicSection {
    * List existing median indices in `freed` to preserve their positions and
    * tangents as features. An inserted neighbor otherwise changes a median's
    * control triangle. Use `convert` to preserve the stored curve exactly.
+   *
+   * @param base The layout the features go into.
+   * @param runs After which anchor of `base` each run of feature anchors stands.
+   * @param freed Indices in `base` of median anchors (`m`) turned into feature anchors.
    */
   export function featured(
     base: IAutoMovieHumanConicSection.ILayout,
@@ -106,6 +113,12 @@ export namespace AutoMovieHumanConicSection {
    * projected steps on their frame chord. Freed medians retain their points
    * and tangents. Arc pieces use rational quadratic de Casteljau subdivision
    * (Farin, Curves and Surfaces for CAGD).
+   *
+   * @param values A section's field vector on `base`.
+   * @param base Its layout.
+   * @param runs The inserted feature runs (`featured`); a run after anchor `k` lies on the base arc from anchor `k` to `k + 1`.
+   * @param freed The base medians turned into features.
+   * @returns The field vector on `featured(base, runs, freed)`.
    */
   export function convert(
     values: readonly number[],
@@ -201,6 +214,10 @@ export namespace AutoMovieHumanConicSection {
    * Bounds a stored shoulder to `[EDGE, FAIR]` and the layout minimum.
    *
    * Pass the arc index to select its minimum when the layout uses per-arc bounds.
+   *
+   * @param value The stored shoulder.
+   * @param layout The layout it belongs to.
+   * @param arc The arc's index among the shoulders, which selects its least when the layout lists one per arc.
    */
   export function shoulder(
     value: number,
@@ -210,7 +227,12 @@ export namespace AutoMovieHumanConicSection {
     return humanConicSectionShoulder(value, layout, arc);
   }
 
-  /** Reads the uniform or per-arc minimum shoulder, if set. */
+  /**
+   * Reads the uniform or per-arc minimum shoulder, if set.
+   *
+   * @param layout The layout.
+   * @param arc The arc's index among the shoulders.
+   */
   export function leastOf(
     layout: IAutoMovieHumanConicSection.ILayout,
     arc: number,
@@ -266,6 +288,10 @@ export namespace AutoMovieHumanConicSection {
    * hold fixed. The shoulders target their curvatures' geometric mean and
    * stay within model bounds (Farin, rational quadratic Bezier curves;
    * Pottmann, curvature continuous conic splines).
+   *
+   * @param values The section's field vector.
+   * @param layout Its layout, not a mirror's last anchor: `k` must have an arc on either side in the listed anchors.
+   * @param k The anchor.
    */
   export function continuous(
     values: readonly number[],

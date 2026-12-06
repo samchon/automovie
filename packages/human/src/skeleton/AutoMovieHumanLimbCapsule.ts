@@ -45,6 +45,7 @@ export namespace AutoMovieHumanLimbCapsule {
    * keeps its girth over most of its length and swells or narrows at its end).
    *
    * @param p The point, metres.
+   * @param limb The limb.
    * @returns Distance to the capsule's surface, metres; negative inside it.
    */
   export function height(
@@ -71,6 +72,7 @@ export namespace AutoMovieHumanLimbCapsule {
   /**
    * A limb and every limb below it.
    *
+   * @param limb The limb.
    * @returns The limb first, then its descendants depth first.
    */
   export function family(
@@ -82,6 +84,7 @@ export namespace AutoMovieHumanLimbCapsule {
   /**
    * A limb's length.
    *
+   * @param limb The limb.
    * @returns Distance from its start to its end, metres.
    */
   export function length(limb: IAutoMovieHumanBindingLimb): number {
