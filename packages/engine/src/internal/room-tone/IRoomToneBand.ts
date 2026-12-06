@@ -1,23 +1,19 @@
 /**
- * One band: a band-pass section in direct form I run twice in cascade, with its
- * normalized coefficients, its linear gain and both stages' state.
+ * One band: the normalized coefficients of a band-pass section in direct form
+ * I, run twice in cascade, and its linear gain. The sections' history is kept
+ * apart from these prepared coefficients, as Godot's `AudioFilterSW` keeps its
+ * `Coeffs` apart from each `Processor`'s history.
  */
 export interface IRoomToneBand {
   /** Linear gain of the band. */
-  gain: number;
+  readonly gain: number;
 
   /** Numerator b0 (b1 is 0 and b2 is −b0). */
-  b0: number;
+  readonly b0: number;
 
   /** Denominator a1. */
-  a1: number;
+  readonly a1: number;
 
   /** Denominator a2. */
-  a2: number;
-
-  /**
-   * Each stage's last two inputs and outputs, `[x1, x2, y1, y2]` of the first
-   * stage, then of the second.
-   */
-  state: number[];
+  readonly a2: number;
 }

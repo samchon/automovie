@@ -5,8 +5,8 @@ import { ROOM_TONE_Q } from "./ROOM_TONE_Q";
 import { roomToneOctaveEnergies } from "./roomToneOctaveEnergies";
 
 /**
- * Build the octave bank for a tilt: cookbook band-pass sections with constant 0
- * dB peak gain and band gains in dB per octave from 1 kHz, then fitted so the
+ * Prepare the octave bank for a tilt: cookbook band-pass sections with constant
+ * 0 dB peak gain and band gains in dB per octave from 1 kHz, then fitted so the
  * bank's own octave-band energies slope by the tilt.
  *
  * Each band runs its section twice, so its skirts fall 12 dB per octave and its
@@ -18,12 +18,16 @@ import { roomToneOctaveEnergies } from "./roomToneOctaveEnergies";
  * ROOM_TONE_FIT_PASSES passes integrates the response's energy over each band's
  * octave, `[f / √2, f √2)`, and moves each gain by its octave's departure from
  * the tilt, the mean departure removed because the level is set afterwards.
+ *
+ * The bank holds coefficients only; each bed runs it with its own history, as
+ * Godot's `AudioFilterSW::prepare_coefficients` fills `Coeffs` that each
+ * `Processor` reads with its own state.
  */
-export function createRoomToneBank(
+export function prepareRoomToneBank(
   tilt: number,
   rate: number,
-): IRoomToneBand[] {
-  const bank: IRoomToneBand[] = AUTOMOVIE_ROOM_TONE.bandsHz.map(
+): readonly IRoomToneBand[] {
+  let bank: IRoomToneBand[] = AUTOMOVIE_ROOM_TONE.bandsHz.map(
     (hz: number): IRoomToneBand => {
       const omega: number = (2 * Math.PI * hz) / rate;
       const alpha: number = Math.sin(omega) / (2 * ROOM_TONE_Q);
@@ -33,7 +37,6 @@ export function createRoomToneBank(
         b0: alpha / a0,
         a1: (-2 * Math.cos(omega)) / a0,
         a2: (1 - alpha) / a0,
-        state: [0, 0, 0, 0, 0, 0, 0, 0],
       };
     },
   );
@@ -48,9 +51,14 @@ export function createRoomToneBank(
         (sum: number, value: number): number => sum + value,
         0,
       ) / departures.length;
-    bank.forEach((band: IRoomToneBand, index: number): void => {
-      band.gain *= 10 ** (-(departures[index]! - mean) / 20);
-    });
+    bank = bank.map(
+      (band: IRoomToneBand, index: number): IRoomToneBand => ({
+        gain: band.gain * 10 ** (-(departures[index]! - mean) / 20),
+        b0: band.b0,
+        a1: band.a1,
+        a2: band.a2,
+      }),
+    );
   }
   return bank;
 }

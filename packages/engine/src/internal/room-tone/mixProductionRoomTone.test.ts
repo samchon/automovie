@@ -45,6 +45,16 @@ describe("mixProductionRoomTone", (): void => {
     assert.ok(Math.abs(dbfs + 20) < 1, `${dbfs} dBFS`);
   });
 
+  test("beds of one tilt share a bank but not its history: each mixes as if alone", (): void => {
+    const a: IAutoMovieProductionRoomTone = bed({ endFrame: 4 });
+    const b: IAutoMovieProductionRoomTone = bed({ id: "b", startFrame: 7, endFrame: FRAMES, seed: 2 });
+    const both: Float32Array = mix([a, b]);
+    const alone: Float32Array = mix([a]);
+    const other: Float32Array = mix([b]);
+    // Spans and fades are disjoint, so each sample holds one bed's value added to 0.
+    for (let at: number = 0; at < both.length; ++at) assert.equal(both[at], alone[at]! + other[at]!);
+  });
+
   test("a different seed realizes a different bed", (): void => {
     assert.notDeepEqual(mix([bed({ seed: 2 })]), mix([bed({ seed: 1 })]));
   });

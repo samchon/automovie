@@ -10,10 +10,10 @@ import { deriveSeed } from "../counter-random/deriveSeed";
 import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
-import { createRoomToneBank } from "./createRoomToneBank";
 import { filterRoomToneBand } from "./filterRoomToneBand";
 import type { IRoomToneBand } from "./IRoomToneBand";
-import { roomToneBankPower } from "./roomToneBankPower";
+import type { IRoomTonePreparedBank } from "./IRoomTonePreparedBank";
+import { prepareRoomToneBanks } from "./prepareRoomToneBanks";
 
 /**
  * Generate every room-tone bed of a plan and add it, equally to both channels,
@@ -31,7 +31,8 @@ import { roomToneBankPower } from "./roomToneBankPower";
  * octave-band energies slope by the tilt. The bank's power gain for the noise's
  * variance of 1/3 is the mean of |H(e^jω)|² over a midpoint grid of 8192
  * frequencies, which fixes the scale that brings the bed's RMS to `levelDbfs`
- * without measuring the realization. The filters run
+ * without measuring the realization. Each distinct tilt's bank and power are
+ * prepared once, and each bed runs them with its own filter history. The filters run
  * `AUTOMOVIE_ROOM_TONE.warmUpSeconds` of noise before the bed's first sample,
  * so the lowest band has settled when the bed is heard.
  *
@@ -92,6 +93,8 @@ export function mixProductionRoomTone(
   );
   const half: number = Math.floor(crossfade / 2);
   const warmUp: number = Math.round(AUTOMOVIE_ROOM_TONE.warmUpSeconds * rate);
+  const banks: ReadonlyMap<number, IRoomTonePreparedBank> =
+    prepareRoomToneBanks(beds, rate);
 
   beds.forEach((bed: IAutoMovieProductionRoomTone, index: number): void => {
     const joinedBefore: boolean = beds[index - 1]?.endFrame === bed.startFrame;
@@ -106,16 +109,21 @@ export function mixProductionRoomTone(
       joinedAfter ? fadeOut + crossfade : end,
     );
 
-    const bank: IRoomToneBand[] = createRoomToneBank(bed.tiltDbPerOctave, rate);
+    const prepared: IRoomTonePreparedBank = banks.get(bed.tiltDbPerOctave)!;
+    const bank: readonly IRoomToneBand[] = prepared.bands;
+    const state: Float64Array = new Float64Array(bank.length * 8);
     const scale: number =
-      10 ** (bed.levelDbfs / 20) / Math.sqrt(roomToneBankPower(bank) / 3);
+      10 ** (bed.levelDbfs / 20) / Math.sqrt(prepared.power / 3);
     const noise: IAutoMovieRandom = createRandom(
       deriveSeed(String(bed.seed), "room-tone"),
     );
     for (let at: number = first - warmUp; at < last; ++at) {
       const x: number = 2 * noise.float(at - first + warmUp) - 1;
       let y: number = 0;
-      for (const band of bank) y += band.gain * filterRoomToneBand(band, x);
+      for (let k: number = 0; k < bank.length; ++k) {
+        const band: IRoomToneBand = bank[k]!;
+        y += band.gain * filterRoomToneBand(band, state, k * 8, x);
+      }
       if (at < first) continue;
 
       // Equal-power fades over the crossfade length at each edge.
