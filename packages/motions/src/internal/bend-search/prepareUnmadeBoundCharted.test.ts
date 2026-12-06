@@ -12,5 +12,8 @@ test("charts how far the nearer of the interval and its alternate stays outside 
   assert.equal(prepareUnmadeBoundCharted(false, undefined, reserve)([5, 50]), 0);
   // A middle joint's alternate mirrors about 90: [170, 175] becomes [5, 10], inside the reserve.
   assert.equal(prepareUnmadeBoundCharted(true, undefined, reserve)([170, 175]), 0);
-  assert.equal(prepareUnmadeBoundCharted(false, undefined, reserve)([170, 175]), 150);
+  // Non-middle alternate shifts by 180 mod 360: [170, 175] -> [350, 355] (= [-10, -5]), 5 deg outside [0, 20].
+  assert.equal(prepareUnmadeBoundCharted(false, undefined, reserve)([170, 175]), 5);
+  // [90, 95] shifts to [270, 275] (= [-90, -85]), staying 70 deg outside [0, 20].
+  assert.equal(prepareUnmadeBoundCharted(false, undefined, reserve)([90, 95]), 70);
 });

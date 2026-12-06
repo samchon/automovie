@@ -5,6 +5,7 @@ import { motionActionContext } from "../../../../../test/src/support/motions/mot
 import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { preparePaceHumanMotion } from "../action-placement/preparePaceHumanMotion";
 import { MartialArtStancePhrase } from "./MartialArtStancePhrase";
 
 describe("MartialArtStancePhrase", async () => {
@@ -15,12 +16,14 @@ describe("MartialArtStancePhrase", async () => {
       kind: "karateStanceTransfer" as const,
       lead: "left" as const,
     });
-    const plan = MartialArtStancePhrase(
-      context,
-      "karateStanceTransfer",
-      0.8,
-      { tempo: 1, hold: 1, extent: 1, curvature: 0, bend: 0, step: 0, swing: 0 },
-    );
+    const { motion: plan } = preparePaceHumanMotion((paced) =>
+      MartialArtStancePhrase(
+        paced,
+        "karateStanceTransfer",
+        0.8,
+        { tempo: paced.tempo ?? 1, hold: 1, extent: 1, curvature: 0, bend: 0, step: 0, swing: 0 },
+      ),
+    )(context);
 
     assert.ok(plan.end > 1.5);
     assert.equal(plan.contacts.length, 2);

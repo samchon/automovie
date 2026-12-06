@@ -23,7 +23,7 @@ const SOFT_DOMAIN: IAutoMovieIndexedSoftCloth = {
     iterations: 2,
     stretchCompliance: 0.01,
     referenceSpeed: 1,
-    maxSteps: 4,
+    maxSteps: 10,
   },
   anchors: [],
   states: [],
@@ -49,6 +49,8 @@ describe("readSolvedHumanSoftProp", async () => {
     prop("unprepared", SOFT_DOMAIN),
     prop("ready", SOFT_DOMAIN),
   ]);
+  const unpreparedState = state.props.find(({ prop: p }) => p.subject === "unprepared")!;
+  unpreparedState.soft = undefined;
   const readyState = state.props.find(({ prop: p }) => p.subject === "ready")!;
   const solved = {
     dt: 0.5,

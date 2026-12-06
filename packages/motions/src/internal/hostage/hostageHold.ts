@@ -1,11 +1,13 @@
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHostageHold, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPhases } from "@automovie/interface";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { walkOrigin } from "../step-authoring/prepare-step-locomotion/walkOrigin";
 
 /**
  * Hold a hostage from behind, with or without a weapon presented, and walk
@@ -37,6 +39,41 @@ export function hostageHold(
       { name: "loosed", length: 0.5 },
     ],
   });
+  const base =
+    back === undefined || back === 0
+      ? AutoMovieMotionHumanBase.entered(context, { phases })
+      : AutoMovieMotionHumanStep.locomote(context, {
+          phases,
+          mode: "backpedal",
+          path: [
+            AutoMovieEngineVector3.add(
+              walkOrigin(context.entry),
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.fromHeading(context.entry.posture.yaw),
+                -back,
+              ),
+            ),
+          ],
+          ...(speed !== undefined ? { speed } : {}),
+          start: "held",
+          end: "loosed",
+        });
+  const readPartner = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "root", entity: partner },
+  });
+  const partnerMoves: boolean =
+    back !== undefined &&
+    back !== 0 &&
+    AutoMovieEngineVector3.distance(
+      readPartner(phases.time("held")).position,
+      readPartner(phases.time("loosed")).position,
+    ) > 1e-6;
+  const tracking =
+    partnerMoves
+      ? { beneath: base, keep: { subjects: [] as const } }
+      : back !== undefined && back !== 0
+        ? { keep: { subjects: [] as const } }
+        : {};
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     // Once the arms let go, the holder may leave for anything.
     interrupts: {
@@ -45,55 +82,55 @@ export function hostageHold(
       ],
     },
     phases,
-    base:
-      back === undefined || back === 0
-        ? AutoMovieMotionHumanBase.entered(context, { phases })
-        : AutoMovieMotionHumanStep.locomote(context, {
-            phases,
-            mode: "backpedal",
-            path: [
-              AutoMovieMotionHumanFrame.prepareAt(context, {
-                target: {
-                  type: "offset",
-                  of: { type: "root" },
-                  transform: {
-                    position: { x: 0, y: 0, z: -back },
-                    rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  },
-                },
-              })(0).position,
-            ],
-            ...(speed !== undefined ? { speed } : {}),
+    base,
+    parts: [
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        ...tracking,
+        side: weapon?.hand === "left" ? "right" : "left",
+        stages: [
+          {
+            type: "goal",
+            goal: {
+              effector: {
+                type: "hand",
+                side: weapon?.hand === "left" ? "right" : "left",
+                surface: "palm",
+              },
+              target: {
+                type: "site",
+                entity: partner,
+                site: arm === "neck" ? "throat" : "sternum",
+              },
+              offset: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+                  x: 0,
+                  y: 1,
+                  z: 0,
+                })(weapon?.hand === "left" ? -90 : 90),
+              },
+              track: "live",
+            },
             start: "held",
             end: "loosed",
-          }),
-    parts: [
-      AutoMovieMotionHumanMeeting.link(context, {
-        phases,
-        partner,
-        holds: [
-          {
-            effector: {
-              type: "forearm",
-              side: weapon?.hand === "left" ? "right" : "left",
-            },
-            on: {
-              type: "site",
-              entity: partner,
-              site: arm === "neck" ? "throat" : "sternum",
-            },
-            kind: "bear",
           },
         ],
-        role: "lead",
-        start: "held",
-        end: "loosed",
+        back: "end",
       }),
       ...(weapon === undefined
         ? []
         : [
+            AutoMovieMotionHumanCustody.carry(context, {
+              phases,
+              prop: weapon.prop,
+              sides: [weapon.hand ?? "right"],
+              start: "start",
+              end: "end",
+            }),
             AutoMovieMotionHumanReach.arm(context, {
               phases,
+              ...tracking,
               side: weapon.hand ?? "right",
               stages: [
                 {

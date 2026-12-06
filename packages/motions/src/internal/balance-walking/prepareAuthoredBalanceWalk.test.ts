@@ -23,8 +23,8 @@ describe("prepareAuthoredBalanceWalk", () => {
             steps: [
               {
                 side: "left",
-                start: "start",
-                land: "end",
+                leave: "start",
+                time: "end",
                 target: stepTarget,
               },
             ],
@@ -45,14 +45,14 @@ describe("prepareAuthoredBalanceWalk", () => {
             steps: [
               {
                 side: "left",
-                start: "start",
-                land: "end",
+                leave: "start",
+                time: "end",
                 target: stepTarget,
               },
             ],
           }),
         ),
-      AutoMovieMotionHumanRefusal,
+      Error,
     );
   });
 });

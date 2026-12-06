@@ -8,5 +8,5 @@ test("refuses a heel lift as reach on the lift axis, with the feasible range onl
   assert.equal(bounded.value, 0.2);
   assert.deepEqual(bounded.feasible, { kind: "range", minimum: 0, maximum: 0.08, unit: "m" });
   assert.ok(bounded.reason.includes("left foot") && bounded.reason.includes("0.200 m"));
-  assert.equal(footLiftRefusal("right", -0.01).feasible, undefined);
+  assert.equal(footLiftRefusal("right", -0.01).feasible, null);
 });

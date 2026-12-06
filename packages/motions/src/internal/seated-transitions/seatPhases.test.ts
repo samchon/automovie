@@ -12,7 +12,7 @@ describe("seatPhases", async () => {
     assert.ok(Math.abs(phases.time("seatOff") - 0.2) < 1e-12);
     assert.ok(Math.abs(phases.time("standing") - 0.9) < 1e-12);
     assert.ok(Math.abs(phases.end - 1.4) < 1e-12);
-    assert.deepEqual(phases.events, []);
+    assert.deepEqual(phases.events(), []);
   });
 
   test("supports seatContact as the arrival cue on the same clock", () => {
@@ -20,6 +20,6 @@ describe("seatPhases", async () => {
     assert.ok(Math.abs(phases.time("seatOff") - 0.15) < 1e-12);
     assert.ok(Math.abs(phases.time("seatContact") - 0.65) < 1e-12);
     assert.ok(Math.abs(phases.end - 1.1) < 1e-12);
-    assert.deepEqual(phases.events, []);
+    assert.deepEqual(phases.events(), []);
   });
 });

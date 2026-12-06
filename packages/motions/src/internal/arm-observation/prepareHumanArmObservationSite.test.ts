@@ -26,10 +26,11 @@ describe("prepareHumanArmObservationSite", () => {
       skinDistance: 0.005,
     });
 
-    const rot90Y = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      Math.PI / 2,
-    );
+    const rot90Y = AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0,
+      y: 1,
+      z: 0,
+    })(90);
     const contactGoal: IAutoMovieHumanLimbGoal = {
       point: { x: 0.2, y: 1.0, z: 0.3 },
       rotation: rot90Y,

@@ -23,15 +23,15 @@ describe("danceFootworkOver", () => {
 
     const feet = {
       left: foot((t: number): IAutoMovieVector3 =>
-        t < 1 ? { x: 0.3, y: 0.08, z: 0.4 } : { x: 0.65, y: 0.08, z: 0.4 },
+        t < 1 ? { x: 0.28, y: 0.08, z: 0.3 } : { x: 0.65, y: 0.08, z: 0.3 },
       ),
       right: foot((t: number): IAutoMovieVector3 =>
-        t < 1 ? { x: 0.1, y: 0.08, z: 0.2 } : { x: -0.25, y: 0.08, z: 0.2 },
+        t < 1 ? { x: 0.12, y: 0.08, z: 0.3 } : { x: -0.25, y: 0.08, z: 0.3 },
       ),
     };
 
-    const upright = danceFootworkOver(body, context.entry, () => 0, feet, 0);
-    const crouched = danceFootworkOver(body, context.entry, () => 0, feet, 0.06);
+    const upright = danceFootworkOver(body, context.entry, () => 0, feet, 0.02);
+    const crouched = danceFootworkOver(body, context.entry, () => 0, feet, 0.08);
 
     const narrowUpright: IAutoMovieVector3 = upright(0);
     const narrowCrouched: IAutoMovieVector3 = crouched(0);

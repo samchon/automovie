@@ -42,7 +42,7 @@ export function resolveHumanPerformanceSchedule(
   const prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix> =
     new Map();
   const additionalDisplay: (subject: string) => boolean =
-    prepareAdditionalDisplay(input);
+    prepareAdditionalDisplay(composition, input.layers);
   const result = AutoMovieEngineSchedule.resolveResult(composition, {
     timing: (
       intent: IAutoMovieIntent,

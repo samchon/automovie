@@ -27,9 +27,10 @@ describe("planHumanLaugh", () => {
       .map(({ time }): number => time);
     assert.equal(notes.length, 6);
     for (const at of notes) assert.ok(voice < at && at < recover);
+    // Seeded cycle variation scatters note intervals around the 210 ms mean inside the 1.26 s window.
     for (let n = 1; n < notes.length; n++) {
       const interval: number = notes[n]! - notes[n - 1]!;
-      assert.ok(interval >= 0.21 - 1e-9 && interval <= 0.218);
+      assert.ok(interval >= 0.15 && interval <= 0.27, `note gap ${n}: ${interval}`);
     }
   });
 

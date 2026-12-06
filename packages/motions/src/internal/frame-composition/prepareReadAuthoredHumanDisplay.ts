@@ -83,7 +83,8 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
         );
       const held: readonly IHeldDisplay<Sample>[] = readDirectHeldInstants(
         segment,
-        index === lastIndex,
+        index === lastIndex ||
+          person.segments[index + 1]!.entryTime > segment.end,
       ).map(
         (time: number): IHeldDisplay<Sample> => ({
           time,

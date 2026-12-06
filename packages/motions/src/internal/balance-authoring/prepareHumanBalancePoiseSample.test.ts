@@ -17,10 +17,54 @@ describe("prepareHumanBalancePoiseSample", () => {
     const sample = prepareHumanBalancePoiseSample(context, {
       over: { x: 0, y: 0, z: 0 },
       axis: { x: 0, y: 0, z: 1 },
-      posture: (ratio: number): IAutoMovieMotionHumanPosture => ({
-        ...standing,
-        root: { x: standing.root.x, y: standing.root.y, z: standing.root.z + 0.5 * ratio },
-      }),
+      posture: (ratio: number): IAutoMovieMotionHumanPosture => {
+        const dz: number = 0.5 * ratio;
+        return {
+          ...standing,
+          root: { x: standing.root.x, y: standing.root.y, z: standing.root.z + dz },
+          limbs: {
+            ...standing.limbs,
+            ...(standing.limbs?.leftLeg === undefined
+              ? {}
+              : {
+                  leftLeg: {
+                    ...standing.limbs.leftLeg,
+                    point: {
+                      ...standing.limbs.leftLeg.point,
+                      z: standing.limbs.leftLeg.point.z + dz,
+                    },
+                    ...(standing.limbs.leftLeg.bend === undefined
+                      ? {}
+                      : {
+                          bend: {
+                            ...standing.limbs.leftLeg.bend,
+                            z: standing.limbs.leftLeg.bend.z + dz,
+                          },
+                        }),
+                  },
+                }),
+            ...(standing.limbs?.rightLeg === undefined
+              ? {}
+              : {
+                  rightLeg: {
+                    ...standing.limbs.rightLeg,
+                    point: {
+                      ...standing.limbs.rightLeg.point,
+                      z: standing.limbs.rightLeg.point.z + dz,
+                    },
+                    ...(standing.limbs.rightLeg.bend === undefined
+                      ? {}
+                      : {
+                          bend: {
+                            ...standing.limbs.rightLeg.bend,
+                            z: standing.limbs.rightLeg.bend.z + dz,
+                          },
+                        }),
+                  },
+                }),
+          },
+        };
+      },
     });
 
     const at0 = sample(0);

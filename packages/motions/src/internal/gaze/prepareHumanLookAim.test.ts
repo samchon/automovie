@@ -65,9 +65,11 @@ describe("prepareHumanLookAim", () => {
     assert.equal(live.inputs.length, 1);
     if (live.tracks[0]!.type === "aim") {
       // Weights are 1/(n-i): for [neck, head] -> [0.5, 1].
-      assert.equal(live.tracks[0]!.bones.length, 2);
-      assert.ok(nclose(live.tracks[0]!.weights[0]!, 0.5, 1e-12));
-      assert.ok(nclose(live.tracks[0]!.weights[1]!, 1, 1e-12));
+      assert.equal(live.tracks[0]!.chain.length, 2);
+      assert.equal(live.tracks[0]!.chain[0]!.bone, "neck");
+      assert.equal(live.tracks[0]!.chain[1]!.bone, "head");
+      assert.ok(nclose(live.tracks[0]!.chain[0]!.weight, 0.5, 1e-12));
+      assert.ok(nclose(live.tracks[0]!.chain[1]!.weight, 1, 1e-12));
     }
 
     const still = prepareHumanLookAim(context, { ...common, track: "still" });

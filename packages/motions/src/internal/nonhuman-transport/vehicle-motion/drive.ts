@@ -39,8 +39,11 @@ export function drive<Link extends string>(
       entity: props.entity,
       start: trajectory.knots[0]!,
       end: ride.settles ? trajectory.knots.at(-1)! : Infinity,
-      pose: (t: number): IAutoMovieMotionPose<Link> =>
-        ride.pose(trajectory.at(t), t),
+      pose: (t: number): IAutoMovieMotionPose<Link> => {
+        if (!Number.isFinite(t))
+          throw new RangeError(`Vehicle pose time must be finite, got ${t}`);
+        return ride.pose(trajectory.at(t), t);
+      },
       rate: ride.analytic
         ? (t: number): IAutoMovieMotionFrameSample | null =>
             readVehicleRideRate(trajectory.at(t))

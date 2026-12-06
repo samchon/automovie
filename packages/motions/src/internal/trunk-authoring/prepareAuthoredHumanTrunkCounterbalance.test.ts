@@ -43,7 +43,7 @@ describe("prepareAuthoredHumanTrunkCounterbalance", async () => {
       phases,
       start: "start",
       end: "end",
-      angle: 35,
+      angle: 55,
     });
     const underBow = AutoMovieMotionHumanAuthoring.over(context, [bow]);
     const counter = prepareAuthoredHumanTrunkCounterbalance(underBow, {

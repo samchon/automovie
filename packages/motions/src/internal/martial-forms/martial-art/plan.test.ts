@@ -33,7 +33,7 @@ describe("martial-art plan", async () => {
     assert.ok(nclose(zuki.end, 2.2, 1e-9));
 
     assert.throws(
-      () => plan(motionActionContext(body, { kind: "chokuZuki" as const, count: 1.5 })),
+      () => plan(motionActionContext(body, { kind: "chokuZuki" as const, count: 0.4 })),
       (err: unknown): boolean =>
         err instanceof AutoMovieMotionHumanRefusal && err.axis === "count",
     );

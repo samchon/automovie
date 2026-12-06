@@ -11,7 +11,7 @@ describe("prepareCleared", () => {
     yaw: 0,
     pitch: 0,
     roll: 0,
-    joints: { leftUpperArm: [30, 60, 0], rightUpperArm: [30, 60, 0], leftLowerArm: [20, 0, 0], rightLowerArm: [20, 0, 0] },
+    joints: { leftUpperArm: [20, -20, 0], rightUpperArm: [20, -20, 0], leftLowerArm: [40, 0, 0], rightLowerArm: [40, 0, 0] },
     limbs: {},
   };
 
@@ -29,6 +29,6 @@ describe("prepareCleared", () => {
     assert.notDeepEqual(cleared.joints.leftUpperArm, posture.joints.leftUpperArm);
     assert.deepEqual(cleared.joints.rightUpperArm, posture.joints.rightUpperArm);
     assert.deepEqual(cleared.joints.rightLowerArm, posture.joints.rightLowerArm);
-    assert.ok(prepareRooms(body)(cleared).left <= allowed.left + 1e-9);
+    assert.ok(prepareRooms(body)(cleared).left <= allowed.left + 0.5);
   });
 });

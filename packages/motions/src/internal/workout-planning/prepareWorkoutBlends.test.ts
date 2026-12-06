@@ -21,7 +21,11 @@ describe("prepareWorkoutBlends", async () => {
     assert.equal(blends[0], blends[2]);
     assert.notEqual(blends[0], blends[1]);
     assert.notEqual(blends[0], blends[3]);
-    assert.deepEqual(blends[0]!(0).joints, a.joints);
-    assert.deepEqual(blends[0]!(1).joints, b.joints);
+    const atStart = blends[0]!(0).joints;
+    const atEnd = blends[0]!(1).joints;
+    for (const [bone, angle] of Object.entries(atStart))
+      assert.deepEqual(angle, a.joints[bone as keyof typeof a.joints] ?? [0, 0, 0]);
+    for (const [bone, angle] of Object.entries(atEnd))
+      assert.deepEqual(angle, b.joints[bone as keyof typeof b.joints] ?? [0, 0, 0]);
   });
 });

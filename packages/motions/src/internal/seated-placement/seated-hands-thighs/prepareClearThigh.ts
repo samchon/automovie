@@ -82,7 +82,7 @@ export function prepareClearThigh(
       axis,
       -AutoMovieEngineVector3.dot(arm, axis),
     );
-    if (AutoMovieEngineVector3.length(radial) === 0) return point;
+    if (AutoMovieEngineVector3.length(radial) <= 1e-12) return point;
     const normal: IAutoMovieVector3 =
       AutoMovieEngineVector3.normalize(radial);
     const only: IAutoMovieResolvedBones = listResolvedBones([thigh]);

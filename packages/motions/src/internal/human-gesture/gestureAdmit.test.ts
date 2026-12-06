@@ -29,9 +29,9 @@ describe("gestureAdmit", () => {
     });
   });
 
-  test("refuses a fractional count, a negative hold, a bow past its deepest and a point without a target", () => {
+  test("refuses a count rounding below one, a negative hold, a bow past its deepest and a point without a target", () => {
     for (const [params, axis] of [
-      [{ kind: "wave", count: 1.5 }, "count"],
+      [{ kind: "wave", count: 0.4 }, "count"],
       [{ kind: "wave", hold: -0.1 }, "hold"],
       [{ kind: "bow", depth: DEEPEST_BOW + 1 }, "depth"],
       [{ kind: "bow", depth: -1 }, "depth"],

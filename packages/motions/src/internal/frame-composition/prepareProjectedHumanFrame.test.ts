@@ -279,8 +279,9 @@ test("retains both exact held seconds before the next action", async () => {
   };
   first.composed = composeHumanSegment(person, first);
   second.composed = composeHumanSegment(person, second);
-  const pose = prepareReadSettledHumanPose(person);
   reads.length = 0;
+  const pose = prepareReadSettledHumanPose(person);
+  assert.deepEqual(reads, [0.5, 2]);
   const x = (t: number): number => pose(t).root!.translation.x;
   assert.deepEqual([1.6, 3.1, 2.4, 3.9].map(x), [0.5, 2, 0.5, 2]);
   assert.deepEqual(reads, [0.5, 2]);

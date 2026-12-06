@@ -26,9 +26,9 @@ describe("seatedTransitionsSit", async () => {
     assert.equal(plan.ends?.kind, "seated");
     assert.ok(plan.end > 0);
     assert.deepEqual(plan.interrupts.stand?.[0]?.window, { start: 0, end: "commit" });
-    assert.equal(plan.interrupts.stand?.[0]?.blend, "deliberate");
+    assert.equal(plan.interrupts.stand?.[0]?.blend, 0.3);
     assert.deepEqual(plan.interrupts.rise?.[0]?.window, { start: "seatContact", end: 1 });
-    assert.equal(plan.interrupts.rise?.[0]?.blend, "deliberate");
+    assert.equal(plan.interrupts.rise?.[0]?.blend, 0.3);
     assert.deepEqual(plan.interrupts.shift?.[0]?.window, { start: "seated", end: 1 });
     assert.ok(plan.events.some(({ name }) => name === "seatContact"));
     assert.ok(plan.contacts.some(({ part, end }) => part === "seat" && end === 1));

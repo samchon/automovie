@@ -8,12 +8,12 @@ import { isPosture } from "../../part-composition/compose-human-segment/isPostur
 
 /**
  * The distinct film seconds a settled direct action can hold across its span:
- * a certified still-window opening, a post-action end hold, and the final
- * action's post-film clamp.
+ * a certified still-window opening, a post-action end hold, and the segment's
+ * post-end hold before a later gap or past the film's end.
  */
 export function readDirectHeldInstants(
   segment: IAutoMovieMotionHumanSegment,
-  isLast: boolean,
+  holdsPastEnd: boolean,
 ): readonly number[] {
   const { offset: start, entryTime, end, composed, motion } = segment;
   const { representative } = composed;
@@ -27,6 +27,14 @@ export function readDirectHeldInstants(
     while (time - start < target)
       time += Number.EPSILON * Math.max(1, Math.abs(time));
     return time;
+  }
+  if (entryTime < end) {
+    const probe: number = Math.min(
+      end,
+      AutoMovieEngineMath.adjacentFloat64(entryTime, true),
+    );
+    if (probe > entryTime && Object.is(representative(probe), entryTime))
+      add(entryTime);
   }
   const posture: IAutoMovieMotionHumanPreparedPosture | undefined =
     motion.tracks.find(isPosture);
@@ -50,6 +58,6 @@ export function readDirectHeldInstants(
     if (probe > ended && Object.is(representative(probe), ended))
       add(ended);
   }
-  if (isLast) add(Math.max(representative(end), entryTime));
+  if (holdsPastEnd) add(Math.max(representative(end), entryTime));
   return instants;
 }

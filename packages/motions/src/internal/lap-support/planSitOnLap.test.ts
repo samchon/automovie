@@ -15,7 +15,7 @@ describe("planSitOnLap", () => {
     const stand = prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
     const seatedPosture = {
       ...stand,
-      root: { x: 0, y: 0.46, z: 0 },
+      root: { x: 0, y: 0.46 - body.measure.hipHeight, z: 0 },
       joints: {
         ...stand.joints,
         leftUpperLeg: [90, 0, 0] as const,

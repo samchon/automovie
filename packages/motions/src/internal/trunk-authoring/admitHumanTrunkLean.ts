@@ -77,7 +77,7 @@ export function admitHumanTrunkLean(
           : spine + pelvis) / cosine;
     }
   }
-  if (asked > largest)
+  if (asked > largest + 1e-12)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "angle",

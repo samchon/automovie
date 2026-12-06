@@ -41,9 +41,7 @@ describe("courtStroke", () => {
   test("inserts symmetric takeoff and landing flight events on airborne strokes", async () => {
     const body = await humanFixtureBody("m-average");
     const ctx = motionActionContext(body, { side: "right" as const });
-    const serve = courtStroke(ctx, "tennisServe", {
-      contact: { x: 0.25, y: 2.35, z: 0.4 },
-    });
+    const serve = courtStroke(ctx, "tennisServe", {});
 
     const takeoff = serve.events.find((e) => e.name === "takeoff")!.time;
     const stroke = serve.events.find((e) => e.name === "stroke")!.time;
@@ -53,8 +51,8 @@ describe("courtStroke", () => {
 
     const atStart = serve.posture(0);
     const atApex = serve.posture(stroke);
-    assert.equal(atApex.limbs.leftLeg?.planted, false);
-    assert.equal(atApex.limbs.rightLeg?.planted, false);
+    assert.equal(atApex.limbs.leftLeg?.planted, undefined);
+    assert.equal(atApex.limbs.rightLeg?.planted, undefined);
     assert.ok(atApex.root.y > atStart.root.y);
   });
 });

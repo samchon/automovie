@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 
+import { vclose } from "../../../../../../../test/src/support/numeric/vclose";
 import { assert, describe, test } from "../../../../../../../test/src/support/unit";
 import { prepareLeg } from "./prepareLeg";
 
@@ -21,8 +22,9 @@ describe("prepareLeg", () => {
     );
     const knee: IAutoMovieVector3 = { x: 0.1, y: 0.06, z: 0.5 };
     const goal = leg(knee);
-    assert.deepEqual(placed, [{ x: 0.11, y: 0, z: 0.1 }]);
-    assert.deepEqual(goal.point, { x: 0.11, y: 0.1, z: 0.1 });
+    assert.equal(placed.length, 1);
+    assert.ok(vclose(placed[0]!, { x: 0.11, y: 0, z: 0.1 }, 1e-12));
+    assert.ok(vclose(goal.point, { x: 0.11, y: 0.1, z: 0.1 }, 1e-12));
     assert.deepEqual(goal.bend, knee);
     assert.deepEqual(goal.contact, contact);
     // Each goal owns its contact, so a reader cannot change the prepared one.

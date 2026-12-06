@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -13,6 +18,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 import { prepareHumanTrunkStatedLean } from "./prepareHumanTrunkStatedLean";
 
@@ -53,8 +59,14 @@ describe("prepareHumanTrunkStatedLean", async () => {
       }),
     );
     const mid = read(0.6, [], undefined, entry);
+    const restHips = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const hipsOf = (p: IAutoMovieMotionHumanPosture) =>
+      AutoMovieEngineVector3.add(
+        p.root,
+        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(p), restHips),
+      );
     assert.ok(nclose(mid.pitch - entry.pitch, 12, 1e-6));
-    assert.ok(nclose(mid.root.z - entry.root.z, 0.04, 1e-3));
+    assert.ok(nclose(hipsOf(mid).z - hipsOf(entry).z, 0.04, 1e-3));
     assert.ok(nclose(read(0, [], undefined, entry).pitch, entry.pitch, 1e-9));
   });
 

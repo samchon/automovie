@@ -21,7 +21,7 @@ describe("prepareBaseLap", () => {
         duration: 8,
         posture: {
           ...stand,
-          root: { x: 0, y: hipY, z: 0 },
+          root: { x: 0, y: hipY - body.measure.hipHeight, z: 0 },
           joints: {
             ...stand.joints,
             leftUpperLeg: [90, 0, 0] as const,
@@ -42,7 +42,7 @@ describe("prepareBaseLap", () => {
       {},
       {
         at: { x: 0, y: 0, z: 0.55 },
-        partners: [hostPartner(body, 0.44)],
+        partners: [hostPartner(body, 0.36)],
       },
     );
     const reference = sitOnLap.plan({

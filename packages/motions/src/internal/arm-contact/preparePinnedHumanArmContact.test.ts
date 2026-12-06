@@ -10,6 +10,7 @@ import { humanFixtureBody } from "../../../../../test/src/support/motions/humanF
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmSetup } from "../arm-trajectory/kinematics/prepareHumanArmSetup";
 import { prepareHumanArmTrajectoryContext } from "../arm-trajectory/prepareHumanArmTrajectoryContext";
 import type { IContext } from "../arm-trajectory/human-arm-trajectory-model/IContext";
@@ -26,16 +27,12 @@ describe("preparePinnedHumanArmContact", () => {
       bones[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
     const setup = prepareHumanArmSetup(body, "right");
     const encode = prepareEncodeHumanArm(setup);
-    const restArm = {
-      upper: [0, 0, 0] as const,
-      lower: [0, 0, 0] as const,
-      hand: [0, 0, 0] as const,
-    };
+    const restArm = prepareHumanArmAnglesAngles("right")(pose);
     const qRest: number[] = encode(restArm);
     const qTurned: number[] = encode({
-      upper: [0, 0, 0],
-      lower: [0, 0, 0],
-      hand: [40, 0, 0],
+      upper: restArm.upper,
+      lower: restArm.lower,
+      hand: [restArm.hand[0] + 40, restArm.hand[1], restArm.hand[2]],
     });
 
     const buildContext = prepareHumanArmTrajectoryContext(body, ["right"]);

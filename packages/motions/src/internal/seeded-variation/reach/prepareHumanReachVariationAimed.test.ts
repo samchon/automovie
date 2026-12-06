@@ -27,7 +27,7 @@ describe("prepareHumanReachVariationAimed", async () => {
       goal: untoleranced,
       rotation: IDENTITY,
       from: { x: 0, y: 1, z: 0 },
-      to: { x: 0, y: 1, z: 1e-6 },
+      to: { x: 0, y: 1, z: 1e-7 },
       start: 0,
       end: 1,
     });

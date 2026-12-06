@@ -34,7 +34,7 @@ describe("humanReachVariationScatter", async () => {
         goal: ballGoal,
         rotation: IDENTITY,
         from: { x: 0, y: 0, z: 0 },
-        to: { x: 0, y: 0, z: 1e-6 },
+        to: { x: 0, y: 0, z: 1e-7 },
         channel: "reach",
       }),
       HUMAN_REACH_VARIATION_NONE,

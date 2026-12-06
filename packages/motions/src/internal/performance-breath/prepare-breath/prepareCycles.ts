@@ -21,13 +21,18 @@ export function prepareCycles(
     return phase + (rate * t + gain * exertion(t).driven) / 60;
   }
   function time(cycles: number): number {
+    if (cycles === phase) return 0;
     const bound: number = (cycles - phase) / slowest;
-    return AutoMovieEngineMath.bracketedRoot(
-      (t: number): number => at(t) - cycles,
-      Math.min(0, bound),
-      Math.max(0, bound),
-      TIME_TOLERANCE,
-    );
+    const f = (t: number): number => at(t) - cycles;
+    if (Math.abs(f(bound)) <= 1e-12) return bound;
+    let lo: number = Math.min(0, bound);
+    let hi: number = Math.max(0, bound);
+    if (f(lo) * f(hi) >= 0) {
+      const pad: number = Math.max(TIME_TOLERANCE, Math.abs(bound) * 1e-9);
+      if (bound >= 0) hi += pad;
+      else lo -= pad;
+    }
+    return AutoMovieEngineMath.bracketedRoot(f, lo, hi, TIME_TOLERANCE);
   }
   return { at, time };
 }

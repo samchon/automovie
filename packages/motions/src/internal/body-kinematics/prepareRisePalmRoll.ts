@@ -82,10 +82,12 @@ export function prepareRisePalmRoll(
     ratio: number,
   ): IAutoMovieMotionHumanPosture => {
     if (rolls.length === 0 || ratio <= 0) return posture;
+    let changed: boolean = false;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const { limb, angle, palm, turn } of rolls) {
       const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
       if (goal?.rotation === undefined) continue;
+      changed = true;
       const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         goal.rotation,
         turn(angle * ratio),
@@ -103,6 +105,6 @@ export function prepareRisePalmRoll(
         rotation: turned,
       };
     }
-    return { ...posture, limbs };
+    return changed ? { ...posture, limbs } : posture;
   };
 }

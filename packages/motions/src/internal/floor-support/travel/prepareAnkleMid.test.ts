@@ -17,9 +17,9 @@ describe("prepareAnkleMid", () => {
   test("lies on the midline of a symmetric body, below its hips", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const mid: IAutoMovieVector3 = prepareAnkleMid(body)(posture({ x: 0, y: 0, z: 0 }));
-    // A symmetric neutral stance puts the ankles mirror-wise about x = 0.
+    // A symmetric neutral stance at root = 0 puts the ankles mirror-wise about x = 0, above y = 0 and below hipHeight.
     assert.ok(Math.abs(mid.x) < 1e-9);
-    assert.ok(mid.y < 0);
+    assert.ok(mid.y > 0 && mid.y < body.measure.hipHeight);
   });
 
   test("moves one for one with the root and turns with the yaw about it", async () => {

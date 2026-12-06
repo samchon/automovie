@@ -44,7 +44,11 @@ describe("prepareSitBalance", async () => {
   test("refuses a balance option whose strategy is not hips", () => {
     const context = motionActionContext(body, {
       seat: { at: { x: 0, y: 0.45, z: -0.2 }, yaw: 0, depth: 0.45 },
-      physics: { balance: { by: "step" } },
+      balance: {
+        by: "step",
+        from: { event: "start" },
+        to: { event: "seatContact" },
+      },
     });
     assert.throws(
       () =>

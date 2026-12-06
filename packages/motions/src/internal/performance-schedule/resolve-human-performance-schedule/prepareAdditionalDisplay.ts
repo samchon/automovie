@@ -2,7 +2,8 @@ import type { IAutoMovieComposition, IAutoMovieMotionHumanPerformance } from "@a
 
 /** Read whether a subject has an authored overlay or layer, including waiting ones. */
 export function prepareAdditionalDisplay(
-  { composition, layers }: IAutoMovieMotionHumanPerformance.IInput,
+  composition: IAutoMovieComposition,
+  layers: IAutoMovieMotionHumanPerformance.IInput["layers"],
 ): (subject: string) => boolean {
   let overlays: ReadonlySet<string> | undefined;
   function collect(node: IAutoMovieComposition, subjects: Set<string>): void {

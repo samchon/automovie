@@ -18,12 +18,38 @@ describe("preparePlacedHumanBalanceCentre", () => {
     assert.ok(base.some((p: IAutoMovieVector3): boolean => p.x > 0.02));
 
     const delta: IAutoMovieVector3 = { x: 2, y: 0.35, z: -1.5 };
+    const shiftVec = (v: IAutoMovieVector3): IAutoMovieVector3 => ({
+      x: v.x + delta.x,
+      y: v.y + delta.y,
+      z: v.z + delta.z,
+    });
     const shifted: IAutoMovieMotionHumanPosture = {
       ...origin,
-      root: {
-        x: origin.root.x + delta.x,
-        y: origin.root.y + delta.y,
-        z: origin.root.z + delta.z,
+      root: shiftVec(origin.root),
+      limbs: {
+        ...origin.limbs,
+        ...(origin.limbs?.leftLeg === undefined
+          ? {}
+          : {
+              leftLeg: {
+                ...origin.limbs.leftLeg,
+                point: shiftVec(origin.limbs.leftLeg.point),
+                ...(origin.limbs.leftLeg.bend === undefined
+                  ? {}
+                  : { bend: shiftVec(origin.limbs.leftLeg.bend) }),
+              },
+            }),
+        ...(origin.limbs?.rightLeg === undefined
+          ? {}
+          : {
+              rightLeg: {
+                ...origin.limbs.rightLeg,
+                point: shiftVec(origin.limbs.rightLeg.point),
+                ...(origin.limbs.rightLeg.bend === undefined
+                  ? {}
+                  : { bend: shiftVec(origin.limbs.rightLeg.bend) }),
+              },
+            }),
       },
     };
     const [shiftedCentre, shiftedBase] = read(shifted);

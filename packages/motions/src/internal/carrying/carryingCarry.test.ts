@@ -35,7 +35,23 @@ describe("carryingCarry", () => {
     assert.throws(
       () =>
         carryingCarry(
-          motionActionContext<AutoMovieMotionHumanCarrying.IParams>(body, PARAMS),
+          motionActionContext<AutoMovieMotionHumanCarrying.IParams>(
+            body,
+            PARAMS,
+            {
+              props: [
+                {
+                  subject: "crate",
+                  frame: {
+                    position: { x: 0, y: 0.95, z: 0.35 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
+                  points: {},
+                  affordances: [],
+                },
+              ],
+            },
+          ),
         ),
       AutoMovieMotionHumanRefusal,
     );

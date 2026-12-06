@@ -12,9 +12,10 @@ describe("flightMeasureTether", () => {
   test("measures taut and lowest instants for a valid cord and returns structured failure for invalid length", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const context = motionActionContext(body, {}, { at: { x: 0, y: 10, z: 0 } });
+    const root = context.entry.posture.root;
     const anchor = {
       type: "world" as const,
-      transform: { position: { x: 0, y: 10, z: 0 }, rotation: ID },
+      transform: { position: { x: root.x, y: root.y + 0.5, z: root.z }, rotation: ID },
     };
 
     const valid = flightMeasureTether(context, {

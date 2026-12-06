@@ -20,10 +20,10 @@ describe("prepareHeight", () => {
   test("raises the root by exactly the depth of its lowest bone origin below the floor", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const height = prepareHeight(body);
-    const lift: number = height(posture(0));
+    const lift: number = height(posture(-0.5));
     assert.ok(lift > 0);
     // Raised by that height, the lowest origin rests on the floor.
-    assert.ok(Math.abs(height(posture(lift))) < 1e-12);
+    assert.ok(Math.abs(height(posture(-0.5 + lift))) < 1e-12);
   });
 
   test("moves one for one against the root height", async () => {

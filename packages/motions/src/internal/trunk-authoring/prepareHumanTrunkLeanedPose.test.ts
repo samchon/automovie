@@ -32,12 +32,13 @@ describe("prepareHumanTrunkLeanedPose", () => {
 
   test("tips about the ankle pivot along the azimuth by weighted pitch and opposite roll", () => {
     const lean = prepareHumanTrunkLeanedPose(context, leanProps("ankles", 0), pivot);
+    const raised = { ...posture, root: { x: 0, y: 0.9, z: 0 } };
     const azimuth: number = Math.PI / 6;
-    const tipped = lean(posture, azimuth, 0.5);
-    assert.ok(nclose(tipped.pitch - posture.pitch, 5 * Math.cos(azimuth), 1e-9));
-    assert.ok(nclose(tipped.roll - posture.roll, -5 * Math.sin(azimuth), 1e-9));
+    const tipped = lean(raised, azimuth, 0.5);
+    assert.ok(nclose(tipped.pitch - raised.pitch, 5 * Math.cos(azimuth), 1e-9));
+    assert.ok(nclose(tipped.roll - raised.roll, -5 * Math.sin(azimuth), 1e-9));
     // Tipping forward (+Z) and left-roll (-Z roll = +X shift) about floor origin advances root.
-    assert.ok(tipped.root.z > posture.root.z);
-    assert.ok(tipped.root.x > posture.root.x);
+    assert.ok(tipped.root.z > raised.root.z);
+    assert.ok(tipped.root.x > raised.root.x);
   });
 });

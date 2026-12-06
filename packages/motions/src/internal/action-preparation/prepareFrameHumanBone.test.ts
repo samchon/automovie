@@ -15,7 +15,7 @@ describe("prepareFrameHumanBone", async () => {
 
   test("frames the bone where the posture resolves it", () => {
     for (const bone of ["hips", "head", "leftHand", "rightFoot"] as const) {
-      const resolved = reading.bone(AutoMovieEngineBoneIndex[bone]);
+      const resolved = reading.bone(reading.index(bone));
       const frame = prepareFrameHumanBone(body, bone)(reading);
       assert.ok(vclose(frame.position, resolved.worldPosition, 1e-12), bone);
       assert.ok(qclose(frame.rotation, resolved.worldRotation, 1e-12), bone);

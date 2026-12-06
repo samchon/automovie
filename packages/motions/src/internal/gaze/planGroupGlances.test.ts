@@ -59,7 +59,7 @@ describe("planGroupGlances", () => {
   });
 
   test("replays an anchored reply's clock, recruitment and targets whatever turns precede it", () => {
-    const reply: Turn = { ...turns[2]!, anchor: "reply", end: 10 };
+    const reply: Turn = { ...turns[2]!, anchor: "reply", end: 30 };
     const isolated: Glance[] = planGroupGlances({ ...props, turns: [reply], random: seeded });
     const preceded: Glance[] = planGroupGlances({
       ...props,

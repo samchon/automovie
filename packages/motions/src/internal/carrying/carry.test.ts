@@ -26,7 +26,7 @@ describe("carry", () => {
     const twoHands: IAutoMovieMotionHumanPrepared = carry(
       motionActionContext<IAutoMovieMotionHumanCarry.IParams>(body, {
         kind: "twoHands",
-        load: 0.2,
+        load: 0.25,
         to: destination,
       }),
     );
@@ -35,12 +35,12 @@ describe("carry", () => {
     const push: IAutoMovieMotionHumanPrepared = carry(
       motionActionContext<IAutoMovieMotionHumanCarry.IParams>(body, {
         kind: "push",
-        load: 0.2,
+        load: 0.25,
         to: destination,
       }),
     );
     assert.deepEqual(push.yields, ["head"]);
-    // A held 20% body-mass load slows walking pace relative to pushing on wheels.
+    // A held 25% body-mass load slows walking pace relative to pushing on wheels (Middleton et al. 2022 slows above 20%).
     assert.ok(twoHands.end > push.end);
   });
 

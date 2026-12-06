@@ -22,6 +22,6 @@ export function humanGripCandidatesTilts(
   );
   return Array.from(
     { length: steps + 1 },
-    (_: unknown, i: number): number => (diagonal * i) / steps,
+    (_: unknown, i: number): number => (i === 0 ? 0 : (diagonal * i) / steps),
   );
 }

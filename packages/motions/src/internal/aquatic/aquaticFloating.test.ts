@@ -47,6 +47,6 @@ describe("aquaticFloating", () => {
     );
     assert.ok(plan.end > 0);
     assert.ok(plan.tracks.length > 0);
-    assert.ok(plan.interrupts.any !== undefined && plan.interrupts.any.length > 0);
+    assert.ok(plan.interrupts.swim !== undefined && plan.interrupts.swim.length > 0);
   });
 });

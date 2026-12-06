@@ -1,6 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanSupport,
@@ -18,11 +19,13 @@ import { UP } from "../reference-frames/UP";
 import type { ISupportTrajectoryTrajectory } from "../support-contacts/ISupportTrajectoryTrajectory";
 import { planSupport } from "../support-contacts/planSupport";
 import { HANG_HELD } from "./HANG_HELD";
+import type { IHangParentRead } from "./IHangParentRead";
 import type { IHangStaged } from "./IHangStaged";
 import type { IHangStanced } from "./IHangStanced";
 import { bracedHangStances } from "./bracedHangStances";
 import { frictionalHang } from "./frictionalHang";
 import { hangStagedAt } from "./hangStagedAt";
+import { prepareHangParentRead } from "./prepareHangParentRead";
 import { stanceHangHolds } from "./stanceHangHolds";
 
 
@@ -51,8 +54,12 @@ export function planHumanHang(
   const opening: IStationaryHangOpening | undefined =
     typeof fixedStations === "object" ? fixedStations : undefined;
   const ordinary: boolean = stationaryHandWaypoints === undefined && !fixedStations;
+  const paired: IHangParentRead | undefined =
+    ordinary && props.braced !== true
+      ? prepareHangParentRead(context, props.stances)
+      : undefined;
   const { stances, staged: places, end }: IHangStanced = stanceHangHolds(
-    context,
+    paired?.context ?? context,
     props,
     opening,
   );
@@ -143,9 +150,11 @@ export function planHumanHang(
           : stances,
     },
   };
-  return frictionalHang(
-    context,
-    props,
-    planSupport(support, trajectory, props.braced === true),
-  );
+  let plan: IAutoMovieMotionHumanActionPlan;
+  try {
+    plan = planSupport(support, trajectory, props.braced === true);
+  } finally {
+    paired?.release();
+  }
+  return frictionalHang(context, props, plan);
 }

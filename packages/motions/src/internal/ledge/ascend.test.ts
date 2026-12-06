@@ -1,6 +1,8 @@
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -8,8 +10,6 @@ import { humanFixtureBody } from "../../../../../test/src/support/motions/humanF
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ascend } from "./ascend";
 
@@ -19,36 +19,73 @@ function worldFrame(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
   return { type: "world", transform: { position, rotation: IDENTITY } };
 }
 
+const PRESS: IAutoMovieMotionHumanExerciseKey.IKey = {
+  pitch: 30,
+  roll: 0,
+  yaw: 0,
+  lift: 0,
+  joints: {
+    leftUpperArm: [10, 15, 0],
+    rightUpperArm: [10, 15, 0],
+    leftLowerArm: [35, 0, 0],
+    rightLowerArm: [35, 0, 0],
+  },
+};
+
+const CROUCH: IAutoMovieMotionHumanExerciseKey.IKey = {
+  ...PRESS,
+  joints: {
+    ...PRESS.joints,
+    leftUpperLeg: [90, 8, 0],
+    rightUpperLeg: [90, 8, 0],
+    leftLowerLeg: [100, 0, 0],
+    rightLowerLeg: [100, 0, 0],
+  },
+};
+
 describe("ledge ascend", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const hangEntry = motionActionContext(
+  const initial = motionActionContext(body, {});
+  const placed = motionActionContext(
     body,
     {},
     {
       base: { kind: "hanging" },
-      supports: [],
+      supports: [
+        { part: "leftHand", kind: "grip", support: { kind: "ground", height: 1.9 } },
+        { part: "rightHand", kind: "grip", support: { kind: "ground", height: 1.9 } },
+      ],
       posture: {
-        root: { x: 0, y: -0.45, z: -0.22 },
-        yaw: 0,
-        pitch: 0,
-        roll: 0,
-        joints: { leftUpperArm: [150, 0, 0], rightUpperArm: [150, 0, 0] },
+        ...initial.entry.posture,
+        root: { x: 0, y: 0.1, z: 0 },
+        joints: {
+          leftUpperArm: [155, 5, 0],
+          rightUpperArm: [155, 5, 0],
+          leftLowerArm: [35, 0, 0],
+          rightLowerArm: [35, 0, 0],
+        },
         limbs: {},
       },
     },
   );
-  const leftPalm = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "grip")(
-    hangEntry.entry.pose,
-  ).point;
-  const rightPalm = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip")(
-    hangEntry.entry.pose,
-  ).point;
-  const key = AutoMovieMotionHumanTrunk.pitchKey(hangEntry);
+  const hangEntry: IAutoMovieMotionHumanActionContext = {
+    ...placed,
+    entry: {
+      ...placed.entry,
+      feet: {
+        left: { ...placed.entry.feet.left, planted: false },
+        right: { ...placed.entry.feet.right, planted: false },
+      },
+    },
+  };
   const params = {
-    grips: { left: worldFrame(leftPalm), right: worldFrame(rightPalm) },
+    grips: {
+      left: worldFrame({ x: 0.22, y: 1.9, z: 0.16 }),
+      right: worldFrame({ x: -0.22, y: 1.9, z: 0.16 }),
+    },
     feet: {
-      left: worldFrame({ x: leftPalm.x, y: leftPalm.y, z: leftPalm.z + 0.08 }),
-      right: worldFrame({ x: rightPalm.x, y: rightPalm.y, z: rightPalm.z + 0.08 }),
+      left: worldFrame({ x: 0.14, y: 1.9, z: 0.34 }),
+      right: worldFrame({ x: -0.14, y: 1.9, z: 0.34 }),
     },
     lead: "left" as const,
     pull: 0.4,
@@ -56,10 +93,10 @@ describe("ledge ascend", async () => {
     follow: 0.35,
     transfer: 0.25,
     settle: 0.3,
-    pressPose: key,
-    stepPose: key,
-    transferPose: key,
-    finishPose: key,
+    pressPose: PRESS,
+    stepPose: CROUCH,
+    transferPose: CROUCH,
+    finishPose: CROUCH,
   };
 
   test("authors pressed, leadFootDown, bothFeetDown, and handsFree instants with the requested ending base", () => {

@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -61,8 +62,8 @@ describe("prepareHumanObstacle", () => {
 
     // Default / approaching from +Z front (z = 4) sees near edge z = 3.15; approaching from behind (z = 2) sees far edge 3.15 - 0.3 = 2.85.
     const front = read({ x: 1, y: 0.1, z: 4 });
-    assert.equal(front.height, 0.2);
-    assert.equal(front.depth, 0.3);
+    assert.ok(nclose(front.height, 0.2, 1e-12));
+    assert.ok(nclose(front.depth, 0.3, 1e-12));
     assert.ok(vclose(front.at, { x: 1, y: 0.1, z: 3.15 }, 1e-12));
 
     const rear = read({ x: 1, y: 0.1, z: 2 });

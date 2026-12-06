@@ -14,7 +14,8 @@ describe("prepareStandPosture", () => {
     assert.equal(origin.yaw, 0);
     assert.equal(origin.pitch, 0);
     assert.equal(origin.roll, 0);
-    assert.ok(origin.root.y > 0.5 && origin.root.y < body.measure.stature);
+    // Standing root lies at the rig origin (near y = 0); hips sit at hipHeight above it.
+    assert.ok(Math.abs(origin.root.y) < 0.05);
     assert.deepEqual(origin.joints.leftUpperArm, body.relaxed.leftUpperArm);
     assert.deepEqual(origin.joints.rightUpperArm, body.relaxed.rightUpperArm);
     assert.ok(origin.limbs.leftLeg !== undefined && origin.limbs.rightLeg !== undefined);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
@@ -28,12 +28,17 @@ describe("prepareFitHumanLegSwivel", async () => {
       { x: hip.x, y: 0.55, z: hip.z + 0.8 },
       IDENTITY,
     );
+    const outwardFoot = AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0,
+      y: 1,
+      z: 0,
+    })(45);
     const outward = fit(
       IDENTITY,
       hip,
       target,
       { x: hip.x + 0.8, y: 0.55, z: hip.z },
-      IDENTITY,
+      outwardFoot,
     );
 
     assert.deepEqual(

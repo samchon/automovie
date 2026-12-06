@@ -18,10 +18,12 @@ describe("prepareHumanStrokeTraceTimed", async () => {
   test("times the closed stroke within the trace limits, dwelling the contact touch", () => {
     const { limit } = humanTraceLimits(context);
     const touch = readHumanNumericDefault(context, "contact.touch");
-    assert.deepEqual(
-      prepareHumanStrokeTraceTimed(context)(closed).timed,
-      humanTracePathTime(closed, limit, touch.value),
-    );
+    const actual = prepareHumanStrokeTraceTimed(context)(closed).timed;
+    const expected = humanTracePathTime(closed, limit, touch.value);
+    assert.equal(actual.end, expected.end);
+    assert.deepEqual(actual.surfaces, expected.surfaces);
+    for (const share of [0, 0.25, 0.5, 0.75, 1])
+      assert.deepEqual(actual.at(share * actual.end), expected.at(share * expected.end));
   });
 
   test("cites the trace limits' defaults and then the contact touch's", () => {

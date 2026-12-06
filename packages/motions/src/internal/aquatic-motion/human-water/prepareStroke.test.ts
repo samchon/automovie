@@ -52,8 +52,8 @@ describe("prepareStroke", () => {
       direction: { x: 0, y: 0, z: 1 },
       bonesAt: (): IAutoMovieResolvedBones => rest,
     });
-    assert.ok(nclose(still.at(1)[0]!, 0, 1e-12));
-    assert.ok(nclose(still.at(1)[1]!, 0, 1e-12));
+    assert.ok(nclose(still.at(1).x[0]!, 0, 1e-12));
+    assert.ok(nclose(still.at(1).x[1]!, 0, 1e-12));
 
     // Smooth backward sweep along -Z (zero velocity at t = 0 and t = 1) drives +Z travel.
     const swept = solve({
@@ -76,7 +76,7 @@ describe("prepareStroke", () => {
         );
       },
     });
-    assert.ok(swept.at(1)[0]! > 0);
-    assert.ok(swept.at(0.5)[1]! > 0);
+    assert.ok(swept.at(1).x[0]! > 0);
+    assert.ok(swept.at(0.5).x[1]! > 0);
   });
 });

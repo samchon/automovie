@@ -4,6 +4,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
 import { humanReachStance } from "./humanReachStance";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -30,7 +31,8 @@ describe("humanReachStance", async () => {
       z: rightShoulder.z + 0.3,
     };
     const stance = humanReachStance(context, "right", IDENTITY, [lowStop]);
+    const shoulderOf = preparePickUpPostureShoulder(context, "right");
     assert.ok(stance !== null);
-    assert.ok(stance.posture.root.y < context.entry.posture.root.y);
+    assert.ok(shoulderOf(stance.posture).y < shoulderOf(context.entry.posture).y);
   });
 });

@@ -48,8 +48,7 @@ describe("prepareHumanBalanceLeanInto", () => {
         at: { type: "world", transform: { position: { x: 0, y: 1.2, z: 0 }, rotation: ID } },
       },
     });
-    const rootChannels = new Set(rootPart.tracks.flatMap((track) => track.channels));
-    assert.ok(rootChannels.has("root"));
+    assert.ok(rootPart.tracks.some((track) => track.type === "root"));
 
     const trunkPart = prepareHumanBalanceLeanInto(context, {
       phases,
@@ -62,7 +61,14 @@ describe("prepareHumanBalanceLeanInto", () => {
         at: { type: "world", transform: { position: { x: 0, y: 1.2, z: 0 }, rotation: ID } },
       },
     });
-    const trunkChannels = new Set(trunkPart.tracks.flatMap((track) => track.channels));
-    assert.ok(trunkChannels.has("trunk"));
+    assert.ok(
+      trunkPart.tracks.some(
+        (track) =>
+          track.type === "joint" &&
+          (track.bone === "spine" ||
+            track.bone === "chest" ||
+            track.bone === "upperChest"),
+      ),
+    );
   });
 });

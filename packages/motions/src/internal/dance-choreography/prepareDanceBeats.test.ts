@@ -94,7 +94,7 @@ describe("prepareDanceBeats", () => {
       AutoMovieMotionHumanRefusal,
     );
     assert.throws(
-      () => prepareDanceBeats(context, 120, 1.5, undefined),
+      () => prepareDanceBeats(context, 120, 0.4, undefined),
       AutoMovieMotionHumanRefusal,
     );
     assert.throws(

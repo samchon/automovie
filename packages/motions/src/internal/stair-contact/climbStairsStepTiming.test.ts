@@ -22,8 +22,8 @@ describe("climbStairsStepTiming", async () => {
     assert.ok(Math.abs(byStep.period - expectedPeriod) < 1e-12);
   });
 
-  test("refuses non-integer or non-positive tread counts on the count axis", () => {
-    for (const bad of [0, -2, 2.5]) {
+  test("refuses tread counts rounding below one on the count axis", () => {
+    for (const bad of [0, -2, 0.4]) {
       assert.throws(
         () => climbStairsStepTiming(body, { count: bad, pattern: "stepOverStep" }),
         (error: unknown): boolean =>

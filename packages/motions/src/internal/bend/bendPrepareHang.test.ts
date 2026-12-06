@@ -12,9 +12,9 @@ describe("bendPrepareHang", () => {
   test("widens the unloaded elbow hint laterally outward and mirrors left against right", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const posture: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
-    const leftNarrow = bendPrepareHang(body, "left", 0)({ posture });
-    const leftWide = bendPrepareHang(body, "left", 0.4)({ posture });
-    const rightWide = bendPrepareHang(body, "right", 0.4)({ posture });
+    const leftNarrow = bendPrepareHang(body, "left", 0)(posture);
+    const leftWide = bendPrepareHang(body, "left", 0.4)(posture);
+    const rightWide = bendPrepareHang(body, "right", 0.4)(posture);
 
     // Body faces +Z with left toward +X: widening pushes left elbow farther +X.
     assert.ok(leftWide.x > leftNarrow.x);

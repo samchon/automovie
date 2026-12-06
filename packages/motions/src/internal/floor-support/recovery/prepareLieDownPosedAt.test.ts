@@ -24,7 +24,7 @@ describe("prepareLieDownPosedAt", () => {
     for (const ratio of [0, 0.25, 1]) {
       const posed: IAutoMovieMotionHumanPosture = at(ratio);
       assert.equal(posed.yaw, 40);
-      assert.equal(posed.pitch, -30 * ratio);
+      assert.equal(posed.pitch, ratio === 0 ? 0 : -30 * ratio);
       assert.equal(posed.roll, 10 * ratio);
       assert.deepEqual(posed.root, { x: 0, y: 0, z: 0 });
       assert.deepEqual(posed.joints, { spine: [ratio, 0, 0] });

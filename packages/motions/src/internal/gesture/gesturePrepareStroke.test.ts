@@ -14,6 +14,7 @@ import { assert, test } from "../../../../../test/src/support/unit";
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { preparePaceHumanMotion } from "../action-placement/preparePaceHumanMotion";
 import { prepareFrame as prepareHandFrame } from "../hand-placement/human-hand/prepareFrame";
 import { WAVE_TRANSPORT_SPEED } from "../human-gesture/human-gesture-stroke/WAVE_TRANSPORT_SPEED";
 import { gesturePrepareStroke } from "./gesturePrepareStroke";
@@ -27,12 +28,14 @@ async function stroke(params: IAutoMovieMotionHumanGesture.IParams): Promise<{
 }> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, params);
-  const prepared: IAutoMovieMotionHumanGesture.IPreparedStroke = gesturePrepareStroke(context, params);
-  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: { ...prepared.phases, events: () => [] },
-    base: prepared.bind(prepared.phases).part,
-    parts: [],
-  });
+  const { motion } = preparePaceHumanMotion((paced) => {
+    const prepared: IAutoMovieMotionHumanGesture.IPreparedStroke = gesturePrepareStroke(paced, params);
+    return AutoMovieMotionHumanAuthoring.prepare(paced, {
+      phases: { ...prepared.phases, events: () => [] },
+      base: prepared.bind(prepared.phases).part,
+      parts: [],
+    });
+  })(context);
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const display = motionActionContext.prepareDisplay(body);
   return {

@@ -109,8 +109,9 @@ describe("prepareMountTread", async () => {
 
     test(`${name}: seats the foot across a 0.12 m stirrup tread`, () => {
       // The horse's stirrup tread widths run 0.11-0.13 m (HORSE_BANDS
-      // stirrupWidth); the default 0.12 m tread must hold the foot's breadth
-      // across it, with the foot bearing on it.
+      // stirrupWidth); the default 0.12 m tread must admit the foot bearing on
+      // it, and turning the foot onto the tread must keep its lateral span
+      // aligned to its own rest-frame hull breadth (not diagonal across the tread).
       for (const side of ["left", "right"] as const) {
         const candidates = prepareMountTread({
           body,
@@ -122,8 +123,17 @@ describe("prepareMountTread", async () => {
           depth: 0,
         });
         assert.ok(candidates.length > 0, side);
-        for (const candidate of candidates)
-          assert.ok(span(body, rest, side, candidate) < 0.12, `${side} ${span(body, rest, side, candidate)}`);
+        for (const candidate of candidates) {
+          const width = span(body, rest, side, candidate);
+          const unturned = span(body, rest, side, {
+            ...candidate,
+            ankle: { position: candidate.ankle.position, rotation: IDENTITY },
+          });
+          assert.ok(
+            width <= unturned + 0.002 && width < 0.135,
+            `${side} width=${width} unturned=${unturned}`,
+          );
+        }
       }
     });
   }

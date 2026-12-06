@@ -23,6 +23,8 @@ describe("prepareHumanArmObservationReachingGoal", () => {
       entry.pose,
     );
     const restWrist = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    const restElbow = bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
+    const bend = { x: restElbow.x - 0.1, y: restElbow.y, z: restElbow.z - 0.1 };
     const restArm: IAutoMovieMotionHumanArmClearance.IArm = {
       upper: [0, 0, 0],
       lower: [0, 0, 0],
@@ -31,9 +33,11 @@ describe("prepareHumanArmObservationReachingGoal", () => {
 
     const nearGoal: IAutoMovieHumanLimbGoal = {
       point: { x: restWrist.x, y: restWrist.y + 0.05, z: restWrist.z + 0.05 },
+      bend,
     };
     const farGoal: IAutoMovieHumanLimbGoal = {
       point: { x: restWrist.x, y: restWrist.y + 0.35, z: restWrist.z + 0.35 },
+      bend,
     };
 
     const uncapped = prepareHumanArmObservationReachingGoal(body, "right");

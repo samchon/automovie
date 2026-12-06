@@ -87,6 +87,18 @@ export function prepareHumanArmObservationArcs(
     from: IAutoMovieMotionHumanArmClearance.IArm,
     to: IAutoMovieMotionHumanArmClearance.IArm,
   ): IHumanArmObservationArcsRate => {
+    if (
+      from.upper[0] === to.upper[0] &&
+      from.upper[1] === to.upper[1] &&
+      from.upper[2] === to.upper[2] &&
+      from.lower[0] === to.lower[0] &&
+      from.lower[1] === to.lower[1] &&
+      from.lower[2] === to.lower[2] &&
+      from.hand[0] === to.hand[0] &&
+      from.hand[1] === to.hand[1] &&
+      from.hand[2] === to.hand[2]
+    )
+      return { elbow: 0, wrist: 0, tip: 0, peak: 0 };
     const upper: (weight: number) => readonly [number, number, number] =
       upperOf(from.upper, to.upper);
     const lower: (weight: number) => readonly [number, number, number] =

@@ -28,9 +28,13 @@ describe("prepareHumanArmObservationReachingPose", () => {
       hand: [0, 0, 0],
     };
 
-    const arcs = prepareHumanArmObservationArcs(body, "right", true);
-    const { wrist, peak } = arcs(base, from, to);
-    const expectedAimed: number = prepareHumanTimingAimed(0)(wrist);
+    const untimedArcs = prepareHumanArmObservationArcs(body, "right", false);
+    const timedArcs = prepareHumanArmObservationArcs(body, "right", true);
+    const expectedUncapped: number = prepareHumanTimingAimed(0)(
+      untimedArcs(base, from, to).wrist,
+    );
+    const { wrist, peak } = timedArcs(base, from, to);
+    const expectedTimedAimed: number = prepareHumanTimingAimed(0)(wrist);
 
     const uncapped = prepareHumanArmObservationReachingPose(body, "right");
     const tightCap: number = 0.2;
@@ -40,11 +44,11 @@ describe("prepareHumanArmObservationReachingPose", () => {
       tightCap,
     );
 
-    assert.ok(Math.abs(uncapped(base, from, to) - expectedAimed) < 1e-6);
+    assert.ok(Math.abs(uncapped(base, from, to) - expectedUncapped) < 1e-12);
     assert.ok(
       Math.abs(
-        capped(base, from, to) - Math.max(expectedAimed, peak / tightCap),
-      ) < 1e-9,
+        capped(base, from, to) - Math.max(expectedTimedAimed, peak / tightCap),
+      ) < 1e-12,
     );
     assert.ok(capped(base, from, to) > uncapped(base, from, to));
   });

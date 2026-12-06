@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanDanceFootKey } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { DANCE_FOOTWORK_BRUSH } from "./DANCE_FOOTWORK_BRUSH";
 import { danceFootworkFoot } from "./danceFootworkFoot";
 
 describe("danceFootworkFoot", () => {
@@ -49,7 +50,7 @@ describe("danceFootworkFoot", () => {
     assert.deepEqual(summary, [
       ["plant", 0, 0.25],
       ["plant", 0.5, 0.6],
-      ["strike", (1.5 - 0.04) / 2, (1.5 + 0.04) / 2],
+      ["strike", (1.5 - DANCE_FOOTWORK_BRUSH) / 2, (1.5 + DANCE_FOOTWORK_BRUSH) / 2],
       ["pivot", 0.9, 1],
       ["bear", 0.25, 0.5],
     ]);

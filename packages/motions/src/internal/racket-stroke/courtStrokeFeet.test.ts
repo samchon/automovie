@@ -56,7 +56,7 @@ describe("courtStrokeFeet", () => {
 
     const atMidStep = primitives[1]!.write(context.entry.posture, 0.25);
     const atPlant = primitives[1]!.write(context.entry.posture, 0.5);
-    assert.equal(atMidStep.limbs.rightLeg?.planted, false);
+    assert.equal(atMidStep.limbs.rightLeg?.planted, undefined);
     assert.ok(atMidStep.limbs.rightLeg!.point.y > stance.right.ankle.y + 0.02);
     assert.equal(atPlant.limbs.rightLeg?.planted, true);
     assert.ok(
@@ -110,7 +110,7 @@ describe("courtStrokeFeet", () => {
     const grounded = primitives[0]!.write(context.entry.posture, 0.2);
     const airborne = primitives[0]!.write(context.entry.posture, 0.6);
     assert.equal(grounded.limbs.leftLeg?.planted, true);
-    assert.equal(airborne.limbs.leftLeg?.planted, false);
+    assert.equal(airborne.limbs.leftLeg?.planted, undefined);
     assert.ok(
       nclose(
         airborne.limbs.leftLeg!.point.y - grounded.limbs.leftLeg!.point.y,

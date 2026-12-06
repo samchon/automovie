@@ -7,6 +7,7 @@ import type {
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { gripDuration } from "./gripDuration";
 
@@ -47,21 +48,24 @@ describe("gripDuration", () => {
       body,
       {},
     );
-    AutoMovieMotionHumanDefaults.override(context, {
-      overrides: [
-        {
-          key: "drive.swing",
-          value: 1.25,
-          citation: "Unit test fixture 2026",
-        },
-      ],
-    });
+    const overridden: IAutoMovieMotionHumanActionContext =
+      AutoMovieMotionHumanAuthoring.over(context, [
+        AutoMovieMotionHumanDefaults.override(context, {
+          overrides: [
+            {
+              key: "drive.swing",
+              value: 1.25,
+              citation: "Unit test fixture 2026",
+            },
+          ],
+        }),
+      ]);
     assert.equal(
-      gripDuration(context, { mechanism: { type: "swing", angle: 90 } }),
+      gripDuration(overridden, { mechanism: { type: "swing", angle: 90 } }),
       1.25,
     );
     assert.equal(
-      gripDuration(context, { mechanism: { type: "press" } }),
+      gripDuration(overridden, { mechanism: { type: "press" } }),
       0.3,
     );
   });

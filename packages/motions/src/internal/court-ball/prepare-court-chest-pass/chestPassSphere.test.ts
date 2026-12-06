@@ -43,7 +43,10 @@ describe("chestPassSphere", () => {
     const context = motionActionContext(
       body,
       {},
-      { props: [goodBall, draggedBall] },
+      {
+        props: [goodBall, draggedBall],
+        holds: { right: "basketball" },
+      },
     );
 
     assert.equal(chestPassSphere(context, "basketball"), sphere);

@@ -32,6 +32,6 @@ export function prepareWorkoutFloorClearance(
     posture: IAutoMovieMotionHumanPosture,
   ): number => {
     const bones: IAutoMovieResolvedBones = frames(resolve(posture).pose);
-    return -Math.min(0, minimum(bones)[0]!);
+    return Math.max(0, -minimum(bones)[0]!);
   };
 }

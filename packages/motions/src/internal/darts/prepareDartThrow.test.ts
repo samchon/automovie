@@ -29,7 +29,20 @@ describe("prepareDartThrow", () => {
     const context = motionActionContext<AutoMovieMotionHumanDarts.IThrow>(
       body,
       dartParams(),
-      { holds: { right: "dart" } },
+      {
+        holds: { right: "dart" },
+        props: [
+          {
+            subject: "dart",
+            frame: {
+              position: { x: 0, y: 1.5, z: 0.3 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+            points: {},
+            affordances: [],
+          },
+        ],
+      },
     );
     const prepared: IAutoMovieMotionHumanPrepared = prepareDartThrow(context);
 

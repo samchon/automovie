@@ -29,8 +29,12 @@ describe("prepareClearThigh", async () => {
   test("pushes an interior point radially outward past the thigh collider", () => {
     const inside: IAutoMovieVector3 = { x: mid.x, y: mid.y, z: mid.z + 0.01 };
     const out = clear(entry.posture, bones, inside, identity);
-    // Outward radial direction is +Z, so x and y stay constant while z moves past the thigh radius.
-    assert.ok(Math.abs(out.x - inside.x) < 1e-9);
+    // Displacement must be purely radial (orthogonal to thigh axis) and move outward past the thigh radius.
+    const axis = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(knee.worldPosition, thigh.worldPosition),
+    );
+    const delta = AutoMovieEngineVector3.subtract(out, inside);
+    assert.ok(Math.abs(AutoMovieEngineVector3.dot(delta, axis)) < 1e-9);
     assert.ok(out.z > inside.z + 0.02, `out.z=${out.z}, inside.z=${inside.z}`);
   });
 });

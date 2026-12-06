@@ -21,7 +21,7 @@ describe("ladderTreeClimbDropFromBranch", async () => {
       root: { ...standing.entry.posture.root, y: landingY + elevate },
       limbs: {},
     };
-    return motionActionContext(body, params, {
+    const ctx = motionActionContext(body, params, {
       posture: elevated,
       base: { kind: "hanging" },
       supports: [
@@ -37,6 +37,16 @@ describe("ladderTreeClimbDropFromBranch", async () => {
         },
       ],
     });
+    return {
+      ...ctx,
+      entry: {
+        ...ctx.entry,
+        feet: {
+          left: { ...ctx.entry.feet.left, planted: false },
+          right: { ...ctx.entry.feet.right, planted: false },
+        },
+      },
+    };
   }
 
   test("holds entry grips until release, descends on fixed phase durations, and finishes standing", () => {

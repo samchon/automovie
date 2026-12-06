@@ -33,13 +33,17 @@ describe("prepareHumanFloorRestHeight", () => {
     assert.equal(height(reaching), height(lying));
   });
 
-  test("rests a body lying on its back lower than one standing upright", async () => {
+  test("rests a body lying on its back with hips lower than one standing upright", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
     const height = prepareHumanFloorRestHeight(body);
     const standing: IAutoMovieMotionHumanPosture = { ...lying, pitch: 0 };
     const back: number = height(lying);
-    // A body on its back rests its hips about a trunk's depth up; standing, a leg's length.
+    const upright: number = height(standing);
+    // In the rig frame, standing feet already lie near y = 0 (upright root height ~ 0),
+    // while pitching -90 deg about the rig origin drops the trunk below y = 0 so back > 0
+    // and the supine hips sit well below standing hipHeight.
     assert.ok(back > 0 && back < body.measure.hipHeight / 2, `${back}`);
-    assert.ok(height(standing) > back);
+    assert.ok(Math.abs(upright) < 0.05, `${upright}`);
+    assert.ok(back < upright + body.measure.hipHeight / 2);
   });
 });

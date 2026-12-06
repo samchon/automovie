@@ -20,6 +20,7 @@ describe("sceneResponseLook", async () => {
     assert.equal(plan.interrupts.stand?.[0]?.kind, "inertialize");
     assert.deepEqual(plan.interrupts.walk?.[0]?.window, { start: 0, end: 1 });
     assert.deepEqual(plan.interrupts.look?.[0]?.window, { start: 0, end: 1 });
-    assert.ok(plan.events.some(({ name }) => name === "turn"));
+    assert.ok(plan.events.some(({ name }) => name === "gazeOn"));
+    assert.ok(plan.events.some(({ name }) => name === "settled"));
   });
 });

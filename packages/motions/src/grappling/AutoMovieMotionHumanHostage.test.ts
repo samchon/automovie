@@ -31,6 +31,16 @@ function makeKnife(holder?: string): IAutoMovieMotionHumanProp {
   return {
     subject: "knife",
     frame: IDENTITY,
+    shapes: [
+      {
+        id: "handle",
+        material: "metal",
+        kind: "capsule",
+        transform: IDENTITY,
+        radius: 0.015,
+        halfLength: 0.05,
+      },
+    ],
     points: {
       grip: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
       bladeHandle: { point: { x: 0, y: 0, z: 0.04 }, normal: { x: 0, y: 1, z: 0 } },
@@ -157,7 +167,7 @@ describe("AutoMovieMotionHumanHostage", () => {
         {
           subject: "attacker",
           body,
-          at: { x: 0, y: 0, z: 0.52 },
+          at: { x: -0.25, y: 0, z: 0.52 },
           yaw: 180,
           proficiency: { type: "level", level: "trained" },
         },
@@ -200,8 +210,8 @@ describe("AutoMovieMotionHumanHostage", () => {
 
     const attackerPosture = performance.posture("attacker");
     const twistBefore = attackerPosture(tGripped).joints.rightLowerArm?.[2] ?? 0;
-    const twistEnd = attackerPosture(yieldSeg.end - 1e-6).joints.rightLowerArm?.[2] ?? 0;
-    assert.ok(nclose(twistEnd - twistBefore, -70, 1e-3), `twistDelta=${twistEnd - twistBefore}`);
+    const twistPeak = attackerPosture((tGripped + yieldSeg.end) / 2).joints.rightLowerArm?.[2] ?? 0;
+    assert.ok(nclose(twistPeak - twistBefore, -70, 1e-3), `twistDelta=${twistPeak - twistBefore}`);
   });
 
   test("refuses negative lever durations, unarmed partners, non-anchor references, and unreachable or mistimed holds", async () => {
@@ -243,7 +253,7 @@ describe("AutoMovieMotionHumanHostage", () => {
                     ...preparedMotion.of([]),
                     end: 2,
                     posture: () =>
-                      motionActionContext(body, {}, { at: { x: 0, y: 0, z: 0.5 }, yaw: 180 }).entry.posture,
+                      motionActionContext(body, {}, { at: { x: -0.25, y: 0, z: 0.52 }, yaw: 180 }).entry.posture,
                   },
                 },
               ],

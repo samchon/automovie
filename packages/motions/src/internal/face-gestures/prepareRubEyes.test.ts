@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineRigidTransform,
@@ -92,15 +93,19 @@ describe("prepareRubEyes", () => {
         offset.x * direction > body.measure.hand * 0.1,
         `rub at ${second} seconds must pass across the nose bridge`,
       );
-      close(offset.y, 0, 0.0001);
-      close(offset.z, 0, 0.0001);
+      close(offset.y, 0, AutoMovieEngineFilmTolerance.REFINEMENT);
+      close(offset.z, 0, AutoMovieEngineFilmTolerance.REFINEMENT);
     }
     for (const t of [relax, taskEnd, atEyes, taskEnd + 0.1])
-      close(AutoMovieEngineVector3.length(relativeTip(t)), 0, 0.0001);
+      close(
+        AutoMovieEngineVector3.length(relativeTip(t)),
+        0,
+        AutoMovieEngineFilmTolerance.REFINEMENT,
+      );
     close(
       AutoMovieEngineVector3.distance(tip(motion.end), tip(0)),
       0,
-      0.0001,
+      AutoMovieEngineFilmTolerance.REFINEMENT,
     );
     const clearance = prepareClearance(body, face, curled);
     const frames: number = Math.ceil(motion.end * 48);

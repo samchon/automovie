@@ -26,7 +26,11 @@ describe("prepareExerciseKeyPinned", () => {
     assert.ok(Math.abs(atShifted.root.y - (atOrigin.root.y - 0.5)) <= 1e-9);
     assert.ok(Math.abs(atShifted.root.z - (atOrigin.root.z + 1.75)) <= 1e-9);
     assert.ok(Math.abs(atLifted.root.x - atOrigin.root.x) <= 1e-9);
-    assert.ok(Math.abs(atLifted.root.y - (atOrigin.root.y + 0.18)) <= 1e-9);
+    assert.ok(
+      Math.abs(
+        atLifted.root.y - (atOrigin.root.y + 0.18 * body.measure.stature),
+      ) <= 1e-9,
+    );
     assert.ok(Math.abs(atLifted.root.z - atOrigin.root.z) <= 1e-9);
   });
 });

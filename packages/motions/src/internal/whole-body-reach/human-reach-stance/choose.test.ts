@@ -49,7 +49,7 @@ describe("human-reach-stance choose", async () => {
   test("falls through lowering to turning when lowering probes stay false and turning succeeds", () => {
     let calls: number = 0;
     const chosen = choose(context, "right", {
-      lower: { x: -0.6, y: 0.9, z: -0.3 },
+      lower: { x: -0.2, y: 0.25, z: 0.35 },
       nearer: [0.5],
       entry: { stance: entryStance, result: false },
       probe: () => {

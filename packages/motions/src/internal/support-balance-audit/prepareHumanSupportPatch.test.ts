@@ -1,11 +1,10 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
+import { prepareHumanSupportPatchPoint } from "../seeded-variation/prepareHumanSupportPatchPoint";
 import { prepareHumanSupportPatch } from "./prepareHumanSupportPatch";
 
 describe("prepareHumanSupportPatch", async () => {
@@ -52,16 +51,17 @@ describe("prepareHumanSupportPatch", async () => {
     ]);
   });
 
-  test("falls back to the single touching bone point when no support transform is supplied", () => {
-    const read = prepareHumanSupportPatch(body, {
-      part: "rightHand",
-      kind: "bear",
+  test("falls back to the single touching surface point when no support transform is supplied", () => {
+    const contact = {
+      part: "rightHand" as const,
+      kind: "bear" as const,
       start: 0,
       end: 1,
-      support: { kind: "ground" },
-    });
+      support: { kind: "ground" as const },
+    };
+    const read = prepareHumanSupportPatch(body, contact);
     const points = read(bones);
     assert.equal(points.length, 1);
-    assert.deepEqual(points[0], bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition);
+    assert.deepEqual(points[0], prepareHumanSupportPatchPoint(body, contact)(bones));
   });
 });

@@ -38,7 +38,16 @@ describe("prepareHumanCleaningStroke", () => {
     assert.throws(
       () =>
         prepareHumanCleaningStroke(
-          motionActionContext(body, params),
+          motionActionContext(body, params, {
+            props: [
+              {
+                subject: "vacuum",
+                frame: origin,
+                points: {},
+                affordances: [],
+              },
+            ],
+          }),
           "vacuum",
           "forward",
           [{ side: "right", site: "handle" }],

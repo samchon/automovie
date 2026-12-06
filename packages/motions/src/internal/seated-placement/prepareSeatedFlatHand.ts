@@ -33,6 +33,7 @@ export function prepareSeatedFlatHand(
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
   ): IAutoMovieMotionHumanPosture => {
+    if (ratio <= 0) return posture;
     const shown: IAutoMovieMotionHumanPosture = {
       ...posture,
       joints: {

@@ -9,14 +9,17 @@ const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 describe("boneDependencies", () => {
   test("lists every unique ancestor channel from tip bone to hips in order", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
-    assert.deepEqual(boneDependencies(body, "hips"), ["root"]);
-    assert.deepEqual(boneDependencies(body, "head"), ["head", "trunk", "root"]);
+    assert.deepEqual(boneDependencies(body, "hips"), ["trunk"]);
+    assert.deepEqual(boneDependencies(body, "head"), ["head", "trunk"]);
     assert.deepEqual(boneDependencies(body, "rightHand"), [
+      "rightArm",
+      "trunk",
+    ]);
+    assert.deepEqual(boneDependencies(body, "rightIndexDistal"), [
       "rightHand",
       "rightArm",
       "trunk",
-      "root",
     ]);
-    assert.deepEqual(boneDependencies(body, "leftFoot"), ["leftLeg", "root"]);
+    assert.deepEqual(boneDependencies(body, "leftFoot"), ["leftLeg", "trunk"]);
   });
 });

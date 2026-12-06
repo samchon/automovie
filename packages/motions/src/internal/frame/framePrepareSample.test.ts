@@ -21,7 +21,7 @@ describe("framePrepareSample", () => {
     const fixedSample = framePrepareSample(context, {
       target: { type: "world", transform: fixedFrame },
     })(0.5);
-    assert.ok(vclose(fixedSample.frame.position, fixedFrame.position, 1e-12));
+    assert.ok(vclose(fixedSample.transform.position, fixedFrame.position, 1e-12));
     assert.ok(vclose(fixedSample.velocity, { x: 0, y: 0, z: 0 }, 1e-12));
 
     const movingContext = {
@@ -41,9 +41,9 @@ describe("framePrepareSample", () => {
       }),
     };
     const movingSample = framePrepareSample(movingContext, {
-      target: { type: "prop", entity: "cart" },
+      target: { type: "root", entity: "cart" },
     })(1.0);
-    assert.ok(vclose(movingSample.frame.position, { x: 2, y: 0, z: -0.5 }, 1e-9));
+    assert.ok(vclose(movingSample.transform.position, { x: 2, y: 0, z: -0.5 }, 1e-9));
     assert.ok(nclose(movingSample.velocity.x, 2, 1e-6));
     assert.ok(nclose(movingSample.velocity.z, -0.5, 1e-6));
   });

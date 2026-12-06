@@ -21,8 +21,14 @@ describe("prepareDecodeHumanArm", () => {
     const decode = prepareDecodeHumanArm(setup);
     const shoulder = prepareSolveHumanArmShoulder(setup);
 
-    const origin = decode([0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    for (const triple of [origin.upper, origin.lower, origin.hand])
+    const neutral = decode(
+      encode({
+        upper: [0, 0, 0],
+        lower: [0, 0, 0],
+        hand: [0, 0, 0],
+      }),
+    );
+    for (const triple of [neutral.upper, neutral.lower, neutral.hand])
       for (const angle of triple) assert.ok(nclose(angle, 0, 1e-6));
 
     const arm: IAutoMovieMotionHumanArmClearance.IArm = {

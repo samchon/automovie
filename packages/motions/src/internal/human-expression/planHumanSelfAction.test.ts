@@ -28,7 +28,7 @@ describe("planHumanSelfAction", () => {
     assert.ok(nclose((end - start) / start, 3 / 0.4));
     assert.ok(nclose((recover - end) / start, 0.15 / 0.4));
     assert.ok(nclose((plan.end - recover) / start, 1));
-    assert.equal(plan.events.filter(({ name }): boolean => name === "rollPeak").length, 3);
+    assert.equal(plan.events.filter(({ name }): boolean => /^rollPeak\d+$/.test(name)).length, 3);
     assert.equal(plan.decisive, "strokeStart");
     assert.equal(plan.overlay, true);
     assert.equal(plan.interrupts.stand?.[0]?.window.start, "recover");
@@ -39,7 +39,7 @@ describe("planHumanSelfAction", () => {
     const plan: IAutoMovieMotionHumanPrepared = planHumanSelfAction(
       motionActionContext(body, { kind: "shoulderRoll" }),
     );
-    assert.equal(plan.events.filter(({ name }): boolean => name === "rollPeak").length, 2);
+    assert.equal(plan.events.filter(({ name }): boolean => /^rollPeak\d+$/.test(name)).length, 2);
   });
 
   test("refuses a count that is not an integer", async () => {

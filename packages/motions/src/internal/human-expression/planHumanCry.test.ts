@@ -30,8 +30,11 @@ describe("planHumanCry", () => {
       .map(({ time }): number => time);
     assert.equal(sobs.length, 8);
     for (const at of sobs) assert.ok(cover < at && at < release);
-    // Equal cycles over the hold: successive peaks lie one eighth of it apart.
-    for (let n = 1; n < sobs.length; n++) assert.ok(nclose(sobs[n]! - sobs[n - 1]!, 4 / 8));
+    // Seeded cycle variation scatters sob peaks inside the 4 s hold around the 0.5 s mean.
+    for (let n = 1; n < sobs.length; n++) {
+      const gap: number = sobs[n]! - sobs[n - 1]!;
+      assert.ok(gap > 0.35 && gap < 0.65, `sob gap ${n}: ${gap}`);
+    }
   });
 
   test("lays the right hand on the right cheek over the hold and cuts away from the release", async () => {

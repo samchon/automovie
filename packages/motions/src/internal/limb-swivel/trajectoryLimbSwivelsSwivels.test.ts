@@ -47,10 +47,16 @@ describe("trajectoryLimbSwivelsSwivels", async () => {
     const midSeeds = reader(0.125);
     const endSeeds = reader(0.25);
     assert.ok(startSeeds.leftLeg !== undefined && startSeeds.rightLeg !== undefined);
+    assert.ok(endSeeds.leftLeg !== undefined && endSeeds.rightLeg !== undefined);
     assert.deepEqual(reader(-1), startSeeds);
     assert.deepEqual(reader(2), endSeeds);
     assert.deepEqual(reader(0.125), midSeeds);
-    assert.ok(nclose(startSeeds.leftLeg.swivel + startSeeds.rightLeg.swivel, 0, 1e-5));
+    // Left-limb swivel seeds are expressed in their mirror image (right-side convention),
+    // so a bilaterally symmetric stance yields matching left and right leg swivels.
+    assert.equal(startSeeds.leftLeg.branch, startSeeds.rightLeg.branch);
+    assert.ok(nclose(startSeeds.leftLeg.swivel, startSeeds.rightLeg.swivel, 1e-5));
+    assert.equal(endSeeds.leftLeg.branch, endSeeds.rightLeg.branch);
+    assert.ok(nclose(endSeeds.leftLeg.swivel, endSeeds.rightLeg.swivel, 1e-5));
     assert.equal(postureReads, 0);
   });
 });
