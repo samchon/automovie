@@ -7,8 +7,7 @@ import type {
 import {
   preparePhysicalTargetVelocity,
 } from "../physical-contact-targets/preparePhysicalTargetVelocity";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { scale, subtract } from "../vectors/vector3";
 
 export function prepareCreatePhysicalKinematicFrame(
   input: IAutoMoviePhysicalSimulationInput.IInput,

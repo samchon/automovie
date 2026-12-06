@@ -4,9 +4,7 @@ import type {
   IAutoMovieResolveLensAt,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { normalize } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { normalize, dot, subtract } from "../vectors/vector3";
 
 
 export function resolveLensAt(

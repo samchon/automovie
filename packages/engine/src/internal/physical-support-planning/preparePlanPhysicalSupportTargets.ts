@@ -15,8 +15,7 @@ import type {
 import {
   preparePhysicalSupportRootDrop,
 } from "./preparePhysicalSupportRootDrop";
-import { length } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { length, subtract } from "../vectors/vector3";
 
 export function preparePlanPhysicalSupportTargets(
   fixed: Pick<

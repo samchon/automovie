@@ -1,8 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { cross } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
+import { cross, length, scale } from "../vectors/vector3";
 
 /*
  * A unit vector perpendicular to a unit vector.

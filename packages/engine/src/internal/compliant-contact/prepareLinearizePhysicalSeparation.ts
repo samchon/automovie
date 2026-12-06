@@ -26,11 +26,13 @@ import type {
   ILinearizePhysicalSeparationSide,
 } from "./ILinearizePhysicalSeparationSide";
 import { prepareSide } from "./prepareSide";
-import { add } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
-import { scale as scaleVector3 } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import {
+  add,
+  dot,
+  length,
+  scale as scaleVector3,
+  subtract,
+} from "../vectors/vector3";
 
 export function prepareLinearizePhysicalSeparation(
   geometry: IAutoMoviePreparePhysicalGeometry.IQueries,

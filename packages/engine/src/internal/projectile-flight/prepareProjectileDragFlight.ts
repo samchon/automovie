@@ -5,9 +5,7 @@ import { PROJECTILE_DRAG_INTEGRATION } from "./PROJECTILE_DRAG_INTEGRATION";
 import { projectileDragSearchStart } from "./projectileDragSearchStart";
 import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
-import { length } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { length, scale, subtract } from "../vectors/vector3";
 import type { ProjectileDragFlightChunk } from "./ProjectileDragFlightChunk";
 import { flightProjectileDragFlightTime } from "./flightProjectileDragFlightTime";
 

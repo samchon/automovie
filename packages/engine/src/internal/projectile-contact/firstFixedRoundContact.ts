@@ -4,9 +4,8 @@ import type { IPreparedProjectileCollider } from "./IPreparedProjectileCollider"
 import { prepareProjectileRoundContact } from "./prepareProjectileRoundContact";
 import { projectileFixedRound } from "./projectileFixedRound";
 import { add } from "../vectors/vector3";
-import { identity } from "../rotation/quaternion";
+import { identity, rotateVector } from "../rotation/quaternion";
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
-import { rotateVector } from "../rotation/quaternion";
 import type { IFirstProjectileContactPlaneCollider } from "./IFirstProjectileContactPlaneCollider";
 import type { IFirstProjectileContactRoundCollider } from "./IFirstProjectileContactRoundCollider";
 import { prepareFirstProjectileContactAdjacent } from "./prepareFirstProjectileContactAdjacent";

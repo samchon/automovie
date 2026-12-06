@@ -8,12 +8,14 @@ import type {
 import type {
   IDistributePhysicalSupportWrenchForce,
 } from "./IDistributePhysicalSupportWrenchForce";
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { length as lengthVector3 } from "../vectors/vector3";
-import { scale as scaleVector3 } from "../vectors/vector3";
+import {
+  add,
+  cross,
+  length as lengthVector3,
+  scale as scaleVector3,
+  subtract,
+} from "../vectors/vector3";
 import { solveQuadraticProgram } from "../quadratic-program/quadraticProgram";
-import { subtract } from "../vectors/vector3";
 
 export function distributePhysicalSupportWrench(
   input: IAutoMovieDistributePhysicalSupportWrench.IInput,

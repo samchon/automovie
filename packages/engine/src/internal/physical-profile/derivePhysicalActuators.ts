@@ -7,14 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
-import { length } from "../vectors/vector3";
-import { multiply } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
-import { subtract } from "../vectors/vector3";
+import { add, cross, dot, length, subtract } from "../vectors/vector3";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 
 export function derivePhysicalActuators(
   segments: readonly IAutoMoviePhysicalSegment[],

@@ -1,6 +1,5 @@
 import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieVector3 } from "@automovie/interface";
-import { dot } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { dot, subtract } from "../vectors/vector3";
 import { prepareFirstNonPositive } from "./prepareFirstNonPositive";
 
 export function preparePlaneCrossing(

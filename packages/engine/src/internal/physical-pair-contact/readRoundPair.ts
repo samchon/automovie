@@ -9,14 +9,16 @@ import type {
   IPhysicalShapeFrame,
 } from "../physical-shape/frame/IPhysicalShapeFrame";
 import type { IRoundContact } from "./IRoundContact";
-import { addScaled } from "../vectors/vector3";
+import {
+  addScaled,
+  cross,
+  dot,
+  length,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import { closestPointsBetweenSegments } from "../segment-geometry/segmentDistanceOperations";
-import { cross } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
 
 export function readRoundPair(
   shapeA: IRoundContact,

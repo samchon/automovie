@@ -3,8 +3,7 @@ import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngin
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
 import { toMotionKeyFraction, addMotionKeyFractions, scaleMotionKeyFraction, multiplyMotionKeyFractions, subtractMotionKeyFractions, divideMotionKeyFractions, compareMotionKeyFractions, roundMotionKeyFraction, type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-import { addScaled } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
+import { addScaled, length } from "../vectors/vector3";
 import type { IFirstProjectilePlaneContactPlaneCandidate } from "./IFirstProjectilePlaneContactPlaneCandidate";
 import type { IFirstProjectilePlaneContactPlaneCrossing } from "./IFirstProjectilePlaneContactPlaneCrossing";
 import type { IFirstProjectilePlaneContactPlaneGap } from "./IFirstProjectilePlaneContactPlaneGap";

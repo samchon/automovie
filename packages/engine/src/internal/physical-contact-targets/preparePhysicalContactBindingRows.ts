@@ -4,14 +4,11 @@ import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
 import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryProjection } from "../physical-geometry/preparePhysicalGeometryProjection";
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
-import { add } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
+import { add, scale, subtract } from "../vectors/vector3";
+import { inverse, rotateVector } from "../rotation/quaternion";
 import { prepareLinearizePhysicalSeparation } from "../compliant-contact/prepareLinearizePhysicalSeparation";
 import { preparePhysicalShapeSurfaceAnchor } from "../physical-shape-reads/preparePhysicalShapeSurfaceAnchor";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
-import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
 import { shapePhysicalContactBindingRows } from "./shapePhysicalContactBindingRows";
 
 /**

@@ -26,11 +26,8 @@ import type { IShapeContact } from "./IShapeContact";
 import { SHAPE_NEAREST_AT } from "./SHAPE_NEAREST_AT";
 import type { ShapeNearestAt } from "./ShapeNearestAt";
 import { readRoundPair } from "./readRoundPair";
-import { add } from "../vectors/vector3";
-import { addScaled } from "../vectors/vector3";
+import { add, addScaled, scale, subtract } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
 
 export function readShapePairContact(
   a: IShapeContact,

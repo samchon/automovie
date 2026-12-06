@@ -7,8 +7,7 @@ import type {
 
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 import { AutoMovieEngineStaging } from "../../film/AutoMovieEngineStaging";
-import { subtract } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
+import { subtract, length } from "../vectors/vector3";
 
 /**
  * Validate one staged camera's lens, depth range, depth precision, aim and

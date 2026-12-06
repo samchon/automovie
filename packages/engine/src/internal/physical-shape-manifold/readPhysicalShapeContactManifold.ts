@@ -8,10 +8,7 @@ import { hull } from "./hull";
 import { intersect } from "./intersect";
 import { perpendicular } from "./perpendicular";
 import { prepareHeight } from "./prepareHeight";
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
+import { add, cross, dot, scale } from "../vectors/vector3";
 
 export function readPhysicalShapeContactManifold(
   band: number,

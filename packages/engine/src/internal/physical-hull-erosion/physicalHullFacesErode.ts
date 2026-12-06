@@ -3,12 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
 
 export function physicalHullFacesErode(
   hull: IAutoMoviePhysicalHullFaces.IHull,

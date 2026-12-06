@@ -20,9 +20,11 @@ import type {
   IMeasurePhysicalJointLimitsAxis,
 } from "./IMeasurePhysicalJointLimitsAxis";
 import { prepareComponent } from "./prepareComponent";
-import { inverse as inverseQuaternion } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
-import { normalize } from "../rotation/quaternion";
+import {
+  inverse as inverseQuaternion,
+  multiply,
+  normalize,
+} from "../rotation/quaternion";
 import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";
 import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
 import { prepareNearestAngleAlias } from "../rotation/rotationOperations";

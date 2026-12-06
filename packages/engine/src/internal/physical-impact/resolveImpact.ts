@@ -9,12 +9,14 @@ import { EMBED_SPEED } from "./EMBED_SPEED";
 import { THROUGH_SPEED } from "./THROUGH_SPEED";
 import { THROUGH_TRANSFER } from "./THROUGH_TRANSFER";
 import { assertImpactBody } from "./assertImpactBody";
-import { add } from "../vectors/vector3";
-import { create } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { normalize } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import {
+  add,
+  create,
+  dot,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 
 export function resolveImpact(
   a: IAutoMovieImpactBodyState,

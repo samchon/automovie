@@ -3,9 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type {
   AutoMovieEngineXpbdBody,
 } from "../../physics/AutoMovieEngineXpbdBody";
-import { cross as crossVector3 } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { cross as crossVector3, dot, subtract } from "../vectors/vector3";
 
 /*
  * Directional point inverse mass `1/m + (r x n) . I^-1 (r x n)` with the

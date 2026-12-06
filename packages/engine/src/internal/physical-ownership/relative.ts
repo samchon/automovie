@@ -4,11 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { cross } from "../vectors/vector3";
-import { inverse as inverseQuaternion } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
-import { subtract } from "../vectors/vector3";
+import { cross, subtract } from "../vectors/vector3";
+import {
+  inverse as inverseQuaternion,
+  multiply,
+  rotateVector,
+} from "../rotation/quaternion";
 
 /*
  * Parent-relative spatial derivatives include transport by the parent's actual

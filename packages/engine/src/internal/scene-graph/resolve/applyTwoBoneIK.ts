@@ -10,19 +10,21 @@ import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
 import { shortestArcBetween } from "../../rotation/shortestArcBetween";
-import { position } from "../../matrix/matrix4";
-import { decompose } from "../../matrix/matrix4";
-import { compose } from "../../matrix/matrix4";
-import { rotateVector } from "../../rotation/quaternion";
-import { prepareAxisAngle } from "../../rotation/quaternion";
-import { prepareSlerp } from "../../rotation/quaternion";
-import { multiply } from "../../rotation/quaternion";
-import { subtract } from "../../vectors/vector3";
-import { length } from "../../vectors/vector3";
-import { normalize } from "../../vectors/vector3";
-import { scale } from "../../vectors/vector3";
-import { cross } from "../../vectors/vector3";
-import { add } from "../../vectors/vector3";
+import { position, decompose, compose } from "../../matrix/matrix4";
+import {
+  rotateVector,
+  prepareAxisAngle,
+  prepareSlerp,
+  multiply,
+} from "../../rotation/quaternion";
+import {
+  subtract,
+  length,
+  normalize,
+  scale,
+  cross,
+  add,
+} from "../../vectors/vector3";
 
 /**
  * Bend a root, mid and tip chain analytically so its tip reaches the goal.

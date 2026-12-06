@@ -9,13 +9,8 @@ import type {
 import {
   readPhysicalShapeHull,
 } from "../convex-hull/physical-hull/readPhysicalShapeHull";
-import { add } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
-import { normalize } from "../vectors/vector3";
-import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
+import { add, dot, normalize, scale } from "../vectors/vector3";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 
 export function preparePhysicalShapeSurfaceAnchor(
   shape: IAutoMoviePhysicalShape,

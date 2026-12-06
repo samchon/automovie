@@ -7,8 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import { multiply } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
+import { multiply, rotateVector } from "../rotation/quaternion";
 
 /** Prepare the torque a swinging hip exerts on its thigh, in world N m (Yin, Loken and van de Panne 2007, Section 3.2). */
 export function preparePhysicalRootSwingHip(

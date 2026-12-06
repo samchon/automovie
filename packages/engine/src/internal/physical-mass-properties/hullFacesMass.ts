@@ -6,11 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { physicalPrincipalAxes } from "./physicalPrincipalAxes";
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { add, cross, dot, scale, subtract } from "../vectors/vector3";
 
 export function hullFacesMass(
   hull: IAutoMoviePhysicalHullFaces.IHull,

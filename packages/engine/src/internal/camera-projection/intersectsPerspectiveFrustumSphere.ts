@@ -6,8 +6,7 @@ import type {
 
 import { deliveryCropNdc } from "./deliveryCropNdc";
 import { sphereMeetsSidePlanes } from "./sphereMeetsSidePlanes";
-import { rotateVector } from "../rotation/quaternion";
-import { inverse } from "../rotation/quaternion";
+import { rotateVector, inverse } from "../rotation/quaternion";
 import { subtract } from "../vectors/vector3";
 
 export function intersectsPerspectiveFrustumSphere(

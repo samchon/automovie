@@ -3,12 +3,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { add } from "../vectors/vector3";
-import { inverse as inverseQuaternion } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
-import { normalize } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
-import { subtract } from "../vectors/vector3";
+import { add, subtract } from "../vectors/vector3";
+import {
+  inverse as inverseQuaternion,
+  multiply,
+  normalize,
+  rotateVector,
+} from "../rotation/quaternion";
 
 export function prepareSetPhysicalTargetJointRotation(
   joint: IAutoMoviePhysicalJoint,

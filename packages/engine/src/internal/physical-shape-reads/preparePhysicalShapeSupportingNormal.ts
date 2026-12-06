@@ -21,16 +21,16 @@ import {
 import { AXES } from "./AXES";
 import type { ISupportingFace } from "./ISupportingFace";
 import { ROUNDING } from "./ROUNDING";
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
-import { length as lengthVector3 } from "../vectors/vector3";
-import { multiply } from "../rotation/quaternion";
-import { normalize } from "../vectors/vector3";
-import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import {
+  add,
+  cross,
+  dot,
+  length as lengthVector3,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 
 export function preparePhysicalShapeSupportingNormal(
   shape: IAutoMoviePhysicalShape,

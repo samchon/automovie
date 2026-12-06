@@ -24,14 +24,15 @@ import { WHIP_SECONDS } from "./WHIP_SECONDS";
 import { frameKeyTimes } from "./frameKeyTimes";
 import { lookRotation } from "./lookRotation";
 import { samePose } from "./samePose";
-import { prepareAxisAngle } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
-import { subtract } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
-import { normalize } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { add } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
+import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
+import {
+  subtract,
+  length,
+  normalize,
+  cross,
+  add,
+  scale,
+} from "../vectors/vector3";
 import { prepareEase } from "../keyframes/motionSampling";
 
 export function compileCameraMove(

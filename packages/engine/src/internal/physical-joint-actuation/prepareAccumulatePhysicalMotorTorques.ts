@@ -17,13 +17,8 @@ import {
 import type {
   IAccumulatePhysicalMotorTorquesLink,
 } from "./IAccumulatePhysicalMotorTorquesLink";
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { add, cross, scale, subtract } from "../vectors/vector3";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 
 export function prepareAccumulatePhysicalMotorTorques(
   fixed: Pick<

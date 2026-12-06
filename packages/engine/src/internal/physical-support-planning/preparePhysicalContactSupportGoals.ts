@@ -26,9 +26,8 @@ import type {
 import type {
   IPhysicalContactSupportGoalsPattern,
 } from "./IPhysicalContactSupportGoalsPattern";
-import { length } from "../vectors/vector3";
+import { length, subtract } from "../vectors/vector3";
 import { preparePhysicalRecoverySupportGoalsCompute } from "../physical-push-recovery/preparePhysicalRecoverySupportGoalsCompute";
-import { subtract } from "../vectors/vector3";
 
 export function preparePhysicalContactSupportGoals(
   body: IAutoMoviePhysicalSimulationInput.IBody,

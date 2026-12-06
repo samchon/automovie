@@ -16,8 +16,7 @@ import type {
   PhysicalContactFeatureAtBand,
 } from "./PhysicalContactFeatureAtBand";
 import { prepareLocal } from "./prepareLocal";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { scale, subtract } from "../vectors/vector3";
 
 export function prepareSide(
   featureA: PhysicalContactFeatureAtBand,

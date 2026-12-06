@@ -4,14 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
+import { add, cross, dot, scale } from "../vectors/vector3";
+import { inverse, multiply } from "../rotation/quaternion";
 import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
-import { scale } from "../vectors/vector3";
 
 /**
  * A joint rotation brought inside its clinical swing-twist limit (Baerlocher

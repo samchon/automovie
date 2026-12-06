@@ -9,9 +9,11 @@ import type {
   AutoMovieEnginePhysicsGjkTypes,
 } from "../../physics/AutoMovieEnginePhysicsGjkTypes";
 import { add } from "../vectors/vector3";
-import { inverse as inverseQuaternion } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
+import {
+  inverse as inverseQuaternion,
+  multiply,
+  rotateVector,
+} from "../rotation/quaternion";
 
 export function preparePhysicalShapeGjkSupport(
   shape: IAutoMoviePhysicalShape,

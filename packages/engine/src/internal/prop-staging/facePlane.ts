@@ -4,8 +4,7 @@ import {
 } from "@automovie/interface";
 
 import { EDGE_ON_TOLERANCE } from "./EDGE_ON_TOLERANCE";
-import { cross } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
+import { cross, length } from "../vectors/vector3";
 
 /**
  * The plane a transform carries its local XZ plane onto, spelled as the height

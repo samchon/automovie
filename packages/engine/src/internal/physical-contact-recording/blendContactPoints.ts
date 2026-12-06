@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { add } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
+import { add, scale } from "../vectors/vector3";
 
 export function blendContactPoints(
   a: IAutoMovieVector3,

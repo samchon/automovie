@@ -53,7 +53,7 @@ export async function computePhysicalKinematicFrames(
           target.coupledGroup !== undefined,
       ),
   )
-    ? await createNativePhysicalGeometryQueries()
+    ? createNativePhysicalGeometryQueries()
     : undefined;
   const create = prepareCreatePhysicalKinematicFrame(
     input,

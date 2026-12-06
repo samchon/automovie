@@ -11,9 +11,7 @@ import type { IPerformer } from "./IPerformer";
 import { inFrame } from "./inFrame";
 import { prepareWorldRootAt } from "./prepareWorldRootAt";
 import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic";
-import { subtract } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
+import { subtract, length, dot } from "../vectors/vector3";
 
 /**
  * The framing and silhouette notes, from one table of cameras and roots.

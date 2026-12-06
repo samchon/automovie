@@ -12,8 +12,7 @@ import {
 import type {
   IPhysicalSupportRootDropLimb,
 } from "./IPhysicalSupportRootDropLimb";
-import { length as lengthVector3 } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { length as lengthVector3, subtract } from "../vectors/vector3";
 
 export function preparePhysicalSupportRootDrop(
   fixed: Pick<

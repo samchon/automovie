@@ -2,9 +2,7 @@ import type { IAutoMovieVector3, IAutoMovieProjectileFirstContact } from "@autom
 
 import { prepareProjectilePlaneDeparture } from "./prepareProjectilePlaneDeparture";
 import { readProjectileColliderDeparture } from "./readProjectileColliderDeparture";
-import { normalize } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { normalize, scale, subtract } from "../vectors/vector3";
 
 /**
  * A fixed plane, solid on the side its normal points away from: the ground.

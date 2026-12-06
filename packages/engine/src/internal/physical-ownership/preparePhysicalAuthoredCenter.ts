@@ -10,10 +10,8 @@ import type {
 import type {
   IPhysicalAuthoredCenterSegment,
 } from "./IPhysicalAuthoredCenterSegment";
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
+import { add, cross, scale } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
 
 export function preparePhysicalAuthoredCenter(
   profile: IAutoMoviePhysicalProfile,

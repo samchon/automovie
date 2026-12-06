@@ -10,17 +10,13 @@ import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
 import { shortestArcBetween } from "../../rotation/shortestArcBetween";
-import { position } from "../../matrix/matrix4";
-import { decompose } from "../../matrix/matrix4";
-import { compose } from "../../matrix/matrix4";
-import { rotateVector } from "../../rotation/quaternion";
-import { prepareSlerp } from "../../rotation/quaternion";
-import { multiply } from "../../rotation/quaternion";
-import { length } from "../../vectors/vector3";
-import { subtract } from "../../vectors/vector3";
-import { normalize } from "../../vectors/vector3";
-import { add } from "../../vectors/vector3";
-import { scale } from "../../vectors/vector3";
+import { position, decompose, compose } from "../../matrix/matrix4";
+import {
+  rotateVector,
+  prepareSlerp,
+  multiply,
+} from "../../rotation/quaternion";
+import { length, subtract, normalize, add, scale } from "../../vectors/vector3";
 
 /**
  * Apply CCD or FABRIK to a world-space chain and update the caller's

@@ -3,8 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
+import { inverse, multiply } from "../rotation/quaternion";
 
 export function preparePhysicalJointRelativeRotation(
   joint: IAutoMoviePhysicalJoint,

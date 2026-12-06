@@ -5,11 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
+import { add, dot } from "../vectors/vector3";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 
 export function preparePhysicalShapeSpan(
   shape: IAutoMoviePhysicalShape,

@@ -3,10 +3,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add } from "../vectors/vector3";
-import { length as lengthVector3 } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import {
+  add,
+  length as lengthVector3,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 
 export function projectPhysicalSupportReach(
   input: IAutoMovieProjectPhysicalSupportReach.IInput,

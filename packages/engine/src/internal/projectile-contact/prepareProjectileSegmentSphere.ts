@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { dot } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { dot, subtract } from "../vectors/vector3";
 
 /** Bind the sphere once while retaining radius refusal at the first segment. */
 export function prepareProjectileSegmentSphere(

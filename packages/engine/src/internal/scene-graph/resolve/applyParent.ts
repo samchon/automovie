@@ -5,8 +5,7 @@ import {
 } from "@automovie/interface";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
-import { decompose } from "../../matrix/matrix4";
-import { compose } from "../../matrix/matrix4";
+import { decompose, compose } from "../../matrix/matrix4";
 
 /**
  * Give the owner the parent's world translation, rotation or scale, as flagged.

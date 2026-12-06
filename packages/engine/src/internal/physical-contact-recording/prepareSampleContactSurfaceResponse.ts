@@ -8,8 +8,7 @@ import type {
 import {
   prepareSamplePhysicalContactEvents,
 } from "./prepareSamplePhysicalContactEvents";
-import { length } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { length, subtract } from "../vectors/vector3";
 
 export function prepareSampleContactSurfaceResponse(
   fixed: Omit<

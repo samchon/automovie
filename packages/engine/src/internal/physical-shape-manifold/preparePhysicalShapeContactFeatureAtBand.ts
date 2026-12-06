@@ -5,11 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { multiply } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
+import { add, dot, scale } from "../vectors/vector3";
+import { multiply, rotateVector } from "../rotation/quaternion";
 
 export function preparePhysicalShapeContactFeatureAtBand(
   shape: IAutoMoviePhysicalShape,

@@ -19,13 +19,10 @@ import type { IPhysicalSupportTrackingLimb } from "./IPhysicalSupportTrackingLim
 import type { IPhysicalSupportTrackingLowest } from "./IPhysicalSupportTrackingLowest";
 import type { IPhysicalSupportTrackingTrackLimb } from "./IPhysicalSupportTrackingTrackLimb";
 import { preparePhysicalTrackingForce } from "../physical-tracking/preparePhysicalTrackingForce";
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
+import { add, cross, length, subtract } from "../vectors/vector3";
 import { prepareAccumulatePhysicalMotorTorques } from "../physical-joint-actuation/prepareAccumulatePhysicalMotorTorques";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { rotateVector } from "../rotation/quaternion";
-import { subtract } from "../vectors/vector3";
 
 /** Prepare a body's support tracking of its footfall pattern. */
 export function preparePhysicalSupportTracking(

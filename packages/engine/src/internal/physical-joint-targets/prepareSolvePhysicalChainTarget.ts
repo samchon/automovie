@@ -32,16 +32,20 @@ import {
 } from "./prepareSetPhysicalTargetJointRotation";
 import { smallestEigenvalue } from "./smallestEigenvalue";
 import { solve3 } from "./solve3";
-import { add } from "../vectors/vector3";
-import { component } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
-import { length } from "../vectors/vector3";
-import { multiply } from "../rotation/quaternion";
-import { prepareAxisAngle } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
-import { subtract } from "../vectors/vector3";
+import {
+  add,
+  component,
+  cross,
+  dot,
+  length,
+  subtract,
+} from "../vectors/vector3";
+import {
+  inverse,
+  multiply,
+  prepareAxisAngle,
+  rotateVector,
+} from "../rotation/quaternion";
 
 export function prepareSolvePhysicalChainTarget(
   fixed: Omit<IAutoMovieSolvePhysicalChainTarget.IInput, "targets" | "goal">,

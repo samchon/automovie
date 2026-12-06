@@ -5,10 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { readPhysicalTargetVelocity } from "./readPhysicalTargetVelocity";
-import { add } from "../vectors/vector3";
+import { add, scale, subtract } from "../vectors/vector3";
 import { prepareSlerp } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
 
 /**
  * Prepare one interval's sampler from copies of its two poses.

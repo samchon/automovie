@@ -26,11 +26,13 @@ import { inverseMass } from "./inverseMass";
 import { prepareCompliantShape } from "./prepareCompliantShape";
 import { received } from "./received";
 import { transfer } from "./transfer";
-import { add } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
-import { scale as scaleVector3 } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import {
+  add,
+  dot,
+  length,
+  scale as scaleVector3,
+  subtract,
+} from "../vectors/vector3";
 
 export function prepareSolvePhysicalCompliantContacts(
   world: AutoMovieEngineXpbdWorld,

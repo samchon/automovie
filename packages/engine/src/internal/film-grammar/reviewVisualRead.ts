@@ -16,8 +16,7 @@ import { cameraNotes } from "./cameraNotes";
 import { grammarDiagnosticsToReviewNotes } from "./grammarDiagnosticsToReviewNotes";
 import { missNote } from "./missNote";
 import { prepareWorldRootAt } from "./prepareWorldRootAt";
-import { length } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { length, subtract } from "../vectors/vector3";
 import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
 
 export function reviewVisualRead(

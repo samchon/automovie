@@ -1,10 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { cross } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { length as lengthVector3 } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import {
+  cross,
+  dot,
+  length as lengthVector3,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 
 /*
  * The height along `n` at which the line through `p` along `n` meets a feature:

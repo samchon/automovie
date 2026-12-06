@@ -10,13 +10,10 @@ import type { AutoMovieEnginePhysicalWorldBalanceTracking } from "../../physics/
 import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { IPhysicalWorldBalanceVelocityLimb } from "./IPhysicalWorldBalanceVelocityLimb";
 import { preparePhysicalWorldBalanceDisturbance } from "./preparePhysicalWorldBalanceDisturbance";
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
+import { add, cross, scale, subtract } from "../vectors/vector3";
 import { preparePhysicalAuthoredCenter } from "../physical-ownership/preparePhysicalAuthoredCenter";
 import { preparePhysicalBalanceAdvance } from "../physical-balance/preparePhysicalBalanceAdvance";
 import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
 
 /** Prepare a body's world-frame balance tracking. */
 export function preparePhysicalWorldBalanceTracking(

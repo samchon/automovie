@@ -1,7 +1,6 @@
 import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalJointAxis, IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieSolvePhysicalTargetStep } from "@automovie/interface";
 import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
+import { inverse, multiply } from "../rotation/quaternion";
 import { solvePhysicalTargetStep } from "../physical-joint-targets/solvePhysicalTargetStep";
 import type { IPhysicalTargetForestInput } from "./IPhysicalTargetForestInput";
 import type { IPhysicalTargetForestResult } from "./IPhysicalTargetForestResult";

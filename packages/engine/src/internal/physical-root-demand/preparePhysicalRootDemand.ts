@@ -21,16 +21,13 @@ import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex"
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { preparePhysicalRootDemandIntegrate } from "./preparePhysicalRootDemandIntegrate";
 import { PHYSICAL_STANCE_BALANCE_TORSO_ERROR } from "../physical-stance/PHYSICAL_STANCE_BALANCE_TORSO_ERROR";
-import { add } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
+import { add, dot, scale } from "../vectors/vector3";
+import { inverse, multiply } from "../rotation/quaternion";
 import { preparePhysicalBalanceCentroidalTask } from "../physical-balance/preparePhysicalBalanceCentroidalTask";
 import { preparePhysicalStanceDemand } from "../physical-stance/preparePhysicalStanceDemand";
 import { preparePhysicalStanceSwingMomentum } from "../physical-stance/preparePhysicalStanceSwingMomentum";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { saturatePhysicalStanceBalance } from "../physical-stance/saturatePhysicalStanceBalance";
-import { scale } from "../vectors/vector3";
 import { spinPhysicalStanceSwing } from "../physical-stance/spinPhysicalStanceSwing";
 
 /** Prepare the root's momentum demand under internal actuation and the centre-of-pressure integral after it. */

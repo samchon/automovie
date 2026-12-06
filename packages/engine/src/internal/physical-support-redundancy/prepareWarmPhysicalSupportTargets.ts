@@ -18,8 +18,7 @@ import type {
 import {
   prepareResolvePhysicalSupportRedundancy,
 } from "./prepareResolvePhysicalSupportRedundancy";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
+import { inverse, multiply } from "../rotation/quaternion";
 
 export function prepareWarmPhysicalSupportTargets(
   fixed: Omit<

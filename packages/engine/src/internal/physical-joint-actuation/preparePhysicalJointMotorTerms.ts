@@ -15,8 +15,7 @@ import type { IPhysicalJointMotorTerms } from "./IPhysicalJointMotorTerms";
 import {
   prepareProjectPhysicalJointVelocity,
 } from "./prepareProjectPhysicalJointVelocity";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
+import { inverse, multiply } from "../rotation/quaternion";
 
 export function preparePhysicalJointMotorTerms(
   prepared: Pick<IAutoMoviePhysicalJointMotorCommand.IInput, "joint" | "timestep">,

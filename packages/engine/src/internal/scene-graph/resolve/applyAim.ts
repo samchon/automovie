@@ -9,19 +9,21 @@ import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
 import { shortestArcBetween } from "../../rotation/shortestArcBetween";
-import { decompose } from "../../matrix/matrix4";
-import { position } from "../../matrix/matrix4";
-import { compose } from "../../matrix/matrix4";
-import { prepareSlerp } from "../../rotation/quaternion";
-import { rotateVector } from "../../rotation/quaternion";
-import { prepareAxisAngle } from "../../rotation/quaternion";
-import { multiply } from "../../rotation/quaternion";
-import { subtract } from "../../vectors/vector3";
-import { length } from "../../vectors/vector3";
-import { normalize } from "../../vectors/vector3";
-import { scale } from "../../vectors/vector3";
-import { dot } from "../../vectors/vector3";
-import { cross } from "../../vectors/vector3";
+import { decompose, position, compose } from "../../matrix/matrix4";
+import {
+  prepareSlerp,
+  rotateVector,
+  prepareAxisAngle,
+  multiply,
+} from "../../rotation/quaternion";
+import {
+  subtract,
+  length,
+  normalize,
+  scale,
+  dot,
+  cross,
+} from "../../vectors/vector3";
 
 /**
  * Turn the owner's aim axis toward the target, rolling its up axis toward

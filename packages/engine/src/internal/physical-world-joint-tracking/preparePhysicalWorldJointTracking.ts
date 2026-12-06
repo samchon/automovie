@@ -13,17 +13,14 @@ import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbd
 import type { IPhysicalWorldJointTrackingLimb } from "./IPhysicalWorldJointTrackingLimb";
 import type { IPhysicalWorldJointTrackingRole } from "./IPhysicalWorldJointTrackingRole";
 import type { IPhysicalWorldJointTrackingJoint } from "./IPhysicalWorldJointTrackingJoint";
-import { add } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
+import { add, subtract } from "../vectors/vector3";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { physicalJointEffort } from "../physical-joint-actuation/physicalJointEffort";
 import { physicalRecoveryLifted } from "../physical-recovery-steps/physicalRecoveryLifted";
 import { prepareConfigurePhysicalJointMotor } from "../physical-joint-actuation/prepareConfigurePhysicalJointMotor";
 import { preparePhysicalRecoveryLimbSwing } from "../physical-recovery-steps/preparePhysicalRecoveryLimbSwing";
 import { preparePhysicalStanceJointTargetCompute } from "../physical-stance/preparePhysicalStanceJointTargetCompute";
 import { ratePhysicalSwingReference } from "../physical-span/ratePhysicalSwingReference";
-import { rotateVector } from "../rotation/quaternion";
-import { subtract } from "../vectors/vector3";
 
 /** Prepare a body's world-frame joint tracking of its sampled goals. */
 export function preparePhysicalWorldJointTracking(

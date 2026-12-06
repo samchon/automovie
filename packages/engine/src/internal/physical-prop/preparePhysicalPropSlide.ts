@@ -5,12 +5,8 @@ import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEngineP
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-import { addScaled } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
+import { addScaled, dot, length, normalize, scale } from "../vectors/vector3";
 import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
-import { length } from "../vectors/vector3";
-import { normalize } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
 import type { IPhysicalPropSlideSegment } from "./IPhysicalPropSlideSegment";
 import { motionPhysicalPropSlide } from "./motionPhysicalPropSlide";
 import { placePhysicalPropSlide } from "./placePhysicalPropSlide";

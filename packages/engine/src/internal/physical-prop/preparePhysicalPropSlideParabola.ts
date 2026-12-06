@@ -1,6 +1,5 @@
 import type { IAutoMovieMotionFrameSample, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { addScaled } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
+import { addScaled, scale } from "../vectors/vector3";
 import type { IPhysicalPropSlideSegment } from "./IPhysicalPropSlideSegment";
 
 /** Prepare the fixed coefficients of a constant-acceleration segment. */

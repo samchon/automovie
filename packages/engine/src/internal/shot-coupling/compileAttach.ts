@@ -12,8 +12,7 @@ import {
 import type { AutoMovieEngineFilmTypes } from "../../film/AutoMovieEngineFilmTypes";
 import { IDENTITY_OFFSET } from "./IDENTITY_OFFSET";
 import { prepareResolveAttachment } from "../kinematics/attachment/prepareResolveAttachment";
-import { rotateVector } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
+import { rotateVector, multiply } from "../rotation/quaternion";
 import { of } from "../rigid-transforms/transform";
 import { add } from "../vectors/vector3";
 import { prepareSamplePose } from "../keyframes/motionSampling";

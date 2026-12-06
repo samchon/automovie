@@ -7,10 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareProjectileDragSearch } from "./prepareProjectileDragSearch";
-import { add } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
+import { add, length, scale } from "../vectors/vector3";
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
-import { scale } from "../vectors/vector3";
 
 /**
  * Prepare a segment for its centre and velocity at any second: a flight read

@@ -1,9 +1,5 @@
 import type { IAutoMovieVector3, IAutoMovieProjectileContinue } from "@automovie/interface";
-import { addScaled } from "../vectors/vector3";
-import { copy } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
+import { addScaled, copy, cross, length, scale } from "../vectors/vector3";
 import type { IProjectileTangentResponse } from "./IProjectileTangentResponse";
 import { PROJECTILE_TANGENT_STILL } from "./PROJECTILE_TANGENT_STILL";
 

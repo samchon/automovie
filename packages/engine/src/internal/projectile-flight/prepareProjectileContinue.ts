@@ -1,11 +1,13 @@
 import type { IAutoMovieProjectile, IAutoMovieProjectileContinue, IAutoMovieHit, IAutoMovieProjectileState, IAutoMovieVector3 } from "@automovie/interface";
 import { resolveProjectileTangent } from "./resolveProjectileTangent";
-import { add } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
-import { normalize } from "../vectors/vector3";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import {
+  add,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { IProjectileContinueHeld } from "./IProjectileContinueHeld";
 import { PROJECTILE_CONTINUE_STILL } from "./PROJECTILE_CONTINUE_STILL";
 import { admitProjectileContinue } from "./admitProjectileContinue";

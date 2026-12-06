@@ -6,11 +6,8 @@ import type {
 import type {
   AutoMovieEnginePhysicsTrackingTypes,
 } from "../../physics/AutoMovieEnginePhysicsTrackingTypes";
-import { add } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
+import { add, length, scale, subtract } from "../vectors/vector3";
 import { preparePhysicalTrackingForce } from "../physical-tracking/preparePhysicalTrackingForce";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
 
 export function preparePhysicalRootExternal(
   fixed: Pick<

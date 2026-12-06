@@ -8,10 +8,12 @@ import type {
 import type { IPhysicalRootLatchedAnchor } from "./IPhysicalRootLatchedAnchor";
 import type { IPhysicalRootLatchedSeatingEntry } from "./IPhysicalRootLatchedSeatingEntry";
 import type { PhysicalRootLatchedHeading } from "./PhysicalRootLatchedHeading";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
-import { prepareAxisAngle } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
+import {
+  inverse,
+  multiply,
+  prepareAxisAngle,
+  rotateVector,
+} from "../rotation/quaternion";
 
 /** Prepare the mean yaw the latched stance feet have turned (Pratt et al., M2V2, Section VII-C). */
 export function preparePhysicalRootLatchedHeading(

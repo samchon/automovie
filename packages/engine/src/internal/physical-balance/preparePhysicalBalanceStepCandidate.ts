@@ -4,14 +4,13 @@ import { PHYSICAL_BALANCE_MAXIMUM_PASSES } from "./PHYSICAL_BALANCE_MAXIMUM_PASS
 import { PHYSICAL_BALANCE_SETTLED_DISTANCE } from "./PHYSICAL_BALANCE_SETTLED_DISTANCE";
 import type { IPhysicalBalanceStepCandidate } from "./IPhysicalBalanceStepCandidate";
 import { searchPhysicalBalanceStep } from "./searchPhysicalBalanceStep";
-import { add, dot } from "../vectors/vector3";
+import { add, dot, scale as scaleVector3 } from "../vectors/vector3";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { preparePhysicalBalanceDiverge } from "./preparePhysicalBalanceDiverge";
 import { preparePhysicalBalanceExcess } from "./preparePhysicalBalanceExcess";
 import { preparePhysicalBalanceHeld } from "./preparePhysicalBalanceHeld";
 import { preparePhysicalBalanceSwing } from "./preparePhysicalBalanceSwing";
 import { preparePhysicalBalanceUntil } from "./preparePhysicalBalanceUntil";
-import { scale as scaleVector3 } from "../vectors/vector3";
 
 /** Prepare a limb's constrained landing and check whether the new support can capture. */
 

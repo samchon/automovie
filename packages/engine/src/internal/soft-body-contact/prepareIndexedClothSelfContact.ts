@@ -1,5 +1,7 @@
-import type { IAutoMovieProjectSoftClothSelfContact as Cloth } from "@automovie/interface";
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieProjectSoftClothSelfContact as Cloth,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { addScaled as addScaledVector3 } from "../vectors/vector3/addScaled";

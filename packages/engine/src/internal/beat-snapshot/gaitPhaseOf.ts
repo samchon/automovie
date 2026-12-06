@@ -1,6 +1,8 @@
 import { IAutoMovieGaitCycle, IAutoMovieMotion } from "@automovie/interface";
-import { addPositiveModulo } from "../scalar-arithmetic/scalarArithmetic";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic";
+import {
+  addPositiveModulo,
+  positiveModulo,
+} from "../scalar-arithmetic/scalarArithmetic";
 
 
 /**

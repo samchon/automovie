@@ -5,10 +5,7 @@ import type {
 import { FITTING_CONTACT_DISTANCE } from "./FITTING_CONTACT_DISTANCE";
 import type { IArtificialIlluminanceProps } from "./IArtificialIlluminanceProps";
 import { isRayObstructed } from "../sky-obstruction/isRayObstructed";
-import { subtract } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
-import { normalize } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
+import { subtract, length, normalize, dot } from "../vectors/vector3";
 
 /**
  * Sum the point-light illuminance `I * cos / r^2` of every luminaire that faces

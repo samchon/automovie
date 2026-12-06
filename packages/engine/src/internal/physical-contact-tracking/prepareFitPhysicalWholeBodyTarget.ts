@@ -1,12 +1,12 @@
 import type { IAutoMovieFitPhysicalWholeBodyTarget, IAutoMoviePhysicalJoint, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieSolvePhysicalArticulationTargets, IAutoMovieVector3 } from "@automovie/interface";
-import { add } from "../vectors/vector3";
-import { inverse as inverseQuaternion } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
+import { add, scale, subtract } from "../vectors/vector3";
+import {
+  inverse as inverseQuaternion,
+  multiply,
+  rotateVector,
+} from "../rotation/quaternion";
 import { prepareSolvePhysicalArticulationTargets } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
 import { rerootPhysicalProfile } from "../physical-profile/rerootPhysicalProfile";
-import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
 import type { IFitPhysicalWholeBodyTargetFixed } from "./IFitPhysicalWholeBodyTargetFixed";
 import type { IFitPhysicalWholeBodyTargetMoment } from "./IFitPhysicalWholeBodyTargetMoment";
 import { alongFitPhysicalWholeBodyTarget } from "./alongFitPhysicalWholeBodyTarget";

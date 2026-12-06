@@ -12,9 +12,8 @@ import { physicalModelRestTransforms } from "./physicalModelRestTransforms";
 import { primitiveCentroid } from "./primitiveCentroid";
 import { primitiveVolume } from "./primitiveVolume";
 import { scaleVolume } from "./scaleVolume";
-import { add } from "../vectors/vector3";
+import { add, scale } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
 
 export function deriveCenterOfMass(
   model: IAutoMovieModel,

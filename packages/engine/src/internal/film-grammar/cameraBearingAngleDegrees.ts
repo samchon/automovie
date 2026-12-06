@@ -1,9 +1,7 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineGrammarEpsilon } from "../../film/AutoMovieEngineGrammarEpsilon";
-import { subtract } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
+import { subtract, length, dot } from "../vectors/vector3";
 
 /**
  * Degrees between camera bearings across a cut; 180 when their length product

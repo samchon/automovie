@@ -28,11 +28,8 @@ import type {
 } from "./IDerivePhysicalProfileValue";
 import { derivePhysicalModelJoints } from "./derivePhysicalModelJoints";
 import { validatePhysicalProfile } from "./validatePhysicalProfile";
-import { inverse } from "../rotation/quaternion";
-import { length } from "../vectors/vector3";
-import { multiply } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
-import { subtract } from "../vectors/vector3";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { length, subtract } from "../vectors/vector3";
 
 export function derivePhysicalProfile(
   model: IAutoMovieModel,

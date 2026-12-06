@@ -1,8 +1,7 @@
 import { IAutoMovieTransform } from "@automovie/interface";
 import { readLocal } from "./readLocal";
 import { readWorld } from "./readWorld";
-import { compose } from "../../matrix/matrix4";
-import { multiply } from "../../matrix/matrix4";
+import { compose, multiply } from "../../matrix/matrix4";
 
 /**
  * Rebuild descendants after an ancestor's world matrix changes.

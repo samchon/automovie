@@ -6,8 +6,7 @@ import type {
 
 import type { IPhysicalRestBone } from "./IPhysicalRestBone";
 import { add } from "../vectors/vector3";
-import { multiply } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
+import { multiply, rotateVector } from "../rotation/quaternion";
 
 export function physicalModelRestTransforms(
   model: IAutoMovieModel,

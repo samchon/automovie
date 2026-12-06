@@ -13,11 +13,8 @@ import {
   readPhysicalShapeHull,
 } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import type { IShapeList } from "./IShapeList";
-import { add } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
+import { add, length, scale, subtract } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
 
 export function validatePhysicalProfile(
   profile: IAutoMoviePhysicalProfile,

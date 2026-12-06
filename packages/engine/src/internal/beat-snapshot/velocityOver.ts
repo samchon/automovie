@@ -5,8 +5,7 @@ import {
 } from "@automovie/interface";
 
 import { prepareRootVelocityOfWorldRootAt } from "./prepareRootVelocityOfWorldRootAt";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
+import { scale, subtract } from "../vectors/vector3";
 
 /**
  * Difference of the world root over `[t0, t1]`; zero for an empty window.

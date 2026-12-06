@@ -21,17 +21,12 @@ import type {
   IAdvancePhysicalOwnershipJoint,
 } from "./IAdvancePhysicalOwnershipJoint";
 import { relative } from "./relative";
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { inverse } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
+import { add, cross, scale, subtract } from "../vectors/vector3";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { rotationVectorDerivative } from "../physical-rotation-vector/rotationVectorDerivative";
 import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { rotationVectorVelocity } from "../physical-rotation-vector/rotationVectorVelocity";
-import { scale } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
 
 export function prepareAdvancePhysicalOwnership(
   fixed: Pick<

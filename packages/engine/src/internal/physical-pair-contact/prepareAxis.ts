@@ -7,9 +7,8 @@ import type {
 import type {
   IPhysicalShapeFrame,
 } from "../physical-shape/frame/IPhysicalShapeFrame";
-import { add } from "../vectors/vector3";
+import { add, subtract } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
-import { subtract } from "../vectors/vector3";
 
 /*
  * A round shape's core as world segment ends: a sphere's centre twice, a

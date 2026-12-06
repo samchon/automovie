@@ -11,12 +11,9 @@ import type {
 import type {
   IProjectPhysicalJointVelocityConstraint,
 } from "./IProjectPhysicalJointVelocityConstraint";
-import { add } from "../vectors/vector3";
-import { cross } from "../vectors/vector3";
-import { dot } from "../vectors/vector3";
+import { add, cross, dot, scale } from "../vectors/vector3";
 import { normalize } from "../rotation/quaternion";
 import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
-import { scale } from "../vectors/vector3";
 
 export function prepareProjectPhysicalJointVelocity(
   axes: readonly IAutoMoviePhysicalJointAxis[],

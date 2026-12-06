@@ -1,9 +1,8 @@
 import type {
   AutoMovieEngineXpbdWorld,
 } from "../../physics/AutoMovieEngineXpbdWorld";
-import { add } from "../vectors/vector3";
+import { add, scale } from "../vectors/vector3";
 import { rotateVector } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
 
 export function readXpbdManifolds(
   contacts: readonly AutoMovieEngineXpbdWorld.IContact[],

@@ -1,7 +1,6 @@
 import { IAutoMovieNode, IAutoMovieTransform } from "@automovie/interface";
 import { deferPreparation } from "./deferPreparation";
-import { compose } from "../../matrix/matrix4";
-import { multiply } from "../../matrix/matrix4";
+import { compose, multiply } from "../../matrix/matrix4";
 
 export function prepareSceneComposition(
   nodes: readonly IAutoMovieNode[],

@@ -42,7 +42,7 @@ import type { IPhysicalSimulationBlow } from "./IPhysicalSimulationBlow";
 import type { IPhysicalSimulationFloored } from "./IPhysicalSimulationFloored";
 import { admitPhysicalSimulationInput } from "./admitPhysicalSimulationInput";
 import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
-import { length } from "../vectors/vector3";
+import { length, scale } from "../vectors/vector3";
 import { physicalStepPlannerPlan } from "../step-planner/physicalStepPlannerPlan";
 import { prepareCollectPhysicalContacts } from "../physical-contact-recording/prepareCollectPhysicalContacts";
 import { prepareInPhysicalFloorBounds } from "../physical-shape-reads/prepareInPhysicalFloorBounds";
@@ -53,7 +53,6 @@ import { preparePhysicalTargetInterval } from "../physical-target-interval/prepa
 import { prepareRecordPhysicalContact } from "../physical-contact-recording/prepareRecordPhysicalContact";
 import { prepareSolvePhysicalCompliantContacts } from "../compliant-contact/prepareSolvePhysicalCompliantContacts";
 import { prepareXpbdArticulationImpulse } from "../xpbd-articulation/prepareXpbdArticulationImpulse";
-import { scale } from "../vectors/vector3";
 
 /**
  * Compute a physical simulation run, borrowing a proven prefix of `previous`.
@@ -258,7 +257,7 @@ export async function computePhysicalSimulation(
           ),
       )
     )
-      bound.geometry ??= await createNativePhysicalGeometryQueries();
+      bound.geometry ??= createNativePhysicalGeometryQueries();
     if (start > 0)
       for (const id of resumed!.contactReleased ?? []) {
         const at: number = bodyPlaces.get(id) ?? -1;
