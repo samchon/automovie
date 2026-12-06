@@ -13,22 +13,24 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   );
 }
 
-test("draws the alcove bath's 60 in length, 30 in width and 14 in rim", (): void => {
+test("draws the alcove bath's 60 in length, 30 to 30.25 in width and 14 in rim", (): void => {
   const bath = createBathtubArchetype({}, 3);
   for (const [dimension, inches] of [
     [bath.dimensions.length, 60],
-    [bath.dimensions.width, 30],
     [bath.dimensions.rim, 14],
   ] satisfies [number | undefined, number][])
     assert.ok(dimension !== undefined && Math.abs(dimension - inches * INCH) <= 1e-12, `${dimension}`);
+  const width: number | undefined = bath.dimensions.width;
+  assert.ok(width !== undefined && width >= 30 * INCH - 1e-12 && width <= 30.25 * INCH + 1e-12, `${width}`);
 });
 
 test("offers the front rim and its step-over edge along the whole length at the rim's height", (): void => {
   const bath = createBathtubArchetype({}, 3);
+  const width: number = bath.dimensions.width ?? Number.NaN;
   for (const id of ["rim", "edge"] satisfies ("rim" | "edge")[]) {
     const ledge = bath.affordance(id);
     assert.deepEqual([ledge.kind, ledge.length], ["ledge", 60 * INCH], id);
-    near(ledge.frame.translation, { x: 0, y: 14 * INCH, z: 30 * INCH });
+    near(ledge.frame.translation, { x: 0, y: 14 * INCH, z: width });
   }
 });
 

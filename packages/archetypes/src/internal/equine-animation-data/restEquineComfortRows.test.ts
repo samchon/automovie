@@ -70,8 +70,8 @@ describe("restEquineComfortRows", (): void => {
     assert.ok(rest.kind === "placed" && rest.direction !== undefined);
     const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(body.chains.leftHind[4] ?? nowhere, body.chains.leftHind[3] ?? nowhere);
     const radians: number = (EQUINE_COMFORT_REST.tip * Math.PI) / 180;
-    // Straight down turned forward by the tip about the lateral axis.
-    assert.ok(AutoMovieEngineVector3.distance(AutoMovieEngineVector3.normalize(rest.direction), { x: 0, y: -Math.cos(radians), z: Math.sin(radians) }) <= 1e-9);
+    // Straight down turned behind vertical by the tip about the lateral +X axis so the toe rests on the floor.
+    assert.ok(AutoMovieEngineVector3.distance(AutoMovieEngineVector3.normalize(rest.direction), { x: 0, y: -Math.cos(radians), z: -Math.sin(radians) }) <= 1e-9);
     const rise: number = body.sole("leftHind", rest.direction) - body.sole("leftHind", flat);
     assert.ok(AutoMovieEngineVector3.distance(rest.anchor, AutoMovieEngineVector3.add(start.anchors.leftHind, { x: 0, y: rise, z: EQUINE_COMFORT_REST.forward })) <= 1e-9);
     const locked = plan.goal(1).limbs.rightHind;

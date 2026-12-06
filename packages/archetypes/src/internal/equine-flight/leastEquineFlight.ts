@@ -103,11 +103,13 @@ export function leastEquineFlight(
       // A part may already be over the obstacle while the hinds push, as a head held high over a fence is; over it before the push-off begins, the body has not jumped it.
       if (!ends.every((tau: number): boolean => tau > -push)) return undefined;
       for (const tau of ends)
-        if (need > 0 && tau > 0)
+        if (need > 0)
           launch = Math.max(
             launch,
-            (need + (AutoMovieEngineGravity.STANDARD * tau * tau) / 2) /
-              (push / 2 + tau),
+            tau > 0
+              ? (need + (AutoMovieEngineGravity.STANDARD * tau * tau) / 2) /
+                  (push / 2 + tau)
+              : (2 * need) / (push * ((push + tau) / push) ** 2),
           );
       limits.push({
         need,
@@ -156,12 +158,18 @@ export function leastEquineFlight(
   let short: number = touch - lift;
   let least: number = Math.max(short, level);
   if (clears(short)) least = short;
-  else if (clears(least))
+  else {
+    // Binary64 roundoff at the exact level root or trunk pitch can leave
+    // `clears(level)` just short; bracket upward before bisecting.
+    if (!clears(least)) least = least * (1 + 1e-9) + 1e-9;
+    while (!clears(least) && least < 4 * Math.max(1, level)) least *= 2;
+    if (!clears(least)) return undefined;
     for (let step: number = 0; step < 40; step++) {
       const middle: number = (short + least) / 2;
       if (clears(middle)) least = middle;
       else short = middle;
     }
+  }
 
   // A gap is also crossed by the landing fore, which lands, the hold's distance later, past its far edge by the clearance.
   const gaps: readonly IEquineObstacleObstacle[] = request.obstacles.filter(

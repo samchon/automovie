@@ -77,6 +77,6 @@ describe("planEquineLibertyRows", (): void => {
       assert.ok(planted.kind === "placed");
       assert.ok(AutoMovieEngineVector3.distance(planted.anchor, start.anchors[limb]) <= 1e-12);
     }
-    assert.equal(plan.goal(0).tail, 0);
+    assert.ok(Math.abs(plan.goal(0).tail ?? Number.NaN) <= 1e-12);
   });
 });

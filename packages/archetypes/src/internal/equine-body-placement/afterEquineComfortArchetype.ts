@@ -54,9 +54,14 @@ export function afterEquineComfortArchetype<Id extends string, D extends string>
     expandEquineComfortArchetype(act, rows, cues);
     last = act.from + act.seconds;
   }
-  return layerEquineExpressionArchetype(
-    animal,
-    afterEquineStanceArchetype(animal, ride, rows),
-    cues,
-  );
+  const layered: AutoMovieArchetypeEquineExpression.IRide<Id, D> =
+    layerEquineExpressionArchetype(
+      animal,
+      afterEquineStanceArchetype(animal, ride, rows),
+      cues,
+    );
+  return {
+    ...layered,
+    duration: Math.max(layered.duration, last),
+  };
 }

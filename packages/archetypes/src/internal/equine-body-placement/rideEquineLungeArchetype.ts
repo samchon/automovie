@@ -129,15 +129,23 @@ export function rideEquineLungeArchetype<Id extends string, D extends string>(
     const legs: AutoMovieArchetypeQuadruped.IRideLeg[] = [];
     const marks: number[] = [];
     let speed: number = 0;
+    let cursor: number = 0;
     function shift(to: number): void {
       if (to === speed) return;
+      const needed: number = Math.abs(to * to - speed * speed) / (2 * acceleration);
+      // Cumulative arc-length subtraction in the trajectory planner rounds at
+      // the scale of `cursor + needed`; add binary64 slack so the braking or
+      // acceleration turn always reaches `to`.
+      const length: number =
+        needed + 64 * Number.EPSILON * Math.max(needed, cursor + needed);
       legs.push({
         kind: "turn",
         radius,
-        angle: arc(Math.abs(to * to - speed * speed) / (2 * acceleration)),
+        angle: arc(length),
       });
       marks.push(to);
       speed = to;
+      cursor += length;
     }
     rein.work.forEach((work: AutoMovieArchetypeEquineLunge.IWork, w: number): void => {
       shift(speeds[k]![w]!);
@@ -148,6 +156,7 @@ export function rideEquineLungeArchetype<Id extends string, D extends string>(
         gait: work.gait,
       });
       marks.push(speed);
+      cursor += 2 * Math.PI * radius * work.laps;
     });
     shift(0);
     const going: Ride = rideQuadruped(animal, {

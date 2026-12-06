@@ -2,10 +2,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { chestEquineHarness } from "./chestEquineHarness";
 
 const RIG: AutoMovieArchetypeEquine.IRig = AutoMovieArchetypeEquine.rig({
   withersHeight: 1.6,
+  girth: AutoMovieArchetypeHorse.PROFILE.girth(1.6),
 });
 
 /** How far the collar reaches forward of the trunk's front end's base. */

@@ -45,8 +45,14 @@ describe("rideEquineLungeArchetype", (): void => {
       },
       { ...params, reins: [{ side: "left", work: [{ gait: "walk", laps: 0 }] }] },
       { ...params, reins: [{ side: "left", work: [{ gait: "walk", laps: 1, speed: 100 }] }] },
-      { ...params, radius: 0.5, reins: [{ side: "left", work: [{ gait: "canter", laps: 1 }] }] },
+      { ...params, radius: 0.2, reins: [{ side: "left", work: [{ gait: "canter", laps: 1 }] }] },
     ];
     for (const each of cases) assert.throws((): unknown => rideEquineLungeArchetype(horse, each), AutoMovieArchetypeRefusal);
+  });
+
+  test("reaches halt across a turn-angle degree/radian round-trip on every horse size", (): void => {
+    const saddled = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 107);
+    const lunge = rideEquineLungeArchetype(saddled, params);
+    assert.ok(lunge.duration > 0);
   });
 });

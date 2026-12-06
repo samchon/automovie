@@ -4,19 +4,20 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { layerEquineSpanishWalkArchetype } from "./layerEquineSpanishWalkArchetype";
 import { startEquineBar } from "./startEquineBar";
 
 describe("layerEquineSpanishWalkArchetype", (): void => {
   const horse = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 79);
-  const ride = AutoMovieArchetypeRide.along(horse, {
+  const ride = rideQuadruped(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
-    cruise: 1.2,
+    cruise: 1.5,
     endSpeed: 0,
     acceleration: 1,
     deceleration: 1,
+    startFromStanding: true,
     legs: [{ kind: "straight", length: 8 }],
   });
   const spanish = layerEquineSpanishWalkArchetype(ride);

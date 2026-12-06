@@ -1,11 +1,13 @@
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import type { IEquineHarnessPassesResult } from "./IEquineHarnessPassesResult";
 import { chestEquineHarness } from "./chestEquineHarness";
 import { passesEquineHarness } from "./passesEquineHarness";
 
 const RIG: AutoMovieArchetypeEquine.IRig = AutoMovieArchetypeEquine.rig({
   withersHeight: 1.6,
+  girth: AutoMovieArchetypeHorse.PROFILE.girth(1.6),
 });
 
 describe("passesEquineHarness", (): void => {

@@ -52,6 +52,13 @@ function lay(
       {},
     ),
   });
+  builder.rod(
+    "barrel",
+    LEFT.barrel.section.halfWidth,
+    LEFT.barrel.from,
+    LEFT.barrel.to,
+    { color: "#7a5c3c" },
+  );
   for (const props of stirrups) layEquineStirrup(builder, props);
   return builder.build(1);
 }

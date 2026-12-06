@@ -36,7 +36,8 @@ export function reachEquineHeadReach(
   const distance: number = Math.hypot(horizontal, local.y);
   const minimum: number = Math.abs(a - b);
   const maximum: number = a + b;
-  if (distance < minimum || distance > maximum)
+  const slack: number = 16 * Number.EPSILON * Math.max(1, maximum);
+  if (distance < minimum - slack || distance > maximum + slack)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype,

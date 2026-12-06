@@ -16,9 +16,10 @@ describe("createLungeWhip", (): void => {
         z: EQUINE_LUNGE_WHIP_HANDLE.radius,
       }) <= 1e-12,
     );
-    // The hand closes round the handle's full diameter, the shaft running up the hand.
+    // The hand closes round the handle's full diameter, with local +X along the shaft and +Y out of the handle.
     assert.equal(grip.kind, "handle");
-    assert.ok(AutoMovieEngineVector3.distance(AutoMovieEngineQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 }) <= 1e-12);
+    assert.ok(AutoMovieEngineVector3.distance(AutoMovieEngineQuaternion.rotateVector(grip.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }) <= 1e-12);
+    assert.ok(AutoMovieEngineVector3.distance(AutoMovieEngineQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 }) <= 1e-12);
   });
 
   test("builds the handle and stock as one upright shaft from the floor", (): void => {

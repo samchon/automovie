@@ -25,9 +25,9 @@ describe("localEquineExpressionAdmission", (): void => {
     }
   });
 
-  test("reads a world point a metre along world +x as a metre behind under a quarter turn", (): void => {
-    // A quarter turn about +y carries model -z to world +x.
+  test("reads a world point a metre along world +x as a metre ahead under a quarter turn", (): void => {
+    // A right-handed quarter turn about +y carries model +z to world +x.
     const local = localEquineExpressionAdmission({ archetype, placement }, AutoMovieEngineVector3.add(placement.translation, { x: 1, y: 0, z: 0 }));
-    assert.ok(AutoMovieEngineVector3.distance(local, { x: 0, y: 0, z: -1 }) <= 1e-12);
+    assert.ok(AutoMovieEngineVector3.distance(local, { x: 0, y: 0, z: 1 }) <= 1e-12);
   });
 });

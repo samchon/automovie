@@ -3,11 +3,15 @@ import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovie
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
 import { EQUINE_FALL_SPEED } from "./EQUINE_FALL_SPEED";
 import { afterEquineFallArchetype } from "./afterEquineFallArchetype";
 
 describe("afterEquineFallArchetype", (): void => {
   const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 63);
+  const front = posedQuadrupedBarrel(horse, "trunk").to;
+  const rear = posedQuadrupedBarrel(horse, "hindquarters").to;
+  const restPitch: number = (Math.atan2(front.y - rear.y, front.z - rear.z) * 180) / Math.PI;
   const trajectory = {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
@@ -29,7 +33,7 @@ describe("afterEquineFallArchetype", (): void => {
       loweringSeconds: 2,
       restingSeconds: 1,
       risingSeconds: 2,
-      restPitch: 0,
+      restPitch,
       tailDirection: -90,
       windows: {
         body: { startShare: 0, endShare: 1 },
@@ -37,11 +41,11 @@ describe("afterEquineFallArchetype", (): void => {
         hind: { startShare: 0, endShare: 1 },
       },
       folded: {
-        fore: { thirdDegrees: -120, fourthDegrees: -50 },
-        hind: { thirdDegrees: -95, fourthDegrees: 80 },
+        fore: { thirdDegrees: -110, fourthDegrees: 5 },
+        hind: { thirdDegrees: -105, fourthDegrees: 55 },
       },
     },
-    lateral: { rollDegrees: 80, tuckDegrees: 20, side: "left", turnSeconds: 1, holdSeconds: 2, offset: 0 },
+    lateral: { rollDegrees: 90, tuckDegrees: 45, side: "left", turnSeconds: 1, holdSeconds: 2, offset: 0 },
   };
 
   test("starts mid-ride from the cruising speed", (): void => {

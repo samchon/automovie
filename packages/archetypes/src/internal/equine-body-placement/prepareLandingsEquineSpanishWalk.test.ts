@@ -1,7 +1,7 @@
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { landingEquineSpanishWalk } from "./landingEquineSpanishWalk";
 import { prepareLandingsEquineSpanishWalk } from "./prepareLandingsEquineSpanishWalk";
 
@@ -10,12 +10,13 @@ describe("prepareLandingsEquineSpanishWalk", (): void => {
   const trajectory = {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
-    cruise: 1.2,
+    cruise: 1.5,
     endSpeed: 0,
     acceleration: 1,
     deceleration: 1,
+    startFromStanding: true,
   };
-  const ride = AutoMovieArchetypeRide.along(horse, { ...trajectory, legs: [{ kind: "straight", length: 6 }] });
+  const ride = rideQuadruped(horse, { ...trajectory, legs: [{ kind: "straight", length: 6 }] });
   const limbs = prepareLandingsEquineSpanishWalk(ride);
 
   test("reads both fores, each with its bones", (): void => {

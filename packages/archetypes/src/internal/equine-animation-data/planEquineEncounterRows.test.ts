@@ -56,7 +56,8 @@ describe("planEquineEncounterRows", (): void => {
       assert.ok(AutoMovieEngineVector3.distance(striking.anchor, start.anchors.leftFore) <= 1e-12);
       const tucked = pose.limbs.rightFore;
       assert.ok(tucked.kind === "folded");
-      assert.deepEqual(tucked.turns, [0, 0, 0, 0]);
+      assert.equal(tucked.turns.length, 4);
+      for (const turn of tucked.turns) assert.ok(Math.abs(turn) <= 1e-12);
     });
 
     test("rears about the hips onto the contact, the other fore tucked", (): void => {

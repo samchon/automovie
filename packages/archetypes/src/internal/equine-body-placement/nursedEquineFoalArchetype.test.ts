@@ -3,12 +3,16 @@ import type { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchet
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { createFoalArchetype } from "../equine-animation-data/createFoalArchetype";
+import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
 import { foalingEquineFoalArchetype } from "./foalingEquineFoalArchetype";
 import { nursedEquineFoalArchetype } from "./nursedEquineFoalArchetype";
 
 describe("nursedEquineFoalArchetype", (): void => {
   const mare = AutoMovieArchetypeHorse.create({ tack: "bare" }, 69);
   const foal = createFoalArchetype({}, 70);
+  const front = posedQuadrupedBarrel(foal, "trunk").to;
+  const rear = posedQuadrupedBarrel(foal, "hindquarters").to;
+  const restPitch: number = (Math.atan2(front.y - rear.y, front.z - rear.z) * 180) / Math.PI + 8;
   const ride = AutoMovieArchetypeRide.along(mare, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
@@ -28,7 +32,7 @@ describe("nursedEquineFoalArchetype", (): void => {
       loweringSeconds: 2,
       restingSeconds: 1,
       risingSeconds: 2,
-      restPitch: 0,
+      restPitch,
       tailDirection: -90,
       windows: {
         body: { startShare: 0, endShare: 1 },
@@ -36,8 +40,8 @@ describe("nursedEquineFoalArchetype", (): void => {
         hind: { startShare: 0, endShare: 1 },
       },
       folded: {
-        fore: { thirdDegrees: -120, fourthDegrees: -50 },
-        hind: { thirdDegrees: -95, fourthDegrees: 80 },
+        fore: { thirdDegrees: -110, fourthDegrees: 5 },
+        hind: { thirdDegrees: -80, fourthDegrees: 40 },
       },
     },
   };

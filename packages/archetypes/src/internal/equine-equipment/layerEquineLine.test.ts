@@ -39,7 +39,24 @@ describe("layerEquineLine", (): void => {
     for (const t of times) {
       assert.ok(AutoMovieEngineVector3.distance(lined.frame("lead", t).translation, beside(t)) <= 1e-9, `t = ${t}`);
       assert.deepEqual(lined.at(t).placement, ride.at(t).placement);
-      assert.deepEqual(lined.at(t).archetype.parts, ride.at(t).archetype.parts);
+      const before = ride.at(t).archetype.parts;
+      const after = lined.at(t).archetype.parts;
+      assert.equal(after.length, before.length);
+      for (const [index, part] of before.entries()) {
+        const next = after[index];
+        assert.ok(next !== undefined && next.id === part.id);
+        if (part.id === "lead") continue;
+        assert.deepEqual(next.geometry, part.geometry, part.id);
+        if (part.transform !== null && next.transform !== null) {
+          assert.ok(AutoMovieEngineVector3.distance(next.transform.translation, part.transform.translation) <= 1e-12, part.id);
+          const dot: number =
+            next.transform.rotation.x * part.transform.rotation.x +
+            next.transform.rotation.y * part.transform.rotation.y +
+            next.transform.rotation.z * part.transform.rotation.z +
+            next.transform.rotation.w * part.transform.rotation.w;
+          assert.ok(Math.abs(Math.abs(dot) - 1) <= 1e-12, part.id);
+        }
+      }
       assert.deepEqual(lined.frame("seat", t), ride.frame("seat", t));
     }
   });

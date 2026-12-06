@@ -28,7 +28,7 @@ describe("hoofEquineEncounter", (): void => {
 
   test("aims at the other's region surface, read in the attacker's own model space", (): void => {
     const contact = hoofEquineEncounter(me, other, "barrel", "leftFore");
-    const aimed = surfaceEquineEncounter(other, "barrel", centerEquineEncounter(me, "leftForeScapula"), false);
+    const aimed = surfaceEquineEncounter(other, "barrel", centerEquineEncounter(me, "leftForeHumerus"), false);
     assert.ok(AutoMovieEngineVector3.distance(AutoMovieArchetypeFrame.point(me.placement, contact.point), aimed.point) <= 1e-9);
     assert.ok(AutoMovieEngineVector3.distance(AutoMovieEngineQuaternion.rotateVector(me.placement.rotation, contact.normal), aimed.normal) <= 1e-9);
   });

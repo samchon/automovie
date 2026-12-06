@@ -74,8 +74,19 @@ describe("layerEquineBreathingArchetype", (): void => {
   });
 
   test("reads an affordance through the breathing sample", (): void => {
-    const sample = breathing.at(0.4);
+    const saddled = AutoMovieArchetypeHorse.create({ tack: "saddle", tempo: 0 }, 29);
+    const saddledRide = AutoMovieArchetypeRide.along(saddled, {
+      start: { x: 0, z: 0, heading: 0 },
+      startSpeed: 0,
+      cruise: 1,
+      endSpeed: 0,
+      acceleration: 1,
+      deceleration: 1,
+      legs: [{ kind: "straight", length: 4 }],
+    });
+    const saddledBreathing = layerEquineBreathingArchetype(saddled, saddledRide, { gait: "walk" });
+    const sample = saddledBreathing.at(0.4);
     const expected = AutoMovieArchetypeFrame.compose(sample.placement, sample.archetype.affordance("seat").frame);
-    assert.ok(AutoMovieEngineVector3.distance(breathing.frame("seat", 0.4).translation, expected.translation) <= 1e-12);
+    assert.ok(AutoMovieEngineVector3.distance(saddledBreathing.frame("seat", 0.4).translation, expected.translation) <= 1e-12);
   });
 });
