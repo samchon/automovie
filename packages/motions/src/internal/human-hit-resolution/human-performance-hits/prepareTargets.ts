@@ -22,9 +22,7 @@ import { regionFrames } from "./regionFrames";
  * Prepare only the target bone and collider projections reached by this solve,
  * once before any hit is sampled.
  *
- * Follows Blender's dependency graph preparation (`blender/blender@2cf106e2`,
- * GPL-2.0-or-later, `source/blender/depsgraph/intern/eval/deg_eval_flush.cc`,
- * `deg_graph_flush_updates`) and ozz-animation's bounded joint projection
+ * Follows ozz-animation's bounded joint projection
  * (`guillaumeblanc/ozz-animation@744eb9d`, MIT,
  * `src/animation/runtime/local_to_model_job.cc`, `LocalToModelJob::Run`):
  * unreached performers bind no bone or collider readers, and reads mutate no
