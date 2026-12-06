@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareCorners } from "./prepareCorners";
 
 function placement(

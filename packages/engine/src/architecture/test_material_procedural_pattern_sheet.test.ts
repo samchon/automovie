@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { patternFixturePattern as pattern } from "../../../../tooling/test-runner/src/support/engine/patternFixturePattern";
-import { patternFixtureRectangle as rectangle } from "../../../../tooling/test-runner/src/support/engine/patternFixtureRectangle";
-import { patternFixtureZone as zone } from "../../../../tooling/test-runner/src/support/engine/patternFixtureZone";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { patternFixturePattern as pattern } from "../../../../test/src/support/engine/patternFixturePattern";
+import { patternFixtureRectangle as rectangle } from "../../../../test/src/support/engine/patternFixtureRectangle";
+import { patternFixtureZone as zone } from "../../../../test/src/support/engine/patternFixtureZone";
 
 /**
  * A procedural finish on a laid surface pattern samples each piece where the

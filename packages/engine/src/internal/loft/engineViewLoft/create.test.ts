@@ -1,7 +1,7 @@
 import type { IAutoMovieLoftChain, IAutoMovieViewLoft, IAutoMovieViewPart } from "@automovie/interface";
 
-import { ConstructionNativeContinuation as Made } from "../../../../../../tooling/test-runner/src/support/engine/construction/ConstructionNativeContinuation";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { ConstructionNativeContinuation as Made } from "../../../../../../test/src/support/engine/construction/ConstructionNativeContinuation";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { CONTINUITY } from "./CONTINUITY";
 import { create } from "./create";
 

@@ -11,10 +11,10 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertFootprintVoidGeometry } from "../../../../tooling/test-runner/src/support/engine/assertFootprintVoidGeometry";
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assertFootprintVoidGeometry } from "../../../../test/src/support/engine/assertFootprintVoidGeometry";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 function v(
   x: number,

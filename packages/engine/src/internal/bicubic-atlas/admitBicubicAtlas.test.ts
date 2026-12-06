@@ -1,6 +1,6 @@
 import type { IAutoMovieAdmitBicubicAtlas, IAutoMovieBicubicAtlasGeometry } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitBicubicAtlas } from "./admitBicubicAtlas";
 
 /** One affine unit-square patch over a 4 x 4 control grid, plus two spare controls. */

@@ -1,6 +1,6 @@
 import type { IAutoMovieInstanceSetPlacement, IAutoMovieInstanceVariation } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareSeededInstanceRotation } from "./prepareSeededInstanceRotation";
 
 // A uniform unit scale with no palette or traits, so only the rotation range varies.

@@ -11,7 +11,7 @@ import type {
   IAutoMovieLoftRelief,
   IAutoMovieViewPart,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 /**
  * A view part's reliefs reach the face a construction tree realizes from it as

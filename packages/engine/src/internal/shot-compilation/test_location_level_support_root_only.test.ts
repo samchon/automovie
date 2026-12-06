@@ -7,9 +7,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { plantPerformShotStanceFeet } from "./plantPerformShotStanceFeet";
-import { levelSupportFloor } from "../../../../../tooling/test-runner/src/support/engine/levelSupportFloor";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { levelSupportFloor } from "../../../../../test/src/support/engine/levelSupportFloor";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /**
  * Root-only stage support keeps the sampled path and a held post-clip root.

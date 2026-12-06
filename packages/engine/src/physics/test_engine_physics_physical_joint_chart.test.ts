@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
 
 /**
  * A motor reads a chart joint's limits where the solver does: on the chart's

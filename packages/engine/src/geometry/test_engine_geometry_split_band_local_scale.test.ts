@@ -6,9 +6,9 @@ import type {
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 type Event = IAutoMovieConstructionSplitBandTrace.IEvent;
 type Pass = Extract<Event, { kind: "local-pass" }>;

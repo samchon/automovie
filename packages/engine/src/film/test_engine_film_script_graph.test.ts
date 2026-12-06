@@ -2,8 +2,8 @@ import { AutoMovieEngineStory } from "@automovie/engine";
 import type { IAutoMovieScriptNode } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createScriptTree } from "../../../../tooling/test-runner/src/support/engine/createScriptTree";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { createScriptTree } from "../../../../test/src/support/engine/createScriptTree";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * The refinement-graph walkers of the feedback cascade: scriptAncestors returns

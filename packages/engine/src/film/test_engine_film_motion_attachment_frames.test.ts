@@ -12,13 +12,13 @@ import type {
 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
-import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
-import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
-import { createValidMotion } from "../../../../tooling/test-runner/src/support/engine/createValidMotion";
-import { joint } from "../../../../tooling/test-runner/src/support/engine/joint";
-import { keyframe } from "../../../../tooling/test-runner/src/support/engine/keyframe";
-import { makeMotion } from "../../../../tooling/test-runner/src/support/engine/makeMotion";
-import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
+import { IDENTITY_TRANSFORM } from "../../../../test/src/support/engine/IDENTITY_TRANSFORM";
+import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
+import { createValidMotion } from "../../../../test/src/support/engine/createValidMotion";
+import { joint } from "../../../../test/src/support/engine/joint";
+import { keyframe } from "../../../../test/src/support/engine/keyframe";
+import { makeMotion } from "../../../../test/src/support/engine/makeMotion";
+import { makePose } from "../../../../test/src/support/engine/makePose";
 
 /**
  * Attachment sampling follows staged world placement and the active rest frame.

@@ -11,7 +11,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { BuildingTarget } from "./BuildingTarget";
 import type { Environments } from "./Environments";

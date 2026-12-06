@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { nonNegative } from "./nonNegative";
 
 const sink = () => { const pushed: unknown[][] = []; return { pushed, out: { push: (...args: unknown[]): void => void pushed.push(args) } }; };

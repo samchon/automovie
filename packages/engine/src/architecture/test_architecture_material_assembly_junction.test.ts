@@ -9,11 +9,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { materialFixtureAssembly as assembly } from "../../../../tooling/test-runner/src/support/engine/materialFixtureAssembly";
-import { materialFixtureLayer as layer } from "../../../../tooling/test-runner/src/support/engine/materialFixtureLayer";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { materialFixtureAssembly as assembly } from "../../../../test/src/support/engine/materialFixtureAssembly";
+import { materialFixtureLayer as layer } from "../../../../test/src/support/engine/materialFixtureLayer";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Measure finished opening dimensions and compare role spans across two

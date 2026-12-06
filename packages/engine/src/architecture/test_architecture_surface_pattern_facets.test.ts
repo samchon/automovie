@@ -17,13 +17,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { patternFixturePattern as pattern } from "../../../../tooling/test-runner/src/support/engine/patternFixturePattern";
-import { patternFixtureRectangle as rectangle } from "../../../../tooling/test-runner/src/support/engine/patternFixtureRectangle";
-import { patternFixtureZone as zone } from "../../../../tooling/test-runner/src/support/engine/patternFixtureZone";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { patternFixturePattern as pattern } from "../../../../test/src/support/engine/patternFixturePattern";
+import { patternFixtureRectangle as rectangle } from "../../../../test/src/support/engine/patternFixtureRectangle";
+import { patternFixtureZone as zone } from "../../../../test/src/support/engine/patternFixtureZone";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /** The flat face every unfolded zone stays on: X across, Y up, normal +Z. */
 const FLAT: {

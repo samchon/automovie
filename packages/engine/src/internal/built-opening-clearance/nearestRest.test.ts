@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { nearestRest } from "./nearestRest";
 
 test("picks the travel nearest zero and prefers the positive side on a tie", () => {

@@ -4,12 +4,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { throwsError } from "../../../../test/src/support/throwsError";
 import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("view parameters", () => {
   test("converts root phases in both directions and owns derivatives at the pole", (): void => {

@@ -1,6 +1,6 @@
 import type { IAutoMovieSkeleton, IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateSkeletonGraph } from "./validateSkeletonGraph";
 
 function check(parents: [string, string | null][]): [unknown, unknown][] {

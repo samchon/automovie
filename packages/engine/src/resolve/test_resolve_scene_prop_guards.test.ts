@@ -8,10 +8,10 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createDoorPropSpec } from "../../../../tooling/test-runner/src/support/engine/createDoorPropSpec";
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { createDoorPropSpec } from "../../../../test/src/support/engine/createDoorPropSpec";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * With either registry supplied, each placement must resolve in the model/prop

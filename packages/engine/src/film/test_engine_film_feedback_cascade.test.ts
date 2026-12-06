@@ -9,8 +9,8 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createScriptTree } from "../../../../tooling/test-runner/src/support/engine/createScriptTree";
-import { validationHasWarningCount } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarningCount";
+import { createScriptTree } from "../../../../test/src/support/engine/createScriptTree";
+import { validationHasWarningCount } from "../../../../test/src/support/archetypes/validationHasWarningCount";
 
 /**
  * A support warning can be addressed through the authored screenplay ancestry.

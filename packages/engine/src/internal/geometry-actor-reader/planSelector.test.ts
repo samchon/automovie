@@ -1,6 +1,6 @@
 import type { IAutoMovieCompiledShotSource, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IShotObjects } from "./IShotObjects";
 import { planSelector } from "./planSelector";
 

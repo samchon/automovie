@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /** Thirty dressed members in five files, two of them promoted to heroes. */
 function unit(): IAutoMovieFormationDesign {

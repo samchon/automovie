@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import { prepareJointProjectionScores } from "./prepareJointProjectionScores";

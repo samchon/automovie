@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "./PHYSICAL_ICP_PLANNER_DEFAULTS";
 import { preparePhysicalIcpPlannerTransfer } from "./preparePhysicalIcpPlannerTransfer";
 import { transferPhysicalIcpPlanner } from "./transferPhysicalIcpPlanner";

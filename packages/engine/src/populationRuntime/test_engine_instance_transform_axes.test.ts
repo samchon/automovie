@@ -1,10 +1,10 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { createInstanceVariationPlacement as crowd } from "../../../../tooling/test-runner/src/support/engine/createInstanceVariationPlacement";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { sampleInstanceVariationSlots as slots } from "../../../../tooling/test-runner/src/support/engine/sampleInstanceVariationSlots";
+import { createInstanceVariationPlacement as crowd } from "../../../../test/src/support/engine/createInstanceVariationPlacement";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { sampleInstanceVariationSlots as slots } from "../../../../test/src/support/engine/sampleInstanceVariationSlots";
 
 /**
  * Instance rotations compose the authored heading before fixed offsets, while seeded per-axis draws differ and uniform scale remains the same value on all axes.

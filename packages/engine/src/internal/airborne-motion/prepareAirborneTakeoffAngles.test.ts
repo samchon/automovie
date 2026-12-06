@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { inverse, multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { FORWARD } from "./airborne-takeoff-angles-data/FORWARD";
 import { LATERAL } from "./airborne-takeoff-angles-data/LATERAL";

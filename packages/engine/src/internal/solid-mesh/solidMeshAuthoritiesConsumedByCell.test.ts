@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshAuthoritiesConsumedByCell as consumed } from "./solidMeshAuthoritiesConsumedByCell";
 
 // The unit cell u in [0, 1], v in [0, 1].

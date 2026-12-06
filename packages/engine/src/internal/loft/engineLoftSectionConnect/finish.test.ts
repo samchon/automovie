@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftChain, IAutoMovieLoftViewRead } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { bind } from "../engineLoftSectionSource/bind";
 import { finish } from "./finish";
 

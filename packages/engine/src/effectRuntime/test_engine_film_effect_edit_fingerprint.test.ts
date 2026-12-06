@@ -6,8 +6,8 @@ import { IAutoMovieFilmTimeline } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { createHash } from "node:crypto";
 
-import { filmEffectCue } from "../../../../tooling/test-runner/src/support/engine/filmEffectCue";
-import { filmEffectTimeline } from "../../../../tooling/test-runner/src/support/engine/filmEffectTimeline";
+import { filmEffectCue } from "../../../../test/src/support/engine/filmEffectCue";
+import { filmEffectTimeline } from "../../../../test/src/support/engine/filmEffectTimeline";
 
 /**
  * The effect edit digest follows normalized edit fields and excludes builder

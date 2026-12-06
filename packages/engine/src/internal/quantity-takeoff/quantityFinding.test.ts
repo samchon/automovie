@@ -1,6 +1,6 @@
 import type { IAutoMovieQuantityFinding } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { QUANTITY_CELL_UNION_APPROXIMATION } from "./QUANTITY_CELL_UNION_APPROXIMATION";
 import { quantityFinding } from "./quantityFinding";

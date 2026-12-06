@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { intervalRange } from "./intervalRange";
 
 function sink(): { items: unknown[][]; push: (...args: unknown[]) => void } {

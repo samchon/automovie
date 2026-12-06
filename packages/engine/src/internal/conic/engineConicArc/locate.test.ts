@@ -1,5 +1,5 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
-import { ConstructionConicFieldOracle } from "../../../../../../tooling/test-runner/src/support/engine/construction/ConstructionConicFieldOracle";
+import { assert, test } from "../../../../../../test/src/support/unit";
+import { ConstructionConicFieldOracle } from "../../../../../../test/src/support/engine/construction/ConstructionConicFieldOracle";
 import { locate } from "./locate";
 
 // The ellipse x^2/a^2 + y^2/b^2 = 1 in polar form, with its first and second phase derivatives.

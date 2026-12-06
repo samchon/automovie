@@ -1,6 +1,6 @@
 import type { IAutoMovieClip, IAutoMovieProjectile } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bakeProjectileTrajectory } from "./bakeProjectileTrajectory";
 
 function near(actual: number, expected: number, tolerance: number = 1e-12): void {

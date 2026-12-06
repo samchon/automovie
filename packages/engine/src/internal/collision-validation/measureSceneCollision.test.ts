@@ -1,6 +1,6 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureSceneCollision } from "./measureSceneCollision";
 
 const box = (id: string, x: number): IAutoMovieSceneCollision.IPart => ({

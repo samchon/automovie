@@ -1,6 +1,6 @@
 import type { IAutoMovieColor } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateColor } from "./validateColor";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 

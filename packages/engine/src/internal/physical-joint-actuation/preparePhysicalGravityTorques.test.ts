@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { PhysicalFixtures } from "../../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { PhysicalFixtures } from "../../../../../test/src/support/engine/PhysicalFixtures";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { preparePhysicalGravityTorques } from "./preparePhysicalGravityTorques";
 
 const IDENTITY: IAutoMovieRigidTransform = {

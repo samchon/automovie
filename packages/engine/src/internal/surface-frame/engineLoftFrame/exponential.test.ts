@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { exponential } from "./exponential";
 
 function close(a: number[][], b: number[][], tolerance: number): boolean {

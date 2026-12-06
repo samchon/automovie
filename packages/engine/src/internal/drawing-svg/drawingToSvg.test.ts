@@ -1,8 +1,8 @@
 import type { IAutoMovieDrawing, IAutoMovieDrawingView } from "@automovie/interface";
 
-import { canonicalDrawingStyle } from "../../../../../tooling/test-runner/src/support/engine/canonicalDrawingStyle";
-import { canonicalDrawingView } from "../../../../../tooling/test-runner/src/support/engine/canonicalDrawingView";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { canonicalDrawingStyle } from "../../../../../test/src/support/engine/canonicalDrawingStyle";
+import { canonicalDrawingView } from "../../../../../test/src/support/engine/canonicalDrawingView";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { drawingToSvg } from "./drawingToSvg";
 

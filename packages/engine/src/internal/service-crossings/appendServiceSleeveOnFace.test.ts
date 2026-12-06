@@ -1,9 +1,9 @@
 import type { IAutoMovieServicePenetration } from "@automovie/interface";
 
-import { serviceEnvironment } from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { sleeve } from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/sleeve";
+import { serviceEnvironment } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import { sleeve } from "../../../../../test/src/support/engine/serviceFixturesInternal/sleeve";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { appendServiceSleeveOnFace } from "./appendServiceSleeveOnFace";
 

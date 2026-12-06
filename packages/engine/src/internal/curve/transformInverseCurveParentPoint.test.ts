@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { transformInverseCurveParentPoint } from "./transformInverseCurveParentPoint";
 
 const frames = new Map<string, IAutoMovieCurveHierarchyFrame64>([

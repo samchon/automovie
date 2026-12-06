@@ -1,6 +1,6 @@
 import type { IAutoMovieRecoveryCameraPairInput } from "@automovie/interface";
-import { createForeignRecoveryPixelBuffer } from "../../../../../tooling/test-runner/src/support/recovery/createForeignRecoveryPixelBuffer";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createForeignRecoveryPixelBuffer } from "../../../../../test/src/support/recovery/createForeignRecoveryPixelBuffer";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { estimateRecoveryCameraPair } from "./estimateRecoveryCameraPair";
 
 test("completes singleton observations with explicit camera refusal and no fabricated pose", (): void => {

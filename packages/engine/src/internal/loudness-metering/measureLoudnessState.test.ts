@@ -1,6 +1,6 @@
 import type { IAutoMovieLoudnessMeter } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { ILoudnessMeterState } from "./ILoudnessMeterState";
 import { createLoudnessMeterState } from "./createLoudnessMeterState";
 import { measureLoudnessState } from "./measureLoudnessState";

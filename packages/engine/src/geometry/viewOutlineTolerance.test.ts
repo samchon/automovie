@@ -10,7 +10,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("view outline tolerance owns tolerance boundaries for outline reads and rejects a nonfinite chart", (): void => {
   type Created = IAutoMovieViewOutline.IResult;

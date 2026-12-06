@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieEvaluateHermiteGregory64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { evaluateHermiteGregory64 } from "./evaluateHermiteGregory64";
 
 type Jet = IAutoMovieEvaluateHermiteGregory64.IBoundaryJet;

@@ -5,10 +5,10 @@ import type {
   IAutoMovieSweepSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepGirthTube } from "../../../../tooling/test-runner/src/support/engine/sweepGirthTube";
-import { sweepRowPerimeter } from "../../../../tooling/test-runner/src/support/engine/sweepRowPerimeter";
+import { sweepGirthTube } from "../../../../test/src/support/engine/sweepGirthTube";
+import { sweepRowPerimeter } from "../../../../test/src/support/engine/sweepRowPerimeter";
 
 /**
  * A ring that declares a perimeter holds the subdivided limit surface's

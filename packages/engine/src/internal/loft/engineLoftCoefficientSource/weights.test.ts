@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftCoefficientSource } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { weights } from "./weights";
 
 const end: IAutoMovieLoftCoefficientSource.IControls["a"] = { value: [0], slope: [0], curvature: [0] };

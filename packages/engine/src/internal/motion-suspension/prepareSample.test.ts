@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAdvance } from "./IAdvance";
 import { prepareBody } from "./prepareBody";
 import { prepareSample } from "./prepareSample";

@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftPhaseSource, IAutoMovieResult, IAutoMovieViewConic } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { NUMBER } from "../../conic/engineConicFieldJet/NUMBER";
 import { curvatures } from "../../conic/engineConicPreparation/curvatures";
 import { create } from "../../conic/engineViewConic/create";

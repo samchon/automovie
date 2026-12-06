@@ -1,8 +1,8 @@
 import type { IAutoMovieResult, IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { ConstructionBlendFixture as Fixture } from "../../../../../tooling/test-runner/src/support/engine/construction/ConstructionBlendFixture";
+import { ConstructionBlendFixture as Fixture } from "../../../../../test/src/support/engine/construction/ConstructionBlendFixture";
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidClipRail } from "./solidClipRail";
 
 function near(actual: number, expected: number, tolerance: number): boolean {

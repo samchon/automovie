@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PhysicalModelFixtures } from "../../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
-import { PhysicalSupportFixtures } from "../../../../../tooling/test-runner/src/support/engine/PhysicalSupportFixtures";
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { PhysicalModelFixtures } from "../../../../../test/src/support/engine/PhysicalModelFixtures";
+import { PhysicalSupportFixtures } from "../../../../../test/src/support/engine/PhysicalSupportFixtures";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { preparePhysicalContactSupportGoals } from "./preparePhysicalContactSupportGoals";
 
 const RATE = 120;

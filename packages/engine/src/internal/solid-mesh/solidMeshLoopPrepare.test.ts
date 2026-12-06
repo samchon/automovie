@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidMesh, IAutoMovieSolidMeshLoop, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshLoopKeeps } from "./solidMeshLoopKeeps";
 import { solidMeshLoopPrepare } from "./solidMeshLoopPrepare";
 

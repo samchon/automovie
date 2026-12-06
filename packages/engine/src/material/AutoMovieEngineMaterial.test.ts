@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineMaterial } from "../index";
 
 test("matches the authored PCG3D reference words and normalized sample", (): void => {

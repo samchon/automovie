@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionTrajectory, IAutoMovieSpeedProfile } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IMotionTrajectoryPathLeg } from "../geometry/IMotionTrajectoryPathLeg";
 import { MotionTrajectoryFailure } from "./MotionTrajectoryFailure";
 import { prepareJerkedMotionTrajectory } from "./prepareJerkedMotionTrajectory";

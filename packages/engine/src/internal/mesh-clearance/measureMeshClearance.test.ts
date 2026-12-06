@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh, IAutoMovieMeshClearanceWitness } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureMeshClearance } from "./measureMeshClearance";
 
 type Gap = { triangle: number; minimum: number };

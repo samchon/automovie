@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { aimedLight } from "../../../../tooling/test-runner/src/support/engine/aimedLight";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { aimedLight } from "../../../../test/src/support/engine/aimedLight";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Meter the punctual light terms the beauty pass draws, the unitless image

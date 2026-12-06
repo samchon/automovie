@@ -1,8 +1,8 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * `carriedRate` is the quintic Hermite basis of a unit initial velocity over a

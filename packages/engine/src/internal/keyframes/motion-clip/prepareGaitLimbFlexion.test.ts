@@ -1,7 +1,7 @@
 import type { IAutoMovieGaitLimb } from "@automovie/interface";
 
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareGaitLimbFlexion } from "./prepareGaitLimbFlexion";
 
 const LIMB: IAutoMovieGaitLimb = { bone: "leftUpperLeg", phase: 0, duty: 0.6, amplitude: 20 };

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePhysicalIcpPlannerCmpsConstrain } from "./preparePhysicalIcpPlannerCmpsConstrain";
 
 // A clockwise 0.2 m by 0.1 m sole centred on its origin.

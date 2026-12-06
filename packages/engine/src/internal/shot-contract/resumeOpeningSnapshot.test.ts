@@ -1,6 +1,6 @@
 import type { IAutoMovieBeatEndActorState, IAutoMovieBeatEndState, IAutoMovieStagedSetSuccess } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resumeOpeningSnapshot } from "./resumeOpeningSnapshot";
 
 const openingPlants = [{ foot: "left" }];

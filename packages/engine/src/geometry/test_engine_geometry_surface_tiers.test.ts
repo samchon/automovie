@@ -5,11 +5,11 @@ import type {
   IAutoMovieSurfaceCage,
   IAutoMovieSurfaceCoordinate,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepBottle } from "../../../../tooling/test-runner/src/support/engine/sweepBottle";
-import { sweepBranchedBody } from "../../../../tooling/test-runner/src/support/engine/sweepBranchedBody";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { sweepBottle } from "../../../../test/src/support/engine/sweepBottle";
+import { sweepBranchedBody } from "../../../../test/src/support/engine/sweepBranchedBody";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * `mapSurfaceTier` carries a point bound to one tier's cage to another tier

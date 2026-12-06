@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { binaryExponent } from "./binaryExponent";
 
 test("floors log2 of normal and subnormal powers and fractions", () => {

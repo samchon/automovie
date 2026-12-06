@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createFilmGrammarCase } from "../../../../tooling/test-runner/src/support/engine/createFilmGrammarCase";
+import { createFilmGrammarCase } from "../../../../test/src/support/engine/createFilmGrammarCase";
 
 /**
  * Action-axis continuity uses the actual outgoing/incoming camera boundaries.

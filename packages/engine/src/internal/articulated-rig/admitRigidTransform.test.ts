@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitRigidTransform } from "./admitRigidTransform";
 
 const transform = (rotation: { x: number; y: number; z: number; w: number }, scale = { x: 1, y: 1, z: 1 }) => ({

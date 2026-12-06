@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { circleCrossings } from "./circleCrossings";
 
 test("returns an edge's two crossings in parameter order", () => {

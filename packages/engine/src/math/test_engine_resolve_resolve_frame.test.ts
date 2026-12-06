@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { resolveScene } from "../../../../tooling/test-runner/src/support/engine/resolveScene";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { resolveScene } from "../../../../test/src/support/engine/resolveScene";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /** Rounding of a few rotations of unit offsets and one interpolation. */
 const ROUNDING: number = 1e-9;

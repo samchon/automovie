@@ -1,8 +1,8 @@
 import type { IAutoMovieJointPose, IAutoMovieKeyframe } from "@automovie/interface";
 
-import { createSkeleton } from "../../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
-import { makeMotion } from "../../../../../tooling/test-runner/src/support/engine/makeMotion";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createSkeleton } from "../../../../../test/src/support/archetypes/createSkeleton";
+import { makeMotion } from "../../../../../test/src/support/engine/makeMotion";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateMotion } from "./validateMotion";
 
 function key(time: number, joints: IAutoMovieJointPose[] = []): IAutoMovieKeyframe {

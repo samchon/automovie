@@ -1,7 +1,7 @@
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionRead";
-import { ConstructionSplitFan as F } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionSplitFan";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionSplitFan as F } from "../../../../test/src/support/engine/construction/ConstructionSplitFan";
 
 /**
  * The fan split's skin is watertight, and its rows are as fine as its columns

@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryMeshSections,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
 
 describe("prepareRecoveryCriticalBrackets", (): void => {

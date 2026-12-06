@@ -1,8 +1,8 @@
 import type { IAutoMovieBone, IAutoMoviePhysicalSegment, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanFixture } from "../../../../../tooling/test-runner/src/support/engine/fixtures/IHumanFixture";
-import { humanFixture } from "../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { IHumanFixture } from "../../../../../test/src/support/engine/fixtures/IHumanFixture";
+import { humanFixture } from "../../../../../test/src/support/human/fixtures/humanFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareResolveHumanoidSurfaceOffset } from "./prepareResolveHumanoidSurfaceOffset";
 
 // A horizontal shift of the whole rig and every collider, metres.

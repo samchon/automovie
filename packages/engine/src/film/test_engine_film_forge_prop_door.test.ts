@@ -8,9 +8,9 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createDoorPropSpec } from "../../../../tooling/test-runner/src/support/engine/createDoorPropSpec";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { createDoorPropSpec } from "../../../../test/src/support/engine/createDoorPropSpec";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * The authored-data-to-executable-constraint round trip: a door forged by

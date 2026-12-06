@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IBinary64TimeGrid } from "./IBinary64TimeGrid";
 import { binary64TimeGrid } from "./binary64TimeGrid";
 

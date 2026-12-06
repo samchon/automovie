@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareFrame } from "./prepareFrame";
 import type { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
 

@@ -1,6 +1,6 @@
 import type { IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareValidateJointRom } from "./prepareValidateJointRom";
 
 const BOX: IAutoMovieJointConstraint = { flexion: { min: 0, max: 120 }, abduction: { min: -20, max: 40 }, twist: null };

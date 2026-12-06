@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import type { IAffineCenterPath } from "./IAffineCenterPath";
 import { prepareAffineEntry } from "./prepareAffineEntry";

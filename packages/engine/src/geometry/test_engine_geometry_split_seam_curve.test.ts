@@ -4,10 +4,10 @@ import type {
   IAutoMovieConstructionSplitSeam,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionRead";
-import { ConstructionSplitSeam as S } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionSplitSeam";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionSplitSeam as S } from "../../../../test/src/support/engine/construction/ConstructionSplitSeam";
 
 /**
  * `AutoMovieEngineConstructionSplitSeam.create` builds a curved seam on a

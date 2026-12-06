@@ -18,7 +18,7 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 const IDENTITY_Q: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /**

@@ -3,7 +3,7 @@ import type {
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { mixProductionRoomTone } from "./mixProductionRoomTone";
 
 /** The contract's fixed PCM rate. */

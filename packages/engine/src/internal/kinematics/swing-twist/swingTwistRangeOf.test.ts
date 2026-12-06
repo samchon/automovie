@@ -1,6 +1,6 @@
 import type { IAutoMovieJointAxes, IAutoMovieSkeleton } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { HUMANOID_REST_FRAMES } from "../../humanoid-rom/HUMANOID_REST_FRAMES";
 import { HUMANOID_JOINT_AXES } from "../joint-axes/HUMANOID_JOINT_AXES";
 import { swingTwistRangeOf } from "./swingTwistRangeOf";

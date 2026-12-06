@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { julianDay } from "./julianDay";
 
 // Meeus, Astronomical Algorithms (2nd ed.), chapter 7 and its table 7.a.

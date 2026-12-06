@@ -1,7 +1,7 @@
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
-import { flatBasin } from "../../../../tooling/test-runner/src/support/motions/flatBasin";
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { flatBasin } from "../../../../test/src/support/motions/flatBasin";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";
 
 /** A disturbed 6 x 4 basin with a live jet, return and drag, capped at step 64. */

@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryEventCurveArc,
   IAutoMovieRecoveryFieldComplexPolicy,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { assembleRecoveryFieldComplex } from "./assembleRecoveryFieldComplex";
 import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedChart";
 

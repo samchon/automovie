@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { FILM_REFINEMENT } from "../../film-tolerance/FILM_REFINEMENT";
 import { leafRangeWithin } from "./leafRangeWithin";
 import { prepareCubic } from "./prepareCubic";

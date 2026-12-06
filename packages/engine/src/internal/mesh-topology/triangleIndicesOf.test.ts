@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { triangleIndicesOf } from "./triangleIndicesOf";
 
 function mesh(positions: number[], indices: number[] | null): IAutoMovieMesh {

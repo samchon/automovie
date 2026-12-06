@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /** A typed model reference for validation, which consumes only the box bounds. */
 const model: IAutoMovieModel = {

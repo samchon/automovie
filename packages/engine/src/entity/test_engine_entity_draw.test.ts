@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * `AutoMovieEngineEntity.draw` moves each part a link body names rigidly with

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IProjectileContinuePlacedWind } from "./IProjectileContinuePlacedWind";
 import { PROJECTILE_CONTINUE_WIND_CLOCK } from "./PROJECTILE_CONTINUE_WIND_CLOCK";
 import { placeProjectileContinueWind } from "./placeProjectileContinueWind";

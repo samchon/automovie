@@ -1,4 +1,4 @@
-import { assert, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, it } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import { prepareXpbdJointMotorCap } from "./prepareXpbdJointMotorCap";
 

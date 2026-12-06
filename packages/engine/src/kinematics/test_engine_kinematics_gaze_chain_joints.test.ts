@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
 
 /**
  * `AutoMovieEngineKinematics.prepareGazeChainJoints(rig)(flexionDeg, twistDeg)`

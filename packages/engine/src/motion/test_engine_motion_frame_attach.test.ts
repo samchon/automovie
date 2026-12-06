@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionFrame } from "@automovie/engine";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Two parents pick up the same child at x=3 and travel in opposite directions.

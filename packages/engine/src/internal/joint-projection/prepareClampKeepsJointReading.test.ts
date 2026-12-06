@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareClampKeepsJointReading } from "./prepareClampKeepsJointReading";
 
 function joint(flexion: number | null, abduction: number | null, twist: number | null): IAutoMovieJointPose {

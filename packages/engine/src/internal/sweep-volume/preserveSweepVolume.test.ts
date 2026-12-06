@@ -5,7 +5,7 @@ import type {
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preserveSweepVolume } from "./preserveSweepVolume";
 
 /** A frame along z at height `z`, its plane level. */

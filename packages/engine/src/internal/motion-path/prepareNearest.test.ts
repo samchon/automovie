@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bakeMotionPath } from "./bakeMotionPath";
 import { straightSegment } from "./catmull-rom-segment/straightSegment";
 import { prepareLeafSample } from "./prepareLeafSample";

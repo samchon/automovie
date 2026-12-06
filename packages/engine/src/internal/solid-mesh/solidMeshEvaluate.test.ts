@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshEvaluate } from "./solidMeshEvaluate";
 
 describe("solidMeshEvaluate", () => {

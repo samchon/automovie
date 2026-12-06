@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import { prepareSpan } from "./prepareSpan";

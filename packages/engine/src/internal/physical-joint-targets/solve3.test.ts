@@ -1,4 +1,4 @@
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { solve3 } from "./solve3";
 
 describe("solve3", () => {

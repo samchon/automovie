@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalBoxCell as boxCell } from "../../../../tooling/test-runner/src/support/engine/canonicalBoxCell";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { canonicalBoxCell as boxCell } from "../../../../test/src/support/engine/canonicalBoxCell";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Solve convex-cell vertices and derive volume bounds from cells, shells or no

@@ -1,6 +1,6 @@
 import type { IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { normalizeRecoveryOpenPath } from "./normalizeRecoveryOpenPath";
 
 describe("normalizeRecoveryOpenPath", (): void => {

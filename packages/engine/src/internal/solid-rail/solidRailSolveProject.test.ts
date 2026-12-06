@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidRailSolveProject } from "./solidRailSolveProject";
 
 const stretched: IAutoMovieSolidSurface.IJet = { p: [0, 0, 0], u: [2, 0, 0], v: [0, 3, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] };

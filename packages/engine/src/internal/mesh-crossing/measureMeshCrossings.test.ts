@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IMeshCrossingSnapshot } from "./IMeshCrossingSnapshot";
 import { measureMeshCrossings } from "./measureMeshCrossings";
 import { prepareMeshCrossingGeometry } from "./prepareMeshCrossingGeometry";

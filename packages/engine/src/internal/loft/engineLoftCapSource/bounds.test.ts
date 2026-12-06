@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftCapSource, IAutoMovieLoftChain } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { bounds } from "./bounds";
 
 /** A retained cap source from a station to its adjacent end layer. */

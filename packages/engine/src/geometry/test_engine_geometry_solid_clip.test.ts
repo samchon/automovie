@@ -3,10 +3,10 @@ import type {
   IAutoMovieResult,
   IAutoMovieSolidClip,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionBlendFixture as Fixture } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionBlendFixture";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { ConstructionBlendFixture as Fixture } from "../../../../test/src/support/engine/construction/ConstructionBlendFixture";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * `AutoMovieEngineSolidClip.rail` lists the host rail of a join and `trim` cuts

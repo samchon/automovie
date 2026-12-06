@@ -1,9 +1,9 @@
 import type { IAutoMoviePlantingFoliage, IAutoMoviePlantingState, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { plantingRecipe } from "../../../../tooling/test-runner/src/support/render/plantingRecipe";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { plantingRecipe } from "../../../../test/src/support/render/plantingRecipe";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEnginePlanting } from "./AutoMovieEnginePlanting";
 
 const PLAIN: IAutoMoviePlantingFoliage = { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 };

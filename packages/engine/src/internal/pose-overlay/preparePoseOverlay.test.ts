@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "../kinematics/forward-kinematics/IPreparedSkeletonRig";

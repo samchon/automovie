@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { aimedLight } from "../../../../tooling/test-runner/src/support/engine/aimedLight";
-import { analysisContext } from "../../../../tooling/test-runner/src/support/engine/analysisContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { aimedLight } from "../../../../test/src/support/engine/aimedLight";
+import { analysisContext } from "../../../../test/src/support/engine/analysisContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Meter a daylight exterior so the sun counts once, through its staged light,

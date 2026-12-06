@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /** A clip carrying one track, whose payload the caller states. */
 function clip(

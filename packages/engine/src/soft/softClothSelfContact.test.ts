@@ -1,9 +1,9 @@
 import type { IAutoMovieProjectSoftClothSelfContact } from "@automovie/interface";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { softFurnishing } from "../../../../tooling/test-runner/src/support/render/softFurnishing";
-import { softPanel } from "../../../../tooling/test-runner/src/support/engine/softPanel";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { softFurnishing } from "../../../../test/src/support/render/softFurnishing";
+import { softPanel } from "../../../../test/src/support/engine/softPanel";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 import { AutoMovieEngineSoftFurnishing } from "./AutoMovieEngineSoftFurnishing";
 

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { sameJointPose } from "./sameJointPose";
 
 const pose = (flexion: number | null, abduction: number | null = 0, twist: number | null = 0) =>

@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertPatternGeneratedModuleRefusals } from "../../../../tooling/test-runner/src/support/engine/assertPatternGeneratedModuleRefusals";
-import { patternFixturePattern as pattern } from "../../../../tooling/test-runner/src/support/engine/patternFixturePattern";
-import { patternFixtureRectangle as rectangle } from "../../../../tooling/test-runner/src/support/engine/patternFixtureRectangle";
-import { patternFixtureZone as zone } from "../../../../tooling/test-runner/src/support/engine/patternFixtureZone";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { assertPatternGeneratedModuleRefusals } from "../../../../test/src/support/engine/assertPatternGeneratedModuleRefusals";
+import { patternFixturePattern as pattern } from "../../../../test/src/support/engine/patternFixturePattern";
+import { patternFixtureRectangle as rectangle } from "../../../../test/src/support/engine/patternFixtureRectangle";
+import { patternFixtureZone as zone } from "../../../../test/src/support/engine/patternFixtureZone";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Representative invalid pattern declarations and their scalar/overlap boundary

@@ -8,14 +8,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { FILM_IMPORTED_PROP_BYTES } from "../../../../tooling/test-runner/src/support/engine/FILM_IMPORTED_PROP_BYTES";
-import { assertFilmImportedLodClosure } from "../../../../tooling/test-runner/src/support/engine/assertFilmImportedLodClosure";
-import { createDoorPropSpec } from "../../../../tooling/test-runner/src/support/engine/createDoorPropSpec";
-import { createImportedPropSpec } from "../../../../tooling/test-runner/src/support/engine/createImportedPropSpec";
-import { filmImportedPropDigest as digest } from "../../../../tooling/test-runner/src/support/engine/filmImportedPropDigest";
-import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { FILM_IMPORTED_PROP_BYTES } from "../../../../test/src/support/engine/FILM_IMPORTED_PROP_BYTES";
+import { assertFilmImportedLodClosure } from "../../../../test/src/support/engine/assertFilmImportedLodClosure";
+import { createDoorPropSpec } from "../../../../test/src/support/engine/createDoorPropSpec";
+import { createImportedPropSpec } from "../../../../test/src/support/engine/createImportedPropSpec";
+import { filmImportedPropDigest as digest } from "../../../../test/src/support/engine/filmImportedPropDigest";
+import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 const HERO_BYTES: string = FILM_IMPORTED_PROP_BYTES.hero;
 const SIDECAR_BYTES: string = FILM_IMPORTED_PROP_BYTES.sidecar;

@@ -4,9 +4,9 @@ import type {
   IAutoMovieWaterSurfaceSea,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineWaterSurface } from "../index";
 
 // One deep-water wave with a known 30° phase: horizontal bearing (0.6, 0.8),

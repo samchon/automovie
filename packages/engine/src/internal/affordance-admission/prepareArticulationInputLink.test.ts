@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareArticulationInputLink } from "./prepareArticulationInputLink";
 
 const affordance = (value: object): IAutoMovieAffordance => value as IAutoMovieAffordance;

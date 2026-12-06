@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { magnusDewPoint } from "./magnusDewPoint";
 
 // Magnus form with Sonntag (1990) coefficients a = 17.62, b = 243.12 C.

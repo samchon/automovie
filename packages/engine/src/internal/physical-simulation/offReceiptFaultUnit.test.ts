@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { RECEIPT_FAULT_NORMAL_TOLERANCE } from "./RECEIPT_FAULT_NORMAL_TOLERANCE";
 import { offReceiptFaultUnit } from "./offReceiptFaultUnit";
 

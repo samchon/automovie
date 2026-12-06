@@ -10,11 +10,11 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
-import { canonicalDrawingView as drawingView } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingView";
-import { test02DrawingOpeningGeometry } from "../../../../tooling/test-runner/src/support/engine/test02DrawingOpeningGeometry";
-import { test02DrawingOpeningTypes } from "../../../../tooling/test-runner/src/support/engine/test02DrawingOpeningTypes";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../test/src/support/engine/canonicalDrawingEnvironment";
+import { canonicalDrawingView as drawingView } from "../../../../test/src/support/engine/canonicalDrawingView";
+import { test02DrawingOpeningGeometry } from "../../../../test/src/support/engine/test02DrawingOpeningGeometry";
+import { test02DrawingOpeningTypes } from "../../../../test/src/support/engine/test02DrawingOpeningTypes";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * A door schedule is the plan counted, so the two cannot disagree about how

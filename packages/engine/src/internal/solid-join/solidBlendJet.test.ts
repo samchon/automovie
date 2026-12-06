@@ -1,6 +1,6 @@
 import type { IAutoMovieBlendCrossJet } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidBlendJet } from "./solidBlendJet";
 
 /* The quintic c(t) = (t^5, t^3 - t, 2 t^2) with its first and second derivatives. */

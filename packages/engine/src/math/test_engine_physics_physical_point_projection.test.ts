@@ -16,10 +16,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { PhysicalFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
-import { PhysicalPointFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalPointFixtures";
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
+import { PhysicalPointFixtures } from "../../../../test/src/support/engine/PhysicalPointFixtures";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Directional reference support follows arbitrary collider offsets and

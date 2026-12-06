@@ -3,7 +3,7 @@ import type {
   IAutoMovieSoftBodyBoundarySample,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareIndexedSoftClothDomain } from "./prepareIndexedSoftClothDomain";
 
 /** One right triangle with unit legs, held still with no gravity. */

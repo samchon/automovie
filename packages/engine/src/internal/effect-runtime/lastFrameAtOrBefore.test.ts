@@ -1,6 +1,6 @@
 import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { lastFrameAtOrBefore } from "./lastFrameAtOrBefore";
 
 const NTSC: IAutoMovieProductionFrameRate = { numerator: 30000, denominator: 1001 };

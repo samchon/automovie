@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Carry a cut's angular offset across a second axis of motion.

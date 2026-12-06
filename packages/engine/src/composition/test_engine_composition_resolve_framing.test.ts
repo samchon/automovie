@@ -2,8 +2,8 @@ import { AutoMovieEngineCompositionPose } from "@automovie/engine";
 import type { IAutoMovieFramingGoal } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * `AutoMovieEngineCompositionPose.resolveFraming` places a camera so the

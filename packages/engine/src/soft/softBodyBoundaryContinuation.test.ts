@@ -4,9 +4,9 @@ import type {
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { wearableSoftBodyTestDomain } from "../../../../tooling/test-runner/src/support/engine/wearableSoftBodyTestDomain";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { wearableSoftBodyTestDomain } from "../../../../test/src/support/engine/wearableSoftBodyTestDomain";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 const TOLERANCE: number = 1e-12;

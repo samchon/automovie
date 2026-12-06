@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { cumulativeLengths } from "./cumulativeLengths";
 
 test("accumulates spatial leg lengths from zero", () => {

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { SWING_TWIST_RAYS } from "../swing-twist/SWING_TWIST_RAYS";
 import { SLOPE } from "./SLOPE";
 import { raise } from "./raise";

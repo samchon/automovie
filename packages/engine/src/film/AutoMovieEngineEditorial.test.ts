@@ -3,9 +3,9 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineEditorial } from "../index";
 
 test("assembles playable shot sequences and rejects invalid entries", (): void => {

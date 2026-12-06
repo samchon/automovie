@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildSubdivisionTopology } from "./buildSubdivisionTopology";
 
 // Cube cage over vertices 0..7, quads wound outward.

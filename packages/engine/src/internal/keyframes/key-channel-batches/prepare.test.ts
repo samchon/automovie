@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { AutoMovieEngineMotionKeyChannels as Channels } from "../../../motion/AutoMovieEngineMotionKeyChannels";
 import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 import { prepare } from "./prepare";

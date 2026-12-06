@@ -1,8 +1,8 @@
 import type { IAutoMovieDrawing, IAutoMovieDrawingGap } from "@automovie/interface";
 
-import { canonicalDrawingEnvironment } from "../../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
-import { canonicalDrawingView } from "../../../../../tooling/test-runner/src/support/engine/canonicalDrawingView";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { canonicalDrawingEnvironment } from "../../../../../test/src/support/engine/canonicalDrawingEnvironment";
+import { canonicalDrawingView } from "../../../../../test/src/support/engine/canonicalDrawingView";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { deriveDrawing } from "./deriveDrawing";
 

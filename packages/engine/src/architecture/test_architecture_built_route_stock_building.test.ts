@@ -10,8 +10,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieArchetypeEnvironment } from "../../../archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { planRingClearance } from "../../../../tooling/test-runner/src/support/engine/planRingClearance";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { planRingClearance } from "../../../../test/src/support/engine/planRingClearance";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Plan through the stock building as a writer would: its swinging door is a

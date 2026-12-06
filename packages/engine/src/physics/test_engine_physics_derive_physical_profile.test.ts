@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalModelFixtures as Fixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
-import { makeProp } from "../../../../tooling/test-runner/src/support/engine/makeProp";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { primitivePart } from "../../../../tooling/test-runner/src/support/engine/primitivePart";
+import { PhysicalModelFixtures as Fixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { makeProp } from "../../../../test/src/support/engine/makeProp";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { primitivePart } from "../../../../test/src/support/engine/primitivePart";
 
 /**
  * Primitive model provider and override consistency.

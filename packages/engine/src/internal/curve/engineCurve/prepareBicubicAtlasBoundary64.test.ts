@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
 

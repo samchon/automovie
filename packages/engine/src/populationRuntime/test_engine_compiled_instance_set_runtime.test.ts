@@ -16,12 +16,12 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import { createHash } from "node:crypto";
 
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /** One chunk plus one member in a single row, one metre apart along x. */
 function row(

@@ -1,6 +1,6 @@
 import type { IAutoMovieActionCall, IAutoMovieEnginePerformShotGateContext } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gateActors } from "./gateActors";
 
 function check(action: { verb: string; actor: string | string[] }): [unknown, unknown][] {

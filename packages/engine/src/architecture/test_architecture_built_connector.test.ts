@@ -13,20 +13,20 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { BUILT_CONNECTOR_TEST_HELIX_RADIUS as HELIX_RADIUS } from "../../../../tooling/test-runner/src/support/engine/BUILT_CONNECTOR_TEST_HELIX_RADIUS";
-import { BUILT_CONNECTOR_TEST_HELIX_RISE as HELIX_RISE } from "../../../../tooling/test-runner/src/support/engine/BUILT_CONNECTOR_TEST_HELIX_RISE";
-import { BUILT_CONNECTOR_TEST_HELIX_TURNS as HELIX_TURNS } from "../../../../tooling/test-runner/src/support/engine/BUILT_CONNECTOR_TEST_HELIX_TURNS";
-import { BUILT_CONNECTOR_TEST_NO_ROTATION as NO_ROTATION } from "../../../../tooling/test-runner/src/support/engine/BUILT_CONNECTOR_TEST_NO_ROTATION";
-import { assertBuiltConnectorTestRefusals } from "../../../../tooling/test-runner/src/support/engine/assertBuiltConnectorTestRefusals";
-import { builtConnectorTestLevels as levels } from "../../../../tooling/test-runner/src/support/engine/builtConnectorTestLevels";
-import { builtConnectorTestRefusalPaths as refusalPaths } from "../../../../tooling/test-runner/src/support/engine/builtConnectorTestRefusalPaths";
-import { builtConnectorTestYaw as yaw } from "../../../../tooling/test-runner/src/support/engine/builtConnectorTestYaw";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { qunit } from "../../../../tooling/test-runner/src/support/archetypes/qunit";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { BUILT_CONNECTOR_TEST_HELIX_RADIUS as HELIX_RADIUS } from "../../../../test/src/support/engine/BUILT_CONNECTOR_TEST_HELIX_RADIUS";
+import { BUILT_CONNECTOR_TEST_HELIX_RISE as HELIX_RISE } from "../../../../test/src/support/engine/BUILT_CONNECTOR_TEST_HELIX_RISE";
+import { BUILT_CONNECTOR_TEST_HELIX_TURNS as HELIX_TURNS } from "../../../../test/src/support/engine/BUILT_CONNECTOR_TEST_HELIX_TURNS";
+import { BUILT_CONNECTOR_TEST_NO_ROTATION as NO_ROTATION } from "../../../../test/src/support/engine/BUILT_CONNECTOR_TEST_NO_ROTATION";
+import { assertBuiltConnectorTestRefusals } from "../../../../test/src/support/engine/assertBuiltConnectorTestRefusals";
+import { builtConnectorTestLevels as levels } from "../../../../test/src/support/engine/builtConnectorTestLevels";
+import { builtConnectorTestRefusalPaths as refusalPaths } from "../../../../test/src/support/engine/builtConnectorTestRefusalPaths";
+import { builtConnectorTestYaw as yaw } from "../../../../test/src/support/engine/builtConnectorTestYaw";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { qunit } from "../../../../test/src/support/archetypes/qunit";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Validate connector geometry, measure routes and interpolate declared sections while preserving scalar-record lowering.

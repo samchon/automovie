@@ -1,7 +1,7 @@
 import type { IAutoMovieLoftContract, IAutoMovieSolidJoin, IAutoMovieSolidRail, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { HumanSolidShapes } from "../../../../../tooling/test-runner/src/support/engine/HumanSolidShapes";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { HumanSolidShapes } from "../../../../../test/src/support/engine/HumanSolidShapes";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidJoinCompose } from "./solidJoinCompose";
 
 // A column of radius 20 standing on the floor plane z = 0, seeded at phase 0.

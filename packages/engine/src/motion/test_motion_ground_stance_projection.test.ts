@@ -14,10 +14,10 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { validationHasNoWarnings } from "../../../../tooling/test-runner/src/support/archetypes/validationHasNoWarnings";
-import { validationHasWarnings } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarnings";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { validationHasNoWarnings } from "../../../../test/src/support/archetypes/validationHasNoWarnings";
+import { validationHasWarnings } from "../../../../test/src/support/archetypes/validationHasWarnings";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 function t(x: number, y: number, z: number): IAutoMovieTransform {
   return {

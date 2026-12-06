@@ -2,9 +2,9 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionSplitCompose as C } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionSplitCompose";
+import { ConstructionSplitCompose as C } from "../../../../test/src/support/engine/construction/ConstructionSplitCompose";
 
 /**
  * A split whose end is composed of its children takes its forks and its seams'

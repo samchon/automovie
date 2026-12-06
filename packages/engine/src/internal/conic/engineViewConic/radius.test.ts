@@ -1,7 +1,7 @@
 import type { IAutoMovieViewConic } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
-import { ConstructionConicFieldOracle } from "../../../../../../tooling/test-runner/src/support/engine/construction/ConstructionConicFieldOracle";
+import { assert, test } from "../../../../../../test/src/support/unit";
+import { ConstructionConicFieldOracle } from "../../../../../../test/src/support/engine/construction/ConstructionConicFieldOracle";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
 import { create } from "./create";

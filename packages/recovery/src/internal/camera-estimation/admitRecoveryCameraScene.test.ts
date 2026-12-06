@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryCameraSceneInput } from "@automovie/interface";
 
-import { createRecoverySceneInput } from "../../../../../tooling/test-runner/src/support/recovery/createRecoverySceneInput";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createRecoverySceneInput } from "../../../../../test/src/support/recovery/createRecoverySceneInput";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitRecoveryCameraScene } from "./admitRecoveryCameraScene";
 
 describe("admitRecoveryCameraScene", (): void => {

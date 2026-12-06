@@ -9,14 +9,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertWetZoneDrainageLowering } from "../../../../tooling/test-runner/src/support/engine/assertWetZoneDrainageLowering";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
-import { serviceEnvironment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { wetZone } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/wetZone";
-import { withZone } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withZone";
+import { assertWetZoneDrainageLowering } from "../../../../test/src/support/engine/assertWetZoneDrainageLowering";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
+import { serviceEnvironment } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceNetwork } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
+import { wetZone } from "../../../../test/src/support/engine/serviceFixturesInternal/wetZone";
+import { withZone } from "../../../../test/src/support/engine/serviceFixturesInternal/withZone";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
 /**

@@ -1,5 +1,5 @@
 import type { IAutoMovieJointAxes, IAutoMovieSkeleton, IAutoMovieBone, IAutoMovieTransform } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { NO_JOINT_AXES } from "./NO_JOINT_AXES";
 import { skeletonJointAxes } from "./skeletonJointAxes";
 

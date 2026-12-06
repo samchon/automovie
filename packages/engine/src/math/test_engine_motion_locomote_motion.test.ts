@@ -5,10 +5,10 @@ import {
 import type { IAutoMovieMotion, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createValidMotion } from "../../../../tooling/test-runner/src/support/engine/createValidMotion";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { createValidMotion } from "../../../../test/src/support/engine/createValidMotion";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /** The travel direction: (3, 0, 4), normalised (0.6, 0, 0.8). */
 const DIRECTION: IAutoMovieVector3 = { x: 3, y: 0, z: 4 };

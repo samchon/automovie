@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidRailSection } from "./solidRailSection";
 
 /* The plane z = 0 charted by x and y, with x bounded to the domain. */

@@ -3,7 +3,7 @@ import type {
   IAutoMovieSoftBodyDomain,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { inspectSoftBodyDomain } from "./inspectSoftBodyDomain";
 
 /** Two particles one metre apart, still, with no anchors or colliders. */

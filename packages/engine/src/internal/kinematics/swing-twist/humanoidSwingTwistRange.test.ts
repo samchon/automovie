@@ -1,6 +1,6 @@
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { DEFAULT_HUMANOID_ROM } from "../../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { HUMANOID_SWING_TWIST } from "./HUMANOID_SWING_TWIST";

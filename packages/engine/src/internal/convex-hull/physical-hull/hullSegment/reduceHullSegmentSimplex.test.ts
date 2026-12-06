@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../../test/src/support/unit";
 import { createHullSegmentSimplex } from "./createHullSegmentSimplex";
 import { createHullSegmentWorkspace } from "./createHullSegmentWorkspace";
 import type { IHullSegmentSimplex } from "./IHullSegmentSimplex";

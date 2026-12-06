@@ -1,9 +1,9 @@
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieResolveHumanoidRingModules, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IMotionHumanPerson } from "../../../../../tooling/test-runner/src/support/people/IMotionHumanPerson";
-import { MOTION_HUMAN_PEOPLE } from "../../../../../tooling/test-runner/src/support/people/MOTION_HUMAN_PEOPLE";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { IMotionHumanPerson } from "../../../../../test/src/support/people/IMotionHumanPerson";
+import { MOTION_HUMAN_PEOPLE } from "../../../../../test/src/support/people/MOTION_HUMAN_PEOPLE";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resolveHumanoidRingModules } from "./resolveHumanoidRingModules";
 
 type Triple = readonly [number, number, number];

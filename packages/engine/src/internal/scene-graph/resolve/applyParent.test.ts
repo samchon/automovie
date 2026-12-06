@@ -1,6 +1,6 @@
 import type { IAutoMovieParentDriver, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { applyParent } from "./applyParent";
 
 // Column-major frames. The parent turns +X to -Z (a quarter turn about +Y),

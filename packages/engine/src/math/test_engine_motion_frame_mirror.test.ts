@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * `AutoMovieEngineMotionFrame` reads a target's reflection in a mirror: its

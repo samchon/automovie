@@ -2,10 +2,10 @@ import { AutoMovieEngineBuiltEnvironment } from "@automovie/engine";
 import type { IAutoMovieBuiltEnvironment } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalBoxCell as boxCell } from "../../../../tooling/test-runner/src/support/engine/canonicalBoxCell";
-import { canonicalOriginTransform as originTransform } from "../../../../tooling/test-runner/src/support/engine/canonicalOriginTransform";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { canonicalBoxCell as boxCell } from "../../../../test/src/support/engine/canonicalBoxCell";
+import { canonicalOriginTransform as originTransform } from "../../../../test/src/support/engine/canonicalOriginTransform";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Query a stable-id logical subtree in code-unit order and refuse an undeclared

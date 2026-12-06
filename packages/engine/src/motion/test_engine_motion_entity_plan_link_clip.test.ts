@@ -18,9 +18,9 @@ import type {
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { IDENTITY_TRANSFORM } from "../../../../test/src/support/engine/IDENTITY_TRANSFORM";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A sedan turns with its front-left hub spinning under the steered knuckle. The

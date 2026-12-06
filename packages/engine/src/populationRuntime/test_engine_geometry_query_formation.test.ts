@@ -5,17 +5,17 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { GEOMETRY_FORMATION_TEST_LOOKING_AWAY as LOOKING_AWAY } from "../../../../tooling/test-runner/src/support/engine/GEOMETRY_FORMATION_TEST_LOOKING_AWAY";
-import { GEOMETRY_FORMATION_TEST_WORLD as WORLD } from "../../../../tooling/test-runner/src/support/engine/GEOMETRY_FORMATION_TEST_WORLD";
-import { geometryFormationTestCompiledShot as compiledShot } from "../../../../tooling/test-runner/src/support/engine/geometryFormationTestCompiledShot";
-import { geometryFormationTestContract as contract } from "../../../../tooling/test-runner/src/support/engine/geometryFormationTestContract";
-import { geometryFormationTestGroundAt as groundAt } from "../../../../tooling/test-runner/src/support/engine/geometryFormationTestGroundAt";
-import { geometryFormationTestMeasure as measure } from "../../../../tooling/test-runner/src/support/engine/geometryFormationTestMeasure";
-import { geometryFormationTestRemoveSlotFive as removeSlotFive } from "../../../../tooling/test-runner/src/support/engine/geometryFormationTestRemoveSlotFive";
-import { geometryFormationTestUnit as unit } from "../../../../tooling/test-runner/src/support/engine/geometryFormationTestUnit";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { GEOMETRY_FORMATION_TEST_LOOKING_AWAY as LOOKING_AWAY } from "../../../../test/src/support/engine/GEOMETRY_FORMATION_TEST_LOOKING_AWAY";
+import { GEOMETRY_FORMATION_TEST_WORLD as WORLD } from "../../../../test/src/support/engine/GEOMETRY_FORMATION_TEST_WORLD";
+import { geometryFormationTestCompiledShot as compiledShot } from "../../../../test/src/support/engine/geometryFormationTestCompiledShot";
+import { geometryFormationTestContract as contract } from "../../../../test/src/support/engine/geometryFormationTestContract";
+import { geometryFormationTestGroundAt as groundAt } from "../../../../test/src/support/engine/geometryFormationTestGroundAt";
+import { geometryFormationTestMeasure as measure } from "../../../../test/src/support/engine/geometryFormationTestMeasure";
+import { geometryFormationTestRemoveSlotFive as removeSlotFive } from "../../../../test/src/support/engine/geometryFormationTestRemoveSlotFive";
+import { geometryFormationTestUnit as unit } from "../../../../test/src/support/engine/geometryFormationTestUnit";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * A formation query reads a unit where its compiled runtime places it, and

@@ -1,6 +1,6 @@
 import type { IAutoMovieRecoveryCameraSceneBudget } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { assertRecoverySceneLinearRetention } from "./assertRecoverySceneLinearRetention";
 
 describe("assertRecoverySceneLinearRetention", (): void => {

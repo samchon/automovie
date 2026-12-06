@@ -6,7 +6,7 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { navigationMeshFixture } from "../../../../tooling/test-runner/src/support/engine/space/navigationMeshFixture";
+import { navigationMeshFixture } from "../../../../test/src/support/engine/space/navigationMeshFixture";
 
 /**
  * Walking clearance includes both closed strips along their common X boundary.

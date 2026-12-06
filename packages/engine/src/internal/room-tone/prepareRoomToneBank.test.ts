@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneBand } from "./IRoomToneBand";
 import { prepareRoomToneBank } from "./prepareRoomToneBank";

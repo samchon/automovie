@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64, IAutoMovieRefineContourInteractions64Ring } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { refineContourInteractions64 } from "./refineContourInteractions64";
 
 type Ring = IAutoMovieRefineContourInteractions64Ring;

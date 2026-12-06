@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { inPlaneAxis } from "./inPlaneAxis";
 
 const near = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): boolean => Math.abs(a.x - b.x) <= 1e-15 && Math.abs(a.y - b.y) <= 1e-15 && Math.abs(a.z - b.z) <= 1e-15;

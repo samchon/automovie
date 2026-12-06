@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareDifference } from "./prepareDifference";
 
 function at(x: number, rotation = { x: 0, y: 0, z: 0, w: 1 }): IAutoMovieRigidTransform {

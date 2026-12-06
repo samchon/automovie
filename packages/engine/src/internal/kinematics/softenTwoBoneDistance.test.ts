@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { softenTwoBoneDistance } from "./softenTwoBoneDistance";
 
 // f(d) = onset + r − r·81/((d − onset)/r + 3)⁴.

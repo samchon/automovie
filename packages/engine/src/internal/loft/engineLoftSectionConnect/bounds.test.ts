@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftViewRead } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { create } from "../engineLoftSectionBoundary/create";
 import { bounds } from "./bounds";
 

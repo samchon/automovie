@@ -2,7 +2,7 @@ import {
   AutoMovieEnginePhysicalAngularMomentumIntegrator as Integrator,
 } from "@automovie/engine";
 
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 
 const zero = { x: 0, y: 0 };
 const resting: Omit<Integrator.IInput, "state"> = {

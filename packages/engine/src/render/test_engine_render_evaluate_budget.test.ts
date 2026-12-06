@@ -5,13 +5,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { evaluateRenderBudgetFixture } from "../../../../tooling/test-runner/src/support/engine/evaluateRenderBudgetFixture";
-import { measureRenderBudgetSubject } from "../../../../tooling/test-runner/src/support/engine/measureRenderBudgetSubject";
-import { renderBudgetSubjectFixture } from "../../../../tooling/test-runner/src/support/engine/renderBudgetSubjectFixture";
-import { renderBudgetTargetFixture } from "../../../../tooling/test-runner/src/support/engine/renderBudgetTargetFixture";
-import { BOX_TRIANGLES } from "../../../../tooling/test-runner/src/support/engine/BOX_TRIANGLES";
-import { renderReportBudgetFixture } from "../../../../tooling/test-runner/src/support/engine/renderReportBudgetFixture";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { evaluateRenderBudgetFixture } from "../../../../test/src/support/engine/evaluateRenderBudgetFixture";
+import { measureRenderBudgetSubject } from "../../../../test/src/support/engine/measureRenderBudgetSubject";
+import { renderBudgetSubjectFixture } from "../../../../test/src/support/engine/renderBudgetSubjectFixture";
+import { renderBudgetTargetFixture } from "../../../../test/src/support/engine/renderBudgetTargetFixture";
+import { BOX_TRIANGLES } from "../../../../test/src/support/engine/BOX_TRIANGLES";
+import { renderReportBudgetFixture } from "../../../../test/src/support/engine/renderReportBudgetFixture";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * The staged triangles: five boxes and twelve instances, drawn twice for the

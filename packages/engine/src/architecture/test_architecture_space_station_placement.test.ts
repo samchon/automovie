@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { ENVELOPE_FIXTURE_FACE_ROTATION as FACE_ROTATION } from "../../../../tooling/test-runner/src/support/engine/ENVELOPE_FIXTURE_FACE_ROTATION";
-import { canonicalBoxCell as boxCell } from "../../../../tooling/test-runner/src/support/engine/canonicalBoxCell";
-import { canonicalOriginTransform as originTransform } from "../../../../tooling/test-runner/src/support/engine/canonicalOriginTransform";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { ENVELOPE_FIXTURE_FACE_ROTATION as FACE_ROTATION } from "../../../../test/src/support/engine/ENVELOPE_FIXTURE_FACE_ROTATION";
+import { canonicalBoxCell as boxCell } from "../../../../test/src/support/engine/canonicalBoxCell";
+import { canonicalOriginTransform as originTransform } from "../../../../test/src/support/engine/canonicalOriginTransform";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Where an interior station stands is settled against the room, not assumed.

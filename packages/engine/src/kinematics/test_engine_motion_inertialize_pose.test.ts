@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { bolloOffset } from "../../../../tooling/test-runner/src/support/engine/oracles/bolloOffset";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { bolloOffset } from "../../../../test/src/support/engine/oracles/bolloOffset";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * `inertializePose` shows the target pose plus the source's offset from it at

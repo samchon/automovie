@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
 
 /**
  * The plan phase keeps a body supported while its capture point stands over its

@@ -1,6 +1,6 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRandom } from "./createRandom";
 import { deriveSeed } from "./deriveSeed";
 import { philox4x32 } from "./philox4x32";

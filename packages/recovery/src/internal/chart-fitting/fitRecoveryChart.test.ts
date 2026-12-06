@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryChartFit } from "@automovie/interface";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../../test/src/support/throwsError";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { fitRecoveryChart } from "./fitRecoveryChart";
 
 type Fit = IAutoMovieRecoveryChartFit.IInput;

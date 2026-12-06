@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareFootholdAtPoint } from "./prepareFootholdAtPoint";
 
 const sole = [{ x: -0.05, y: 0, z: -0.1 }, { x: 0.05, y: 0, z: -0.1 }, { x: 0.05, y: 0, z: 0.15 }, { x: -0.05, y: 0, z: 0.15 }];

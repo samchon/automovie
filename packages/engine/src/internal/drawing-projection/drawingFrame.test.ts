@@ -1,7 +1,7 @@
 import type { IAutoMovieDrawingFrame, IAutoMovieVector3 } from "@automovie/interface";
 
-import { canonicalDrawingView } from "../../../../../tooling/test-runner/src/support/engine/canonicalDrawingView";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { canonicalDrawingView } from "../../../../../test/src/support/engine/canonicalDrawingView";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { drawingFrame } from "./drawingFrame";
 

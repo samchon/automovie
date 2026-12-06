@@ -6,7 +6,7 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateClipArtifact } from "./validateClipArtifact";
 
 const NODE_TRACK: IAutoMovieTrack = {

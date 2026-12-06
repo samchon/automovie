@@ -5,8 +5,8 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Walk an alternating passage between two walls that meet opposite boundaries.

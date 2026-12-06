@@ -1,5 +1,5 @@
 import type { AutoMovieEnginePhysicalDisturbanceFollow } from "../../physics/AutoMovieEnginePhysicalDisturbanceFollow";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePhysicalDisturbanceFollowSwingAt } from "./preparePhysicalDisturbanceFollowSwingAt";
 
 describe("preparePhysicalDisturbanceFollowSwingAt", () => {

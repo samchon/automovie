@@ -16,11 +16,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AIRBORNE_CORE } from "../../../../tooling/test-runner/src/support/engine/AIRBORNE_CORE";
-import { airbornePlaced } from "../../../../tooling/test-runner/src/support/engine/airbornePlaced";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { qunit } from "../../../../tooling/test-runner/src/support/archetypes/qunit";
+import { AIRBORNE_CORE } from "../../../../test/src/support/engine/AIRBORNE_CORE";
+import { airbornePlaced } from "../../../../test/src/support/engine/airbornePlaced";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { qunit } from "../../../../test/src/support/archetypes/qunit";
 
 /** The identity orientation. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

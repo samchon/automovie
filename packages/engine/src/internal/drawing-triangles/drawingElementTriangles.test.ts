@@ -1,6 +1,6 @@
 import type { IAutoMovieBuiltElement, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingTriangle, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { drawingElementTriangles } from "./drawingElementTriangles";
 

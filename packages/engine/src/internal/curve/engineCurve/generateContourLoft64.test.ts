@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple, IAutoMovieContourLoft64, IAutoMovieContourLoftEmission64, IAutoMovieContourLoftSink64 } from "@automovie/interface";
 
-import { contourStripOracle as O } from "../../../../../../tooling/test-runner/src/support/engine/contourStripOracle";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { contourStripOracle as O } from "../../../../../../test/src/support/engine/contourStripOracle";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { generateContourLoft64 } from "./generateContourLoft64";
 
 const rectangle = (y: number): O.V[] => [

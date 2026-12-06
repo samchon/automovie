@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { PhysicalFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
-import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
+import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
+import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
 
 /**
  * Explicit relationship budgets bound the actual simultaneous geometry

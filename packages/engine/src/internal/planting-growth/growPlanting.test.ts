@@ -4,7 +4,7 @@ import type {
   IAutoMoviePruningEnvelope,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { growPlanting } from "./growPlanting";
 
 /** An upright 2 m trunk of radius 0.1 with one upright child at its tip. */

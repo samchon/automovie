@@ -3,11 +3,11 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieConstructionSplit,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionRead";
-import { ConstructionShapes } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionShapes";
-import { ConstructionSplitCompose as C } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionSplitCompose";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
+import { ConstructionSplitCompose as C } from "../../../../test/src/support/engine/construction/ConstructionSplitCompose";
 
 /**
  * A composed split whose host is a composed split's child, as a palm that parts

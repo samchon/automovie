@@ -8,9 +8,9 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /** The side camera covering the beat from +X (90° FOV simplifies the oracle). */
 const ALT: IAutoMovieCamera = {

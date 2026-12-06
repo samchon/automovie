@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryTrackLinkage } from "@automovie/interface";
 
-import { createRecoveryConflictingSceneFixture } from "../../../../../tooling/test-runner/src/support/recovery/createRecoveryConflictingSceneFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createRecoveryConflictingSceneFixture } from "../../../../../test/src/support/recovery/createRecoveryConflictingSceneFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { linkRecoveryCameraTracks } from "./linkRecoveryCameraTracks";
 
 describe("linkRecoveryCameraTracks", (): void => {

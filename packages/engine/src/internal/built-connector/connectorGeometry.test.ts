@@ -1,7 +1,7 @@
 import type { IAutoMovieBuiltEnvironment, IAutoMovieConnectorGeometry } from "@automovie/interface";
 
-import { builtConnectorOperationTestRuns } from "../../../../../tooling/test-runner/src/support/engine/builtConnectorOperationTestRuns";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { builtConnectorOperationTestRuns } from "../../../../../test/src/support/engine/builtConnectorOperationTestRuns";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { connectorGeometry } from "./connectorGeometry";
 

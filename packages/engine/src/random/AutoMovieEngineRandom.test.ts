@@ -1,9 +1,9 @@
-import { makeRng } from "../../../../tooling/test-runner/src/support/engine/makeRng";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { makeRng } from "../../../../test/src/support/engine/makeRng";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 import {
   throwsError,
-} from "../../../../tooling/test-runner/src/support/throwsError";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/throwsError";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineRandom } from "../index";
 import { test_random_reference_vectors } from "./test_random_reference_vectors.test";
 

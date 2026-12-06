@@ -6,8 +6,8 @@ import type {
   IAutoMovieLocalHermiteStream64,
 } from "@automovie/interface";
 
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("bicubic bounds encloses finite Hermite height intervals and diagnoses an exhausted certificate", (): void => {
   function atlas(x: number): IAutoMovieBicubicAtlasTessellation64.IInput {

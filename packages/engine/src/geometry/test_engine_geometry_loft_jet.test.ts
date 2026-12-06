@@ -14,10 +14,10 @@ import type {
   IAutoMovieViewAxisJet,
   IAutoMovieViewPart,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionNativeContinuation as Made } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionNativeContinuation";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { ConstructionNativeContinuation as Made } from "../../../../test/src/support/engine/construction/ConstructionNativeContinuation";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * A loft chain of the polynomial circle r(y) = 3 + y + y^2 (a circle about the

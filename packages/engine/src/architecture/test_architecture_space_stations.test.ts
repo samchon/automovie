@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalLFootprintBuilding as lFootprintBuilding } from "../../../../tooling/test-runner/src/support/engine/canonicalLFootprintBuilding";
-import { canonicalRectangularBuilding as rectangularBuilding } from "../../../../tooling/test-runner/src/support/engine/canonicalRectangularBuilding";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { canonicalLFootprintBuilding as lFootprintBuilding } from "../../../../test/src/support/engine/canonicalLFootprintBuilding";
+import { canonicalRectangularBuilding as rectangularBuilding } from "../../../../test/src/support/engine/canonicalRectangularBuilding";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Derive the ordered interior-station population from a room's volume and

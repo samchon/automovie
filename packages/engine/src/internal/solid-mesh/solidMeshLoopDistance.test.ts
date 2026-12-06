@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshLoopDistance } from "./solidMeshLoopDistance";
 
 const SQUARE: [number, number][] = [[0, 0], [2, 0], [2, 2], [0, 2]];

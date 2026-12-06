@@ -12,17 +12,17 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AIRBORNE_CORE } from "../../../../tooling/test-runner/src/support/engine/AIRBORNE_CORE";
-import { AIRBORNE_CORE_END_MASS } from "../../../../tooling/test-runner/src/support/engine/AIRBORNE_CORE_END_MASS";
-import { airborneBodyRate } from "../../../../tooling/test-runner/src/support/engine/airborneBodyRate";
-import { airbornePlaced } from "../../../../tooling/test-runner/src/support/engine/airbornePlaced";
-import { airbornePrimitive } from "../../../../tooling/test-runner/src/support/engine/airbornePrimitive";
-import { airborneSensitivity } from "../../../../tooling/test-runner/src/support/engine/airborneSensitivity";
-import { airborneStillHistory } from "../../../../tooling/test-runner/src/support/engine/airborneStillHistory";
-import { airborneTuckReach } from "../../../../tooling/test-runner/src/support/engine/airborneTuckReach";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { qunit } from "../../../../tooling/test-runner/src/support/archetypes/qunit";
+import { AIRBORNE_CORE } from "../../../../test/src/support/engine/AIRBORNE_CORE";
+import { AIRBORNE_CORE_END_MASS } from "../../../../test/src/support/engine/AIRBORNE_CORE_END_MASS";
+import { airborneBodyRate } from "../../../../test/src/support/engine/airborneBodyRate";
+import { airbornePlaced } from "../../../../test/src/support/engine/airbornePlaced";
+import { airbornePrimitive } from "../../../../test/src/support/engine/airbornePrimitive";
+import { airborneSensitivity } from "../../../../test/src/support/engine/airborneSensitivity";
+import { airborneStillHistory } from "../../../../test/src/support/engine/airborneStillHistory";
+import { airborneTuckReach } from "../../../../test/src/support/engine/airborneTuckReach";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { qunit } from "../../../../test/src/support/archetypes/qunit";
 
 /** Orientation agreement with a closed form, in radians. */
 const ANGLE: number = 1e-6;

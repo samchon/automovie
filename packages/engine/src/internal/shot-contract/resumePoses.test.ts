@@ -1,6 +1,6 @@
 import type { IAutoMovieBeatEndActorState, IAutoMovieStagedSetSuccess } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resumePoses } from "./resumePoses";
 
 const pose = { skeleton: "rig", root: null, joints: [{ bone: "head", flexion: 10, abduction: 0, twist: 0 }] };

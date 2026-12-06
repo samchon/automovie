@@ -4,11 +4,11 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionChecks";
-import { ConstructionRead } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionRead";
-import { ConstructionShapes } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionShapes";
+import { ConstructionChecks } from "../../../../test/src/support/engine/construction/ConstructionChecks";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
 
 /**
  * A `continue` node realizes its part's end on its host's end: the two faces

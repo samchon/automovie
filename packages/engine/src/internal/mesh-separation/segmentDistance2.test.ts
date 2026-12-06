@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { segmentDistance2 } from "./segmentDistance2";
 
 /** Squared distance between segments a-b and c-d, each given as two XYZ triples. */

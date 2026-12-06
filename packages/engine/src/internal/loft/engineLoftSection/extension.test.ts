@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionConnectSpanMixed } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { extend } from "../engineLoftSectionLegacy/extend";
 import { extension } from "./extension";
 

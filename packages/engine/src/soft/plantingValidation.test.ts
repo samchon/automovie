@@ -5,10 +5,10 @@ import type {
   IAutoMoviePlantingFoliage,
 } from "@automovie/interface";
 
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { plantingCluster } from "../../../../tooling/test-runner/src/support/render/plantingCluster";
-import { plantingRecipe } from "../../../../tooling/test-runner/src/support/render/plantingRecipe";
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { plantingCluster } from "../../../../test/src/support/render/plantingCluster";
+import { plantingRecipe } from "../../../../test/src/support/render/plantingRecipe";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEnginePlanting } from "./AutoMovieEnginePlanting";
 
 type Structure = IAutoMoviePlantingDomain["structure"];

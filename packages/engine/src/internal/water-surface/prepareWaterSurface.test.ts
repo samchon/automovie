@@ -3,7 +3,7 @@ import type {
   IAutoMovieWaterSurfaceSea,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareWaterSurface } from "./prepareWaterSurface";
 
 /** One wave with k = 1, bearing (0.6, 0.8), reach 0.5 and phase 30°. */

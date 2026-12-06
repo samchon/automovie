@@ -1,8 +1,8 @@
 import type { IAutoMoviePhysicalProfile, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { PhysicalModelFixtures } from "../../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
+import { PhysicalModelFixtures } from "../../../../../test/src/support/engine/PhysicalModelFixtures";
 import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePhysicalSupportPoseLookup } from "./preparePhysicalSupportPoseLookup";
 
 describe("preparePhysicalSupportPoseLookup", () => {

@@ -16,15 +16,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertBuiltEnvironmentTestRefusals } from "../../../../tooling/test-runner/src/support/engine/assertBuiltEnvironmentTestRefusals";
-import { builtEnvironmentTestBuilding as building } from "../../../../tooling/test-runner/src/support/engine/builtEnvironmentTestBuilding";
-import { builtEnvironmentTestCampus as campus } from "../../../../tooling/test-runner/src/support/engine/builtEnvironmentTestCampus";
-import { builtEnvironmentTestRefusalPaths as refusalPaths } from "../../../../tooling/test-runner/src/support/engine/builtEnvironmentTestRefusalPaths";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { sameProductData } from "../../../../tooling/test-runner/src/support/engine/sameProductData";
+import { assertBuiltEnvironmentTestRefusals } from "../../../../test/src/support/engine/assertBuiltEnvironmentTestRefusals";
+import { builtEnvironmentTestBuilding as building } from "../../../../test/src/support/engine/builtEnvironmentTestBuilding";
+import { builtEnvironmentTestCampus as campus } from "../../../../test/src/support/engine/builtEnvironmentTestCampus";
+import { builtEnvironmentTestRefusalPaths as refusalPaths } from "../../../../test/src/support/engine/builtEnvironmentTestRefusalPaths";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { sameProductData } from "../../../../test/src/support/engine/sameProductData";
 
 /**
  * Lower linked visible, logical and traversal graphs and query their stable identities and descendant membership.

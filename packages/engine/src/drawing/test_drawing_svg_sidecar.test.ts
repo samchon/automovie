@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
-import { canonicalDrawingStyle as drawingStyle } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingStyle";
-import { canonicalDrawingView as drawingView } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingView";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { test02DrawingSvgExtents } from "../../../../tooling/test-runner/src/support/engine/test02DrawingSvgExtents";
+import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../test/src/support/engine/canonicalDrawingEnvironment";
+import { canonicalDrawingStyle as drawingStyle } from "../../../../test/src/support/engine/canonicalDrawingStyle";
+import { canonicalDrawingView as drawingView } from "../../../../test/src/support/engine/canonicalDrawingView";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { test02DrawingSvgExtents } from "../../../../test/src/support/engine/test02DrawingSvgExtents";
 
 /**
  * The sheet a person reads and the sidecar a machine reads are one file.

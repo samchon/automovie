@@ -1,6 +1,6 @@
 import type { IAutoMovieFootprintRing, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { footprintRing } from "./footprintRing";
 
 const at = (x: number, z: number, y: number = 7): IAutoMovieVector3 => ({ x, y, z });

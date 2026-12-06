@@ -1,9 +1,9 @@
-import { FOUNTAIN_LEDGER_DRAIN as DRAIN } from "../../../../tooling/test-runner/src/support/engine/FOUNTAIN_LEDGER_DRAIN";
-import { FOUNTAIN_LEDGER_SOURCE as SOURCE } from "../../../../tooling/test-runner/src/support/engine/FOUNTAIN_LEDGER_SOURCE";
-import { createFountainLedgerDomain as fountain } from "../../../../tooling/test-runner/src/support/engine/createFountainLedgerDomain";
-import { flatBasin } from "../../../../tooling/test-runner/src/support/motions/flatBasin";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { FOUNTAIN_LEDGER_DRAIN as DRAIN } from "../../../../test/src/support/engine/FOUNTAIN_LEDGER_DRAIN";
+import { FOUNTAIN_LEDGER_SOURCE as SOURCE } from "../../../../test/src/support/engine/FOUNTAIN_LEDGER_SOURCE";
+import { createFountainLedgerDomain as fountain } from "../../../../test/src/support/engine/createFountainLedgerDomain";
+import { flatBasin } from "../../../../test/src/support/motions/flatBasin";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";
 
 const STEPS: number = 400;

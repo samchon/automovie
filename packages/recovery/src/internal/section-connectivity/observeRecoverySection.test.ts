@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoverySectionObservation,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { findRecoverySourceOrientation } from "../mesh-measurement/findRecoverySourceOrientation";
 import { cutExact } from "../mesh-observations/cutExact";
 import { observeRecoverySection } from "./observeRecoverySection";

@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilePerformShotCameras, IAutoMovieEnginePerformShotGateContext } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { deliveryFrameRate } from "./deliveryFrameRate";
 
 function sink(): { items: unknown[][]; push: (...args: unknown[]) => void } {

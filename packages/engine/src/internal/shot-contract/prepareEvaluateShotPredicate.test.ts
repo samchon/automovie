@@ -1,6 +1,6 @@
 import type { IAutoMovieShotContractSubjectReader, IAutoMovieShotPredicate } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareEvaluateShotPredicate } from "./prepareEvaluateShotPredicate";
 
 function readerOf(position: (t: number) => number): IAutoMovieShotContractSubjectReader {

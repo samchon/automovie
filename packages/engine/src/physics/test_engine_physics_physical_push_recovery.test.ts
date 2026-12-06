@@ -5,8 +5,8 @@ import {
 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * The push recovery is IHMC 201903's (`PushRecoveryControlModule` l.137-301): a

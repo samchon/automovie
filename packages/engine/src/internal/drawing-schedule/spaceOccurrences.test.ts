@@ -1,5 +1,5 @@
-import { canonicalDrawingEnvironment } from "../../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { canonicalDrawingEnvironment } from "../../../../../test/src/support/engine/canonicalDrawingEnvironment";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import type { IOccurrence } from "./IOccurrence";
 import { spaceOccurrences } from "./spaceOccurrences";

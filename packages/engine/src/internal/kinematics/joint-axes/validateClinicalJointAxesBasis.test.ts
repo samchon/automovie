@@ -1,5 +1,5 @@
 import type { IAutoMovieJointAxes } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { normalizeClinicalJointAxes } from "./normalizeClinicalJointAxes";
 import { validateClinicalJointAxesBasis } from "./validateClinicalJointAxesBasis";
 

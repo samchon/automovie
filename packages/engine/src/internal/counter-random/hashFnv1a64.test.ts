@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { hashFnv1a64 } from "./hashFnv1a64";
 
 const bytes = (text: string): number[] => [...new TextEncoder().encode(text)];

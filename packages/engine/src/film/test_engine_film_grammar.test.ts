@@ -6,8 +6,8 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createFilmGrammarCase } from "../../../../tooling/test-runner/src/support/engine/createFilmGrammarCase";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { createFilmGrammarCase } from "../../../../test/src/support/engine/createFilmGrammarCase";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 
 /**
  * Camera geometry and authored style intent jointly determine film findings.

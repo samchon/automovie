@@ -1,6 +1,6 @@
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { dyadicProduct } from "./dyadicProduct";
 
 const value = ({ significand, exponent }: IAutoMovieBinary64Dyadic): number => Number(significand) * 2 ** exponent;

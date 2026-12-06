@@ -1,6 +1,6 @@
 import type { IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { measureCubicCurveLength64 } from "./measureCubicCurveLength64";
 
 function curve(spans: IAutoMovieCubicBezierCurve64["spans"]): IAutoMovieCubicBezierCurve64 {

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareMotionTravel } from "./prepareMotionTravel";
 
 // Speed 2 m/s over [0, 1], then 0.5 m/s over [1, 3]: 2 m, then 1 m more.

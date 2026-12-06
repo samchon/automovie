@@ -1,6 +1,6 @@
 import { AutoMovieEngineMath as MathEngine } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 
 describe("sRGB transfer", () => {
   test("decodes ordered channels on both sides of the linear-to-power threshold", () => {

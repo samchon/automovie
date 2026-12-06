@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionSlot, IAutoMovieSite } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitSlots } from "./admitSlots";
 
 function site(id: string): IAutoMovieSite<string, string> {

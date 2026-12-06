@@ -1,7 +1,7 @@
 import type { IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidClipPlace } from "./solidClipPlace";
 
 // A flat chart read directly in millimetres, with either face orientation.

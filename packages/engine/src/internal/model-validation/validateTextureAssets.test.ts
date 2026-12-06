@@ -1,6 +1,6 @@
 import type { IAutoMovieConstraintViolation, IAutoMovieTextureClosureInput } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateTextureAssets } from "./validateTextureAssets";
 
 const PNG = { mediaType: "image/png", width: 512, height: 512 };

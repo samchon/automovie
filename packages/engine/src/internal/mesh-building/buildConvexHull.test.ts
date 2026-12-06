@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildConvexHull } from "./buildConvexHull";
 
 // Signed volume; positive when every triangle winds counter-clockwise from outside.

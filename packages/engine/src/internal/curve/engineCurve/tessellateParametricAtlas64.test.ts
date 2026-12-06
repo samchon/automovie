@@ -1,8 +1,8 @@
 import type { IAutoMovieTessellateParametricAtlas64 as Atlas } from "@automovie/interface";
 
-import { TestValidator } from "../../../../../../tooling/test-runner/src/support/TestValidator";
-import { throwsError } from "../../../../../../tooling/test-runner/src/support/throwsError";
-import { describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { TestValidator } from "../../../../../../test/src/support/TestValidator";
+import { throwsError } from "../../../../../../test/src/support/throwsError";
+import { describe, test } from "../../../../../../test/src/support/unit";
 import { phase as canonicalPhase } from "../engineCanonicalBoundary64/phase";
 import { tessellateParametricAtlas64 } from "./tessellateParametricAtlas64";
 

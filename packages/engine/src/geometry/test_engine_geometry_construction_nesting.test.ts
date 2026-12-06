@@ -1,10 +1,10 @@
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionChecks";
-import { ConstructionRead } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionRead";
-import { ConstructionShapes } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionShapes";
+import { ConstructionChecks } from "../../../../test/src/support/engine/construction/ConstructionChecks";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
 
 /**
  * A construction nested to depth three realizes the same solid however its

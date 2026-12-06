@@ -1,6 +1,6 @@
 import type { IAutoMovieMeshSkin, IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateMeshSkin } from "./validateMeshSkin";
 
 /** A range sink that records each fault as [kind, path, value]. */

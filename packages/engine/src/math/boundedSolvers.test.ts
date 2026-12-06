@@ -1,6 +1,6 @@
 import { AutoMovieEngineMath as MathEngine } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 
 type Displacement = Parameters<typeof MathEngine.solveBoundedDisplacement>[0];
 type Constraint = Displacement["constraints"][number];

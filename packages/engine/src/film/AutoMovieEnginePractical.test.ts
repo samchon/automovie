@@ -12,8 +12,8 @@ import type {
 
 import {
   throwsError,
-} from "../../../../tooling/test-runner/src/support/throwsError";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/throwsError";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEnginePractical, AutoMovieEngineQuaternion } from "../index";
 
 describe("AutoMovieEnginePractical", (): void => {

@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
+import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
 
 /**
  * `resolveRelationalGoal` resolves a goal on another subject's named region,

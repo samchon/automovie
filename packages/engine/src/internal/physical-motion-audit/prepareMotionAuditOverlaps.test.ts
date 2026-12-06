@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
 import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";

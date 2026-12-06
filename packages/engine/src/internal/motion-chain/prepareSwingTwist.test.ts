@@ -1,6 +1,6 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
 import { prepareSwingTwist } from "./prepareSwingTwist";
 
 const axis = { x: 0, y: 2, z: 0 };

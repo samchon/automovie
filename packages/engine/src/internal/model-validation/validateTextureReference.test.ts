@@ -1,6 +1,6 @@
 import type { IAutoMovieTextureReference, IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateTextureReference } from "./validateTextureReference";
 
 function check(over: object, expected: "srgb" | "linear" = "srgb"): [unknown, unknown, unknown][] {

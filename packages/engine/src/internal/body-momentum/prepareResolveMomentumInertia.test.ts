@@ -1,5 +1,5 @@
 import type { IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareApplyMomentumTensor } from "./prepareApplyMomentumTensor";
 import { prepareResolveMomentumInertia } from "./prepareResolveMomentumInertia";
 import { prepareAxisAngle } from "../rotation/quaternion";

@@ -13,10 +13,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
-import { PhysicalSupportFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalSupportFixtures";
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
+import { PhysicalSupportFixtures } from "../../../../test/src/support/engine/PhysicalSupportFixtures";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A warm support seed keeps the previous fit's task-space choice while its

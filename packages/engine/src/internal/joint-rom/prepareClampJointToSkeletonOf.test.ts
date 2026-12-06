@@ -1,8 +1,8 @@
 import type { AutoMovieHumanoidBone, IAutoMovieAngleRange, IAutoMovieBone, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieSkeleton, IAutoMovieTransform } from "@automovie/interface";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { throwsError } from "../../../../../test/src/support/throwsError";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareClampJointToSkeletonOf } from "./prepareClampJointToSkeletonOf";
 import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 

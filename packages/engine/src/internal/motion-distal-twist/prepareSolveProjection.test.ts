@@ -1,6 +1,6 @@
 import type { IAutoMovieJointAxes, IAutoMovieSkeleton } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { distalTwistPrepareSolve } from "./distalTwistPrepareSolve";
 import { distalTwistPrepareWithProjection } from "./distalTwistPrepareWithProjection";

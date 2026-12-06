@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 
 /**
  * Typed capability data is one engine contract for direct and production

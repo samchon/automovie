@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { deriveSeed } from "./deriveSeed";
 import { hashFnv1a64 } from "./hashFnv1a64";
 import { seedBytes } from "./seedBytes";

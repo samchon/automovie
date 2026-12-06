@@ -1,6 +1,6 @@
 import type { IAutoMovieViewOutline } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { criticalStations } from "./criticalStations";
 
 // f(x) = 3x - 3x^2 on [0, 1]: f(0) = f(1) = 0 and f'' = -6 throughout, so

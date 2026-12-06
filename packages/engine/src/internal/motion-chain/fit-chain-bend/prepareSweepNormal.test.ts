@@ -1,6 +1,6 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { prepareSweepNormal } from "./prepareSweepNormal";
 
 describe("prepareSweepNormal", () => {

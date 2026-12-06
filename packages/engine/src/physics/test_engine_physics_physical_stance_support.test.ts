@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalModelFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /** The sole's half-width along x, half-length along z and height, metres. */
 const [WIDTH, LENGTH, HEIGHT] = [0.05, 0.08, 0.02];

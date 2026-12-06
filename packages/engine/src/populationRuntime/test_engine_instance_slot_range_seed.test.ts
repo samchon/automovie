@@ -2,11 +2,11 @@ import { AutoMovieEnginePopulationRuntime } from "@automovie/engine";
 import type { IAutoMovieInstanceSlot } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createInstanceVariationPlacement as crowd } from "../../../../tooling/test-runner/src/support/engine/createInstanceVariationPlacement";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { sampleInstanceVariationSlots as slots } from "../../../../tooling/test-runner/src/support/engine/sampleInstanceVariationSlots";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { createInstanceVariationPlacement as crowd } from "../../../../test/src/support/engine/createInstanceVariationPlacement";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { sampleInstanceVariationSlots as slots } from "../../../../test/src/support/engine/sampleInstanceVariationSlots";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * Two thousand seeded member draws preserve scale, trait and palette ranges; changing the seed changes the same slots, while zero-width ranges retain their exact authored values.

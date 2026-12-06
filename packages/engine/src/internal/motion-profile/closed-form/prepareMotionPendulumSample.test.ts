@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionProfile, IAutoMovieMotionProfilePendulum } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { prepareMotionPendulum } from "./prepareMotionPendulum";
 import { prepareMotionPendulumSample } from "./prepareMotionPendulumSample";

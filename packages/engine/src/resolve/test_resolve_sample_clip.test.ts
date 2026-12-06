@@ -8,11 +8,11 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { verifyFiniteClipSampling } from "../../../../tooling/test-runner/src/support/engine/verifyFiniteClipSampling";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { verifyFiniteClipSampling } from "../../../../test/src/support/engine/verifyFiniteClipSampling";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 function NODE(
   path: "translation" | "rotation" | "scale" | "weights",

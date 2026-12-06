@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { cameraGeometryQueryFixture } from "../../../../tooling/test-runner/src/support/engine/cameraGeometryQueryFixture";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { cameraGeometryQueryFixture } from "../../../../test/src/support/engine/cameraGeometryQueryFixture";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 const { camera, shot: look, measure: measureCameraGeometry } =
   cameraGeometryQueryFixture;

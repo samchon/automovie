@@ -2,9 +2,9 @@ import { AutoMovieEngineCollision } from "@automovie/engine";
 import type { IAutoMoviePlacedContinuity } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
-import { failureType } from "../../../../tooling/test-runner/src/support/archetypes/failureType";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { IDENTITY_TRANSFORM } from "../../../../test/src/support/engine/IDENTITY_TRANSFORM";
+import { failureType } from "../../../../test/src/support/archetypes/failureType";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Check malformed placed facts and authored transform and custody boundaries

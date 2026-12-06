@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshTessellateClose } from "./solidMeshTessellateClose";
 
 const surface = (orientation: 1 | -1): IAutoMovieSolidSurface => ({ name: "cap", orientation, jet: (): never => { throw new Error("unused"); } });

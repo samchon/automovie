@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidAtlas, IAutoMovieSolidBody, IAutoMovieSolidRailSolve, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
 import { solidBodyMergeAtlas } from "../solid-body/solidBodyMergeAtlas";
 import { solidRailSolveAtlas } from "./solidRailSolveAtlas";

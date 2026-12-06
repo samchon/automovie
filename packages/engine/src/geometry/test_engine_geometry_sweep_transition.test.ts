@@ -4,11 +4,11 @@ import type {
   IAutoMovieSubdivisionParameter,
   IAutoMovieSurfaceCage,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepTransitionDeviation } from "../../../../tooling/test-runner/src/support/engine/sweepTransitionDeviation";
-import { sweepTransitionTube } from "../../../../tooling/test-runner/src/support/engine/sweepTransitionTube";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { sweepTransitionDeviation } from "../../../../test/src/support/engine/sweepTransitionDeviation";
+import { sweepTransitionTube } from "../../../../test/src/support/engine/sweepTransitionTube";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * `layoutSurfaceTransition` changes a sweep's column count with quads only, and

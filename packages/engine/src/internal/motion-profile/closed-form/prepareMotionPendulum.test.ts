@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionProfilePendulum } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { STANDARD_GRAVITY } from "../../physical-gravity/STANDARD_GRAVITY";
 import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { prepareMotionPendulum } from "./prepareMotionPendulum";

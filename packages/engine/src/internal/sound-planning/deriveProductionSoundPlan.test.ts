@@ -6,26 +6,26 @@ import type {
   IAutoMovieRenderedProductionSound,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { namedFacts } from "../../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { productionSoundCompiled } from "../../../../../tooling/test-runner/src/support/engine/productionSoundCompiled";
-import { productionSoundContract } from "../../../../../tooling/test-runner/src/support/engine/productionSoundContract";
-import { productionSoundTimeline } from "../../../../../tooling/test-runner/src/support/engine/productionSoundTimeline";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { namedFacts } from "../../../../../test/src/support/archetypes/namedFacts";
+import { productionSoundCompiled } from "../../../../../test/src/support/engine/productionSoundCompiled";
+import { productionSoundContract } from "../../../../../test/src/support/engine/productionSoundContract";
+import { productionSoundTimeline } from "../../../../../test/src/support/engine/productionSoundTimeline";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { deriveProductionSoundPlan } from "./deriveProductionSoundPlan";
 import { renderProductionSound } from "../sound-rendering/renderProductionSound";
 import type { IAutoMovieDeriveProductionSoundPlan, IAutoMovieFilmTimelineSegment, IAutoMovieProductionSoundCue } from "@automovie/interface";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { throwsError } from "../../../../../test/src/support/throwsError";
 import type { IAutoMovieProductionViseme, IAutoMovieShotEventContract, IAutoMovieShotPredicate } from "@automovie/interface";
-import { productionSoundRefused } from "../../../../../tooling/test-runner/src/support/engine/productionSoundRefused";
+import { productionSoundRefused } from "../../../../../test/src/support/engine/productionSoundRefused";
 import { phonemesToVisemes } from "../dialogue-visemes/phonemesToVisemes";
 import type { AutoMovieAcousticMaterial, IAutoMovieModel } from "@automovie/interface";
-import { productionSoundDigest } from "../../../../../tooling/test-runner/src/support/engine/productionSoundDigest";
-import { shotContractFixture } from "../../../../../tooling/test-runner/src/support/engine/shotContractFixture";
-import { contactFoleyFixture } from "../../../../../tooling/test-runner/src/support/engine/contactFoleyFixture";
-import { createSoundPropagationTestInputs } from "../../../../../tooling/test-runner/src/support/engine/audio/createSoundPropagationTestInputs";
+import { productionSoundDigest } from "../../../../../test/src/support/engine/productionSoundDigest";
+import { shotContractFixture } from "../../../../../test/src/support/engine/shotContractFixture";
+import { contactFoleyFixture } from "../../../../../test/src/support/engine/contactFoleyFixture";
+import { createSoundPropagationTestInputs } from "../../../../../test/src/support/engine/audio/createSoundPropagationTestInputs";
 import type { IAutoMovieAcousticResponseProfile } from "@automovie/interface";
-import { test12ValuesClose } from "../../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { test12ValuesClose } from "../../../../../test/src/support/engine/test12ValuesClose";
 
 const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
 

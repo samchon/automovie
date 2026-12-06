@@ -1,6 +1,6 @@
 import type { IAutoMovieContourLoftCurves64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { sample } from "./sample";
 
 /** A 4 × 2 mm rectangle, 12 mm around, starting at the origin. */

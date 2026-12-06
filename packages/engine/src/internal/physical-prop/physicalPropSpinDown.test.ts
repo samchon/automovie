@@ -1,5 +1,5 @@
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { preparePhysicalPropSpinDown } from "./preparePhysicalPropSpinDown";
 

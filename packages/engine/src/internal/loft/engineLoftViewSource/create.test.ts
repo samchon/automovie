@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { create } from "./create";
 
 const outline = (values: number[], stations: number[] = [0, 1, 2]): IAutoMovieViewPart.IOutline => ({

@@ -8,7 +8,7 @@ import type {
   IAutoMovieLoftViewRead,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 /**
  * A native section source bound to a chain's endpoint layers

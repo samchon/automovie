@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { planarPolygonRows } from "./planarPolygonRows";
 
 function holds(rows: { a: [number, number]; b: number }[], x: number, y: number): boolean {

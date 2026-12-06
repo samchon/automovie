@@ -1,6 +1,6 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 /**
  * `buildMeshQueryHierarchy(entries)` splits boxes at the median of their

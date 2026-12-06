@@ -5,9 +5,9 @@ import type {
   IAutoMovieDaylightRequest,
 } from "@automovie/interface";
 
-import { assertAnalysisDaylightWorkplanePart1 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisDaylightWorkplanePart1";
-import { assertAnalysisDaylightWorkplanePart2 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisDaylightWorkplanePart2";
-import { assertAnalysisDaylightWorkplanePart3 } from "../../../../tooling/test-runner/src/support/engine/assertAnalysisDaylightWorkplanePart3";
+import { assertAnalysisDaylightWorkplanePart1 } from "../../../../test/src/support/engine/assertAnalysisDaylightWorkplanePart1";
+import { assertAnalysisDaylightWorkplanePart2 } from "../../../../test/src/support/engine/assertAnalysisDaylightWorkplanePart2";
+import { assertAnalysisDaylightWorkplanePart3 } from "../../../../test/src/support/engine/assertAnalysisDaylightWorkplanePart3";
 
 /**
  * Measure beam, isotropic sky and point-luminaire light on declared workplanes,

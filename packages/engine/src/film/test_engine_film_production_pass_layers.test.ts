@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { sameFilmProductionRenderLayers } from "../../../../tooling/test-runner/src/support/engine/sameFilmProductionRenderLayers";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { sameFilmProductionRenderLayers } from "../../../../test/src/support/engine/sameFilmProductionRenderLayers";
 
 /**
  * Selects render layers for beauty and all five structural passes, checking

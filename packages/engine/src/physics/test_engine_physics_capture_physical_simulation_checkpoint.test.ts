@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
+import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
 
 /**
  * A captured checkpoint restores the run as it stood when it was captured,

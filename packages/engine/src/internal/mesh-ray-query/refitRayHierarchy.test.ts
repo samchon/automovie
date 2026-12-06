@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { refitRayHierarchy } from "./refitRayHierarchy";

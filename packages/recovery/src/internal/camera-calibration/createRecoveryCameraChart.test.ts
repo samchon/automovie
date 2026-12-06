@@ -1,6 +1,6 @@
 import type { IAutoMovieRecoveryCameraView } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createRecoveryCameraChart } from "./createRecoveryCameraChart";
 
 const view: IAutoMovieRecoveryCameraView = {

@@ -8,10 +8,10 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { validationHasWarning } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarning";
-import { validationHasWarningCount } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarningCount";
-import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { validationHasWarning } from "../../../../test/src/support/archetypes/validationHasWarning";
+import { validationHasWarningCount } from "../../../../test/src/support/archetypes/validationHasWarningCount";
+import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
 
 /**
  * A surface and the material bound to it are measured against each other.

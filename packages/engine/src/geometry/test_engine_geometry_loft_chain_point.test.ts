@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 /**
  * `AutoMovieEngineLoftPoint.point(chain, s, t)` reads a spline chain's point

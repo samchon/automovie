@@ -4,7 +4,7 @@ import type {
   IAutoMovieSurfaceCoordinate,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { mapSurfaceTier } from "./mapSurfaceTier";
 
 /** One regular grid patch named `name`, each corner at its chart coordinate. */

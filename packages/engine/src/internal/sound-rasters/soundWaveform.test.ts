@@ -5,12 +5,12 @@ import type {
   IAutoMovieRenderedProductionSound,
 } from "@automovie/interface";
 
-import { namedFacts } from "../../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { productionSoundCompiled } from "../../../../../tooling/test-runner/src/support/engine/productionSoundCompiled";
-import { productionSoundContract } from "../../../../../tooling/test-runner/src/support/engine/productionSoundContract";
-import { productionSoundRefused } from "../../../../../tooling/test-runner/src/support/engine/productionSoundRefused";
-import { productionSoundTimeline } from "../../../../../tooling/test-runner/src/support/engine/productionSoundTimeline";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { namedFacts } from "../../../../../test/src/support/archetypes/namedFacts";
+import { productionSoundCompiled } from "../../../../../test/src/support/engine/productionSoundCompiled";
+import { productionSoundContract } from "../../../../../test/src/support/engine/productionSoundContract";
+import { productionSoundRefused } from "../../../../../test/src/support/engine/productionSoundRefused";
+import { productionSoundTimeline } from "../../../../../test/src/support/engine/productionSoundTimeline";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { deriveProductionSoundPlan } from "../sound-planning/deriveProductionSoundPlan";
 import { renderProductionSound } from "../sound-rendering/renderProductionSound";
 import { soundSpectrogram } from "./soundSpectrogram";

@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineMotionSampling as Sampling } from "../index";
 
 const repeat: Sampling.IPlaybackTime = {

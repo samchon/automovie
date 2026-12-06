@@ -3,11 +3,11 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionRead";
-import { ConstructionShapes } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionShapes";
-import { ConstructionSplitFan as F } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionSplitFan";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
+import { ConstructionSplitFan as F } from "../../../../test/src/support/engine/construction/ConstructionSplitFan";
 
 /**
  * A profile's `square` makes the outer bands leave the host's ring square to

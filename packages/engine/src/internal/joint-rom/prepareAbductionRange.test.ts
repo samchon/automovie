@@ -1,7 +1,7 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareAbductionRange } from "./prepareAbductionRange";
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 describe("prepareAbductionRange", (): void => {
   test("holds the abduction interval without a flexed ceiling", (): void => {

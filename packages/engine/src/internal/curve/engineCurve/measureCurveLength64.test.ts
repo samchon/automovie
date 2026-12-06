@@ -1,6 +1,6 @@
 import type { IAutoMovieMeasureCurveLength64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { measureCurveLength64 } from "./measureCurveLength64";
 
 function constant(start: number, end: number, speed: [number, number, number]): IAutoMovieMeasureCurveLength64.IPieces[number] {

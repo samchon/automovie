@@ -3,7 +3,7 @@ import type {
   IAutoMoviePlantPerformShotStanceFeet,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { plantPerformShotStanceFeet } from "./plantPerformShotStanceFeet";
 
 // Only the eligibility gate is exercised: none of these actors reaches the

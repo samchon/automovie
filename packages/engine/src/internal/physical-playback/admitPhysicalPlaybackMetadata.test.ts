@@ -4,7 +4,7 @@ import type {
   IAutoMoviePhysicalSupportWrench,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { admitPhysicalPlaybackMetadata } from "./admitPhysicalPlaybackMetadata";
 
 describe("admitPhysicalPlaybackMetadata", () => {

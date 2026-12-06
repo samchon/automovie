@@ -4,7 +4,7 @@ import type {
   IAutoMoviePiecewisePlanarCurveSource,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureRecoveryConicDistance } from "../conic-approximation/measureRecoveryConicDistance";
 import { approximateRecoveryCompactCurve } from "./approximateRecoveryCompactCurve";
 import { evaluateRecoveryCompactCurve } from "./evaluateRecoveryCompactCurve";

@@ -1,6 +1,6 @@
 import type { IAutoMovieActionTarget } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { positionalTargetFault } from "./positionalTargetFault";
 
 describe("positionalTargetFault", (): void => {

@@ -5,8 +5,8 @@ import type {
   IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
 
-import { createRecoverySceneNumericalFixture } from "../../../../../tooling/test-runner/src/support/recovery/createRecoverySceneNumericalFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createRecoverySceneNumericalFixture } from "../../../../../test/src/support/recovery/createRecoverySceneNumericalFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitRecoveryCameraScene } from "../camera-estimation/admitRecoveryCameraScene";
 import { linkRecoveryCameraTracks } from "../image-descriptors/linkRecoveryCameraTracks";
 import { initializeRecoverySceneSeed } from "./initializeRecoverySceneSeed";

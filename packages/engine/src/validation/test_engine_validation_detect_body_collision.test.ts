@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { staticActor } from "../../../../tooling/test-runner/src/support/engine/staticActor";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { validationHasNoWarnings } from "../../../../tooling/test-runner/src/support/archetypes/validationHasNoWarnings";
-import { validationHasWarningCount } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarningCount";
-import { validationHasWarnings } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarnings";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { staticActor } from "../../../../test/src/support/engine/staticActor";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { validationHasNoWarnings } from "../../../../test/src/support/archetypes/validationHasNoWarnings";
+import { validationHasWarningCount } from "../../../../test/src/support/archetypes/validationHasWarningCount";
+import { validationHasWarnings } from "../../../../test/src/support/archetypes/validationHasWarnings";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * `detectBodyCollision` reports two actors' capsule overlap as advisory

@@ -8,12 +8,12 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { filmEffectIdentity } from "../../../../tooling/test-runner/src/support/engine/filmEffectIdentity";
-import { filmEffectRefusal } from "../../../../tooling/test-runner/src/support/engine/filmEffectRefusal";
-import { filmEffectTimeline } from "../../../../tooling/test-runner/src/support/engine/filmEffectTimeline";
-import { materializedFilmEffects } from "../../../../tooling/test-runner/src/support/engine/materializedFilmEffects";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { resealFilmEffect } from "../../../../tooling/test-runner/src/support/engine/resealFilmEffect";
+import { filmEffectIdentity } from "../../../../test/src/support/engine/filmEffectIdentity";
+import { filmEffectRefusal } from "../../../../test/src/support/engine/filmEffectRefusal";
+import { filmEffectTimeline } from "../../../../test/src/support/engine/filmEffectTimeline";
+import { materializedFilmEffects } from "../../../../test/src/support/engine/materializedFilmEffects";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { resealFilmEffect } from "../../../../test/src/support/engine/resealFilmEffect";
 
 /**
  * Film sampling preserves half-open cue ownership and rejects stale or

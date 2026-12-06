@@ -3,7 +3,7 @@ import type {
   IAutoMovieGatePerformShotCamera,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gatePerformShotCamera } from "./gatePerformShotCamera";
 
 function run(cameras: object[], props: object) {

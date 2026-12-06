@@ -5,8 +5,8 @@ import {
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Pins quadratic landing guidance and admission over the whole burn.

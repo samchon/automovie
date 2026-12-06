@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareResolveHumanoidSurfacePlace } from "./prepareResolveHumanoidSurfacePlace";
 
 // The bone stands at (10, 20, 30), turned a quarter about +y: local (x, y, z) lands on (z, y, -x).

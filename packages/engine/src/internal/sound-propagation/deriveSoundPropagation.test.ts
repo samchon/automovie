@@ -1,9 +1,9 @@
 import type { IAutoMovieDeriveSoundPropagation, IAutoMovieSoundPropagationProfile } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { deriveSoundPropagation } from "./deriveSoundPropagation";
-import { createSoundPropagationTestInputs } from "../../../../../tooling/test-runner/src/support/engine/audio/createSoundPropagationTestInputs";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { createSoundPropagationTestInputs } from "../../../../../test/src/support/engine/audio/createSoundPropagationTestInputs";
+import { throwsError } from "../../../../../test/src/support/throwsError";
 
 const PROFILE: IAutoMovieSoundPropagationProfile = {
   id: "air",

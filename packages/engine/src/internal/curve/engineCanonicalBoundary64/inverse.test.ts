@@ -1,6 +1,6 @@
 import type { IAutoMovieCanonicalBoundaryPhase64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { inverse } from "./inverse";
 import { phase } from "./phase";
 

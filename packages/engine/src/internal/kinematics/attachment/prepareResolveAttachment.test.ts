@@ -10,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { qclose } from "../../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { qclose } from "../../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { HUMANOID_REST_FRAMES } from "../../humanoid-rom/HUMANOID_REST_FRAMES";
 import { prepareSkeletonPoseResolution } from "../forward-kinematics/prepareSkeletonPoseResolution";
 import { HUMANOID_JOINT_AXES } from "../joint-axes/HUMANOID_JOINT_AXES";

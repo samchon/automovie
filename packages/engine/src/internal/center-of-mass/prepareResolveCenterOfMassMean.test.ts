@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareResolveCenterOfMassMean } from "./prepareResolveCenterOfMassMean";
 
 const segment = (bone: "hips" | "spine", mass: number) => ({

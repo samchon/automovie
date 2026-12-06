@@ -7,9 +7,9 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { assertArchitectureDesignReferencePart1 } from "../../../../tooling/test-runner/src/support/engine/assertArchitectureDesignReferencePart1";
-import { assertArchitectureDesignReferencePart2 } from "../../../../tooling/test-runner/src/support/engine/assertArchitectureDesignReferencePart2";
-import { assertArchitectureDesignReferencePart3 } from "../../../../tooling/test-runner/src/support/engine/assertArchitectureDesignReferencePart3";
+import { assertArchitectureDesignReferencePart1 } from "../../../../test/src/support/engine/assertArchitectureDesignReferencePart1";
+import { assertArchitectureDesignReferencePart2 } from "../../../../test/src/support/engine/assertArchitectureDesignReferencePart2";
+import { assertArchitectureDesignReferencePart3 } from "../../../../test/src/support/engine/assertArchitectureDesignReferencePart3";
 
 /**
  * Validate recorded drawing observations, generated acquisition provenance and

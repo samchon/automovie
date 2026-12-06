@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionCycle, IAutoMovieSpeedProfile } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IAffine } from "./IAffine";
 import { preparePiece } from "./preparePiece";
 import { prepareSpan } from "./prepareSpan";

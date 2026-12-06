@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, it } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, it } from "../../../../../../test/src/support/unit";
 import { preparePhysicalShapeFrame } from "./preparePhysicalShapeFrame";
 
 it("places a shape frame in the parent's current axes", () => {

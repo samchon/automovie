@@ -1,5 +1,5 @@
-import { softPanel } from "../../../../../tooling/test-runner/src/support/engine/softPanel";
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { softPanel } from "../../../../../test/src/support/engine/softPanel";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { prepareSoftBodyTethers } from "./prepareSoftBodyTethers";
 
 // A 3 x 3 sheet of half-metre cells held at its top corners, particles 0 and 2.

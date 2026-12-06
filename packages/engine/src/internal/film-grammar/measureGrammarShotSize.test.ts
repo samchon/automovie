@@ -4,7 +4,7 @@ import type {
   IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureGrammarShotSize } from "./measureGrammarShotSize";
 
 /** A 90° square camera at the origin looking down -z, so halfY = 1. */

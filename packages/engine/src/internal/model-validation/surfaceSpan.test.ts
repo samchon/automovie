@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { surfaceSpan } from "./surfaceSpan";
 
 const mesh = (uvs: number[] | null): IAutoMovieModelPart =>

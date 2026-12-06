@@ -1,6 +1,6 @@
 import type { IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { sampleContourRing64 } from "./sampleContourRing64";
 
 function ring(points: [number, number, number][]): IAutoMovieCubicBezierCurve64 {

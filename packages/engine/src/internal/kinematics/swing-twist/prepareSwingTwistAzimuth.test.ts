@@ -1,6 +1,6 @@
 import type { IAutoMovieSwingTwistBasis } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareSwingTwistAzimuth } from "./prepareSwingTwistAzimuth";
 
 const BASIS: IAutoMovieSwingTwistBasis.IBasis = {

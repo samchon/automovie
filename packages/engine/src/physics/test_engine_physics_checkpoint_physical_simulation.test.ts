@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
+import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
 
 /**
  * `checkpointPhysicalSimulation` chooses where an edited run resumes: the last

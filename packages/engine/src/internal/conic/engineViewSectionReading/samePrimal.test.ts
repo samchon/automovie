@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { samePrimal } from "./samePrimal";
 
 test("compares only the value, bit for bit", (): void => {

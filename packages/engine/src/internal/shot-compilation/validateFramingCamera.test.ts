@@ -1,6 +1,6 @@
 import type { IAutoMovieCamera, IAutoMovieEnginePerformShotGateContext } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateFramingCamera } from "./validateFramingCamera";
 
 function check(fovY: number): [unknown, unknown][] {

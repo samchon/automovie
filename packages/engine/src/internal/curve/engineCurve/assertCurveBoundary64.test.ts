@@ -1,6 +1,6 @@
 import type { IAutoMovieCurveBoundary64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { assertCurveBoundary64 } from "./assertCurveBoundary64";
 
 function boundary(): IAutoMovieCurveBoundary64 {

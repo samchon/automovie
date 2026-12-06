@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionCrowd as Crowd } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Flock reads replay the prepared take without resampling its environment.

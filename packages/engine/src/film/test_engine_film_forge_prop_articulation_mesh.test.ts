@@ -7,9 +7,9 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createDoorPropSpec } from "../../../../tooling/test-runner/src/support/engine/createDoorPropSpec";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { createDoorPropSpec } from "../../../../test/src/support/engine/createDoorPropSpec";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 
 /**
  * A prop joint may name the part it drives, and `forgeProp` holds that name to

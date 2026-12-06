@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   resolveStagedFog,
 } from "./resolveStagedFog";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /**
  * Exponential evaluation uses one log, one square root, one quotient and up to

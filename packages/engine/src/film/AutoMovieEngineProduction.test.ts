@@ -1,7 +1,7 @@
 import {
   throwsError,
-} from "../../../../tooling/test-runner/src/support/throwsError";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/throwsError";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineProduction } from "../index";
 
 describe("AutoMovieEngineProduction", (): void => {

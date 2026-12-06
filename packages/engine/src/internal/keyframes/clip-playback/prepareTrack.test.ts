@@ -1,6 +1,6 @@
 import type { IAutoMovieTrack } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { cubicHermiteValue } from "../../interpolation/interpolation/cubicHermiteValue";
 import { prepareTrack } from "./prepareTrack";
 import { prepareTrackClock } from "./prepareTrackClock";

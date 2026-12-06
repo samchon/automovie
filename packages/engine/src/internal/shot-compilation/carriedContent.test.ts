@@ -1,6 +1,6 @@
 import type { IAutoMovieMotion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { carriedContent } from "./carriedContent";
 
 function motion(...keyframes: { joints: string[]; root: boolean; expression: boolean }[]): IAutoMovieMotion {

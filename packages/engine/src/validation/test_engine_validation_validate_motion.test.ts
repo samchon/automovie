@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
-import { createValidMotion } from "../../../../tooling/test-runner/src/support/engine/createValidMotion";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { joint } from "../../../../tooling/test-runner/src/support/engine/joint";
-import { keyframe } from "../../../../tooling/test-runner/src/support/engine/keyframe";
-import { makeExpression } from "../../../../tooling/test-runner/src/support/engine/makeExpression";
-import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
+import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
+import { createValidMotion } from "../../../../test/src/support/engine/createValidMotion";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { joint } from "../../../../test/src/support/engine/joint";
+import { keyframe } from "../../../../test/src/support/engine/keyframe";
+import { makeExpression } from "../../../../test/src/support/engine/makeExpression";
+import { makePose } from "../../../../test/src/support/engine/makePose";
 
 /**
  * `validateMotion` admits a clip on its rig and names the clock, easing,

@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { whole } from "./whole";
 
 // A spline chain of order 4 whose section is the fixed point (2, -5) at every station.

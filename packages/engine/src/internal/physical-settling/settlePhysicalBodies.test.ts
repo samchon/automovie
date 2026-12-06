@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PhysicalFixtures } from "../../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { PhysicalFixtures } from "../../../../../test/src/support/engine/PhysicalFixtures";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { bindPhysicalWorld } from "../physical-simulation/bindPhysicalWorld";
 import type { IXpbdWorldBuilder } from "../xpbd-world/IXpbdWorldBuilder";

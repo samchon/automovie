@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3, IAutoMovieViolationCollector } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateRing } from "./validateRing";
 
 function sink(): { items: unknown[][]; push: (...args: unknown[]) => void } {

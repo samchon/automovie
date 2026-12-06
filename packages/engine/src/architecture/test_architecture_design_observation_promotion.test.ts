@@ -8,7 +8,7 @@ import type {
   IAutoMovieDesignWithholding,
 } from "@automovie/interface";
 
-import { assertArchitectureDesignObservationPromotionPart1 } from "../../../../tooling/test-runner/src/support/engine/assertArchitectureDesignObservationPromotionPart1";
+import { assertArchitectureDesignObservationPromotionPart1 } from "../../../../test/src/support/engine/assertArchitectureDesignObservationPromotionPart1";
 
 /**
  * Promote eligible recorded observations into proposed metric outlines while

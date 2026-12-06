@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanoidSurfaces, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareResolveHumanoidSurfaceNormal } from "./prepareResolveHumanoidSurfaceNormal";
 import { prepareResolveHumanoidSurfacePlace } from "./prepareResolveHumanoidSurfacePlace";
 import { prepareResolveHumanoidSurfacePoint } from "./prepareResolveHumanoidSurfacePoint";

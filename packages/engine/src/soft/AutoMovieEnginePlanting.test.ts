@@ -3,9 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEnginePlanting } from "../index";
 
 describe("AutoMovieEnginePlanting", (): void => {

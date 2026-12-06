@@ -1,6 +1,6 @@
 import type { IAutoMovieMaterial } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { materialTextureSlots } from "./materialTextureSlots";
 
 const slots = (material: object): [string, string][] =>

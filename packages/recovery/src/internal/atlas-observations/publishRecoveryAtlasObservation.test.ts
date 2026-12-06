@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryPendingChartObservation,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRecoveryChartBoundary } from "../chart-boundaries/createRecoveryChartBoundary";
 import { publishRecoveryAtlasObservation } from "./publishRecoveryAtlasObservation";
 

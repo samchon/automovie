@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { LOG_REMAINDER_COEFFICIENTS } from "./LOG_REMAINDER_COEFFICIENTS";
 
 describe("LOG_REMAINDER_COEFFICIENTS", () => {

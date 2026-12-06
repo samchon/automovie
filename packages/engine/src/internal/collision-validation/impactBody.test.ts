@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { DEFAULT_HARDNESS } from "./DEFAULT_HARDNESS";
 import { DEFAULT_PENETRABILITY } from "./DEFAULT_PENETRABILITY";
 import { impactBody } from "./impactBody";

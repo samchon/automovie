@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { IDENTITY_TRANSFORM } from "../../../../test/src/support/engine/IDENTITY_TRANSFORM";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A focus pull samples its moving marks on the shot clock.

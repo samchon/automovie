@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../../test/src/support/unit.ts";
 import type { IPreparedSeparationNode } from "./IPreparedSeparationNode";
 import type { IResidentTriangle } from "./IResidentTriangle";
 import { buildSeparationHierarchy } from "./buildSeparationHierarchy";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";

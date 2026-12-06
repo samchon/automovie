@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { onTriangle } from "./onTriangle";
 
 // Triangle (0, 0, 0), (1, 0, 0), (0, 1, 0) with its doubled-area normal (0, 0, 1), seen from p.

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { softBodyParticleDistance } from "./softBodyParticleDistance";
 
 test("measures the distance between two packed particles either way", () => {

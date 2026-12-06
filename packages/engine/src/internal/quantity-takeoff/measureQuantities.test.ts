@@ -1,7 +1,7 @@
 import type { AutoMovieQuantitySubject, IAutoMovieDrawingGap, IAutoMovieQuantityFinding, IAutoMovieQuantityReport } from "@automovie/interface";
 
-import { canonicalDrawingEnvironment } from "../../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { canonicalDrawingEnvironment } from "../../../../../test/src/support/engine/canonicalDrawingEnvironment";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { QUANTITY_SUBJECTS } from "./QUANTITY_SUBJECTS";
 import { measureQuantities } from "./measureQuantities";

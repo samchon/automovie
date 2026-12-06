@@ -1,6 +1,6 @@
 import type { IAutoMovieCompileSweepGuideOutput } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareGuideCorrection } from "./prepareGuideCorrection";
 
 /** A guide at `angle` whose radius is `radius(u)`. */

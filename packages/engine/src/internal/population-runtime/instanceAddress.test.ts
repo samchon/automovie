@@ -1,6 +1,6 @@
 import type { IAutoMovieCompiledInstanceSet } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { instanceAddress } from "./instanceAddress";
 
 describe("instanceAddress", () => {

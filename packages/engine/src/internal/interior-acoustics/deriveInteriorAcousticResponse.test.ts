@@ -3,13 +3,13 @@ import type {
   IAutoMovieAcousticResponseProfile,
 } from "@automovie/interface";
 
-import { createInteriorAcousticTestInputs } from "../../../../../tooling/test-runner/src/support/engine/audio/createInteriorAcousticTestInputs";
-import { failureType } from "../../../../../tooling/test-runner/src/support/archetypes/failureType";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createInteriorAcousticTestInputs } from "../../../../../test/src/support/engine/audio/createInteriorAcousticTestInputs";
+import { failureType } from "../../../../../test/src/support/archetypes/failureType";
+import { throwsError } from "../../../../../test/src/support/throwsError";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { applyInteriorAcousticResponse } from "./applyInteriorAcousticResponse";
 import { deriveInteriorAcousticResponse } from "./deriveInteriorAcousticResponse";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 describe("deriveInteriorAcousticResponse", (): void => {
   test("unavailable analysis, revision mismatch and malformed room inputs are refused before a response can be consumed", (): void => {

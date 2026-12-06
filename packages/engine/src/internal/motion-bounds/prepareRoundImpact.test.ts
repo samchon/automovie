@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalShapeSphere } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareRoundImpact } from "./prepareRoundImpact";
 
 function sphere(radius: number): IAutoMoviePhysicalShapeSphere {

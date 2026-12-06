@@ -1,6 +1,6 @@
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createNaturalSpline } from "./createNaturalSpline";
 import { readNaturalSplineValue } from "./readNaturalSplineValue";
 

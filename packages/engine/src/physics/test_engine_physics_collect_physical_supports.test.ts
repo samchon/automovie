@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
+import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
 
 /**
  * `AutoMovieEnginePhysicalSupportCollector` reads a body's supports from one

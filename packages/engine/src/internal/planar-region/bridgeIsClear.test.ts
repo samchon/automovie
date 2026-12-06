@@ -1,6 +1,6 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bridgeIsClear } from "./bridgeIsClear";
 
 /** A 10 m square, counter-clockwise, around a clockwise 2 m hole at (4..6, 4..6). */

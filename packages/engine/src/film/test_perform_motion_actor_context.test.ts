@@ -11,14 +11,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
-import { joint } from "../../../../tooling/test-runner/src/support/engine/joint";
-import { keyframe } from "../../../../tooling/test-runner/src/support/engine/keyframe";
-import { makeMotion } from "../../../../tooling/test-runner/src/support/engine/makeMotion";
-import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { IDENTITY_TRANSFORM } from "../../../../test/src/support/engine/IDENTITY_TRANSFORM";
+import { joint } from "../../../../test/src/support/engine/joint";
+import { keyframe } from "../../../../test/src/support/engine/keyframe";
+import { makeMotion } from "../../../../test/src/support/engine/makeMotion";
+import { makePose } from "../../../../test/src/support/engine/makePose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Actor-local synthesis resolves its gait, target and live frame before

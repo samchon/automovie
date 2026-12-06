@@ -4,8 +4,8 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { createRecoverySceneInput } from "../../../../../tooling/test-runner/src/support/recovery/createRecoverySceneInput";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createRecoverySceneInput } from "../../../../../test/src/support/recovery/createRecoverySceneInput";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { estimateRecoveryCameraScene } from "./estimateRecoveryCameraScene";
 
 describe("estimateRecoveryCameraScene", (): void => {

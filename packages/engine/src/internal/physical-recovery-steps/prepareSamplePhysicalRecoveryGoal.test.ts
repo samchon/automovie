@@ -1,6 +1,6 @@
 import type { IAutoMovieSamplePhysicalRecoveryGoal } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { prepareSamplePhysicalRecoveryGoal } from "./prepareSamplePhysicalRecoveryGoal";
 
 const T = 0.3;

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IAgent } from "./IAgent";
 import type { IFollowResult } from "./IFollowResult";
 import { pathOf } from "./pathOf";

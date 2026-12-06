@@ -12,8 +12,8 @@ import type {
 import { AutoMovieRenderCaption } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-import { TREE_SCRIPT } from "../../../../tooling/test-runner/src/support/engine/TREE_SCRIPT";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { TREE_SCRIPT } from "../../../../test/src/support/engine/TREE_SCRIPT";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /** An authored empty-motion shot of the given id and length. */
 function shot(id: string, duration: number): IAutoMovieShot {

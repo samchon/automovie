@@ -9,12 +9,12 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { ITextureAssetClosureOverrides } from "../../../../tooling/test-runner/src/support/engine/ITextureAssetClosureOverrides";
-import { assertTextureAssetImageFacts } from "../../../../tooling/test-runner/src/support/engine/assertTextureAssetImageFacts";
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
+import type { ITextureAssetClosureOverrides } from "../../../../test/src/support/engine/ITextureAssetClosureOverrides";
+import { assertTextureAssetImageFacts } from "../../../../test/src/support/engine/assertTextureAssetImageFacts";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
 
 const PRODUCTION: string = "atrium";
 

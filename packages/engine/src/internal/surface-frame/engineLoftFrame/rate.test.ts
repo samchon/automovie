@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { rate } from "./rate";
 
 test("is the world rotation vector of the turn over the span", () => {

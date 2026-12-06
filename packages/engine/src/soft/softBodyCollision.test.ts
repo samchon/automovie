@@ -1,9 +1,9 @@
 import type { IAutoMovieSoftBodyDomain, IAutoMovieSoftCollider } from "@automovie/interface";
 
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { softPanel } from "../../../../tooling/test-runner/src/support/engine/softPanel";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { softPanel } from "../../../../test/src/support/engine/softPanel";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 /** A strip's solver at dt = 1/64 with the given vertical gravity, iterations and step budget. */

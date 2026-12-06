@@ -1,5 +1,5 @@
 import { AutoMovieEngineRomTolerance } from "../../../rom/AutoMovieEngineRomTolerance";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareHeld } from "./prepareHeld";
 
 describe("prepareHeld", () => {

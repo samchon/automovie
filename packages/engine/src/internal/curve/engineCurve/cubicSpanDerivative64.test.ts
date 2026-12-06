@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { cubicSpanDerivative64 } from "./cubicSpanDerivative64";
 
 describe("cubicSpanDerivative64", () => {

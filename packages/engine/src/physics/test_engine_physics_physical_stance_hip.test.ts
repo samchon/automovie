@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
 
 /**
  * The hip strategy and the step trigger match their closed forms without a

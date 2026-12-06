@@ -1,5 +1,5 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { AutoMovieEngineEllipticFunctions } from "../../math/AutoMovieEngineEllipticFunctions";
 import { resolveSwingEndpointPhase } from "./resolveSwingEndpointPhase";
 

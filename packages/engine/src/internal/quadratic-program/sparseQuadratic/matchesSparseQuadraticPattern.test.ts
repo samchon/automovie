@@ -1,5 +1,5 @@
 import type { AutoMovieEngineSparseQuadratic } from "../../../math/AutoMovieEngineSparseQuadratic";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { matchesSparseQuadraticPattern } from "./matchesSparseQuadraticPattern";
 
 describe("matchesSparseQuadraticPattern", () => {

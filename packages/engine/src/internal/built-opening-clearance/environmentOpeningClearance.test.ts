@@ -1,7 +1,7 @@
 import type { IAutoMovieBuiltEnvironment, IAutoMovieOpeningClearance, IAutoMovieStageSetPiece } from "@automovie/interface";
 
-import { builtOpeningTestPartition } from "../../../../../tooling/test-runner/src/support/engine/builtOpeningTestPartition";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { builtOpeningTestPartition } from "../../../../../test/src/support/engine/builtOpeningTestPartition";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { environmentOpeningClearance } from "./environmentOpeningClearance";
 

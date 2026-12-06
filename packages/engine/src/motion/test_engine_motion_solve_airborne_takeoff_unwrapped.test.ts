@@ -14,10 +14,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { airborneHumanLayout } from "../../../../tooling/test-runner/src/support/engine/airborneHumanLayout";
-import type { IHumanFixture } from "../../../../tooling/test-runner/src/support/engine/fixtures/IHumanFixture";
-import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { airborneHumanLayout } from "../../../../test/src/support/engine/airborneHumanLayout";
+import type { IHumanFixture } from "../../../../test/src/support/engine/fixtures/IHumanFixture";
+import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /** One degree, in radians. */
 const DEGREE: number = Math.PI / 180;

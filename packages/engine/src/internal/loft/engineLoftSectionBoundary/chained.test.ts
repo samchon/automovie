@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftViewRead, IAutoMovieViewSectionField } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { chained } from "./chained";
 
 const flat: IAutoMovieViewSectionField.IStationJet = [1, 0, 0];

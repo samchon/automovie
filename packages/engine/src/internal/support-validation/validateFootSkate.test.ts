@@ -8,8 +8,8 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { makeMotion } from "../../../../../tooling/test-runner/src/support/engine/makeMotion";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { makeMotion } from "../../../../../test/src/support/engine/makeMotion";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateFootSkate } from "./validateFootSkate";
 
 function at(x: number, y: number, z: number): IAutoMovieTransform {

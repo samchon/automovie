@@ -16,10 +16,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { makeProp } from "../../../../tooling/test-runner/src/support/engine/makeProp";
-import { primitivePart } from "../../../../tooling/test-runner/src/support/engine/primitivePart";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { makeProp } from "../../../../test/src/support/engine/makeProp";
+import { primitivePart } from "../../../../test/src/support/engine/primitivePart";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Probe support and overlap using part boxes, retaining the union box for

@@ -1,7 +1,7 @@
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 
-import { PhysicalModelFixtures } from "../../../../../tooling/test-runner/src/support/engine/PhysicalModelFixtures";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { PhysicalModelFixtures } from "../../../../../test/src/support/engine/PhysicalModelFixtures";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { collectPhysicalSupportColliders } from "./collectPhysicalSupportColliders";
 
 describe("collectPhysicalSupportColliders", () => {

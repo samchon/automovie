@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieBlendCrossJet, IAutoMovieConstructionSplitBand, IAutoMovieConstructionSplitBandTrace, IAutoMovieResult, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 
 // A radius-2 cylinder about the z axis whose stations run down from z0.

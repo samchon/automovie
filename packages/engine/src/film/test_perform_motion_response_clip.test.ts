@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
-import { makePose } from "../../../../tooling/test-runner/src/support/engine/makePose";
+import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
+import { makePose } from "../../../../test/src/support/engine/makePose";
 
 /**
  * A generated balance response depends on the signal's amplitude, direction and

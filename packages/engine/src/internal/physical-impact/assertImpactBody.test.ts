@@ -1,4 +1,4 @@
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { assertImpactBody } from "./assertImpactBody";
 
 const BODY = { mass: 1, velocity: { x: 0, y: 0, z: 0 }, restitution: 0.5, hardness: 0.5, penetrability: 0.5 };

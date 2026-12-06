@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { control } from "./control";
 
 const row: number[] = [0, 1, 2, 3, 4, 5, 6, 7];

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { segmentPiercesTriangle } from "./segmentPiercesTriangle";
 
 // The unit right triangle on the z = 0 plane.

@@ -1,6 +1,6 @@
 import type { IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { padRestLeadIn } from "./padRestLeadIn";
 
 function key(time: number): IAutoMovieKeyframe {

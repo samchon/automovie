@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { locateNativeCoordinate } from "./locateNativeCoordinate";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import {
   assert,
   describe,
   test,
-} from "../../../../../tooling/test-runner/src/support/unit";
+} from "../../../../../test/src/support/unit";
 
 describe("locateNativeCoordinate", () => {
   test("locates closed-form ellipse coordinates in both halves across authored scales", (): void => {

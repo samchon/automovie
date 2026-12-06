@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { qclose } from "../../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { qclose } from "../../../../../../test/src/support/numeric/qclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareEffectorRotation } from "./prepareEffectorRotation";
 
 const S = Math.SQRT1_2;

@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { qclose } from "../../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { qclose } from "../../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareRelativeTransform } from "./prepareRelativeTransform";
 
 // A quarter turn about +Y carries +Z to +X.

@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolveContactEventsPolynomialPath,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bindRoundShapes } from "./bindRoundShapes";
 import type { IRoundShape } from "./IRoundShape";
 import { prepareRoundShape } from "./prepareRoundShape";

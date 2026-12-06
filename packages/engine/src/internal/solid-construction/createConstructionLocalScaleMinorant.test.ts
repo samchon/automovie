@@ -1,7 +1,7 @@
 import { createConstructionLocalScaleMinorant } from "./createConstructionLocalScaleMinorant";
 import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 type Cap = IAutoMovieConstructionLocalScaleMinorant.ICap;
 type Result = IAutoMovieConstructionLocalScaleMinorant.IResult;

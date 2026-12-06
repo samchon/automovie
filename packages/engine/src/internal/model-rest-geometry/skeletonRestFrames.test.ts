@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieSkeleton } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { skeletonRestFrames } from "./skeletonRestFrames";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };

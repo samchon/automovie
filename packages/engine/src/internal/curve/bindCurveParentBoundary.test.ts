@@ -1,7 +1,7 @@
 import type { IAutoMovieCurveBoundary64, IAutoMovieCurveBoundaryEdge64 } from "@automovie/interface";
 
 import type { AutoMovieEngineCurveParentContext } from "../../geometry/AutoMovieEngineCurveParentContext";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bindCurveParentBoundary } from "./bindCurveParentBoundary";
 
 const edge: IAutoMovieCurveBoundaryEdge64 = {

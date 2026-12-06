@@ -1,6 +1,6 @@
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { toValidation } from "./toValidation";
 
 const ERROR: IAutoMovieConstraintViolation = { kind: "range", path: "$a", expected: "a", value: 1, severity: "error" };

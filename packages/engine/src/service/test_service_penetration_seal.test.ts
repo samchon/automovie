@@ -10,17 +10,17 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { validationHasWarning } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarning";
-import { validationHasWarningCount } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarningCount";
-import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
-import { serviceEnvironment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { sleeve } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/sleeve";
-import { withSegment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withSegment";
-import { withSleeve } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withSleeve";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { validationHasWarning } from "../../../../test/src/support/archetypes/validationHasWarning";
+import { validationHasWarningCount } from "../../../../test/src/support/archetypes/validationHasWarningCount";
+import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
+import { serviceEnvironment } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceNetwork } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
+import { sleeve } from "../../../../test/src/support/engine/serviceFixturesInternal/sleeve";
+import { withSegment } from "../../../../test/src/support/engine/serviceFixturesInternal/withSegment";
+import { withSleeve } from "../../../../test/src/support/engine/serviceFixturesInternal/withSleeve";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
 /**

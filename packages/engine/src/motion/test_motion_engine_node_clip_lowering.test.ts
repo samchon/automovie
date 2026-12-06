@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { importedNodeMotionTestClip as clip } from "../../../../tooling/test-runner/src/support/engine/importedNodeMotionTestClip";
-import { importedNodeMotionTestRestRelativeInput } from "../../../../tooling/test-runner/src/support/engine/importedNodeMotionTestRestRelativeInput";
-import { importedNodeMotionTestRotation as rotation } from "../../../../tooling/test-runner/src/support/engine/importedNodeMotionTestRotation";
-import { importedNodeMotionTestSkeleton as skeleton } from "../../../../tooling/test-runner/src/support/engine/importedNodeMotionTestSkeleton";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { importedNodeMotionTestClip as clip } from "../../../../test/src/support/engine/importedNodeMotionTestClip";
+import { importedNodeMotionTestRestRelativeInput } from "../../../../test/src/support/engine/importedNodeMotionTestRestRelativeInput";
+import { importedNodeMotionTestRotation as rotation } from "../../../../test/src/support/engine/importedNodeMotionTestRotation";
+import { importedNodeMotionTestSkeleton as skeleton } from "../../../../test/src/support/engine/importedNodeMotionTestSkeleton";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 type LoweringInput = Parameters<
   typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion

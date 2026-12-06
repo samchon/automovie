@@ -1,6 +1,6 @@
 import type { IAutoMovieSubdivisionStencil } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { stencilSubdivisionLimit } from "./stencilSubdivisionLimit";
 
 /** The unit cube's six outward-wound quads over vertices 0-3 below and 4-7 above. */

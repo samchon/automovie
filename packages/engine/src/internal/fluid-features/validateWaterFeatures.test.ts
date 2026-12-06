@@ -6,7 +6,7 @@ import type {
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { validateWaterFeatures } from "./validateWaterFeatures";
 
 /** A court bounded by x, z in [0, 2] and y in [0, 1], a rim wall, and a volume-less garden. */

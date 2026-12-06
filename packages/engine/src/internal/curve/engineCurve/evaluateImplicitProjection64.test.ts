@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieEvaluateImplicitProjection64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { evaluateImplicitProjection64 } from "./evaluateImplicitProjection64";
 
 type Props = IAutoMovieEvaluateImplicitProjection64.IProps;

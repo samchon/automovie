@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { rotationVectorLog } from "./rotationVectorLog";
 
 function close(actual: number, expected: number, tolerance: number = 1e-12): void {

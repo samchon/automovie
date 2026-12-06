@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { controls } from "./controls";
 
 const parameter: IAutoMovieLoftCoefficientSource.ISource["parameter"] = { type: "root", pole: -1, end: "bottom" };

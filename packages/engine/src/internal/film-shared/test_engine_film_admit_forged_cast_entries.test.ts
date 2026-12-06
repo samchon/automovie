@@ -9,7 +9,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   admitForgedCastEntries,
 } from "./admitForgedCastEntries";
-import { createModel } from "../../../../../tooling/test-runner/src/support/engine/createModel";
+import { createModel } from "../../../../../test/src/support/engine/createModel";
 
 /**
  * Join stand-in models by the declared cast node, preserving their identity.

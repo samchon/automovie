@@ -5,10 +5,10 @@ import type {
   IAutoMovieFluidState,
 } from "@automovie/interface";
 
-import { fluidDomain } from "../../../../tooling/test-runner/src/support/motions/fluidDomain";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { fluidDomain } from "../../../../test/src/support/motions/fluidDomain";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";
 
 // 8 particles per second for 1 s from the centre of cell (1, 1), straight up at 4 m/s.

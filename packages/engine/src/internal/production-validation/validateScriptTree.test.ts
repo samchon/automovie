@@ -3,7 +3,7 @@ import type {
   IAutoMovieValidateScriptTree,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateScriptTree } from "./validateScriptTree";
 
 const node = (id: string, kind: string, parent: string | null, payload: object = {}, over: object = {}): object => ({

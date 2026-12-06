@@ -1,6 +1,6 @@
 import type { AutoMovieBernsteinGrid64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { boundBicubicSecondDerivatives64 } from "./boundBicubicSecondDerivatives64";
 
 function grid(point: (row: number, column: number) => [number, number, number]): AutoMovieBernsteinGrid64 {

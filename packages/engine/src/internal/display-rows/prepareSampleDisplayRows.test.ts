@@ -1,5 +1,5 @@
 import type { IAutoMovieDisplayRows } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareSampleDisplayRows } from "./prepareSampleDisplayRows";
 
 // A root-only performer, two sub-samples a frame at 10 fps from second 1:

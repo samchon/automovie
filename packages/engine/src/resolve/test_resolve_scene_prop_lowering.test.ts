@@ -10,8 +10,8 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createDoorPropSpec } from "../../../../tooling/test-runner/src/support/engine/createDoorPropSpec";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { createDoorPropSpec } from "../../../../test/src/support/engine/createDoorPropSpec";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Lower articulated prop nodes beneath their placement with prefixed ids and

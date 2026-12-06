@@ -1,6 +1,6 @@
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { orbitAscentIntegratedMinimum } from "./orbitAscentIntegratedMinimum";
 
 // One unit interval whose height (state component 1) is the cubic Hermite through the given ends and slopes.

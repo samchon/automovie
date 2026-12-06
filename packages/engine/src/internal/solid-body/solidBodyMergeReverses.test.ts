@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
 
 // A tube of radius r(u) about the station axis y; v is the phase.

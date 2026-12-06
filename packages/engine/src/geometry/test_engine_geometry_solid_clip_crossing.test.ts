@@ -9,7 +9,7 @@ import type {
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 /**
  * `rail` settles an interval where neither face reads the rail. `trim` places a

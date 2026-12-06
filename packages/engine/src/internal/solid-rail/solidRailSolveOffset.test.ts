@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidRailSolveOffset } from "./solidRailSolveOffset";
 
 /* The unit circle in z = 0 walked by arc length, with chart direction (1, 0). */

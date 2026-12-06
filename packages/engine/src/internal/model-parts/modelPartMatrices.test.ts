@@ -1,6 +1,6 @@
 import type { IAutoMovieModel, IAutoMovieModelPart, IAutoMovieSkeleton, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { transformPoint } from "../matrix/matrix4";
 import { modelPartMatrices } from "./modelPartMatrices";
 

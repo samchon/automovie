@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { makeProp } from "../../../../tooling/test-runner/src/support/engine/makeProp";
-import { primitivePart } from "../../../../tooling/test-runner/src/support/engine/primitivePart";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { makeProp } from "../../../../test/src/support/engine/makeProp";
+import { primitivePart } from "../../../../test/src/support/engine/primitivePart";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Measure one element's staged world box and compare the space fold with the

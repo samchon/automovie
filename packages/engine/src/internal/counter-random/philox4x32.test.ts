@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { multiplyUint32 } from "./multiplyUint32";
 import { philox4x32 } from "./philox4x32";
 

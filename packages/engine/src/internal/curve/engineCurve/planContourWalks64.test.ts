@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMoviePlanContourWalks64Ring } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { planContourWalks64 } from "./planContourWalks64";
 
 const a: AutoMovieVector3Tuple[] = [

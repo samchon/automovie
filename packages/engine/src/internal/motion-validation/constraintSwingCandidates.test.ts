@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { constraintSwingCandidates } from "./constraintSwingCandidates";
 
 // cos(theta / 2) has extrema where theta is a multiple of 360 degrees: maxima

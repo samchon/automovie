@@ -5,11 +5,11 @@ import type {
   IAutoMovieInstanceSetDesign,
 } from "@automovie/interface";
 
-import { assertArchitectureBuiltPopulationRefusalsPart1 } from "../../../../tooling/test-runner/src/support/engine/assertArchitectureBuiltPopulationRefusalsPart1";
-import { assertArchitectureBuiltPopulationRefusalsPart2 } from "../../../../tooling/test-runner/src/support/engine/assertArchitectureBuiltPopulationRefusalsPart2";
-import { assertArchitectureBuiltPopulationRefusalsPart3 } from "../../../../tooling/test-runner/src/support/engine/assertArchitectureBuiltPopulationRefusalsPart3";
-import { assertArchitectureBuiltPopulationRefusalsPart4 } from "../../../../tooling/test-runner/src/support/engine/assertArchitectureBuiltPopulationRefusalsPart4";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { assertArchitectureBuiltPopulationRefusalsPart1 } from "../../../../test/src/support/engine/assertArchitectureBuiltPopulationRefusalsPart1";
+import { assertArchitectureBuiltPopulationRefusalsPart2 } from "../../../../test/src/support/engine/assertArchitectureBuiltPopulationRefusalsPart2";
+import { assertArchitectureBuiltPopulationRefusalsPart3 } from "../../../../test/src/support/engine/assertArchitectureBuiltPopulationRefusalsPart3";
+import { assertArchitectureBuiltPopulationRefusalsPart4 } from "../../../../test/src/support/engine/assertArchitectureBuiltPopulationRefusalsPart4";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
 
 /**
  * Validate the building-owned subset of population identity, membership,

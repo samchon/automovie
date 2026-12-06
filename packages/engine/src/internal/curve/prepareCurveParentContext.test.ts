@@ -1,6 +1,6 @@
 import type { IAutoMovieCurveBoundaryEdge64, IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareCurveParentContext } from "./prepareCurveParentContext";
 
 const identity = [

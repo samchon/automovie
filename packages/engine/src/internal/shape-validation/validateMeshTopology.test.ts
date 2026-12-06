@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateMeshTopology } from "./validateMeshTopology";
 
 // A unit tetrahedron wound outward: every edge appears once in each direction.

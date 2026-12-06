@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { admitSoftWearablePlace } from "./admitSoftWearablePlace";
 
 test("appends a new name and reads a listed name's place", () => {

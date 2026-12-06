@@ -7,13 +7,13 @@ import type {
   IAutoMovieWorldEffectZone,
 } from "@automovie/interface";
 
-import { filmEffectCue } from "../../../../tooling/test-runner/src/support/engine/filmEffectCue";
-import { filmEffectIdentity } from "../../../../tooling/test-runner/src/support/engine/filmEffectIdentity";
-import { filmEffectRecipe } from "../../../../tooling/test-runner/src/support/engine/filmEffectRecipe";
-import { filmEffectTimeline } from "../../../../tooling/test-runner/src/support/engine/filmEffectTimeline";
-import { filmEffectWorld } from "../../../../tooling/test-runner/src/support/engine/filmEffectWorld";
-import { filmEffectZone } from "../../../../tooling/test-runner/src/support/engine/filmEffectZone";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { filmEffectCue } from "../../../../test/src/support/engine/filmEffectCue";
+import { filmEffectIdentity } from "../../../../test/src/support/engine/filmEffectIdentity";
+import { filmEffectRecipe } from "../../../../test/src/support/engine/filmEffectRecipe";
+import { filmEffectTimeline } from "../../../../test/src/support/engine/filmEffectTimeline";
+import { filmEffectWorld } from "../../../../test/src/support/engine/filmEffectWorld";
+import { filmEffectZone } from "../../../../test/src/support/engine/filmEffectZone";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineEffect, AutoMovieEngineFilmEffectRuntimeError } from "../index";
 
 /** Materialize a timeline's cues at 24 fps against a world. */

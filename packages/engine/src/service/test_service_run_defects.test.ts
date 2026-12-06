@@ -9,14 +9,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { violationCount } from "../../../../tooling/test-runner/src/support/archetypes/violationCount";
-import { serviceEnvironment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { withPort } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withPort";
-import { withSegment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withSegment";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
+import { serviceEnvironment } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceNetwork } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
+import { withPort } from "../../../../test/src/support/engine/serviceFixturesInternal/withPort";
+import { withSegment } from "../../../../test/src/support/engine/serviceFixturesInternal/withSegment";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
 /**

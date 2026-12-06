@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Allow 40 rounded terms at world coordinates within 4 m through FK,

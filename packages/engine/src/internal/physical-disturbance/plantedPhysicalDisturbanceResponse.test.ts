@@ -1,5 +1,5 @@
 import type { AutoMovieEnginePhysicalDisturbanceResponse } from "../../physics/AutoMovieEnginePhysicalDisturbanceResponse";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { plantedPhysicalDisturbanceResponse } from "./plantedPhysicalDisturbanceResponse";
 
 describe("plantedPhysicalDisturbanceResponse", () => {

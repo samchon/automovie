@@ -2,8 +2,8 @@ import { AutoMovieEngineGroundImprint } from "@automovie/engine";
 import type { IAutoMovieMotionGround } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { wheelTrackSection } from "../../../../tooling/test-runner/src/support/engine/space/wheelTrackSection";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { wheelTrackSection } from "../../../../test/src/support/engine/space/wheelTrackSection";
 
 /**
  * A wheel track prepared from fixed sections persists after the wheel leaves.

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitMotionSpeedSpans } from "./admitMotionSpeedSpans";
 
 function refused(bounds: Parameters<typeof admitMotionSpeedSpans>[0]): [string, number] | null {

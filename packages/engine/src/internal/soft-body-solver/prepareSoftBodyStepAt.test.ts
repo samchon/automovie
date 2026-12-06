@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSoftBodyStepAt } from "./prepareSoftBodyStepAt";
 
 function clock(fixedStepDuration: number): (t: number) => number {

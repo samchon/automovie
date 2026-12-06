@@ -7,7 +7,7 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateSelfIntersection } from "./validateSelfIntersection";
 
 const at = (x: number, y: number, z: number): IAutoMovieTransform => ({

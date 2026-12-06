@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSource, IAutoMovieViewPart } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { retain } from "./retain";
 
 const axis: IAutoMovieViewPart["axis"] = { at: () => ({ origin: [0, 0, 0], u: [1, 0, 0], v: [0, 0, 1] }) };

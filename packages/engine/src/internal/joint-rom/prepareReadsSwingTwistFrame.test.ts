@@ -1,6 +1,6 @@
 import type { IAutoMovieJointAxes, IAutoMovieJointRotationFrame } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareReadsSwingTwistFrame } from "./prepareReadsSwingTwistFrame";
 
 const UNIT: IAutoMovieJointAxes = { flexion: { x: 1, y: 0, z: 0 }, abduction: { x: 0, y: 0, z: 1 }, twist: { x: 0, y: 1, z: 0 } };

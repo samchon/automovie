@@ -11,11 +11,11 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { makeRng } from "../../../../tooling/test-runner/src/support/engine/makeRng";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { uniform } from "../../../../tooling/test-runner/src/support/engine/uniform";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { makeRng } from "../../../../test/src/support/engine/makeRng";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { uniform } from "../../../../test/src/support/engine/uniform";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 const REST: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },

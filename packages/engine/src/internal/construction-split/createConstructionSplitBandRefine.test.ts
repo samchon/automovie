@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createConstructionSplitBandRefine } from "./createConstructionSplitBandRefine";
 
 const circle = (r: number): IAutoMovieSolidSurface =>

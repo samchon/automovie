@@ -5,10 +5,10 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { filmEffectRefusal } from "../../../../tooling/test-runner/src/support/engine/filmEffectRefusal";
-import { filmEffectTimeline } from "../../../../tooling/test-runner/src/support/engine/filmEffectTimeline";
-import { materializedFilmEffects } from "../../../../tooling/test-runner/src/support/engine/materializedFilmEffects";
-import { resealFilmEffect } from "../../../../tooling/test-runner/src/support/engine/resealFilmEffect";
+import { filmEffectRefusal } from "../../../../test/src/support/engine/filmEffectRefusal";
+import { filmEffectTimeline } from "../../../../test/src/support/engine/filmEffectTimeline";
+import { materializedFilmEffects } from "../../../../test/src/support/engine/materializedFilmEffects";
+import { resealFilmEffect } from "../../../../test/src/support/engine/resealFilmEffect";
 
 /**
  * The persisted effect population must match the complete current cue set.

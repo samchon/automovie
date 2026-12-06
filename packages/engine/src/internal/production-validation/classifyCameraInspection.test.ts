@@ -1,6 +1,6 @@
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { classifyCameraInspection } from "./classifyCameraInspection";
 
 const inspect = (input: object): IAutoMovieCameraInspection.IResult =>

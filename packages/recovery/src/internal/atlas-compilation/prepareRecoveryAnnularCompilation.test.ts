@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieRecoveryEventCurveArc } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { concatenateRecoveryEventCurves } from "../event-curves/concatenateRecoveryEventCurves";
 import { createRecoveryEventLine } from "../event-curves/createRecoveryEventLine";
 import { readRecoveryEventCurveControls } from "../event-curves/readRecoveryEventCurveControls";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePolarSector } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { radial } from "./radial";
 
 const E: number = Math.SQRT2 - 1;

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { prepareHingedReferenceInterval } from "./prepareHingedReferenceInterval";

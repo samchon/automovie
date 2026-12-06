@@ -1,6 +1,6 @@
 import type { IAutoMovieBody, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { supportPrepareMasses } from "./supportPrepareMasses";
 
 function body(mass: number, centerOfMass: IAutoMovieVector3 | null): IAutoMovieBody {

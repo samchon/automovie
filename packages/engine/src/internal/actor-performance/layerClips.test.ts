@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotion,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { layerClips } from "./layerClips";
 
 const SMILE: IAutoMovieExpression = { preset: "happy", intensity: 1, blendshapes: null };

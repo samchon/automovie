@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { brokenLineage } from "../../../../tooling/test-runner/src/support/engine/brokenLineage";
-import { renovationLineage } from "../../../../tooling/test-runner/src/support/engine/renovationLineage";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { brokenLineage } from "../../../../test/src/support/engine/brokenLineage";
+import { renovationLineage } from "../../../../test/src/support/engine/renovationLineage";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Trace changed identities through authored derivation edges and account for unaffected artifacts beside invalidated ones.

@@ -1,6 +1,6 @@
-import { assertContourLoftBoundaryAdmission } from "../../../../tooling/test-runner/src/support/engine/assertContourLoftBoundaryAdmission";
-import { assertContourLoftBoundaryCompletion } from "../../../../tooling/test-runner/src/support/engine/assertContourLoftBoundaryCompletion";
-import { assertContourLoftBoundaryCore } from "../../../../tooling/test-runner/src/support/engine/assertContourLoftBoundaryCore";
+import { assertContourLoftBoundaryAdmission } from "../../../../test/src/support/engine/assertContourLoftBoundaryAdmission";
+import { assertContourLoftBoundaryCompletion } from "../../../../test/src/support/engine/assertContourLoftBoundaryCompletion";
+import { assertContourLoftBoundaryCore } from "../../../../test/src/support/engine/assertContourLoftBoundaryCore";
 
 /**
  * The contour loft publishes shared cubic boundaries, declared local gaps and

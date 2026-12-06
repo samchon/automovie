@@ -1,6 +1,6 @@
 import type { IAutoMovieBuiltSpace } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { builtSpaceStatesVolume } from "./builtSpaceStatesVolume";
 

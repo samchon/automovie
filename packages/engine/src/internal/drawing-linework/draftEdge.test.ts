@@ -1,6 +1,6 @@
 import type { IAutoMovieDrawingFrame, IAutoMovieDrawingLine } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import type { IDrawable } from "./IDrawable";
 import { draftEdge } from "./draftEdge";

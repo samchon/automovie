@@ -5,12 +5,12 @@ import type {
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionChecks";
-import { ConstructionRead } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionRead";
-import { ConstructionShapes } from "../../../../tooling/test-runner/src/support/engine/construction/ConstructionShapes";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { ConstructionChecks } from "../../../../test/src/support/engine/construction/ConstructionChecks";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * A merge join realizes the union of two parts: its seam lies on both surfaces,

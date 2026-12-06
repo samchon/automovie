@@ -1,6 +1,6 @@
 import type { IAutoMovieGait } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { assertUniqueActorGaits } from "./assertUniqueActorGaits";
 
 function gait(name: string): IAutoMovieGait {

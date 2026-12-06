@@ -1,6 +1,6 @@
 import type { IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieSwivelArcs, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareDistalEndSwivelReadings } from "./prepareDistalEndSwivelReadings";
 
 // A right-handed basis whose twist is +z.

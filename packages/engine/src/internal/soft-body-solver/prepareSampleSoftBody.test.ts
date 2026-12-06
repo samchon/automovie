@@ -3,7 +3,7 @@ import type {
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSampleSoftBody } from "./prepareSampleSoftBody";
 
 /** Two free particles one metre apart, falling under gravity at dt = 0.01 s. */

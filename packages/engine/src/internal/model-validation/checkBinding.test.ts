@@ -1,6 +1,6 @@
 import type { IAutoMovieMaterial, IAutoMovieModelPart, IAutoMovieTextureReference, IAutoMovieViolationCollector } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { checkBinding } from "./checkBinding";
 
 /** Run one binding over a 2 m by 0.5 m surface; faults are [level, path, value, overshoot]. */

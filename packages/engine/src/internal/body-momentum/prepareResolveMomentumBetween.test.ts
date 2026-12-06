@@ -1,6 +1,6 @@
 import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareResolveMomentumBetween } from "./prepareResolveMomentumBetween";
 
 const MODEL: IAutoMovieResolveCenterOfMass.IModel = { mass: 4, segments: [] };

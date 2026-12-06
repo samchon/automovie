@@ -13,9 +13,9 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { makeScriptWrite } from "../../../../tooling/test-runner/src/support/engine/makeScriptWrite";
-import { makeStagingWrite } from "../../../../tooling/test-runner/src/support/engine/makeStagingWrite";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { makeScriptWrite } from "../../../../test/src/support/engine/makeScriptWrite";
+import { makeStagingWrite } from "../../../../test/src/support/engine/makeStagingWrite";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 function v(x: number, z: number, y: number = 0): IAutoMovieVector3 {
   return { x, y, z };

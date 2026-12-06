@@ -1,6 +1,6 @@
 import type { IAutoMovieJointConstraint, IAutoMovieSwingTwistBasis } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareSwingTwistReachBound } from "./prepareSwingTwistReachBound";
 import { SWING_TWIST_REACH_MARGIN as M } from "./SWING_TWIST_REACH_MARGIN";
 

@@ -1,5 +1,5 @@
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { physicalBalanceDuration } from "./physicalBalanceDuration";
 import { preparePhysicalBalanceUntil } from "./preparePhysicalBalanceUntil";
 

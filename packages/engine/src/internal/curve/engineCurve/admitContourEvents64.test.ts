@@ -1,6 +1,6 @@
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { admitContourEvents64 } from "./admitContourEvents64";
 
 const loop = { curve: {} as IAutoMovieContourLoft64.ISectionLoop["curve"], winding: 1 as const };

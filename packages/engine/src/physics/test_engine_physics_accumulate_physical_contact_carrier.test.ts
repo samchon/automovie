@@ -14,8 +14,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { PhysicalPointFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalPointFixtures";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { PhysicalPointFixtures } from "../../../../test/src/support/engine/PhysicalPointFixtures";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A contact point only has Jacobian columns on its actual carrier's ancestor

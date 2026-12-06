@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryMapMetric } from "@automovie/interface";
 
-import { recoveryStereoChart as chart } from "../../../../../tooling/test-runner/src/support/recovery/recoveryStereoChart";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { recoveryStereoChart as chart } from "../../../../../test/src/support/recovery/recoveryStereoChart";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRecoveryMapMetric } from "./createRecoveryMapMetric";
 
 describe("createRecoveryMapMetric", (): void => {

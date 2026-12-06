@@ -1,5 +1,5 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { prepareWithinCone } from "./prepareWithinCone";
 
 const axis = { x: 1, y: 0, z: 0 };

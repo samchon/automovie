@@ -1,6 +1,6 @@
 import { AutoMovieEngineMath as MathEngine } from "@automovie/engine";
 
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("pivots and solves a four-row linear system and rejects dependent rows", () => {
   const rows = [[0, 1, 2, 0], [3, 0, 1, 2], [1, 1, 1, 1], [2, -1, 0, 4]];

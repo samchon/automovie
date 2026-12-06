@@ -9,11 +9,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { validationHasNoWarnings } from "../../../../tooling/test-runner/src/support/archetypes/validationHasNoWarnings";
-import { validationHasWarning } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarning";
-import { validationHasWarningCount } from "../../../../tooling/test-runner/src/support/archetypes/validationHasWarningCount";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { validationHasNoWarnings } from "../../../../test/src/support/archetypes/validationHasNoWarnings";
+import { validationHasWarning } from "../../../../test/src/support/archetypes/validationHasWarning";
+import { validationHasWarningCount } from "../../../../test/src/support/archetypes/validationHasWarningCount";
 
 /**
  * `detectFreeFall` warns about an unsupported, unattached declared body, emits

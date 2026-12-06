@@ -1,6 +1,6 @@
 import type { IAutoMovieCreateEllipticLoftAtlas, IAutoMovieEllipticLoftSpan } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createEllipticLoftAtlas } from "./createEllipticLoftAtlas";
 
 const span = (lowerY: number, upperY: number, radius: [number, number, number, number] = [1, 1, 1, 1]): IAutoMovieEllipticLoftSpan => ({

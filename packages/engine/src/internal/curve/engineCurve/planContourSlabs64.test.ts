@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieContourLoft64, IAutoMoviePlanContourSlabs64Props, IAutoMoviePlanContourSlabs64Ring, IAutoMoviePreparedContourEvent64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { admitContourIntervals64 } from "./admitContourIntervals64";
 import { explicitContourGroups64 } from "./explicitContourGroups64";
 import { planContourSlabs64 } from "./planContourSlabs64";

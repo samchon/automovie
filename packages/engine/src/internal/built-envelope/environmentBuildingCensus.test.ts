@@ -1,7 +1,7 @@
 import type { IAutoMovieBuildingObservationCensus } from "@automovie/interface";
 
-import { canonicalRectangularBuilding } from "../../../../../tooling/test-runner/src/support/engine/canonicalRectangularBuilding";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { canonicalRectangularBuilding } from "../../../../../test/src/support/engine/canonicalRectangularBuilding";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { environmentBuildingCensus } from "./environmentBuildingCensus";
 

@@ -4,7 +4,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareAirProjectile } from "./prepareAirProjectile";
 
 function near(actual: number, expected: number, tolerance: number = 1e-12): void {

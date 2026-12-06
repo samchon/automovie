@@ -5,10 +5,10 @@ import type {
   IAutoMovieSceneNode,
 } from "@automovie/interface";
 
-import { IDENTITY_TRANSFORM } from "../../../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
-import { createDoorPropSpec } from "../../../../../../tooling/test-runner/src/support/engine/createDoorPropSpec";
-import { createModel } from "../../../../../../tooling/test-runner/src/support/engine/createModel";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { IDENTITY_TRANSFORM } from "../../../../../../test/src/support/engine/IDENTITY_TRANSFORM";
+import { createDoorPropSpec } from "../../../../../../test/src/support/engine/createDoorPropSpec";
+import { createModel } from "../../../../../../test/src/support/engine/createModel";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { sceneToNodes } from "./sceneToNodes";
 
 function placed(id: string, model: string): IAutoMovieSceneNode {

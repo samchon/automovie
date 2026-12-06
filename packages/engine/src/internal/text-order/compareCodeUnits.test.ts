@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { compareCodeUnits } from "./compareCodeUnits";
 
 test("returns zero only for identical code-unit sequences", () => {

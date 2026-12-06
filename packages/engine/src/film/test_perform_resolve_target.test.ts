@@ -2,7 +2,7 @@ import { AutoMovieEngineShot } from "@automovie/engine";
 import { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Positional resolution preserves every authored group member.

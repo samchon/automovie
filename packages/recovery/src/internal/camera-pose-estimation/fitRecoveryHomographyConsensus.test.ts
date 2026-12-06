@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryHomographyConsensusFitting } from "@automovie/interface";
 
-import { createRecoveryMapNumericalFixture } from "../../../../../tooling/test-runner/src/support/recovery/createRecoveryMapNumericalFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createRecoveryMapNumericalFixture } from "../../../../../test/src/support/recovery/createRecoveryMapNumericalFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { fitRecoveryHomographyConsensus } from "./fitRecoveryHomographyConsensus";
 
 describe("fitRecoveryHomographyConsensus", (): void => {

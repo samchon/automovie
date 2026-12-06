@@ -17,8 +17,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHandShape } from "../../../../tooling/test-runner/src/support/engine/motionHandShape";
-import { motionHumanBody } from "../../../../tooling/test-runner/src/support/human/motionHumanBody";
+import { motionHandShape } from "../../../../test/src/support/engine/motionHandShape";
+import { motionHumanBody } from "../../../../test/src/support/human/motionHumanBody";
 
 /**
  * The digits as the regions spell them, with the rig bone of the phalanx before

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSoftCordPoint } from "./prepareSoftCordPoint";
 
 test("reads a point a share along the segment from one particle to the next", () => {

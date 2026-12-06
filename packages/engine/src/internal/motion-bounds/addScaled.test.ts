@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { MOTION_KEY_ZERO, roundMotionKeyFraction, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import { addScaled } from "./addScaled";
 import { vector } from "./vector";

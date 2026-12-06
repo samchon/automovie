@@ -11,11 +11,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { builtPlacementTestBody as body } from "../../../../tooling/test-runner/src/support/engine/builtPlacementTestBody";
-import { builtPlacementTestEnvironment as environment } from "../../../../tooling/test-runner/src/support/engine/builtPlacementTestEnvironment";
-import { builtPlacementTestSupport as support } from "../../../../tooling/test-runner/src/support/engine/builtPlacementTestSupport";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { builtPlacementTestBody as body } from "../../../../test/src/support/engine/builtPlacementTestBody";
+import { builtPlacementTestEnvironment as environment } from "../../../../test/src/support/engine/builtPlacementTestEnvironment";
+import { builtPlacementTestSupport as support } from "../../../../test/src/support/engine/builtPlacementTestSupport";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Resolve placement bounds and classify bearing, suspension and named-neighbour

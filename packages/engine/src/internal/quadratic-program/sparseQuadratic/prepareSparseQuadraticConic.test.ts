@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IQuadraticEdge } from "../IQuadraticEdge";
 import { prepareSparseQuadraticConic } from "./prepareSparseQuadraticConic";
 import { SPARSE_QUADRATIC_EQUALITY } from "./SPARSE_QUADRATIC_EQUALITY";

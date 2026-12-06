@@ -8,10 +8,10 @@ import type {
   IAutoMovieSurfaceNetwork,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepBottle } from "../../../../tooling/test-runner/src/support/engine/sweepBottle";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { sweepBottle } from "../../../../test/src/support/engine/sweepBottle";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Prepared offsets and cage layout inputs must publish complete in-range

@@ -14,15 +14,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { BUILT_SPACE_SHELL_TEST_HALL as HALL } from "../../../../tooling/test-runner/src/support/engine/BUILT_SPACE_SHELL_TEST_HALL";
-import { assertBuiltSpaceShellTestRefusals } from "../../../../tooling/test-runner/src/support/engine/assertBuiltSpaceShellTestRefusals";
-import { builtSpaceShellTestBoxShell as boxShell } from "../../../../tooling/test-runner/src/support/engine/builtSpaceShellTestBoxShell";
-import { builtSpaceShellTestSpaceOf as spaceOf } from "../../../../tooling/test-runner/src/support/engine/builtSpaceShellTestSpaceOf";
-import { builtSpaceShellTestWork as work } from "../../../../tooling/test-runner/src/support/engine/builtSpaceShellTestWork";
-import { canonicalDrawingView as drawingView } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingView";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { BUILT_SPACE_SHELL_TEST_HALL as HALL } from "../../../../test/src/support/engine/BUILT_SPACE_SHELL_TEST_HALL";
+import { assertBuiltSpaceShellTestRefusals } from "../../../../test/src/support/engine/assertBuiltSpaceShellTestRefusals";
+import { builtSpaceShellTestBoxShell as boxShell } from "../../../../test/src/support/engine/builtSpaceShellTestBoxShell";
+import { builtSpaceShellTestSpaceOf as spaceOf } from "../../../../test/src/support/engine/builtSpaceShellTestSpaceOf";
+import { builtSpaceShellTestWork as work } from "../../../../test/src/support/engine/builtSpaceShellTestWork";
+import { canonicalDrawingView as drawingView } from "../../../../test/src/support/engine/canonicalDrawingView";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Query an authored closed shell with an atrium void and retain declared fidelity and unsupported downstream section gaps.

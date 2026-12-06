@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 import type { IControls } from "./IControls";
 import { section } from "./section";

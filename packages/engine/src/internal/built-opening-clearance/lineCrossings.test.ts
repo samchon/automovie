@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { lineCrossings } from "./lineCrossings";
 
 test("returns the travel along the step at which each edge is crossed", () => {

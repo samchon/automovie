@@ -4,12 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 import {
   throwsError,
-} from "../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/throwsError";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineBuiltEnvironment } from "../index";
 
 test("bounds compact placements with variation and incomplete rows", (): void => {

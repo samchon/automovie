@@ -6,9 +6,9 @@ import {
 import type { IAutoMovieModel } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { cameraSubjectExtentFixture } from "../../../../tooling/test-runner/src/support/engine/cameraSubjectExtentFixture";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { cameraSubjectExtentFixture } from "../../../../test/src/support/engine/cameraSubjectExtentFixture";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 const { height: HEIGHT, model, part, skeleton } = cameraSubjectExtentFixture;
 

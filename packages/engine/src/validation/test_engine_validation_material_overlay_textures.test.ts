@@ -10,8 +10,8 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
 
 const PRODUCTION: string = "atrium";
 const VEINS: string = "public/textures/veins.png";

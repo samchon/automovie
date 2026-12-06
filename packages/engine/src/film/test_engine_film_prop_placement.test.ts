@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createFilmPropPlacementScenario } from "../../../../tooling/test-runner/src/support/engine/createFilmPropPlacementScenario";
-import { propRegistry } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/propRegistry";
-import { propSet } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/propSet";
-import { sculpture } from "../../../../tooling/test-runner/src/support/engine/propPlacementFixtures/sculpture";
+import { createFilmPropPlacementScenario } from "../../../../test/src/support/engine/createFilmPropPlacementScenario";
+import { propRegistry } from "../../../../test/src/support/engine/propPlacementFixtures/propRegistry";
+import { propSet } from "../../../../test/src/support/engine/propPlacementFixtures/propSet";
+import { sculpture } from "../../../../test/src/support/engine/propPlacementFixtures/sculpture";
 
 /**
  * Semantic placement keeps the original furnished-room and legacy compatibility

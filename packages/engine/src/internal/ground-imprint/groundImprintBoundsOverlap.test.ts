@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { groundImprintBoundsOverlap } from "./groundImprintBoundsOverlap";
 
 const box = (left: number, right: number, near: number, far: number) => ({ left, right, near, far });

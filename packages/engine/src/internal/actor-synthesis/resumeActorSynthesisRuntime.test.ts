@@ -1,6 +1,6 @@
 import type { IAutoMovieActorContext, IAutoMovieBeatEndActorState } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resumeActorSynthesisRuntime } from "./resumeActorSynthesisRuntime";
 
 const restPose = { skeleton: "rig", root: null, joints: [] };

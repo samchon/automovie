@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareStationHermiteWeights } from "./prepareStationHermiteWeights";
 
 /** Weighted sum of `[f_a, f'_a, f''_a, f''_b, f'_b, f_b]`. */

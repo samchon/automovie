@@ -10,16 +10,16 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { filmEffectCue } from "../../../../tooling/test-runner/src/support/engine/filmEffectCue";
-import { filmEffectIdentity } from "../../../../tooling/test-runner/src/support/engine/filmEffectIdentity";
-import { filmEffectRecipe } from "../../../../tooling/test-runner/src/support/engine/filmEffectRecipe";
-import { filmEffectRefusal } from "../../../../tooling/test-runner/src/support/engine/filmEffectRefusal";
-import { filmEffectTimeline } from "../../../../tooling/test-runner/src/support/engine/filmEffectTimeline";
-import { filmEffectWorld } from "../../../../tooling/test-runner/src/support/engine/filmEffectWorld";
-import { filmEffectZone } from "../../../../tooling/test-runner/src/support/engine/filmEffectZone";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { nodeCanonicalDigest } from "../../../../tooling/test-runner/src/support/engine/nodeCanonicalDigest";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { filmEffectCue } from "../../../../test/src/support/engine/filmEffectCue";
+import { filmEffectIdentity } from "../../../../test/src/support/engine/filmEffectIdentity";
+import { filmEffectRecipe } from "../../../../test/src/support/engine/filmEffectRecipe";
+import { filmEffectRefusal } from "../../../../test/src/support/engine/filmEffectRefusal";
+import { filmEffectTimeline } from "../../../../test/src/support/engine/filmEffectTimeline";
+import { filmEffectWorld } from "../../../../test/src/support/engine/filmEffectWorld";
+import { filmEffectZone } from "../../../../test/src/support/engine/filmEffectZone";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { nodeCanonicalDigest } from "../../../../test/src/support/engine/nodeCanonicalDigest";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /** Each film cue's id, zone, start and end frame and constant intensity. */
 const EXPECTED_CUES: ReadonlyArray<[string, string, number, number, number]> = [

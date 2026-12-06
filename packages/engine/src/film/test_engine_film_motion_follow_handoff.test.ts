@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
-import { FILM_MOUNT_WALK } from "../../../../tooling/test-runner/src/support/engine/FILM_MOUNT_WALK";
-import { IDENTITY_TRANSFORM } from "../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
-import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
-import { performMarkerMotion } from "../../../../tooling/test-runner/src/support/engine/performMarkerMotion";
+import { FILM_MOUNT_WALK } from "../../../../test/src/support/engine/FILM_MOUNT_WALK";
+import { IDENTITY_TRANSFORM } from "../../../../test/src/support/engine/IDENTITY_TRANSFORM";
+import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
+import { performMarkerMotion } from "../../../../test/src/support/engine/performMarkerMotion";
 
 /**
  * Attachment history switches to the incoming rig on its authored clock.

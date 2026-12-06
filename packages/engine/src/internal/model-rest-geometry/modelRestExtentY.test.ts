@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieSkeleton, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { modelRestExtentY } from "./modelRestExtentY";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };

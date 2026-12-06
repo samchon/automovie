@@ -1,6 +1,6 @@
 import type { IPosedBody } from "../body-momentum/IPosedBody";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { maximumAirborneShapeTurn } from "./maximumAirborneShapeTurn";
 import { tabulateAirborneShapeKnots } from "./tabulateAirborneShapeKnots";
 

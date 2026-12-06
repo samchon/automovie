@@ -1,6 +1,6 @@
 import type { IAutoMovieStepPlanner } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { physicalRecoveryRequested } from "./physicalRecoveryRequested";
 
 describe("physicalRecoveryRequested", () => {

@@ -1,6 +1,6 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { planarRegionFailure } from "./planarRegionFailure";
 import { triangulateRegion } from "./triangulateRegion";
 

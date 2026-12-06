@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resolveCenterOfMassPendulum } from "./resolveCenterOfMassPendulum";
 import { CENTER_OF_MASS_PENDULUM } from "./CENTER_OF_MASS_PENDULUM";
 import { resolveCenterOfMassFrequency } from "./resolveCenterOfMassFrequency";

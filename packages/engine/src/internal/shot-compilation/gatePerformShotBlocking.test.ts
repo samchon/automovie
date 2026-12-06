@@ -5,7 +5,7 @@ import type {
   IAutoMoviePerformShotFrameJob,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gatePerformShotBlocking } from "./gatePerformShotBlocking";
 
 function run(blocking: object, actions: object[] = [], frames: object[] = []): [unknown, unknown][] {

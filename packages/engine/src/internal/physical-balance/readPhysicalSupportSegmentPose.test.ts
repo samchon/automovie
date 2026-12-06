@@ -1,5 +1,5 @@
 import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readPhysicalSupportSegmentPose } from "./readPhysicalSupportSegmentPose";
 
 describe("readPhysicalSupportSegmentPose", () => {

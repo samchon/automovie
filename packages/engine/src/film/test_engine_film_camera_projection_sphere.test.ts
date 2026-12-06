@@ -1,8 +1,8 @@
 import { AutoMovieEngineProjection } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { perspectiveSphereLens } from "../../../../tooling/test-runner/src/support/engine/perspectiveSphereLens";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { perspectiveSphereLens } from "../../../../test/src/support/engine/perspectiveSphereLens";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 
 /**
  * Perspective sphere visibility uses normalized frustum-plane distances.

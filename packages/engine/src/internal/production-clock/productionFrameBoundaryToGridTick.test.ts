@@ -1,6 +1,6 @@
 import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { canonicalProductionFrameRate } from "./canonicalProductionFrameRate";
 import { productionFrameBoundaryToGridTick } from "./productionFrameBoundaryToGridTick";
 import { resolveProductionFrameRate } from "./resolveProductionFrameRate";

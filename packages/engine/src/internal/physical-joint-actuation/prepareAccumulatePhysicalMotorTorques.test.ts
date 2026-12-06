@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { PhysicalPointFixtures } from "../../../../../tooling/test-runner/src/support/engine/PhysicalPointFixtures";
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { PhysicalPointFixtures } from "../../../../../test/src/support/engine/PhysicalPointFixtures";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { prepareAccumulatePhysicalMotorTorques } from "./prepareAccumulatePhysicalMotorTorques";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

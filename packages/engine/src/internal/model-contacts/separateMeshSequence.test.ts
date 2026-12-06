@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { separateMeshSequence } from "./separateMeshSequence";
 
 // Ported from the legacy host geometry/meshSequence.test.ts.

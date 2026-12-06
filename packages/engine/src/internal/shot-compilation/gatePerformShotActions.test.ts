@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gatePerformShotActions } from "./gatePerformShotActions";
 
 // A staged world of one node, "ada", and two cameras. Only frame actions are

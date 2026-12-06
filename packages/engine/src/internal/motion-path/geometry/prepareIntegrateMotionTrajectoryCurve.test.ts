@@ -1,5 +1,5 @@
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareIntegrateMotionTrajectoryCurve } from "./prepareIntegrateMotionTrajectoryCurve";
 
 const ORIGIN = { ground: 0, x: 1, z: -1, angle: 0.3 };

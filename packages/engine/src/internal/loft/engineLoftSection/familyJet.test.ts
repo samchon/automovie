@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionLegacy } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { jet as legacyJet } from "../engineLoftSectionLegacy/jet";
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";
 import type { Family } from "./Family";

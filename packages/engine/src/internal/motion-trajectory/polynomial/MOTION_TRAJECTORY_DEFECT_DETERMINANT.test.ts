@@ -1,5 +1,5 @@
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { MOTION_TRAJECTORY_DEFECT_DETERMINANT } from "./MOTION_TRAJECTORY_DEFECT_DETERMINANT";
 import { MOTION_TRAJECTORY_DEFECT_FIRST_WEIGHTS } from "./MOTION_TRAJECTORY_DEFECT_FIRST_WEIGHTS";
 import { MOTION_TRAJECTORY_DEFECT_NODES } from "./MOTION_TRAJECTORY_DEFECT_NODES";

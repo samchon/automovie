@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
 import { chainPrepareReach } from "./chainPrepareReach";
 import { chainPrepareReachAttitude } from "./chainPrepareReachAttitude";

@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
 
 /**
  * Native geometry finds penetrations and reads a rotated box's clearance. Its

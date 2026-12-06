@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../../test/src/support/unit";
 import { solveMotionTransferQuartic } from "./solveMotionTransferQuartic";
 
 function near(actual: readonly number[], expected: readonly number[], tolerance: number = 1e-10): void {

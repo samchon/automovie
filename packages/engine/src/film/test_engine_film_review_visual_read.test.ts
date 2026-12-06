@@ -11,11 +11,11 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createFilmVisualReadCamera as camera } from "../../../../tooling/test-runner/src/support/engine/createFilmVisualReadCamera";
-import { createFilmVisualReadCameraMotion as camMotion } from "../../../../tooling/test-runner/src/support/engine/createFilmVisualReadCameraMotion";
-import { createFilmVisualReadRootMotion as rootMotion } from "../../../../tooling/test-runner/src/support/engine/createFilmVisualReadRootMotion";
-import { createFilmVisualReadTransform as t3 } from "../../../../tooling/test-runner/src/support/engine/createFilmVisualReadTransform";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
+import { createFilmVisualReadCamera as camera } from "../../../../test/src/support/engine/createFilmVisualReadCamera";
+import { createFilmVisualReadCameraMotion as camMotion } from "../../../../test/src/support/engine/createFilmVisualReadCameraMotion";
+import { createFilmVisualReadRootMotion as rootMotion } from "../../../../test/src/support/engine/createFilmVisualReadRootMotion";
+import { createFilmVisualReadTransform as t3 } from "../../../../test/src/support/engine/createFilmVisualReadTransform";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 
 /**
  * `reviewVisualRead` (#1177) computes deterministic visual-read advisory notes

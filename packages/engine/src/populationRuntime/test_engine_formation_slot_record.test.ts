@@ -2,9 +2,9 @@ import { AutoMovieEnginePopulationFormation } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 const UNIT: Parameters<
   typeof AutoMovieEnginePopulationFormation.formationSlotRecord

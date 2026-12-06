@@ -1,7 +1,7 @@
 import type { IAutoMovieGait, IAutoMovieGaitLimb } from "@automovie/interface";
 
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareGaitMotion } from "./prepareGaitMotion";
 
 // A linear 2 s stride: stance sweeps +10 to -10 over the first second, swing returns.

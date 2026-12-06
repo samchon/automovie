@@ -4,7 +4,7 @@ import type {
   IAutoMovieLocalHermiteStream64,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { planLocalHermite64 } from "./planLocalHermite64";
 
 function path(y: number, span: (y: number) => AutoMovieCubicBezierControls3): IAutoMovieCubicBezierCurve64 {

@@ -3,7 +3,7 @@ import type {
   IAutoMovieValidateFilmContinuity,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateFilmContinuity } from "./validateFilmContinuity";
 
 // A beat the validator must never resolve: touching it throws.

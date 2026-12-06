@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionFrame, IAutoMovieViewCurves, IAutoMovieViewPart } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { at } from "./at";
 
 const curve: IAutoMovieViewCurves.ICurve = {

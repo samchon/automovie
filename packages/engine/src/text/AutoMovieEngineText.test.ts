@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineText } from "../index";
 
 test("orders UTF-16 units, including prefixes and distinct normalizations", (): void => {

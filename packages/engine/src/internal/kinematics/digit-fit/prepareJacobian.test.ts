@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareJacobian } from "./prepareJacobian";
 
 // A linear residual (3a - b, 2b): its Jacobian is [[3, -1], [0, 2]].

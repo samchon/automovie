@@ -1,6 +1,6 @@
 import type { IAutoMovieCurvePrimitive64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { assertCurve64 } from "./assertCurve64";
 
 const line = [

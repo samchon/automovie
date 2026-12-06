@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionCatenary } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import type { AutoMovieEngineMotionCatenary } from "../../motion/AutoMovieEngineMotionCatenary";
 import { catenaryPrepare } from "./catenaryPrepare";
 

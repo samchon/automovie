@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { center } from "./center";
 
 const spline: IAutoMovieLoftChain = { name: "column", basis: "spline", order: 4, rule: "polar", samples: 4, layers: [] };

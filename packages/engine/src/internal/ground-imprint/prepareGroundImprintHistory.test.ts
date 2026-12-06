@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionGround } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IGroundImprintStamp } from "./IGroundImprintStamp";
 import { prepareGroundImprintHistory } from "./prepareGroundImprintHistory";
 

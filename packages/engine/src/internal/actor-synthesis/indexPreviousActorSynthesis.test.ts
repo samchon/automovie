@@ -1,6 +1,6 @@
 import type { IAutoMovieBeatEndActorState, IAutoMovieBeatEndState } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { indexPreviousActorSynthesis } from "./indexPreviousActorSynthesis";
 
 function row(node: string, time: number): IAutoMovieBeatEndActorState {

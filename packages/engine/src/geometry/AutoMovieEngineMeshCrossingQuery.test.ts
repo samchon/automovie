@@ -1,12 +1,12 @@
 import { AutoMovieEngineMeshCrossingQuery } from "@automovie/engine";
 import type { IAutoMovieMesh, IAutoMovieMeshCrossing } from "@automovie/interface";
 
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { throwsError } from "../../../../test/src/support/throwsError";
 import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("AutoMovieEngineMeshCrossingQuery", () => {
   test("distinguishes true crossings, coplanar overlap and shared edges or points", (): void => {

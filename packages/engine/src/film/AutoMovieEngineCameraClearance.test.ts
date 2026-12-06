@@ -1,7 +1,7 @@
 import {
   throwsError,
-} from "../../../../tooling/test-runner/src/support/throwsError";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/throwsError";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineCameraClearance } from "../index";
 
 test("sectionPlaneDistance is the signed distance of a point from a section plane along its normal", (): void => {

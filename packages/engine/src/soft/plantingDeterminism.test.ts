@@ -1,8 +1,8 @@
 import type { IAutoMoviePlantingDomain, IAutoMoviePlantingState } from "@automovie/interface";
 
-import { plantingRecipe } from "../../../../tooling/test-runner/src/support/render/plantingRecipe";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { plantingRecipe } from "../../../../test/src/support/render/plantingRecipe";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEnginePlanting } from "./AutoMovieEnginePlanting";
 
 /** The default fern with every seeded decision live. */

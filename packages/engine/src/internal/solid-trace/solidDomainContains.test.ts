@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidDomainContains } from "./solidDomainContains";
 
 const surface = (domain?: [number, number]): IAutoMovieSolidSurface => ({ name: "s", orientation: 1, ...(domain ? { domain } : {}), jet: () => assert.fail("never evaluated") });

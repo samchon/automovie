@@ -1,6 +1,6 @@
 import type { IAutoMovieRealizeConvexSupportLoft } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { realize } from "./realize";
 
 /** A 3 × 2 m box section from Y = 1 to 4 m, with constant support offsets. */

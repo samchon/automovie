@@ -1,6 +1,6 @@
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { validateUniqueIds } from "./validateUniqueIds";
 
 test("validateUniqueIds reports a repeated record id at the later record's id path", (): void => {

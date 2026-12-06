@@ -11,11 +11,11 @@ import type {
   IAutoMovieSweep,
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepBottle } from "../../../../tooling/test-runner/src/support/engine/sweepBottle";
-import { sweepTransitionTube } from "../../../../tooling/test-runner/src/support/engine/sweepTransitionTube";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { sweepBottle } from "../../../../test/src/support/engine/sweepBottle";
+import { sweepTransitionTube } from "../../../../test/src/support/engine/sweepTransitionTube";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * `locateSurfaceVertices` locates every vertex of a subdivided network by

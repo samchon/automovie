@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieRecoveryMapPose } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
 
 test("keeps the rotation-only point separate from its translated camera coordinates", (): void => {

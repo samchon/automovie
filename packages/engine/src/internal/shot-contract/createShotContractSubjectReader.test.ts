@@ -1,6 +1,6 @@
 import type { IAutoMovieRealizeShotContractProps } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createShotContractSubjectReader } from "./createShotContractSubjectReader";
 
 const node = (id: string, x: number): object => ({

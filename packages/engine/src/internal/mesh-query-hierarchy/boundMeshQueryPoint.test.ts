@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { boundMeshQueryPoint } from "./boundMeshQueryPoint";
 
 const BOX = { low: [0, 0, 0], high: [1, 2, 3] };

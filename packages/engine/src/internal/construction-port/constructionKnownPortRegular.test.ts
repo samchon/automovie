@@ -1,7 +1,7 @@
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { constructionKnownPortRegular } from "./constructionKnownPortRegular";
 

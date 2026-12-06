@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { ROM_TOLERANCE } from "../../joint-rom/ROM_TOLERANCE";
 import { curlChainContactResolution } from "./curlChainContactResolution";
 

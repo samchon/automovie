@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { selectPracticalPropWorlds } from "./selectPracticalPropWorlds";
 
 function at(x: number): IAutoMovieTransform {

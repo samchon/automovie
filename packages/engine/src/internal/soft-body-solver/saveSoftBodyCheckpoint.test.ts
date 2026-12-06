@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { ISoftBodyCheckpoint } from "./ISoftBodyCheckpoint";
 import type { ISoftBodyTethered } from "./ISoftBodyTethered";
 import { saveSoftBodyCheckpoint } from "./saveSoftBodyCheckpoint";

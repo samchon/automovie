@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { ENVELOPE_FIXTURE_FACE_ROTATION as FACE_ROTATION } from "../../../../tooling/test-runner/src/support/engine/ENVELOPE_FIXTURE_FACE_ROTATION";
-import { canonicalBoxCell as boxCell } from "../../../../tooling/test-runner/src/support/engine/canonicalBoxCell";
-import { canonicalOriginTransform as originTransform } from "../../../../tooling/test-runner/src/support/engine/canonicalOriginTransform";
-import { canonicalRectangularBuilding as rectangularBuilding } from "../../../../tooling/test-runner/src/support/engine/canonicalRectangularBuilding";
+import { ENVELOPE_FIXTURE_FACE_ROTATION as FACE_ROTATION } from "../../../../test/src/support/engine/ENVELOPE_FIXTURE_FACE_ROTATION";
+import { canonicalBoxCell as boxCell } from "../../../../test/src/support/engine/canonicalBoxCell";
+import { canonicalOriginTransform as originTransform } from "../../../../test/src/support/engine/canonicalOriginTransform";
+import { canonicalRectangularBuilding as rectangularBuilding } from "../../../../test/src/support/engine/canonicalRectangularBuilding";
 
 /**
  * Census one building's facades, roof, underside, corners, entrances,

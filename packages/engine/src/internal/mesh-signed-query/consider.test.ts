@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { consider } from "./consider";
 import type { IBest } from "./IBest";
 import type { IEdge } from "./IEdge";

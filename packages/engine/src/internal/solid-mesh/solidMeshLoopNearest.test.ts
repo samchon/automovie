@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshLoopNearest } from "./solidMeshLoopNearest";
 
 const square: IAutoMovieSolidMesh.ILoop = { kind: "hole", vertices: [0, 1, 2, 3], chart: [[0, 0], [1, 0], [1, 1], [0, 1]] };

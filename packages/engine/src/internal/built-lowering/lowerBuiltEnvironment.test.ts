@@ -1,8 +1,8 @@
 import type { IAutoMovieBuiltEnvironment, IAutoMovieSubjectContribution } from "@automovie/interface";
 
-import { builtConnectorOperationTestRuns } from "../../../../../tooling/test-runner/src/support/engine/builtConnectorOperationTestRuns";
-import { canonicalRectangularBuilding } from "../../../../../tooling/test-runner/src/support/engine/canonicalRectangularBuilding";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { builtConnectorOperationTestRuns } from "../../../../../test/src/support/engine/builtConnectorOperationTestRuns";
+import { canonicalRectangularBuilding } from "../../../../../test/src/support/engine/canonicalRectangularBuilding";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { lowerBuiltEnvironment } from "./lowerBuiltEnvironment";
 

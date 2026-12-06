@@ -1,7 +1,7 @@
 import type { IAutoMovieBuiltEnvironment, IAutoMovieDrawingDesignIndex, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 
-import { canonicalDrawingEnvironment } from "../../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { canonicalDrawingEnvironment } from "../../../../../test/src/support/engine/canonicalDrawingEnvironment";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { indexDrawingDesign } from "./indexDrawingDesign";
 

@@ -4,14 +4,14 @@ import {
 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { validationHasNoWarnings } from "../../../../tooling/test-runner/src/support/archetypes/validationHasNoWarnings";
-import { serviceEnvironment } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { withNode } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withNode";
-import { withSystem } from "../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withSystem";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { validationHasNoWarnings } from "../../../../test/src/support/archetypes/validationHasNoWarnings";
+import { serviceEnvironment } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceNetwork } from "../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
+import { withNode } from "../../../../test/src/support/engine/serviceFixturesInternal/withNode";
+import { withSystem } from "../../../../test/src/support/engine/serviceFixturesInternal/withSystem";
 
 /**
  * Water, drainage, vent, power, air and fire suppression are one graph, and the

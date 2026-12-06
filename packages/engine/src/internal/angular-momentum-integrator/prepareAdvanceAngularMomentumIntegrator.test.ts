@@ -1,6 +1,6 @@
 import type { AutoMovieEnginePhysicalAngularMomentumIntegrator } from "../../physics/AutoMovieEnginePhysicalAngularMomentumIntegrator";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareAdvanceAngularMomentumIntegrator } from "./prepareAdvanceAngularMomentumIntegrator";
 
 const STILL: AutoMovieEnginePhysicalAngularMomentumIntegrator.IInput = {

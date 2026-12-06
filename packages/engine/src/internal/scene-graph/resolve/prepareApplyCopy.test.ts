@@ -5,8 +5,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { IDENTITY_TRANSFORM } from "../../../../../../tooling/test-runner/src/support/engine/IDENTITY_TRANSFORM";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { IDENTITY_TRANSFORM } from "../../../../../../test/src/support/engine/IDENTITY_TRANSFORM";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareApplyCopy } from "./prepareApplyCopy";
 
 const copy: IAutoMovieCopyDriver = {

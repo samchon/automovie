@@ -1,10 +1,10 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { phonemesToVisemes } from "./phonemesToVisemes";
 import type {
   AutoMovieViseme,
   IAutoMovieProductionViseme,
 } from "@automovie/interface";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { throwsError } from "../../../../../test/src/support/throwsError";
 
 describe("phonemesToVisemes", (): void => {
   test("splits each chunk evenly among its phonemes and ends the last on the chunk's end", (): void => {

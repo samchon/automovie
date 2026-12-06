@@ -1,7 +1,7 @@
 import type { IAutoMovieIKDriver, IAutoMovieTransform } from "@automovie/interface";
 
-import { translationMatrix } from "../../../../../../tooling/test-runner/src/support/engine/translationMatrix";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { translationMatrix } from "../../../../../../test/src/support/engine/translationMatrix";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { applyTwoBoneIK } from "./applyTwoBoneIK";
 
 // A straight unit-link limb reaching a goal 1.5 m away bends its root by

@@ -1,6 +1,6 @@
 import type { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { channelKey } from "../scene-graph/resolve/channelKey";
 import type { CutBoundary } from "./CutBoundary";
 import type { CutBoundaryReader } from "./CutBoundaryReader";

@@ -1,12 +1,12 @@
 import { AutoMovieEngineCurve, AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieCubicBezierCurve64, IAutoMovieMesh } from "@automovie/interface";
 
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { throwsError } from "../../../../test/src/support/throwsError";
 import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("geometry numeric admission", () => {
   test("bounds cubic length integration over admitted panel counts and coordinate scales", (): void => {

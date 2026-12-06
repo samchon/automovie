@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { compileFrame } from "./compileFrame";
 import type { FrameTarget } from "./FrameTarget";
 import type { IEntityBinding } from "./IEntityBinding";

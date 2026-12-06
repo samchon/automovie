@@ -5,7 +5,7 @@ import type {
   IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { heroesMaterialized } from "./heroesMaterialized";
 
 const transform = { translation: { x: 1, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };

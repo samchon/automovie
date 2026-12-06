@@ -2,7 +2,7 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { ISolidSplitBoundaryEdge } from "./ISolidSplitBoundaryEdge";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { MOTION_KEY_ZERO } from "../exact-polynomials/motionKeyFraction";
 import { solidSplitWriteCaps } from "./solidSplitWriteCaps";
 import { solidSplitWriteMesh } from "./solidSplitWriteMesh";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalShapeBounds, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import type { IXpbdFrameBody } from "./IXpbdFrameBody";
 import type { IXpbdFrameCollider } from "./IXpbdFrameCollider";
 import { prepareXpbdFramePairs } from "./prepareXpbdFramePairs";

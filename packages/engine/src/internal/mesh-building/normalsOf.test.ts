@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { normalsOf } from "./normalsOf";
 
 // Two triangles folded 90 degrees along the shared edge (0,0,0)-(1,0,0): one in z = 0 facing +z, one in y = 0 facing -y.

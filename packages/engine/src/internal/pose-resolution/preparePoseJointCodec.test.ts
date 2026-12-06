@@ -1,5 +1,5 @@
 import type { IAutoMovieBone, IAutoMovieJointConstraint, IAutoMovieTransform } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePoseJointCodec } from "./preparePoseJointCodec";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 

@@ -2,8 +2,8 @@ import { AutoMovieEngineValidation } from "@automovie/engine";
 import type { IAutoMovieValidation } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { makeExpression } from "../../../../tooling/test-runner/src/support/engine/makeExpression";
-import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { makeExpression } from "../../../../test/src/support/engine/makeExpression";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
 
 /**
  * `validateExpressionResult` admits a supported preset with unique channels

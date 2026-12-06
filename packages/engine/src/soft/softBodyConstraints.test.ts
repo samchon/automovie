@@ -9,9 +9,9 @@ import type {
   IAutoMovieWearableSoftFrame,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { softPanel } from "../../../../tooling/test-runner/src/support/engine/softPanel";
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { softPanel } from "../../../../test/src/support/engine/softPanel";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 

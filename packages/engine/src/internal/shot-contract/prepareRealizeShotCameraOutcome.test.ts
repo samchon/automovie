@@ -6,10 +6,10 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { ICameraOutcome } from "./ICameraOutcome";
 import type { IShotCameraOutcomeInput } from "./IShotCameraOutcomeInput";
 import { prepareRealizeShotCameraOutcome } from "./prepareRealizeShotCameraOutcome";

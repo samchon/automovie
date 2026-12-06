@@ -1,7 +1,7 @@
 import type { IAutoMovieImpactBodyState } from "@automovie/interface";
 
-import { createSkeleton } from "../../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { createSkeleton } from "../../../../../test/src/support/archetypes/createSkeleton";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { suggestCollisionResponse } from "./suggestCollisionResponse";
 
 describe("suggestCollisionResponse", () => {

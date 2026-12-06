@@ -5,7 +5,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { indexSkeletonTopology } from "../../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareChainFit } from "../../motion-chain/prepareChainFit";
 import { prepareResolvePose } from "../../pose-resolution/prepareResolvePose";

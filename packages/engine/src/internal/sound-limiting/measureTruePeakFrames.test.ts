@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureTruePeakFrames } from "./measureTruePeakFrames";
 import { TRUE_PEAK_HALF_PHASE } from "./TRUE_PEAK_HALF_PHASE";
 import { TRUE_PEAK_QUARTER_PHASE } from "./TRUE_PEAK_QUARTER_PHASE";

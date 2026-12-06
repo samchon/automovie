@@ -4,8 +4,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { PhysicalFixtures } from "../../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { PhysicalFixtures } from "../../../../../test/src/support/engine/PhysicalFixtures";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
 import { preparePhysicalContactSupportRows } from "./preparePhysicalContactSupportRows";
 

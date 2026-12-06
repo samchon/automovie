@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { assignMinimumCost } from "./assignMinimumCost";
 
 /** The least total over every injective row-to-column choice, by enumeration. */

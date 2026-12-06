@@ -1,6 +1,6 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
 import { prepareChainRoll } from "./prepareChainRoll";
 
 describe("prepareChainRoll", () => {

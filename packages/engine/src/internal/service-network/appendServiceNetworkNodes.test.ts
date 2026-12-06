@@ -1,11 +1,11 @@
 import type { IAutoMovieBuiltEnvironment, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePort, IAutoMovieServiceSystem } from "@automovie/interface";
 
-import { serviceEnvironment } from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { withNode } from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withNode";
-import { withPort } from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withPort";
+import { serviceEnvironment } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceNetwork } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
+import { withNode } from "../../../../../test/src/support/engine/serviceFixturesInternal/withNode";
+import { withPort } from "../../../../../test/src/support/engine/serviceFixturesInternal/withPort";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { appendServiceNetworkNodes } from "./appendServiceNetworkNodes";
 import { nonNegative } from "./nonNegative";

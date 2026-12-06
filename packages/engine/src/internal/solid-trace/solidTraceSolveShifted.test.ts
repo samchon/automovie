@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidIntersection } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidTraceSolveShifted } from "./solidTraceSolveShifted";
 
 const POINT = { t: 1, face: 0, s: 2, phi: 3, y: 4, theta: 5, point: [0, 0, 0] } as unknown as IAutoMovieSolidIntersection.IPoint;

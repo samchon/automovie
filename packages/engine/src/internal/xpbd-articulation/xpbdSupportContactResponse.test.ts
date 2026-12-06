@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalShapeSphere, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, it } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";

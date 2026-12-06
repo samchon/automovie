@@ -11,16 +11,16 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
-import { canonicalDrawingPlace as drawingPlace } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingPlace";
-import { canonicalDrawingView as drawingView } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingView";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { test02DrawingAnnotationIdentity } from "../../../../tooling/test-runner/src/support/engine/test02DrawingAnnotationIdentity";
-import { test02DrawingAnnotationOrder } from "../../../../tooling/test-runner/src/support/engine/test02DrawingAnnotationOrder";
-import { test02DrawingAnnotationStaleness } from "../../../../tooling/test-runner/src/support/engine/test02DrawingAnnotationStaleness";
-import { test12ValuesClose } from "../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+import { canonicalDrawingEnvironment as drawingEnvironment } from "../../../../test/src/support/engine/canonicalDrawingEnvironment";
+import { canonicalDrawingPlace as drawingPlace } from "../../../../test/src/support/engine/canonicalDrawingPlace";
+import { canonicalDrawingView as drawingView } from "../../../../test/src/support/engine/canonicalDrawingView";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { test02DrawingAnnotationIdentity } from "../../../../test/src/support/engine/test02DrawingAnnotationIdentity";
+import { test02DrawingAnnotationOrder } from "../../../../test/src/support/engine/test02DrawingAnnotationOrder";
+import { test02DrawingAnnotationStaleness } from "../../../../test/src/support/engine/test02DrawingAnnotationStaleness";
+import { test12ValuesClose } from "../../../../test/src/support/engine/test12ValuesClose";
 
 /**
  * A dimension follows the wall it is pinned to, or says out loud that it no

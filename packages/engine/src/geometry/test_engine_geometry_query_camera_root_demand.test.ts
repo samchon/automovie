@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { cameraGeometryQueryFixture } from "../../../../tooling/test-runner/src/support/engine/cameraGeometryQueryFixture";
-import { createModel } from "../../../../tooling/test-runner/src/support/engine/createModel";
-import { createSkeleton } from "../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { cameraGeometryQueryFixture } from "../../../../test/src/support/engine/cameraGeometryQueryFixture";
+import { createModel } from "../../../../test/src/support/engine/createModel";
+import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 const { camera, root, shot: look, measure } = cameraGeometryQueryFixture;
 

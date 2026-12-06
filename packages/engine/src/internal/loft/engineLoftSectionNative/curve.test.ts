@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionNative } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { curve } from "./curve";
 
 const E: number = Math.SQRT2 - 1;

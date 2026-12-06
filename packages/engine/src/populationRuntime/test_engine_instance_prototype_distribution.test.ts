@@ -2,10 +2,10 @@ import { AutoMovieEnginePopulationRuntime } from "@automovie/engine";
 import type { IAutoMovieInstanceSetDesign } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createInstanceVariationPlacement as crowd } from "../../../../tooling/test-runner/src/support/engine/createInstanceVariationPlacement";
-import { namedFacts } from "../../../../tooling/test-runner/src/support/archetypes/namedFacts";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { sampleInstanceVariationSlots as slots } from "../../../../tooling/test-runner/src/support/engine/sampleInstanceVariationSlots";
+import { createInstanceVariationPlacement as crowd } from "../../../../test/src/support/engine/createInstanceVariationPlacement";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { sampleInstanceVariationSlots as slots } from "../../../../test/src/support/engine/sampleInstanceVariationSlots";
 
 /**
  * A two-thousand-member weighted table accounts for the default once through

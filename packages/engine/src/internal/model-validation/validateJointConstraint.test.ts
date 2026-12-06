@@ -1,6 +1,6 @@
 import type { IAutoMovieJointConstraint, IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateJointConstraint } from "./validateJointConstraint";
 
 function check(over: object): [unknown, unknown][] {

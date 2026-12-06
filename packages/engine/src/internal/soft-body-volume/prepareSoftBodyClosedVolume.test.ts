@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSoftBodyClosedVolume } from "./prepareSoftBodyClosedVolume";
 
 void test("measures the signed volume of a square tube under translations and reversed winding", () => {

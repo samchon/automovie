@@ -1,7 +1,7 @@
 import type { IAutoMovieJointLimitRotation } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { reachOf } from "./reachOf";
 
 const rest = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };

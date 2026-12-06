@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
 import { decodePhysicalPlayback } from "./decodePhysicalPlayback";
 import { encodePhysicalPlayback } from "./encodePhysicalPlayback";

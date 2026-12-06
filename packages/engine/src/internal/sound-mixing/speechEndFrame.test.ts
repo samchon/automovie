@@ -1,8 +1,8 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { speechEndFrame } from "./speechEndFrame";
 import {
   throwsError,
-} from "../../../../../tooling/test-runner/src/support/throwsError";
+} from "../../../../../test/src/support/throwsError";
 
 describe("speechEndFrame", (): void => {
   const film = { fps: 24, sampleRate: 48_000 as const };

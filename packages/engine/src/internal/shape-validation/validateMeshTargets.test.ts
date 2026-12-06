@@ -1,6 +1,6 @@
 import type { IAutoMovieMeshMorphTarget, IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateMeshTargets } from "./validateMeshTargets";
 
 function check(targets: object[], vertexCount: number = 1): unknown[][] {

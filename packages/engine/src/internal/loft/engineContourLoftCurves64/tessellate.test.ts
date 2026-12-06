@@ -1,6 +1,6 @@
 import type { AutoMovieCubicBezierControls3, IAutoMovieContourLoftCurves64, IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { tessellate } from "./tessellate";
 
 /** A closed cubic contour with one span per phase interval. */

@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { contactFoleyFixture } from "../../../../../tooling/test-runner/src/support/engine/contactFoleyFixture";
-import { productionSoundCompiled } from "../../../../../tooling/test-runner/src/support/engine/productionSoundCompiled";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { contactFoleyFixture } from "../../../../../test/src/support/engine/contactFoleyFixture";
+import { productionSoundCompiled } from "../../../../../test/src/support/engine/productionSoundCompiled";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
 import { deriveProductionSoundContact } from "./deriveProductionSoundContact";

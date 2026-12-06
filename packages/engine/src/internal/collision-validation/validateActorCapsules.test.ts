@@ -1,7 +1,7 @@
 import type { IAutoMovieCollisionActor } from "@automovie/interface";
 
-import { staticActor } from "../../../../../tooling/test-runner/src/support/engine/staticActor";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { staticActor } from "../../../../../test/src/support/engine/staticActor";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateActorCapsules } from "./validateActorCapsules";

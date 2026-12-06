@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysicalIcpController } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalTolerance } from "../../../../tooling/test-runner/src/support/engine/PhysicalTolerance";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
 
 /**
  * The ICP controller's feedback pair is the exact minimizer of IHMC's program:

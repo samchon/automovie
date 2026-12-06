@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { canonicalDrawingView as drawingView } from "../../../../tooling/test-runner/src/support/engine/canonicalDrawingView";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { canonicalDrawingView as drawingView } from "../../../../test/src/support/engine/canonicalDrawingView";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /** A 2 m x 1 m sheet at 1:50 with a cut and a hidden wall line and a note. */
 const SHEET: IAutoMovieDrawing = {

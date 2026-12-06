@@ -3,7 +3,7 @@ import type {
   IAutoMovieValidateTextureScale,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateTextureScale } from "./validateTextureScale";
 
 // A mesh whose UVs span 2 by 0.5: a normalized texture set across it repeats

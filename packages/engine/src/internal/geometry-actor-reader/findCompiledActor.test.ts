@@ -1,6 +1,6 @@
 import type { IAutoMovieCompiledShotSource } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { findCompiledActor } from "./findCompiledActor";
 
 // Only the shot id, models and nodes the search reads; every node uses model "m".

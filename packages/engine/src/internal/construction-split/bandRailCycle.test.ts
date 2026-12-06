@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionBandEdge, IAutoMovieLoftChain, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
 import { bandRailCycle } from "./bandRailCycle";

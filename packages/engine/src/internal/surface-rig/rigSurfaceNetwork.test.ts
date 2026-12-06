@@ -1,10 +1,10 @@
 import type { AutoMovieSurfaceTier, IAutoMovieSurfaceCage, IAutoMovieSurfaceNetwork } from "@automovie/interface";
 
-import { sweepBottle } from "../../../../../tooling/test-runner/src/support/engine/sweepBottle";
-import { sweepBranchedBody } from "../../../../../tooling/test-runner/src/support/engine/sweepBranchedBody";
-import { sweepHoledNetwork } from "../../../../../tooling/test-runner/src/support/engine/sweepHoledNetwork";
-import { sweepManifold } from "../../../../../tooling/test-runner/src/support/engine/sweepManifold";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { sweepBottle } from "../../../../../test/src/support/engine/sweepBottle";
+import { sweepBranchedBody } from "../../../../../test/src/support/engine/sweepBranchedBody";
+import { sweepHoledNetwork } from "../../../../../test/src/support/engine/sweepHoledNetwork";
+import { sweepManifold } from "../../../../../test/src/support/engine/sweepManifold";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { rigSurfaceNetwork } from "./rigSurfaceNetwork";
 
 const TIERS: AutoMovieSurfaceTier[] = ["lowest", "low", "medium", "high"];

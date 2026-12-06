@@ -1,8 +1,8 @@
 import type { IAutoMovieBoundaryWallCut, IAutoMovieBuiltEnvironment } from "@automovie/interface";
 
-import { canonicalRectangularBuilding } from "../../../../../tooling/test-runner/src/support/engine/canonicalRectangularBuilding";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { canonicalRectangularBuilding } from "../../../../../test/src/support/engine/canonicalRectangularBuilding";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { boundaryWallCut } from "./boundaryWallCut";
 

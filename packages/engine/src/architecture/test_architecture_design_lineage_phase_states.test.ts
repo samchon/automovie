@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { emptyLineage } from "../../../../tooling/test-runner/src/support/engine/emptyLineage";
-import { renovationLineage } from "../../../../tooling/test-runner/src/support/engine/renovationLineage";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { emptyLineage } from "../../../../test/src/support/engine/emptyLineage";
+import { renovationLineage } from "../../../../test/src/support/engine/renovationLineage";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * Query phase prerequisites, lifecycle roles/presence and identity projection

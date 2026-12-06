@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { polynomialUnitRoots } from "./polynomialUnitRoots";
 
 const near = (actual: readonly number[], expected: readonly number[]): void => {

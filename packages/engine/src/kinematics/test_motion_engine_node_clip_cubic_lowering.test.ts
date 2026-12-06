@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { importedNodeMotionTestSkeleton as skeleton } from "../../../../tooling/test-runner/src/support/engine/importedNodeMotionTestSkeleton";
+import { importedNodeMotionTestSkeleton as skeleton } from "../../../../test/src/support/engine/importedNodeMotionTestSkeleton";
 
 /** The hips' rest offset in the fixture rig. */
 const HIPS_REST: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

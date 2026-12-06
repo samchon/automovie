@@ -1,6 +1,6 @@
 import type { IAutoMovieShotPhysicsAdvice } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateShotPhysicsAdvice } from "./validateShotPhysicsAdvice";
 
 const proposal = { kind: "bounce", restitution: 0.4, normal: { x: 0, y: 1, z: 0 } } as unknown as IAutoMovieShotPhysicsAdvice["proposal"];

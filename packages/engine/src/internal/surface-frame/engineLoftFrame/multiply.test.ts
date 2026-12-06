@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { multiply } from "./multiply";
 
 test("multiplies rows of the left matrix by columns of the right", () => {

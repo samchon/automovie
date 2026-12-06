@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalFixtures } from "../../../../tooling/test-runner/src/support/engine/PhysicalFixtures";
-import { physicalMovingPair } from "../../../../tooling/test-runner/src/support/engine/physicalMovingPair";
+import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
+import { physicalMovingPair } from "../../../../test/src/support/engine/physicalMovingPair";
 
 /**
  * A body's `releaseOnContact` hands the whole body to the solver on positive

@@ -1,10 +1,10 @@
 import { AutoMovieEngineSweep } from "@automovie/engine";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
-import { TestValidator } from "../../../../tooling/test-runner/src/support/TestValidator";
+import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepBranchedBody } from "../../../../tooling/test-runner/src/support/engine/sweepBranchedBody";
-import { sweepBranchedSkeleton } from "../../../../tooling/test-runner/src/support/engine/sweepBranchedSkeleton";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
+import { sweepBranchedBody } from "../../../../test/src/support/engine/sweepBranchedBody";
+import { sweepBranchedSkeleton } from "../../../../test/src/support/engine/sweepBranchedSkeleton";
+import { throwsError } from "../../../../test/src/support/throwsError";
 
 /**
  * A volume-preserving sweep rig (`rigSweep`) refuses a posed scale that

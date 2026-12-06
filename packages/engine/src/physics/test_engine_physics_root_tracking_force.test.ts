@@ -2,7 +2,7 @@ import { AutoMovieEnginePhysicalTracking } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Allow 16 rounded operations at magnitudes up to 16 N in the rational and

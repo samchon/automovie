@@ -1,11 +1,11 @@
 import type { IAutoMovieServiceNetwork, IAutoMovieServicePenetration, IAutoMovieServiceSegment, IAutoMovieServiceSystem } from "@automovie/interface";
 
-import { serviceEnvironment } from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { withSegment } from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withSegment";
+import { serviceEnvironment } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceNetwork } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
+import { withSegment } from "../../../../../test/src/support/engine/serviceFixturesInternal/withSegment";
 import { spatialDistance } from "../built-route/spatialDistance";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { appendServiceNetworkSegments } from "./appendServiceNetworkSegments";
 import { coincident } from "./coincident";
