@@ -17,7 +17,7 @@ import type {
 
 import { humanCarriedGoal } from "../../assisted-transitions/humanCarriedGoal";
 import { prepareRefitHumanPosture } from "../../body-kinematics/prepareRefitHumanPosture";
-import { SIDES } from "../../bone-symmetry/SIDES";
+import { SIDES } from "../../reference-frames/SIDES";
 import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
 import { prepareBearingFootPlants } from "../../group-contact/prepareBearingFootPlants";
 import type { IPreparedPostureClosed } from "../../prepared-track-sampling/IPreparedPostureClosed";
@@ -88,7 +88,7 @@ export function prepareDisplay(
     }),
   );
   const refit: ReturnType<typeof prepareRefitHumanPosture> =
-    prepareRefitHumanPosture(body, { ownedPairJoints: true });
+    prepareRefitHumanPosture(body);
   const { single }: ReturnType<typeof prepareRefitHumanPosture> = refit;
   const admitCarry: CarryAdmission = prepareCarryAdmission(body, person.holds);
   const posed: ReturnType<typeof preparePosedHumanFrame> =

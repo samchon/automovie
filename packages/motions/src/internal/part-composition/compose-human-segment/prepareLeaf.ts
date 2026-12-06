@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanCarriedGoal } from "../../assisted-transitions/humanCarriedGoal";
-import { SIDES } from "../../bone-symmetry/SIDES";
+import { SIDES } from "../../reference-frames/SIDES";
 import type { IPreparedPostureClosed } from "../../prepared-track-sampling/IPreparedPostureClosed";
 import { ARM } from "./ARM";
 import type { Build } from "./Build";
