@@ -61,8 +61,8 @@ export namespace AutoMovieEngineConstructionSplitBand {
    * The rail's station on a side at a phase: its curve's when it has one, else
    * its one station.
    *
-   * @param psi The side's phase, radians.
    * @param side The side.
+   * @param psi The side's phase, radians.
    * @returns The station, mm.
    */
   export function railAt(
@@ -105,6 +105,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
    * two ends therefore meet G1 across it.
    *
    * @param input The band's sides, stretches, corner and crease.
+   * @param count The band's column count.
    * @param trace Optional nonthrowing observer of detached actual strip work;
    *   absent, no snapshots are made.
    * @returns The band with each column's host phase (null on a seam's inner

@@ -137,7 +137,7 @@ export namespace AutoMovieEngineSweep {
   /**
    * Compile a positive radius or scale over the full spine.
    *
-   * Require increasing knots spanning `0` to `1` . Refuse invalid data and
+   * Require increasing knots spanning `0` to `1`. Refuse invalid data and
    * nonpositive or nonfinite spline queries.
    *
    * @param entries Positive values on increasing knots from u 0 to 1
@@ -258,7 +258,7 @@ export namespace AutoMovieEngineSweep {
   /**
    * Sample a surface network's rest control cage at one tier.
    *
-   * Limit fitting defaults to enabled. Apply {@link rigSurfaceNetwork} 's
+   * Limit fitting defaults to enabled. Apply {@link rigSurfaceNetwork}'s
    * topology and refusals. For repeated posing, prepare the rig once.
    *
    * @param props.network The network, only read.
@@ -519,7 +519,7 @@ export namespace AutoMovieEngineSweep {
    *
    * Use positive integer dimensions and at most a two-to-one column ratio.
    * Unequal counts must differ by an even number. Quads use counterclockwise
-   * patch coordinates from the `t = 0` ring to `t = 1` .
+   * patch coordinates from the `t = 0` ring to `t = 1`.
    *
    * @param start Columns at `t` 0, a positive integer.
    * @param end Columns at `t` 1, a positive integer.
@@ -614,7 +614,7 @@ export namespace AutoMovieEngineSweep {
    * Transfer a quad-local address between tiers of one network.
    *
    * Use the shared patch list and bilinear patch coordinates. Reject
-   * out-of-range faces, coordinates outside `[0, 1]` , or incompatible tiers.
+   * out-of-range faces, coordinates outside `[0, 1]`, or incompatible tiers.
    *
    * @param props.from The tier the point is bound to, only read.
    * @param props.to The tier to carry it to, only read.
@@ -704,7 +704,7 @@ export namespace AutoMovieEngineSweep {
   }
 
   /**
-   * Parameterize a retained section curve on the wrapped interval `[0, 1)` .
+   * Parameterize a retained section curve on the wrapped interval `[0, 1)`.
    *
    * Each segment occupies an equal parameter span. Use the uniform cubic basis
    * of Piegl and Tiller (1997) for B-splines. Reject radial sections, invalid
@@ -819,10 +819,8 @@ export namespace AutoMovieEngineSweep {
    *   loop then second, -1 for a curve point.
    * @param props.rows Faces along each column.
    * @param props.tension Tangent length over chord length.
-   * @param props.interior Vertex index of row `j` of column `k` at `k * (rows -
-   *
-   *   1. - J - 1`.
-   *
+   * @param props.interior Vertex index of row `j` of column `k` at
+   *   `k * (rows - 1) + j - 1`.
    * @returns The writer, which reads the loops' vertices and writes the
    *   interior into the same buffer.
    */
@@ -944,7 +942,7 @@ export namespace AutoMovieEngineSweep {
    * Estimate the scale that brings a posed sweep to its rest volume.
    *
    * Use the secant adjustment of Hyun et al. (2005), Section 4.4, with factors
-   * at least `0.1` . Return the last trial at the `1e-6` volume tolerance, a
+   * at least `0.1`. Return the last trial at the `1e-6` volume tolerance, a
    * stalled result, or the iteration limit.
    *
    * @param target The rest volume, cubic metres.

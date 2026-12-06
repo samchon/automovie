@@ -65,11 +65,11 @@ export namespace AutoMovieEngineSolidClip {
    * The host rail's points with the crossings between faces, each a vertex of
    * the body's mesh.
    *
+   * @param body The body.
+   * @param join The join.
    * @param blend Its published blend.
    * @param index The body face of each atlas face the join was traced on.
    * @param count The blend's columns.
-   * @param body The body.
-   * @param join The join.
    * @returns The points in rail order, or where a crossing's rail fails.
    */
   export function rail(

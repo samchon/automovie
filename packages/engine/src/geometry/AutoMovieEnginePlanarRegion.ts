@@ -52,7 +52,7 @@ export namespace AutoMovieEnginePlanarRegion {
    * Build one open face with holes at local Z = 0. Each triangle and normal
    * faces +Z and the texture coordinates use the authored XY metres.
    *
-   * @param region The visible region and optional cutouts in XY metres.
+   * @param props The visible region and optional cutouts in XY metres.
    * @returns A single-sided mesh with new buffers and no skin.
    * @throws Error when the region cannot be triangulated.
    */

@@ -24,11 +24,11 @@ export namespace AutoMovieEngineLoftStations {
   /**
    * Stations between two stations by recursive bisection.
    *
+   * @param chain The chain.
    * @param from First station, mm.
    * @param to Last station, mm.
    * @param tolerance Largest departure of a band from its sections, mm.
    * @param depth Largest bisection depth.
-   * @param chain The chain.
    * @returns Increasing stations including both ends.
    */
   export function bisect(

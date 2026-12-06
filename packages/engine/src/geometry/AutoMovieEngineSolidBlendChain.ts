@@ -36,8 +36,8 @@ export namespace AutoMovieEngineSolidBlendChain {
    * Publish a join's blend.
    *
    * @param name The blend chain's name, such as `blend.arm.left`.
-   * @param count Columns, a positive multiple of 4 of at least 8.
    * @param join The join.
+   * @param count Columns, a positive multiple of 4 of at least 8.
    * @returns The blend, or null for an unsupported count, failed column,
    *   unrepresentable positive chord or unusable orientation anchor.
    */

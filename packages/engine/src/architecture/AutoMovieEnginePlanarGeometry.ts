@@ -51,8 +51,7 @@ export namespace AutoMovieEnginePlanarGeometry {
   }
 
   /**
-   * Classify a point left, right, or on a directed line as `1` , `-1` , or `0`
-   * .
+   * Classify a point left, right, or on a directed line as `1`, `-1`, or `0`.
    *
    * The cross-product tolerance scales with the greater Manhattan length of
    * the line vector and point offset, with a floor of one for the scale. A
@@ -189,7 +188,7 @@ export namespace AutoMovieEnginePlanarGeometry {
   /**
    * Test whether the two segments cross in both interiors.
    *
-   * Endpoints within {@link planarSide} 's tolerance are excluded. Use
+   * Endpoints within {@link planarSide}'s tolerance are excluded. Use
    * {@link segmentsTouch} for endpoint or collinear contact.
    *
    * @param a First endpoint of the first segment, in the caller's planar frame.
@@ -211,7 +210,7 @@ export namespace AutoMovieEnginePlanarGeometry {
    * Test whether two closed segments share a point.
    *
    * Proper crossings, endpoints and collinear overlap count within
-   * {@link pointOnSegment} 's tolerance.
+   * {@link pointOnSegment}'s tolerance.
    *
    * @param a First endpoint of the first segment, in the caller's planar frame.
    * @param b Second endpoint of the first segment.

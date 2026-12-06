@@ -46,6 +46,8 @@ export namespace AutoMovieEngineMeshExtract {
    * "bridged", chains still open flagged "unclosed", and drop the pieces
    * enclosed by another (see {@link IAutoMovieMeshSectionCut.outer}).
    *
+   * @param mesh The mesh.
+   * @param frame The frame.
    * @param stations Stations along the frame axis, millimetres, in order.
    * @param axis Index of the station axis in `frame.axes`.
    * @param tolerance Admitted departure of an extreme from its neighbours'
@@ -53,8 +55,6 @@ export namespace AutoMovieEngineMeshExtract {
    * @param bridge Longest gap between chain ends the outer boundaries close,
    *   millimetres (25 by default: wider than a mouth slit or a nostril,
    *   narrower than a limb).
-   * @param mesh The mesh.
-   * @param frame The frame.
    * @returns One section per station, in the given order.
    */
   export function outline(

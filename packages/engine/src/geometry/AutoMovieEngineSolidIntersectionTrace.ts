@@ -33,8 +33,8 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
   /**
    * Where a surface's `u` lies past its declared domain, if it does.
    *
-   * @param u Its first chart parameter.
    * @param surface The surface.
+   * @param u Its first chart parameter.
    * @returns A description with the numbers, or null inside the domain or
    *   without one.
    */
