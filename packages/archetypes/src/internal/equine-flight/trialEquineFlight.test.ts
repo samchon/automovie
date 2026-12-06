@@ -5,6 +5,7 @@ import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
+import type { IQuadrupedStridePlanStride } from "../quadruped-gait/IQuadrupedStridePlanStride";
 import { buildQuadrupedStridePlan } from "../quadruped-gait/buildQuadrupedStridePlan";
 import { createQuadrupedRideClock } from "../quadruped-placement/createQuadrupedRideClock";
 import { trialEquineFlight } from "./trialEquineFlight";
@@ -22,7 +23,7 @@ describe("trialEquineFlight", (): void => {
       deceleration: 2,
       legs: [{ kind: "straight" as const, length: 12 }],
     };
-    const plan = AutoMovieArchetypeTrajectory.plan(trajectory);
+    const plan = AutoMovieArchetypeTrajectory.plan("horse", trajectory);
     const clock = createQuadrupedRideClock(
       species,
       trajectory,
@@ -30,11 +31,12 @@ describe("trialEquineFlight", (): void => {
       horse.dimensions.tempo,
       horse.dimensions.withersHeight,
     );
+    const canter: IQuadrupedStridePlanStride = { gait: "canter", lead: "left" };
     const strides = buildQuadrupedStridePlan(
       species,
       clock,
-      () => ({ gait: "canter", lead: "left" }),
-      { gait: "canter", lead: "left" },
+      (): IQuadrupedStridePlanStride => canter,
+      canter,
     );
     const centre = AutoMovieEngineVector3.create(0, 1.1, 0);
     const seen: number[] = [];
@@ -44,7 +46,11 @@ describe("trialEquineFlight", (): void => {
       (state, seconds) => {
         seen.push(seconds);
         const placement: IAutoMovieTransform = {
-          translation: { x: state.x, y: 0, z: state.z },
+          translation: {
+            x: state.placement.translation.x,
+            y: 0,
+            z: state.placement.translation.z,
+          },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
           scale: { x: 1, y: 1, z: 1 },
         };

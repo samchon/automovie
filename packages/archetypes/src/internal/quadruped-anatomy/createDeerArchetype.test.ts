@@ -23,7 +23,7 @@ describe("createDeerArchetype", (): void => {
     assert.throws(
       (): unknown =>
         createDeerArchetype({
-          lead: { length: 1.2, radius: 0.005 },
+          lead: { width: 0.04, thickness: 0.004, leadLength: 1.2, leadRadius: 0.005 },
         }),
       (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "mass",
     );

@@ -19,6 +19,8 @@ test("keeps subnormal coordinates exact", (): void => {
   const least: number = Number.MIN_VALUE;
   assert.equal(meanArchetypeMassArithmetic([least, 3 * least], [1, 1]), 2 * least);
   assert.equal(meanArchetypeMassArithmetic([0.1, 0.7], [1, 1], true), (0.1 + 0.7) / 2);
+  assert.equal(meanArchetypeMassArithmetic([Number.MAX_VALUE, 0], [least, Number.MAX_VALUE]), least);
+  assert.equal(meanArchetypeMassArithmetic([2 ** 54, 1, -(2 ** 54)], [1, 1, 1], true), 1 / 3);
 });
 
 test("refuses mismatched or empty inputs, a negative weight and no positive weight", (): void => {

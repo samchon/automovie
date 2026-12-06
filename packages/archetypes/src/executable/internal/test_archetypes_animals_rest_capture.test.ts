@@ -36,12 +36,16 @@ export function test_archetypes_animals_rest_capture(): void {
         observed.filter((mark): boolean => mark.kind === "rig/sole").length,
       );
       TestValidator.predicate(
-        `${name} at ${seconds} has a finite floor ruler for ${fitting}`,
+        `${name} at ${seconds} has a vertical floor ruler grounded at y=0 for ${fitting}`,
         observed.some(
           (mark): boolean =>
             mark.path === `${anchor}/rig/floor/${fitting}` &&
             mark.shape.type === "segments" &&
-            mark.shape.points.every(Number.isFinite),
+            mark.shape.points.length === 6 &&
+            mark.shape.points[1] === 0 &&
+            mark.shape.points[0] === mark.shape.points[3] &&
+            mark.shape.points[2] === mark.shape.points[5] &&
+            mark.shape.points[4]! >= -1e-9,
         ),
       );
     }

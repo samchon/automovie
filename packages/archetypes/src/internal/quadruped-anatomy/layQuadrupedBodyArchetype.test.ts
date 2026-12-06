@@ -11,7 +11,7 @@ describe("layQuadrupedBodyArchetype", (): void => {
   test("lays torso barrels, axial parts and all four limb bone chains on the builder", (): void => {
     const draw = new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
       "horse",
-      {},
+      AutoMovieArchetypeEquine.UNITS,
       undefined,
       {},
     );
