@@ -56,9 +56,6 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    *
    * @param prepared The profile, every support limb and the limbs a stance is
    *   named from.
-   * @returns From the segments, stance places and intended trunk rotation,
-   *   the reader of torque, inertia, angle left and rate toward a direction,
-   *   or undefined without a hip strategy.
    * @returns From the segments, the stance limbs' places and the trunk's
    *   intended world rotation, the reader of the outward direction: the torque,
    *   N m; the inertia, kg m^2; the angle left, radians; the rate, radians per
@@ -81,9 +78,6 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    * pivot's offset from the centre of pressure times the vertical force.
    *
    * @param prepared The profile and the limbs a stance is named from.
-   * @returns From the segments and each stance foot's place, point and normal
-   *   force, the reader of the moment about a unit world axis; zero without a
-   *   stance hip.
    * @returns From the segments and each stance limb's place with the point and
    *   normal force its foot carries, world metres and newtons, the reader of
    *   the axis, world, unit length: the moment, N m; zero without a stance hip.
@@ -101,9 +95,6 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    * and moves the pivot `τ / (m g)` out and back, so an excess `e0` returns
    * iff `e0 <= (τ / (m g)) (1 - e^(-ω T1))²` (Pratt et al. 2006; derived).
    *
-   * @param input The torque, N m; the trunk's inertia, kg m²; the angle left,
-   *   radians; the body's mass, kg; gravity, m/s²; and the pendulum's
-   *   frequency, per second.
    * @param input The torque, N m; the trunk's inertia, kg m^2; the angle left,
    *   radians; the body's mass, kg; gravity, m/s^2; and the pendulum's
    *   frequency, per second.
@@ -123,8 +114,6 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    * or past the support's nearest point (derived).
    *
    * @param margin How far past the support the capture point may lie, metres.
-   * @returns From the support, the capture point and spin shift, the hip
-   *   reach and any previous distance, metres, whether a step is due.
    * @returns From the support, the capture point with spin and the spin's shift,
    *   world metres, the hip strategy's reach along an outward direction, metres,
    *   and the capture point's distance past the support at the previous

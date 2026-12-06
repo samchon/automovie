@@ -78,13 +78,9 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
    * `MAX_CAPTURE_REGION_POLYGON_POINTS - 1` points; a capture point inside
    * the support leaves the discs' intersection alone.
    *
-   * @param input The remaining polygon and capture point in {@link WORLD},
-   *   the pendulum's rate, per second, and the reachable discs.
    * @param input The remaining support polygon and the capture point, in the
    *   frame of {@link WORLD}, the pendulum's rate, per second, and the discs
    *   the swinging limb can reach.
-   * @returns The reader of the region by swing time left, seconds; empty
-   *   when there is none.
    * @returns The reader of the region, in the frame of {@link WORLD}, with a
    *   swing time left, seconds; empty when there is none.
    */

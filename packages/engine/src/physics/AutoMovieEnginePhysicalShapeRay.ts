@@ -26,7 +26,6 @@ export namespace AutoMovieEnginePhysicalShapeRay {
    * @param from The ray's start in metres.
    * @param direction The ray's nonzero direction.
    * @param reach The maximum travel in metres.
-   * @returns The first hit within the tolerance and step budget.
    * @returns The first hit within the trace tolerance and step budget.
    */
   export function cast<Sample extends ISample>(

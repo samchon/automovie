@@ -17,12 +17,8 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
    * left to the root task's spin row. Points map to the controller frame as
    * (world x, world z), valid under the floor's rotations and reflections.
    *
-   * @param prepared The update period, seconds, and the floor's height.
    * @param prepared The controller's update period, seconds, and the floor's
    *   height.
-   * @returns The update from the controller state, outlines, plan, authored
-   *   and actual centre of mass and pendulum rate to the centre of pressure,
-   *   pivot, solve flag and next state.
    * @returns The update: from the controller's state, the planted stance feet's
    *   outlines, world metres, the plan's capture point and rate, world x and z,
    *   if any, the authored centre of mass and velocity, the actual centre of

@@ -151,7 +151,6 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    * Negative inside (Euclid `signedDistance`).
    *
    * @param polygon The clockwise polygon.
-   * @returns The reader; NaN for an empty polygon.
    * @returns The reader of a point's signed distance; not a number for an empty
    *   polygon.
    */
@@ -168,6 +167,8 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    * `orthogonalProjection`).
    *
    * @param polygon The clockwise polygon, not empty.
+   * @param inside Prepared containment test for `polygon`; prepared from
+   *   `polygon` when omitted.
    * @returns The reader of a point's projection.
    */
   export function prepareProject(

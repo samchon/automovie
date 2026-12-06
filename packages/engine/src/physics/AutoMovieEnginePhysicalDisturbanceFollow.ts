@@ -66,6 +66,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
    *
    * @param support The support polygon in the world-aligned frame.
    * @param omega The pendulum's rate, per second.
+   * @param within Prepared containment test for `support`.
    * @returns The stage of the cubic reference's value, which returns the reader
    *   from the held pivot, the capture point's offset from it, the error's
    *   split and the interval.

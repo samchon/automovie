@@ -147,9 +147,6 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * landing's impact swings back and forth (Stephens 2011, Table 4.1, Eqs.
    * 3.23-3.26; Lee and Goswami 2012).
    *
-   * @param input The tilt, radians; the horizontal momentum, kg m² / s; the
-   *   composite inertia, kg m²; the pendulum frequency, per second; the
-   *   range, radians.
    * @param input The tilt, radians; the horizontal momentum, kg m^2 / s; the
    *   composite inertia, kg m^2; the pendulum frequency, per second; the range,
    *   radians.

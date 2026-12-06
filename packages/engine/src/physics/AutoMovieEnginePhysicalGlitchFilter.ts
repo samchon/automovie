@@ -21,10 +21,8 @@ export namespace AutoMovieEnginePhysicalGlitchFilter {
    * updates, and a change resets the count; a window of zero or one follows
    * at once. The state is plain data, so a checkpoint resumes it exactly.
    *
-   * @param input The state, this update's input and the window.
    * @param input The filter's state, this update's input value and the window, a
    *   count of updates.
-   * @returns A new state; the input is never written.
    * @returns The state after the update, a new one; the input is never written.
    */
   export function advance(input: IInput): AutoMovieEnginePhysicalGlitchFilter.IState {

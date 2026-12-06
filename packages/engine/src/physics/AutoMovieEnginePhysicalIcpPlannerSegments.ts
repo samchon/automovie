@@ -66,8 +66,6 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
    * ends diverge from the initial capture point and the exit corner point;
    * each is also held in the sole's coordinates.
    *
-   * @param input The rate, pivot times, spline limits, boundary points,
-   *   pivots, and the sole's frame as the plan is made.
    * @param input The pendulum's rate; the times on the entry and exit pivots,
    *   seconds; the maximum spline duration and the minimum time on the exit
    *   pivot, seconds; the initial capture point, the exit corner point, and the
@@ -86,8 +84,6 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
    * (l.404-418); divergence commutes with the sole's rigid motion.
    *
    * @param segments The trajectory.
-   * @returns The reader of the capture point and its rate `t` seconds into
-   *   single support, from the support sole's frame then.
    * @returns The reader of the capture point and its rate at a time `t` into
    *   single support, seconds, from the support sole's frame then.
    */

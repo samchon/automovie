@@ -57,8 +57,6 @@ export namespace AutoMovieEnginePhysicalSpanPose {
    *
    * @param bound The binding holding the prepared responses.
    * @param body The body.
-   * @returns A reader of the sample from the recovery state and local time;
-   *   undefined outside play or before `prepareAdmissible` holds.
    * @returns A reader of the body's recovery state, if any, and the substep's
    *   time, local seconds: the response's sample while it plays, from the first
    *   substep its body may be handed to authored poses (`prepareAdmissible`),
@@ -104,8 +102,6 @@ export namespace AutoMovieEnginePhysicalSpanPose {
    * @param joints The body's joints, each judged by its two anchors.
    * @param bones The bones, in the order their poses are read in.
    * @param limit The handoff's linear error, metres.
-   * @returns A reader of whether every judged joint is inside, from each
-   *   bone's actual world pose.
    * @returns A reader of whether every judged joint is inside the envelope, from
    *   the actual pose of each bone, world.
    */
@@ -135,8 +131,6 @@ export namespace AutoMovieEnginePhysicalSpanPose {
    *
    * @param bound The binding holding the prepared responses.
    * @param body The body.
-   * @returns A reader that writes the recovery state in place, from it, the
-   *   authored goals and the local time.
    * @returns A reader of the body's recovery state, the simulation's, written in
    *   place, the authored goals now and the substep's time, local seconds.
    */

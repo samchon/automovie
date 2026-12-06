@@ -8,7 +8,7 @@ import type { AutoMovieEnginePhysicalSpanPose } from "./AutoMovieEnginePhysicalS
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { IAutoMovieEnginePhysicalBinding } from "./IAutoMovieEnginePhysicalBinding";
 
-/** Records the contacts imposed by the body?s disturbance response. */
+/** Records the contacts imposed by the body's disturbance response. */
 export namespace AutoMovieEnginePhysicalSpanContacts {
   /**
    * Prepare the floor-reaction record of a body playing a disturbance response.
@@ -21,6 +21,7 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
    * @param settings The simulation's rates and admitted bodies.
    * @param bound The binding: the native geometry and the current recorded span
    *   bindings.
+   * @param record Prepared contact-receipt builder for `bound.colliders`.
    * @returns A reader of one substep: the recovery states, the substep's time
    *   and its cache second, and the receipts with their open episodes and this
    *   frame's touched keys.

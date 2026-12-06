@@ -22,9 +22,6 @@ export namespace AutoMovieEnginePhysicalRootServo {
    *
    * @param prepared The simulated body, its root's native body and the
    *   integration duration, seconds.
-   * @returns From the root's ownership, intent, strength, actuation, the
-   *   feet's seating and poses and the lifted limbs, the intended attitude
-   *   and the servo's moment, world N m.
    * @returns From whether the root is dynamically owned, its authored intent,
    *   the tracking strength, whether actuation is internal, the feet's seating
    *   and planted poses and the lifted limbs, the intended attitude and the

@@ -23,9 +23,6 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
    *   (Herzog et al. 2016, 5.3).
    *
    * @param prepared The body's weight, newtons, and the substep, seconds.
-   * @returns From the seat, height spread, measured force, grounding, floor
-   *   constraint and local time, the next seat and whether the foot touched
-   *   again after leaving the holds, latching its anchor.
    * @returns From the seat, the sole's present height spread, metres, the
    *   floor's measured normal force on the foot this substep, newtons, whether
    *   the foot is grounded, whether a floor constraint touches it this substep
@@ -91,8 +88,6 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
    * One substep's contact flicker then decides nothing.
    *
    * @param dt The substep, seconds.
-   * @returns From the filtered load so far and this substep's load, newtons,
-   *   the filtered load.
    * @returns From the filtered load so far and this substep's load, newtons, the
    *   filtered load, newtons.
    */

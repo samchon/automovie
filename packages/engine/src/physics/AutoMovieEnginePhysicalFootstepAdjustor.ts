@@ -24,11 +24,8 @@ export namespace AutoMovieEnginePhysicalFootstepAdjustor {
    * a point ten metres beyond its centroid, away from the support foot, so it
    * lands as far out as it can. All points share one floor frame.
    *
-   * @param prepared The support foot's centroid and the clockwise region.
    * @param prepared The support foot's centroid and the capture region,
    *   clockwise.
-   * @returns The reader of the footstep and its placed outline, giving the
-   *   footstep and whether it moved; an empty region moves nothing.
    * @returns From the footstep's position and the swing foot's contact outline
    *   placed at it, the footstep's position, moved or not, and whether it
    *   moved; an empty region moves nothing.

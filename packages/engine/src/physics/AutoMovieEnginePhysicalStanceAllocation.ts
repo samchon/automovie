@@ -47,9 +47,6 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
    * pivot's offset out while the trunk spins up and back while it brakes
    * (Hofmann et al. 2009; Pratt et al. 2006).
    *
-   * @param input The capture point with spin, its reference, the command,
-   *   the trunk offset, the shrunken polygon and support, the hip pivot
-   *   offset and the pivot bound, metres.
    * @param input The capture point with spin, its reference and the law's
    *   command, world metres; the trunk's offset delta, metres; the shrunken
    *   polygon and the support, world metres; the hip strategy's signed pivot

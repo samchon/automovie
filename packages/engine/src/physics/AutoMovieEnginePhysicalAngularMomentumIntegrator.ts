@@ -33,12 +33,8 @@ export namespace AutoMovieEnginePhysicalAngularMomentumIntegrator {
    * The reference's glitch filter is only ever `set`, so the flag is a plain
    * boolean here.
    *
-   * @param prepared The update period, seconds, and the gains, Zulu's by
-   *   default.
    * @param prepared The controller's update period, seconds, and the gains,
    *   Zulu's by default.
-   * @returns The update from the state, plan rate, centre-of-mass velocity
-   *   and dead-banded capture-point error to a new state.
    * @returns The update: from the integrator's state, the planned capture
    *   point's rate and the centre of mass's velocity, metres per second, and
    *   the capture point's dead-banded error from its plan, metres, the state

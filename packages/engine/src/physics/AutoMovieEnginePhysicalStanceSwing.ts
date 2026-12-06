@@ -120,8 +120,6 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
    * The feed-forward the motors apply through `Jᵀ`; the joint servos correct
    * the rest (Coros et al. 2010, Section 3; Yin et al. 2007, Section 3.2).
    *
-   * @param input The effective mass, kg; gravity's magnitude, m/s²; and the
-   *   path's acceleration, world m/s².
    * @param input The effective mass, kg; gravity's magnitude, m/s^2; and the
    *   path's acceleration, world m/s^2.
    * @returns The force, world newtons.

@@ -36,8 +36,6 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
    * Points are world floor `(x, z)`, metres; times are seconds since the plan.
    *
    * @param plan The plan.
-   * @returns The reader of the desired capture point, its rate and whether
-   *   the state has run out, from the sole frames then.
    * @returns The reader of the desired capture point, its rate, and whether the
    *   state's duration has run out, `t` seconds after the plan was made, from
    *   the left and right sole frames then.

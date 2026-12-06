@@ -526,7 +526,6 @@ export namespace AutoMovieEngineXpbdWorld {
    *
    * @param contacts The step's contacts, the points of one pair adjacent.
    * @returns One array per pair; the contacts are the given records.
-   * @returns The row's response, or none.
    */
   export function manifolds(
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],

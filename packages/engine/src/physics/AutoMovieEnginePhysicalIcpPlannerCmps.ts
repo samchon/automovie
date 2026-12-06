@@ -88,7 +88,6 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
    *
    * @param foot The support foot.
    * @param parameters The parameters.
-   * @returns The reader of the exit pivot toward the upcoming foot's centroid.
    * @returns The reader of the exit pivot toward the upcoming foot's centroid on
    *   the floor.
    */

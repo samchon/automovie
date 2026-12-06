@@ -21,11 +21,8 @@ export namespace AutoMovieEnginePhysicalSkeleton {
    * const marks = mark(cache.at(t));
    * ```
    *
-   * @param bodies Scene body ids with their profiles.
    * @param bodies Scene body ids with their profiles, whose joints and segments
    *   are drawn.
-   * @returns From the cached state, each body's bone marks in joint order,
-   *   then its joint marks in segment order.
    * @returns From the cached state at the drawn time, every body's bone marks in
    *   joint order, then its joint marks in segment order, body by body.
    */

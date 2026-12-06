@@ -1,4 +1,10 @@
-
+// Ported from IHMC Open Robotics Software, tag 201903_Stable (Apache-2.0):
+// ihmc-common-walking-control-modules/src/main/java/us/ihmc/
+// commonWalkingControlModules/captureRegion/PushRecoveryControlModule.java,
+// constants l.29, l.96 and l.101, initializeParametersForDoubleSupportPushRecovery
+// l.132-135, updateForDoubleSupport l.137-183, updateForSingleSupport
+// l.185-195, computePreferredSwingTimeForRecovering l.197-220,
+// checkAndUpdateFootstep l.231-281 and reset l.294-301.
 import type {
   AutoMovieEnginePhysicalGlitchFilter,
 } from "./AutoMovieEnginePhysicalGlitchFilter";
@@ -70,12 +76,9 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
    * threshold, the foot nearest it stays and another swings; otherwise the
    * robot counts toward safe.
    *
-   * @param prepared This controller's and the reference's periods, seconds.
    * @param prepared This controller's period and the reference controller's,
    *   seconds, which keep the safe window's time
-   *   (`AutoMovieEnginePhysicalGlitchFilter .ticks`).
-   * @returns The update from the state, capture point, plan, clockwise support
-   *   and foot centroids to the next state and the foot to swing, if falling.
+   *   (`AutoMovieEnginePhysicalGlitchFilter.ticks`).
    * @returns From the state, the capture point and its plan, the support
    *   polygon, clockwise, and each foot's centroid, all in one horizontal
    *   frame, a biped's two feet left first, which wins a tie (l.180), the next
@@ -126,11 +129,8 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
    * time left itself within one update.
    *
    * @param dt The controller's update period, seconds.
-   * @param region The support's one-step capture region.
    * @param region The support's one-step capture region
    *   (`AutoMovieEnginePhysicalOneStepCaptureRegion.prepareCompute`).
-   * @returns The reader from the time left, capture point and pendulum rate;
-   *   negative when no time gives a region, as the reference leaves it.
    * @returns The reader of the preferred time, seconds, from the swing time
    *   left, the capture point and the pendulum's rate; negative when no time
    *   gives a region, as the reference's loop leaves it.
@@ -180,13 +180,9 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
    * `MINIMUM_TIME_TO_REPLAN` of touchdown. All points are in the support
    * sole's frame.
    *
-   * @param periods This controller's and the reference's periods, seconds.
-   * @param region The support foot's side, the foot width and the step range.
    * @param periods The controller's update period and the reference
    *   controller's, seconds.
-   * @returns From the support outline, the reader of the state, time left
-   *   (one second when unknown), capture point, pendulum rate, footstep and
-   *   placed outline, giving the next state, footstep, move flag and region.
+   * @param region The support foot's side, the foot width and the step range.
    * @returns From the support foot's clockwise outline in its sole's frame, the
    *   reader of the next state, the footstep's position, whether it moved, and
    *   the capture region at the preferred swing time: from the state, the swing

@@ -10,11 +10,9 @@ export namespace AutoMovieEnginePhysicalRootBounds {
    * entering the holds ramps in by the lesser of its bearing and entry
    * shares; a foot fully in has no bound.
    *
-   * @param input The stance's vertical force and its limbs.
    * @param input The vertical force the stance is asked for, newtons, positive;
    *   the limbs asked to step that have not lifted, in request order; and the
    *   stance limbs, in pattern order; each with its foot's seating shares.
-   * @returns The leaving limbs' bounds, then the entering ones'.
    * @returns The bounds by limb: the leaving limbs' first, then the entering
    *   ones'.
    */

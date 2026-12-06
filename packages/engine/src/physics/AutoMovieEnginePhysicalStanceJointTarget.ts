@@ -23,8 +23,6 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
    * its velocity the child's spin less the parent's, in `P`.
    *
    * @param frames The joint's anchor frames.
-   * @returns The reader of the relative rotation and angular velocity, in the
-   *   parent's anchor frame.
    * @returns The reader of the relative rotation and the relative angular
    *   velocity, in the parent's anchor frame, from the role, the actual and goal
    *   rotations and spins, and the role's own reference.

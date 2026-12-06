@@ -19,8 +19,6 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
    *
    * @param body The body's balance pattern and clearance, if it balances.
    * @param pattern The footfall pattern whose limbs are recovered.
-   * @returns The reader of a target's world segment poses, the recovery
-   *   state, the time and the drive's swing path.
    * @returns From the target's segment poses, world, the recovery state, absent
    *   before any recovery, the clock and the drive's swing path, absent for the
    *   policy's clearance, each limb's goal point by bone, world metres.

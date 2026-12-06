@@ -27,8 +27,6 @@ export namespace AutoMovieEnginePhysicalRootTracking {
    *
    * @param prepared The settings, the body, its native maps and root and the
    *   integration duration.
-   * @returns From the pre-integration state, the joints' references, the hip
-   *   strategy's axis, and the states and diagnostic the caller keeps.
    * @returns From the pre-integration state the endpoint and joint controllers
    *   use, what the root's tracking leaves the joints' references, the hip
    *   strategy's axis while it turns the trunk, and the states and the

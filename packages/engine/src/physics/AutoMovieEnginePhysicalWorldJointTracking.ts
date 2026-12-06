@@ -20,8 +20,6 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
    * Each motor gets its role's reference, its strength and its feed-forward.
    *
    * @param fixed The world, the run and its binding, and the body.
-   * @returns The substep tracker: from the earlier phases' decisions, it sets
-   *   the motors and returns the saturated ones at a cache instant.
    * @returns The tracker of a substep: from what its earlier phases decided for
    *   the body, it sets the joints' motors and returns the saturated ones' at a
    *   cache instant.

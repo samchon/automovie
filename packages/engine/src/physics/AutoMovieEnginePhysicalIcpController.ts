@@ -34,8 +34,6 @@ export namespace AutoMovieEnginePhysicalIcpController {
    * under its rotations and reflections.
    *
    * @param prepared The control period, seconds, and the parameters.
-   * @returns The update from the state, support vertices, planned and actual
-   *   capture points, centre of mass and `ω` to the next state.
    * @returns The update: from the controller's state, the support polygon's
    *   vertices, in any order, the planned capture point and its rate, the
    *   capture point and the centre of mass, and the pendulum's rate omega, per

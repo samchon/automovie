@@ -38,11 +38,8 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
    * 3. Their hull cut by the reachable region is the capture region; empty
    *    if they miss.
    *
-   * @param prepared The support side, foot width and step range, metres.
    * @param prepared The support foot's side, the foot width, metres, and the
    *   kinematic step range, metres.
-   * @returns From the clockwise outline, the reader of the region, clockwise,
-   *   from the time left, capture point and `ω`.
    * @returns From the support foot's clockwise outline, the reader of the
    *   swing time left, seconds, the capture point and the pendulum's rate, per
    *   second: the capture region, clockwise; empty when there is none.
@@ -109,10 +106,7 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
    * The hull of each visible vertex's predicted point, its ray's far-circle
    * point, and the circle points between the first and last rays.
    *
-   * @param range The step range for the far circle, metres.
    * @param range The step range, metres, for the far circle.
-   * @returns The raw region reader; undefined for a capture point inside the
-   *   support, empty when a ray misses the circle.
    * @returns From the support's clockwise outline, the reader of the swing time
    *   left, seconds, the capture point and the pendulum's rate, per second: the
    *   raw region; undefined when the capture point lies inside the support, so

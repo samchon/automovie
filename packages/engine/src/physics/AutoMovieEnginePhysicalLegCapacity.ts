@@ -18,12 +18,8 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
    * (MIT Cheetah-Software `ConvexMPCLocomotion` `maxForce`; Chen et al. 2022
    * `f_max`), read from the leg's own strengths at its pose.
    *
-   * @param prepared The profile, the leg's chain root to foot, and the floor's
-   *   unit normal, up when absent.
    * @param prepared The profile; the leg's chain, root to foot; and the floor's
    *   unit normal, up when absent.
-   * @returns The reader of the force in newtons; infinite when no joint
-   *   bounds it.
    * @returns From the body's segments and the point the force acts at, world
    *   metres, the force, newtons; infinite when no joint bounds it.
    */

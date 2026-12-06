@@ -39,12 +39,9 @@ export namespace AutoMovieEnginePhysicalHull {
    * faces' edges, and the normal runs from the surface point to the query.
    * Planes and edges are flattened once per hull.
    *
-   * @param points The hull's shape-local points, in metres.
-   * @param details False for the signed distance alone.
    * @param points The hull's shape-local points, metres, spanning a volume.
    * @param details False for the distance alone; omitted for the original full
    *   contact.
-   * @returns The reader; it throws when the points span no volume.
    * @returns A reader of points in the hull's frame. It reports signed metres
    *   alone in scalar mode and includes the surface point and outward unit
    *   normal in full mode. The read throws when the points span no volume.

@@ -17,8 +17,6 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
    * zero moments, and the caller admits the inputs.
    *
    * @param parts The parts' masses and principal moments.
-   * @returns From each part's placement, in order, and the point, the
-   *   symmetric 3 × 3 tensor in the parts' units (kg m² for SI).
    * @returns From each part's centre and principal frame in the common frame,
    *   in the parts' order, and the point the tensor is taken about, in the
    *   common frame, the symmetric tensor, three rows of three, in the parts'
