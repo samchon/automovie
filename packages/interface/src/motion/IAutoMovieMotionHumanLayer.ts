@@ -85,6 +85,7 @@ export namespace IAutoMovieMotionHumanLayer {
     /**
      * A target's world point and outward normal at a film second.
      *
+     * @param target The target.
      * @returns The reader of the aim at film seconds `t`.
      */
     prepareAim(

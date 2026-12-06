@@ -21,6 +21,7 @@ export namespace IAutoMovieClampPose {
     /**
      * The record `(joint)` gives for a joint of these values.
      *
+     * @param bone The bone.
      * @param flexion Its flexion, degrees, or null at rest.
      * @param abduction Its abduction, degrees, or null at rest.
      * @param twist Its twist, degrees, or null at rest.
@@ -39,6 +40,7 @@ export namespace IAutoMovieClampPose {
     /**
      * Clamp every joint of a pose in order into a new pose.
      *
+     * @param pose The pose.
      * @returns The projected pose.
      */
     (pose: IAutoMoviePose): IAutoMoviePose;

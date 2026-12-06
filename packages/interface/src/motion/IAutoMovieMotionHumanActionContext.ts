@@ -84,6 +84,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *
    * Query at film seconds. A target can read a displayed body region, a prop
    * point, a free point, or the virtual opponent of `none`.
+   *
+   * @param target The target.
+   * @returns The reader of the aim at film seconds `t`.
    */
   prepareAim(
     target: IAutoMovieMotionTarget,
@@ -92,7 +95,10 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   /**
    * Read another action by its anchor.
    *
-   * @throws If no action with that anchor was placed earlier in walk order.
+   * @param anchor The other intent's anchor id.
+   * @returns Its subject, name, parameters, plan and film times.
+   * @throws {Error} When no action with that anchor was placed earlier in walk
+   *   order.
    */
   action(anchor: string): IAutoMovieMotionHumanPlacedAction;
 
@@ -101,7 +107,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *
    * Call from a posture at or before its evaluation second.
    *
-   * @throws If the performer is absent.
+   * @param subject The other person.
+   * @returns Their body and bone query.
+   * @throws {Error} When no such performer exists.
    */
   performer(subject: string): IAutoMovieMotionHumanPerformerReader;
 
@@ -110,7 +118,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *
    * Plans may read seconds before the action starts.
    *
-   * @throws If the prop is absent.
+   * @param subject The prop.
+   * @returns The prop and its frame query.
+   * @throws {Error} When no such prop exists.
    */
   prop(subject: string): IAutoMovieMotionHumanPropReader;
 
@@ -120,7 +130,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * Published cycles can drive `IAutoMovieMotionHumanPhases.ICycleSpan`.
    * Outside a performance, a law requiring an entity refuses with `participant`.
    *
-   * @throws If the entity is absent.
+   * @param id The entity: a performer's or a prop's subject.
+   * @returns Its reader.
+   * @throws {Error} When no such entity exists.
    */
   entity?(id: string): IAutoMovieMotionEntityReader;
 
@@ -220,8 +232,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   /**
    * What stands in the way in this performance
    * (`IAutoMovieMotionHumanPerformance.IInput.obstacles`): the scene's solids
-   * with their openings, which a law that moves the body across the floor consults
-   * them before it plans a stretch of its path.
+   * with their openings, which a law that moves the body across the floor
+   * consults before it plans a stretch of its path.
    *
    * @returns The obstacles; none when the performance was given none.
    */

@@ -151,6 +151,9 @@ export interface IAutoMovieMotionHumanActionPlan {
    * Prepare a reusable reader for one channel demand.
    *
    * Only requested channels are current. Use `posture` if this hook is absent.
+   *
+   * @param channels The channels the reader's consumer inspects.
+   * @returns The reader to reuse for every second of that demand.
    */
   preparePosture?(
     channels: readonly AutoMovieMotionHumanChannel[],

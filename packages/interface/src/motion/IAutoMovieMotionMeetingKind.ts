@@ -23,6 +23,7 @@ export interface IAutoMovieMotionMeetingKind {
   /**
    * One role's natural timing toward the contacts.
    *
+   * @param role The role.
    * @param contacts The contacts' world points, metres.
    * @returns The role's instants, seconds since the meeting's start.
    */
