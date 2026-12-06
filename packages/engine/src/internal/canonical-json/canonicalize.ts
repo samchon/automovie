@@ -12,15 +12,14 @@ export function canonicalize(value: unknown): string {
       typeof current === "symbol"
     )
       return arrayItem ? "null" : undefined;
-    if (current === null || typeof current === "boolean")
-      return JSON.stringify(current);
+    if (current === null) return "null";
+    if (typeof current === "boolean") return current ? "true" : "false";
     if (typeof current === "string") {
       assertScalarString(current, "value");
       return JSON.stringify(current);
     }
-    if (typeof current === "number") {
-      return JSON.stringify(current);
-    }
+    if (typeof current === "number")
+      return current - current === 0 ? String(current) : "null";
     if (typeof current === "bigint")
       throw new AutoMovieEngineCanonicalJsonError(
         "unsupported-value",
@@ -29,10 +28,11 @@ export function canonicalize(value: unknown): string {
     if (Array.isArray(current)) {
       enterCanonicalContainer(active, current);
       try {
-        const items: string[] = [];
-        for (let index: number = 0; index < current.length; ++index) {
+        const len: number = current.length;
+        const items: string[] = new Array<string>(len);
+        for (let index: number = 0; index < len; ++index) {
           if (!Object.prototype.hasOwnProperty.call(current, index)) {
-            items.push("null");
+            items[index] = "null";
             continue;
           }
           const descriptor: PropertyDescriptor =
@@ -42,7 +42,7 @@ export function canonicalize(value: unknown): string {
               "accessor-property",
               "array slots must be data properties",
             );
-          items.push(encode(descriptor.value, true)!);
+          items[index] = encode(descriptor.value, true)!;
         }
         return `[${items.join(",")}]`;
       } finally {
@@ -64,22 +64,22 @@ export function canonicalize(value: unknown): string {
       unknown
     >;
     try {
-      const entries: string[] = Object.keys(record)
-        .sort(compareCodeUnits)
-        .flatMap((key: string): string[] => {
-          assertScalarString(key, "member name");
-          const descriptor: PropertyDescriptor =
-            Object.getOwnPropertyDescriptor(record, key)!;
-          if ("value" in descriptor === false)
-            throw new AutoMovieEngineCanonicalJsonError(
-              "accessor-property",
-              "object members must be data properties",
-            );
-          const encoded: string | undefined = encode(descriptor.value, false);
-          return encoded === undefined
-            ? []
-            : [`${JSON.stringify(key)}:${encoded}`];
-        });
+      const keys: string[] = Object.keys(record).sort(compareCodeUnits);
+      const entries: string[] = [];
+      for (let i: number = 0; i < keys.length; ++i) {
+        const key: string = keys[i]!;
+        assertScalarString(key, "member name");
+        const descriptor: PropertyDescriptor =
+          Object.getOwnPropertyDescriptor(record, key)!;
+        if ("value" in descriptor === false)
+          throw new AutoMovieEngineCanonicalJsonError(
+            "accessor-property",
+            "object members must be data properties",
+          );
+        const encoded: string | undefined = encode(descriptor.value, false);
+        if (encoded !== undefined)
+          entries.push(`${JSON.stringify(key)}:${encoded}`);
+      }
       return `{${entries.join(",")}}`;
     } finally {
       active.delete(container);

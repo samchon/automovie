@@ -31,6 +31,8 @@ export function groundFormation(
     ...formation,
     ground: [],
   };
+  if (surfaces.length === 0)
+    return { formation: flat, ground: [], footprint: null };
   const footprint: IAutoMoviePlacementSummary = summarizeCompiledSlotRange(
     0,
     formation.count,

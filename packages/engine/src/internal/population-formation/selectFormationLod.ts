@@ -7,31 +7,42 @@ import type {
 export function selectFormationLod(
   input: IAutoMovieFormationLodInput,
 ): IAutoMovieFormationLodSelection {
-  if (input.lod.length === 0)
+  const lods: readonly IAutoMovieCompiledFormationLod[] = input.lod;
+  const count: number = lods.length;
+  if (count === 0)
     throw new Error("A compiled formation requires at least one LOD tier.");
   const projectedPixels: number = Math.max(1, input.projectedPixels);
   const effectiveDistance: number = input.distance * (24 / projectedPixels);
-  const matchedIndex: number = input.lod.findIndex(
-    (lod: IAutoMovieCompiledFormationLod): boolean =>
-      lod.maxDistance === null || effectiveDistance <= lod.maxDistance,
-  );
-  const desiredIndex: number =
-    matchedIndex < 0 ? input.lod.length - 1 : matchedIndex;
-  const previousIndex: number = input.lod.findIndex(
-    (lod: IAutoMovieCompiledFormationLod): boolean =>
-      lod.tier === input.previous,
-  );
+  let matchedIndex: number = -1;
+  for (let i: number = 0; i < count; i++) {
+    const maxDistance: number | null = lods[i]!.maxDistance;
+    if (maxDistance === null || effectiveDistance <= maxDistance) {
+      matchedIndex = i;
+      break;
+    }
+  }
+  const desiredIndex: number = matchedIndex < 0 ? count - 1 : matchedIndex;
+  let previousIndex: number = -1;
+  const previous = input.previous;
+  if (previous !== undefined && previous !== null) {
+    for (let i: number = 0; i < count; i++) {
+      if (lods[i]!.tier === previous) {
+        previousIndex = i;
+        break;
+      }
+    }
+  }
   if (previousIndex < 0 || previousIndex === desiredIndex)
-    return { lod: input.lod[desiredIndex]!, effectiveDistance };
+    return { lod: lods[desiredIndex]!, effectiveDistance };
   const hysteresis: number = input.hysteresis ?? 0.1;
   if (desiredIndex > previousIndex) {
-    const boundary: number = input.lod[previousIndex]!.maxDistance!;
+    const boundary: number = lods[previousIndex]!.maxDistance!;
     if (effectiveDistance <= boundary * (1 + hysteresis))
-      return { lod: input.lod[previousIndex]!, effectiveDistance };
+      return { lod: lods[previousIndex]!, effectiveDistance };
   } else {
-    const boundary: number = input.lod[desiredIndex]!.maxDistance!;
+    const boundary: number = lods[desiredIndex]!.maxDistance!;
     if (effectiveDistance >= boundary * (1 - hysteresis))
-      return { lod: input.lod[previousIndex]!, effectiveDistance };
+      return { lod: lods[previousIndex]!, effectiveDistance };
   }
-  return { lod: input.lod[desiredIndex]!, effectiveDistance };
+  return { lod: lods[desiredIndex]!, effectiveDistance };
 }

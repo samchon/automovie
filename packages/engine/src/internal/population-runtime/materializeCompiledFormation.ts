@@ -67,12 +67,28 @@ export function materializeCompiledFormation(
     count: formation.count,
     anonymousCount: formation.count - formation.heroOverrides.length,
     model: formation.model,
-    layout: structuredClone(formation.layout),
+    layout:
+      formation.layout.kind === "scatter"
+        ? { ...formation.layout }
+        : {
+            ...formation.layout,
+            ...(formation.layout.kind === "arc"
+              ? {}
+              : { spacing: { ...formation.layout.spacing } }),
+            ...(formation.layout.dressing === undefined
+              ? {}
+              : { dressing: { ...formation.layout.dressing } }),
+          },
     ...(formation.blocks === undefined
       ? {}
       : { blocks: structuredClone(formation.blocks) }),
-    anchor: structuredClone(formation.anchor),
-    ground: structuredClone(grounded.ground),
+    anchor: {
+      x: formation.anchor.x,
+      y: formation.anchor.y,
+      z: formation.anchor.z,
+    },
+    ground:
+      grounded.ground.length === 0 ? [] : structuredClone(grounded.ground),
     facingDeg: formation.facingDeg,
     seed: formation.seed,
     ...summary,

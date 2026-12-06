@@ -1,6 +1,6 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEnginePopulationFormation,
-  AutoMovieEnginePopulationRuntime,
   AutoMovieEngineProjection,
 } from "@automovie/engine";
 import {
@@ -9,7 +9,6 @@ import {
   IAutoMovieDeliveryCrop,
   IAutoMovieFormationChunk,
   IAutoMovieFormationMotionState,
-  IAutoMovieFormationSlot,
   IAutoMovieFormationSlotMotion,
   IAutoMovieFormationSlotState,
   IAutoMovieTransform,
@@ -69,11 +68,10 @@ export function buildInstancedFormation(
           input.formation.id,
         );
       const slotPositions = sampleMotion.prepareSlots(input.formation);
-      const compiledSlot = AutoMovieEnginePopulationRuntime.prepareCompiledFormationSlot(
-        input.formation,
-        slotPositions.rest,
-      );
-      const headings: Map<number, THREE.Matrix4> = new Map();
+      const formationFacingDeg: number = input.formation.facingDeg;
+      const formationSeed: number = input.formation.seed;
+      const defaultBaseMatrix: THREE.Matrix4 =
+        prepareSlotMatrix(formationFacingDeg);
       const instanceMatrix: THREE.Matrix4 = new THREE.Matrix4();
       const slotPosition: THREE.Vector3 = new THREE.Vector3();
       const chunkBounds: THREE.Box3 = new THREE.Box3();
@@ -117,22 +115,21 @@ export function buildInstancedFormation(
       const chunks: IChunkObject[] = input.formation.chunks.map(
         (chunk: IAutoMovieFormationChunk): IChunkObject => {
           const slots: IChunkObject["slots"] = [];
-          for (
-            let slot: number = chunk.start;
-            slot < chunk.start + chunk.count;
-            ++slot
-          )
+          const chunkEnd: number = chunk.start + chunk.count;
+          for (let slot: number = chunk.start; slot < chunkEnd; ++slot)
             if (heroes.has(slot) === false) {
-              const member = compiledSlot(slot);
-              let baseMatrix: THREE.Matrix4 | undefined = headings.get(member.facingDeg);
-              if (baseMatrix === undefined) {
-                baseMatrix = prepareSlotMatrix(member.facingDeg);
-                headings.set(member.facingDeg, baseMatrix);
-              }
+              const position: IAutoMovieVector3 = slotPositions.rest(slot);
               slots.push({
-                ...member,
-                baseMatrix,
-                positionAt: slotPositions.prepareMember(slot, member.position),
+                slot,
+                position,
+                facingDeg: formationFacingDeg,
+                motionPhase: AutoMovieEngineMath.seededValue(
+                  formationSeed,
+                  slot,
+                  0x70686173,
+                ),
+                baseMatrix: defaultBaseMatrix,
+                positionAt: slotPositions.prepareMember(slot, position),
               });
             }
           const tiers: Map<
@@ -150,67 +147,76 @@ export function buildInstancedFormation(
             IAutoMovieCompiledFormationLod["tier"],
             THREE.InstancedMesh
           >();
-          for (const lod of slots.length === 0 ? [] : input.formation.lod) {
-            const representation: IFormationTierRepresentation =
-              representations.get(lod.tier)!;
-            const geometry: THREE.BufferGeometry<
-              THREE.NormalBufferAttributes,
-              THREE.BufferGeometryEventMap
-            > = own(representation.geometry.clone());
-            geometry.setAttribute(
-              "automoviePhase",
-              new THREE.InstancedBufferAttribute(
-                new Float32Array(
-                  slots.map(
-                    (slot: IAutoMovieFormationSlot): number => slot.motionPhase,
-                  ),
-                ),
-                1,
-              ),
-            );
-            const mesh: THREE.InstancedMesh<
-              THREE.BufferGeometry<
+          const slotCount: number = slots.length;
+          if (slotCount > 0) {
+            const slotIndices: number[] = new Array<number>(slotCount);
+            const phases: Float32Array = new Float32Array(slotCount);
+            for (let index: number = 0; index < slotCount; ++index) {
+              const slot: IFormationChunkSlot = slots[index]!;
+              slotIndices[index] = slot.slot;
+              phases[index] = slot.motionPhase;
+            }
+            let firstMesh: THREE.InstancedMesh | undefined;
+            for (let li: number = 0; li < input.formation.lod.length; ++li) {
+              const lod: IAutoMovieCompiledFormationLod =
+                input.formation.lod[li]!;
+              const representation: IFormationTierRepresentation =
+                representations.get(lod.tier)!;
+              const geometry: THREE.BufferGeometry<
                 THREE.NormalBufferAttributes,
                 THREE.BufferGeometryEventMap
-              >,
-              THREE.Material<THREE.MaterialEventMap>[],
-              THREE.Object3DEventMap
-            > = own(
-              new THREE.InstancedMesh(
-                geometry,
-                representation.materials,
-                slots.length,
-              ),
-            );
-            mesh.name = `${input.formation.id}:${chunk.index}:${lod.tier}`;
-            // Placed collision checks read each drawn instance by its slot, and
-            // leave member spacing inside the formation to its own owner.
-            bindCollisionInstances(mesh, {
-              id: root.name,
-              group: { id: input.formation.id, kind: "managed-formation" },
-              region: String(chunk.index),
-              slots: slots.map(
-                (slot: IAutoMovieFormationSlot): number => slot.slot,
-              ),
-            });
-            bindFormationTierCycle(mesh, representation);
-            slots.forEach(
-              (slot: IFormationChunkSlot, index: number): void => {
-                mesh.setMatrixAt(
-                  index,
-                  instanceMatrix
-                    .copy(slot.baseMatrix)
-                    .setPosition(restOffset(slot.position)),
-                );
-              },
-            );
-            mesh.instanceMatrix.needsUpdate = true;
-            mesh.computeBoundingBox();
-            mesh.computeBoundingSphere();
-            mesh.frustumCulled = false;
-            mesh.visible = false;
-            root.add(mesh);
-            tiers.set(lod.tier, mesh);
+              > = own(representation.geometry.clone());
+              geometry.setAttribute(
+                "automoviePhase",
+                new THREE.InstancedBufferAttribute(
+                  li === 0 ? phases : new Float32Array(phases),
+                  1,
+                ),
+              );
+              const mesh: THREE.InstancedMesh<
+                THREE.BufferGeometry<
+                  THREE.NormalBufferAttributes,
+                  THREE.BufferGeometryEventMap
+                >,
+                THREE.Material<THREE.MaterialEventMap>[],
+                THREE.Object3DEventMap
+              > = own(
+                new THREE.InstancedMesh(
+                  geometry,
+                  representation.materials,
+                  slotCount,
+                ),
+              );
+              mesh.name = `${input.formation.id}:${chunk.index}:${lod.tier}`;
+              // Placed collision checks read each drawn instance by its slot, and
+              // leave member spacing inside the formation to its own owner.
+              bindCollisionInstances(mesh, {
+                id: root.name,
+                group: { id: input.formation.id, kind: "managed-formation" },
+                region: String(chunk.index),
+                slots: li === 0 ? slotIndices : slotIndices.slice(),
+              });
+              bindFormationTierCycle(mesh, representation);
+              if (firstMesh === undefined) {
+                for (let index: number = 0; index < slotCount; ++index) {
+                  const slot: IFormationChunkSlot = slots[index]!;
+                  mesh.setMatrixAt(
+                    index,
+                    instanceMatrix
+                      .copy(slot.baseMatrix)
+                      .setPosition(restOffset(slot.position, slotPosition)),
+                  );
+                }
+                firstMesh = mesh;
+              } else {
+                mesh.instanceMatrix.array.set(firstMesh.instanceMatrix.array);
+              }
+              mesh.instanceMatrix.needsUpdate = true;
+              mesh.frustumCulled = false;
+              mesh.visible = false;
+              root.add(mesh);
+              tiers.set(lod.tier, mesh);
+            }
           }
           const restRadius: number = boundsRadius(chunk.bounds, chunk.centroid);
           return {
@@ -272,7 +278,7 @@ export function buildInstancedFormation(
         );
         const index: number =
           chunk?.slots.findIndex(
-            (member: IAutoMovieFormationSlot): boolean => member.slot === slot,
+            (member: IFormationChunkSlot): boolean => member.slot === slot,
           ) ?? -1;
         if (chunk === undefined || index < 0) continue;
         members.push({
@@ -298,8 +304,16 @@ export function buildInstancedFormation(
         lateral: 1,
         depth: 1,
       };
+      let offsetBySpacing = prepareSpacingOffset(spacing);
       // Track the base arrangement written into the instance matrices.
       let reform: IAutoMovieFormationReform | null = null;
+      const singleLod: IAutoMovieCompiledFormationLod | null =
+        input.formation.lod.length === 1 ? input.formation.lod[0]! : null;
+      let rootMatrixReady: boolean = false;
+      let lastRootX: number = NaN;
+      let lastRootY: number = NaN;
+      let lastRootZ: number = NaN;
+      let lastRootFacing: number = NaN;
       const placedHeroes = input.formation.heroes.flatMap((hero) => {
         const object = input.heroObjects?.get(hero.actor);
         return object === undefined ? [] : [{
@@ -386,21 +400,36 @@ export function buildInstancedFormation(
         ): void {
           if (disposed)
             throw new Error(`Formation "${input.formation.id}" is disposed.`);
-          stats.visible = { hero: 0, near: 0, far: 0 };
+          stats.visible.hero = 0;
+          stats.visible.near = 0;
+          stats.visible.far = 0;
           stats.culled = 0;
           stats.removed = 0;
           const t: number = time ?? 0;
           const { motion: sampled, arrangement } = sampleMotion.sample(t);
           for (const apply of applyCadence) apply(t);
-          root.position.set(
-            input.formation.anchor.x + sampled.translation.x,
-            input.formation.anchor.y + sampled.translation.y,
-            input.formation.anchor.z + sampled.translation.z,
-          );
-          root.quaternion.setFromAxisAngle(
-            up,
-            THREE.MathUtils.degToRad(sampled.facingOffsetDeg),
-          );
+          const rootX: number = input.formation.anchor.x + sampled.translation.x;
+          const rootY: number = input.formation.anchor.y + sampled.translation.y;
+          const rootZ: number = input.formation.anchor.z + sampled.translation.z;
+          const rootFacing: number = sampled.facingOffsetDeg;
+          const rootMoved: boolean =
+            !rootMatrixReady ||
+            root.parent !== null ||
+            rootX !== lastRootX ||
+            rootY !== lastRootY ||
+            rootZ !== lastRootZ ||
+            rootFacing !== lastRootFacing;
+          if (rootMoved) {
+            root.position.set(rootX, rootY, rootZ);
+            root.quaternion.setFromAxisAngle(
+              up,
+              THREE.MathUtils.degToRad(rootFacing),
+            );
+            lastRootX = rootX;
+            lastRootY = rootY;
+            lastRootZ = rootZ;
+            lastRootFacing = rootFacing;
+          }
           // Spacing opens and closes an arrangement; a re-form changes which
           // arrangement it is. Both move a member relative to its neighbours, so
           // neither can ride on the group transform above and both rewrite the
@@ -415,8 +444,8 @@ export function buildInstancedFormation(
           if (arrangementChanged) {
             spacing = { ...sampled.spacingScale };
             reform = sampled.reform;
+            offsetBySpacing = prepareSpacingOffset(spacing);
           }
-          const offsetBySpacing = prepareSpacingOffset(spacing);
           if (arrangementChanged) {
             for (const chunk of chunks) {
               chunkBounds.makeEmpty();
@@ -538,7 +567,10 @@ export function buildInstancedFormation(
                 placement.radius,
               );
           }
-          root.updateMatrixWorld(true);
+          if (rootMoved) {
+            root.updateMatrixWorld(true);
+            rootMatrixReady = true;
+          }
           camera.updateMatrixWorld(true);
           camera.updateProjectionMatrix();
           projection.multiplyMatrices(
@@ -546,18 +578,22 @@ export function buildInstancedFormation(
             camera.matrixWorldInverse,
           );
           frustum.setFromProjectionMatrix(projection);
-          camera.getWorldPosition(cameraPosition);
-          camera.getWorldQuaternion(cameraRotation);
-          const halfY: number = Math.tan(
-            THREE.MathUtils.degToRad(camera.fov) / 2,
-          );
-          const deliveryCrop: IAutoMovieDeliveryCrop | undefined =
-            readSceneDeliveryCrop(camera);
-          const effectiveHalfY: number =
-            halfY *
-            (deliveryCrop === undefined
-              ? 1
-              : deliveryCrop.bottom - deliveryCrop.top);
+          const needCameraDetail: boolean =
+            placedHeroes.length > 0 || singleLod === null;
+          let halfY: number = 0;
+          let deliveryCrop: IAutoMovieDeliveryCrop | undefined;
+          let effectiveHalfY: number = 0;
+          if (needCameraDetail) {
+            camera.getWorldPosition(cameraPosition);
+            camera.getWorldQuaternion(cameraRotation);
+            halfY = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+            deliveryCrop = readSceneDeliveryCrop(camera);
+            effectiveHalfY =
+              halfY *
+              (deliveryCrop === undefined
+                ? 1
+                : deliveryCrop.bottom - deliveryCrop.top);
+          }
           const heroVisible =
             placedHeroes.length === 0
               ? undefined
@@ -613,26 +649,30 @@ export function buildInstancedFormation(
               stats.culled += chunk.runtime.anonymousCount - chunk.removed;
               continue;
             }
-            const distance: number = Math.max(
-              0.001,
-              cameraPosition.distanceTo(chunkCenterWorld),
-            );
-            const cameraDepth: number = Math.max(
-              0.001,
-              -chunkCenterCamera
-                .copy(chunkCenterWorld)
-                .applyMatrix4(camera.matrixWorldInverse).z,
-            );
-            const projectedPixels: number =
-              (selectionRadius * viewportHeight) /
-              (effectiveHalfY * cameraDepth);
-            const selected: IAutoMovieCompiledFormationLod =
-              AutoMovieEnginePopulationFormation.selectFormationLod({
+            let selected: IAutoMovieCompiledFormationLod;
+            if (singleLod !== null) {
+              selected = singleLod;
+            } else {
+              const distance: number = Math.max(
+                0.001,
+                cameraPosition.distanceTo(chunkCenterWorld),
+              );
+              const cameraDepth: number = Math.max(
+                0.001,
+                -chunkCenterCamera
+                  .copy(chunkCenterWorld)
+                  .applyMatrix4(camera.matrixWorldInverse).z,
+              );
+              const projectedPixels: number =
+                (selectionRadius * viewportHeight) /
+                (effectiveHalfY * cameraDepth);
+              selected = AutoMovieEnginePopulationFormation.selectFormationLod({
                 lod: input.formation.lod,
                 distance,
                 projectedPixels,
                 previous: chunk.selected,
               }).lod;
+            }
             chunk.selected = selected.tier;
             for (const [tier, mesh] of chunk.tiers)
               mesh.visible = tier === selected.tier;
