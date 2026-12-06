@@ -19,7 +19,9 @@ export namespace AutoMovieArchetypeTrampoline {
    * bounces anywhere on it, the bed giving under load by the jumping law's
    * force-deflection relation.
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The trampoline.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

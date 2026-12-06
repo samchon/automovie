@@ -57,7 +57,9 @@ export namespace AutoMovieArchetypePoloMallet {
    * `face` the head's side toward `+Z`, its `+Y` out of it, the striking side
    * of a forehand (a backhand strikes with the other side).
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The mallet.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

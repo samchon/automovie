@@ -68,7 +68,9 @@ export namespace AutoMovieArchetypeLariat {
    * and spoke together; `coils` is the tail the rein hand holds; `hondo` is the
    * eye; `loop` the loop's centre, its `+Y` the loop's normal.
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The lariat.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

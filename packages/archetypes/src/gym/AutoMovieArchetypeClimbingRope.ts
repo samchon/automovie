@@ -19,7 +19,9 @@ export namespace AutoMovieArchetypeClimbingRope {
    * radius: a climber grips and locks the feet anywhere along it, and a swinger
    * hangs from it about the anchor.
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The rope.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

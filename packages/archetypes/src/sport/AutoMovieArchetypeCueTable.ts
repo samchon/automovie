@@ -19,7 +19,9 @@ export namespace AutoMovieArchetypeCueTable {
    * and bed and a named target at each mouth. Pocket shelves, liners and
    * returns use a coarse open recess.
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The table.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

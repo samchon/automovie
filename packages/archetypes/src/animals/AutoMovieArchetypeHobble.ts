@@ -19,6 +19,7 @@ export namespace AutoMovieArchetypeHobble {
    *
    * @param cannon The radius of the cannon the cuffs close round, metres.
    * @param params The strap's length and the model's id.
+   * @returns The hobble.
    * @throws {RangeError} For a nonpositive cannon radius or strap length.
    */
   export function create(

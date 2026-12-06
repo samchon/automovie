@@ -161,6 +161,7 @@ export namespace AutoMovieArchetypeSeesaw {
      * down.
      *
      * @param t Ride second.
+     * @returns The angle.
      */
     angle(t: number): number;
 
@@ -168,6 +169,7 @@ export namespace AutoMovieArchetypeSeesaw {
      * The beam model's world frame at a ride second.
      *
      * @param t Ride second.
+     * @returns The frame.
      */
     beam(t: number): IAutoMovieTransform;
   }

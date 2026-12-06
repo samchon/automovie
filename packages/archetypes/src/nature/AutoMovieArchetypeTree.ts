@@ -45,6 +45,7 @@ export namespace AutoMovieArchetypeTree {
    * @param params The kind, the branch count and any dimension the author
    *   fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The tree.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    * @throws {RangeError} For a branch count that is not a whole number from 0
    *   to `MAX_BRANCHES`.

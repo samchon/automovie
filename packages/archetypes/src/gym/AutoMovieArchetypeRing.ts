@@ -24,7 +24,9 @@ export namespace AutoMovieArchetypeRing {
    * the ring's middle; `corner<n>` is the top of each post, counted round from
    * `+X +Z`.
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The ring.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

@@ -23,7 +23,9 @@ export namespace AutoMovieArchetypeWoodenDummy {
    * the trainee's shoulder's, which the listings leave to the stand; its band is
    * provisional.
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The wooden dummy.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

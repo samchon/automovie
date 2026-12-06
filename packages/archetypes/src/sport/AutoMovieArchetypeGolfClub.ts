@@ -70,6 +70,7 @@ export namespace AutoMovieArchetypeGolfClub {
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The club.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

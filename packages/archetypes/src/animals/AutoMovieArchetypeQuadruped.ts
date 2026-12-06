@@ -54,6 +54,7 @@ export namespace AutoMovieArchetypeQuadruped {
    *
    * @param params The kind, and the kind's own parameters.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The animal.
    * @throws {AutoMovieArchetypeRefusal} For a kind that is not one of `KINDS`,
    *   and as the kind's producer refuses.
    */

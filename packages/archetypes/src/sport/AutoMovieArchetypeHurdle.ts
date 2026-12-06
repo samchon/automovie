@@ -61,6 +61,7 @@ export namespace AutoMovieArchetypeHurdle {
    *
    * @param params The race and any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The hurdle.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

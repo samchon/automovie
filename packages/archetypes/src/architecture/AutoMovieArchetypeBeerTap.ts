@@ -22,7 +22,9 @@ export namespace AutoMovieArchetypeBeerTap {
    * itself is not built, and the levers state no travel: no source read gives a
    * handle's length or throw.
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The tower.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

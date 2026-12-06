@@ -53,6 +53,7 @@ export namespace AutoMovieArchetypeOval {
    * @param lap The rail's length once round, metres, more than a full circle of
    *   the radius.
    * @param radius The rail's radius on each turn, metres, positive.
+   * @returns The oval.
    */
   export function lapped(lap: number, radius: number): IOval {
     return makeOvalCourse(lap, radius);

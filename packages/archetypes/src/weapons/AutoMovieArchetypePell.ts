@@ -16,7 +16,9 @@ export namespace AutoMovieArchetypePell {
    * high; a site on it names a height, so a cut to the head and a cut to the
    * leg are two sites of one contact. `top` is the post's upper end.
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The pell.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

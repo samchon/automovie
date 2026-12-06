@@ -17,6 +17,7 @@ export namespace AutoMovieArchetypeTightrope {
    * stands on it anywhere along its length (`lineWalk`, which also takes the
    * sag its load gives it).
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The rope.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.

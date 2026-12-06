@@ -15,6 +15,7 @@ export namespace AutoMovieArchetypeLungeWhip {
    * its shaft only.
    *
    * @param params The model's id.
+   * @returns The whip.
    */
   export function create(
     params: AutoMovieArchetypeLungeWhip.IParams | undefined = undefined,

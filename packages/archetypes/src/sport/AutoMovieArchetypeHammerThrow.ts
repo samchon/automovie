@@ -81,6 +81,7 @@ export namespace AutoMovieArchetypeHammerThrow {
    *
    * @param params The category and any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The hammer.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

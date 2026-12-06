@@ -28,7 +28,9 @@ export namespace AutoMovieArchetypeBicycle {
    * `AutoMovieArchetypeBicycle.vehicle` gives its running gear, which a vehicle
    * law (`AutoMovieMotionVehicle.drive`) rides along a trajectory.
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The bicycle.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

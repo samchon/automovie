@@ -19,6 +19,7 @@ export namespace AutoMovieArchetypeFootballFlag {
    *
    * @param params The model's id.
    * @param seed The seed; the flag has no drawn dimension.
+   * @returns The flag.
    */
   export function create(
     params: AutoMovieArchetypeFootballFlag.IParams | undefined = undefined,

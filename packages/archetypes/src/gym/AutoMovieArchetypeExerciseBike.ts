@@ -28,7 +28,9 @@ export namespace AutoMovieArchetypeExerciseBike {
    * and above the bracket, and holds `leftGrip` and `rightGrip` at the
    * handlebar's ends.
    *
+   * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The bike.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

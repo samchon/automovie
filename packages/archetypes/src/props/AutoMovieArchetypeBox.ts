@@ -20,6 +20,7 @@ export namespace AutoMovieArchetypeBox {
    *
    * @param params Load, fixed dimensions, and whether to add round side handles.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The box.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
    *   or a load above 25 kg.
    */

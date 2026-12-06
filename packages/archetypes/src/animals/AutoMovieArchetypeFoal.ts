@@ -90,6 +90,7 @@ export namespace AutoMovieArchetypeFoal {
    * The growth fractions at an age, linear between birth and weaning.
    *
    * @param age Days from birth, 0 to `WEANING`.
+   * @returns The fractions.
    */
   export function growth(age: number): IGrowth {
     return growthFoalArchetype(age);

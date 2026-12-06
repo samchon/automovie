@@ -66,6 +66,7 @@ export namespace AutoMovieArchetypeBarbell {
    *
    * @param params The kind, any dimension the author fixes, and the load.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
+   * @returns The barbell.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
