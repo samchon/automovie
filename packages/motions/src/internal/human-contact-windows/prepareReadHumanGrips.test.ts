@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -24,10 +25,8 @@ describe("prepareReadHumanGrips", () => {
     assert.deepEqual(prepareReadHumanGrips(placed(propState()), "box")(), []);
   });
 
-  test("assembles live spans from placed holds and prop-declared carriers until grips are prepared", async () => {
-    const state: IAutoMovieMotionHumanPerformanceState.IPropState = propState();
-    state.prop = {
-      ...state.prop,
+  test("assembles live spans from placed holds and prop-declared carriers until grips are prepared", () => {
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState = propState({
       worn: {
         subject: "ann",
         bone: "head",
@@ -36,7 +35,7 @@ describe("prepareReadHumanGrips", () => {
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
       },
-    };
+    });
     const read: () => readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
       prepareReadHumanGrips(placed(state), "box");
     assert.equal(read().length, 1);
@@ -44,14 +43,15 @@ describe("prepareReadHumanGrips", () => {
   });
 });
 
-function propState(): IAutoMovieMotionHumanPerformanceState.IPropState {
+function propState(
+  extra?: Partial<IAutoMovieMotionHumanProp>,
+): IAutoMovieMotionHumanPerformanceState.IPropState {
   const frame: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
   return {
-    prop: { subject: "box", frame, points: {} },
-    frame: (): IAutoMovieRigidTransform => frame,
+    prop: { subject: "box", frame, points: {}, ...extra },
     sharedCarry: [],
     tethered: [],
     writers: () => [],

@@ -94,14 +94,19 @@ describe("collectHumanGrips", () => {
       },
     ];
     const people: IAutoMovieMotionHumanSegment.IPerson[] = [actor];
-    const summarize = (subject: string, definition?: IAutoMovieMotionHumanProp) =>
-      collectHumanGrips({ people }, subject, definition).map((g) => [
-        g.bone ?? g.mount?.point ?? g.side,
-        g.start,
-        g.end,
-        g.mount?.seated === true,
-        g.offset !== undefined,
-      ]);
+    const summarize = (
+      subject: string,
+      definition?: IAutoMovieMotionHumanProp,
+    ): [string, number, number, boolean, boolean][] =>
+      collectHumanGrips({ people }, subject, definition).map(
+        (g: Grip): [string, number, number, boolean, boolean] => [
+          g.bone ?? g.mount?.point ?? g.side,
+          g.start,
+          g.end,
+          g.mount?.seated === true,
+          g.offset !== undefined,
+        ],
+      );
 
     assert.deepEqual(summarize("cup"), [
       ["right", 0.5, 1.5, false, false],
