@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { geometryModelPart } from "../../../../test/src/features/internal/geometryModelPart";
-import { geometryPartsModel } from "../../../../test/src/features/internal/geometryPartsModel";
-import { outwardBoxMesh } from "../../../../test/src/features/internal/outwardBoxMesh";
-import { throwsError } from "../../../../test/src/features/internal/predicates";
+import { geometryModelPart } from "../../../../test/src/support/engine/geometryModelPart";
+import { geometryPartsModel } from "../../../../test/src/support/engine/geometryPartsModel";
+import { outwardBoxMesh } from "../../../../test/src/support/engine/outwardBoxMesh";
+import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**
  * `measureModelContacts` reports every part pair of a model as crossing,

@@ -1,7 +1,7 @@
-import { FOUNTAIN_LEDGER_DRAIN as DRAIN } from "../../../../test/src/features/internal/FOUNTAIN_LEDGER_DRAIN";
-import { FOUNTAIN_LEDGER_SOURCE as SOURCE } from "../../../../test/src/features/internal/FOUNTAIN_LEDGER_SOURCE";
-import { createFountainLedgerDomain as fountain } from "../../../../test/src/features/internal/createFountainLedgerDomain";
-import { flatBasin } from "../../../../test/src/features/internal/flatBasin";
+import { FOUNTAIN_LEDGER_DRAIN as DRAIN } from "../../../../test/src/support/engine/FOUNTAIN_LEDGER_DRAIN";
+import { FOUNTAIN_LEDGER_SOURCE as SOURCE } from "../../../../test/src/support/engine/FOUNTAIN_LEDGER_SOURCE";
+import { createFountainLedgerDomain as fountain } from "../../../../test/src/support/engine/createFountainLedgerDomain";
+import { flatBasin } from "../../../../test/src/support/motions/flatBasin";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";

@@ -1,11 +1,11 @@
 import type { AutoMovieViolationKind, IAutoMovieFluidDomain, IAutoMovieValidation } from "@automovie/interface";
 
-import { basinEnvironment } from "../../../../test/src/features/internal/basinEnvironment";
-import { createFluidBindingPondDomain as pondDomain } from "../../../../test/src/features/internal/createFluidBindingPondDomain";
-import { createNotchedFluidBasinEnvironment as notchedEnvironment } from "../../../../test/src/features/internal/createNotchedFluidBasinEnvironment";
-import { createVolumeLessFluidBasinEnvironment as withoutCells } from "../../../../test/src/features/internal/createVolumeLessFluidBasinEnvironment";
-import { hasViolation } from "../../../../test/src/features/internal/hasViolation";
-import { waterFeature } from "../../../../test/src/features/internal/waterFeature";
+import { basinEnvironment } from "../../../../test/src/support/motions/basinEnvironment";
+import { createFluidBindingPondDomain as pondDomain } from "../../../../test/src/support/engine/createFluidBindingPondDomain";
+import { createNotchedFluidBasinEnvironment as notchedEnvironment } from "../../../../test/src/support/engine/createNotchedFluidBasinEnvironment";
+import { createVolumeLessFluidBasinEnvironment as withoutCells } from "../../../../test/src/support/engine/createVolumeLessFluidBasinEnvironment";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { waterFeature } from "../../../../test/src/support/motions/waterFeature";
 import { nclose } from "../../../../test/src/support/numeric/nclose";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";

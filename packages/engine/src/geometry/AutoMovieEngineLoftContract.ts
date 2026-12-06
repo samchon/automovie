@@ -80,9 +80,9 @@ export namespace AutoMovieEngineLoftContract {
   }
 
   /**
-   * Least rise between two layers of a chain built from rings, mm: the gap
-   * `AutoMovieHumanHorizontalChain` has always kept, now a contract its
-   * producers meet instead of a clamp it applies.
+   * Least rise between two layers of a chain built from rings, mm: the gap a
+   * horizontal ring chain has always kept, now a contract its producers meet
+   * instead of a clamp it applies.
    */
   export const LEAST_LAYER_GAP = implementation.LEAST_LAYER_GAP;
 

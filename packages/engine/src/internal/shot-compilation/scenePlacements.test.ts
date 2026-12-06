@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { canonicalOriginTransform } from "../../../../../test/src/features/internal/canonicalOriginTransform";
+import { canonicalOriginTransform } from "../../../../../test/src/support/engine/canonicalOriginTransform";
 import { assert, test } from "../../../../../test/src/support/unit";
 
 import { scenePlacements } from "./scenePlacements";

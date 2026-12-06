@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieMotionTrajectory, IAutoMovieMotionFrameSample } from "@automovie/interface";
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 import type { AutoMovieEngineMotionBrachiation } from "../../motion/AutoMovieEngineMotionBrachiation";
 import { displacementRoundoff } from "./displacementRoundoff";
@@ -80,7 +80,7 @@ export function brachiationPrepare(
       Math.hypot(stepRoundoffX, stepRoundoffZ) +
       displacementRoundoff(swingSpan, spacing, flightGap);
     if (
-      gap > AutoMovieEngineFilmTolerance.REFINEMENT ||
+      gap > FILM_REFINEMENT ||
       gap > roundoff
     )
       return refuseKernel(
@@ -118,7 +118,7 @@ export function brachiationPrepare(
         const across: number = x * horizontal.x + z * horizontal.z;
         if (
           (mode === "continuous" && across <= 0) ||
-          error > AutoMovieEngineFilmTolerance.REFINEMENT ||
+          error > FILM_REFINEMENT ||
           errorX > stepRoundoffX + displacementRoundoff(previous.x, hold.x, x) ||
           errorZ > stepRoundoffZ + displacementRoundoff(previous.z, hold.z, z)
         )
@@ -151,13 +151,13 @@ export function brachiationPrepare(
         );
     } else {
       const error: number = Math.hypot(placedX, placedZ);
-      if (error > AutoMovieEngineFilmTolerance.REFINEMENT)
+      if (error > FILM_REFINEMENT)
         return refuseKernel(
           "holds",
           "holds[" + index + "]",
           error,
           "place the course nearer the world origin or match the spacing to the swing",
-          { maximum: AutoMovieEngineFilmTolerance.REFINEMENT, unit: "m" },
+          { maximum: FILM_REFINEMENT, unit: "m" },
         );
     }
     previous = hold;
@@ -170,7 +170,7 @@ export function brachiationPrepare(
     mode === "continuous"
       ? 0
       : Math.sqrt(
-          (AutoMovieEngineGravity.STANDARD * flightGap) / (2 * sine * cosine),
+          (STANDARD_GRAVITY * flightGap) / (2 * sine * cosine),
         );
   const swing: ICoursePhase = prepareSwing(arm, radians, flightSpeed / arm);
   const flight: ICoursePhase | null =

@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { recoverVectorRotation } from "../../rotation/readRotatedVector";
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrames } from "./IPoseFrames";
 import { createPoseFrames } from "./createPoseFrames";
@@ -127,15 +127,15 @@ export function prepareComposePoseFrames(
       let ry: number = vy + pw * ty + (pz * tx - px * tz);
       let rz: number = vz + pw * tz + (px * ty - py * tx);
       if (far[index] === 1) {
-        const recovered: IAutoMovieVector3 | null = recoverVectorRotation(
+        // The vector rotation's own owner keeps each component the direct
+        // formula represents and recovers only an overflowed one.
+        const rotated: IAutoMovieVector3 = rotateVector(
           { x: px, y: py, z: pz, w: pw },
           { x: vx, y: vy, z: vz },
         );
-        if (recovered !== null) {
-          rx = recovered.x;
-          ry = recovered.y;
-          rz = recovered.z;
-        }
+        rx = rotated.x;
+        ry = rotated.y;
+        rz = rotated.z;
       }
       place[v] = ox + rx;
       place[v + 1] = oy + ry;

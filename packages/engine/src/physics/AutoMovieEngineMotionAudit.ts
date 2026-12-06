@@ -11,8 +11,7 @@ import type {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeometry";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { preparePhysicalGeometryContact } from "../internal/physical-geometry/preparePhysicalGeometryContact";
-import { preparePhysicalGeometryShape } from "../internal/physical-geometry/preparePhysicalGeometryShape";
+import { prepareMotionAuditOverlaps } from "../internal/physical-motion-audit/prepareMotionAuditOverlaps";
 import type { ITaggedPhysicalMotionAnchor } from "../internal/physical-motion-measurement/ITaggedPhysicalMotionAnchor";
 import { tagPhysicalMotionAnchor } from "../internal/physical-motion-measurement/tagPhysicalMotionAnchor";
 
@@ -95,42 +94,8 @@ export namespace AutoMovieEngineMotionAudit {
     const pieces: readonly IRunPiece[] = audited.flatMap((body) =>
       body.segments.flatMap((segment) => segment.pieces),
     );
-    const firstOwner: string | undefined = pieces[0]?.owner.id;
-    const shapes = pieces.some(({ owner }) => owner.id !== firstOwner)
-      ? pieces.map(({ owner, bone, shape }) =>
-          preparePhysicalGeometryShape(
-            geometry,
-            {
-              body: owner.id,
-              bone,
-              shape,
-            },
-          ),
-        )
-      : [];
-    const pairs: readonly IRunPair[] = pieces.flatMap((a, i) =>
-      pieces.flatMap((b, j): IRunPair[] =>
-        j <= i || a.owner.id === b.owner.id
-          ? []
-          : [
-              {
-                i,
-                j,
-                a,
-                b,
-                contact: preparePhysicalGeometryContact(
-                  geometry,
-                  shapes[i]!,
-                  shapes[j]!,
-                ),
-                limit: Math.min(
-                  a.owner.overlapTolerance,
-                  b.owner.overlapTolerance,
-                ),
-              },
-            ],
-      ),
-    );
+    const overlaps: ReturnType<typeof prepareMotionAuditOverlaps> =
+      prepareMotionAuditOverlaps(geometry, pieces, input.allowed);
     const findings: IAutoMovieMotionAudit.IFinding[] = [];
     let previous: IAutoMoviePhysicalFrame | undefined;
     const count: number = Math.ceil((input.end - input.start) * input.rate);
@@ -252,24 +217,7 @@ export namespace AutoMovieEngineMotionAudit {
             poses.push(state);
           }
         }
-      for (const { i, j, a, b, limit, contact } of pairs) {
-        if (input.allowed(a.owner.id, a.bone, b.owner.id, b.bone, t)) continue;
-        const receipt: ReturnType<
-          IAutoMoviePreparePhysicalGeometry.IQueries["contact"]
-        > = contact(poses[i]!, poses[j]!, t);
-        if (
-          receipt &&
-          -receipt.separation - a.compression - b.compression > limit
-        )
-          findings.push({
-            time: t,
-            body: a.owner.id,
-            label: `${a.bone}/${b.owner.id}/${b.bone}`,
-            kind: "overlap",
-            actual: -receipt.separation - a.compression - b.compression,
-            limit,
-          });
-      }
+      overlaps(poses, t, findings);
       previous = frame;
     }
     return { samples: count + 1, findings };
@@ -474,14 +422,5 @@ export namespace AutoMovieEngineMotionAudit {
     shape: IAutoMovieMotionGeometry["segments"][number]["shapes"][number];
     lowest: (pose: IAutoMovieRigidTransform) => number;
     compression: number;
-  }
-
-  interface IRunPair {
-    i: number;
-    j: number;
-    a: IRunPiece;
-    b: IRunPiece;
-    contact: ReturnType<typeof preparePhysicalGeometryContact>;
-    limit: number;
   }
 }

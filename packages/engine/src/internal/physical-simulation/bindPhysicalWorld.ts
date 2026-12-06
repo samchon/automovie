@@ -17,11 +17,11 @@ import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { preparePhysicalTargetSampler } from "../physical-contact-targets/preparePhysicalTargetSampler";
+import type { IXpbdWorldBuilder } from "../xpbd-world/IXpbdWorldBuilder";
 
 /**
  * Create the world's bodies, colliders and joints for every admitted body, or
@@ -32,7 +32,7 @@ import { preparePhysicalTargetSampler } from "../physical-contact-targets/prepar
  * with friction 0.7.
  */
 export function bindPhysicalWorld(
-  world: AutoMovieEngineXpbdWorld,
+  world: IXpbdWorldBuilder,
   input: IAutoMoviePhysicalSimulationInput.IInput,
   restored: boolean,
 ): IAutoMovieEnginePhysicalBinding {

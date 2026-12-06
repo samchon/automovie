@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepGirthTube } from "../../../../test/src/features/internal/sweepGirthTube";
-import { sweepRowPerimeter } from "../../../../test/src/features/internal/sweepRowPerimeter";
+import { sweepGirthTube } from "../../../../test/src/support/engine/sweepGirthTube";
+import { sweepRowPerimeter } from "../../../../test/src/support/engine/sweepRowPerimeter";
 
 /**
  * A ring that declares a perimeter holds the subdivided limit surface's

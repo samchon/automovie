@@ -100,6 +100,7 @@ import { SWING_TWIST_EDGE } from "../internal/joint-rom/SWING_TWIST_EDGE";
 import { prepareToClinicalAngle as prepareClinicalAngleReader } from "../internal/joint-rom/prepareToClinicalAngle";
 import { prepareToRigAngle as prepareRigAngleReader } from "../internal/joint-rom/prepareToRigAngle";
 import { readJointRomConstraint } from "../internal/joint-rom/readJointRomConstraint";
+import { swingConeAngle as readSwingConeAngle } from "../internal/joint-rom/swingConeAngle";
 import { restRelativeConstraint as convertRestRelativeConstraint } from "../internal/joint-rom/restRelativeConstraint";
 import { prepareClampJointRomValues } from "../internal/joint-rom/prepareClampJointRomValues";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
@@ -152,7 +153,11 @@ import { prepareBoxRefusedArcs } from "../internal/joint-rom/prepareBoxRefusedAr
 import type { IHingedSwivelNearProps } from "../internal/kinematics/hinged-swivel/IHingedSwivelNearProps";
 import { prepareHingedSwivelNear } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelNear";
 import { prepareRefineHingedSwivel } from "../internal/hinged-arm-fit/prepareRefineHingedSwivel";
-import { prepareResolvePoseBone } from "../internal/kinematics/prepareResolvePoseBone";
+import { indexSkeletonTopology as indexTopology } from "../internal/kinematics/forward-kinematics/indexSkeletonTopology";
+import { prepareJointComposer } from "../internal/kinematics/forward-kinematics/prepareJointComposer";
+import { preparePoseResolution } from "../internal/kinematics/forward-kinematics/preparePoseResolution";
+import { refusedOnUse } from "../internal/kinematics/joint-axes/refusedOnUse";
+import { skeletonJointAxes as mergeSkeletonJointAxes } from "../internal/kinematics/joint-axes/skeletonJointAxes";
 import { prepareSphericalBoxMiss } from "../internal/joint-rom/prepareSphericalBoxMiss";
 import { prepareSwingTwistExcludedSwivels } from "../internal/joint-rom/prepareSwingTwistExcludedSwivels";
 import { prepareSwingTwistRefusedArcs } from "../internal/joint-rom/prepareSwingTwistRefusedArcs";
@@ -2673,88 +2678,6 @@ export namespace AutoMovieEngineKinematics {
     return modules;
   }
 
-  function preparePoseResolution(
-    skeleton: IAutoMovieSkeleton,
-    jointAxes:
-      | Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
-      | undefined,
-    restFrames:
-      | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
-      | undefined,
-    topology: IAutoMovieSkeletonTopology,
-    requested: readonly AutoMovieHumanoidBone[] | undefined,
-    indexed: boolean,
-  ): (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] {
-    const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-      AutoMovieEngineKinematics.skeletonJointAxes(skeleton, jointAxes);
-    const fallback: IJointComposer = prepareJointComposer(undefined, undefined);
-    const composers: (IJointComposer | undefined)[] = [];
-    if (axes !== NO_JOINT_AXES || restFrames !== undefined)
-      for (const bone of AutoMovieEngineBoneNames) {
-        const basis: IAutoMovieJointAxes | undefined = axes[bone];
-        const frame: IAutoMovieRestFrame | undefined = restFrames?.[bone];
-        if (basis !== undefined || frame !== undefined)
-          composers[AutoMovieEngineBoneIndex[bone]] = prepareJointComposer(
-            basis,
-            frame,
-          );
-      }
-
-    const demand: boolean[] = [];
-    for (const bone of requested ?? [])
-      demand[AutoMovieEngineBoneIndex[bone]] = true;
-
-    // Reserve the parent row before visiting children. Keep only demanded paths.
-    // Parent rows index composed frames as in ozz-animation's LocalToModelJob.
-    // https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/src/animation/runtime/local_to_model_job.cc
-    const links: IPoseLink[] = [];
-    let nextOutput: number = 0;
-    function visit(bone: IAutoMovieBone, parent: number): void {
-      const place: number = links.length;
-      const index: number = AutoMovieEngineBoneIndex[bone.bone];
-      const output: number =
-        requested === undefined || demand[index] === true
-          ? indexed
-            ? index
-            : nextOutput++
-          : -1;
-      ++links.length;
-      for (const child of topology.children[index] ?? []) visit(child, place);
-      if (output < 0 && links.length === place + 1) --links.length;
-      else links[place] = {
-        index,
-        parent,
-        output,
-        resolve: prepareResolvePoseBone(bone),
-      };
-    }
-    for (const root of topology.roots) visit(root, -1);
-
-    return (pose: IAutoMoviePose): IAutoMovieResolvedBone[] => {
-      const articulation: (IAutoMovieQuaternion | undefined)[] = [];
-      for (const joint of pose.joints) {
-        const index: number = AutoMovieEngineBoneIndex[joint.bone];
-        articulation[index] = (composers[index] ?? fallback)(joint);
-      }
-      const root: IAutoMoviePose["root"] = pose.root;
-      const rootTranslation: IAutoMovieVector3 = root?.translation ?? WORLD_ORIGIN;
-      const rootRotation: IAutoMovieQuaternion = root?.rotation ?? REST_ROTATION;
-      const read: IAutoMovieResolvedBone[] = [];
-      const resolved: IAutoMovieResolvedBone[] = [];
-      for (const link of links) {
-        const parent: IAutoMovieResolvedBone | undefined = read[link.parent];
-        const reading: IAutoMovieResolvedBone = link.resolve(
-          parent === undefined ? rootRotation : parent.worldRotation,
-          parent === undefined ? rootTranslation : parent.worldPosition,
-          articulation[link.index] ?? REST_ROTATION,
-        );
-        read.push(reading);
-        if (link.output >= 0) resolved[link.output] = reading;
-      }
-      return resolved;
-    };
-  }
-
   /**
    * The depth a pressed human skin gives, metres: 10 mm. Two of one body's own
    * rigid modules or collision solids that meet within it rest against each
@@ -2994,22 +2917,7 @@ export namespace AutoMovieEngineKinematics {
     skeleton: IAutoMovieSkeleton,
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   ): Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> {
-    const declared: readonly IAutoMovieBone[] = skeleton.bones.filter(
-      (bone: IAutoMovieBone): boolean => bone.axes !== undefined,
-    );
-    return declared.length === 0
-      ? (jointAxes ?? NO_JOINT_AXES)
-      : {
-          ...jointAxes,
-          ...Object.fromEntries(
-            declared.map(
-              (bone: IAutoMovieBone): [string, IAutoMovieJointAxes] => [
-                bone.bone,
-                bone.axes!,
-              ],
-            ),
-          ),
-        };
+    return mergeSkeletonJointAxes(skeleton, jointAxes);
   }
 
   /**
@@ -3766,31 +3674,7 @@ export namespace AutoMovieEngineKinematics {
   export function indexSkeletonTopology(
     skeleton: IAutoMovieSkeleton,
   ): IAutoMovieSkeletonTopology {
-    const roots: IAutoMovieBone[] = [];
-    const children: (IAutoMovieBone[] | undefined)[] = [];
-    const named: boolean[] = [];
-    for (const bone of skeleton.bones) {
-      const index: number = AutoMovieEngineBoneIndex[bone.bone];
-      if (named[index] === true)
-        throw new Error(`Skeleton topology has duplicate bone "${bone.bone}".`);
-      named[index] = true;
-      if (bone.parent === null) {
-        roots.push(bone);
-        continue;
-      }
-      const parent: number = AutoMovieEngineBoneIndex[bone.parent];
-      const siblings: IAutoMovieBone[] = children[parent] ?? [];
-      siblings.push(bone);
-      children[parent] = siblings;
-    }
-    const reachableBones: AutoMovieHumanoidBone[] = [];
-    function walk(bone: IAutoMovieBone): void {
-      reachableBones.push(bone.bone);
-      for (const child of children[AutoMovieEngineBoneIndex[bone.bone]] ?? [])
-        walk(child);
-    }
-    for (const root of roots) walk(root);
-    return { roots, children, reachableBones };
+    return indexTopology(skeleton);
   }
 
   /**
@@ -5416,14 +5300,7 @@ export namespace AutoMovieEngineKinematics {
    * periodic and are not universally monotonic from zero.
    */
   export function swingConeAngle(flexion: number, abduction: number): number {
-    return (
-      (Math.acos(
-        Math.cos((flexion * Math.PI) / 360) *
-          Math.cos((abduction * Math.PI) / 360),
-      ) *
-        360) /
-      Math.PI
-    );
+    return readSwingConeAngle(flexion, abduction);
   }
 
   /**
@@ -7496,34 +7373,6 @@ export namespace AutoMovieEngineKinematics {
 }
 
 /*
- * The articulation and the root of a pose that gives none: read only.
- */
-const REST_ROTATION: IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.identity();
-
-/*
- * The origin of a pose without a root: read only.
- */
-const WORLD_ORIGIN: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
-
-/*
- * Prepare one bone's composer on its axes and rest frame; a basis that refuses
- * refuses that bone's own joints alone.
- */
-function prepareJointComposer(
-  axes: IAutoMovieJointAxes | undefined,
-  frame: IAutoMovieRestFrame | undefined,
-): IJointComposer {
-  return refusedOnUse<IJointComposer>(
-    axes,
-    "jointToQuaternion axes",
-    (): IJointComposer =>
-      AutoMovieEngineKinematics.prepareJointToQuaternion(axes, frame),
-    (refuse: () => never): IJointComposer => refuse,
-  );
-}
-
-/*
  * Prepare one bone's reading on its axes, rest frame and domain; a basis that
  * refuses refuses that bone's own rotations alone.
  */
@@ -7550,40 +7399,9 @@ function prepareJointReader(
 }
 
 /*
- * A preparation on a bone's axes, or where `normalizeJointAxes` refuses them,
- * the reader that throws that same refusal where it is used.
- */
-function refusedOnUse<Prepared>(
-  axes: IAutoMovieJointAxes | undefined,
-  path: string,
-  prepare: () => Prepared,
-  refused: (refuse: () => never) => Prepared,
-): Prepared {
-  const issue: IAutoMovieJointAxesIssue | undefined =
-    axes === undefined
-      ? undefined
-      : AutoMovieEngineKinematics.validateJointAxesBasis(axes, path)[0];
-  return issue === undefined
-    ? prepare()
-    : refused((): never => {
-        throw new Error(`${issue.path} ${issue.expected}`);
-      });
-}
-
-/*
  * A bone's bone-local rotation of its clinical angles.
  */
 type IJointComposer = AutoMovieEngineKinematicsJointRotation.IComposer;
-
-/*
- * One retained bone's canonical index, parent row and output slot.
- */
-interface IPoseLink {
-  index: number;
-  parent: number;
-  output: number;
-  resolve: ReturnType<typeof prepareResolvePoseBone>;
-}
 
 /*
  * One bone of a prepared rig with its own and its parent's index, -1 at a root.
@@ -7972,12 +7790,6 @@ interface IReachPoseScoreResult {
   deviation: number;
 }
 
-/*
- * The empty table returned when neither the bones nor the host declare axes.
- */
-const NO_JOINT_AXES: Partial<
-  Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
-> = {};
 
 function acosDeg(x: number): number {
   return (Math.acos(Math.min(1, Math.max(-1, x))) * 180) / Math.PI;

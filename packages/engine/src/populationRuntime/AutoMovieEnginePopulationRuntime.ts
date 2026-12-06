@@ -1,53 +1,44 @@
-import {
+import type {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledInstancePrototype,
-  IAutoMovieExplicitInstanceTransform,
-  IAutoMovieFormationBounds,
-  IAutoMovieFormationDesign,
+  IAutoMovieCompiledInstanceSet,
+  IAutoMovieCompiledPopulationRepresentation,
+  IAutoMovieCreateCompiledSlotSummary,
+  IAutoMovieCreateSourceOracle,
   IAutoMovieFormationSlot,
+  IAutoMovieInstancePrototypeChoices,
+  IAutoMovieInstanceSetPlacement,
   IAutoMovieInstanceSlot,
+  IAutoMovieMaterializeCompiledFormation,
+  IAutoMovieMaterializeCompiledFormationInventory,
+  IAutoMovieMaterializeCompiledInstanceSet,
+  IAutoMovieMaterializeCompiledInstanceSetInventory,
   IAutoMovieModel,
+  IAutoMoviePlacementSummary,
+  IAutoMovieSelectInstancePrototype,
+  IAutoMovieSourceOracle,
+  IAutoMovieSummarizeCompiledSlotChunks,
   IAutoMovieVector3,
-  type AutoMovieFormationCapability,
-  type IAutoMovieCompiledFormationHero,
-  type IAutoMovieCompiledFormationLod,
-  type IAutoMovieCompiledInstanceSet,
-  type IAutoMovieCompiledPopulationRepresentation,
-  type IAutoMovieCreateCompiledSlotSummary,
-  type IAutoMovieCreateSourceOracle,
-  type IAutoMovieFormationGrounding,
-  type IAutoMovieFormationLayout,
-  type IAutoMovieInstancePrototypeChoices,
-  type IAutoMovieInstanceSetDesign,
-  type IAutoMovieInstanceSetLayout,
-  type IAutoMovieInstanceSetPlacement,
-  type IAutoMovieInstanceVariation,
-  type IAutoMovieMaterializeCompiledFormation,
-  type IAutoMovieMaterializeCompiledFormationInventory,
-  type IAutoMovieMaterializeCompiledInstanceSet,
-  type IAutoMovieMaterializeCompiledInstanceSetInventory,
-  type IAutoMovieModelLod,
-  type IAutoMoviePlacementSummary,
-  type IAutoMovieQuaternion,
-  type IAutoMovieSelectInstancePrototype,
-  type IAutoMovieSourceOracle,
-  type IAutoMovieSummarizeCompiledSlotChunks,
-  type IAutoMovieWorldRoute,
-  type IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
-import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
-import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
-import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
-import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineFormationChunkSize } from "./AutoMovieEngineFormationChunkSize";
-import { AutoMovieEngineInstanceChunkSize } from "./AutoMovieEngineInstanceChunkSize";
-import { AutoMovieEnginePopulationFormation } from "./AutoMovieEnginePopulationFormation";
+import { prepareFormationSlotPosition } from "../internal/population-formation/prepareFormationSlotPosition";
+import { compiledFormationSlot as compiledFormationSlotImplementation } from "../internal/population-runtime/compiledFormationSlot";
+import { compiledLodModelDigest as compiledLodModelDigestImplementation } from "../internal/population-runtime/compiledLodModelDigest";
+import { compiledPopulationRepresentation as compiledPopulationRepresentationImplementation } from "../internal/population-runtime/compiledPopulationRepresentation";
+import { createCompiledSlotSummary as createCompiledSlotSummaryImplementation } from "../internal/population-runtime/createCompiledSlotSummary";
+import { createSourceOracle } from "../internal/population-runtime/createSourceOracle";
+import { instanceAddress } from "../internal/population-runtime/instanceAddress";
+import { instanceAddressSlot } from "../internal/population-runtime/instanceAddressSlot";
+import { instancePrototypeChoices as instancePrototypeChoicesImplementation } from "../internal/population-runtime/instancePrototypeChoices";
+import { materializeCompiledFormation as materializeCompiledFormationImplementation } from "../internal/population-runtime/materializeCompiledFormation";
+import { materializeCompiledFormationInventory as materializeCompiledFormationInventoryImplementation } from "../internal/population-runtime/materializeCompiledFormationInventory";
+import { materializeCompiledInstanceSet as materializeCompiledInstanceSetImplementation } from "../internal/population-runtime/materializeCompiledInstanceSet";
+import { materializeCompiledInstanceSetInventory as materializeCompiledInstanceSetInventoryImplementation } from "../internal/population-runtime/materializeCompiledInstanceSetInventory";
+import { prepareCompiledFormationSlot as prepareCompiledFormationSlotImplementation } from "../internal/population-runtime/prepareCompiledFormationSlot";
+import { prepareInstanceSlot as prepareInstanceSlotImplementation } from "../internal/population-runtime/prepareInstanceSlot";
+import { prepareSelectInstancePrototype as prepareSelectInstancePrototypeImplementation } from "../internal/population-runtime/prepareSelectInstancePrototype";
+import { summarizeCompiledSlotChunks as summarizeCompiledSlotChunksImplementation } from "../internal/population-runtime/summarizeCompiledSlotChunks";
+import { summarizeCompiledSlotRange as summarizeCompiledSlotRangeImplementation } from "../internal/population-runtime/summarizeCompiledSlotRange";
 
 /** Public operations for Auto Movie Engine Population Runtime. */
 export namespace AutoMovieEnginePopulationRuntime {
@@ -73,35 +64,16 @@ export namespace AutoMovieEnginePopulationRuntime {
     formation: IAutoMovieCompiledFormation,
     slot: number,
   ): IAutoMovieFormationSlot {
-    return AutoMovieEnginePopulationFormation.formationSlotRecord(formation, slot, {
-      actor:
-        formation.heroes.find(
-          (hero: IAutoMovieCompiledFormationHero): boolean => hero.slot === slot,
-        )?.actor ?? null,
-      position: AutoMovieEnginePopulationFormation.formationSlotPosition(formation, slot),
-    });
+    return compiledFormationSlotImplementation(formation, slot);
   }
 
   /** Prepare repeated placement of slots of one compiled formation. */
   export function prepareCompiledFormationSlot(
     formation: IAutoMovieCompiledFormation,
     position: (slot: number) => IAutoMovieVector3 =
-      AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(
-        formation,
-      ),
+      prepareFormationSlotPosition(formation),
   ): (slot: number) => IAutoMovieFormationSlot {
-    const heroes = new Map<number, string>();
-    for (const hero of formation.heroes)
-      if (!Number.isNaN(hero.slot) && !heroes.has(hero.slot))
-        heroes.set(hero.slot, hero.actor);
-    return (slot) => AutoMovieEnginePopulationFormation.formationSlotRecord(
-      formation,
-      slot,
-      {
-        actor: heroes.get(slot) ?? null,
-        position: position(slot),
-      },
-    );
+    return prepareCompiledFormationSlotImplementation(formation, position);
   }
 
   /**
@@ -122,46 +94,12 @@ export namespace AutoMovieEnginePopulationRuntime {
     models: ReadonlyMap<string, IAutoMovieModel>,
     id: string,
   ): string {
-    const model: IAutoMovieModel | undefined = models.get(id);
-    if (model === undefined)
-      return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-        AutoMovieEngineCanonicalJson.canonicalize({ id, missing: true }),
-      );
-    try {
-      return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-        AutoMovieEngineCanonicalJson.canonicalize(model),
-      );
-    } catch {
-      return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-        AutoMovieEngineCanonicalJson.canonicalize({ id, unencodable: true }),
-      );
-    }
+    return compiledLodModelDigestImplementation(models, id);
   }
 
   /** Create a call-owned bounds and running-mean fold for ascending slot points. */
   export function createCompiledSlotSummary(): IAutoMovieCreateCompiledSlotSummary.IResult {
-    const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
-    const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
-    const centroid: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    let seen: number = 0;
-    return {
-      add: (point: IAutoMovieVector3): void => {
-        min.x = Math.min(min.x, point.x);
-        min.y = Math.min(min.y, point.y);
-        min.z = Math.min(min.z, point.z);
-        max.x = Math.max(max.x, point.x);
-        max.y = Math.max(max.y, point.y);
-        max.z = Math.max(max.z, point.z);
-        ++seen;
-        centroid.x = centroid.x * ((seen - 1) / seen) + point.x / seen;
-        centroid.y = centroid.y * ((seen - 1) / seen) + point.y / seen;
-        centroid.z = centroid.z * ((seen - 1) / seen) + point.z / seen;
-      },
-      finish: (): ICreateCompiledSlotSummaryFinishResult => ({
-        bounds: { min, max },
-        centroid,
-      }),
-    };
+    return createCompiledSlotSummaryImplementation();
   }
 
   /**
@@ -199,34 +137,7 @@ export namespace AutoMovieEnginePopulationRuntime {
   export function prepareInstanceSlot(
     instanceSet: IAutoMovieInstanceSetPlacement,
   ): (slot: number) => IAutoMovieInstanceSlot {
-    const seeded: (slot: number) => IAutoMovieQuaternion =
-      prepareSeededInstanceRotation(instanceSet);
-    const radians: number = (instanceSet.facingDeg * Math.PI) / 180;
-    const cosine: number = Math.cos(radians);
-    const sine: number = Math.sin(radians);
-    const facing = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-      instanceSet.facingDeg,
-    );
-    const ground =
-      instanceSet.layout.kind === "scatter" && instanceSet.layout.ground !== undefined
-        ? prepareSurfaceGround({
-            height: instanceSet.layout.ground,
-          })
-        : undefined;
-    const prototype = prepareSelectInstancePrototype(instanceSet);
-    const point = prepareLocalInstancePoint(instanceSet);
-    return (slot: number): IAutoMovieInstanceSlot =>
-      readInstanceSlot(
-        instanceSet,
-        seeded,
-        cosine,
-        sine,
-        facing,
-        ground,
-        prototype,
-        point,
-        slot,
-      );
+    return prepareInstanceSlotImplementation(instanceSet);
   }
 
   /**
@@ -241,29 +152,7 @@ export namespace AutoMovieEnginePopulationRuntime {
   export function materializeCompiledFormationInventory(
     props: IAutoMovieMaterializeCompiledFormationInventory.IProps,
   ): Readonly<Record<string, IAutoMovieCompiledFormation>> {
-    return Object.fromEntries(
-      [...props.formations]
-        .sort(
-          (
-            [left]: [string, IAutoMovieFormationDesign],
-            [right]: [string, IAutoMovieFormationDesign],
-          ): number => AutoMovieEngineText.compareCodeUnits(left, right),
-        )
-        .map(
-          ([id, formation]: [string, IAutoMovieFormationDesign]): [
-            string,
-            IAutoMovieCompiledFormation,
-          ] => [
-            id,
-            materializeCompiledFormation({
-              formation,
-              models: props.models,
-              projectionRadii: props.projectionRadii,
-              surfaces: props.surfaces,
-            }),
-          ],
-        ),
-    );
+    return materializeCompiledFormationInventoryImplementation(props);
   }
 
   /**
@@ -289,116 +178,7 @@ export namespace AutoMovieEnginePopulationRuntime {
   export function materializeCompiledInstanceSet(
     props: IAutoMovieMaterializeCompiledInstanceSet.IProps,
   ): IAutoMovieCompiledInstanceSet {
-    const instanceSet: IAutoMovieInstanceSetDesign = props.instanceSet;
-    const layout: IAutoMovieInstanceSetLayout = instanceSet.layout;
-    const models: ReadonlyMap<string, IAutoMovieModel> =
-      props.models ?? new Map<string, IAutoMovieModel>();
-    const projectionRadii: ReadonlyMap<string, number> =
-      props.projectionRadii ?? new Map<string, number>();
-    const route: IAutoMovieWorldRoute | null =
-      layout.kind === "along-route"
-        ? (props.world.routes.find(
-            (candidate: IAutoMovieWorldRoute): boolean =>
-              candidate.id === layout.route,
-          ) ?? null)
-        : null;
-    const placement: IAutoMovieInstanceSetPlacement = {
-      id: instanceSet.id,
-      count: instanceSet.count,
-      model: instanceSet.model,
-      layout,
-      route,
-      anchor: instanceSet.anchor,
-      facingDeg: instanceSet.facingDeg,
-      seed: instanceSet.seed,
-      variation: instanceSet.variation,
-      ...(instanceSet.prototypes === undefined
-        ? {}
-        : {
-            prototypes: [
-              { id: "default", model: instanceSet.model, weight: 1 },
-              ...instanceSet.prototypes,
-            ],
-          }),
-    };
-    const slotOf: (slot: number) => IAutoMovieInstanceSlot =
-      prepareInstanceSlot(placement);
-    function position(slot: number): IAutoMovieVector3 {
-      return slotOf(slot).position;
-    }
-    const measured: IAutoMovieSummarizeCompiledSlotChunks.IResult =
-      summarizeCompiledSlotChunks(
-        instanceSet.count,
-        AutoMovieEngineInstanceChunkSize,
-        position,
-      );
-    const chunks: typeof measured.chunks = measured.chunks;
-    const summary: typeof measured.summary = measured.summary;
-    function compilePrototype(
-      prototype: IMaterializeCompiledInstanceSetCompilePrototype,
-    ): IMaterializeCompiledInstanceSetCompilePrototypeResult {
-      const representation: IMaterializeCompiledInstanceSetRepresentation =
-        compiledPopulationRepresentation({
-          model: prototype.model,
-          tiers: prototype.lod ?? [],
-          models,
-          projectionRadii,
-        });
-      return {
-        id: prototype.id,
-        model: prototype.model,
-        weight: prototype.weight,
-        lod: representation.lod,
-        projectionRadius: representation.projectionRadius,
-      };
-    }
-    const defaultPrototype: IMaterializeCompiledInstanceSetDefaultPrototype =
-      compilePrototype({
-        id: "default",
-        model: instanceSet.model,
-        weight: 1,
-        lod: instanceSet.lod,
-      });
-    const prototypes: IMaterializeCompiledInstanceSetPrototype[] | undefined =
-      instanceSet.prototypes === undefined
-        ? undefined
-        : [defaultPrototype, ...instanceSet.prototypes.map(compilePrototype)];
-    const core: IMaterializeCompiledInstanceSetCore = {
-      version: 1 as const,
-      id: instanceSet.id,
-      count: instanceSet.count,
-      model: instanceSet.model,
-      ...(prototypes === undefined ? {} : { prototypes }),
-      layout: structuredClone(layout),
-      route: route === null ? null : structuredClone(route),
-      anchor: structuredClone(instanceSet.anchor),
-      facingDeg: instanceSet.facingDeg,
-      seed: instanceSet.seed,
-      variation: structuredClone(instanceSet.variation),
-      ...summary,
-      projectionRadius:
-        prototypes === undefined
-          ? defaultPrototype.projectionRadius
-          : Math.max(
-              ...prototypes.map(
-                (prototype: {
-                  lod: IAutoMovieCompiledFormationLod[];
-                  projectionRadius: number;
-                  id: string;
-                  model: string;
-                  weight: number;
-                }): number => prototype.projectionRadius,
-              ),
-            ),
-      chunks,
-      lod: defaultPrototype.lod,
-    };
-    return {
-      ...core,
-      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-        AutoMovieEngineCanonicalJson.canonicalize(core),
-      ),
-    };
+    return materializeCompiledInstanceSetImplementation(props);
   }
 
   /**
@@ -412,28 +192,7 @@ export namespace AutoMovieEnginePopulationRuntime {
   export function materializeCompiledInstanceSetInventory(
     props: IAutoMovieMaterializeCompiledInstanceSetInventory.IProps,
   ): Readonly<Record<string, IAutoMovieCompiledInstanceSet>> {
-    return Object.fromEntries(
-      [...(props.world.instanceSets ?? [])]
-        .sort(
-          (
-            left: IAutoMovieInstanceSetDesign,
-            right: IAutoMovieInstanceSetDesign,
-          ): number => AutoMovieEngineText.compareCodeUnits(left.id, right.id),
-        )
-        .map(
-          (
-            instanceSet: IAutoMovieInstanceSetDesign,
-          ): [string, IAutoMovieCompiledInstanceSet] => [
-            instanceSet.id,
-            materializeCompiledInstanceSet({
-              instanceSet,
-              world: props.world,
-              models: props.models,
-              projectionRadii: props.projectionRadii,
-            }),
-          ],
-        ),
-    );
+    return materializeCompiledInstanceSetInventoryImplementation(props);
   }
 
   /**
@@ -464,7 +223,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     explicit: string | undefined,
   ): | Choice
     | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight"> {
-    return prepareSelectInstancePrototype(instanceSet)(slot, explicit);
+    return prepareSelectInstancePrototypeImplementation(instanceSet)(slot, explicit);
   }
 
   /**
@@ -480,46 +239,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     slot: number,
     explicit: string | undefined,
   ) => Choice | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight"> {
-    const choices: readonly (
-      | Choice
-      | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight">
-    )[] = instancePrototypeChoices(instanceSet);
-    if (choices.length === 0) return (): never => {
-      throw new Error(
-        `Instance set "${instanceSet.id}" has no prototype choices.`,
-      );
-    };
-    const byId = new Map<string, (typeof choices)[number]>();
-    for (const choice of choices)
-      if (!byId.has(choice.id)) byId.set(choice.id, choice);
-    const total: number = choices.reduce(
-      (
-        sum: number,
-        choice:
-          | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight">
-          | Choice,
-      ): number => sum + choice.weight,
-      0,
-    );
-    return (slot, explicit) => {
-      if (explicit !== undefined) {
-        const selected = byId.get(explicit);
-        if (selected === undefined)
-          throw new Error(
-            `Instance set "${instanceSet.id}" slot ${slot} references missing prototype "${explicit}".`,
-          );
-        return selected;
-      }
-      let sample =
-        AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x70726f74) *
-        total;
-      for (let index = 0; index < choices.length - 1; ++index) {
-        const choice = choices[index]!;
-        if (sample < choice.weight) return choice;
-        sample -= choice.weight;
-      }
-      return choices.at(-1)!;
-    };
+    return prepareSelectInstancePrototypeImplementation(instanceSet);
   }
 
   /**
@@ -531,26 +251,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     chunkSize: number,
     position: (slot: number) => IAutoMovieVector3,
   ): IAutoMovieSummarizeCompiledSlotChunks.IResult {
-    const whole: IAutoMovieCreateCompiledSlotSummary.IResult =
-      createCompiledSlotSummary();
-    const chunks: Array<ISummarizeCompiledSlotChunksChunk> = [];
-    for (let start: number = 0; start < count; start += chunkSize) {
-      const size: number = Math.min(chunkSize, count - start);
-      const chunk: IAutoMovieCreateCompiledSlotSummary.IResult =
-        createCompiledSlotSummary();
-      for (let slot: number = start; slot < start + size; ++slot) {
-        const point: IAutoMovieVector3 = position(slot);
-        chunk.add(point);
-        whole.add(point);
-      }
-      chunks.push({
-        index: chunks.length,
-        start,
-        count: size,
-        ...chunk.finish(),
-      });
-    }
-    return { chunks, summary: whole.finish() };
+    return summarizeCompiledSlotChunksImplementation(count, chunkSize, position);
   }
 
   /**
@@ -571,13 +272,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     count: number,
     position: (slot: number) => IAutoMovieVector3,
   ): IAutoMoviePlacementSummary {
-    const summary: IAutoMovieCreateCompiledSlotSummary.IResult =
-      createCompiledSlotSummary();
-    for (let slot: number = start; slot < start + count; ++slot) {
-      const point: IAutoMovieVector3 = position(slot);
-      summary.add(point);
-    }
-    return summary.finish();
+    return summarizeCompiledSlotRangeImplementation(start, count, position);
   }
 
   /**
@@ -597,11 +292,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     set: IAutoMovieCompiledInstanceSet,
     slot: number,
   ): string {
-    const explicit: IAutoMovieExplicitInstanceTransform | undefined =
-      set.layout.kind === "explicit" ? set.layout.transforms[slot] : undefined;
-    return explicit === undefined
-      ? `instance:${set.id}:slot:${String(slot).padStart(6, "0")}`
-      : `instance:${set.id}:${explicit.id}`;
+    return instanceAddress(set, slot);
   }
 
   /**
@@ -621,19 +312,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     set: IAutoMovieCompiledInstanceSet,
     address: string,
   ): number | null {
-    if (set.layout.kind === "explicit") {
-      const slot: number = set.layout.transforms.findIndex(
-        (transform: IAutoMovieExplicitInstanceTransform): boolean =>
-          `instance:${set.id}:${transform.id}` === address,
-      );
-      return slot >= 0 && slot < set.count ? slot : null;
-    }
-    const prefix: string = `instance:${set.id}:slot:`;
-    if (!address.startsWith(prefix)) return null;
-    const suffix: string = address.slice(prefix.length);
-    if (!/^\d{6}$/.test(suffix)) return null;
-    const slot: number = Number(suffix);
-    return slot < set.count ? slot : null;
+    return instanceAddressSlot(set, address);
   }
 
   /**
@@ -666,27 +345,7 @@ export namespace AutoMovieEnginePopulationRuntime {
   export function createAutoMovieSourceOracle(
     props: IAutoMovieCreateSourceOracle.IProps,
   ): IAutoMovieSourceOracle {
-    return {
-      distance: (
-        left: ICreateSourceOracleDistanceLeft,
-        right: ICreateSourceOracleDistanceRight,
-      ): number =>
-        Math.hypot(left.x - right.x, left.y - right.y, left.z - right.z),
-      groundHeight: (point: ICreateSourceOracleGroundHeightPoint): number =>
-        prepareReadGroundHeight(props.world.surfaces)(point) ?? 0,
-      formationSlot: (id: string, slot: number): IAutoMovieFormationSlot => {
-        if (Object.hasOwn(props.formationRuntime, id) === false)
-          throw new RangeError(`Formation "${id}" is unavailable.`);
-        return compiledFormationSlot(props.formationRuntime[id]!, slot);
-      },
-      instanceSlot: (
-        id: string,
-      ): ((slot: number) => IAutoMovieInstanceSlot) => {
-        if (Object.hasOwn(props.instanceSetRuntime, id) === false)
-          throw new RangeError(`Instance set "${id}" is unavailable.`);
-        return prepareInstanceSlot(props.instanceSetRuntime[id]!);
-      },
-    };
+    return createSourceOracle(props);
   }
 
   /**
@@ -714,35 +373,7 @@ export namespace AutoMovieEnginePopulationRuntime {
   export function compiledPopulationRepresentation(
     props: IAutoMovieCompiledPopulationRepresentation.IProps,
   ): IAutoMovieCompiledPopulationRepresentation.IResult {
-    const lod: IAutoMovieCompiledFormationLod[] = (
-      props.tiers.length === 0
-        ? [
-            {
-              tier: "near" as const,
-              maxDistance: null,
-              model: props.model,
-            },
-          ]
-        : props.tiers
-    ).map(
-      (item: IAutoMovieModelLod): IAutoMovieCompiledFormationLod => ({
-        ...item,
-        modelDigest: compiledLodModelDigest(props.models, item.model),
-        runtimeModel: productionRuntimeModelId(item.model),
-      }),
-    );
-    return {
-      lod,
-      projectionRadius: Math.max(
-        0.01,
-        ...lod.map(
-          (item: IAutoMovieCompiledFormationLod): number =>
-            props.projectionRadii.get(item.model) ??
-            props.projectionRadii.get(props.model) ??
-            0.5,
-        ),
-      ),
-    };
+    return compiledPopulationRepresentationImplementation(props);
   }
 
   /**
@@ -766,11 +397,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     | Choice
     | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight">
   )[] {
-    return (
-      instanceSet.prototypes ?? [
-        { id: "default", model: instanceSet.model, weight: 1 },
-      ]
-    );
+    return instancePrototypeChoicesImplementation(instanceSet);
   }
 
   /**
@@ -800,757 +427,6 @@ export namespace AutoMovieEnginePopulationRuntime {
   export function materializeCompiledFormation(
     props: IAutoMovieMaterializeCompiledFormation.IProps,
   ): IAutoMovieCompiledFormation {
-    const formation: IAutoMovieFormationDesign = props.formation;
-    const grounded: IMaterializeCompiledFormationGrounded = groundFormation(
-      formation,
-      props.surfaces ?? [],
-    );
-    const position = AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(
-      grounded.formation,
-    );
-    const heroes: Set<number> = new Set(
-      formation.heroOverrides.map(
-        (hero: { slot: number; actor: string }): number => hero.slot,
-      ),
-    );
-    const measured: IAutoMovieSummarizeCompiledSlotChunks.IResult =
-      summarizeCompiledSlotChunks(
-        formation.count,
-        AutoMovieEngineFormationChunkSize,
-        position,
-      );
-    const chunks: IMaterializeCompiledFormationChunk[] = measured.chunks.map(
-      (
-        chunk: (typeof measured.chunks)[number],
-      ): {
-        bounds: IAutoMovieFormationBounds;
-        centroid: IAutoMovieVector3;
-        index: number;
-        start: number;
-        count: number;
-        anonymousCount: number;
-      } => {
-        const { start, count }: { start: number; count: number } = chunk;
-        let anonymousCount: number = count;
-        for (const slot of heroes)
-          if (slot >= start && slot < start + count) --anonymousCount;
-        return { ...chunk, anonymousCount };
-      },
-    );
-    const summary: IMaterializeCompiledFormationSummary =
-      grounded.footprint ?? measured.summary;
-    const representation: IMaterializeCompiledFormationRepresentation =
-      compiledPopulationRepresentation({
-        model: formation.model,
-        tiers: (formation.lod ?? []).filter(
-          (item: IAutoMovieModelLod): boolean => item.tier !== "hero",
-        ),
-        models: props.models ?? new Map<string, IAutoMovieModel>(),
-        projectionRadii: props.projectionRadii ?? new Map<string, number>(),
-      });
-    const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-      formation.facingDeg,
-    );
-    const core: IMaterializeCompiledFormationCore = {
-      version: 1 as const,
-      id: formation.id,
-      count: formation.count,
-      anonymousCount: formation.count - formation.heroOverrides.length,
-      model: formation.model,
-      layout: structuredClone(formation.layout),
-      ...(formation.blocks === undefined
-        ? {}
-        : { blocks: structuredClone(formation.blocks) }),
-      anchor: structuredClone(formation.anchor),
-      ground: structuredClone(grounded.ground),
-      facingDeg: formation.facingDeg,
-      seed: formation.seed,
-      ...summary,
-      projectionRadius: representation.projectionRadius,
-      chunks,
-      heroes: [...formation.heroOverrides]
-        .sort(
-          (
-            left: { slot: number; actor: string },
-            right: { slot: number; actor: string },
-          ): number => left.slot - right.slot,
-        )
-        .map(
-          (hero: {
-            slot: number;
-            actor: string;
-          }): {
-            slot: number;
-            actor: string;
-            transform: {
-              translation: IAutoMovieVector3;
-              rotation: IAutoMovieQuaternion;
-              scale: { x: number; y: number; z: number };
-            };
-          } => ({
-            slot: hero.slot,
-            actor: hero.actor,
-            transform: AutoMovieEngineTransform.of(
-              position(hero.slot),
-              { ...yaw },
-            ),
-          }),
-        ),
-      lod: representation.lod,
-      // Phase only. A cycle length compiled here would be a number nothing in the
-      // unit produced: cadence is the ground a unit's cues cover, and a seeded
-      // period made a halted crowd march in place and a marching one skate.
-      phase: {
-        seed: AutoMovieEngineMath.mixSeed(formation.seed, 0x70686173),
-      },
-    };
-    return {
-      ...core,
-      digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-        AutoMovieEngineCanonicalJson.canonicalize(core),
-      ),
-    };
-  }
-
-  /*
-   * One member of the set, its seeded rotation read through the set's prepared
-   * reader.
-   */
-  function readInstanceSlot(
-    instanceSet: IAutoMovieInstanceSetPlacement,
-    seeded: (slot: number) => IAutoMovieQuaternion,
-    cosine: number,
-    sine: number,
-    facing: IAutoMovieQuaternion,
-    ground: ((x: number, z: number) => number) | undefined,
-    prototype: ReturnType<typeof prepareSelectInstancePrototype>,
-    pointAt: ReturnType<typeof prepareLocalInstancePoint>,
-    slot: number,
-  ): IAutoMovieInstanceSlot {
-    if (slot < 0 || slot >= instanceSet.count)
-      throw new RangeError(
-        `Instance set "${instanceSet.id}" slot ${slot} is outside 0..${instanceSet.count - 1}.`,
-      );
-    const point: IInstanceSlotPoint = pointAt(slot);
-    const scaleSample: number = AutoMovieEngineMath.seededValue(
-      instanceSet.seed,
-      slot,
-      0x7363616c,
-    );
-    const scale: number = stableInterpolate(
-      instanceSet.variation.scale.min,
-      instanceSet.variation.scale.max,
-      scaleSample,
-    );
-    const paletteIndex: number = Math.min(
-      instanceSet.variation.palette.length - 1,
-      Math.floor(
-        AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x70616c65) *
-          instanceSet.variation.palette.length,
-      ),
-    );
-    const position: IInstanceSlotPosition =
-      instanceSet.layout.kind === "along-route"
-        ? {
-            x: point.x,
-            y: instanceSet.anchor.y,
-            z: point.z,
-          }
-        : {
-            x: instanceSet.anchor.x + point.x * cosine + point.z * sine,
-            y: instanceSet.anchor.y + point.y,
-            z: instanceSet.anchor.z - point.x * sine + point.z * cosine,
-          };
-    if (ground !== undefined) position.y += ground(position.x, position.z);
-    const traits: IInstanceSlotTraits = Object.fromEntries(
-      instanceSet.variation.traits.map(
-        (
-          trait: { name: string; min: number; max: number },
-          index: number,
-        ): [string, number] => [
-          trait.name,
-          stableInterpolate(
-            trait.min,
-            trait.max,
-            AutoMovieEngineMath.seededValue(
-              instanceSet.seed,
-              slot,
-              index,
-              0x74726169,
-            ),
-          ),
-        ],
-      ),
-    );
-    const explicit: IAutoMovieExplicitInstanceTransform | undefined =
-      instanceSet.layout.kind === "explicit"
-        ? instanceSet.layout.transforms[slot]
-        : undefined;
-    const palette: string | undefined =
-      explicit?.palette ?? instanceSet.variation.palette[paletteIndex];
-    if (palette === undefined)
-      throw new RangeError(
-        `Instance set "${instanceSet.id}" slot ${slot} has an empty palette.`,
-      );
-    const legacy: boolean =
-      instanceSet.prototypes === undefined &&
-      instanceSet.layout.kind !== "lattice" &&
-      instanceSet.layout.kind !== "explicit" &&
-      instanceSet.variation.scale3 === undefined &&
-      instanceSet.variation.rotationDeg === undefined &&
-      instanceSet.variation.visibleProbability === undefined;
-    const selected: Pick<
-      IAutoMovieCompiledInstancePrototype,
-      "id" | "model" | "weight"
-    > = prototype(slot, explicit?.prototype);
-    const base: IInstanceSlotBase = {
-      slot,
-      node:
-        explicit === undefined
-          ? `instance:${instanceSet.id}:slot:${String(slot).padStart(6, "0")}`
-          : `instance:${instanceSet.id}:${explicit.id}`,
-      model: selected.model,
-      position,
-      facingDeg: instanceSet.facingDeg,
-      scale,
-      palette,
-      traits: { ...traits, ...explicit?.traits },
-    };
-    if (legacy) return base;
-    const scale3: IAutoMovieVector3 =
-      explicit?.scale ??
-      (instanceSet.variation.scale3 === undefined
-        ? { x: scale, y: scale, z: scale }
-        : {
-            x: stableInterpolate(
-              instanceSet.variation.scale3.min.x,
-              instanceSet.variation.scale3.max.x,
-              AutoMovieEngineMath.seededValue(
-                instanceSet.seed,
-                slot,
-                0x73637878,
-              ),
-            ),
-            y: stableInterpolate(
-              instanceSet.variation.scale3.min.y,
-              instanceSet.variation.scale3.max.y,
-              AutoMovieEngineMath.seededValue(
-                instanceSet.seed,
-                slot,
-                0x73637979,
-              ),
-            ),
-            z: stableInterpolate(
-              instanceSet.variation.scale3.min.z,
-              instanceSet.variation.scale3.max.z,
-              AutoMovieEngineMath.seededValue(
-                instanceSet.seed,
-                slot,
-                0x73637a7a,
-              ),
-            ),
-          });
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        facing,
-        explicit?.rotation ?? seeded(slot),
-      ),
-    );
-    return {
-      ...base,
-      prototype: selected.id,
-      rotation,
-      scale3,
-      visible:
-        explicit?.visible ??
-        (instanceSet.variation.visibleProbability === undefined ||
-          AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x76697369) <
-            instanceSet.variation.visibleProbability),
-    };
-  }
-
-  interface ICreateCompiledSlotSummaryFinishResult {
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-  }
-
-  /*
-   * Prepare the seeded XYZ Euler offset applied after the set heading, or
-   * identity, by slot.
-   */
-  function prepareSeededInstanceRotation(
-    instanceSet: IAutoMovieInstanceSetPlacement,
-  ): (slot: number) => IAutoMovieQuaternion {
-    const ranges: ISeededInstanceRotationRanges | undefined =
-      instanceSet.variation.rotationDeg;
-    if (ranges === undefined) return AutoMovieEngineQuaternion.identity;
-    const fromEuler: ReturnType<
-      typeof AutoMovieEngineQuaternion.prepareFromEuler
-    > = AutoMovieEngineQuaternion.prepareFromEuler();
-    return (slot: number): IAutoMovieQuaternion =>
-      fromEuler({
-        x: stableInterpolate(
-          ranges.x.min,
-          ranges.x.max,
-          AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x726f7478),
-        ),
-        y: stableInterpolate(
-          ranges.y.min,
-          ranges.y.max,
-          AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x726f7479),
-        ),
-        z: stableInterpolate(
-          ranges.z.min,
-          ranges.z.max,
-          AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x726f747a),
-        ),
-        order: "XYZ",
-      });
-  }
-
-  /*
-   * One member's point before the set heading is applied.
-   *
-   * Local layouts answer in the set frame. A route answers in the world ground
-   * plan, because the route snapshot is already there, so its heading and anchor
-   * translation are skipped by the caller.
-   */
-  function prepareLocalInstancePoint(
-    instanceSet: IAutoMovieInstanceSetPlacement,
-  ): (slot: number) => ILocalInstancePointResult {
-    const { layout } = instanceSet;
-    return layout.kind === "along-route"
-      ? prepareRoutePoint(instanceSet, layout)
-      : (slot) => localInstancePoint(instanceSet, layout, slot);
-  }
-
-  function localInstancePoint(
-    instanceSet: IAutoMovieInstanceSetPlacement,
-    layout: Exclude<IAutoMovieInstanceSetLayout, { kind: "along-route" }>,
-    slot: number,
-  ): ILocalInstancePointResult {
-    if (layout.kind === "grid") {
-      const row: number = Math.floor(slot / layout.columns);
-      const column: number = slot % layout.columns;
-      return {
-        x: (column - (layout.columns - 1) / 2) * layout.spacing.x,
-        y: 0,
-        z: row * layout.spacing.z,
-      };
-    }
-    if (layout.kind === "scatter") {
-      const radius: number =
-        Math.sqrt(
-          AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x72616469),
-        ) * layout.radius;
-      const angle: number =
-        AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x616e676c) *
-        Math.PI *
-        2;
-      return {
-        x: Math.cos(angle) * radius,
-        y: 0,
-        z: Math.sin(angle) * radius,
-      };
-    }
-    if (layout.kind === "lattice") {
-      const perLayer: number = layout.rows * layout.columns;
-      const layer: number = Math.floor(slot / perLayer);
-      const within: number = slot % perLayer;
-      const row: number = Math.floor(within / layout.columns);
-      const column: number = within % layout.columns;
-      return {
-        x: (column - (layout.columns - 1) / 2) * layout.spacing.x,
-        y: layer * layout.spacing.y,
-        z: row * layout.spacing.z,
-      };
-    }
-    const transform: IAutoMovieExplicitInstanceTransform = layout.transforms[slot];
-    if (transform === undefined)
-      throw new Error(
-        `Instance set "${instanceSet.id}" slot ${slot} has no explicit transform.`,
-      );
-    return transform.translation;
-  }
-
-  function prepareRoutePoint(
-    instanceSet: IAutoMovieInstanceSetPlacement,
-    layout: Extract<IAutoMovieInstanceSetLayout, { kind: "along-route" }>,
-  ): (slot: number) => ILocalInstancePointResult {
-    const route: IAutoMovieWorldRoute | null = instanceSet.route;
-    if (route === null || route.id !== layout.route || route.waypoints.length < 2) return (): never => {
-      throw new Error(
-        `Instance set "${instanceSet.id}" references unavailable route "${layout.route}".`,
-      );
-    };
-    const segments = route.waypoints.slice(1).map((right, index) => {
-      const left = route.waypoints[index]!;
-      const dx = right.x - left.x;
-      const dz = right.z - left.z;
-      return { left, dx, dz, length: Math.hypot(dx, dz) };
-    });
-    const total = segments.reduce((sum, segment) => sum + segment.length, 0);
-    if (total <= 0) return (): never => {
-      throw new RangeError(
-        `Instance set "${instanceSet.id}" route "${layout.route}" must have non-zero length.`,
-      );
-    };
-    const prefix = segments.slice(0, -1);
-    const last = segments.at(-1)!;
-    return (slot) => {
-      let remaining = ((slot + 0.5) / instanceSet.count) * total;
-      let segment = last;
-      for (const candidate of prefix) {
-        if (remaining <= candidate.length) {
-          segment = candidate;
-          break;
-        }
-        remaining -= candidate.length;
-      }
-      const { left, dx, dz, length } = segment;
-      const ratio = Math.min(1, remaining / length);
-      const jitter =
-        (AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x6a697474) * 2 - 1) *
-        layout.lateralJitter;
-      return {
-        x: left.x + dx * ratio - (dz / length) * jitter,
-        y: 0,
-        z: left.z + dz * ratio + (dx / length) * jitter,
-      };
-    };
-  }
-
-  /*
-   * Interpolate one seeded sample between an authored range's ends.
-   */
-  function stableInterpolate(from: number, to: number, ratio: number): number {
-    return from * (1 - ratio) + to * ratio;
-  }
-
-  interface IInstanceSlotPoint {
-    x: number;
-    y: number;
-    z: number;
-  }
-
-  interface IInstanceSlotPosition {
-    x: number;
-    y: number;
-    z: number;
-  }
-
-  interface IInstanceSlotTraits {
-    [k: string]: number;
-  }
-
-  interface IInstanceSlotBasePosition {
-    x: number;
-    y: number;
-    z: number;
-  }
-
-  interface IInstanceSlotBaseTraits {
-    [x: string]: number;
-  }
-
-  interface ISeededInstanceRotationRangesX {
-    min: number;
-    max: number;
-  }
-
-  interface ISeededInstanceRotationRangesY {
-    min: number;
-    max: number;
-  }
-
-  interface ISeededInstanceRotationRangesZ {
-    min: number;
-    max: number;
-  }
-
-  interface ILocalInstancePointResult {
-    x: number;
-    y: number;
-    z: number;
-  }
-
-  interface IInstanceSlotBase {
-    slot: number;
-    node: string;
-    model: string;
-    position: IInstanceSlotBasePosition;
-    facingDeg: number;
-    scale: number;
-    palette: string;
-    traits: IInstanceSlotBaseTraits;
-  }
-
-  interface ISeededInstanceRotationRanges {
-    x: ISeededInstanceRotationRangesX;
-    y: ISeededInstanceRotationRangesY;
-    z: ISeededInstanceRotationRangesZ;
-  }
-
-  interface IMaterializeCompiledInstanceSetCompilePrototype {
-    id: string;
-    model: string;
-    weight: number;
-    lod?: IAutoMovieModelLod[] | undefined;
-  }
-
-  interface IMaterializeCompiledInstanceSetCompilePrototypeResult {
-    lod: IAutoMovieCompiledFormationLod[];
-    projectionRadius: number;
-    id: string;
-    model: string;
-    weight: number;
-  }
-
-  interface IMaterializeCompiledInstanceSetRepresentation {
-    lod: IAutoMovieCompiledFormationLod[];
-    projectionRadius: number;
-  }
-
-  interface IMaterializeCompiledInstanceSetDefaultPrototype {
-    lod: IAutoMovieCompiledFormationLod[];
-    projectionRadius: number;
-    id: string;
-    model: string;
-    weight: number;
-  }
-
-  interface IMaterializeCompiledInstanceSetPrototype {
-    lod: IAutoMovieCompiledFormationLod[];
-    projectionRadius: number;
-    id: string;
-    model: string;
-    weight: number;
-  }
-
-  interface IMaterializeCompiledInstanceSetCoreChunk {
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-    index: number;
-    start: number;
-    count: number;
-  }
-
-  interface IMaterializeCompiledInstanceSetCorePrototype {
-    lod: IAutoMovieCompiledFormationLod[];
-    projectionRadius: number;
-    id: string;
-    model: string;
-    weight: number;
-  }
-
-  interface IMaterializeCompiledInstanceSetCore {
-    projectionRadius: number;
-    chunks: IMaterializeCompiledInstanceSetCoreChunk[];
-    lod: IAutoMovieCompiledFormationLod[];
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-    layout: IAutoMovieInstanceSetLayout;
-    route: IAutoMovieWorldRoute | null;
-    anchor: IAutoMovieVector3;
-    facingDeg: number;
-    seed: number;
-    variation: IAutoMovieInstanceVariation;
-    prototypes?: IMaterializeCompiledInstanceSetCorePrototype[] | undefined;
-    version: 1;
-    id: string;
-    count: number;
-    model: string;
-  }
-
-  interface ISummarizeCompiledSlotChunksChunk {
-    index: number;
-    start: number;
-    count: number;
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-  }
-
-  interface ICreateSourceOracleDistanceLeft {
-    x: number;
-    y: number;
-    z: number;
-  }
-
-  interface ICreateSourceOracleDistanceRight {
-    x: number;
-    y: number;
-    z: number;
-  }
-
-  interface ICreateSourceOracleGroundHeightPoint {
-    x: number;
-    z: number;
-  }
-
-  /*
-   * Bind one formation to the terrain its members stand on.
-   *
-   * The snapshot is the surfaces whose extent reaches the formation's own
-   * footprint, in declared order. Reaching is decided on the ground plan alone: a
-   * surface whose XZ extent misses the footprint box cannot be under any member,
-   * so dropping it is sound, and keeping the rest whole is what lets a consumer
-   * answer heights from the compiled record without the world beside it.
-   *
-   * The footprint is measured with no terrain, which is exactly right: relief
-   * moves members up and down, never sideways, so the ground plan is the same
-   * before and after. That flat pass is also the finished summary whenever
-   * nothing relieves it, so a production on level ground pays for no extra work.
-   */
-  function groundFormation(
-    formation: IAutoMovieFormationDesign,
-    surfaces: readonly IAutoMovieWorldSurface[],
-  ): IGroundFormationResult {
-    const flat: IGroundFormationFlat = { ...formation, ground: [] };
-    const footprint: IGroundFormationFootprint = summarizeCompiledSlotRange(
-      0,
-      formation.count,
-      AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(flat),
-    );
-    const ground: IAutoMovieWorldSurface[] = surfaces.filter(
-      (surface: IAutoMovieWorldSurface): boolean =>
-        reachesFootprint(surface.polygon, footprint.bounds),
-    );
-    return ground.length === 0
-      ? { formation: flat, ground: [], footprint }
-      : { formation: { ...formation, ground }, ground, footprint: null };
-  }
-
-  /*
-   * Does a surface footprint's XZ extent reach a formation's XZ extent?
-   */
-  function reachesFootprint(
-    polygon: IAutoMovieWorldSurface["polygon"],
-    bounds: IAutoMovieCompiledFormation["bounds"],
-  ): boolean {
-    let minX: number = Infinity;
-    let maxX: number = -Infinity;
-    let minZ: number = Infinity;
-    let maxZ: number = -Infinity;
-    for (const point of polygon) {
-      minX = Math.min(minX, point.x);
-      maxX = Math.max(maxX, point.x);
-      minZ = Math.min(minZ, point.z);
-      maxZ = Math.max(maxZ, point.z);
-    }
-    return (
-      minX <= bounds.max.x &&
-      maxX >= bounds.min.x &&
-      minZ <= bounds.max.z &&
-      maxZ >= bounds.min.z
-    );
-  }
-
-  interface IMaterializeCompiledFormationGrounded {
-    formation: IAutoMovieFormationDesign & IAutoMovieFormationGrounding;
-    ground: IAutoMovieWorldSurface[];
-    footprint: IAutoMoviePlacementSummary | null;
-  }
-
-  interface IMaterializeCompiledFormationChunk {
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-    index: number;
-    start: number;
-    count: number;
-    anonymousCount: number;
-  }
-
-  interface IMaterializeCompiledFormationSummary {
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-  }
-
-  interface IMaterializeCompiledFormationRepresentation {
-    lod: IAutoMovieCompiledFormationLod[];
-    projectionRadius: number;
-  }
-
-  interface IMaterializeCompiledFormationCoreChunk {
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-    index: number;
-    start: number;
-    count: number;
-    anonymousCount: number;
-  }
-
-  interface IMaterializeCompiledFormationCoreHeroeTransformScale {
-    x: number;
-    y: number;
-    z: number;
-  }
-
-  interface IMaterializeCompiledFormationCorePhase {
-    seed: number;
-  }
-
-  interface IGroundFormationResult {
-    formation: IAutoMovieFormationDesign & IAutoMovieFormationGrounding;
-    ground: IAutoMovieWorldSurface[];
-    /*
-     * The finished summary, or null when terrain still has to relieve it.
-     */
-    footprint: IAutoMoviePlacementSummary | null;
-  }
-
-  interface IGroundFormationFlatHeroOverride {
-    slot: number;
-    actor: string;
-  }
-
-  interface IGroundFormationFootprint {
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-  }
-
-  interface IMaterializeCompiledFormationCoreHeroeTransform {
-    translation: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-    scale: IMaterializeCompiledFormationCoreHeroeTransformScale;
-  }
-
-  interface IGroundFormationFlat {
-    ground: never[];
-    id: string;
-    model: string;
-    count: number;
-    layout: IAutoMovieFormationLayout;
-    anchor: IAutoMovieVector3;
-    facingDeg: number;
-    seed: number;
-    capabilities: AutoMovieFormationCapability[];
-    heroOverrides: Array<IGroundFormationFlatHeroOverride>;
-  }
-
-  interface IMaterializeCompiledFormationCoreHeroe {
-    slot: number;
-    actor: string;
-    transform: IMaterializeCompiledFormationCoreHeroeTransform;
-  }
-
-  interface IMaterializeCompiledFormationCore {
-    projectionRadius: number;
-    chunks: IMaterializeCompiledFormationCoreChunk[];
-    heroes: IMaterializeCompiledFormationCoreHeroe[];
-    lod: IAutoMovieCompiledFormationLod[];
-    phase: IMaterializeCompiledFormationCorePhase;
-    bounds: IAutoMovieFormationBounds;
-    centroid: IAutoMovieVector3;
-    version: 1;
-    id: string;
-    count: number;
-    anonymousCount: number;
-    model: string;
-    layout: IAutoMovieFormationLayout;
-    blocks?: IAutoMovieFormationDesign["blocks"];
-    anchor: IAutoMovieVector3;
-    ground: IAutoMovieWorldSurface[];
-    facingDeg: number;
-    seed: number;
+    return materializeCompiledFormationImplementation(props);
   }
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionGround, IAutoMovieMotionStride } from "@automovie/interface";
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import type { IFrame } from "./IFrame";
 import type { IIndexed } from "./IIndexed";
 import { prepareStance } from "./prepareStance";
@@ -18,7 +18,7 @@ export function prepareFoot(
 ): IAutoMovieMotionStride.ISuccess | IAutoMovieMotionStride.IFailure {
   const search: IAutoMovieMotionStride.IFootholdSearch | undefined =
     props.foothold;
-  const minimum: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const minimum: number = FILM_REFINEMENT;
   const spacing: number = search?.spacing ?? minimum;
   if (search !== undefined) {
     // The search visits a bounded grid.

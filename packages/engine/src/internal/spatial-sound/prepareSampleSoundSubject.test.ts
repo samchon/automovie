@@ -1,6 +1,6 @@
 import type { IAutoMovieSampledChannel } from "@automovie/interface";
 
-import { createSoundPropagationTestInputs } from "../../../../../test/src/features/internal/audio/createSoundPropagationTestInputs";
+import { createSoundPropagationTestInputs } from "../../../../../test/src/support/engine/audio/createSoundPropagationTestInputs";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSampleSoundSubject } from "./prepareSampleSoundSubject";
 

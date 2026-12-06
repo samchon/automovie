@@ -3,7 +3,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { create } from "../vectors/vector3/create";
 
 /**
  * For quaternion components bounded by one, the first cross terms are at
@@ -55,7 +55,7 @@ export function recoverVectorRotation(
   const wide: IAutoMovieVector3 = readRotatedVector(
     q,
     scaled,
-    AutoMovieEngineVector3.create,
+    create,
     undefined,
   );
   if (remainder === 0)
@@ -68,7 +68,7 @@ export function recoverVectorRotation(
   const narrow: IAutoMovieVector3 = readRotatedVector(
     q,
     lost,
-    AutoMovieEngineVector3.create,
+    create,
     undefined,
   );
   return {

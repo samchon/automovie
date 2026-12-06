@@ -1,5 +1,6 @@
-import { IAutoMovieClip, type IAutoMovieSampledChannel } from "@automovie/interface";
-import type { AutoMovieEngineSequence } from "../../../resolve/AutoMovieEngineSequence";
+import type { IAutoMovieClip, IAutoMovieSampledChannel } from "@automovie/interface";
+
+import type { ISampleClipSequence } from "./ISampleClipSequence";
 import type { IPreparedTrack } from "./IPreparedTrack";
 import type { IPreparedTracks } from "./IPreparedTracks";
 import { prepareClipSequenceSelections } from "./prepareClipSequenceSelections";
@@ -14,18 +15,22 @@ import { sampleTrack } from "./sampleTrack";
  */
 export function prepareSampleClipSequence(
   clips: readonly IAutoMovieClip[],
-): AutoMovieEngineSequence.ISampleClipSequence {
+): ISampleClipSequence {
   if (clips.length === 1) {
     const clip: IPreparedTracks = prepareTracks(clips[0]!);
     return {
       keys: clip.keys,
       sample: (t: number): (IAutoMovieSampledChannel | undefined)[] => {
         let time: number | undefined;
+        let segments: number[] | undefined;
         return clip.tracks.map(
           (track: IPreparedTrack): IAutoMovieSampledChannel | undefined => {
             if (track.start <= t) {
-              time ??= clip.normalize(t);
-              return sampleTrack(track, time);
+              const at: number = (time ??= clip.normalize(t));
+              segments ??= clip.clocks.map(
+                (segmentAt: (time: number) => number): number => segmentAt(at),
+              );
+              return sampleTrack(track, at, segments);
             }
             return undefined;
           },
@@ -57,6 +62,7 @@ export function prepareSampleClipSequence(
     keys,
     sample: (t: number): (IAutoMovieSampledChannel | undefined)[] => {
       const normalized: number[] = [];
+      const segmentsByClip: number[][] = [];
       const ordinals: number[] | undefined = shared ? [] : undefined;
       return select.map((choose) => {
         const winner: ISampleClipSequenceCandidate | undefined = choose(
@@ -67,10 +73,14 @@ export function prepareSampleClipSequence(
         const source: IPreparedTracks = prepared[winner.clip]!;
         let time: number | undefined = normalized[winner.clip];
         if (time === undefined) {
-          time = source.normalize(t);
-          normalized[winner.clip] = time;
+          const at: number = source.normalize(t);
+          time = at;
+          normalized[winner.clip] = at;
+          segmentsByClip[winner.clip] = source.clocks.map(
+            (segmentAt: (time: number) => number): number => segmentAt(at),
+          );
         }
-        return sampleTrack(winner.track, time);
+        return sampleTrack(winner.track, time, segmentsByClip[winner.clip]!);
       });
     },
   };

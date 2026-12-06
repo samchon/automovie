@@ -846,8 +846,10 @@ export class AutoMovieEnginePhysicalSimulation {
       const strike: ReturnType<
         typeof AutoMovieEngineXpbdArticulation.prepareImpulse
       > = AutoMovieEngineXpbdArticulation.prepareImpulse(() => world.forest());
+      // One broad-phase collection covers a frame step's substeps (Müller et
+      // al. 2020, Algorithm 2); each substep still tests its own overlaps.
       const advance: (predicted?: () => void) => void =
-        world.prepareStep(filter);
+        world.prepareStep(filter, owned.substeps!);
       const compliant: ReturnType<
         typeof AutoMovieEnginePhysics.prepareSolvePhysicalCompliantContacts
       > = AutoMovieEnginePhysics.prepareSolvePhysicalCompliantContacts(
@@ -986,12 +988,19 @@ export class AutoMovieEnginePhysicalSimulation {
         }
         if (stepped) solved++;
         const beforeHold: number = found.length;
-        hold(active, found, time);
+        const members: ReadonlySet<IAutoMovieContactReceipt> = hold(
+          active,
+          found,
+          time,
+        );
         if (noteReceipt !== undefined)
           for (let at: number = beforeHold; at < found.length; at++)
             noteReceipt(found[at]!);
-        for (let at: number = active.length - 1; at >= 0; at--)
-          if (!found.includes(active[at]!)) active.splice(at, 1);
+        // Compact the open receipts in place, in their order.
+        let kept: number = 0;
+        for (const receipt of active)
+          if (members.has(receipt)) active[kept++] = receipt;
+        active.length = kept;
         settle(step, time);
         cache.frames.push(readFrame(time));
         if (plan.snapshots[next] === step) {

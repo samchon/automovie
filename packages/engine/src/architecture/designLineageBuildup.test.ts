@@ -3,7 +3,7 @@ import type {
   IAutoMovieDesignLineage,
   IAutoMovieDesignPhaseState,
 } from "@automovie/interface";
-import { renovationLineage } from "../../../../test/src/features/internal/lineageFixtures";
+import { renovationLineage } from "../../../../test/src/support/engine/renovationLineage";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineBuildup, AutoMovieEngineDesignLineage } from "../index";
 

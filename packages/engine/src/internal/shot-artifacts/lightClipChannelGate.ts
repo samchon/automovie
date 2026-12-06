@@ -6,9 +6,9 @@ import type {
   IAutoMovieLightPointer,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLightChannelProperties } from "../../resolve/AutoMovieEngineLightChannelProperties";
-import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { animatedLightProperties } from "../animation-channels/animatedLightProperties";
+import { parseAnimationLightPointer } from "../animation-channels/light-pointers/parseAnimationLightPointer";
 import { pushViolation } from "../validation-shared/pushViolation";
 
 /**
@@ -33,7 +33,7 @@ export function lightClipChannelGate(
       );
       return;
     }
-    const target: IAutoMovieLightPointer | null = AutoMovieEngineResolve.parseLightPointer(
+    const target: IAutoMovieLightPointer | null = parseAnimationLightPointer(
       channel.pointer,
     );
     if (target === null) {
@@ -41,13 +41,13 @@ export function lightClipChannelGate(
         violations,
         "type",
         `${path}.pointer`,
-        `light clip track pointer must be /lights/<light id>/<property> with property one of ${[...Object.keys(AutoMovieEngineLightChannelProperties)].join(", ")}, but was ${JSON.stringify(channel.pointer)}`,
+        `light clip track pointer must be /lights/<light id>/<property> with property one of ${[...Object.keys(animatedLightProperties)].join(", ")}, but was ${JSON.stringify(channel.pointer)}`,
         channel.pointer,
       );
       return;
     }
     const property: IAutoMovieLightChannelProperty =
-      AutoMovieEngineLightChannelProperties[target.property];
+      animatedLightProperties[target.property];
     if (channel.valueType !== property.valueType)
       pushViolation(
         violations,

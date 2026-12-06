@@ -5,7 +5,7 @@ import {
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { createPhysicalMesh } from "../../../../test/src/features/internal/createPhysicalMesh";
+import { createPhysicalMesh } from "../../../../test/src/support/engine/createPhysicalMesh";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**

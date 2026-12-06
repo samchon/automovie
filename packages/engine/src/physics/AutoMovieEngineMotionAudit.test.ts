@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionAudit, IAutoMovieMotionAuditGeometryBody } from "@automovie/interface";
 
-import { PhysicalFixtures } from "../../../../test/src/features/internal/PhysicalFixtures";
+import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineMotionAudit } from "./AutoMovieEngineMotionAudit";
 

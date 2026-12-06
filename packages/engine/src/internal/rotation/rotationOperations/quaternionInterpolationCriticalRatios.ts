@@ -1,5 +1,5 @@
 import { type IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineQuaternionNlerpDotThreshold } from "../../../math/AutoMovieEngineQuaternionNlerpDotThreshold";
+import { QUATERNION_NLERP_DOT_THRESHOLD } from "../QUATERNION_NLERP_DOT_THRESHOLD";
 import { repeats } from "../../numeric-search/repeats";
 
 /**
@@ -28,7 +28,7 @@ export function quaternionInterpolationCriticalRatios(
   }
   // Up to one ratio of each component, in their order.
   const found: number[] = [];
-  if (dot > AutoMovieEngineQuaternionNlerpDotThreshold) {
+  if (dot > QUATERNION_NLERP_DOT_THRESHOLD) {
     const difference: number[] = right.map(
       (component: number, index: number): number => component - left[index]!,
     );

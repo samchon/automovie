@@ -1,5 +1,5 @@
 import { AutoMovieEngineEllipticFunctions } from "../../math/AutoMovieEngineEllipticFunctions";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 import type { ICoursePhase } from "./ICoursePhase";
 import { resolveSwingEndpointPhase } from "./resolveSwingEndpointPhase";
@@ -18,7 +18,7 @@ export function prepareSwing(
   angle: number,
   incomingRate: number,
 ): ICoursePhase {
-  const omegaSquared: number = AutoMovieEngineGravity.STANDARD / arm;
+  const omegaSquared: number = STANDARD_GRAVITY / arm;
   const omega: number = Math.sqrt(omegaSquared);
   const halfSine: number = Math.sin(angle / 2);
   const energy: number = halfSine ** 2 + (incomingRate / (2 * omega)) ** 2;

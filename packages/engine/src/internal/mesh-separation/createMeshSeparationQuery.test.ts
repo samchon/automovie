@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { interpolateTrianglePoint } from "../interpolation/interpolation/interpolateTrianglePoint";
 import { createMeshSeparationQuery } from "./createMeshSeparationQuery";
 
 /** The resident right triangle with legs of 2 m in z = 0, and its copy 1 m above. */
@@ -99,7 +99,7 @@ describe("createMeshSeparationQuery", () => {
     const support: IAutoMovieVector3[] = [p(0.1, 0.2, 0.7), p(0.6, 0.3, 0.1), p(0.2, 0.7, 0.1)];
     const weights: number[] = [0.25, 0.5, 0.25];
     // The binary64 seat of weights (1/4, 1/2, 1/4).
-    const seat: IAutoMovieVector3 = AutoMovieEngineMath.interpolateTrianglePoint(support, weights);
+    const seat: IAutoMovieVector3 = interpolateTrianglePoint(support, weights);
     assert.ok(Math.abs(seat.x - 0.375) <= 1e-15 && Math.abs(seat.y - 0.375) <= 1e-15 && Math.abs(seat.z - 0.25) <= 1e-15);
     // The Float32-rounded support stands above that seat.
     const [a, b, c] = support.map(round) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];

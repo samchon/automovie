@@ -10,10 +10,9 @@ import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernstei
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 
 /**
- * Rational Bernstein quotients N/Q, including the four existing quotient
- * operations preserved by the AutoMovieEngineBernstein64 compatibility facade.
- * Aligned numerator/denominator partitioning, quotient derivatives and positive
- * scalar transitions retain the original coefficient arithmetic.
+ * Rational Bernstein quotients N/Q, including the four original quotient
+ * operations. Aligned numerator/denominator partitioning, quotient derivatives
+ * and positive scalar transitions retain the original coefficient arithmetic.
  *
  * Quotients require a positive evaluated denominator and reject otherwise; no
  * epsilon denominator or polynomial quotient fit replaces the homogeneous

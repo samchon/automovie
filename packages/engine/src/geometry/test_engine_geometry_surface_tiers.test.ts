@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepBottle } from "../../../../test/src/features/internal/sweepBottle";
-import { sweepBranchedBody } from "../../../../test/src/features/internal/sweepBranchedBody";
+import { sweepBottle } from "../../../../test/src/support/engine/sweepBottle";
+import { sweepBranchedBody } from "../../../../test/src/support/engine/sweepBranchedBody";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**

@@ -8,15 +8,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 /** Prepare the staged clock, initial vertical burns, coasts and steered burns. */
 export function prepareOrbitAscent(
@@ -56,7 +56,7 @@ export function prepareOrbitAscent(
   if ((pitchTime > 0 && pitchStart <= start) || !(pitchEnd > pitchStart))
     return precision("pitchTime", pitchTime);
 
-  const gravity: number = AutoMovieEngineGravity.STANDARD;
+  const gravity: number = STANDARD_GRAVITY;
   const spent: number[] = [];
   let stack: number = payload;
   for (let index: number = stages.length - 1; index >= 0; --index) {
@@ -378,7 +378,7 @@ function burnMass(burn: IBurn, time: number): number {
 function prepareVerticalBurn(burn: IBurn, initial: IFlight): (t: number) => IFlight {
   const wet: number = burn.spent + burn.propellant;
   const fractionRate: number = (burn.propellant / wet) / (burn.end - burn.start);
-  const net: number = burn.thrust / wet - AutoMovieEngineGravity.STANDARD;
+  const net: number = burn.thrust / wet - STANDARD_GRAVITY;
   return (t: number): IFlight => {
     const fraction: number = fractionRate * t;
     let speed: number;
@@ -397,9 +397,9 @@ function prepareVerticalBurn(burn: IBurn, initial: IFlight): (t: number) => IFli
       const mass: number = burnMass(burn, burn.start + t);
       const removed: number = burn.propellant * (t / (burn.end - burn.start));
       const log: number = Math.log1p(removed / mass);
-      speed = burn.exhaust * log - AutoMovieEngineGravity.STANDARD * t;
+      speed = burn.exhaust * log - STANDARD_GRAVITY * t;
       travel = (burn.exhaust * (1 - (mass / removed) * log) -
-        (AutoMovieEngineGravity.STANDARD * t) / 2) * t;
+        (STANDARD_GRAVITY * t) / 2) * t;
     }
     return {
       distance: initial.distance,
@@ -427,7 +427,7 @@ function verticalMinimum(
       (t: number): number => read(t).up,
       0,
       duration,
-      AutoMovieEngineFilmTolerance.REFINEMENT / scale,
+      FILM_REFINEMENT / scale,
     );
   // An unresolved turning point has no bound; admission reads it as overflow.
   return root.success ? read(root.value).height : Infinity;

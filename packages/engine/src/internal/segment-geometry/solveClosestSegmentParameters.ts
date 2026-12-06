@@ -141,8 +141,3 @@ export function solveClosestSegmentParameters(
     { s: 0, t: 0, distance: 0 },
   );
 }
-
-export type { IPreparedClosestSegment } from "./IPreparedClosestSegment";
-export { prepareClosestSegment } from "./prepareClosestSegment";
-export { closestPreparedSegmentPoints } from "./closestPreparedSegmentPoints";
-export { segmentResidualDistance } from "./segmentResidualDistance";

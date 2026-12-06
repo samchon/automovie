@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepBottle } from "../../../../test/src/features/internal/sweepBottle";
-import { sweepBranchedBody } from "../../../../test/src/features/internal/sweepBranchedBody";
-import { sweepHoledNetwork } from "../../../../test/src/features/internal/sweepHoledNetwork";
-import { sweepManifold } from "../../../../test/src/features/internal/sweepManifold";
+import { sweepBottle } from "../../../../test/src/support/engine/sweepBottle";
+import { sweepBranchedBody } from "../../../../test/src/support/engine/sweepBranchedBody";
+import { sweepHoledNetwork } from "../../../../test/src/support/engine/sweepHoledNetwork";
+import { sweepManifold } from "../../../../test/src/support/engine/sweepManifold";
 
 /**
  * `sampleSurfaceNetwork` samples a surface network into a cage that is a closed

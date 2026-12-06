@@ -1,42 +1,12 @@
-import { resolveMeshPhysicalVertices } from "./resolveMeshPhysicalVertices";
-import {
+import type {
   IAutoMovieMesh,
-  type IAutoMovieResolvedPhysicalVertices,
+  IAutoMovieResolvedPhysicalVertices,
 } from "@automovie/interface";
 import { AutoMovieEngineGeometry } from "../../../geometry/AutoMovieEngineGeometry";
-
-/** Prepare whether a list holds the same elements in the same order. */
-function prepareEqual<T>(
-  expected: readonly T[],
-): (actual: readonly T[]) => boolean {
-  return (actual: readonly T[]): boolean => {
-    let equal: boolean = expected.length === actual.length;
-    for (let index: number = 0; equal && index < expected.length; index++)
-      equal = expected[index] === actual[index];
-    return equal;
-  };
-}
-
-interface ICreateMeshPhysicalPartitionMatcherCaptureResult {
-  indices: number[];
-  vertices: number[];
-  sources: (string | null)[];
-  degenerate: number[];
-}
-
-interface ICreateMeshPhysicalPartitionMatcherExpected {
-  indices: number[];
-  vertices: number[];
-  sources: (string | null)[];
-  degenerate: number[];
-}
-
-interface ICreateMeshPhysicalPartitionMatcherActual {
-  indices: number[];
-  vertices: number[];
-  sources: (string | null)[];
-  degenerate: number[];
-}
+import { triangleIndicesOf } from "../triangleIndicesOf";
+import type { IMeshPhysicalPartitionCapture } from "./IMeshPhysicalPartitionCapture";
+import { prepareSameSequence } from "./prepareSameSequence";
+import { resolveMeshPhysicalVertices } from "./resolveMeshPhysicalVertices";
 
 /**
  * Capture mesh connectivity, physical source meaning and the legacy partition
@@ -57,14 +27,12 @@ interface ICreateMeshPhysicalPartitionMatcherActual {
 export function createMeshPhysicalPartitionMatcher(
   mesh: IAutoMovieMesh,
 ): (candidate: IAutoMovieMesh) => boolean {
-  function capture(
-    input: IAutoMovieMesh,
-  ): ICreateMeshPhysicalPartitionMatcherCaptureResult {
+  function capture(input: IAutoMovieMesh): IMeshPhysicalPartitionCapture {
     if (input.positions.length % 3 !== 0)
       throw new Error(
         "A mesh physical partition needs positions in whole xyz triples.",
       );
-    const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(
+    const indices: number[] = triangleIndicesOf(
       input,
       "mesh physical partition",
     ).slice();
@@ -81,21 +49,18 @@ export function createMeshPhysicalPartitionMatcher(
     );
     return { indices, vertices: resolved.vertices, sources, degenerate };
   }
-  const expected: ICreateMeshPhysicalPartitionMatcherExpected = capture(mesh);
-  const sameIndices: (indices: readonly number[]) => boolean = prepareEqual(
-    expected.indices,
-  );
-  const sameVertices: (vertices: readonly number[]) => boolean = prepareEqual(
-    expected.vertices,
-  );
+  const expected: IMeshPhysicalPartitionCapture = capture(mesh);
+  const sameIndices: (indices: readonly number[]) => boolean =
+    prepareSameSequence(expected.indices);
+  const sameVertices: (vertices: readonly number[]) => boolean =
+    prepareSameSequence(expected.vertices);
   const sameSources: (sources: readonly (string | null)[]) => boolean =
-    prepareEqual(expected.sources);
+    prepareSameSequence(expected.sources);
   const sameDegenerate: (triangles: readonly number[]) => boolean =
-    prepareEqual(expected.degenerate);
+    prepareSameSequence(expected.degenerate);
   return (candidate: IAutoMovieMesh): boolean => {
     try {
-      const actual: ICreateMeshPhysicalPartitionMatcherActual =
-        capture(candidate);
+      const actual: IMeshPhysicalPartitionCapture = capture(candidate);
       return (
         sameIndices(actual.indices) &&
         sameVertices(actual.vertices) &&

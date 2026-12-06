@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionPath as Path } from "../../motion/AutoMovieEngineMotionPath";
 import type { AutoMovieEngineMotionTraffic as Traffic } from "../../motion/AutoMovieEngineMotionTraffic";
@@ -324,7 +324,7 @@ function acceleration(car: ICar, lane: Traffic.ILane, front: number, leader?: IP
   const free: number = (speed / (lane.limit * data.haste)) ** 4;
   const closing: number = leader === undefined ? 0 : (
     (driver.gap + Math.max(0, speed * driver.headway + speed * (speed - leader.speed) / data.closing)) /
-    Math.max(AutoMovieEngineFilmTolerance.REFINEMENT, leader.rear - front)
+    Math.max(FILM_REFINEMENT, leader.rear - front)
   ) ** 2;
   return driver.acceleration * (1 - free - closing);
 }
@@ -408,7 +408,7 @@ function chooseChange(
 }
 
 function stoppingAdvance(gap: number, dt: number, braking: number): number {
-  return gap <= AutoMovieEngineFilmTolerance.REFINEMENT
+  return gap <= FILM_REFINEMENT
     ? 0
     : Math.min(gap, Math.sqrt(2 * braking * gap) * dt);
 }

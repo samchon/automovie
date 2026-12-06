@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 import type { AutoMovieEngineMotionWing } from "../../motion/AutoMovieEngineMotionWing";
 import { positive } from "./positive";
@@ -57,7 +57,7 @@ export function wingPrepare(
       return positive("frequency", "frequency", props.frequency);
     frequency = props.frequency;
   } else {
-    const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
+    const gravity: number = props.gravity ?? STANDARD_GRAVITY;
     const density: number = props.density ?? AutoMovieEngineAir.DENSITY;
     if (gravity <= 0) return positive("frequency", "gravity", gravity);
     if (density <= 0) return positive("frequency", "density", density);

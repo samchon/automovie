@@ -1,5 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { cross } from "../../vectors/vector3/cross";
+import { dot } from "../../vectors/vector3/dot";
+import { length } from "../../vectors/vector3/length";
+import { scale } from "../../vectors/vector3/scale";
+import { subtract } from "../../vectors/vector3/subtract";
 
 /**
  * Prepare whether points lie strictly inside a tetrahedron's circumsphere.
@@ -16,23 +20,17 @@ export function prepareDelaunayCircumscribesImplementation(
   // three other corners q_k, by Cramer's rule.
   const a: IAutoMovieVector3 = points[t[0]]!;
   const rows: IAutoMovieVector3[] = [t[1], t[2], t[3]].map(
-    (i: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(points[i]!, a),
-        2,
-      ),
+    (i: number): IAutoMovieVector3 => scale(subtract(points[i]!, a), 2),
   );
   const rhs: number[] = [t[1], t[2], t[3]].map(
-    (i: number): number =>
-      AutoMovieEngineVector3.dot(points[i]!, points[i]!) -
-      AutoMovieEngineVector3.dot(a, a),
+    (i: number): number => dot(points[i]!, points[i]!) - dot(a, a),
   );
   function det(
     u: IAutoMovieVector3,
     v: IAutoMovieVector3,
     w: IAutoMovieVector3,
   ): number {
-    return AutoMovieEngineVector3.dot(u, AutoMovieEngineVector3.cross(v, w));
+    return dot(u, cross(v, w));
   }
   function column(k: number): IAutoMovieVector3[] {
     return rows.map((r: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
@@ -50,10 +48,6 @@ export function prepareDelaunayCircumscribesImplementation(
     return det(m[0]!, m[1]!, m[2]!) / d;
   }) as [number, number, number];
   const c: IAutoMovieVector3 = { x: cx, y: cy, z: cz };
-  const radius: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(a, c),
-  );
-  return (p: IAutoMovieVector3): boolean =>
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(p, c)) <
-    radius;
+  const radius: number = length(subtract(a, c));
+  return (p: IAutoMovieVector3): boolean => length(subtract(p, c)) < radius;
 }

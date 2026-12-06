@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
+import { prepareFirstAfter } from "../keyframeSearch/prepareFirstAfter";
 
 /** Bind independent candidates to shared shot-time searches. */
 export function prepareClipSequenceSelections<Candidate extends ITimedCandidate>(
@@ -88,7 +88,7 @@ function prepareStartSchedule<Candidate extends ITimedCandidate>(
 ): IStartSchedule<Candidate> {
   return {
     ordered,
-    next: AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    next: prepareFirstAfter(
       ordered.length,
       (i: number): number => ordered[i]!.track.start,
     ),

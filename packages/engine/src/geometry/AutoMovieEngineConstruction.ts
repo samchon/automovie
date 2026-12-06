@@ -129,6 +129,8 @@ import { prepareSplitForkSkin } from "../internal/solid-construction/prepareSpli
 import { realizeConstruction } from "../internal/solid-construction/realizeConstruction";
 import type { IRoundSplitBandFork } from "../internal/solid-construction/IRoundSplitBandFork";
 import { roundSplitBandForks } from "../internal/solid-construction/roundSplitBandForks";
+import { rootsViewPolynomial as rootsViewPolynomialImplementation } from "../internal/exact-polynomials/rootsViewPolynomial";
+import { rootsViewSinPolynomial as rootsViewSinPolynomialImplementation } from "../internal/exact-polynomials/rootsViewSinPolynomial";
 
 /*
  * Existing vector lengths and analytic chart-cross arithmetic.
@@ -4774,57 +4776,7 @@ export namespace AutoMovieEngineConstruction {
    *   RangeError.
    */
   export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
-    if (coefficients.length > 10)
-      throw new RangeError(
-        "source polynomial roots need at most ten coefficients (degree at most nine)",
-      );
-    const magnitude: number = Math.max(...coefficients.map(Math.abs));
-    if (magnitude === 0) return [];
-    const c: number[] = coefficients.map((v: number): number => v / magnitude);
-    while (c.length > 1 && c[c.length - 1] === 0) c.pop();
-    if (c.length <= 1) return [];
-    if (c.length === 2) {
-      const root: number = -c[0]! / c[1]!;
-      return root > 0 && root < 1 ? [root] : [];
-    }
-    function value(t: number): number {
-      let y: number = 0;
-      for (let i: number = c.length - 1; i >= 0; i--) y = y * t + c[i]!;
-      return y;
-    }
-    const cuts: number[] = [
-      0,
-      ...rootsViewPolynomial(
-        c.slice(1).map((v: number, i: number): number => (i + 1) * v),
-      ),
-      1,
-    ];
-    const tolerance: number =
-      64 *
-      Number.EPSILON *
-      c.reduce((sum: number, v: number): number => sum + Math.abs(v), 0);
-    const roots: number[] = cuts.filter(
-      (t: number): boolean => t > 0 && t < 1 && Math.abs(value(t)) <= tolerance,
-    );
-    for (let i: number = 0; i + 1 < cuts.length; i++) {
-      let lo: number = cuts[i]!;
-      let hi: number = cuts[i + 1]!;
-      const sign: number = Math.sign(value(lo));
-      if (
-        sign === 0 ||
-        Math.sign(value(hi)) === 0 ||
-        sign === Math.sign(value(hi))
-      )
-        continue;
-      for (let k: number = 0; k < 60; k++) {
-        const middle: number = (lo + hi) / 2;
-        if (Math.sign(value(middle)) === sign) lo = middle;
-        else hi = middle;
-      }
-      const root: number = (lo + hi) / 2;
-      if (root > 0 && root < 1) roots.push(root);
-    }
-    return [...new Set(roots)].sort((a: number, b: number): number => a - b);
+    return rootsViewPolynomialImplementation(coefficients);
   }
 
   /**
@@ -4856,120 +4808,13 @@ export namespace AutoMovieEngineConstruction {
     amplitude: number,
     interval: readonly [number, number] = [0, 1],
   ): IAutoMovieResult<number[]> {
-    if (
-      coefficients.length < 1 ||
-      coefficients.length > 5 ||
-      span <= 0 ||
-      offset < 0 ||
-      offset + span > Math.PI ||
-      interval[0] < 0 ||
-      interval[0] >= interval[1] ||
-      interval[1] > 1
-    )
-      return {
-        success: false,
-        reason:
-          "affine source root needs degree-four terms and an increasing angular subinterval inside [0,pi]",
-      };
-    if (amplitude === 0)
-      return {
-        success: true,
-        value: rootsViewPolynomial(coefficients).filter(
-          (root: number): boolean => root > interval[0] && root < interval[1],
-        ),
-      };
-    const magnitude: number = Math.max(
-      Math.abs(amplitude),
-      ...coefficients.map(Math.abs),
+    return rootsViewSinPolynomialImplementation(
+      coefficients,
+      offset,
+      span,
+      amplitude,
+      interval,
     );
-    const polynomial: number[] = coefficients.map(
-      (value: number): number => value / magnitude,
-    );
-    const sine: number = amplitude / magnitude;
-    if (
-      sine === 0 ||
-      polynomial.some(
-        (value: number, i: number): boolean =>
-          value === 0 && coefficients[i] !== 0,
-      )
-    )
-      return {
-        success: false,
-        reason:
-          "affine source derivative terms cannot share a representable normalized scale",
-      };
-    while (polynomial.length > 1 && polynomial.at(-1) === 0) polynomial.pop();
-    const rows: number[][] = [polynomial];
-    const amplitudes: number[] = [sine];
-    for (let order: number = 1; order <= polynomial.length; order++) {
-      rows.push(
-        rows[order - 1]!.slice(1).map(
-          (value: number, i: number): number => (i + 1) * value,
-        ),
-      );
-      amplitudes.push(amplitudes[order - 1]! * span);
-      if (amplitudes[order] === 0)
-        return {
-          success: false,
-          reason:
-            "affine source trigonometric derivatives are not finitely representable",
-        };
-    }
-    function value(order: number, t: number): number {
-      let result: number = 0;
-      const row: readonly number[] = rows[order]!;
-      for (let i: number = row.length - 1; i >= 0; i--)
-        result = result * t + row[i]!;
-      const angle: number = offset + span * t;
-      const wave: number = order % 2 === 0 ? Math.sin(angle) : Math.cos(angle);
-      return result + (order % 4 < 2 ? 1 : -1) * amplitudes[order]! * wave;
-    }
-    function roots(order: number): number[] {
-      if (order === polynomial.length) {
-        const angle: number = order % 2 === 0 ? 0 : Math.PI / 2;
-        const root: number = (angle - offset) / span;
-        return root > interval[0] && root < interval[1] ? [root] : [];
-      }
-      const cuts: number[] = [interval[0], ...roots(order + 1), interval[1]];
-      const tolerance: number =
-        64 *
-        Number.EPSILON *
-        (rows[order]!.reduce(
-          (sum: number, coefficient: number): number =>
-            sum + Math.abs(coefficient),
-          0,
-        ) +
-          Math.abs(amplitudes[order]!));
-      const found: number[] = cuts.filter(
-        (t: number): boolean =>
-          t > interval[0] &&
-          t < interval[1] &&
-          Math.abs(value(order, t)) <= tolerance,
-      );
-      for (let i: number = 0; i + 1 < cuts.length; i++) {
-        let lo: number = cuts[i]!;
-        let hi: number = cuts[i + 1]!;
-        const sign: number = Math.sign(value(order, lo));
-        const lastSign: number = Math.sign(value(order, hi));
-        if (sign === 0 || lastSign === 0 || sign === lastSign) continue;
-        for (let step: number = 0; step < 64; step++) {
-          const middle: number = lo + (hi - lo) / 2;
-          if (middle === lo || middle === hi) break;
-          const at: number = value(order, middle);
-          if (at === 0) {
-            lo = middle;
-            hi = middle;
-            break;
-          }
-          if (Math.sign(at) === sign) lo = middle;
-          else hi = middle;
-        }
-        const root: number = lo + (hi - lo) / 2;
-        if (root > interval[0] && root < interval[1]) found.push(root);
-      }
-      return [...new Set(found)].sort((a: number, b: number): number => a - b);
-    }
-    return { success: true, value: roots(0) };
   }
 
   /**

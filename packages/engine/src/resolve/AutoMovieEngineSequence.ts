@@ -1,32 +1,17 @@
-import { IAutoMovieClip, type IAutoMovieSampledChannel } from "@automovie/interface";
-import {
-  prepareSampleClip as prepareSampleClipImplementation,
-  prepareSampleClipSequence as prepareSampleClipSequenceImplementation,
-} from "../internal/keyframes/prepareClipSequence";
+import type { IAutoMovieClip } from "@automovie/interface";
+
+import type { ISampleClip as ISampleClipOwner } from "../internal/keyframes/clip-playback/ISampleClip";
+import type { ISampleClipSequence as ISampleClipSequenceOwner } from "../internal/keyframes/clip-playback/ISampleClipSequence";
+import { prepareSampleClip as prepareSampleClipImplementation } from "../internal/keyframes/clip-playback/prepareSampleClip";
+import { prepareSampleClipSequence as prepareSampleClipSequenceImplementation } from "../internal/keyframes/clip-playback/prepareSampleClipSequence";
 
 /** Public operations for Auto Movie Engine Sequence. */
 export namespace AutoMovieEngineSequence {
   /** The prepared sampling of one clip, its channels by place. */
-  export interface ISampleClip {
-    /** The channel key of each track, in track order. */
-    keys: readonly string[];
-
-    /** Each track's sampled channel at a clip-local time, in track order. */
-    sample: (t: number) => IAutoMovieSampledChannel[];
-  }
+  export type ISampleClip = ISampleClipOwner;
 
   /** The prepared sampling of a clip sequence, its channels by place. */
-  export interface ISampleClipSequence {
-    /** The channel keys of every track, in order of first appearance. */
-    keys: readonly string[];
-
-    /**
-     * Each channel's winning record at a shot time.
-     *
-     * `undefined` marks a channel before its first track.
-     */
-    sample: (t: number) => (IAutoMovieSampledChannel | undefined)[];
-  }
+  export type ISampleClipSequence = ISampleClipSequenceOwner;
 
   /**
    * Prepare every admitted track on the native playback clock.

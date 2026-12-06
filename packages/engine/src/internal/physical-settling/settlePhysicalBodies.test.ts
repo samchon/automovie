@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PhysicalFixtures } from "../../../../../test/src/features/internal/PhysicalFixtures";
+import { PhysicalFixtures } from "../../../../../test/src/support/engine/PhysicalFixtures";
 import { assert, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";

@@ -6,8 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/features/internal/hasViolation";
-import { roomEnvironment, softFurnishing, softPanel } from "../../../../test/src/features/internal/softFixtures";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { roomEnvironment } from "../../../../test/src/support/render/roomEnvironment";
+import { softFurnishing } from "../../../../test/src/support/render/softFurnishing";
+import { softPanel } from "../../../../test/src/features/internal/softPanel";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineSoftFurnishing } from "./AutoMovieEngineSoftFurnishing";
 

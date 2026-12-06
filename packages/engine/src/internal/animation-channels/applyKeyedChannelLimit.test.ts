@@ -1,7 +1,6 @@
 import type { IAutoMovieChannelLimit } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineResolve } from "../../index";
 import { applyKeyedChannelLimit } from "./applyKeyedChannelLimit";
 
 const key = "node:hinge:translation";
@@ -31,11 +30,11 @@ describe("applyKeyedChannelLimit", () => {
     const free = applyKeyedChannelLimit(value, { channel, min: null, max: null }, key);
     assert.deepEqual(free, { value, violations: [] });
     assert.notStrictEqual(free.value, value);
-    const bounded = AutoMovieEngineResolve.applyChannelLimit(value, {
-      channel,
-      min: [0, 0],
-      max: [10, 10, 10, null],
-    });
+    const bounded = applyKeyedChannelLimit(
+      value,
+      { channel, min: [0, 0], max: [10, 10, 10, null] },
+      key,
+    );
     assert.deepEqual(bounded, { value, violations: [] });
     bounded.value[1] = 40;
     assert.equal(value[1], 5);
@@ -48,7 +47,7 @@ describe("applyKeyedChannelLimit", () => {
       [null, [10, 20], /node:hinge:translation.*max\[1\].*width 1.*20/],
     ] satisfies [IAutoMovieChannelLimit["min"], IAutoMovieChannelLimit["max"], RegExp][])
       assert.throws(
-        () => AutoMovieEngineResolve.applyChannelLimit([5], { channel, min, max }),
+        () => applyKeyedChannelLimit([5], { channel, min, max }, key),
         message,
       );
   });

@@ -38,19 +38,19 @@ export function prepareContinuousContact(
 
     let previousEnd: number = -Infinity;
     for (const [index, { start, end }] of windows.entries()) {
-      if (!Number.isFinite(start) || start < previousEnd)
+      if (start < previousEnd)
         return refuse(
           "times",
           `pairs[${slot}].windows[${index}].start`,
           start,
-          "Supply a finite start at or after the preceding end.",
+          "Supply a start at or after the preceding end.",
         );
-      if (!Number.isFinite(end) || end <= start)
+      if (end <= start)
         return refuse(
           "times",
           `pairs[${slot}].windows[${index}].end`,
           end,
-          "Supply a finite end after the start.",
+          "Supply an end after the start.",
         );
       activity.push({ start, end, slot });
       previousEnd = end;
@@ -140,23 +140,16 @@ export function prepareContinuousContact(
             ): ReturnType<
               IAutoMovieResolveContactEvents.IContinuousRead["first"]
             > {
-              if (
-                !Number.isFinite(interval.start) ||
-                !Number.isFinite(interval.end) ||
-                interval.end < interval.start
-              )
+              if (interval.end < interval.start)
                 return invalidTime({
                   start: interval.start,
                   end: interval.end,
                 });
-              if (
-                maximumBracket !== undefined &&
-                !(Number.isFinite(maximumBracket) && maximumBracket > 0)
-              )
+              if (maximumBracket !== undefined && maximumBracket <= 0)
                 return {
                   ...invalidTime(maximumBracket),
                   axis: "maximumBracket",
-                  fix: "Supply a positive finite width in seconds.",
+                  fix: "Supply a positive width in seconds.",
                 };
               if (interval.start === interval.end)
                 return { success: true, type: "clear" };
@@ -174,7 +167,6 @@ export function prepareContinuousContact(
             ): ReturnType<
               IAutoMovieResolveContactEvents.IContinuousRead["terminal"]
             > {
-              if (!Number.isFinite(time)) return invalidTime(time);
               return readPairs(activity, bound, time, time, true);
             },
           },
@@ -318,6 +310,6 @@ function invalidTime(
     axis: "time",
     value,
     feasible: null,
-    fix: "Supply finite seconds in ascending order.",
+    fix: "Supply seconds in ascending order.",
   };
 }

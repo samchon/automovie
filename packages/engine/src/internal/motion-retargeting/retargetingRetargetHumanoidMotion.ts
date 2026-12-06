@@ -3,7 +3,7 @@ import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngi
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
 
 import { collectRequiredBones } from "./collectRequiredBones";
 import { validateSkeleton } from "./validateSkeleton";
@@ -30,7 +30,7 @@ export function retargetingRetargetHumanoidMotion(
   props: IAutoMovieHumanoidRetargetProps,
 ): IAutoMovieHumanoidRetargetResult {
   const collector: IAutoMovieViolationCollector =
-    new AutoMovieEngineViolationCollector();
+    new ViolationCollector();
   const requiredBones: AutoMovieHumanoidBone[] = collectRequiredBones(props);
 
   const sourceValidation: IAutoMovieValidation =

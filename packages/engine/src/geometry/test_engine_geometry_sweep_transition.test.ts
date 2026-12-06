@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepTransitionDeviation } from "../../../../test/src/features/internal/sweepTransitionDeviation";
-import { sweepTransitionTube } from "../../../../test/src/features/internal/sweepTransitionTube";
+import { sweepTransitionDeviation } from "../../../../test/src/support/engine/sweepTransitionDeviation";
+import { sweepTransitionTube } from "../../../../test/src/support/engine/sweepTransitionTube";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**

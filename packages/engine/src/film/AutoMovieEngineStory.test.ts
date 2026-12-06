@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { nclose } from "../../../../test/src/features/internal/nclose";
-import { namedFacts } from "../../../../test/src/features/internal/predicates";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineStory } from "../index";
 

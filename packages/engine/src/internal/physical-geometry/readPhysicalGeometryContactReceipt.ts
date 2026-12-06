@@ -6,23 +6,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-
-type Collider = IAutoMoviePreparePhysicalGeometry.ICollider;
-type Shape = Omit<Collider, "pose">;
-type Bounds = IAutoMoviePhysicalShapeBounds.IResult;
+import { add } from "../vectors/vector3/add";
+import { scale } from "../vectors/vector3/scale";
 
 /**
  * The shared broad-phase test and exact receipt, with the narrow-phase witness
  * read only inside the prediction margin.
  */
 export function readPhysicalGeometryContactReceipt(
-  a: Shape,
-  b: Shape,
+  a: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">,
+  b: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">,
   t: number,
   prediction: number,
-  boundsA: Bounds,
-  boundsB: Bounds,
+  boundsA: IAutoMoviePhysicalShapeBounds.IResult,
+  boundsB: IAutoMoviePhysicalShapeBounds.IResult,
   witness: () => IAutoMoviePhysicalShapePairContact,
 ): IAutoMovieContactReceipt | null {
   if (
@@ -54,10 +51,7 @@ export function readPhysicalGeometryContactReceipt(
       shape: b.shape.id,
       material: b.shape.material,
     },
-    point: AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(measured.pointA, measured.pointB),
-      0.5,
-    ),
+    point: scale(add(measured.pointA, measured.pointB), 0.5),
     normal: measured.normal,
     impulse: null,
     separation: measured.distance,

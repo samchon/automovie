@@ -7,7 +7,7 @@ import type {
 
 import {
   contourStripOracle as O,
-} from "../../../../test/src/features/internal/contourStripOracle";
+} from "../../../../test/src/support/engine/contourStripOracle";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 import {
   assert,

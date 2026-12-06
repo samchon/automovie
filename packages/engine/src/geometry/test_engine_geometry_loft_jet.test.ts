@@ -17,7 +17,7 @@ import type {
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { ConstructionNativeContinuation as Made } from "../../../../test/src/support/engine/construction/ConstructionNativeContinuation";
-import { nclose } from "../../../../test/src/features/internal/predicates";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * A loft chain of the polynomial circle r(y) = 3 + y + y^2 (a circle about the

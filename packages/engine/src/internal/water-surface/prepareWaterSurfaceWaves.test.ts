@@ -1,0 +1,115 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { assert, test } from "../../../../../test/src/support/unit";
+import type { IWaterSurfaceWave } from "./IWaterSurfaceWave";
+import { prepareWaterSurfaceWaves } from "./prepareWaterSurfaceWaves";
+
+function wave(partial: Partial<IWaterSurfaceWave>): IWaterSurfaceWave {
+  return {
+    amplitude: 0,
+    kx: 0,
+    kz: 0,
+    phase: 0,
+    frequency: 0,
+    shiftX: 0,
+    shiftZ: 0,
+    slopeX: 0,
+    slopeZ: 0,
+    riseRate: 0,
+    travelX: 0,
+    travelZ: 0,
+    xx: 0,
+    xz: 0,
+    zz: 0,
+    ...partial,
+  };
+}
+
+function close(actual: number, expected: number, tolerance: number): void {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} vs ${expected}`);
+}
+
+function closeVector(actual: IAutoMovieVector3, expected: IAutoMovieVector3, tolerance: number): void {
+  close(actual.x, expected.x, tolerance);
+  close(actual.y, expected.y, tolerance);
+  close(actual.z, expected.z, tolerance);
+}
+
+/** h = 0.5 + cos(x - 2t): a = 1, k = 1 along +X, ω = 2, no displacement. */
+const flat: IWaterSurfaceWave = wave({ amplitude: 1, kx: 1, frequency: 2, slopeX: 1, riseRate: 2 });
+
+test("reads an undisplaced wave in closed form", () => {
+  const surface = prepareWaterSurfaceWaves(0.5, 1, 0, 1, [flat]);
+  assert.equal(surface.crest, 1);
+  assert.deepEqual(surface.at(0, 0, 0), {
+    height: 1.5,
+    normal: { x: 0, y: 1, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+  });
+  // At kx = π/2: dh/dx = -1, so the normal is (1, 1, 0) / √2; ∂h/∂t = 2.
+  const quarter = surface.at(Math.PI / 2, 0, 0);
+  close(quarter.height, 0.5, 1e-15);
+  closeVector(quarter.normal, { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 }, 1e-15);
+  closeVector(quarter.velocity, { x: 0, y: 2, z: 0 }, 1e-15);
+  // At t = π/4 the phase is -π/2 at the origin: the slope and rise flip.
+  const later = surface.at(0, 0, Math.PI / 4);
+  closeVector(later.normal, { x: -Math.SQRT1_2, y: Math.SQRT1_2, z: 0 }, 1e-15);
+  closeVector(later.velocity, { x: 0, y: -2, z: 0 }, 1e-15);
+});
+
+test("follows an undisplaced particle straight up and down", () => {
+  const surface = prepareWaterSurfaceWaves(0.5, 1, 0, 1, [flat]);
+  assert.deepEqual(surface.particle(3, -2, 0), { x: 3, y: 0.5 + Math.cos(3), z: -2 });
+});
+
+/** A trochoid with steepness 0.5, k = 1, a = 0.25 along +X, ω = 1. */
+const trochoid: IWaterSurfaceWave = wave({
+  amplitude: 0.25,
+  kx: 1,
+  frequency: 1,
+  shiftX: 0.5,
+  slopeX: 0.25,
+  riseRate: 0.25,
+  travelX: 0.5,
+  xx: 0.5,
+});
+
+test("inverts the displacement to read the surface above a moved particle", () => {
+  const surface = prepareWaterSurfaceWaves(0, 0.25, 0.5, 1, [trochoid]);
+  // The particle at rest x0 = π/3 sits at X = π/3 - √3/4, height a/2.
+  const particle = surface.particle(Math.PI / 3, 0, 0);
+  closeVector(particle, { x: Math.PI / 3 - Math.sqrt(3) / 4, y: 0.125, z: 0 }, 1e-15);
+  // Tangent (1 - s cos θ, -a sin θ) gives slope -(√3/8) / 0.75 there.
+  const slope: number = -(Math.sqrt(3) / 8) / 0.75;
+  const norm: number = Math.hypot(slope, 1);
+  // The inverse resolves rest x to 0.5 * 0.001 m, so a·k·5e-4 bounds the height.
+  const sample = surface.at(particle.x, 0, 0);
+  close(sample.height, 0.125, 1.25e-4);
+  closeVector(sample.normal, { x: -slope / norm, y: 1 / norm, z: 0 }, 1e-3);
+  const ground = surface.ground(0);
+  close(ground.height(particle.x, 0), 0.125, 1.25e-4);
+  assert.deepEqual(ground.sample(particle.x, 0), { height: sample.height, normal: sample.normal });
+  assert.deepEqual(ground.normal(particle.x, 0), sample.normal);
+});
+
+test("throws on an unrepresentable phase, particle, normal or inverse", () => {
+  assert.throws(() => prepareWaterSurfaceWaves(0, 1, 0, 1, [flat]).at(0, 0, Number.MAX_VALUE), {
+    message: "The water wave phase is unrepresentable.",
+  });
+  // sin(π/2) = 1 shifts -1e308 by another -1e308.
+  const pushed = wave({ phase: Math.PI / 2, shiftX: 1e308 });
+  assert.throws(() => prepareWaterSurfaceWaves(0, 0, 0, 1, [pushed]).particle(-1e308, 0, 0), {
+    message: "The water particle position is unrepresentable.",
+  });
+  // At the crest xx = 1 - 2 cos 0 < 0 turns the normal downward.
+  const folded = wave({ shiftX: 1e-9, xx: 2 });
+  assert.throws(() => prepareWaterSurfaceWaves(0, 0, 0, 1, [folded]).at(0, 0, 0), {
+    message: "The upward water surface normal is unrepresentable.",
+  });
+  // A residual sin(π/4) with determinant 1 - 4 cos(π/4) < 0 stops the Newton search.
+  const singular = wave({ phase: Math.PI / 4, shiftX: 1, xx: 4 });
+  assert.throws(() => prepareWaterSurfaceWaves(0, 0, 0, 1, [singular]).at(0, 0, 0), {
+    message:
+      "The water surface inverse could not resolve the rest coordinates and wave phase to film resolution.",
+  });
+});

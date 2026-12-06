@@ -2,6 +2,7 @@ import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 
 import type { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
 import { preparePhysicalShapeBounds } from "../../physical-bounds/preparePhysicalShapeBounds";
+import { AXES } from "../../vectors/vector3/AXES";
 
 /**
  * Measure one segment: every original collider contributes in original
@@ -26,8 +27,3 @@ export function measureHumanoidNeutralBounds(
   }
   return bounds;
 }
-
-/**
- * Preserve the original component update order without a per-shape axis array.
- */
-const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];

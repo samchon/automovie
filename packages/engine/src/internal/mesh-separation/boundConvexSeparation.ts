@@ -2,12 +2,16 @@ import type {
   IAutoMovieClosestSegmentPoints,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import {
-  type IPreparedClosestSegment, prepareClosestSegment, closestPreparedSegmentPoints,
-} from "../segment-geometry/solveClosestSegmentParameters";
+
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
+import type { IPreparedClosestSegment } from "../segment-geometry/IPreparedClosestSegment";
+import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
+import { cross } from "../vectors/vector3/cross";
+import { subtract } from "../vectors/vector3/subtract";
 import { boundProjectionSeparation } from "./boundProjectionSeparation";
+import { divideVector } from "./divideVector";
+import { vertexPairs } from "./vertexPairs";
 
 /**
  * Bound convex-hull separation in metres.
@@ -40,14 +44,8 @@ export function boundConvexSeparation(
       for (let j: number = i + 1; j < vertices.length - 1; j++)
         for (let k: number = j + 1; k < vertices.length; k++) {
           spend?.();
-          const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            vertices[j]!,
-            vertices[i]!,
-          );
-          const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            vertices[k]!,
-            vertices[i]!,
-          );
+          const u: IAutoMovieVector3 = subtract(vertices[j]!, vertices[i]!);
+          const v: IAutoMovieVector3 = subtract(vertices[k]!, vertices[i]!);
           const scale: number = Math.max(
             Math.abs(u.x),
             Math.abs(u.y),
@@ -57,20 +55,15 @@ export function boundConvexSeparation(
             Math.abs(v.z),
           );
           // Face differences of finite vertices can overflow binary64.
-          if (AutoMovieEngineMath.overflowsBinary64(scale))
+          if (overflowsBinary64(scale))
             throw new Error("Convex separation face differences overflow.");
           if (
             scale > 0 &&
-            offer(
-              AutoMovieEngineVector3.cross(
-                divideVector(u, scale),
-                divideVector(v, scale),
-              ),
-            )
+            offer(cross(divideVector(u, scale), divideVector(v, scale)))
           )
             return best;
         }
-  if (offer(AutoMovieEngineVector3.subtract(a[0]!, b[0]!))) return best;
+  if (offer(subtract(a[0]!, b[0]!))) return best;
   const aPairs: [number, number][] = vertexPairs(a.length);
   const bPairs: [number, number][] = vertexPairs(b.length);
   // A supplied spend callback may change what is read next. In that case
@@ -93,30 +86,8 @@ export function boundConvexSeparation(
         first ?? prepareClosestSegment(a[p]!, a[q]!),
         resident?.[j] ?? prepareClosestSegment(b[r]!, b[s]!),
       );
-      if (offer(AutoMovieEngineVector3.subtract(hit.pointA, hit.pointB)))
-        return best;
+      if (offer(subtract(hit.pointA, hit.pointB))) return best;
     }
   }
   return best;
-}
-
-/** Scale a direction without forming a potentially overflowing reciprocal. */
-function divideVector(
-  vector: IAutoMovieVector3,
-  scale: number,
-): IAutoMovieVector3 {
-  return {
-    x: vector.x / scale,
-    y: vector.y / scale,
-    z: vector.z / scale,
-  };
-}
-
-/** Enumerate vertex pairs in nested-loop order, including the sole point of a singleton. */
-function vertexPairs(count: number): [number, number][] {
-  if (count === 1) return [[0, 0]];
-  const pairs: [number, number][] = [];
-  for (let i: number = 0; i < count - 1; i++)
-    for (let j: number = i + 1; j < count; j++) pairs.push([i, j]);
-  return pairs;
 }

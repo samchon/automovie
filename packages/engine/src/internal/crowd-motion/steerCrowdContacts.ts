@@ -8,6 +8,7 @@ import type { DistanceAt as SteerCrowdContactsDistanceAt } from "./steer-crowd-c
 import type { IResult as ISteerCrowdContactsResult } from "./steer-crowd-contacts/IResult";
 import { finalGoal as steerAutoMovieCrowdGeometryFinalGoal } from "./steer-auto-movie-crowd-geometry/finalGoal";
 import type { Distance as SteerCrowdContactsDistance } from "./steer-crowd-contacts/Distance";
+import { prepareSweepAndPrune } from "../spatial-search/prepareSweepAndPrune";
 
 /**
  * The arrivals and the contacts of a steered crowd, read at the integration's
@@ -42,11 +43,11 @@ export function steerCrowdContacts(
     }),
   );
   const n: number = agents.length;
-  const widest: number = agents.reduce(
-    (radius: number, agent: IAgent): number => Math.max(radius, agent.radius),
-    0,
-  );
-  const order: IAgent[] = [...agents];
+  const sweep: (
+    bounds: Float64Array,
+    meet: (one: number, other: number) => void,
+  ) => void = prepareSweepAndPrune(n);
+  const bounds: Float64Array = new Float64Array(6 * n);
   const arrival: IAutoMovieCrowdAgent.ITrajectory["arrival"][] =
     agents.map((): null => null);
   const contacts: IAutoMovieCrowdAgent.IContact[] = [];
@@ -59,18 +60,14 @@ export function steerCrowdContacts(
         (read: SteerCrowdContactsDistanceAt): SteerCrowdContactsDistance =>
           read(time),
       );
-    let minX: number = Infinity;
-    let maxX: number = -Infinity;
-    let minZ: number = Infinity;
-    let maxZ: number = -Infinity;
     for (const agent of agents) {
       const { index, offset, radius, destination }: IAgent = agent;
       agent.x = state[offset]!;
       agent.z = state[offset + 1]!;
-      minX = Math.min(minX, agent.x);
-      maxX = Math.max(maxX, agent.x);
-      minZ = Math.min(minZ, agent.z);
-      maxZ = Math.max(maxZ, agent.z);
+      bounds[6 * index] = agent.x - radius;
+      bounds[6 * index + 2] = agent.z - radius;
+      bounds[6 * index + 3] = agent.x + radius;
+      bounds[6 * index + 5] = agent.z + radius;
       if (
         arrival[index] === null &&
         Math.hypot(destination.x - agent.x, destination.z - agent.z) <= radius
@@ -98,38 +95,20 @@ export function steerCrowdContacts(
       found.set(other, { time, depth, confirmed: prior !== undefined });
     }
 
-    // Sweep on the axis of largest spread, as in FCL's SSaP broad phase. A
-    // centre farther than the sum with the widest radius cannot overlap this
-    // disc or any later candidate. Both axes bound the remaining exact reads.
-    // https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/broadphase/broadphase_SSaP-inl.h#L451-L486
-    const spanX: number = maxX - minX;
-    const spanZ: number = maxZ - minZ;
-    const axis: "x" | "z" = spanZ > spanX ? "z" : "x";
-    // The spread can overflow between far coordinates.
-    const overflowed: boolean = (axis === "x" ? spanX : spanZ) === Infinity;
-    if (!overflowed)
-      order.sort(
-        (a: IAgent, b: IAgent): number =>
-          a[axis] - b[axis] || a.index - b.index,
+    // Pairs whose square bounds meet, from the shared sort-and-sweep broad
+    // phase; only the disc test below admits an overlap.
+    sweep(bounds, (one: number, other: number): void => {
+      const a: IAgent = agents[one]!;
+      const b: IAgent = agents[other]!;
+      overlap(
+        one,
+        other,
+        a.radius + b.radius - Math.hypot(b.x - a.x, b.z - a.z),
       );
-    for (const [i, a] of order.entries()) {
-      const reach: number = a.radius + widest;
-      for (let j: number = i + 1; j < n; ++j) {
-        const b: IAgent = order[j]!;
-        const dx: number = b.x - a.x;
-        const dz: number = b.z - a.z;
-        if (!overflowed && (axis === "x" ? dx : dz) > reach) break;
-        const radius: number = a.radius + b.radius;
-        if (Math.abs(dx) > radius || Math.abs(dz) > radius) continue;
-        overlap(
-          Math.min(a.index, b.index),
-          Math.max(a.index, b.index),
-          radius - Math.hypot(dx, dz),
-        );
-      }
+    });
+    for (const a of agents)
       for (const [index, distance] of distances.entries())
         overlap(a.index, n + index, a.radius - distance(a.x, a.z));
-    }
 
     // Confirm at the second knot and report the first knot's value. At each
     // confirmation, restore input agent order and put agents before obstacles.

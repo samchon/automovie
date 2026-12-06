@@ -1,6 +1,6 @@
 import type { IAutoMoviePlantingState, IAutoMoviePruningEnvelope } from "@automovie/interface";
 
-import { plantingRecipe } from "../../../../test/src/features/internal/plantingRecipe";
+import { plantingRecipe } from "../../../../test/src/support/render/plantingRecipe";
 import { vclose } from "../../../../test/src/support/numeric/vclose";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEnginePlanting } from "./AutoMovieEnginePlanting";

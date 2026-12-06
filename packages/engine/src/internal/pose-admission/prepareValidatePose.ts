@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
 
 /** Prepare a rig's per-bone rotation validators for repeated pose reads. */
 export function prepareValidatePose(
@@ -40,8 +40,8 @@ export function prepareValidatePose(
     props: IPreparedPoseInput & { collector: Sink },
   ): Sink;
   function read(
-    props: IPreparedPoseInput & { collector?: AutoMovieEngineViolationCollector },
-  ): AutoMovieEngineViolationCollector;
+    props: IPreparedPoseInput & { collector?: ViolationCollector },
+  ): ViolationCollector;
   function read(
     props: IPreparedPoseInput & { collector?: IAutoMovieViolationAppendRotationSink },
   ): IAutoMovieViolationAppendRotationSink;
@@ -50,7 +50,7 @@ export function prepareValidatePose(
   ): IAutoMovieViolationAppendRotationSink {
     const path: string = props.path ?? "$input";
     const collector: IAutoMovieViolationAppendRotationSink =
-      props.collector ?? new AutoMovieEngineViolationCollector();
+      props.collector ?? new ViolationCollector();
     const seen = new Set<AutoMovieHumanoidBone>();
 
     if (props.pose.skeleton !== skeleton.id)
@@ -103,8 +103,8 @@ interface IValidatePreparedPose {
     props: IPreparedPoseInput & { collector: Sink },
   ): Sink;
   (
-    props: IPreparedPoseInput & { collector?: AutoMovieEngineViolationCollector },
-  ): AutoMovieEngineViolationCollector;
+    props: IPreparedPoseInput & { collector?: ViolationCollector },
+  ): ViolationCollector;
   (
     props: IPreparedPoseInput & { collector?: IAutoMovieViolationAppendRotationSink },
   ): IAutoMovieViolationAppendRotationSink;

@@ -1,11 +1,11 @@
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { propChannelDistance } from "./propChannelDistance";
 
 type Component = Parameters<typeof propChannelDistance>[0];
 
 function distance(component: Component, left: number[], right: number[]) {
-  const out = new ViolationCollector();
+  const out = new AutoMovieEngineViolationCollector();
   const value = propChannelDistance(component, left, right, "$p", out);
   return { value, findings: out.items.map(({ path, expected }) => [path, expected]) };
 }

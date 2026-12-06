@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { identity } from "../../rotation/quaternion/identity";
+import { create } from "../../vectors/vector3/create";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";

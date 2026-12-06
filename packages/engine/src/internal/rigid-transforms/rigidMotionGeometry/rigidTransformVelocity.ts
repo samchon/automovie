@@ -5,7 +5,7 @@ import {
   type IAutoMovieTransform,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import { AutoMovieEngineViolationCollector } from "../../../validation/AutoMovieEngineViolationCollector";
+import { ViolationCollector } from "../../validation-diagnostics/ViolationCollector";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
@@ -35,7 +35,7 @@ export function rigidTransformVelocity(
     throw new RangeError("Rigid velocity requires positive seconds");
 
   const admission: IAutoMovieViolationCollector =
-    new AutoMovieEngineViolationCollector();
+    new ViolationCollector();
   for (const frame of [previous, current]) {
     admission.unitQuaternion("rotation", frame.rotation, "WORLD rotation");
   }

@@ -2,10 +2,11 @@ import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieQ
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { prepareVerticalHopStance } from "../motion-stance/prepareVerticalHopStance";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { IVerticalHopStance as IPrepareVerticalHopStanceVerticalHopStance } from "../motion-stance/prepare-vertical-hop-stance/IVerticalHopStance";
 
 import type { AutoMovieEngineMotionHop } from "../../motion/AutoMovieEngineMotionHop";
@@ -56,7 +57,7 @@ export function hopPrepare(
       { minimum: 0, maximum: 0, unit: "m" },
     );
 
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = STANDARD_GRAVITY;
   // Spring energy at zero length must exceed the touchdown mechanical energy.
   const collapse: number = (2 * mass * g * (leg + apex)) / (leg * leg);
   if (stiffness <= collapse)
@@ -146,7 +147,7 @@ export function hopPrepare(
     AutoMovieEngineAir.prepareProjectile({
       origin: { x: foot.x, y: height, z: foot.z },
       velocity: { x: 0, y: speed, z: 0 },
-      gravity: AutoMovieEngineGravity.DOWN,
+      gravity: GRAVITY_DOWN,
     });
 
   const spans: IStance[] = [];
@@ -207,7 +208,7 @@ export function hopPrepare(
     const state: IAutoMovieProjectileState = inAir(t - span.end);
     return read(
       frame(state.position, state.velocity, {
-        ...AutoMovieEngineGravity.DOWN,
+        ...GRAVITY_DOWN,
       }),
       0,
     );

@@ -1,6 +1,6 @@
 import { create } from "./create";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineQuaternionNlerpDotThreshold } from "../../../math/AutoMovieEngineQuaternionNlerpDotThreshold";
+import { QUATERNION_NLERP_DOT_THRESHOLD } from "../QUATERNION_NLERP_DOT_THRESHOLD";
 import { readNormalizedQuaternionScalars } from "../readNormalizedQuaternionScalars";
 
 /**
@@ -28,7 +28,7 @@ export function prepareSlerp(
   const z: number = bz * sign;
   const w: number = bw * sign;
   const shortestCosine: number = cosine * sign;
-  if (shortestCosine > AutoMovieEngineQuaternionNlerpDotThreshold) {
+  if (shortestCosine > QUATERNION_NLERP_DOT_THRESHOLD) {
     // The chord, normalized where the shorter arc is nearly parallel.
     const dx: number = x - first.x;
     const dy: number = y - first.y;

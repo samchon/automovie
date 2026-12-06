@@ -4,14 +4,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { length } from "../vectors/vector3/length";
+import { subtract } from "../vectors/vector3/subtract";
+import { ZERO } from "../vectors/vector3/ZERO";
 import type { IPhysicalSettlingBox } from "./IPhysicalSettlingBox";
 import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
 import { preparePhysicalSettlingBoxes } from "./preparePhysicalSettlingBoxes";
+import { preparePhysicalSettlingOverlaps } from "./preparePhysicalSettlingOverlaps";
 import { preparePhysicalSettlingPassive } from "./preparePhysicalSettlingPassive";
-import { readPhysicalSettlingOverlaps } from "./readPhysicalSettlingOverlaps";
-import { ZERO } from "../vectors/vector3/ZERO";
 
 /**
  * Prepare the settling after a cached step's substeps, which counts stillness
@@ -31,6 +32,8 @@ export function preparePhysicalSettle(
   const { input, bound, membership }: IPhysicalSettlingContext = context;
   const limit: number = input.settleDuration! * input.rate;
   const { entries } = preparePhysicalSettlingBoxes(context);
+  const overlaps: (scene: readonly IPhysicalSettlingBox[]) => [number, number][] =
+    preparePhysicalSettlingOverlaps();
   const colliderPlaces: Map<AutoMovieEngineXpbdBody, number[]> = new Map();
   for (const [place, { collider }] of entries.entries()) {
     const places: number[] | undefined = colliderPlaces.get(collider.body);
@@ -74,7 +77,7 @@ export function preparePhysicalSettle(
     const parent: number[] = scene.map(
       (_: IPhysicalSettlingBox, index: number): number => index,
     );
-    for (const [i, j] of [...unions, ...readPhysicalSettlingOverlaps(scene)]) {
+    for (const [i, j] of [...unions, ...overlaps(scene)]) {
       const a: number = root(parent, i);
       const b: number = root(parent, j);
       if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
@@ -182,14 +185,11 @@ function prepareQuiet(
             for (const z of [entry.box.min.z, entry.box.max.z])
               reach = Math.max(
                 reach,
-                AutoMovieEngineVector3.length(
-                  AutoMovieEngineVector3.subtract({ x, y, z }, centre),
-                ),
+                length(subtract({ x, y, z }, centre)),
               );
       }
       if (
-        AutoMovieEngineVector3.length(rigid.linvel()) +
-          AutoMovieEngineVector3.length(rigid.angvel()) * reach >
+        length(rigid.linvel()) + length(rigid.angvel()) * reach >
         limit
       )
         return false;

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PhysicalTolerance } from "../../../../test/src/features/internal/PhysicalTolerance";
+import { PhysicalTolerance } from "../../../../test/src/support/engine/PhysicalTolerance";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
 import { assert, describe, test } from "../../../../test/src/support/unit";

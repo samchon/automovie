@@ -12,14 +12,14 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { preparePoseOverlay } from "../../pose-overlay/preparePoseOverlay";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedRigReaders } from "./IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import type { IPoseFrames } from "./IPoseFrames";
+import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { prepareComposePreparedPose } from "./prepareComposePreparedPose";
 import { prepareNeutralChildDirection } from "./prepareNeutralChildDirection";
@@ -36,9 +36,7 @@ export function prepareSkeletonPoseResolution(
   skeleton: IAutoMovieSkeleton,
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  topology: IAutoMovieSkeletonTopology = AutoMovieEngineKinematics.indexSkeletonTopology(
-    skeleton,
-  ),
+  topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(skeleton),
 ): IAutoMovieSkeletonPoseResolution.IRig {
   const rig: IPreparedSkeletonRig = prepareSkeletonRig(
     skeleton,
@@ -76,7 +74,7 @@ export function prepareSkeletonPoseResolution(
     jointAxes: rig.axes,
     // The joint names its bone, whose admission the rig prepared.
     joint: (joint: IAutoMovieJointPose): IAutoMovieQuaternion =>
-      rig.joints[AutoMovieEngineBoneIndex[joint.bone]]!.admit(
+      rig.joints[BONE_INDEX[joint.bone]]!.admit(
         joint.flexion,
         joint.abduction,
         joint.twist,

@@ -1,7 +1,7 @@
 import type { IAutoMovieProjectSoftClothSelfContact } from "@automovie/interface";
 
 import { nclose } from "../../../../test/src/features/internal/nclose";
-import { softFurnishing } from "../../../../test/src/features/internal/softFurnishing";
+import { softFurnishing } from "../../../../test/src/support/render/softFurnishing";
 import { softPanel } from "../../../../test/src/features/internal/softPanel";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";

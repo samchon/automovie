@@ -7,12 +7,12 @@ import type {
   IAutoMovieWorldEffectZone,
 } from "@automovie/interface";
 
-import { filmEffectCue } from "../../../../test/src/features/internal/filmEffectCue";
-import { filmEffectIdentity } from "../../../../test/src/features/internal/filmEffectIdentity";
-import { filmEffectRecipe } from "../../../../test/src/features/internal/filmEffectRecipe";
-import { filmEffectTimeline } from "../../../../test/src/features/internal/filmEffectTimeline";
-import { filmEffectWorld } from "../../../../test/src/features/internal/filmEffectWorld";
-import { filmEffectZone } from "../../../../test/src/features/internal/filmEffectZone";
+import { filmEffectCue } from "../../../../test/src/support/engine/filmEffectCue";
+import { filmEffectIdentity } from "../../../../test/src/support/engine/filmEffectIdentity";
+import { filmEffectRecipe } from "../../../../test/src/support/engine/filmEffectRecipe";
+import { filmEffectTimeline } from "../../../../test/src/support/engine/filmEffectTimeline";
+import { filmEffectWorld } from "../../../../test/src/support/engine/filmEffectWorld";
+import { filmEffectZone } from "../../../../test/src/support/engine/filmEffectZone";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineEffect, AutoMovieEngineFilmEffectRuntimeError } from "../index";
 

@@ -1,18 +1,15 @@
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { prepareWindowSampleTimes } from "../keyframes/motion-sampling/prepareWindowSampleTimes";
+import { DEFAULT_FRAME_RATE } from "../production-clock/DEFAULT_FRAME_RATE";
 
 /**
  * Sample a stance or its root path on the same endpoint-inclusive clock.
  */
 export function sampleStanceTimes(
   duration: number,
-  sampleRate: number = 24,
+  sampleRate: number = DEFAULT_FRAME_RATE,
   boundaries?: readonly number[],
 ): number[] {
-  const times: number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
-    0,
-    duration,
-    sampleRate,
-  );
+  const times: number[] = prepareWindowSampleTimes(0, duration, sampleRate);
   if (boundaries === undefined || boundaries.length === 0) return times;
   for (const time of boundaries)
     if (time < 0 || time > duration)

@@ -6,7 +6,7 @@ import type {
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { ConstructionBlendFixture as Fixture } from "../../../../test/src/support/engine/construction/ConstructionBlendFixture";
-import { nclose } from "../../../../test/src/features/internal/predicates";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * `AutoMovieEngineSolidClip.rail` lists the host rail of a join and `trim` cuts

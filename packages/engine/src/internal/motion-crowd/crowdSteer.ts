@@ -103,7 +103,6 @@ export function crowdSteer(
     const follow: IWalker["follow"] = steerAutoMovieCrowdGeometryPrepareFollow(
       path,
       followSpeed,
-      tau,
       AutoMovieEngineMotionCrowd.LOOKAHEAD,
       AutoMovieEngineMotionCrowd.ARRIVAL,
     );
@@ -120,7 +119,6 @@ export function crowdSteer(
           : steerAutoMovieCrowdGeometryPrepareFollow(
               path,
               contactSpeed,
-              tau,
               AutoMovieEngineMotionCrowd.LOOKAHEAD,
               AutoMovieEngineMotionCrowd.ARRIVAL,
             ),

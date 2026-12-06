@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { surfaceTriangleOf } from "../../../../test/src/features/internal/surfaceTriangleOf";
+import { surfaceTriangleOf } from "../../../../test/src/support/render/surfaceTriangleOf";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**

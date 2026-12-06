@@ -7,15 +7,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
+import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { preparePhysicalPropFlutterRate } from "./preparePhysicalPropFlutterRate";
 import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
 import { UP } from "../vectors/vector3/UP";
@@ -46,7 +46,7 @@ export function preparePhysicalPropFlutter(
     Z,
   );
   const spanTilt: number = Math.asin(Math.min(1, Math.abs(rawSpan.y))) / Quaternion.DEG2RAD;
-  if (spanTilt > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
+  if (spanTilt > FILM_REFINEMENT_ANGLE)
     return refuseKernel(
       "tilt",
       "from.rotation",
@@ -54,7 +54,7 @@ export function preparePhysicalPropFlutter(
       "start with the plate's local +Z span horizontal",
       {
         minimum: 0,
-        maximum: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+        maximum: FILM_REFINEMENT_ANGLE,
         unit: "deg",
       },
     );
@@ -99,7 +99,7 @@ export function preparePhysicalPropFlutter(
     return world;
   }
 
-  const gravity: number = AutoMovieEngineGravity.STANDARD;
+  const gravity: number = STANDARD_GRAVITY;
   const weight: number = (density - AIR_DENSITY) * thickness * gravity;
   const terminal: number = Math.sqrt(weight / AIR_DENSITY);
   const rise: number = Math.max(0, vertical);
@@ -226,7 +226,7 @@ function readRegime(
   let peak: number = angle;
   let pivot: number = angle;
   let direction: number = 0;
-  const visible: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Quaternion.DEG2RAD;
+  const visible: number = FILM_REFINEMENT_ANGLE * Quaternion.DEG2RAD;
   for (const t of fall.times) {
     const pitch: number = fall.at(t).x[4]!;
     if (direction * (pitch - peak) >= 0) {

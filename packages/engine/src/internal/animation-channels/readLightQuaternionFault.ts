@@ -1,5 +1,4 @@
-/** Share the staged transform's quaternion length tolerance. */
-const UNIT_QUATERNION_EPSILON = 1e-6;
+import { UNIT_QUATERNION_EPSILON } from "../validation-diagnostics/UNIT_QUATERNION_EPSILON";
 
 /** Enforce the joint length constraint beyond the per-coordinate light bounds. */
 export function readLightQuaternionFault(value: readonly number[]): string | null {

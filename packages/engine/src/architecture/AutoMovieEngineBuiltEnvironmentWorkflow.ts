@@ -46,6 +46,7 @@ import type { IModelRestPart } from "../internal/model-rest-geometry/IModelRestP
 import { modelRestParts } from "../internal/model-rest-geometry/modelRestParts";
 import { modelRestPartsExtent } from "../internal/model-rest-geometry/modelRestPartsExtent";
 import { preparePropSupportProbes } from "../internal/prop-staging/preparePropSupportProbes";
+import { requireBuiltSpace } from "../internal/built-space-volume/requireBuiltSpace";
 import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
@@ -647,14 +648,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieBuiltSpace {
-    const space: IAutoMovieBuiltSpace | undefined = environment.spaces.find(
-      (candidate: IAutoMovieBuiltSpace): boolean => candidate.id === spaceId,
-    );
-    if (space === undefined)
-      throw new Error(
-        `built environment "${environment.id}" has no logical space "${spaceId}"`,
-      );
-    return space;
+    return requireBuiltSpace(environment, spaceId);
   }
 
   /**

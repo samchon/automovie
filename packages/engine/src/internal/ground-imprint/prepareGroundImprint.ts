@@ -3,13 +3,19 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
-  IAutoMovieWorldGroundSample,
 } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineGroundImprint } from "../../space/AutoMovieEngineGroundImprint";
+import { prepareFirstContaining } from "../keyframes/keyframeSearch/prepareFirstContaining";
+import { refuseKernel } from "../motion-validation/refuseKernel";
+import { admitGroundImprintRectangle } from "./admitGroundImprintRectangle";
+import { groundImprintStampOverlaps } from "./groundImprintStampOverlaps";
 import type { IGroundImprintBounds } from "./IGroundImprintBounds";
+import type { IGroundImprintStamp } from "./IGroundImprintStamp";
 import { prepareGroundImprintGrid } from "./prepareGroundImprintGrid";
+import { prepareGroundImprintHistory } from "./prepareGroundImprintHistory";
+import { prepareGroundImprintStamp } from "./prepareGroundImprintStamp";
+import { readNoGroundImprint } from "./readNoGroundImprint";
 
 /**
  * Permanently lower the sample columns under each admitted press.
@@ -45,37 +51,42 @@ export function prepareGroundImprint(
   const { compliance, depth, compression, repose, spacing }: AutoMovieEngineGroundImprint.IMaterial =
     props.material;
   if (compliance < 0)
-    return reject(
+    return refuseKernel(
       "material",
-      "compliance",
+      "material.compliance",
       compliance,
       "Use nonnegative compliance.",
     );
   if (depth < 0)
-    return reject("material", "depth", depth, "Use a nonnegative depth cap.");
-  if (compression < 0 || compression > 1)
-    return reject(
+    return refuseKernel(
       "material",
-      "compression",
+      "material.depth",
+      depth,
+      "Use a nonnegative depth cap.",
+    );
+  if (compression < 0 || compression > 1)
+    return refuseKernel(
+      "material",
+      "material.compression",
       compression,
       "Use a compression fraction from 0 to 1.",
     );
   if (repose <= 0 || repose > 90)
-    return reject(
+    return refuseKernel(
       "material",
-      "repose",
+      "material.repose",
       repose,
       "Use an angle above 0 and at most 90 degrees.",
     );
   if (spacing <= 0)
-    return reject(
+    return refuseKernel(
       "material",
-      "spacing",
+      "material.spacing",
       spacing,
       "Use a positive grid spacing.",
     );
 
-  const stamps: IStamp[] = [];
+  const stamps: IGroundImprintStamp[] = [];
   const acceptedBounds: IGroundImprintBounds = {
     left: Infinity,
     right: -Infinity,
@@ -92,21 +103,21 @@ export function prepareGroundImprint(
     const prefix: string = "contacts[" + index + "]";
     const { start, end, load }: AutoMovieEngineGroundImprint.IContact = contact;
     if (start < priorStart)
-      return refuse(
+      return refuseKernel(
         "contact",
         prefix + ".start",
         start,
         "Use nonnegative starts in nondecreasing order.",
       );
     if (end <= start)
-      return refuse(
+      return refuseKernel(
         "contact",
         prefix + ".end",
         end,
         "End the contact after its start.",
       );
     if (load < 0)
-      return refuse(
+      return refuseKernel(
         "contact",
         prefix + ".load",
         load,
@@ -114,18 +125,18 @@ export function prepareGroundImprint(
       );
     priorStart = start;
     if (compliance === 0 || depth === 0 || load === 0) {
-      sinks.push(zero);
+      sinks.push(readNoGroundImprint);
       continue;
     }
     if (compression !== 1)
-      return reject(
+      return refuseKernel(
         "material",
-        "compression",
+        "material.compression",
         compression,
         "Use full compression for loaded imprints.",
       );
     const outline: readonly IAutoMovieVector3[] = contact.outline(start);
-    const box: IGroundImprintBounds | null = rectangle(
+    const box: IGroundImprintBounds | null = admitGroundImprintRectangle(
       outline,
       spacing,
     );
@@ -133,7 +144,7 @@ export function prepareGroundImprint(
       box === null ? prepareGroundImprintGrid(outline, spacing) : null;
     const bounds: IGroundImprintBounds | undefined = box ?? grid?.bounds;
     if (bounds === undefined)
-      return refuse(
+      return refuseKernel(
         "contact",
         prefix + ".outline",
         0,
@@ -143,7 +154,7 @@ export function prepareGroundImprint(
       grid?.area ?? (bounds.right - bounds.left) * (bounds.far - bounds.near);
     const penetration: number = Math.min(depth, compliance * (load / area));
     if (penetration === 0) {
-      sinks.push(zero);
+      sinks.push(readNoGroundImprint);
       continue;
     }
     const parts: readonly IGroundImprintBounds[] | undefined = grid?.parts;
@@ -155,23 +166,25 @@ export function prepareGroundImprint(
         bounds.far <= acceptedBounds.near ||
         acceptedBounds.far <= bounds.near
       ) &&
-      stamps.some((stamp: IStamp): boolean => stampOverlaps(stamp, bounds, parts))
+      stamps.some((stamp: IGroundImprintStamp): boolean =>
+        groundImprintStampOverlaps(stamp, bounds, parts),
+      )
     )
-      return refuse(
+      return refuseKernel(
         "contact",
         prefix + ".outline",
         0,
         "Separate the positive-depth imprint interiors.",
       );
     if (Math.SQRT2 * penetration * inverseSpacing > slope)
-      return refuse(
+      return refuseKernel(
         "contact",
         prefix + ".load",
         load,
         "Reduce penetration or increase spacing or repose.",
       );
     const holds: (t: number) => IAutoMovieMotionInterval | undefined =
-      AutoMovieEngineKeyframeSearch.prepareFirstContaining([{ start, end }]);
+      prepareFirstContaining([{ start, end }]);
     sinks.push((t: number): number =>
       holds(t) === undefined ? 0 : penetration,
     );
@@ -179,7 +192,7 @@ export function prepareGroundImprint(
       stamps.push({
         bounds,
         time: start,
-        read: prepareStamp(bounds, inverseSpacing, penetration),
+        read: prepareGroundImprintStamp(bounds, inverseSpacing, penetration),
       });
     else
       stamps.push({
@@ -202,266 +215,10 @@ export function prepareGroundImprint(
       at:
         stamps.length === 0
           ? (): IAutoMovieMotionGround => ground
-          : prepareHistory(ground, stamps),
+          : prepareGroundImprintHistory(ground, stamps),
       prints,
       sunk: (contact: number): ((t: number) => number) =>
-        sinks[contact] ?? zero,
+        sinks[contact] ?? readNoGroundImprint,
     },
   };
-}
-
-interface IStamp {
-  bounds: IGroundImprintBounds;
-  time: number;
-  parts?: readonly IGroundImprintBounds[];
-  read: (x: number, z: number) => number;
-}
-
-interface IStampTree {
-  bounds: IGroundImprintBounds;
-  first: number;
-  children?: readonly [IStampTree, IStampTree];
-}
-
-/** Admit the rectangular case with resolved grid coordinates. */
-function rectangle(
-  outline: readonly IAutoMovieVector3[],
-  spacing: number,
-): IGroundImprintBounds | null {
-  if (outline.length !== 4) return null;
-  const a = outline[0]!;
-  const b = outline[1]!;
-  const c = outline[2]!;
-  const d = outline[3]!;
-  // Opposite corners determine the other two in either winding.
-  if (
-    !(
-      (b.x === a.x && b.z === c.z && d.x === c.x && d.z === a.z) ||
-      (b.x === c.x && b.z === a.z && d.x === a.x && d.z === c.z)
-    )
-  )
-    return null;
-  const left: number = Math.min(a.x, c.x);
-  const right: number = Math.max(a.x, c.x);
-  const near: number = Math.min(a.z, c.z);
-  const far: number = Math.max(a.z, c.z);
-  const columnStart: number = Math.round(left / spacing);
-  const columnEnd: number = Math.round(right / spacing);
-  const rowStart: number = Math.round(near / spacing);
-  const rowEnd: number = Math.round(far / spacing);
-  if (
-    !Number.isSafeInteger(columnStart) ||
-    !Number.isSafeInteger(columnEnd) ||
-    !Number.isSafeInteger(rowStart) ||
-    !Number.isSafeInteger(rowEnd) ||
-    columnEnd - columnStart < 2 ||
-    rowEnd - rowStart < 2 ||
-    columnStart * spacing !== left ||
-    columnEnd * spacing !== right ||
-    rowStart * spacing !== near ||
-    rowEnd * spacing !== far
-  )
-    return null;
-  return { left, right, near, far };
-}
-
-function overlaps(a: IGroundImprintBounds, b: IGroundImprintBounds): boolean {
-  return (
-    a.left < b.right && b.left < a.right && a.near < b.far && b.near < a.far
-  );
-}
-
-/** Use the decomposed interiors when an outline is concave. */
-function stampOverlaps(
-  stamp: IStamp,
-  bounds: IGroundImprintBounds,
-  parts: readonly IGroundImprintBounds[] | undefined,
-): boolean {
-  if (!overlaps(stamp.bounds, bounds)) return false;
-  if (stamp.parts === undefined && parts === undefined) return true;
-  const prior: readonly IGroundImprintBounds[] = stamp.parts ?? [stamp.bounds];
-  const next: readonly IGroundImprintBounds[] = parts ?? [bounds];
-  return prior.some(
-    (a: IGroundImprintBounds): boolean =>
-      next.some((b: IGroundImprintBounds): boolean =>
-        overlaps(a, b),
-      ),
-  );
-}
-
-function covers(
-  { left, right, near, far }: IGroundImprintBounds,
-  x: number,
-  z: number,
-): boolean {
-  return left <= x && x <= right && near <= z && z <= far;
-}
-
-/** Factor the uniform rectangular node mask into two linear interpolants. */
-function prepareStamp(
-  { left, right, near, far }: IGroundImprintBounds,
-  inverseSpacing: number,
-  depth: number,
-): (x: number, z: number) => number {
-  return (x: number, z: number): number => {
-    const wx: number = Math.min(
-      1,
-      Math.min(x - left, right - x) * inverseSpacing,
-    );
-    const wz: number = Math.min(
-      1,
-      Math.min(z - near, far - z) * inverseSpacing,
-    );
-    return depth * wx * wz;
-  };
-}
-
-/**
- * Build the median-split AABB hierarchy from FCL's HierarchyTree::topdown_0
- * (ae86ecde788086110f8a4cea54ae1949df8a21d3, BSD-3-Clause,
- * include/fcl/broadphase/detail/hierarchy_tree-inl.h). Split the longest XZ
- * extent at the median center and retain the earliest press in each subtree.
- */
-function prepareIndex(stamps: readonly IStamp[]): IStampTree {
-  const centersX: number[] = stamps.map(
-    ({ bounds }: IStamp): number => bounds.left / 2 + bounds.right / 2,
-  );
-  const centersZ: number[] = stamps.map(
-    ({ bounds }: IStamp): number => bounds.near / 2 + bounds.far / 2,
-  );
-  return build(stamps.map((_stamp: IStamp, index: number): number => index));
-
-  function build(indices: number[]): IStampTree {
-    const initial: number = indices[0]!;
-    if (indices.length === 1)
-      return { bounds: stamps[initial]!.bounds, first: initial };
-
-    const bounds: IGroundImprintBounds = {
-      ...stamps[initial]!.bounds,
-    };
-    for (let i: number = 1; i < indices.length; ++i) {
-      const other: IGroundImprintBounds = stamps[indices[i]!]!.bounds;
-      bounds.left = Math.min(bounds.left, other.left);
-      bounds.right = Math.max(bounds.right, other.right);
-      bounds.near = Math.min(bounds.near, other.near);
-      bounds.far = Math.max(bounds.far, other.far);
-    }
-    const centers: readonly number[] =
-      bounds.far - bounds.near > bounds.right - bounds.left
-        ? centersZ
-        : centersX;
-    indices.sort(
-      (a: number, b: number): number => centers[a]! - centers[b]! || a - b,
-    );
-    const middle: number = Math.floor(indices.length / 2);
-    const left: IStampTree = build(indices.slice(0, middle));
-    const right: IStampTree = build(indices.slice(middle));
-    return left.first < right.first
-      ? { bounds, first: left.first, children: [left, right] }
-      : { bounds, first: right.first, children: [right, left] };
-  }
-}
-
-/**
- * Prune disjoint boxes as in FCL's collisionRecurse in
- * include/fcl/broadphase/broadphase_dynamic_AABB_tree-inl.h at the same revision.
- * The exclusive index bound first excludes future presses, then also excludes
- * presses that cannot win against a hit. Bounds include their edges.
- */
-function findStamp(
-  { bounds, first, children }: IStampTree,
-  stamps: readonly IStamp[],
-  x: number,
-  z: number,
-  before: number,
-): number {
-  if (first >= before || !covers(bounds, x, z)) return before;
-  if (children === undefined) {
-    const parts: readonly IGroundImprintBounds[] | undefined = stamps[first]!.parts;
-    return parts === undefined ||
-      parts.some((part: IGroundImprintBounds): boolean => covers(part, x, z))
-      ? first
-      : before;
-  }
-  return findStamp(
-    children[1],
-    stamps,
-    x,
-    z,
-    findStamp(children[0], stamps, x, z, before),
-  );
-}
-
-/** Prepare one spatial history and bind its time cutoff on demand. */
-function prepareHistory(
-  ground: IAutoMovieMotionGround,
-  stamps: readonly IStamp[],
-): AutoMovieEngineGroundImprint.IPrepared["at"] {
-  const baseHeight: IAutoMovieMotionGround["height"] =
-    ground.height.bind(ground);
-  const baseNormal: IAutoMovieMotionGround["normal"] =
-    ground.normal?.bind(ground);
-  const baseSample: IAutoMovieMotionGround["sample"] =
-    ground.sample?.bind(ground);
-  const friction: IAutoMovieMotionGround["friction"] =
-    ground.friction?.bind(ground);
-  const tree: IStampTree = prepareIndex(stamps);
-  const countAt: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      stamps.length,
-      (index: number): number => stamps[index]!.time,
-    );
-  return (t: number): IAutoMovieMotionGround => {
-    const count: number = countAt(t);
-    if (count === 0) return ground;
-    const stampAt = (x: number, z: number): IStamp | undefined => {
-      const index: number = findStamp(tree, stamps, x, z, count);
-      return index === count ? undefined : stamps[index]!;
-    };
-    return {
-      height: (x: number, z: number): number =>
-        baseHeight(x, z) - (stampAt(x, z)?.read(x, z) ?? 0),
-      normal: (x: number, z: number): IAutoMovieVector3 | null =>
-        stampAt(x, z) === undefined ? (baseNormal?.(x, z) ?? null) : null,
-      ...(friction === undefined ? {} : { friction }),
-      sample: (x: number, z: number): IAutoMovieWorldGroundSample => {
-        const stamp: IStamp | undefined = stampAt(x, z);
-        if (stamp !== undefined)
-          return {
-            height:
-              (baseSample?.(x, z).height ?? baseHeight(x, z)) -
-              stamp.read(x, z),
-            normal: null,
-          };
-        return (
-          baseSample?.(x, z) ?? {
-            height: baseHeight(x, z),
-            normal: baseNormal?.(x, z) ?? null,
-          }
-        );
-      },
-    };
-  };
-}
-
-function zero(): number {
-  return 0;
-}
-
-function reject(
-  type: "material",
-  field: string,
-  value: number,
-  fix: string,
-): IAutoMovieEngineRefusal<"material"> {
-  return refuse(type, "material." + field, value, fix);
-}
-
-function refuse<Kind extends string>(
-  type: Kind,
-  axis: string,
-  value: number,
-  fix: string,
-): IAutoMovieEngineRefusal<Kind> {
-  return { success: false, type, axis, value, feasible: null, fix };
 }

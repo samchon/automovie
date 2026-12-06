@@ -1,5 +1,4 @@
 import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineResolve } from "../../index";
 import { blendVector } from "./blendVector";
 
 test("keeps opposing finite coordinates representable across a convex blend", () => {
@@ -7,7 +6,6 @@ test("keeps opposing finite coordinates representable across a convex blend", ()
   const from = { x: -extent, y: extent, z: 2 };
   const to = { x: extent, y: -extent, z: 6 };
   assert.deepEqual(blendVector(from, to, 0.5), { x: 0, y: 0, z: 4 });
-  assert.deepEqual(AutoMovieEngineResolve.blendVec(from, to, 0.5), { x: 0, y: 0, z: 4 });
   assert.deepEqual(blendVector(from, to, 0), from);
   assert.deepEqual(blendVector(from, to, 1), to);
   assert.deepEqual(

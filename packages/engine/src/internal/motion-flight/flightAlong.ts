@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import { AutoMovieEngineMotionVehicle } from "../../motion/AutoMovieEngineMotionVehicle";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 import type { AutoMovieEngineMotionFlight } from "../../motion/AutoMovieEngineMotionFlight";
 
@@ -50,11 +50,11 @@ export function flightAlong(
     const yawRate = (speed * sample.curvature) / Math.hypot(1, sample.grade);
     const ratio =
       (sample.speed ** 2 * sample.curvature) /
-      AutoMovieEngineGravity.STANDARD;
+      STANDARD_GRAVITY;
     const rollRate =
       (2 * speed * acceleration * sample.curvature +
         speed ** 3 * sample.curvatureRate) /
-      (AutoMovieEngineGravity.STANDARD * (1 + ratio ** 2));
+      (STANDARD_GRAVITY * (1 + ratio ** 2));
     const signedBank = sample.reverse ? -bank : bank;
     return {
       distance: sample.distance,

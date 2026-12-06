@@ -5,19 +5,18 @@ import type { IPathSegment as ISteerAutoMovieCrowdGeometryPathSegment } from "./
 /**
  * A reader of the desired heading and speed at a position: toward the point `lookahead`
  * seconds of desired travel past the nearest point of the path, the speed
- * falling linearly within `arrival` relaxation times of travel from the
+ * falling linearly within `arrival` seconds of desired travel from the
  * destination (Reynolds 1999's path following and arrival).
  */
 export function prepareFollow(
   path: ISteerAutoMovieCrowdGeometryPath,
   speed: number,
-  tau: number,
   lookahead: number,
   arrival: number,
 ): (px: number, pz: number) => ISteerAutoMovieCrowdGeometryFollowResult {
   const { segments, stretches, locate, length: total }: ISteerAutoMovieCrowdGeometryPath = path;
   const ahead: number = speed * lookahead;
-  const slowing: number = speed * tau * arrival;
+  const slowing: number = speed * arrival;
   return (px: number, pz: number): ISteerAutoMovieCrowdGeometryFollowResult => {
     // The nearest point of the polyline, the earliest stretch on a tie.
     let best: number = Infinity;

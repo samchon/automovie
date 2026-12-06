@@ -12,10 +12,6 @@ import type { IPreparedPhysicalGeometryShape } from "./IPreparedPhysicalGeometry
 import { NativePhysicalGeometryQueries } from "./NativePhysicalGeometryQueries";
 import { readPhysicalGeometryContactReceipt } from "./readPhysicalGeometryContactReceipt";
 
-type Queries = IAutoMoviePreparePhysicalGeometry.IQueries;
-type Pose = IAutoMovieRigidTransform;
-type Bounds = IAutoMoviePhysicalShapeBounds.IResult;
-
 /**
  * Prepare a sweep-and-prune over fixed shapes for zero-prediction contact.
  *
@@ -36,7 +32,7 @@ type Bounds = IAutoMoviePhysicalShapeBounds.IResult;
  * @param owners Owner of each shape; same-owner pairs are never listed.
  */
 export function preparePhysicalGeometryPairSweep(
-  geometry: Queries,
+  geometry: IAutoMoviePreparePhysicalGeometry.IQueries,
   shapes: readonly IPreparedPhysicalGeometryShape[],
   owners: readonly number[],
 ): IPhysicalGeometryPairSweep {
@@ -50,9 +46,10 @@ export function preparePhysicalGeometryPairSweep(
     meet: (one: number, other: number) => void,
   ) => void = prepareSweepAndPrune(native.length);
   const boxes: Float64Array = new Float64Array(native.length * 6);
-  const bounds: Bounds[] = new Array<Bounds>(count);
+  const bounds: IAutoMoviePhysicalShapeBounds.IResult[] =
+    new Array<IAutoMoviePhysicalShapeBounds.IResult>(count);
   const keys: number[] = [];
-  let poses: readonly Pose[] = [];
+  let poses: readonly IAutoMovieRigidTransform[] = [];
 
   /** List a native pair the broad phase found by its shape indices. */
   const meet = (one: number, other: number): void => {
@@ -63,7 +60,7 @@ export function preparePhysicalGeometryPairSweep(
   };
 
   return {
-    sweep: (current: readonly Pose[]): readonly number[] => {
+    sweep: (current: readonly IAutoMovieRigidTransform[]): readonly number[] => {
       poses = current;
       keys.length = 0;
       if (geometry.contact !== NativePhysicalGeometryQueries.contactMethod) {
@@ -75,7 +72,8 @@ export function preparePhysicalGeometryPairSweep(
       }
       for (let k: number = 0; k < native.length; ++k) {
         const index: number = native[k]!;
-        const box: Bounds = shapes[index]!.native!.bounds(current[index]!);
+        const box: IAutoMoviePhysicalShapeBounds.IResult =
+          shapes[index]!.native!.bounds(current[index]!);
         bounds[index] = box;
         boxes[k * 6] = box.min.x;
         boxes[k * 6 + 1] = box.min.y;
@@ -102,9 +100,10 @@ export function preparePhysicalGeometryPairSweep(
     ): IAutoMovieContactReceipt | null => {
       const a: IPreparedPhysicalGeometryShape = shapes[first]!;
       const b: IPreparedPhysicalGeometryShape = shapes[second]!;
-      const poseA: Pose = poses[first]!;
-      const poseB: Pose = poses[second]!;
-      const requested: Queries["contact"] = geometry.contact;
+      const poseA: IAutoMovieRigidTransform = poses[first]!;
+      const poseB: IAutoMovieRigidTransform = poses[second]!;
+      const requested: IAutoMoviePreparePhysicalGeometry.IQueries["contact"] =
+        geometry.contact;
       if (
         a.native === undefined ||
         b.native === undefined ||
@@ -115,8 +114,8 @@ export function preparePhysicalGeometryPairSweep(
           { ...b.collider, pose: poseB },
           t,
         ]);
-      const boundsA: Bounds = bounds[first]!;
-      const boundsB: Bounds = bounds[second]!;
+      const boundsA: IAutoMoviePhysicalShapeBounds.IResult = bounds[first]!;
+      const boundsB: IAutoMoviePhysicalShapeBounds.IResult = bounds[second]!;
       return readPhysicalGeometryContactReceipt(
         a.collider,
         b.collider,

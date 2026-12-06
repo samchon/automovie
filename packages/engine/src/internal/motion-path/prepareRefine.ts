@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { preparePointSegmentExceeds } from "../segment-geometry/pointSegmentParameter/index";
 
 import type { IStop } from "./IStop";
@@ -13,7 +13,7 @@ export function prepareRefine(
       preparePointSegmentExceeds(
         from.point,
         to.point,
-        AutoMovieEngineFilmTolerance.REFINEMENT,
+        FILM_REFINEMENT,
       );
     const span: number = to.distance - from.distance;
     const off: boolean =

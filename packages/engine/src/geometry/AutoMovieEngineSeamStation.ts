@@ -24,9 +24,9 @@ import {
  * every layer. Each layer carries the spline's first and second derivatives as
  * its `slopes` and `curvatures`, so its intervals take the quintic Hermite
  * rule, which reproduces the spline's cubic exactly and is C2 at every layer
- * whatever the derivatives a layer carries. Three-point slopes, as
- * `AutoMovieHumanHorizontalChain.build` gives, leave the cubic spans meeting at
- * a corner in curvature, a line at every layer. Native scalar compatibility
+ * whatever the derivatives a layer carries. Three-point slopes, as a horizontal
+ * ring chain gives, leave the cubic spans meeting at a corner in curvature, a
+ * line at every layer. Native scalar compatibility
  * rows, explicit pole-coordinate coefficients, complete endpoint owners and
  * actual-axis frame data keep their producer's station jets instead. Their
  * source records remain part of the chain's geometry and must remain immutable

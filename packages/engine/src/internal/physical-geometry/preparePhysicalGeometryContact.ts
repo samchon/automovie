@@ -11,22 +11,17 @@ import { NativePhysicalGeometryQueries } from "./NativePhysicalGeometryQueries";
 import { admitPhysicalGeometryPrediction } from "./admitPhysicalGeometryPrediction";
 import { readPhysicalGeometryContactReceipt } from "./readPhysicalGeometryContactReceipt";
 
-type Queries = IAutoMoviePreparePhysicalGeometry.IQueries;
-type Pose = IAutoMovieRigidTransform;
-type Bounds = IAutoMoviePhysicalShapeBounds.IResult;
-type Contact = (
-  first: Pose,
-  second: Pose,
-  t: number,
-  ...prediction: [number?]
-) => IAutoMovieContactReceipt | null;
-
 /** Bind the pair while reading both poses and the contact method at query time. */
 export function preparePhysicalGeometryContact(
-  geometry: Queries,
+  geometry: IAutoMoviePreparePhysicalGeometry.IQueries,
   a: IPreparedPhysicalGeometryShape,
   b: IPreparedPhysicalGeometryShape,
-): Contact {
+): (
+  first: IAutoMovieRigidTransform,
+  second: IAutoMovieRigidTransform,
+  t: number,
+  ...prediction: [number?]
+) => IAutoMovieContactReceipt | null {
   const first = a.native;
   const second = b.native;
   if (first === undefined || second === undefined)
@@ -38,7 +33,8 @@ export function preparePhysicalGeometryContact(
         ...prediction,
       );
   return (poseA, poseB, t, ...prediction) => {
-    const requested: Queries["contact"] = geometry.contact;
+    const requested: IAutoMoviePreparePhysicalGeometry.IQueries["contact"] =
+      geometry.contact;
     if (requested !== NativePhysicalGeometryQueries.contactMethod)
       return Reflect.apply(requested, geometry, [
         { ...a.collider, pose: poseA },
@@ -48,8 +44,8 @@ export function preparePhysicalGeometryContact(
       ]);
     const margin: number = prediction[0] === undefined ? 0 : prediction[0];
     admitPhysicalGeometryPrediction(margin);
-    const boundsA: Bounds = first.bounds(poseA);
-    const boundsB: Bounds = second.bounds(poseB);
+    const boundsA: IAutoMoviePhysicalShapeBounds.IResult = first.bounds(poseA);
+    const boundsB: IAutoMoviePhysicalShapeBounds.IResult = second.bounds(poseB);
     return readPhysicalGeometryContactReceipt(
       a.collider,
       b.collider,

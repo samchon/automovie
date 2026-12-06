@@ -1,6 +1,6 @@
 import type { IAutoMovieFluidDomain, IAutoMovieVector3 } from "@automovie/interface";
 
-import { fluidDomain } from "../../../../test/src/features/internal/fluidDomain";
+import { fluidDomain } from "../../../../test/src/support/motions/fluidDomain";
 import { nclose } from "../../../../test/src/support/numeric/nclose";
 import { vclose } from "../../../../test/src/support/numeric/vclose";
 import { assert, describe, it } from "../../../../test/src/support/unit";

@@ -4,13 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
+import { boundGroundImprintPoints } from "./boundGroundImprintPoints";
 import type { IGroundImprintBounds } from "./IGroundImprintBounds";
+import type { IGroundImprintGrid } from "./IGroundImprintGrid";
 
 /** Prepare the interior column mask of a simple rectilinear lattice outline. */
 export function prepareGroundImprintGrid(
   outline: readonly IAutoMovieVector3[],
   spacing: number,
-): IGridFootprint | null {
+): IGroundImprintGrid | null {
   const first: IAutoMovieVector3 | undefined = outline[0];
   if (first === undefined) return null;
   const originX: number = Math.round(first.x / spacing);
@@ -43,7 +45,8 @@ export function prepareGroundImprintGrid(
   const pieces: IAutoMovieVector3[][] =
     AutoMovieEngineSpace.footprintConvexPieces({ outer: ring, holes: [] });
   const grid: IGroundImprintBounds[] = pieces.map(
-    boundsOf,
+    (piece: IAutoMovieVector3[]): IGroundImprintBounds =>
+      boundGroundImprintPoints(piece),
   );
   // The slab edges use the admitted lattice X coordinates. Keep the pieces
   // starting at each edge in decomposition order.
@@ -81,9 +84,7 @@ export function prepareGroundImprintGrid(
       far: (part.far + originZ) * spacing,
     }),
   );
-  const bounds: IGroundImprintBounds = boundsOf(
-    outline,
-  );
+  const bounds: IGroundImprintBounds = boundGroundImprintPoints(outline);
   const area: number = (Math.abs(ring.doubleArea) / 2) * spacing * spacing;
   return { bounds, parts, area, weight };
 
@@ -123,25 +124,4 @@ export function prepareGroundImprintGrid(
     const upper: number = (index + 1) * spacing;
     return point >= upper ? 1 : (point - lower) / (upper - lower);
   }
-}
-
-interface IGridFootprint {
-  bounds: IGroundImprintBounds;
-  parts: readonly IGroundImprintBounds[];
-  area: number;
-  weight: (x: number, z: number) => number;
-}
-
-function boundsOf(points: readonly IAutoMovieVector3[]): IGroundImprintBounds {
-  let left: number = Infinity;
-  let right: number = -Infinity;
-  let near: number = Infinity;
-  let far: number = -Infinity;
-  for (const { x, z } of points) {
-    left = Math.min(left, x);
-    right = Math.max(right, x);
-    near = Math.min(near, z);
-    far = Math.max(far, z);
-  }
-  return { left, right, near, far };
 }

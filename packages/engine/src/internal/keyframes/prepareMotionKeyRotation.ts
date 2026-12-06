@@ -3,8 +3,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineQuaternionNlerpDotThreshold } from "../../math/AutoMovieEngineQuaternionNlerpDotThreshold";
+import { QUATERNION_NLERP_DOT_THRESHOLD } from "../rotation/QUATERNION_NLERP_DOT_THRESHOLD";
+import { dot as dotQuaternion } from "../rotation/quaternion/dot";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
+import { prepareSlerp as prepareSlerpQuaternion } from "../rotation/quaternion/prepareSlerp";
 import { type IMotionKeyFraction, toMotionKeyFraction, divideMotionKeyFractions, makeMotionKeyFraction, multiplyMotionKeyFractions, roundMotionKeyFraction, scaleMotionKeyFraction, sqrtMotionKeyFraction, minMotionKeyFraction, addMotionKeyFractions, MOTION_KEY_ZERO, subtractMotionKeyFractions, MOTION_KEY_ONE } from "../exact-polynomials/motionKeyFraction";
 import type { AutoMovieEngineMotionKeyCurve as Curve } from "../../motion/AutoMovieEngineMotionKeyCurve";
 import type { IAutoMovieEngineMotionKeyChannelRotation as Rotation } from "../../motion/IAutoMovieEngineMotionKeyChannelRotation";
@@ -45,11 +49,11 @@ export function prepareMotionKeyRotation(
     if (scale === 0 || scale === Infinity)
       return rotationDomain(paths.value(i), scale);
     const unit: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.normalize(value);
+      normalizeQuaternion(value);
     const previous: IAutoMovieQuaternion | undefined = values.at(-1);
     values.push(
       previous !== undefined &&
-        AutoMovieEngineQuaternion.dot(previous, unit) < 0
+        dotQuaternion(previous, unit) < 0
         ? { x: -unit.x, y: -unit.y, z: -unit.z, w: -unit.w }
         : unit,
     );
@@ -269,12 +273,12 @@ function prepareStop(
   h: IMotionKeyFraction,
 ): IRotationSpan {
   const arc: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(a, b);
+    prepareSlerpQuaternion(a, b);
   const at = (u: number): IAutoMovieQuaternion => arc(
     minimumJerkShare(u),
   );
-  const cosine: number = AutoMovieEngineQuaternion.dot(a, b);
-  const chord: boolean = cosine > AutoMovieEngineQuaternionNlerpDotThreshold;
+  const cosine: number = dotQuaternion(a, b);
+  const chord: boolean = cosine > QUATERNION_NLERP_DOT_THRESHOLD;
   const theta: number = chord ? 0 : Math.acos(cosine);
   const sine: number = chord ? 1 : Math.sin(theta);
   const left: readonly IMotionKeyFraction[] = [a.x, a.y, a.z, a.w].map(
@@ -397,7 +401,7 @@ function prepareSpherical(
   beyond: IMotionKeyFraction | undefined,
 ): IRotationSpan["at"] | undefined {
   const arc: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(a, b);
+    prepareSlerpQuaternion(a, b);
   const hPre: IMotionKeyFraction = behind ?? MOTION_KEY_ZERO;
   const hPost: IMotionKeyFraction = beyond ?? MOTION_KEY_ZERO;
   const preShare: IMotionKeyFraction = divideMotionKeyFractions(hPre, addMotionKeyFractions(hPre, duration));
@@ -447,7 +451,7 @@ function prepareSpherical(
   return (u: number): IAutoMovieQuaternion => {
     const blend: IAutoMovieQuaternion = arc(u);
     const inverse: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(blend);
+      inverseQuaternion(blend);
     let x: number = 0;
     let y: number = 0;
     let z: number = 0;
@@ -455,14 +459,14 @@ function prepareSpherical(
       const weight: number = weights[i]!(u);
       if (weight === 0) continue;
       const log: IAutoMovieVector3 = quaternionLog(
-        AutoMovieEngineQuaternion.multiply(inverse, control),
+        multiplyQuaternion(inverse, control),
       );
       x += weight * log.x;
       y += weight * log.y;
       z += weight * log.z;
     }
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(blend, quaternionExp({ x, y, z })),
+    return normalizeQuaternion(
+      multiplyQuaternion(blend, quaternionExp({ x, y, z })),
     );
   };
 }

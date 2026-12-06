@@ -63,34 +63,9 @@ export function create(
     );
   }
   for (let i: number = 0; range !== undefined && i < n; i++) {
-    const displacement: number[] = [];
-    for (const sign of [-1, 1]) {
-      const neighbour: number = i + sign;
-      if (neighbour < 0 || neighbour >= n) continue;
-      const h: number = Math.abs(xs[neighbour]! - xs[i]!);
-      displacement.push(
-        (sign * h * first[i]!) / 5,
-        (sign * 2 * h * first[i]!) / 5 + (h * (h * second[i]!)) / 20,
-      );
-    }
-    const authored: boolean =
-      knots[i]!.jet !== undefined &&
-      (knots[i]!.jet!.first !== null || knots[i]!.jet!.second !== null);
-    let factor: number = 1;
-    for (const d of displacement)
-      factor = Math.min(
-        factor,
-        d > 0 ? (maximum - ys[i]!) / d : d < 0 ? (minimum - ys[i]!) / d : 1,
-      );
-    if (authored && factor < 1)
-      return {
-        success: false,
-        reason: `source knot ${knots[i]!.site}: authored jet has no admitted range control hull; this sufficient hull refusal does not prove an actual curve violation`,
-      };
-
     // The parameter jets are multiplied before the control arithmetic;
     // recheck that actual arithmetic rather than assuming associativity.
-    function inside(f: number): boolean {
+    const inside = (f: number): boolean => {
       for (const sign of [-1, 1]) {
         const neighbour: number = i + sign;
         if (neighbour < 0 || neighbour >= n) continue;
@@ -109,12 +84,37 @@ export function create(
           return false;
       }
       return true;
+    };
+    const authored: boolean =
+      knots[i]!.jet !== undefined &&
+      (knots[i]!.jet!.first !== null || knots[i]!.jet!.second !== null);
+    // An authored jet is never scaled, so its actual controls alone decide;
+    // the quotient bound below can round under one while they lie in range.
+    if (authored) {
+      if (!inside(1))
+        return {
+          success: false,
+          reason: `source knot ${knots[i]!.site}: authored jet has no admitted range control hull; this sufficient hull refusal does not prove an actual curve violation`,
+        };
+      continue;
     }
-    for (
-      let step: number = 0;
-      !authored && !inside(factor) && step < 64;
-      step++
-    )
+    const displacement: number[] = [];
+    for (const sign of [-1, 1]) {
+      const neighbour: number = i + sign;
+      if (neighbour < 0 || neighbour >= n) continue;
+      const h: number = Math.abs(xs[neighbour]! - xs[i]!);
+      displacement.push(
+        (sign * h * first[i]!) / 5,
+        (sign * 2 * h * first[i]!) / 5 + (h * (h * second[i]!)) / 20,
+      );
+    }
+    let factor: number = 1;
+    for (const d of displacement)
+      factor = Math.min(
+        factor,
+        d > 0 ? (maximum - ys[i]!) / d : d < 0 ? (minimum - ys[i]!) / d : 1,
+      );
+    for (let step: number = 0; !inside(factor) && step < 64; step++)
       factor = lower(factor);
     if (!inside(factor))
       return {

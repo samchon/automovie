@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalSimulationInput as PhysicalInput,
 } from "@automovie/interface";
 
-import { PhysicalFixtures } from "../../../../../test/src/features/internal/PhysicalFixtures";
+import { PhysicalFixtures } from "../../../../../test/src/support/engine/PhysicalFixtures";
 import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { preparePhysicalReleaseReceiptIndex } from "./preparePhysicalReleaseReceiptIndex";
 import { prepareSamplePhysicalContactRelease } from "./prepareSamplePhysicalContactRelease";

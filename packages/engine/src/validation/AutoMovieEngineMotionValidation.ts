@@ -15,7 +15,6 @@ import {
   type IAutoMovieConstraintViolation,
   type IAutoMovieContinuityTolerances,
   type IAutoMovieShotContract,
-  type IAutoMovieTrack,
   type IAutoMovieValidateContinuity,
   type IAutoMovieValidateFormationSlotMotions,
   type IAutoMovieValidateMotion,
@@ -23,16 +22,15 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { FORMATION_SLOT_EXCEPTION_LIMIT } from "../internal/motion-validation/FORMATION_SLOT_EXCEPTION_LIMIT";
 import { checkAngularSpeed } from "../internal/motion-validation/checkAngularSpeed";
 import { clipTrackShapeFaults as internalClipTrackShapeFaults } from "../internal/motion-validation/clipTrackShapeFaults";
 import { compareContinuityBoundary } from "../internal/motion-validation/compareContinuityBoundary";
 import { engineDiagnostic } from "../internal/motion-validation/engineDiagnostic";
-import { pushViolation } from "../internal/validation-shared/pushViolation";
 import { readContinuityTolerances } from "../internal/motion-validation/readContinuityTolerances";
 import { validateExpression } from "../internal/validation-shared/validateExpression";
+import { validateClipArtifact as internalValidateClipArtifact } from "../internal/motion-validation/validateClipArtifact";
 import { validateHonorableChannel } from "../internal/motion-validation/validateHonorableChannel";
 import { validateKeyframeBezier } from "../internal/motion-validation/validateKeyframeBezier";
 import { prepareValidatePose } from "../internal/pose-admission/prepareValidatePose";
@@ -148,40 +146,7 @@ export namespace AutoMovieEngineMotionValidation {
     violations: IAutoMovieConstraintViolation[],
     channelGate: IAutoMovieClipChannelGate = validateHonorableChannel,
   ): void {
-    AutoMovieEngineValidation.validateRange(
-      clip.duration,
-      `${path}.duration`,
-      0,
-      Infinity,
-      "clip duration",
-      violations,
-      false,
-    );
-    AutoMovieEngineValidation.validateUniqueBy(
-      clip.tracks.map(
-        (
-          track: IAutoMovieTrack,
-          index: number,
-        ): { id: string; path: string } => ({
-          id: `${track.channel.kind}:${JSON.stringify(track.channel)}`,
-          path: `${path}.tracks[${index}].channel`,
-        }),
-      ),
-      "clip track channel",
-      violations,
-    );
-    clip.tracks.forEach((track: IAutoMovieTrack, i: number): void => {
-      const trackPath: string = `${path}.tracks[${i}]`;
-      channelGate(track.channel, `${trackPath}.channel`, violations);
-      for (const fault of clipTrackShapeFaults(track, clip.duration))
-        pushViolation(
-          violations,
-          fault.kind,
-          `${trackPath}.${fault.field}`,
-          `track ${fault.message}`,
-          fault.value,
-        );
-    });
+    internalValidateClipArtifact(clip, path, violations, channelGate);
   }
 
   /** Accumulate ordered keyframe-clock, finite-value and stride faults. */

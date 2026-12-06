@@ -1,6 +1,6 @@
 import type { IAutoMovieProjectSoftClothSelfContact as Cloth } from "@automovie/interface";
 
-import { AutoMovieEngineSoftMaxParticles } from "../../soft/AutoMovieEngineSoftMaxParticles";
+import { SOFT_MAX_PARTICLES } from "../soft-body-limits/SOFT_MAX_PARTICLES";
 import { prepareIndexedClothSelfContact } from "./prepareIndexedClothSelfContact";
 
 /** Prepare cloth self-contact on the indexed features of a rectangular grid. */
@@ -12,10 +12,10 @@ export function prepareSoftClothSelfContact(
     !Number.isInteger(props.rows) ||
     props.columns < 2 ||
     props.rows < 2 ||
-    props.columns * props.rows > AutoMovieEngineSoftMaxParticles
+    props.columns * props.rows > SOFT_MAX_PARTICLES
   )
     throw new RangeError(
-      `Cloth self-contact needs at least two rows and columns and at most ${AutoMovieEngineSoftMaxParticles} particles.`,
+      `Cloth self-contact needs at least two rows and columns and at most ${SOFT_MAX_PARTICLES} particles.`,
     );
   if (props.thickness <= 0 || props.friction < 0)
     throw new RangeError(

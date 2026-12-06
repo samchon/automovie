@@ -1,5 +1,6 @@
-import { IAutoMovieClip, type IAutoMovieSampledChannel } from "@automovie/interface";
-import type { AutoMovieEngineSequence } from "../../../resolve/AutoMovieEngineSequence";
+import type { IAutoMovieClip, IAutoMovieSampledChannel } from "@automovie/interface";
+
+import type { ISampleClip } from "./ISampleClip";
 import type { IPreparedTrack } from "./IPreparedTrack";
 import type { IPreparedTracks } from "./IPreparedTracks";
 import { prepareTracks } from "./prepareTracks";
@@ -17,16 +18,21 @@ import { sampleTrack } from "./sampleTrack";
  * reads at zero. Finite linear endpoints remain sampleable when their
  * difference overflows. Malformed durations or tracks and duplicate channel
  * keys throw at preparation.
+ *
+ * Each sample searches each distinct key-time array once.
  */
-export function prepareSampleClip(clip: IAutoMovieClip): AutoMovieEngineSequence.ISampleClip {
+export function prepareSampleClip(clip: IAutoMovieClip): ISampleClip {
   const tracks: IPreparedTracks = prepareTracks(clip);
   return {
     keys: tracks.keys,
     sample: (t: number): IAutoMovieSampledChannel[] => {
       const time: number = tracks.normalize(t);
+      const segments: number[] = tracks.clocks.map(
+        (segmentAt: (time: number) => number): number => segmentAt(time),
+      );
       return tracks.tracks.map(
         (track: IPreparedTrack): IAutoMovieSampledChannel =>
-          sampleTrack(track, time),
+          sampleTrack(track, time, segments),
       );
     },
   };

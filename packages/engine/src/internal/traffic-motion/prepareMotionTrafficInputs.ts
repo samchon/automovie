@@ -1,10 +1,10 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRandom } from "../../random/AutoMovieEngineRandom";
 import type { AutoMovieEngineMotionTraffic as Traffic } from "../../motion/AutoMovieEngineMotionTraffic";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import type { ITrafficInputs as IPrepareMotionTrafficInputsTrafficInputs } from "./prepare-motion-traffic-inputs/ITrafficInputs";
 import type { TrafficRefusal as PrepareMotionTrafficInputsTrafficRefusal } from "./prepare-motion-traffic-inputs/TrafficRefusal";
 import type { ITrafficLane as IPrepareMotionTrafficInputsTrafficLane } from "./prepare-motion-traffic-inputs/ITrafficLane";
@@ -61,9 +61,9 @@ export function prepareMotionTrafficInputs(
         lane.path.at(lane.path.length).point,
         successor.path.at(0).point,
       );
-      if (joinError > AutoMovieEngineFilmTolerance.REFINEMENT)
+      if (joinError > FILM_REFINEMENT)
         return refuseKernel("lanes", `lanes[${index}].next`, joinError,
-          "Meet the next lane at the current end.", { maximum: AutoMovieEngineFilmTolerance.REFINEMENT, unit: "m" });
+          "Meet the next lane at the current end.", { maximum: FILM_REFINEMENT, unit: "m" });
       next.push(slot);
     }
     lanes.push({ source: { ...lane }, left, right, next, controls: [] });

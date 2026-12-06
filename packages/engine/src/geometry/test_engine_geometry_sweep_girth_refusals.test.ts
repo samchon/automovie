@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepGirthTube } from "../../../../test/src/features/internal/sweepGirthTube";
-import { sweepRowPerimeter } from "../../../../test/src/features/internal/sweepRowPerimeter";
-import { sweepTransitionTube } from "../../../../test/src/features/internal/sweepTransitionTube";
+import { sweepGirthTube } from "../../../../test/src/support/engine/sweepGirthTube";
+import { sweepRowPerimeter } from "../../../../test/src/support/engine/sweepRowPerimeter";
+import { sweepTransitionTube } from "../../../../test/src/support/engine/sweepTransitionTube";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**

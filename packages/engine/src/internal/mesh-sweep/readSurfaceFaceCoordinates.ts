@@ -12,7 +12,7 @@ export function readSurfaceFaceCoordinates(
     corners === undefined ? undefined : cage.cage.faces[face];
   if (corners === undefined || quad === undefined)
     throw new Error(`${label} lies on face ${face}, which is out of range`);
-  if (quad.length !== 4 || corners.length !== 4)
+  if (quad.length !== 4)
     throw new Error(`${label} lies on face ${face}, which is not a quad`);
   const patch: number = corners[0]!.patch;
   if (cage.patches[patch] === undefined)

@@ -1,4 +1,10 @@
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrames } from "./IPoseFrames";
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
@@ -40,5 +46,33 @@ describe("prepareComposePoseFrames", () => {
     assert.ok(Math.abs(x!) <= offset * 1e-15, `x ${x}`);
     assert.ok(Math.abs(y! - offset) <= offset * 1e-15, `y ${y}`);
     assert.equal(z, 0);
+  });
+
+  test("rotates an overflowing offset as the vector rotation does", () => {
+    // A 90° turn about (1, 0, 1)/√2. The offset's scaled reach overflows, yet
+    // every component of the direct formula stays finite and is kept.
+    const parent: IAutoMovieQuaternion = {
+      x: 0.5,
+      y: 0,
+      z: 0.5,
+      w: Math.SQRT1_2,
+    };
+    const offset: IAutoMovieVector3 = { x: 1.7e308, y: 3, z: -2 };
+    const frames: IPoseFrames = prepareComposePoseFrames({
+      count: 2,
+      names: ["hips", "spine"],
+      parents: Int32Array.of(-1, 0),
+      rests: Float64Array.of(parent.x, parent.y, parent.z, parent.w, 0, 0, 0, 1),
+      offsets: Float64Array.of(0, 0, 0, offset.x, offset.y, offset.z),
+    })(
+      Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1),
+      { x: 0, y: 0, z: 0, w: 1 },
+      { x: 0, y: 0, z: 0 },
+    );
+    const rotated: IAutoMovieVector3 = rotateVector(parent, offset);
+    assert.deepStrictEqual(
+      [...frames.position.subarray(3)],
+      [0 + rotated.x, 0 + rotated.y, 0 + rotated.z],
+    );
   });
 });

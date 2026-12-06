@@ -6,16 +6,11 @@ import type {
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { NativePhysicalGeometryQueries } from "./NativePhysicalGeometryQueries";
 
-type Queries = IAutoMoviePreparePhysicalGeometry.IQueries;
-type Collider = IAutoMoviePreparePhysicalGeometry.ICollider;
-type Shape = Omit<Collider, "pose">;
-type Pose = IAutoMovieRigidTransform;
-
 /** Bind a floor query while its parent pose remains live. */
 export function preparePhysicalGeometryMinimumY(
-  geometry: Queries,
-  shape: Shape,
-): (pose: Pose) => number {
+  geometry: IAutoMoviePreparePhysicalGeometry.IQueries,
+  shape: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">,
+): (pose: IAutoMovieRigidTransform) => number {
   if (
     NativePhysicalGeometryQueries.stock(
       geometry,
@@ -28,7 +23,8 @@ export function preparePhysicalGeometryMinimumY(
         shape.shape,
       );
       return (pose) => {
-        const requested: Queries["minimumY"] = geometry.minimumY;
+        const requested: IAutoMoviePreparePhysicalGeometry.IQueries["minimumY"] =
+          geometry.minimumY;
         return requested === NativePhysicalGeometryQueries.minimumYMethod
           ? read(pose)
           : Reflect.apply(requested, geometry, [{ ...shape, pose }]);

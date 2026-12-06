@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { createIdentityArticulations } from "./createIdentityArticulations";
@@ -31,7 +31,7 @@ export function prepareAdmitPreparedJoints(
     if (into !== undefined) into.set(baseline);
     for (const joint of joints) {
       const prepared: IPreparedRigJoint =
-        rig.joints[AutoMovieEngineBoneIndex[joint.bone]] ?? rig.unnamed;
+        rig.joints[BONE_INDEX[joint.bone]] ?? rig.unnamed;
       const { flexion, abduction, twist }: IAutoMovieJointPose = joint;
       const write: IPreparedRigJoint["write"] | undefined =
         closure === undefined ? prepared.write : writes[prepared.row];

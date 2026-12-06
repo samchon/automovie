@@ -1,7 +1,7 @@
 import type { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
-import { AutoMovieEngineSequence } from "../../../index";
+import { prepareSampleClipSequence } from "./prepareSampleClipSequence";
 import { prepareClipSequenceSelections } from "./prepareClipSequenceSelections";
 
 describe("clip sequence authority", () => {
@@ -141,7 +141,7 @@ describe("clip sequence authority", () => {
     }
     const aLate = new ReentrantValues();
     aLate.push(100, 0, 0, 110, 0, 0, 120, 0, 0);
-    const read = AutoMovieEngineSequence.prepareSampleClipSequence([
+    const read = prepareSampleClipSequence([
       clip("a-base", 3, "none", [slide("a", [0], [-0, 0, 0]), slide("c", [0.25], [20, 0, 0])]),
       clip("b-base", 3, "none", [slide("b", [-0], [1, 0, 0]), slide("d", [0.5], [60, 0, 0])]),
       clip("a-overwritten", 3, "none", [slide("a", [1], [30, 0, 0]), slide("c", [2.25], [70, 0, 0])]),

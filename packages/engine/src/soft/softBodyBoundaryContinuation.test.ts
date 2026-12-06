@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { nclose } from "../../../../test/src/features/internal/nclose";
-import { wearableSoftBodyTestDomain } from "../../../../test/src/features/internal/wearableSoftBodyTestDomain";
+import { wearableSoftBodyTestDomain } from "../../../../test/src/support/engine/wearableSoftBodyTestDomain";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 

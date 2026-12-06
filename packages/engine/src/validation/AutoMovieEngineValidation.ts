@@ -12,7 +12,8 @@ import {
 } from "@automovie/interface";
 
 import { validateColor as internalValidateColor } from "../internal/validation-diagnostics/validateColor";
-import { pushViolation } from "../internal/validation-shared/pushViolation";
+import { validateRange as internalValidateRange } from "../internal/validation-diagnostics/validateRange";
+import { validateUniqueBy as internalValidateUniqueBy } from "../internal/validation-diagnostics/validateUniqueBy";
 import { validateExpression } from "../internal/validation-shared/validateExpression";
 import { validatePose } from "../internal/pose-admission/validatePose";
 
@@ -35,19 +36,16 @@ export namespace AutoMovieEngineValidation {
     inclusiveMin: boolean = true,
     inclusiveMax: boolean = true,
   ): void {
-    const aboveMin: boolean = inclusiveMin ? value >= min : value > min;
-    const belowMax: boolean =
-      max === Infinity ? true : inclusiveMax ? value <= max : value < max;
-    if (!aboveMin || !belowMax)
-      pushViolation(
-        violations,
-        "range",
-        path,
-        max === Infinity
-          ? `${label} must be ${inclusiveMin ? ">=" : ">"} ${min}, but was ${value}`
-          : `${label} must be within ${inclusiveMin ? "[" : "("}${min}, ${max}${inclusiveMax ? "]" : ")"}, but was ${value}`,
-        value,
-      );
+    internalValidateRange(
+      value,
+      path,
+      min,
+      max,
+      label,
+      violations,
+      inclusiveMin,
+      inclusiveMax,
+    );
   }
 
   /** Scan ids with a seen set, reporting later occurrences at supplied paths. */
@@ -56,18 +54,7 @@ export namespace AutoMovieEngineValidation {
     label: string,
     violations: IAutoMovieConstraintViolation[],
   ): void {
-    const seen: Set<string> = new Set<string>();
-    for (const entry of entries) {
-      if (seen.has(entry.id))
-        pushViolation(
-          violations,
-          "type",
-          entry.path,
-          `${label} "${entry.id}" must be unique`,
-          entry.id,
-        );
-      seen.add(entry.id);
-    }
+    internalValidateUniqueBy(entries, label, violations);
   }
 
   /**

@@ -8,7 +8,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 
 /**
  * The FORGE consumer: accept the stand-in rigs the forge stage built for the
@@ -34,7 +34,7 @@ export function admitForgedCastEntries(
   members: readonly IAutoMovieCastMember[],
   entries: readonly IAutoMovieForgeEntry[],
 ): IAutoMovieForgedCast {
-  const out: IAutoMovieViolationCollector = new ViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const cast: Map<string, IDeclaredMember> = new Map();
   members.forEach((member: IAutoMovieCastMember, index: number): void => {
     const existing: IDeclaredMember | undefined = cast.get(member.node);

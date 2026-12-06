@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import type { IPathCubic as ICatmullRomSegmentPathCubic } from "./catmull-rom-segment/IPathCubic";
 import type { IPathBake as IBakeMotionPathPathBake } from "./bake-motion-path/IPathBake";
 import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "./bake-motion-path/IPreparedCubic";
@@ -136,7 +136,7 @@ function within(
 ): boolean {
   if (
     Math.abs(cubic.length(low, high) - length) >
-    AutoMovieEngineFilmTolerance.REFINEMENT
+    FILM_REFINEMENT
   )
     return false;
   const ratio: (distance: number) => number = prepareLeafShare(
@@ -151,7 +151,7 @@ function within(
       !(
         Math.abs(
           cubic.length(low, ratio(quarter * length)) - quarter * length,
-        ) <= AutoMovieEngineFilmTolerance.REFINEMENT
+        ) <= FILM_REFINEMENT
       )
     )
       return false;

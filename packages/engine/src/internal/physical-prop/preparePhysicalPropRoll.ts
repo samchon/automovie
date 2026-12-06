@@ -6,14 +6,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion-validation/refuseKernel";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
+import { refuseKernel } from "../motion-validation/refuseKernel";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { preparePhysicalPropRollPhase } from "./preparePhysicalPropRollPhase";
 import { physicalPropRollStop } from "./physicalPropRollStop";
 import { ZERO } from "../vectors/vector3/ZERO";
@@ -38,9 +39,9 @@ export function preparePhysicalPropRoll(
   const normal: IAutoMovieVector3 = Vector.normalize(surface.normal);
   if (normal.y <= 0)
     return refuseKernel("surface", "surface.normal", normal.y, "use a plane with upward support");
-  const support: number = AutoMovieEngineGravity.STANDARD * normal.y;
+  const support: number = STANDARD_GRAVITY * normal.y;
   const gap: number = Vector.dot(Vector.subtract(props.from.position, surface.point), normal) - radius;
-  const tolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const tolerance: number = FILM_REFINEMENT;
   if (Math.abs(gap) > tolerance)
     return refuseKernel("apart", "from", gap, "place the centre one radius above the plane", {
       minimum: -tolerance,
@@ -64,7 +65,7 @@ export function preparePhysicalPropRoll(
   let lateralPull: number = 0;
   let pull: IAutoMovieVector3 = {
     x: support * normal.x,
-    y: -AutoMovieEngineGravity.STANDARD * (normal.x ** 2 + normal.z ** 2),
+    y: -STANDARD_GRAVITY * (normal.x ** 2 + normal.z ** 2),
     z: support * normal.z,
   };
   let spin: IAutoMovieVector3 = props.spin
@@ -76,7 +77,7 @@ export function preparePhysicalPropRoll(
       Vector.normalize(props.axis),
     );
     const elevation: number = Math.asin(Math.min(1, Math.abs(Vector.dot(axle, normal)))) / Quaternion.DEG2RAD;
-    if (Vector.length(axle) === 0 || elevation > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
+    if (Vector.length(axle) === 0 || elevation > FILM_REFINEMENT_ANGLE)
       return refuseKernel("tilt", "axis", elevation, "use a nonzero axle in the support plane");
     const forward: IAutoMovieVector3 = Vector.normalize(
       Vector.cross(axle, normal),
@@ -87,7 +88,7 @@ export function preparePhysicalPropRoll(
     const axis: IAutoMovieVector3 = Vector.cross(normal, forward);
     if (props.spin !== undefined) {
       const offAxisSpin: number = Vector.length(Vector.cross(spin, axis));
-      if (offAxisSpin > (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Quaternion.DEG2RAD) / horizon)
+      if (offAxisSpin > (FILM_REFINEMENT_ANGLE * Quaternion.DEG2RAD) / horizon)
         return refuseKernel("tilt", "spin", offAxisSpin, "spin the wheel around its axle");
       spin = Vector.scale(axis, Vector.dot(axis, spin));
     }

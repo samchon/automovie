@@ -7,11 +7,11 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/features/internal/hasViolation";
-import { plantingCluster } from "../../../../test/src/features/internal/plantingCluster";
-import { plantingInstallation } from "../../../../test/src/features/internal/plantingInstallation";
-import { plantingRecipe } from "../../../../test/src/features/internal/plantingRecipe";
-import { roomEnvironment } from "../../../../test/src/features/internal/roomEnvironment";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { plantingCluster } from "../../../../test/src/support/render/plantingCluster";
+import { plantingInstallation } from "../../../../test/src/support/render/plantingInstallation";
+import { plantingRecipe } from "../../../../test/src/support/render/plantingRecipe";
+import { roomEnvironment } from "../../../../test/src/support/render/roomEnvironment";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEnginePlanting } from "./AutoMovieEnginePlanting";
 

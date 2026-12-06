@@ -11,7 +11,7 @@ import type {
 import { createModel } from "../../../../../test/src/features/internal/createModel";
 import { propEnvironment } from "../../../../../test/src/features/internal/propPlacementFixtures/propEnvironment";
 import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IStagedProp } from "./IStagedProp";
 import { boxContains } from "./boxContains";
 import { propBoxAxisIsSound } from "./propBoxAxisIsSound";

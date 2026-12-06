@@ -1,13 +1,18 @@
-import {
+import type {
   AutoMovieHumanoidBone,
+  IAutoMovieCreateBoneMotion,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  type IAutoMovieCreateBoneMotion,
-  type IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { inverse } from "../rotation/quaternion/inverse";
+import { multiply } from "../rotation/quaternion/multiply";
+import { normalize } from "../rotation/quaternion/normalize";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { add } from "../vectors/vector3/add";
+import { subtract } from "../vectors/vector3/subtract";
+import type { IBoneMotion } from "./IBoneMotion";
 
 /**
  * Build each bone's rigid motion from rest to pose, the transform a point or a
@@ -24,7 +29,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  */
 export function createBoneMotion(
   props: IAutoMovieCreateBoneMotion.IProps,
-): (bone: AutoMovieHumanoidBone) => ICreateBoneMotionResult {
+): (bone: AutoMovieHumanoidBone) => IBoneMotion {
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
     props.rest.map(
       (
@@ -32,45 +37,26 @@ export function createBoneMotion(
       ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [b.bone, b],
     ),
   );
-  const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-    props.posed.map(
-      (
-        b: IAutoMovieResolvedBone,
-      ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [b.bone, b],
-    ),
-  );
-  const cache: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion> = new Map();
-  return (bone: AutoMovieHumanoidBone) => {
-    const r: IAutoMovieResolvedBone | undefined = rest.get(bone);
-    const p: IAutoMovieResolvedBone | undefined = posed.get(bone);
-    if (r === undefined || p === undefined)
-      throw new Error(`bone ${bone} is missing from the rest or posed bones`);
-    let rotation: IAutoMovieQuaternion | undefined = cache.get(bone);
-    if (rotation === undefined) {
-      rotation = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          p.worldRotation,
-          AutoMovieEngineQuaternion.inverse(r.worldRotation),
-        ),
-      );
-      cache.set(bone, rotation);
-    }
-    const q: IAutoMovieQuaternion = rotation;
-    return {
+  // Every bone posed and at rest moves by one rotation, fixed by the two
+  // poses, so preparation computes each once for all later reads.
+  const motions: Map<AutoMovieHumanoidBone, IBoneMotion> =
+    new Map();
+  for (const p of props.posed) {
+    const r: IAutoMovieResolvedBone | undefined = rest.get(p.bone);
+    if (r === undefined) continue;
+    const q: IAutoMovieQuaternion = normalize(
+      multiply(p.worldRotation, inverse(r.worldRotation)),
+    );
+    motions.set(p.bone, {
       rotation: q,
       apply: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
-          p.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
-            q,
-            AutoMovieEngineVector3.subtract(point, r.worldPosition),
-          ),
-        ),
-    };
+        add(p.worldPosition, rotateVector(q, subtract(point, r.worldPosition))),
+    });
+  }
+  return (bone: AutoMovieHumanoidBone): IBoneMotion => {
+    const motion: IBoneMotion | undefined = motions.get(bone);
+    if (motion === undefined)
+      throw new Error(`bone ${bone} is missing from the rest or posed bones`);
+    return motion;
   };
-}
-
-interface ICreateBoneMotionResult {
-  rotation: IAutoMovieQuaternion;
-  apply: (point: IAutoMovieVector3) => IAutoMovieVector3;
 }

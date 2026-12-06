@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
+import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
@@ -18,7 +18,7 @@ export function prepareRotorcraftArcPhase(
   speed: (t: number) => number[],
 ): ((t: number) => number[]) | undefined {
   const tolerance: number =
-    AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE *
+    FILM_REFINEMENT_ANGLE *
     AutoMovieEngineQuaternion.DEG2RAD / 2;
   const spans: IPhaseSpan[] = [];
   let accrued: number[] = initialSpeed.map((): number => 0);

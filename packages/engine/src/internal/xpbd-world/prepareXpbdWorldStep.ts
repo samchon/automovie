@@ -31,7 +31,6 @@ interface IXpbdWorldStep {
   ) => void;
 }
 
-
 /**
  * Bind the contact, integration and joint kernels of one world substep.
  *
@@ -52,10 +51,7 @@ export function prepareXpbdWorldStep(
     prepareDetectXpbdContacts(
       world.filter,
       world.allowedError,
-      prepareXpbdFramePairs(
-        world.substeps * h,
-        AutoMovieEngineVector3.length(world.gravity),
-      ),
+      prepareXpbdFramePairs(world.substeps * h),
     )(world.colliders);
   const contactPositions: ReturnType<typeof prepareSolveXpbdContactPositions> =
     prepareSolveXpbdContactPositions(

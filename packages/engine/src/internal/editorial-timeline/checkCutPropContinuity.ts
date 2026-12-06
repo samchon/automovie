@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { channelKey } from "../scene-graph/resolve/channelKey";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { compileCutBoundaryDemand } from "./compileCutBoundaryDemand";
 import type { CutBoundary } from "./CutBoundary";
 import type { CutPropCheck } from "./CutPropCheck";
@@ -38,7 +38,7 @@ export function checkCutPropContinuity(
   for (let index: number = 0; index < requirements.length; index++) {
     const requirement: PropContinuityRequirement = requirements[index]!;
     const path: string = `$input.requiredPropContinuity[${index}]`;
-    const findings: IAutoMovieViolationCollector = new ViolationCollector();
+    const findings: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
     const demand: ICutBoundaryDemand | undefined = compileCutBoundaryDemand(
       sequence,
       requirement,

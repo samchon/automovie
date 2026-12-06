@@ -2,7 +2,7 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { throwsError } from "../../../../test/src/features/internal/predicates";
+import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**
  * `solveQuadraticProgram` minimizes sum d_i x_i^2 / 2 + q.x over linear rows

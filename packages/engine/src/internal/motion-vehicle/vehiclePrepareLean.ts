@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionVehicle } from "@automovie/interface";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { DEGREE } from "./DEGREE";
 
 /**
@@ -14,7 +14,7 @@ export function vehiclePrepareLean(
     speed,
     curvature,
   }: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number =>
-    Math.atan((speed * speed * curvature) / AutoMovieEngineGravity.STANDARD);
+    Math.atan((speed * speed * curvature) / STANDARD_GRAVITY);
   if (tyre === undefined)
     return (turn: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number =>
       (ideal(turn) + 0) / DEGREE;

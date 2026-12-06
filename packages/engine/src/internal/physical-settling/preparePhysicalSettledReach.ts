@@ -4,7 +4,7 @@ import type { IPhysicalSettlingBox } from "./IPhysicalSettlingBox";
 import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
 import { preparePhysicalSettledRouse } from "./preparePhysicalSettledRouse";
 import { preparePhysicalSettlingBoxes } from "./preparePhysicalSettlingBoxes";
-import { readPhysicalSettlingOverlaps } from "./readPhysicalSettlingOverlaps";
+import { preparePhysicalSettlingOverlaps } from "./preparePhysicalSettlingOverlaps";
 
 /**
  * Prepare the waking once a substep has predicted every pose and before it
@@ -20,6 +20,8 @@ import { readPhysicalSettlingOverlaps } from "./readPhysicalSettlingOverlaps";
 export function preparePhysicalSettledReach(context: IPhysicalSettlingContext): () => void {
   const { bound, membership }: IPhysicalSettlingContext = context;
   const { read: boxes } = preparePhysicalSettlingBoxes(context);
+  const overlaps: (scene: readonly IPhysicalSettlingBox[]) => [number, number][] =
+    preparePhysicalSettlingOverlaps();
   const rouses: (() => void)[] = context.input.bodies.map(
     (_: IAutoMoviePhysicalSimulationInput.IBody, at: number): (() => void) =>
       preparePhysicalSettledRouse(bound, membership, at),
@@ -33,7 +35,7 @@ export function preparePhysicalSettledReach(context: IPhysicalSettlingContext): 
     // https://github.com/godotengine/godot/blob/7c97c297793ce4711679491d34693a5719a79ebe/modules/godot_physics_3d/godot_step_3d.cpp#L44-L85
     const neighbors: (Set<number> | undefined)[] = [];
     const woken: Set<number> = new Set();
-    for (const [i, j] of readPhysicalSettlingOverlaps(scene)) {
+    for (const [i, j] of overlaps(scene)) {
       const a: number = scene[i]!.owner;
       const b: number = scene[j]!.owner;
       if (a === b) continue;

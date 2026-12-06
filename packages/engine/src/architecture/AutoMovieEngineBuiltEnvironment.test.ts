@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { namedFacts } from "../../../../test/src/features/internal/predicates";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 import {
   throwsError,
 } from "../../../../test/src/features/internal/throwsError";

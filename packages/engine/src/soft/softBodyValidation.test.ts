@@ -5,7 +5,7 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/features/internal/hasViolation";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
 import { softPanel } from "../../../../test/src/features/internal/softPanel";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";

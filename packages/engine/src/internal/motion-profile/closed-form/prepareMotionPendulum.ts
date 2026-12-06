@@ -2,7 +2,7 @@ import type { IAutoMovieMotionProfile, IAutoMovieMotionProfilePendulum } from "@
 
 import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
-import { AutoMovieEngineGravity } from "../../../physics/AutoMovieEngineGravity";
+import { STANDARD_GRAVITY } from "../../physical-gravity/STANDARD_GRAVITY";
 
 /**
  * The small-swing angular frequency `ω = sqrt(m g A / I)`, radians per
@@ -11,7 +11,7 @@ import { AutoMovieEngineGravity } from "../../../physics/AutoMovieEngineGravity"
  */
 function frequency(body: IAutoMovieMotionProfile.IBody): number {
   return Math.sqrt(
-    (body.mass * AutoMovieEngineGravity.STANDARD * body.arm) / body.moment,
+    (body.mass * STANDARD_GRAVITY * body.arm) / body.moment,
   );
 }
 

@@ -1,11 +1,9 @@
 import type { AutoMovieLightProperty } from "@automovie/interface";
-import {
-  AutoMovieEngineLightChannelProperties,
-} from "../../../resolve/AutoMovieEngineLightChannelProperties";
+import { animatedLightProperties } from "../animatedLightProperties";
 
 /** Admit only the property table's own keys. */
 export function isAnimatedLightProperty(
   property: string,
 ): property is AutoMovieLightProperty {
-  return Object.hasOwn(AutoMovieEngineLightChannelProperties, property);
+  return Object.hasOwn(animatedLightProperties, property);
 }

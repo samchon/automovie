@@ -1,0 +1,50 @@
+import { AutoMovieEngineSchedule } from "@automovie/engine";
+import { TestValidator } from "@nestia/e2e";
+
+import { throwsError } from "../../../../test/src/features/internal/throwsError";
+
+/**
+ * `advanceGrid` returns the first grid index after a read one that a movement
+ * bound does not certify.
+ *
+ * Bound: travel(at, j) = j - at, so with margin 5 the indices 1..4 are
+ * certified and 5 is the first not.
+ *
+ * Scenarios:
+ *
+ * 1. Margin 5 over a grid 0..10 returns 5.
+ * 2. Margin 100 certifies the whole grid and returns end + 1 = 11.
+ * 3. A margin of 0 certifies nothing and returns at + 1; a read at the grid end
+ *    returns at + 1.
+ * 4. A bound that is undefined certifies nothing: the next index.
+ * 5. From index 4 with margin 2.5 the first uncertified index is 7.
+ * 6. A negative bound is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the first uncertified index, the nonzero starting index, the exhausted grid and the zero, missing and negative bounds.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls Schedule.advanceGrid with a resident linear distance function and explicit callbacks that return an undefined or negative bound.
+ * @evidence contracts/development/testing.md#independent-expectations For a distance of j minus the read index, 5 is the first uncertified index at margin 5, and 7 is the first from index 4 at margin 2.5. Full coverage returns 11, and no certificate advances a single index.
+ */
+export function test_engine_composition_advance_grid(): void {
+  function linear(from: number, to: number): number {
+    return to - from;
+  }
+  const advance = AutoMovieEngineSchedule.prepareAdvanceGrid(10, linear);
+  const withoutBound = AutoMovieEngineSchedule.prepareAdvanceGrid(
+    10,
+    () => undefined,
+  );
+  const negativeBound = AutoMovieEngineSchedule.prepareAdvanceGrid(
+    10,
+    () => -1,
+  );
+  TestValidator.equals("first uncertified", advance(0, 5), 5);
+  TestValidator.equals("all certified", advance(0, 100), 11);
+  TestValidator.equals("no margin", advance(0, 0), 1);
+  TestValidator.equals("at the end", advance(10, 5), 11);
+  TestValidator.equals("no bound", withoutBound(3, 5), 4);
+  TestValidator.equals("from the middle", advance(4, 2.5), 7);
+  TestValidator.predicate(
+    "negative",
+    throwsError(() => negativeBound(0, 5)),
+  );
+}

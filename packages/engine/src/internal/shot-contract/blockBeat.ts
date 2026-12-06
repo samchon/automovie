@@ -12,7 +12,7 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateBlockingAnchors } from "./validateBlockingAnchors";
 import { validateBlockingClock } from "./validateBlockingClock";
 import { validatePerformShotFraming } from "../shot-compilation/validatePerformShotFraming";
@@ -50,7 +50,7 @@ export function blockBeat(
   previous?: IAutoMovieBeatEndState,
 ): IAutoMovieBlockedBeat {
   const out: IAutoMovieViolationCollector =
-    new ViolationCollector();
+    new AutoMovieEngineViolationCollector();
   validateBlockingClock(out, script.beats, blocking);
 
   const nodeIds: Set<string> = new Set(

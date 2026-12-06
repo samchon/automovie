@@ -7,6 +7,9 @@ import { prepareChainFitWorkspace } from "../internal/motion-chain/prepareChainF
 import { prepareSolveChainContinuation } from "../internal/motion-chain/prepareSolveChainContinuation";
 import { prepareSolveChainFit } from "../internal/motion-chain/prepareSolveChainFit";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../internal/motion-chain/prepare-chain-fit/IWorkspace";
+import type { ILimb as IPrepareChainFitLimb } from "../internal/motion-chain/prepare-chain-fit/ILimb";
+import type { ILimbOptions as IPrepareChainFitLimbOptions } from "../internal/motion-chain/prepare-chain-fit/ILimbOptions";
+import { prepareSeededChainFitLimb as prepareChainFitLimb } from "../internal/motion-chain/prepareSeededChainFitLimb";
 import { root as continueHingedOrientationRoot } from "../internal/hinged-arm-fit/continue-hinged-orientation/root";
 import { kinematicsPrepareFitChainToTarget } from "../internal/motion-kinematics/kinematicsPrepareFitChainToTarget";
 import { kinematicsPrepareFitSeededChainToTarget } from "../internal/motion-kinematics/kinematicsPrepareFitSeededChainToTarget";
@@ -359,6 +362,49 @@ export namespace AutoMovieEngineMotionKinematics {
     options: ISeededChainFitOptions,
   ): ISeededChainFitWorkspace {
     return bindChainFitOptions(source, options);
+  }
+
+  /**
+   * What a limb's chain fits share across every source pose
+   * (`prepareSeededChainFitLimb`): the rig, the chain and its clinical tables.
+   */
+  export type ILimb = IPrepareChainFitLimb;
+
+  /**
+   * One source pose's goal options for a limb prepared once
+   * (`prepareSeededChainFitLimb`): the fit request's goal fields, the reference
+   * given as the chain's own two records, and the source pose's resolved
+   * frames where the caller holds them.
+   */
+  export type ILimbOptions = IPrepareChainFitLimbOptions;
+
+  /**
+   * Prepare a limb's chain fits once, for any source pose and goal options.
+   *
+   * The rig's merged clinical axes, the chain's rig constants, the fit's
+   * rig-only readers, the swivel geometry, the hinged placer and the frame
+   * demands are prepared here. Each call then reads only its pose: it places
+   * the chain from the frame of the chain root's parent and builds the
+   * workspace's pose-dependent members, as pinocchio (b4a2283,
+   * `include/pinocchio/src/algorithm/kinematics.hxx`) builds its model once and
+   * writes only its data per query.
+   *
+   * A call's workspace equals `prepareSeededChainFit` of the same request, with
+   * the same pose resolution and a plant placed from the same chain constants,
+   * to the bit. A chain that is not parent to child twice prepares its rig
+   * stage from each pose's forward kinematics instead.
+   *
+   * @param limb The rig, the chain and its clinical tables, unchanged while the
+   *   result is in use.
+   * @param poseResolution The rig's immutable pose resolution, where the caller
+   *   holds one for the same rig and clinical tables.
+   * @returns The workspace of a source pose under goal options.
+   */
+  export function prepareSeededChainFitLimb(
+    limb: ILimb,
+    poseResolution?: ISeededChainFitSkeletonResolution,
+  ): (pose: IAutoMoviePose, options?: ILimbOptions) => ISeededChainFitWorkspace {
+    return prepareChainFitLimb(limb, poseResolution);
   }
 
   /** Read producer-owned orientation-root provenance from one exact fit result. */

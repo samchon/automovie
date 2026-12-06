@@ -28,6 +28,7 @@ import {
   normalizeTuple as normalizeTupleVector3,
   prepareLerp as prepareLerpVector3,
 } from "../internal/vectors/vector3";
+import { angleBetween as angleBetweenVector3 } from "../internal/vectors/vector3/angleBetween";
 
 /**
  * Pure vector math over {@link IAutoMovieVector3} records and Cartesian tuples.
@@ -241,6 +242,23 @@ export namespace AutoMovieEngineVector3 {
    */
   export function length(a: IAutoMovieVector3): number {
     return lengthVector3(a);
+  }
+
+  /**
+   * Measure the unsigned angle between two directions, in radians.
+   *
+   * The angle is `atan2(|a × b|, a · b)`, so it keeps full precision for
+   * nearly parallel and nearly opposite directions, where the arc cosine of a
+   * normalized dot product loses it. Neither direction needs unit length. The
+   * result lies in `[0, π]`, and a zero vector on either side gives `0`.
+   * Multiply by `180 / Math.PI` for degrees. Adapted from Godot
+   * `Vector3::angle_to` (MIT).
+   */
+  export function angleBetween(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+  ): number {
+    return angleBetweenVector3(a, b);
   }
 
   /**

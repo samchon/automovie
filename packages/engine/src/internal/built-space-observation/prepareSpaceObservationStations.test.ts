@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { canonicalBoxCell } from "../../../../../test/src/features/internal/canonicalBoxCell";
-import { canonicalOriginTransform } from "../../../../../test/src/features/internal/canonicalOriginTransform";
+import { canonicalBoxCell } from "../../../../../test/src/support/engine/canonicalBoxCell";
+import { canonicalOriginTransform } from "../../../../../test/src/support/engine/canonicalOriginTransform";
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, test } from "../../../../../test/src/support/unit";
 

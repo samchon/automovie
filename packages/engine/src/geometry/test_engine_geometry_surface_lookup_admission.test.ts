@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepBottle } from "../../../../test/src/features/internal/sweepBottle";
+import { sweepBottle } from "../../../../test/src/support/engine/sweepBottle";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**

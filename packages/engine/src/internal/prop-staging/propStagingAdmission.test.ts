@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { BuildingTarget } from "./BuildingTarget";
 import type { Environments } from "./Environments";
 import type { IRegistryRecord } from "./IRegistryRecord";

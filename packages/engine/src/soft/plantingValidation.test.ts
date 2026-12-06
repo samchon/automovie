@@ -5,9 +5,9 @@ import type {
   IAutoMoviePlantingFoliage,
 } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/features/internal/hasViolation";
-import { plantingCluster } from "../../../../test/src/features/internal/plantingCluster";
-import { plantingRecipe } from "../../../../test/src/features/internal/plantingRecipe";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { plantingCluster } from "../../../../test/src/support/render/plantingCluster";
+import { plantingRecipe } from "../../../../test/src/support/render/plantingRecipe";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEnginePlanting } from "./AutoMovieEnginePlanting";
 

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { nclose } from "../../../../test/src/features/internal/nclose";
-import { failureType } from "../../../../test/src/features/internal/predicates";
+import { failureType } from "../../../../test/src/support/archetypes/failureType";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineCollision } from "../index";
 

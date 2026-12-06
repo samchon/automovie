@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { nclose } from "../../../../test/src/features/internal/predicates";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 type Event = IAutoMovieConstructionSplitBandTrace.IEvent;
 type Pass = Extract<Event, { kind: "local-pass" }>;

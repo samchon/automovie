@@ -1,0 +1,74 @@
+import type { IAutoMovieSoftBodyDomain } from "@automovie/interface";
+
+import { assert, test } from "../../../../../test/src/support/unit";
+import { softBodyBudget } from "./softBodyBudget";
+
+/** A 3 x 2 sheet on a one-metre grid. */
+function sheet(): IAutoMovieSoftBodyDomain {
+  return {
+    version: 1,
+    id: "flag",
+    units: "meter",
+    lattice: { columns: 3, rows: 2 },
+    solver: {
+      fixedStepDuration: 0.25,
+      gravity: { x: 0, y: -9.8, z: 0 },
+      drag: 0,
+      iterations: 2,
+      stiffness: { structural: 1, shear: 1, bend: 1 },
+      referenceSpeed: 2,
+      maxSteps: 10,
+    },
+    rest: [0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 0, 1, 1, 0, 1, 2, 0, 1],
+    mass: [1, 1, 1, 1, 1, 1],
+    anchors: [],
+    states: [],
+    colliders: [],
+    wind: null,
+    selfCollision: false,
+  };
+}
+
+test("counts a plain sheet's constraints, bytes and gathers", () => {
+  // Two quads: four triangles, seven structural edges (2 x 2 + 3 x 1), four
+  // shear diagonals and two column bends; 13 edges gathered twice per sweep.
+  assert.deepEqual(softBodyBudget(sheet()), {
+    domain: "flag",
+    particles: 6,
+    triangles: 4,
+    structural: 7,
+    shear: 4,
+    bend: 2,
+    dihedral: 0,
+    tethers: 0,
+    skinned: 0,
+    skinWeights: 0,
+    colliders: 0,
+    stateBytes: 288,
+    maxSteps: 10,
+    worstCaseGathers: 2 * 13 * 2 * 10,
+    worstCaseSelfContactPairs: 0,
+    travel: 0.5,
+  });
+});
+
+test("replaces distance bends with dihedral hinges when declared", () => {
+  const domain: IAutoMovieSoftBodyDomain = sheet();
+  domain.solver.compliance = { structural: 0, shear: 0, bend: 0, dihedral: 0 };
+  const budget = softBodyBudget(domain);
+  // Two quad hinges, one hinge across the row seam, none across a column.
+  assert.equal(budget.dihedral, 3);
+  assert.equal(budget.bend, 0);
+  assert.equal(budget.worstCaseGathers, (2 * 11 + 4 * 3) * 2 * 10);
+});
+
+test("counts every self-contact candidate pair of a colliding sheet", () => {
+  const domain: IAutoMovieSoftBodyDomain = {
+    ...sheet(),
+    selfCollision: true,
+    contact: { thickness: 0.01, friction: 0 },
+  };
+  // Four triangles against three non-incident particles, and the nine
+  // structural or diagonal-split edges paired: 2 * 2 * 3 + 9 * 8 / 2.
+  assert.equal(softBodyBudget(domain).worstCaseSelfContactPairs, 48 * 2 * 10);
+});

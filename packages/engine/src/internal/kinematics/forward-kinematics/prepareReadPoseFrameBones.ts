@@ -19,13 +19,16 @@ export function prepareReadPoseFrameBones(
     selection === undefined
       ? demand.rows
       : demand.rows.map((row: number): number => selection.slots[row]!);
+  const indices: readonly number[] = demand.rows.map(
+    (row: number): number => rig.bones[row]!,
+  );
   return {
     list: (frames: IPoseFrames): IAutoMovieResolvedBone[] =>
       slots.map((slot: number): IAutoMovieResolvedBone => bone(frames, slot)),
     map: (frames: IPoseFrames): IAutoMovieResolvedBones => {
       const bones: (IAutoMovieResolvedBone | undefined)[] = [];
       for (let index: number = 0; index < slots.length; ++index)
-        bones[rig.bones[demand.rows[index]!]!] = bone(frames, slots[index]!);
+        bones[indices[index]!] = bone(frames, slots[index]!);
       return bones;
     },
   };

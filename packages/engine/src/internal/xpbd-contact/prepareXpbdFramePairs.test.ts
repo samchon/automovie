@@ -1,14 +1,15 @@
 import type { IAutoMoviePhysicalShapeBounds, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { type IXpbdFrameBody, type IXpbdFrameCollider, prepareXpbdFramePairs } from "./prepareXpbdFramePairs";
+import type { IXpbdFrameBody } from "./IXpbdFrameBody";
+import type { IXpbdFrameCollider } from "./IXpbdFrameCollider";
+import { prepareXpbdFramePairs } from "./prepareXpbdFramePairs";
 import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
 
 type Bounds = IAutoMoviePhysicalShapeBounds.IResult;
 
 /** 1/16 of a 1/60 s frame. */
 const H: number = 1 / 960;
-const GRAVITY: number = 9.81;
 
 /** A body moving at constant velocity whose reads of velocity are counted. */
 class Body implements IXpbdFrameBody {
@@ -73,7 +74,7 @@ function scene(): { bodies: Body[]; colliders: Ball[] } {
 describe("prepareXpbdFramePairs", () => {
   it("returns the per-substep sweep's pairs, in order, through wakes, a fast escape and a new collider", () => {
     const { bodies, colliders } = scene();
-    const read = prepareXpbdFramePairs(16 * H, GRAVITY);
+    const read = prepareXpbdFramePairs(16 * H);
     let nonempty: number = 0;
     for (let substep: number = 0; substep < 64; ++substep) {
       // A body wakes and another sleeps mid-horizon; one darts off at 30 m/s; one ball joins late.
@@ -89,32 +90,45 @@ describe("prepareXpbdFramePairs", () => {
     assert.ok(nonempty > 32);
   });
 
-  it("sweeps once per contained horizon, where the sweep per substep reads every response class each substep", () => {
-    // 256 balls 0.3 m apart: even widened by 2 (1 m/s × 1/60 s + g/2 (1/60 s)²) no two meet.
+  it("collects once per contained horizon and reads no response class while every collider stays inside its fat bounds", () => {
+    // 256 balls 0.3 m apart: even widened by 2 × 1 m/s × 1/60 s no two meet.
     const bodies: Body[] = Array.from({ length: 256 }, (_, k) => new Body({ x: 0.3 * (k % 16), y: 0, z: 0.3 * Math.floor(k / 16) }, { x: ((k * 7) % 11) / 10 - 0.5, y: 0, z: 0 }, true));
     let classes: number = 0;
     const colliders: IXpbdFrameCollider[] = bodies.map((body) => {
       const ball: Ball = new Ball(body, 0.1);
-      // A collection reads each velocity once; a sweep reads each response class once.
+      // A collection reads each velocity once; count every response-class read.
       const counted = new Proxy(body, { get: (target, key, receiver) => (key === "dynamic" && ++classes, Reflect.get(target, key, receiver)) });
       return { body: counted, bounds: () => ball.bounds() };
     });
     const n: number = colliders.length;
-    const read = prepareXpbdFramePairs(16 * H, GRAVITY);
+    const read = prepareXpbdFramePairs(16 * H);
     Body.reads = 0;
-    let swept: number = 0;
     for (let substep: number = 0; substep < 16; ++substep) {
       Ball.reads = 0;
       classes = 0;
       assert.deepEqual(read(colliders), []);
       // Containment reads each corner pair once and no response class.
       assert.deepEqual([Ball.reads, classes], [2 * n, 0]);
-      classes = 0;
       assert.deepEqual(readXpbdContactCandidates(colliders), []);
-      swept += classes;
       for (const body of bodies) body.advance(H);
     }
     assert.equal(Body.reads, n);
-    assert.ok(swept >= 16 * n, `${swept}`);
+  });
+
+  it("widens and queries only an escaped collider, keeping the others' pairs", () => {
+    // A row of 64 resting balls 0.15 m apart: neighbours overlap, nothing moves.
+    const bodies: Body[] = Array.from({ length: 64 }, (_, k) => new Body({ x: 0.15 * k, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, true));
+    const colliders: Ball[] = bodies.map((body) => new Ball(body, 0.1));
+    const read = prepareXpbdFramePairs(16 * H);
+    Body.reads = 0;
+    assert.deepEqual(read(colliders), readXpbdContactCandidates(colliders));
+    assert.equal(Body.reads, 64);
+    // One ball is carried 30 m/s for a substep onto the far end of the row.
+    Body.reads = 0;
+    bodies[5]!.center = { x: 0.15 * 63 + 0.1, y: 0, z: 0 };
+    const pairs: number[] = read(colliders);
+    assert.deepEqual(pairs, readXpbdContactCandidates(colliders));
+    assert.ok(pairs.includes(5 * 64 + 63) && !pairs.includes(4 * 64 + 5));
+    assert.equal(Body.reads, 1);
   });
 });

@@ -1,5 +1,6 @@
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
+import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 import type { ICoursePhase } from "./ICoursePhase";
 import type { ICourseSample } from "./ICourseSample";
@@ -11,13 +12,13 @@ export function prepareFlight(
   across: number,
   up: number,
 ): ICoursePhase {
-  const ay: number = -AutoMovieEngineGravity.STANDARD;
+  const ay: number = -STANDARD_GRAVITY;
   const end: number = (2 * up) / -ay;
   const flight: AutoMovieEngineMotionBallistic.IPrepared =
     AutoMovieEngineMotionBallistic.prepare({
       origin: { x: reach, y: -drop, z: 0 },
       velocity: { x: across, y: up, z: 0 },
-      gravity: AutoMovieEngineGravity.DOWN,
+      gravity: GRAVITY_DOWN,
       radius: 0,
       end,
     });

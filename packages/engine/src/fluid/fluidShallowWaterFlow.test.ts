@@ -1,7 +1,7 @@
 import type { IAutoMovieFluidDomain, IAutoMovieFluidState } from "@automovie/interface";
 
-import { flatBasin } from "../../../../test/src/features/internal/flatBasin";
-import { fluidDomain } from "../../../../test/src/features/internal/fluidDomain";
+import { flatBasin } from "../../../../test/src/support/motions/flatBasin";
+import { fluidDomain } from "../../../../test/src/support/motions/fluidDomain";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";

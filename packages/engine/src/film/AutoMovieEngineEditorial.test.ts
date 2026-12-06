@@ -4,9 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { nclose } from "../../../../test/src/features/internal/nclose";
-import {
-  hasViolation,
-} from "../../../../test/src/features/internal/predicates";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
 import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineEditorial } from "../index";
 

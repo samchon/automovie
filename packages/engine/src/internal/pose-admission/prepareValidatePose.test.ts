@@ -1,15 +1,14 @@
-import { createSkeleton } from "../../../../../test/src/features/internal/createSkeleton";
-import { createValidPose } from "../../../../../test/src/features/internal/createValidPose";
+import { createSkeleton } from "../../../../../test/src/support/archetypes/createSkeleton";
+import { createValidPose } from "../../../../../test/src/support/engine/createValidPose";
 import { joint } from "../../../../../test/src/features/internal/joint";
 import { makePose } from "../../../../../test/src/features/internal/makePose";
 import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
 import { prepareValidatePose } from "./prepareValidatePose";
 
 test("appends skewed pose diagnostics in input order and resets joint membership for each read", () => {
   const read = prepareValidatePose(createSkeleton());
-  const borrowed = new AutoMovieEngineViolationCollector();
+  const borrowed = new ViolationCollector();
   const pose = {
     ...makePose([
       joint("jaw", { flexion: 10 }),
@@ -40,9 +39,9 @@ test("appends skewed pose diagnostics in input order and resets joint membership
 
 void test("uses the rig's elbow range, falling back to the authored default", () => {
   const skeleton = createSkeleton();
-  assert.equal(AutoMovieEngineValidation.validatePoseResult(createValidPose(), skeleton).success, true);
   const atFlexion = (flexion: number) => makePose([joint("leftLowerArm", { flexion })]);
   const standard = prepareValidatePose(skeleton);
+  assert.equal(standard({ pose: createValidPose() }).toValidation().success, true);
   assert.deepEqual(standard({ pose: atFlexion(150) }).items, []);
   assert.deepEqual(
     standard({ pose: atFlexion(175) }).items.map(({ kind, path }) => [kind, path]),
@@ -54,7 +53,10 @@ void test("uses the rig's elbow range, falling back to the authored default", ()
       ? { ...bone, constraint: { flexion: { min: 0, max: 200 }, abduction: null, twist: null } }
       : bone),
   };
-  assert.equal(AutoMovieEngineValidation.validatePoseResult(atFlexion(175), custom).success, true);
+  assert.equal(
+    prepareValidatePose(custom)({ pose: atFlexion(175) }).toValidation().success,
+    true,
+  );
 });
 
 void test("reports a non-unit root quaternion without rejecting a translated unit root", () => {

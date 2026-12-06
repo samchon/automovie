@@ -1,6 +1,6 @@
 import type { IAutoMovieResolvedBone, IAutoMovieSoftSkin, IAutoMovieWearableSoftFrame } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/features/internal/hasViolation";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { softPanel } from "../../../../test/src/features/internal/softPanel";
 import { assert, describe, test } from "../../../../test/src/support/unit";

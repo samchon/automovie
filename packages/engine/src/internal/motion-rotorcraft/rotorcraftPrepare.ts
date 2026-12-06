@@ -2,10 +2,10 @@ import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieM
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { prepareRotorcraftVariableArc } from "../rotorcraft-motion/prepareRotorcraftVariableArc";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 import type { AutoMovieEngineMotionRotorcraft } from "../../motion/AutoMovieEngineMotionRotorcraft";
 import { isBalancedQuad } from "./isBalancedQuad";
@@ -137,7 +137,7 @@ export function rotorcraftPrepare(
     return prepareRotorcraftVariableArc(props, instants, heading ?? 0);
   const lift = {
     ...acceleration,
-    y: acceleration.y + AutoMovieEngineGravity.STANDARD,
+    y: acceleration.y + STANDARD_GRAVITY,
   };
   const actualTilt = Math.atan2(Math.hypot(lift.x, lift.z), lift.y) * 180 / Math.PI;
   if (lift.y <= 0 || actualTilt > tilt)

@@ -17,7 +17,7 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { namedFacts } from "../../../../test/src/features/internal/predicates";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineProductionValidation } from "../index";
 

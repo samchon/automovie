@@ -10,9 +10,6 @@ import { NativePhysicalGeometryQueries } from "./NativePhysicalGeometryQueries";
 import { admitPhysicalGeometryPrediction } from "./admitPhysicalGeometryPrediction";
 import { readPhysicalGeometryContactReceipt } from "./readPhysicalGeometryContactReceipt";
 
-type Queries = IAutoMoviePreparePhysicalGeometry.IQueries;
-type Collider = IAutoMoviePreparePhysicalGeometry.ICollider;
-
 /**
  * Read contact in one evaluated scene snapshot. FCL ae86ecde
  * (CollisionObject::computeAABB, BSD) separates placed bounds from shape
@@ -20,7 +17,7 @@ type Collider = IAutoMoviePreparePhysicalGeometry.ICollider;
  * then share both across pairs. Keep the lighter round-pair path.
  */
 export function readPlacedPhysicalGeometryContact(
-  geometry: Pick<Queries, "contact">,
+  geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">,
   a: IPlacedPhysicalGeometryShape,
   b: IPlacedPhysicalGeometryShape,
   t: number,
@@ -36,8 +33,8 @@ export function readPlacedPhysicalGeometryContact(
     return geometry.contact(a.collider, b.collider, t, prediction);
   admitPhysicalGeometryPrediction(prediction);
   function witness(): IAutoMoviePhysicalShapePairContact {
-    const first: Collider = a.collider;
-    const second: Collider = b.collider;
+    const first: IAutoMoviePreparePhysicalGeometry.ICollider = a.collider;
+    const second: IAutoMoviePreparePhysicalGeometry.ICollider = b.collider;
     if (
       (first.shape.kind === "sphere" || first.shape.kind === "capsule") &&
       (second.shape.kind === "sphere" || second.shape.kind === "capsule")

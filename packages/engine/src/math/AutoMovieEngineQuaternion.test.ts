@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion as Quaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { makeRng } from "../../../../test/src/features/internal/makeRng";
-import { randomUnitQuaternion } from "../../../../test/src/features/internal/randomUnitQuaternion";
+import { makeRng } from "../../../../test/src/support/engine/makeRng";
+import { randomUnitQuaternion } from "../../../../test/src/support/engine/randomUnitQuaternion";
 import { qclose } from "../../../../test/src/support/numeric/qclose";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 

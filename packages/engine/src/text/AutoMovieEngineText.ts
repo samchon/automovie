@@ -1,3 +1,5 @@
+import { compareCodeUnits as compareCodeUnitsInternal } from "../internal/text-order/compareCodeUnits";
+
 /** Deterministic text helpers shared by Engine operations. */
 export namespace AutoMovieEngineText {
   /**
@@ -8,7 +10,7 @@ export namespace AutoMovieEngineText {
    * locale are caller choices.
    */
   export function compareCodeUnits(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
+    return compareCodeUnitsInternal(a, b);
   }
 
   /**

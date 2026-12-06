@@ -1,5 +1,5 @@
 import type { IAutoMovieJointCouplingTable, IAutoMovieJointCoupling } from "@automovie/interface";
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
+import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import { selectMotionKnots, type MotionKnotSegment } from "../keyframes/selectMotionKnots";
 
 /**
@@ -16,7 +16,7 @@ export function mechanismCam(
   // (Ramer-Douglas-Peucker subdivision as AutoKnots, Vitenti et al. 2024,
   // asks, through selectMotionKnots).
   const count: number =
-    Math.round(360 / AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE) + 1;
+    Math.round(360 / FILM_REFINEMENT_ANGLE) + 1;
   const degrees: number[] = [];
   const values: number[] = [];
   for (let i: number = 0; i < count; ++i) {

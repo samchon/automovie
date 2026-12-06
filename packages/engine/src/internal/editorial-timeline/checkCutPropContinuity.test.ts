@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { checkCutPropContinuity } from "./checkCutPropContinuity";
 import type { PropContinuityRequirement } from "./PropContinuityRequirement";
 
@@ -47,7 +47,7 @@ const SEQUENCE: IAutoMovieSequence = {
 };
 
 function check(requirements: PropContinuityRequirement[]) {
-  const out = new ViolationCollector();
+  const out = new AutoMovieEngineViolationCollector();
   checkCutPropContinuity(SEQUENCE, requirements, (id: string): IAutoMovieShot => SHOTS.get(id)!, out);
   return out.items.map(({ kind, path, expected, overshoot }) => [kind, path, expected, overshoot]);
 }

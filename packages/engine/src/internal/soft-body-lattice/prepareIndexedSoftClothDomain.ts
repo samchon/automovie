@@ -1,0 +1,50 @@
+import type {
+  IAutoMovieIndexedSoftCloth,
+  IAutoMovieValidationFailure,
+} from "@automovie/interface";
+
+import type {
+  AutoMovieEngineSoftBody,
+} from "../../soft/AutoMovieEngineSoftBody";
+import {
+  prepareSoftBodyBoundaryIntegration,
+} from "../soft-body-boundary/prepareSoftBodyBoundaryIntegration";
+import type {
+  IIndexedSoftClothTopology,
+} from "../soft-body-topology/IIndexedSoftClothTopology";
+import {
+  prepareIndexedSoftCloth,
+} from "../soft-body-topology/prepareIndexedSoftCloth";
+import {
+  inspectSoftBodyDomain,
+} from "../soft-body-validation/inspectSoftBodyDomain";
+
+/**
+ * Admit an indexed cloth and bind its topology for later boundary integration.
+ *
+ * Other admission checks can run before integration is prepared. Keep the
+ * domain's geometry and material unchanged between admission and integration.
+ * The prepared topology preserves the constraint order from admission.
+ */
+export function prepareIndexedSoftClothDomain(
+  domain: IAutoMovieIndexedSoftCloth,
+): IAutoMovieValidationFailure | {
+  success: true;
+  prepareStepWithBoundaries(
+    state?: string | null,
+    externalCapsules?: readonly string[],
+  ): ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries>;
+} {
+  let indexed: IIndexedSoftClothTopology | undefined;
+  const validation = inspectSoftBodyDomain({ domain }, (cloth) => {
+    indexed = prepareIndexedSoftCloth(cloth);
+    return indexed.shortest;
+  });
+  if (!validation.success) return validation;
+  if (indexed === undefined) throw new TypeError("Expected an indexed cloth domain");
+  return {
+    success: true,
+    prepareStepWithBoundaries: (state = null, externalCapsules = []) =>
+      prepareSoftBodyBoundaryIntegration(domain, state, externalCapsules, indexed),
+  };
+}

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { compileCutBoundaryDemand } from "./compileCutBoundaryDemand";
 import type { PropContinuityRequirement } from "./PropContinuityRequirement";
 
@@ -28,7 +28,7 @@ function compile(
   over: Partial<PropContinuityRequirement> = {},
 ) {
   const sequence: IAutoMovieSequence = { id: "s", name: null, shots, fps: 24 };
-  const out = new ViolationCollector();
+  const out = new AutoMovieEngineViolationCollector();
   const demand = compileCutBoundaryDemand(
     sequence,
     { entry: 1, node: "cup", component: "translation", tolerance: 0.01, ...over },

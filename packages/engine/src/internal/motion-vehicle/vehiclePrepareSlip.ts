@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionPreparationSuccess, IAutoMovieMotionVehicle } from "@automovie/interface";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 import type { AutoMovieEngineMotionVehicle } from "../../motion/AutoMovieEngineMotionVehicle";
 import { shortRadiusReason } from "./shortRadiusReason";
@@ -24,7 +24,7 @@ export function vehiclePrepareSlip(
 ) =>
   | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionVehicle.ISlipResult>
   | IAutoMovieEngineRefusal<AutoMovieEngineMotionVehicle.SlipRefusal> {
-  const grip: number = vehicle.friction * AutoMovieEngineGravity.STANDARD;
+  const grip: number = vehicle.friction * STANDARD_GRAVITY;
   const halfTrack: number = vehicle.track / 2;
   const { wheelbase, rear, front, peak } = vehicle;
   const rearToMass: number = wheelbase - front;

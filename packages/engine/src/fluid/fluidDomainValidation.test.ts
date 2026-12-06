@@ -7,8 +7,8 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { flatBasin } from "../../../../test/src/features/internal/flatBasin";
-import { hasViolation } from "../../../../test/src/features/internal/hasViolation";
+import { flatBasin } from "../../../../test/src/support/motions/flatBasin";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import {
   AutoMovieEngineFluid,

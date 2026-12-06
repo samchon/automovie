@@ -10,6 +10,8 @@ import type {
 
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineRandom } from "../random/AutoMovieEngineRandom";
+import { heskestadFlameHeight as internalHeskestadFlameHeight } from "../internal/flame-physics/heskestadFlameHeight";
+import { puffingFrequency as internalPuffingFrequency } from "../internal/flame-physics/puffingFrequency";
 import { appendFlamesArtifact } from "../internal/shot-artifacts/appendFlamesArtifact";
 
 /** Public operations for Auto Movie Engine Flame. */
@@ -167,7 +169,7 @@ export namespace AutoMovieEngineFlame {
     heatRelease: number,
     diameter: number,
   ): number {
-    return 0.235 * Math.pow(heatRelease, 0.4) - 1.02 * diameter;
+    return internalHeskestadFlameHeight(heatRelease, diameter);
   }
 
   /**
@@ -177,7 +179,7 @@ export namespace AutoMovieEngineFlame {
    * Flame 93, 1993): 0.5 m gives 2.12 Hz.
    */
   export function puffingFrequency(diameter: number): number {
-    return 1.5 / Math.sqrt(diameter);
+    return internalPuffingFrequency(diameter);
   }
 
   /**

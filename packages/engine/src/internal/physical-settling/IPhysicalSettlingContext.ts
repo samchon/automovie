@@ -39,8 +39,8 @@ import type { IPhysicalSettledMembership } from "./IPhysicalSettledMembership";
  * settled film's budget early.
  */
 export interface IPhysicalSettlingContext {
-  /** The native world. */
-  world: AutoMovieEngineXpbdWorld;
+  /** The native world's colliders, in creation order. */
+  world: Pick<AutoMovieEngineXpbdWorld, "colliders">;
 
   /** The admitted input, defaults filled. */
   input: IAutoMoviePhysicalSimulationInput.IInput;

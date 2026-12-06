@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { IDENTITY_TRANSFORM } from "../../../../../../test/src/features/internal/IDENTITY_TRANSFORM";
-import { createDoorPropSpec } from "../../../../../../test/src/features/internal/createDoorPropSpec";
+import { createDoorPropSpec } from "../../../../../../test/src/support/engine/createDoorPropSpec";
 import { createModel } from "../../../../../../test/src/features/internal/createModel";
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { sceneToNodes } from "./sceneToNodes";

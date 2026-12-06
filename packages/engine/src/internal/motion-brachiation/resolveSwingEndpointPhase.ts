@@ -1,6 +1,7 @@
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineEllipticFunctions } from "../../math/AutoMovieEngineEllipticFunctions";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 
 /** Find the endpoint phase for a swing with nonzero tangent speed. */
 export function resolveSwingEndpointPhase(
@@ -24,8 +25,8 @@ export function resolveSwingEndpointPhase(
       // The angle derivative with respect to this phase is at most two.
       tolerance:
         Math.min(
-          AutoMovieEngineFilmTolerance.REFINEMENT / arm,
-          AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * (Math.PI / 180),
+          FILM_REFINEMENT / arm,
+          FILM_REFINEMENT_ANGLE * (Math.PI / 180),
         ) / 2,
     });
   return (bracket.low + bracket.high) / 2;

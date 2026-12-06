@@ -71,13 +71,12 @@ export namespace AutoMovieEngineConstructionAdmission {
             if (
               node.kind !== "merge" ||
               node.parameter.type !== "arc" ||
-              !Number.isFinite(length) ||
               length <= 0 ||
-              !Number.isFinite(chordShare) ||
+              length === Infinity ||
               chordShare <= 0
             )
               throw new Error(
-                `realizeAutoMovieConstruction: ${name}'s interior guide requires an arclength merge, a finite nonzero direction and a positive finite chord share`,
+                `realizeAutoMovieConstruction: ${name}'s interior guide requires an arclength merge, a finite nonzero direction and a positive chord share`,
               );
           }
 
@@ -86,11 +85,10 @@ export namespace AutoMovieEngineConstructionAdmission {
             (node.kind !== "merge" ||
               node.parameter.type !== "arc" ||
               node.loop !== undefined ||
-              !(node.contactPort > 0) ||
-              !Number.isFinite(node.contactPort))
+              node.contactPort <= 0)
           )
             throw new Error(
-              `realizeAutoMovieConstruction: ${name}'s contact port requires a traced arclength merge and a positive finite clearance`,
+              `realizeAutoMovieConstruction: ${name}'s contact port requires a traced arclength merge and a positive clearance`,
             );
 
           // A mixed join's declared loop and each fold's reach (`IAutoMovieConstructionJoin.loop`, `IAutoMovieConstructionFoldWidth.reach`).
@@ -169,19 +167,9 @@ export namespace AutoMovieEngineConstructionAdmission {
           }
           const hostCut = node.hostCut;
           if (hostCut !== undefined && "plane" in hostCut) {
-            if (hostCut.frame !== "tree" && hostCut.frame !== "host")
-              refuse(
-                `host cut frame ${String(hostCut.frame)} is neither tree nor host`,
-              );
-            if (![...hostCut.plane.point, ...hostCut.plane.normal].every(Number.isFinite))
-              refuse("host cut plane has a nonfinite coordinate");
             flat(hostCut.plane, "host cut");
-          } else if (
-            hostCut !== undefined &&
-            (!Number.isFinite(hostCut.originPhase) ||
-              !Number.isFinite(hostCut.riseMetres) || hostCut.riseMetres <= 0)
-          ) {
-            refuse("host arch needs a finite phase and a positive finite rise");
+          } else if (hostCut !== undefined && hostCut.riseMetres <= 0) {
+            refuse(`host arch rise ${hostCut.riseMetres} m is not positive`);
           }
           if (node.compose !== undefined) {
             flat(node.compose.plane, "compose");
@@ -278,14 +266,6 @@ export namespace AutoMovieEngineConstructionAdmission {
                 `rail ${child.rail} m of ${child.partFace} is not positive`,
               );
             if (child.cut !== undefined) {
-              if (
-                child.cut.frame !== "tree" &&
-                child.cut.frame !== "host" &&
-                child.cut.frame !== "part"
-              )
-                refuse(
-                  `cut frame ${String(child.cut.frame)} of ${child.partFace} is none of tree, host and part`,
-                );
               if (child.cut.planes.length === 0)
                 refuse(`cut of ${child.partFace} has no plane`);
               for (const plane of child.cut.planes)
@@ -348,22 +328,6 @@ export namespace AutoMovieEngineConstructionAdmission {
           )
             throw new Error(
               `realizeAutoMovieConstruction: ${name}'s rails are not at least 3 positive distances`,
-            );
-          if (
-            node.correspondence !== undefined &&
-            node.correspondence !== "angle" &&
-            node.correspondence !== "length"
-          )
-            throw new Error(
-              `realizeAutoMovieConstruction: ${name}'s correspondence ${String(node.correspondence)} is neither angle nor length`,
-            );
-          if (
-            node.ribbons !== undefined &&
-            node.ribbons !== "common" &&
-            node.ribbons !== "column"
-          )
-            throw new Error(
-              `realizeAutoMovieConstruction: ${name}'s ribbons ${String(node.ribbons)} is neither common nor column`,
             );
           for (const profile of node.profiles ?? []) {
             const knots: boolean =

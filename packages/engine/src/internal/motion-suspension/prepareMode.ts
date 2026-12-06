@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 
+import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { ISpring } from "./ISpring";
 import type { IMode } from "./IMode";
 
@@ -17,7 +17,7 @@ export function prepareMode(
   const gain: number =
     gradient === undefined
       ? -1
-      : squared * (gradient / AutoMovieEngineGravity.STANDARD);
+      : squared * (gradient / STANDARD_GRAVITY);
   return {
     omega,
     squared,

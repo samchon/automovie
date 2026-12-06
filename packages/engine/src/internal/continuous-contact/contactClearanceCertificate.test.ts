@@ -1,7 +1,7 @@
 import type { IAutoMovieResolveContactEvents, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineCompositionContact } from "../../composition/AutoMovieEngineCompositionContact";
+import { prepareResolveContactEvents } from "./prepareResolveContactEvents";
 
 describe("contact impact scan clearance certificates", () => {
   it("refuses a clearance at or before the touch, unbounded, or past the step instead of suppressing the contact", () => {
@@ -9,7 +9,7 @@ describe("contact impact scan clearance certificates", () => {
     for (const time of [0, Infinity, 2, 0.5])
       assert.throws(
         () =>
-          AutoMovieEngineCompositionContact.prepareResolveEvents({
+          prepareResolveContactEvents({
             step: 1,
             weapons: [{ id: "point", owner: "point", radius: 0, position: (t: number): IAutoMovieVector3 => ({ x: 0, y: t, z: 0 }) }],
             bodies: [{ id: "surface", distance: (): number => 0, departure: (): IAutoMovieResolveContactEvents.IDeparture => ({ kind: "clearance", time }) }],

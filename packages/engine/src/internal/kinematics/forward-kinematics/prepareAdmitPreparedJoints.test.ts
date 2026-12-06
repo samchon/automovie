@@ -6,10 +6,14 @@ import type {
 
 import { nclose } from "../../../../../../test/src/features/internal/nclose";
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
+import { HIPS_BONE_INDEX } from "../../skeleton-bones/HIPS_BONE_INDEX";
+import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
+
+// The canonical index of each bone the closure names.
+const HIPS: number = HIPS_BONE_INDEX;
+const SPINE: number = 1;
 
 describe("prepareAdmitPreparedJoints", () => {
   test("writes compact rows into the supplied buffer and resets the next pose", () => {
@@ -30,9 +34,9 @@ describe("prepareAdmitPreparedJoints", () => {
       skeleton,
       undefined,
       undefined,
-      AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
+      indexSkeletonTopology(skeleton),
     );
-    const closure = [rig.rows[AutoMovieEngineBoneIndex.hips]!, rig.rows[AutoMovieEngineBoneIndex.spine]!];
+    const closure = [rig.rows[HIPS]!, rig.rows[SPINE]!];
     const admit = prepareAdmitPreparedJoints(rig, closure);
     const into = new Float64Array(8).fill(123);
     const latest: IAutoMovieJointPose = {

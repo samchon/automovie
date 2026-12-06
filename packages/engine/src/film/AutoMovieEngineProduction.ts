@@ -16,10 +16,12 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineStory } from "./AutoMovieEngineStory";
+import { canonicalProductionFrameRate as internalCanonicalProductionFrameRate } from "../internal/production-clock/canonicalProductionFrameRate";
 import { frame } from "../internal/production-clock/frame";
-import { greatestCommonDivisor } from "../internal/production-clock/greatestCommonDivisor";
+import { productionFrameBoundaryToGridTick as internalProductionFrameBoundaryToGridTick } from "../internal/production-clock/productionFrameBoundaryToGridTick";
+import { productionFrameBoundaryToSeconds as internalProductionFrameBoundaryToSeconds } from "../internal/production-clock/productionFrameBoundaryToSeconds";
+import { resolveProductionFrameRate as internalResolveProductionFrameRate } from "../internal/production-clock/resolveProductionFrameRate";
 import { resolveProductionLighting } from "../internal/production-clock/resolveProductionLighting";
-import { roundProductionGridTick } from "../internal/production-clock/roundProductionGridTick";
 
 /** Resolve production frame rates, frame grids, render layers and lighting. */
 export namespace AutoMovieEngineProduction {
@@ -31,25 +33,7 @@ export namespace AutoMovieEngineProduction {
   export function canonicalProductionFrameRate(
     input: number | IAutoMovieProductionFrameRate,
   ): IAutoMovieProductionFrameRate {
-    if (typeof input === "number") {
-      if (input <= 0)
-        throw new Error(
-          `A scalar production frame rate must be a positive integer, but was ${input}. Supply an exact numerator and denominator for a fractional rate.`,
-        );
-      return { numerator: input, denominator: 1 };
-    }
-    if (input.numerator <= 0 || input.denominator <= 0)
-      throw new Error(
-        `Production frame rate ${input.numerator}/${input.denominator} must use positive integer terms.`,
-      );
-    const divisor: number = greatestCommonDivisor(
-      input.numerator,
-      input.denominator,
-    );
-    return {
-      numerator: input.numerator / divisor,
-      denominator: input.denominator / divisor,
-    };
+    return internalCanonicalProductionFrameRate(input);
   }
 
   /**
@@ -79,33 +63,7 @@ export namespace AutoMovieEngineProduction {
   export function productionFrameBoundaryToGridTick(
     props: IAutoMovieProductionFrameBoundaryToGridTick.IProps,
   ): number {
-    if (props.frame < 0)
-      throw new Error(
-        `Production frame boundary ${props.frame} must be a nonnegative safe integer.`,
-      );
-    if (props.ticksPerSecond <= 0)
-      throw new Error(
-        `Destination clock ${props.ticksPerSecond} must be a positive safe integer.`,
-      );
-    const rate: IAutoMovieProductionFrameRate = canonicalProductionFrameRate(
-      props.frameRate,
-    );
-    const numerator: bigint =
-      BigInt(props.frame) *
-      BigInt(rate.denominator) *
-      BigInt(props.ticksPerSecond);
-    const denominator: bigint = BigInt(rate.numerator);
-    const tick: bigint =
-      props.rounding === "floor"
-        ? numerator / denominator
-        : props.rounding === "ceiling"
-          ? (numerator + denominator - 1n) / denominator
-          : roundProductionGridTick(numerator, denominator);
-    if (tick > BigInt(Number.MAX_SAFE_INTEGER))
-      throw new Error(
-        `Production frame boundary ${props.frame} exceeds the safe ${props.ticksPerSecond}-tick destination clock.`,
-      );
-    return Number(tick);
+    return internalProductionFrameBoundaryToGridTick(props);
   }
 
   /**
@@ -116,14 +74,7 @@ export namespace AutoMovieEngineProduction {
   export function productionFrameBoundaryToSeconds(
     props: IAutoMovieProductionFrameBoundaryToSeconds.IProps,
   ): number {
-    if (props.frame < 0)
-      throw new Error(
-        `Production frame boundary ${props.frame} must be a nonnegative safe integer.`,
-      );
-    const rate: IAutoMovieProductionFrameRate = canonicalProductionFrameRate(
-      props.frameRate,
-    );
-    return (props.frame * rate.denominator) / rate.numerator;
+    return internalProductionFrameBoundaryToSeconds(props);
   }
 
   /**
@@ -165,17 +116,7 @@ export namespace AutoMovieEngineProduction {
   export function resolveProductionFrameRate(
     props: IAutoMovieResolveProductionFrameRate.IProps,
   ): IAutoMovieProductionFrameRate {
-    const rate: IAutoMovieProductionFrameRate = canonicalProductionFrameRate(
-      props.frameRate ?? props.fps,
-    );
-    if (
-      props.frameRate !== undefined &&
-      props.fps !== rate.numerator / rate.denominator
-    )
-      throw new Error(
-        `Production fps ${props.fps} does not equal its exact ${rate.numerator}/${rate.denominator} frame-rate identity.`,
-      );
-    return rate;
+    return internalResolveProductionFrameRate(props);
   }
 
   /**

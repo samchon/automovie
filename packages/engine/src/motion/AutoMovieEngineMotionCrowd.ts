@@ -18,7 +18,12 @@ export namespace AutoMovieEngineMotionCrowd {
   export const NEIGHBOURHOOD: number = 2;
   /** Desired travel time ahead of the nearest goal, seconds. */
   export const LOOKAHEAD: number = 1;
-  /** Desired arrival relaxation time, seconds. */
+  /**
+   * Seconds of desired travel from the destination within which an agent
+   * slows, its desired speed falling linearly to rest. At four `RELAXATION`
+   * times the relaxed approach is critically damped, so an agent stops at its
+   * destination without passing it.
+   */
   export const ARRIVAL: number = 2;
   /** Maximum speed multiplier when an agent gives none. */
   export const MAXIMUM: number = 1.3;
@@ -66,7 +71,7 @@ export namespace AutoMovieEngineMotionCrowd {
    * where it would happen. The desired direction `e0` follows the goals as
    * Reynolds's path following does (Reynolds 1999): toward the point `LOOKAHEAD`
    * seconds of desired travel past the agent's nearest point on the polyline of
-   * its start and goals, slowed within `ARRIVAL` relaxation times of desired
+   * its start and goals, slowed linearly within `ARRIVAL` seconds of desired
    * travel from its destination; with a herding share `p` it is `N[(1 - p) e0 + p
    * <v_j> / v0]` (Helbing, Farkas and Vicsek 2000, Nature 407:487), `<v_j>` the
    * mean velocity of the agents within `NEIGHBOURHOOD`, each weighted by Tukey's

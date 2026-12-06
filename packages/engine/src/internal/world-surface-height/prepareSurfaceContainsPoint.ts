@@ -3,7 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { prepareClosestPointOnSegmentXZ } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
+import type { ISurfaceFootprintEdge } from "./ISurfaceFootprintEdge";
+import { SURFACE_EDGE_TOLERANCE } from "./SURFACE_EDGE_TOLERANCE";
 
 /**
  * Prepare whether an XZ point lies on a world surface's footprint, its edge
@@ -21,12 +23,12 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 export function prepareSurfaceContainsPoint(
   polygon: readonly IAutoMovieGroundQueryPoint[],
 ): (point: IAutoMovieGroundQueryPoint) => boolean {
-  const edges: readonly IEdge[] = polygon.map(
-    (current: IAutoMovieGroundQueryPoint, index: number): IEdge => {
+  const edges: readonly ISurfaceFootprintEdge[] = polygon.map(
+    (current: IAutoMovieGroundQueryPoint, index: number): ISurfaceFootprintEdge => {
       const prior: IAutoMovieGroundQueryPoint =
         polygon[index === 0 ? polygon.length - 1 : index - 1]!;
       return {
-        closest: AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+        closest: prepareClosestPointOnSegmentXZ(
           current,
           polygon[(index + 1) % polygon.length]!,
         ),
@@ -40,7 +42,7 @@ export function prepareSurfaceContainsPoint(
   return (point: IAutoMovieGroundQueryPoint): boolean => {
     for (const { closest } of edges) {
       const nearest: IAutoMovieVector3 = closest(point);
-      if (Math.hypot(point.x - nearest.x, point.z - nearest.z) <= EDGE_TOLERANCE)
+      if (Math.hypot(point.x - nearest.x, point.z - nearest.z) <= SURFACE_EDGE_TOLERANCE)
         return true;
     }
     let inside: boolean = false;
@@ -53,20 +55,3 @@ export function prepareSurfaceContainsPoint(
     return inside;
   };
 }
-
-/**
- * One edge of the ring: its nearest point to a position, and the corner before
- * it with the span from its own corner.
- */
-interface IEdge {
-  closest: (point: IAutoMovieGroundQueryPoint) => IAutoMovieVector3;
-  current: IAutoMovieGroundQueryPoint;
-  prior: IAutoMovieGroundQueryPoint;
-  deltaX: number;
-  deltaZ: number;
-}
-
-/**
- * Plan distance, in metres, within which a point lies on a footprint edge.
- */
-const EDGE_TOLERANCE: number = 1e-9;

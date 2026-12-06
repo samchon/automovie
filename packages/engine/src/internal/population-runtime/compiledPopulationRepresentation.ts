@@ -1,0 +1,42 @@
+import type {
+  IAutoMovieCompiledFormationLod,
+  IAutoMovieCompiledPopulationRepresentation,
+  IAutoMovieModelLod,
+} from "@automovie/interface";
+
+import { productionRuntimeModelId } from "../production-model/productionRuntimeModelId";
+import { compiledLodModelDigest } from "./compiledLodModelDigest";
+
+export function compiledPopulationRepresentation(
+  props: IAutoMovieCompiledPopulationRepresentation.IProps,
+): IAutoMovieCompiledPopulationRepresentation.IResult {
+  const lod: IAutoMovieCompiledFormationLod[] = (
+    props.tiers.length === 0
+      ? [
+          {
+            tier: "near" as const,
+            maxDistance: null,
+            model: props.model,
+          },
+        ]
+      : props.tiers
+  ).map(
+    (item: IAutoMovieModelLod): IAutoMovieCompiledFormationLod => ({
+      ...item,
+      modelDigest: compiledLodModelDigest(props.models, item.model),
+      runtimeModel: productionRuntimeModelId(item.model),
+    }),
+  );
+  return {
+    lod,
+    projectionRadius: Math.max(
+      0.01,
+      ...lod.map(
+        (item: IAutoMovieCompiledFormationLod): number =>
+          props.projectionRadii.get(item.model) ??
+          props.projectionRadii.get(props.model) ??
+          0.5,
+      ),
+    ),
+  };
+}

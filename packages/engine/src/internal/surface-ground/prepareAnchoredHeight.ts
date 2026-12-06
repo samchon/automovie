@@ -1,9 +1,6 @@
 import type { IAutoMovieHeightSurface, IAutoMovieVector3 } from "@automovie/interface";
 
-/**
- * Squared XZ ramp span below this square-metre threshold reads as flat.
- */
-const MIN_RAMP_AXIS: number = 1e-9;
+import { MIN_RAMP_AXIS } from "./MIN_RAMP_AXIS";
 
 /**
  * Prepare the two-anchor spelling of a level or single-plane patch.

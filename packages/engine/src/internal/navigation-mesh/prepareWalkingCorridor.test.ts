@@ -1,9 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import type { IWalkingCell } from "./IWalkingCell";
 import { prepareWalkingCorridor } from "./prepareWalkingCorridor";
-
-type Cell = Parameters<typeof prepareWalkingCorridor>[0][number];
 
 const HEIGHT: number = 1.75;
 
@@ -62,14 +61,14 @@ describe("prepareWalkingCorridor", () => {
   });
 
   test("keeps its prepared geometry and returns fresh points across reads", () => {
-    const layout: Cell[] = [cell(0, 2, 0, 4), cell(2, 5, 3, 6)];
+    const layout: IWalkingCell[] = [cell(0, 2, 0, 4), cell(2, 5, 3, 6)];
     let bounds: number = 0;
-    const tracked: Cell[] = layout.map((source): Cell => ({
-      get min(): Cell["min"] {
+    const tracked: IWalkingCell[] = layout.map((source): IWalkingCell => ({
+      get min(): IWalkingCell["min"] {
         ++bounds;
         return source.min;
       },
-      get max(): Cell["max"] {
+      get max(): IWalkingCell["max"] {
         ++bounds;
         return source.max;
       },
@@ -95,7 +94,7 @@ describe("prepareWalkingCorridor", () => {
   });
 });
 
-function cell(start: number, end: number, low: number, high: number): Cell {
+function cell(start: number, end: number, low: number, high: number): IWalkingCell {
   return { min: { x: start, z: low }, max: { x: end, z: high } };
 }
 

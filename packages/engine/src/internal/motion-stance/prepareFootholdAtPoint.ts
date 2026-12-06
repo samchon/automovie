@@ -5,7 +5,8 @@ import type {
   IAutoMovieWorldGroundSample,
 } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
+import { FILM_RIGID } from "../film-tolerance/FILM_RIGID";
+import { FILM_SITE } from "../film-tolerance/FILM_SITE";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
@@ -35,8 +36,8 @@ export function prepareFootholdAtPoint(
   const rotationOnPlane: (normal: IAutoMovieVector3) => IAutoMovieQuaternion =
     spatialFramePrepareOnPlane((props.heading / 180) * Math.PI);
   const steepest: number = props.slope ?? 45;
-  const clearance: number = props.gap ?? AutoMovieEngineFilmTolerance.SITE;
-  const penetration: number = -AutoMovieEngineFilmTolerance.RIGID;
+  const clearance: number = props.gap ?? FILM_SITE;
+  const penetration: number = -FILM_RIGID;
   const taken: readonly IAutoMovieVector3[] = props.taken ?? [];
   let length: number = 0;
   if (taken.length > 0) {

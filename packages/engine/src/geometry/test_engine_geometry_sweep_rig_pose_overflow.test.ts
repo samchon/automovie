@@ -2,8 +2,8 @@ import { AutoMovieEngineSweep } from "@automovie/engine";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepBranchedBody } from "../../../../test/src/features/internal/sweepBranchedBody";
-import { sweepBranchedSkeleton } from "../../../../test/src/features/internal/sweepBranchedSkeleton";
+import { sweepBranchedBody } from "../../../../test/src/support/engine/sweepBranchedBody";
+import { sweepBranchedSkeleton } from "../../../../test/src/support/engine/sweepBranchedSkeleton";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 
 /**

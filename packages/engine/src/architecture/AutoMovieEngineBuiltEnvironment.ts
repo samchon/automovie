@@ -87,8 +87,10 @@ import { boundWorldPoints } from "../internal/world-point-bounds/boundWorldPoint
 import { builtSpaceContainsPoint } from "../internal/built-space-volume/builtSpaceContainsPoint";
 import { builtSpaceIsConvex } from "../internal/built-space-volume/builtSpaceIsConvex";
 import { builtSpaceStatesVolume } from "../internal/built-space-volume/builtSpaceStatesVolume";
+import { builtSpaceSubtree } from "../internal/built-space-volume/builtSpaceSubtree";
 import { enumerateConvexCellVertices } from "../internal/built-space-volume/enumerateConvexCellVertices";
 import { prepareBuiltSpaceContainment } from "../internal/built-space-volume/prepareBuiltSpaceContainment";
+import { prepareEnvironmentContainsPoint as prepareEnvironmentContainsPointInternal } from "../internal/built-space-volume/prepareEnvironmentContainsPoint";
 import { readBuiltSpaceVolumeBounds } from "../internal/built-space-volume/readBuiltSpaceVolumeBounds";
 import { signedBuiltSpaceShellVolume } from "../internal/built-space-volume/signedBuiltSpaceShellVolume";
 import { UP } from "../internal/vectors/vector3/UP";
@@ -656,12 +658,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): (point: IAutoMovieVector3) => boolean {
-    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: string[] = spaceSubtree(environment.spaces, spaceId);
-    const contains = environment.spaces
-      .filter((space) => included.includes(space.id))
-      .map(prepareSpaceContainsPoint);
-    return (point) => contains.some((read) => read(point));
+    return prepareEnvironmentContainsPointInternal(environment, spaceId);
   }
 
   /**
@@ -1790,12 +1787,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaces: readonly IAutoMovieBuiltSpace[],
     root: string,
   ): string[] {
-    const queue: string[] = [root];
-    for (let index: number = 0; index < queue.length; ++index)
-      for (const space of spaces)
-        if (space.parent === queue[index]! && !queue.includes(space.id))
-          queue.push(space.id);
-    return queue;
+    return builtSpaceSubtree(spaces, root);
   }
 
   /**

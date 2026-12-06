@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
+import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../../motion/AutoMovieEngineMotionRotorcraft";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { prepareRotorcraftArcAttitude } from "./prepareRotorcraftArcAttitude";
@@ -100,7 +100,7 @@ export function prepareRotorcraftVariableArc(
 
   const lift: IAutoMovieVector3 = V.subtract(
     initialAcceleration,
-    AutoMovieEngineGravity.DOWN,
+    GRAVITY_DOWN,
   );
   const finalLift: IAutoMovieVector3 = V.addScaled(lift, jerk, end);
   const tilt: number = Math.max(tiltOf(lift), tiltOf(finalLift));

@@ -1,6 +1,6 @@
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
-import { flatBasin } from "../../../../test/src/features/internal/flatBasin";
+import { flatBasin } from "../../../../test/src/support/motions/flatBasin";
 import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";
 

@@ -7,15 +7,11 @@ import type {
 import type { IPreparedPhysicalGeometryShape } from "./IPreparedPhysicalGeometryShape";
 import { NativePhysicalGeometryQueries } from "./NativePhysicalGeometryQueries";
 
-type Queries = IAutoMoviePreparePhysicalGeometry.IQueries;
-type Pose = IAutoMovieRigidTransform;
-type Project = (pose: Pose, point: IAutoMovieVector3) => IAutoMovieVector3;
-
 /** Bind the projected shape while its pose and the point remain live. */
 export function preparePhysicalGeometryProjection(
-  geometry: Queries,
+  geometry: IAutoMoviePreparePhysicalGeometry.IQueries,
   shape: IPreparedPhysicalGeometryShape,
-): Project {
+): (pose: IAutoMovieRigidTransform, point: IAutoMovieVector3) => IAutoMovieVector3 {
   const nearest = shape.native?.nearest;
   if (
     nearest === undefined ||
@@ -27,7 +23,8 @@ export function preparePhysicalGeometryProjection(
   )
     return (pose, point) => geometry.project({ ...shape.collider, pose }, point);
   return (pose, point) => {
-    const requested: Queries["project"] = geometry.project;
+    const requested: IAutoMoviePreparePhysicalGeometry.IQueries["project"] =
+      geometry.project;
     return requested === NativePhysicalGeometryQueries.projectMethod
       ? { ...nearest(pose, point, point).point }
       : Reflect.apply(requested, geometry, [

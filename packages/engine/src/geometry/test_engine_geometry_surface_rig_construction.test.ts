@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { sweepBranchedBody } from "../../../../test/src/features/internal/sweepBranchedBody";
-import { sweepBranchedSkeleton } from "../../../../test/src/features/internal/sweepBranchedSkeleton";
+import { sweepBranchedBody } from "../../../../test/src/support/engine/sweepBranchedBody";
+import { sweepBranchedSkeleton } from "../../../../test/src/support/engine/sweepBranchedSkeleton";
 
 /**
  * A surface rig's construction snapshot (`construction` sampling of

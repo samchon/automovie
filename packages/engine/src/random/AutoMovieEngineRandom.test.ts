@@ -1,5 +1,5 @@
-import { makeRng } from "../../../../test/src/features/internal/makeRng";
-import { namedFacts } from "../../../../test/src/features/internal/predicates";
+import { makeRng } from "../../../../test/src/support/engine/makeRng";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
 import {
   throwsError,
 } from "../../../../test/src/features/internal/throwsError";

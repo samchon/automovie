@@ -55,6 +55,36 @@ describe("readXpbdContactCandidates", () => {
       assert.deepEqual(decode(colliders), expected);
     });
 
+  it("equals the plain double loop over creation order on a crowded mixed scene", () => {
+    const bodies = Array.from({ length: 70 }, (_, k: number) => ({ dynamic: k % 3 !== 0 }));
+    const colliders: IXpbdContactCandidate[] = Array.from({ length: 200 }, (_, i: number) => {
+      const x: number = 0.37 * ((i * 29) % 41);
+      const y: number = 0.21 * ((i * 13) % 17);
+      const z: number = 0.43 * ((i * 7) % 11);
+      const size: number = 0.9 + 0.3 * ((i * 5) % 3);
+      return collider(bodies[i % 70]!, vector(x, y, z), vector(x + size, y + size, z + size));
+    });
+    const n: number = colliders.length;
+    const expected: number[] = [];
+    for (let i: number = 0; i < n; ++i)
+      for (let j: number = i + 1; j < n; ++j) {
+        const a = colliders[i]!;
+        const b = colliders[j]!;
+        const p = a.bounds();
+        const q = b.bounds();
+        if (
+          a.body !== b.body &&
+          (a.body.dynamic || b.body.dynamic) &&
+          p.min.x <= q.max.x && q.min.x <= p.max.x &&
+          p.min.y <= q.max.y && q.min.y <= p.max.y &&
+          p.min.z <= q.max.z && q.min.z <= p.max.z
+        )
+          expected.push(i * n + j);
+      }
+    assert.ok(expected.length > 100);
+    assert.deepEqual(readXpbdContactCandidates(colliders), expected);
+  });
+
   it("rereads bounds and activation without changing a prior result", () => {
     const body = { dynamic: false };
     const origin = vector(0, 0, 0);

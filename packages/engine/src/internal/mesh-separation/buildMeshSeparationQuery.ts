@@ -8,7 +8,9 @@ import type {
   IAutoMovieTriangleAttachmentContactBound,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+
+import { interpolateTrianglePoint } from "../interpolation/interpolation/interpolateTrianglePoint";
+import { finiteVertex } from "./finiteVertex";
 import type { IPreparedSeparationNode } from "./IPreparedSeparationNode";
 import type { IResidentTriangle } from "./IResidentTriangle";
 import type { ISeparationProjection } from "./ISeparationProjection";
@@ -129,7 +131,7 @@ export function buildMeshSeparationQuery(
         throw new Error("Mesh attachment source triangle is not resident.");
       spend();
       const expected: IAutoMovieVector3 = represent(
-        AutoMovieEngineMath.interpolateTrianglePoint(
+        interpolateTrianglePoint(
           primary.reference,
           metadata.weights,
         ),
@@ -260,14 +262,5 @@ export function buildMeshSeparationQuery(
         };
       },
     },
-  );
-}
-
-/** Detect overflow after conversion to the measured representation. */
-function finiteVertex(p: IAutoMovieVector3): boolean {
-  return !(
-    AutoMovieEngineMath.overflowsBinary64(p.x) ||
-    AutoMovieEngineMath.overflowsBinary64(p.y) ||
-    AutoMovieEngineMath.overflowsBinary64(p.z)
   );
 }
