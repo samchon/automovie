@@ -1,15 +1,14 @@
 import * as THREE from "three";
-import { Mesh } from "three";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { hasStockCameraAttribute } from "./hasStockCameraAttribute";
 
 /** Keep overridden geometry and skin queries on the live surface path. */
-export function hasStockCameraBounds(mesh: Mesh): boolean {
+export function hasStockCameraBounds(mesh: THREE.Mesh): boolean {
   const skin: PosedSkinnedMesh | undefined =
     isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
-  const meshPrototype: Mesh =
-    skin === undefined ? Mesh.prototype : PosedSkinnedMesh.prototype;
+  const meshPrototype: THREE.Mesh =
+    skin === undefined ? THREE.Mesh.prototype : PosedSkinnedMesh.prototype;
   if (
     Object.getPrototypeOf(mesh) !== meshPrototype ||
     mesh.getVertexPosition !== meshPrototype.getVertexPosition ||
