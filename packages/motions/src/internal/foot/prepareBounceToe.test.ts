@@ -15,10 +15,13 @@ describe("prepareBounceToe", async () => {
     assert.ok(Math.abs(toe(5, ankle, rotation) - 17) < 1e-9);
   });
 
-  test("bends the toes away from the entry bend when the foot rises off its rest", () => {
+  test("counter-rotates the toes further downward as the ankle rises and shifts linearly with rock angle", () => {
     const toe = prepareBounceToe(body, "right", 12, rotation, ankle);
-    const risen = toe(0, { ...ankle, y: ankle.y + 0.01 }, rotation);
-    assert.ok(Number.isFinite(risen));
-    assert.notEqual(risen, 12);
+    const risen1: number = toe(0, { ...ankle, y: ankle.y + 0.01 }, rotation);
+    const risen2: number = toe(0, { ...ankle, y: ankle.y + 0.02 }, rotation);
+    const risenWithRock: number = toe(5, { ...ankle, y: ankle.y + 0.01 }, rotation);
+    assert.ok(risen1 < 12, `expected downward counter-rotation, got ${risen1}`);
+    assert.ok(risen2 < risen1, `expected deeper counter-rotation at +0.02 m, got ${risen2} vs ${risen1}`);
+    assert.ok(Math.abs(risenWithRock - (risen1 + 5)) < 1e-9);
   });
 });

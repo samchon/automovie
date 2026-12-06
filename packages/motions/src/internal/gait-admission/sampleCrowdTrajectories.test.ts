@@ -3,8 +3,7 @@ import type {
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { STEP } from "./human-crowd/STEP";
 import { sampleCrowdTrajectories } from "./sampleCrowdTrajectories";
@@ -81,7 +80,7 @@ describe("sampleCrowdTrajectories", () => {
     assert.equal(new Set(reads.map(([, time]) => time)).size, 15);
 
     // The former consumer sampled every grid second and filtered afterwards:
-    // 2 × 169 projections, which the bound above refuses.
+    // 2 횞 169 projections, which the bound above refuses.
     const dense = recordingPaths(2);
     sampleCrowdTrajectories(dense.paths, { start: 0, end: 7 }, STEP, 1);
     assert.equal(dense.reads.length, 2 * 169);

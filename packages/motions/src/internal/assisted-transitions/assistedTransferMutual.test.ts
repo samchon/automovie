@@ -4,15 +4,19 @@ import { assert, test } from "../../../../../test/src/support/unit";
 import { assistedTransferMutual } from "./assistedTransferMutual";
 
 test("casts each role's body act with the other role's subject as its partner", () => {
-  const params = { seat: "chair" } as unknown as IAutoMovieMotionHumanAssistedTransfer;
+  const params: IAutoMovieMotionHumanAssistedTransfer = {
+    from: { prop: "bed", point: "edge" },
+    to: { prop: "chair", point: "seat" },
+    clasp: { x: 0, y: 1, z: 0.2 },
+  };
   const cast = { helper: "nurse", helped: "patient" };
   assert.deepEqual(assistedTransferMutual.roles, ["helper", "helped"]);
   assert.deepEqual(assistedTransferMutual.act("helper", params, cast), {
     name: "assistedTransferBody",
-    params: { seat: "chair", role: "helper", partner: "patient" },
+    params: { ...params, role: "helper", partner: "patient" },
   });
   assert.deepEqual(assistedTransferMutual.act("helped", params, cast), {
     name: "assistedTransferBody",
-    params: { seat: "chair", role: "helped", partner: "nurse" },
+    params: { ...params, role: "helped", partner: "nurse" },
   });
 });

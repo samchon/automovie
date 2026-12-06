@@ -14,8 +14,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import type { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
 import { prepareVegetationPose } from "./prepareVegetationPose";

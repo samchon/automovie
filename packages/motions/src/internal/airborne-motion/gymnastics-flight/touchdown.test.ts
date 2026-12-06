@@ -1,9 +1,8 @@
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { touchdown } from "./touchdown";
 
-/** Standard gravity, m/s². */
+/** Standard gravity, m/s짼. */
 const G: number = 9.80665;
 
 describe("touchdown", () => {

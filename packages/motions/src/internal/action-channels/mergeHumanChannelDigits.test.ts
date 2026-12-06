@@ -2,8 +2,7 @@ import type {
   IAutoMovieHumanDigitGoal,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import type { IHumanChannelHand } from "./IHumanChannelHand";
 import { mergeHumanChannelDigits } from "./mergeHumanChannelDigits";

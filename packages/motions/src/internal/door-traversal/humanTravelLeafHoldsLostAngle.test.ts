@@ -27,8 +27,7 @@ test("reads a quaternion and its negation as one orientation", () => {
 });
 
 test("holds a rounded dot product above one to no turn", () => {
-  // A unit quaternion's rounded self dot product may exceed one.
-  const q: IAutoMovieQuaternion = { x: 0.6, y: 0.48, z: 0.36, w: 0.528 };
-  const angle: number = humanTravelLeafHoldsLostAngle(q, q);
-  assert.ok(Number.isFinite(angle) && angle >= 0 && angle < 1e-5, `${angle}`);
+  // 0.6^2 + 0.48^2 + 0.36^2 + 0.53^2 = 1.0009 > 1, exercising the dot <= 1 clamp.
+  const q: IAutoMovieQuaternion = { x: 0.6, y: 0.48, z: 0.36, w: 0.53 };
+  assert.equal(humanTravelLeafHoldsLostAngle(q, q), 0);
 });

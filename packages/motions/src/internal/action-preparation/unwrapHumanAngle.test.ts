@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { unwrapHumanAngle } from "./unwrapHumanAngle";
 
@@ -7,7 +6,7 @@ test("moves an angle by whole turns to lie within half a turn of its neighbour",
   const turn: number = 2 * Math.PI;
   // Already near: unchanged.
   assert.equal(unwrapHumanAngle(0, 0.5), 0.5);
-  // 350° beside 10° reads as −10°.
+  // 350째 beside 10째 reads as ??0째.
   assert.ok(Math.abs(unwrapHumanAngle(0.2, (350 * Math.PI) / 180) - (-10 * Math.PI) / 180) < 1e-12);
   // Several turns away in either direction.
   assert.ok(Math.abs(unwrapHumanAngle(3 * turn, 0.25) - (3 * turn + 0.25)) < 1e-12);

@@ -1,7 +1,6 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import {
   prepareHumanArmTransportChoice,

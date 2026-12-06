@@ -2,8 +2,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanJointsAdd } from "./humanJointsAdd";

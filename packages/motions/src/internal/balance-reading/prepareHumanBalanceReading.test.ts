@@ -40,6 +40,12 @@ describe("prepareHumanBalanceReading", async (): Promise<void> => {
     assert.ok(unasked.margin < 0);
     assert.equal("candidate" in unasked, false);
     const asked = prepareHumanBalanceReading(body, undefined, undefined, true)(leaning);
-    assert.ok(asked.candidate !== undefined && Number.isFinite(asked.candidate));
+    assert.ok(asked.candidate !== undefined && asked.candidate > 0 && asked.candidate <= 0.35);
+    const recovered = prepareHumanBalanceReading(body)({
+      ...leaning,
+      root: AutoMovieEngineVector3.add(leaning.root, { x: 0, y: 0, z: -asked.candidate }),
+    });
+    assert.ok(recovered.margin > unasked.margin);
+    assert.ok(Math.abs(recovered.margin) < 0.02, `expected boundary recovery, got ${recovered.margin}`);
   });
 });

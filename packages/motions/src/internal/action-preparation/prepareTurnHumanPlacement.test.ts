@@ -1,11 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { prepareTurnHumanPlacement } from "./prepareTurnHumanPlacement";
 
-/** A foot 1 m along +x from a centre at (0, 0.1, 2), turned 30° about +y. */
+/** A foot 1 m along +x from a centre at (0, 0.1, 2), turned 30째 about +y. */
 const CENTRE: IAutoMovieVector3 = { x: 0, y: 0.1, z: 2 };
 const FOOT: IAutoMovieMotionHumanFoot.IPlacement = {
   ankle: { x: 1, y: 0.1, z: 2 },

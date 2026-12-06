@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { strict as assert } from "node:assert";
+import { assert } from "../../../../../test/src/support/unit";
 
 import { fitHumanSegment } from "./fitHumanSegment";
 import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";

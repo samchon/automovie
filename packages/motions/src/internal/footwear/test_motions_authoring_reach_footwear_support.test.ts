@@ -23,7 +23,7 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-import { strict as assert } from "node:assert";
+import { assert } from "../../../../../test/src/support/unit";
 
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { planHumanAction } from "../action-preparation/planHumanAction";

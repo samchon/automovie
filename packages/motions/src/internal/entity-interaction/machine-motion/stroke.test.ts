@@ -4,8 +4,7 @@ import type {
   IAutoMovieMotionProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { fixtureEntities } from "../../../../../../test/src/support/motions/fixtureEntities";
 import { stroke } from "./stroke";

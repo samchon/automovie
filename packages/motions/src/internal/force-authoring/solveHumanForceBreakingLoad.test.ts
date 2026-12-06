@@ -11,7 +11,7 @@ test("keeps the required load finite for a span below floating-point spacing", (
     duration,
   });
 
-  assert.ok(Number.isFinite(load));
+  assert.ok(load > 0);
   assert.ok(Math.abs(load * duration - 1) <= 2 * Number.EPSILON);
 });
 

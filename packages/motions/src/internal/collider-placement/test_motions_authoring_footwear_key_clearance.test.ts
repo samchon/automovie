@@ -1,5 +1,5 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import { strict as assert } from "node:assert";
+import { assert } from "../../../../../test/src/support/unit";
 
 import {
   prepareWardrobeFoot,

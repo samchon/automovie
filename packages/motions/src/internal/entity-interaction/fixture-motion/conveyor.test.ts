@@ -3,14 +3,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { fixtureEntities } from "../../../../../../test/src/support/motions/fixtureEntities";
 import { conveyor } from "./conveyor";
 
 describe("conveyor", () => {
-  test("carries a tread on the incline at the rated speed, level, with the band at speed × (t − epoch)", () => {
+  test("carries a tread on the incline at the rated speed, level, with the band at speed 횞 (t ??epoch)", () => {
     const up = run(props());
     const tread = up.tread(STATION);
     const a: IAutoMovieRigidTransform = tread(3);
@@ -52,7 +51,7 @@ describe("conveyor", () => {
       ["walkway", 13, 0.5, "incline", 12],
     ] as const) {
       const refused = conveyor({ ...props(), kind, incline, speed });
-      assert.equal(refused.success, false, `${kind} ${incline}° ${speed} m/s`);
+      assert.equal(refused.success, false, `${kind} ${incline}째 ${speed} m/s`);
       if (refused.success) continue;
       assert.equal(refused.axis, axis);
       assert.equal(refused.feasible?.maximum, bound);
