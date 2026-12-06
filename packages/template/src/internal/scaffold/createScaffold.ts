@@ -49,10 +49,9 @@ export function createScaffold(
   return files;
 }
 
-/**
- * Pass every file of one scaffold layer to `add`.
- *
- * Expands shared-skill placeholders and renames the root `_gitignore`.
+/*
+ * Pass every file of one scaffold layer to `add`, expanding shared-skill
+ * placeholders and renaming the root `_gitignore`.
  */
 function readLayer(
   packageRoot: string,
@@ -61,7 +60,9 @@ function readLayer(
 ): void {
   const root: string = path.join(packageRoot, "scaffold", layer);
 
-  /** Read one file, removing authored references from instruction Markdown. */
+  /*
+   * Strip the source note while keeping one of its surrounding blank lines.
+   */
   function read(file: string): string {
     const text: string = fs.readFileSync(file, "utf8");
     return layer === "instructions" && file.endsWith(".md")
@@ -87,10 +88,9 @@ function readLayer(
   }
 }
 
-/**
- * Render a production's `evidence.config.ts`.
- *
- * Inside a workspace it reads the root's skills.
+/*
+ * The `evidence.config.ts` of a production, reading its own skills or, inside a
+ * workspace, the root's.
  */
 function renderEvidenceConfig(workspace: boolean): string {
   return [
@@ -107,7 +107,9 @@ function renderEvidenceConfig(workspace: boolean): string {
   ].join("\n");
 }
 
-/** Spell a host-relative path with forward slashes. */
+/*
+ * Spell a platform-relative path with the forward slashes scaffold keys use.
+ */
 function toPosix(relative: string): string {
   return relative.split(path.sep).join("/");
 }

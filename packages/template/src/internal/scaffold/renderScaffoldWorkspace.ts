@@ -44,11 +44,9 @@ export function renderScaffoldWorkspace(
   );
 }
 
-/**
- * Name the requested mode.
- *
- * A bare kind string creates new settings; an untagged request completes
- * catalogs.
+/*
+ * Name the requested mode. The older bare kind string creates new settings,
+ * and an untagged request completes catalogs.
  */
 function readRequest(
   input: IAutoMovieTemplateWorkspaceRequest.Input,
@@ -59,14 +57,19 @@ function readRequest(
   return { type: "complete", directory: input.directory, source: input.source };
 }
 
-/** Catalog dependencies and build policy collected from shipped manifests. */
+/*
+ * Catalog dependencies and build policy collected from shipped manifests.
+ */
 interface IScaffoldSettings {
   automovie: string[];
   catalogs: Record<string, Record<string, string>>;
   allowBuilds: Record<string, boolean>;
 }
 
-/** Resolve a missing scoped SDK package beside the linked SDK packages. */
+/*
+ * Resolve a missing scoped SDK package beside the workspace's linked SDK
+ * packages.
+ */
 function linkedSibling(
   root: string,
   directories: ReadonlySet<string>,
@@ -88,7 +91,6 @@ function linkedSibling(
   return undefined;
 }
 
-/** The package manifest field read for catalog ranges. */
 interface IRenderWorkspaceManifest {
   version: string;
 }

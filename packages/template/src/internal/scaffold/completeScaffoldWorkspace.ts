@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import { isMap, parseDocument, visit, type Document } from "yaml";
 
-/** Complete missing pnpm catalogs, keeping the existing workspace settings. */
+/** Complete missing pnpm catalogs while keeping the existing workspace settings. */
 export function completeScaffoldWorkspace(
   source: string,
   directory: string,
@@ -75,10 +75,9 @@ export function completeScaffoldWorkspace(
   return changed ? document.toString() : source;
 }
 
-/**
- * Give this path its own entries.
- *
- * Other uses of its anchor keep the old values.
+/*
+ * Give this path its own entries, preserving the old values at other uses of
+ * its anchor.
  */
 function isolateMapping(
   document: Document,
@@ -99,7 +98,9 @@ function isolateMapping(
     });
 }
 
-/** Read an optional YAML mapping, refusing a non-mapping value. */
+/*
+ * Read an optional YAML mapping, refusing malformed pnpm settings before edits.
+ */
 function mapping(value: unknown, key: string): Map<string, unknown> {
   if (value === undefined || value === null) return new Map();
   if (value instanceof Map) return value;
