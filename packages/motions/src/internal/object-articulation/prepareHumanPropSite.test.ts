@@ -22,10 +22,12 @@ describe("prepareHumanPropSite", () => {
         id === "pedal"
           ? {
               point: { x: 1.1, y: 0.25 + (travel.crank ?? 0) + 0.01 * t, z: 2.1 },
+              normal: { x: 0, y: 1, z: 0 },
             }
           : undefined,
     };
     const self = new HumanPerformanceState({
+      seed: "unit",
       performers: [],
       props: [bike],
       composition: { type: "parallel", parts: [] },

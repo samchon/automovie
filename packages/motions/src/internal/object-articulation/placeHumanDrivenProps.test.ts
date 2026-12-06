@@ -45,6 +45,7 @@ describe("placeHumanDrivenProps", () => {
       points: {},
     };
     const self = new HumanPerformanceState({
+      seed: "unit",
       performers: [],
       props: [cart],
       composition: { type: "parallel", parts: [] },
@@ -95,6 +96,7 @@ describe("placeHumanDrivenProps", () => {
 
     // Fixed props are refused.
     const fixedSelf = new HumanPerformanceState({
+      seed: "unit",
       performers: [],
       props: [{ ...cart, fixed: true }],
       composition: { type: "parallel", parts: [] },

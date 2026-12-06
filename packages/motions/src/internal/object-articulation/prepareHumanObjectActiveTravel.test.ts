@@ -15,6 +15,7 @@ describe("prepareHumanObjectActiveTravel", () => {
       points: {},
     };
     const empty = new HumanPerformanceState({
+      seed: "unit",
       performers: [],
       props: [],
       composition: { type: "parallel", parts: [] },
@@ -23,6 +24,7 @@ describe("prepareHumanObjectActiveTravel", () => {
     assert.equal(prepareHumanObjectActiveTravel(empty, lid)(1.0), undefined);
 
     const registered = new HumanPerformanceState({
+      seed: "unit",
       performers: [],
       props: [lid],
       composition: { type: "parallel", parts: [] },

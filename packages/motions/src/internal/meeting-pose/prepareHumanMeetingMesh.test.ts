@@ -19,6 +19,11 @@ describe("prepareHumanMeetingMesh", async () => {
         body,
         plan: syntheticHumanPlan({ duration: 2, posture: motionActionContext(body, {}).entry.posture }),
       },
+      {
+        subject: "carol",
+        body,
+        plan: syntheticHumanPlan({ duration: 2, posture: motionActionContext(body, {}).entry.posture }),
+      },
     ],
   });
   const leadBones = context.body.poseResolution.resolveMap(context.entry.pose);
@@ -63,15 +68,16 @@ describe("prepareHumanMeetingMesh", async () => {
   test("adapts a group meeting mesh across distinct performers and places roles in the meeting frame", () => {
     const meshed = prepareHumanMeetingMesh(context, {
       type: "group",
-      roles: ["lead", "follow"],
+      roles: ["lead", "follow", "third"],
       meeting: groupMeeting(
         { x: 2, y: 0, z: 3 },
         [
           { name: "lead", subject: "alice" },
           { name: "follow", subject: "bob" },
+          { name: "third", subject: "carol" },
         ],
       ),
-      pose: { lead: key, follow: followKey },
+      pose: { lead: key, follow: followKey, third: key },
       contacts: [
         {
           a: { role: "lead", bone: "rightHand" },
@@ -80,7 +86,7 @@ describe("prepareHumanMeetingMesh", async () => {
       ],
     });
 
-    assert.ok("lead" in meshed.roles && "follow" in meshed.roles);
+    assert.ok("lead" in meshed.roles && "follow" in meshed.roles && "third" in meshed.roles);
     assert.ok(
       vclose(
         meshed.roles.lead!.limbs.rightArm!.point,
@@ -95,9 +101,15 @@ describe("prepareHumanMeetingMesh", async () => {
       () =>
         prepareHumanMeetingMesh(context, {
           type: "group",
-          roles: ["lead", "lead"],
-          meeting: groupMeeting({ x: 0, y: 0, z: 0 }, [{ name: "lead", subject: "alice" }]),
-          pose: { lead: key },
+          roles: ["lead", "lead", "third"],
+          meeting: groupMeeting(
+            { x: 0, y: 0, z: 0 },
+            [
+              { name: "lead", subject: "alice" },
+              { name: "third", subject: "carol" },
+            ],
+          ),
+          pose: { lead: key, third: key },
           contacts: [],
         }),
       (err: unknown): boolean =>
@@ -107,15 +119,16 @@ describe("prepareHumanMeetingMesh", async () => {
       () =>
         prepareHumanMeetingMesh(context, {
           type: "group",
-          roles: ["lead", "follow"],
+          roles: ["lead", "follow", "third"],
           meeting: groupMeeting(
             { x: 0, y: 0, z: 0 },
             [
               { name: "lead", subject: "alice" },
               { name: "follow", subject: "alice" },
+              { name: "third", subject: "carol" },
             ],
           ),
-          pose: { lead: key, follow: followKey },
+          pose: { lead: key, follow: followKey, third: key },
           contacts: [],
         }),
       (err: unknown): boolean =>
@@ -125,15 +138,16 @@ describe("prepareHumanMeetingMesh", async () => {
       () =>
         prepareHumanMeetingMesh(context, {
           type: "group",
-          roles: ["lead", "follow"],
+          roles: ["lead", "follow", "third"],
           meeting: groupMeeting(
             { x: 0, y: 0, z: 0 },
             [
               { name: "lead", subject: "alice" },
               { name: "follow", subject: "bob" },
+              { name: "third", subject: "carol" },
             ],
           ),
-          pose: { lead: key, follow: followKey },
+          pose: { lead: key, follow: followKey, third: key },
           contacts: [
             {
               a: { role: "lead", bone: "leftHand" },

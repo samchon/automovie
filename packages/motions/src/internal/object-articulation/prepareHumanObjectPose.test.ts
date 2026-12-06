@@ -30,6 +30,7 @@ describe("prepareHumanObjectPose", () => {
       }),
     };
     const self = new HumanPerformanceState({
+      seed: "unit",
       performers: [],
       props: [cabinet],
       composition: { type: "parallel", parts: [] },

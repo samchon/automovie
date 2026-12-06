@@ -185,6 +185,8 @@ describe("prepareMonkeyTraverseEntry", () => {
         ...baseCtx.entry,
         from: {
           name: "crawl",
+          family: "crawl",
+          params: {},
           offset: 0,
           share: 1,
           motion: priorMotion,

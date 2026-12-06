@@ -15,6 +15,7 @@ describe("prepareHumanObjectState", () => {
       points: {},
     };
     const self = new HumanPerformanceState({
+      seed: "unit",
       performers: [],
       props: [drawer],
       composition: { type: "parallel", parts: [] },

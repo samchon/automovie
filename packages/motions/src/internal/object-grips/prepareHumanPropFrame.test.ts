@@ -30,6 +30,7 @@ describe("prepareHumanPropFrame", () => {
       }),
     };
     const self = new HumanPerformanceState({
+      seed: "unit",
       performers: [],
       props: [movingProp],
       composition: { type: "parallel", parts: [] },
@@ -66,6 +67,7 @@ describe("prepareHumanPropFrame", () => {
       published: {
         prop: "baton",
         time: 3,
+        point: { x: 1.5, y: 2.0, z: 0 },
         velocity: { x: 1, y: 0, z: 0 },
       },
       projectile: {

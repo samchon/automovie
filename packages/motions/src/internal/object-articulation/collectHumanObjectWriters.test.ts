@@ -30,6 +30,7 @@ describe("collectHumanObjectWriters", () => {
       ],
     };
     const self = new HumanPerformanceState({
+      seed: "unit",
       performers: [],
       props: [prop],
       composition: { type: "parallel", parts: [] },
