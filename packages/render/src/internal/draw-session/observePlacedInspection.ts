@@ -4,7 +4,6 @@ import type { IReuseDrawInspection } from "./IReuseDrawInspection";
 import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 import { stockDrawInspectors } from "./stockDrawInspectors";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
-import type { InspectionKey } from "./InspectionKey";
 import { inspectionKey } from "./inspectionKey";
 
 /** Read and validate the settled inspection, optionally reusing a stock draw. */
@@ -29,7 +28,7 @@ export function observePlacedInspection(
     filmTime: seconds,
     ...(outputFrame === undefined ? {} : { outputFrame }),
   };
-  let key: InspectionKey | undefined;
+  let key: IStoredDrawInspection["key"] | undefined;
   if (
     reuse !== undefined &&
     mode !== "viewer" &&

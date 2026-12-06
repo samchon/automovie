@@ -1,7 +1,7 @@
 import { AutoMovieEnginePlayback } from "@automovie/engine";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";
-import type { InspectionKey } from "./InspectionKey";
+import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 
 /** Read the delivery state before the observer can make temporary placements. */
 export function inspectionKey(
@@ -11,7 +11,7 @@ export function inspectionKey(
   raster: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
   byShot: boolean,
   placed: IReuseDrawInspection["placed"],
-): InspectionKey {
+): IStoredDrawInspection["key"] {
   const { scene, camera, cut, sequence, trailDiscontinuities } = subject;
   const entry = placed === null ? undefined : cut?.entries[placed.entry];
   return [
