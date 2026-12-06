@@ -36,6 +36,7 @@ export function prepareHeldSoftBodyLoads(
         vertices[at * 4 + 3],
       ),
     });
+  const gradientBuffer: Float64Array<ArrayBuffer> = new Float64Array(12);
   return (
     moment: AutoMovieEngineSoftBody.ISoftBodyHeldLoadsMoment,
   ): readonly (IAutoMovieVector3 | undefined)[] => {
@@ -96,11 +97,14 @@ export function prepareHeldSoftBodyLoads(
       const lambda: number = moment.bendLambda[at];
       // As for an edge, a bend wholly free or wholly held ties no held
       // particle to the cloth.
-      const held: number = bend.vertices.filter(
-        (vertex: number): boolean => inverseMass[vertex] === 0,
-      ).length;
+      let held: number = 0;
+      for (const vertex of bend.vertices)
+        if (inverseMass[vertex] === 0) ++held;
       if (lambda === 0 || held === 0 || held === 4) continue;
-      const gradient: readonly number[] | null = bend.gradient(position);
+      const gradient: ArrayLike<number> | null = bend.gradient(
+        position,
+        gradientBuffer,
+      );
       if (gradient === null) continue;
       const f: number = lambda * scale;
       for (const [k, vertex] of bend.vertices.entries())

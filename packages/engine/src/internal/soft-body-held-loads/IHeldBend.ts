@@ -3,5 +3,8 @@
  */
 export interface IHeldBend {
   vertices: readonly number[];
-  gradient: (values: ArrayLike<number>) => readonly number[] | null;
+  gradient: (
+    values: ArrayLike<number>,
+    out?: Float64Array<ArrayBufferLike>,
+  ) => ArrayLike<number> | null;
 }

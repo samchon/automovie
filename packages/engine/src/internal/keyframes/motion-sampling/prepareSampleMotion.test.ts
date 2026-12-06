@@ -1,6 +1,7 @@
 import type { IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import type { ISegmentCursor } from "./ISegmentCursor";
 import { prepareSampleMotion } from "./prepareSampleMotion";
 
 function key(time: number, flexion: number, intensity: number): IAutoMovieKeyframe {
@@ -39,5 +40,40 @@ describe("prepareSampleMotion", () => {
     assert.throws(() => prepareSampleMotion({ ...motion, keyframes: [] }), {
       message: 'motion "nod" must have keyframes to sample',
     });
+  });
+
+  test("stays bit-exact with a caller-owned cursor across monotone, reversed, shuffled, exact, and looped reads (#4698)", () => {
+    const keyframes: IAutoMovieKeyframe[] = Array.from(
+      { length: 16 },
+      (_, i: number): IAutoMovieKeyframe => key(i * 0.5, i * 0.25, i / 15),
+    );
+    for (const loop of ["none", "repeat", "mirror"] as const) {
+      const clip: IAutoMovieMotion = {
+        id: `nod-${loop}`,
+        skeleton: "human",
+        duration: 7.5,
+        loop,
+        keyframes,
+      };
+      const sample = prepareSampleMotion(clip);
+      const forward: number[] = [-1, 0, 0.25, 0.5, 1.1, 3.5, 5.75, 7.5, 9.25, 12.1];
+      const times: number[] = [
+        ...forward,
+        ...forward.slice().reverse(),
+        3.5,
+        3.5,
+        0.1,
+        7.4,
+        1.5,
+        6.25,
+      ];
+      const cursor: ISegmentCursor = { segment: 0 };
+      for (const t of times)
+        assert.deepEqual(
+          sample(t, cursor),
+          sample(t),
+          `${loop} at ${t}`,
+        );
+    }
   });
 });

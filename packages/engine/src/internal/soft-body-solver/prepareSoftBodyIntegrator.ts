@@ -124,7 +124,6 @@ import {
   prepareSoftBodyWindAcceleration,
 } from "../soft-body-wind/prepareSoftBodyWindAcceleration";
 import { softBodyWindAxis } from "../soft-body-wind/softBodyWindAxis";
-import { cross as crossVector3 } from "../vectors/vector3";
 import type { ISoftBodyCheckpoint } from "./ISoftBodyCheckpoint";
 import type { ISoftBodyCompliant } from "./ISoftBodyCompliant";
 import type { ISoftBodyIntegrator } from "./ISoftBodyIntegrator";
@@ -489,6 +488,18 @@ export function prepareSoftBodyIntegrator(
       ISoftBodyCheckpoint,
       "position" | "velocity" | "carried" | "inverseMass" | "free"
     > = { position, velocity, carried, inverseMass, free };
+    const scratchBefore: [number, number, number] = [0, 0, 0];
+    const frictionMoment: {
+      particle: number;
+      position: Float64Array<ArrayBuffer>;
+      predicted: Float64Array<ArrayBuffer>;
+      before: readonly [number, number, number];
+    } = {
+      particle: 0,
+      position,
+      predicted,
+      before: scratchBefore,
+    };
 
     function advance(
     boundary: IAutoMovieSoftBodyBoundarySample | null,
@@ -677,54 +688,56 @@ export function prepareSoftBodyIntegrator(
             rz: number,
           ): void => {
             const mass: number = domain.mass[particle];
-            const impulse: IAutoMovieVector3 = {
-              x: -mass * (dx / dt),
-              y: -mass * (dy / dt),
-              z: -mass * (dz / dt),
-            };
-            const moment: IAutoMovieVector3 = crossVector3(
-              { x: rx, y: ry, z: rz },
-              impulse,
-            );
+            const ix: number = -mass * (dx / dt);
+            const iy: number = -mass * (dy / dt);
+            const iz: number = -mass * (dz / dt);
+            const mx: number = ry * iz - rz * iy;
+            const my: number = rz * ix - rx * iz;
+            const mz: number = rx * iy - ry * ix;
             let entry: IAutoMovieSoftBodyObserver.ICapsuleSpatialImpulse | undefined =
               spatial.get(id);
             if (entry === undefined) {
-              entry = { id, impulse, angularImpulse: moment };
+              entry = {
+                id,
+                impulse: { x: ix, y: iy, z: iz },
+                angularImpulse: { x: mx, y: my, z: mz },
+              };
               spatial.set(id, entry);
             } else {
-              entry.impulse.x += impulse.x;
-              entry.impulse.y += impulse.y;
-              entry.impulse.z += impulse.z;
-              entry.angularImpulse.x += moment.x;
-              entry.angularImpulse.y += moment.y;
-              entry.angularImpulse.z += moment.z;
+              entry.impulse.x += ix;
+              entry.impulse.y += iy;
+              entry.impulse.z += iz;
+              entry.angularImpulse.x += mx;
+              entry.angularImpulse.y += my;
+              entry.angularImpulse.z += mz;
             }
           },
     );
       for (let particle: number = 0; particle < count; ++particle) {
         if (inverseMass[particle] === 0) continue;
         const slot: number = skinSlot?.[particle] ?? -1;
-        const before: readonly [number, number, number] | null =
-        friction > 0 || slot >= 0
-          ? [
-              predicted[particle * 3],
-              predicted[particle * 3 + 1],
-              predicted[particle * 3 + 2],
-            ]
-          : null;
+        const trackBefore: boolean = friction > 0 || slot >= 0;
+        if (trackBefore) {
+          const base: number = particle * 3;
+          scratchBefore[0] = predicted[base];
+          scratchBefore[1] = predicted[base + 1];
+          scratchBefore[2] = predicted[base + 2];
+        }
         contacts = resolve(predicted, particle, contacts);
-        if (before === null) continue;
-        if (friction > 0)
-        applyFriction({ particle, position, predicted, before });
+        if (!trackBefore) continue;
+        if (friction > 0) {
+          frictionMoment.particle = particle;
+          applyFriction(frictionMoment);
+        }
       // A collider push can carry a skinned particle back into its back stop,
       // so a particle a collider moved takes its skin once more and the back
       // stop holds at the end of the step. A particle no collider moved
       // already satisfies its skin from the last sweep.
         if (
         slot >= 0 &&
-        (predicted[particle * 3] !== before[0] ||
-          predicted[particle * 3 + 1] !== before[1] ||
-          predicted[particle * 3 + 2] !== before[2])
+        (predicted[particle * 3] !== scratchBefore[0] ||
+          predicted[particle * 3 + 1] !== scratchBefore[1] ||
+          predicted[particle * 3 + 2] !== scratchBefore[2])
       )
         skinProjection!.particles[slot]!.project(predicted, posed!.target);
       }

@@ -35,17 +35,37 @@ export function prepareSoftBodyContactProjection(
             ? [prepareEscapeBox(collider)]
             : [],
   );
+  const stillOnly: SoftBodyContactProjection = (
+    predicted,
+    particle,
+    contacts,
+  ): number => {
+    const base: number = particle * 3;
+    let total: number = contacts;
+    for (const escape of still) {
+      const wasX: number = predicted[base];
+      const wasY: number = predicted[base + 1];
+      const wasZ: number = predicted[base + 2];
+      escape(predicted, base);
+      if (
+        predicted[base] !== wasX ||
+        predicted[base + 1] !== wasY ||
+        predicted[base + 2] !== wasZ
+      )
+        ++total;
+    }
+    return total;
+  };
   return (capsules, react, reactSpatial): SoftBodyContactProjection => {
-    const escapes: SoftBodyEscape[] = [
-      ...still,
-      ...(capsules ?? []).map((capsule): SoftBodyEscape =>
+    if (capsules === null || capsules.length === 0) return stillOnly;
+    const capsuleEscapes: SoftBodyEscape[] = capsules.map(
+      (capsule): SoftBodyEscape =>
         prepareEscapeCapsule(capsule, react, reactSpatial),
-      ),
-    ];
+    );
     return (predicted, particle, contacts): number => {
       const base: number = particle * 3;
-      let total: number = contacts;
-      for (const escape of escapes) {
+      let total: number = stillOnly(predicted, particle, contacts);
+      for (const escape of capsuleEscapes) {
         const wasX: number = predicted[base];
         const wasY: number = predicted[base + 1];
         const wasZ: number = predicted[base + 2];
@@ -54,7 +74,8 @@ export function prepareSoftBodyContactProjection(
           predicted[base] !== wasX ||
           predicted[base + 1] !== wasY ||
           predicted[base + 2] !== wasZ
-        ) ++total;
+        )
+          ++total;
       }
       return total;
     };

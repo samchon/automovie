@@ -51,13 +51,17 @@ export function prepareSolveSoftBodyDihedralSweep(
       gradient: prepareSoftBodyDihedralGradient(x0, x1, x2, x3),
     });
   }
+  const gradientBuffer: Float64Array<ArrayBuffer> = new Float64Array(12);
   return (
     predicted: Float64Array<ArrayBufferLike>,
     inverseMass: Float64Array<ArrayBufferLike>,
     lambda: Float64Array<ArrayBufferLike>,
   ): void => {
     for (const [at, fold] of folds.entries()) {
-      const gradient: readonly number[] | null = fold.gradient(predicted);
+      const gradient: ArrayLike<number> | null = fold.gradient(
+        predicted,
+        gradientBuffer,
+      );
       if (gradient === null) continue;
 
       let c: number = fold.angle(predicted) - fold.rest;

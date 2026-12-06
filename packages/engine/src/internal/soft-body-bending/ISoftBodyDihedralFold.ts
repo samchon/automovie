@@ -22,5 +22,8 @@ export interface ISoftBodyDihedralFold {
   /**
    * Its angle's gradients at given positions; null when it is degenerate.
    */
-  gradient: (values: ArrayLike<number>) => readonly number[] | null;
+  gradient: (
+    values: ArrayLike<number>,
+    out?: Float64Array<ArrayBufferLike>,
+  ) => ArrayLike<number> | null;
 }

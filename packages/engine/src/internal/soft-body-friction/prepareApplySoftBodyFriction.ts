@@ -28,25 +28,27 @@ export function prepareApplySoftBodyFriction(
     if (friction === 0) return;
     const { predicted, position, before }: typeof moment = moment;
     const base: number = moment.particle * 3;
-    const push: number[] = [0, 1, 2].map(
-      (axis: number): number => predicted[base + axis] - before[axis]!,
-    );
-    const depth: number = Math.hypot(push[0]!, push[1]!, push[2]!);
+    const px: number = predicted[base] - before[0];
+    const py: number = predicted[base + 1] - before[1];
+    const pz: number = predicted[base + 2] - before[2];
+    const depth: number = Math.hypot(px, py, pz);
     if (depth === 0) return;
-    const n: number[] = push.map((v: number): number => v / depth);
-    const travel: number[] = [0, 1, 2].map(
-      (axis: number): number => predicted[base + axis] - position[base + axis],
-    );
-    const along: number =
-      travel[0]! * n[0]! + travel[1]! * n[1]! + travel[2]! * n[2]!;
-    const tangent: number[] = travel.map(
-      (v: number, axis: number): number => v - along * n[axis]!,
-    );
-    const slide: number = Math.hypot(tangent[0]!, tangent[1]!, tangent[2]!);
+    const nx: number = px / depth;
+    const ny: number = py / depth;
+    const nz: number = pz / depth;
+    const vx: number = predicted[base] - position[base];
+    const vy: number = predicted[base + 1] - position[base + 1];
+    const vz: number = predicted[base + 2] - position[base + 2];
+    const along: number = vx * nx + vy * ny + vz * nz;
+    const tx: number = vx - along * nx;
+    const ty: number = vy - along * ny;
+    const tz: number = vz - along * nz;
+    const slide: number = Math.hypot(tx, ty, tz);
     if (slide === 0) return;
     const limit: number = friction * depth;
     const keep: number = slide < limit ? 1 : limit / slide;
-    for (let axis: number = 0; axis < 3; ++axis)
-      predicted[base + axis] -= keep * tangent[axis]!;
+    predicted[base] -= keep * tx;
+    predicted[base + 1] -= keep * ty;
+    predicted[base + 2] -= keep * tz;
   };
 }

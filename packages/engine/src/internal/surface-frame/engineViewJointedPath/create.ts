@@ -2,9 +2,11 @@ import type { AutoMovieVector3Tuple, IAutoMovieConstructionOutlineParameter, IAu
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineViewAxisJet } from "../../../geometry/AutoMovieEngineViewAxisJet";
 
+import { prepareSmoother } from "../../keyframes/envelopes/prepareSmoother";
 import type { ISample } from "./ISample";
 import { integrate } from "./integrate";
-import { smoothstep } from "./smoothstep";
+
+const smoothstep: (ratio: number) => number = prepareSmoother();
 
 /** Evaluate an admitted path from its first origin, tangent and chart axis. */
 export function create(

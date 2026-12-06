@@ -34,6 +34,10 @@ export function prepareGatherSoftBodyCorrections(
   const slots: number[] = SOFT_BODY_NEIGHBOURS.map(
     (neighbour): number => 3 * foldSlot(neighbour),
   );
+  // Six mirror-partner slots of three components each, in the order the family
+  // fold below adds them: structural along the lattice's two axes, the lower
+  // and upper diagonal pairs, and bending along the two axes.
+  const fold: Float64Array<ArrayBuffer> = new Float64Array(18);
   return (
     moment: Pick<
       IAutoMovieGatherSoftBodyCorrections.IProps,
@@ -44,10 +48,6 @@ export function prepareGatherSoftBodyCorrections(
     const correction: Float64Array<ArrayBuffer> = new Float64Array(
       edges.length * 3,
     );
-    // Six mirror-partner slots of three components each, in the order the family
-    // fold below adds them: structural along the lattice's two axes, the lower
-    // and upper diagonal pairs, and bending along the two axes.
-    const fold: Float64Array<ArrayBuffer> = new Float64Array(18);
     for (const [particle, around] of edges.entries()) {
       const base: number = particle * 3;
       const inverse: number = inverses[particle]!;

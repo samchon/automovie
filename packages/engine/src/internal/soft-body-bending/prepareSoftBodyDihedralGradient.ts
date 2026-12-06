@@ -19,12 +19,18 @@ export function prepareSoftBodyDihedralGradient(
   x1: number,
   x2: number,
   x3: number,
-): (values: ArrayLike<number>) => readonly number[] | null {
+): (
+  values: ArrayLike<number>,
+  out?: Float64Array<ArrayBufferLike>,
+) => ArrayLike<number> | null {
   const p0: number = x0 * 3;
   const p1: number = x1 * 3;
   const p2: number = x2 * 3;
   const p3: number = x3 * 3;
-  return (values: ArrayLike<number>): readonly number[] | null => {
+  return (
+    values: ArrayLike<number>,
+    out?: Float64Array<ArrayBufferLike>,
+  ): ArrayLike<number> | null => {
     const ex: number = values[p1] - values[p0];
     const ey: number = values[p1 + 1] - values[p0 + 1];
     const ez: number = values[p1 + 2] - values[p0 + 2];
@@ -71,6 +77,21 @@ export function prepareSoftBodyDihedralGradient(
     const g3x: number = length * n2x;
     const g3y: number = length * n2y;
     const g3z: number = length * n2z;
+    if (out !== undefined) {
+      out[0] = g0x;
+      out[1] = g0y;
+      out[2] = g0z;
+      out[3] = -g0x - g2x - g3x;
+      out[4] = -g0y - g2y - g3y;
+      out[5] = -g0z - g2z - g3z;
+      out[6] = g2x;
+      out[7] = g2y;
+      out[8] = g2z;
+      out[9] = g3x;
+      out[10] = g3y;
+      out[11] = g3z;
+      return out;
+    }
     return [
       g0x,
       g0y,
