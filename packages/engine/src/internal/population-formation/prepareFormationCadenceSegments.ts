@@ -64,8 +64,6 @@ export function prepareFormationCadenceSegments(
     return segments;
   }
   if (cues.some((cue, index) =>
-    !Number.isFinite(cue.start) ||
-    !Number.isFinite(cue.end) ||
     cue.start < (cues[index - 1]?.end ?? 0) ||
     cue.end <= cue.start,
   )) return Object.assign(traverse, {
@@ -138,7 +136,6 @@ export function prepareFormationCadenceSegments(
     return { complete, tail: undefined };
   }
   const read = (t: number): IAutoMovieFormationCadenceSegment[] => {
-    if (Number.isNaN(t)) return traverse(t);
     const { complete, tail } = select(t);
     const segments = prefix.slice(0, complete).map((read) => read());
     if (tail !== undefined) segments.push(tail());
@@ -159,7 +156,6 @@ export function prepareFormationCadenceSegments(
         }
       }
       return (t: number): Value => {
-        if (Number.isNaN(t)) return traverse(t).reduce(add, start);
         const { complete, tail } = select(t);
         const value = folded[complete]!();
         return tail === undefined ? value : add(value, tail());

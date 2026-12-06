@@ -11,7 +11,7 @@ export function naturalHingedSwivel(
   const ay: number = wrist.y - shoulder.y;
   const az: number = wrist.z - shoulder.z;
   const span: number = Math.sqrt(ax * ax + ay * ay + az * az);
-  if (!(span > FILM_REFINEMENT)) return null;
+  if (span <= FILM_REFINEMENT) return null;
   const nx: number = ax / span;
   const ny: number = ay / span;
   const nz: number = az / span;

@@ -29,7 +29,7 @@ export function minimumSnapPrepare(
   const times: number[] = [];
   for (const key of keys) {
     const previous: number | undefined = times[times.length - 1];
-    if (previous !== undefined && !(key.time > previous))
+    if (previous !== undefined && key.time <= previous)
       return {
         success: false,
         type: "seconds",

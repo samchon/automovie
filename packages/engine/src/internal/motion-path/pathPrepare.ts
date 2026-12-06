@@ -81,7 +81,7 @@ export function pathPrepare(
       bakeMotionPathPrepareCubic(segments[0]!).tangent(0),
     ),
   );
-  if (!(across > Number.EPSILON))
+  if (across <= Number.EPSILON)
     return refuseKernel(
       "up",
       "up",

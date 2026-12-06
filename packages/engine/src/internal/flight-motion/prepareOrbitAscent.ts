@@ -55,7 +55,7 @@ export function prepareOrbitAscent(
       minimum: 0,
       unit: "s",
     });
-  if ((pitchTime > 0 && pitchStart <= start) || !(pitchEnd > pitchStart))
+  if ((pitchTime > 0 && pitchStart <= start) || pitchEnd <= pitchStart)
     return refuseOrbitAscentPrecision("pitchTime", pitchTime);
 
   const gravity: number = STANDARD_GRAVITY;

@@ -18,7 +18,7 @@ export function byDisturbedBody(
   for (const push of input.impulses) {
     if (
       !tracked.has(push.body) ||
-      !(lengthVector3(push.impulse) > 0)
+      lengthVector3(push.impulse) <= 0
     )
       continue;
     let body: IAutoMoviePhysicalSimulationInput.IInputImpulse[] | undefined =

@@ -21,7 +21,7 @@ export function bracketedCrossing(
     x: number,
     value: number,
   ): AutoMovieEngineMath.IBracketedCrossingResult {
-    if (!(x > bracket.low && x < bracket.high)) return bracket;
+    if (x <= bracket.low || x >= bracket.high) return bracket;
     return props.past(value)
       ? { low: bracket.low, high: x }
       : { low: x, high: bracket.high };

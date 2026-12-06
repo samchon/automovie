@@ -35,7 +35,7 @@ export function prepareRotorcraftAutorotation(
       flare.position.y,
       "Place the flare cue on the positive flare marker below entry.",
     );
-  if (!(cushion.position.y > props.ground && cushion.position.y < flareHeight))
+  if (cushion.position.y <= props.ground || cushion.position.y >= flareHeight)
     return refuseKernel(
       "height",
       "keys[1].position.y",

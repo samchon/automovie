@@ -24,8 +24,11 @@ export function prepareMinimumJerkTime(): (travel: number) => number {
       if (miss < 0) low = u;
       else high = u;
       const slope: number = rate(u);
-      let next: number = slope > 0 ? u - miss / slope : NaN;
-      if (!(next > low && next < high)) next = (low + high) / 2;
+      let next: number = (low + high) / 2;
+      if (slope > 0) {
+        const newton: number = u - miss / slope;
+        if (newton > low && newton < high) next = newton;
+      }
       if (Math.abs(next - u) <= 2 ** -48 || high - low <= 2 ** -48)
         return next;
       u = next;

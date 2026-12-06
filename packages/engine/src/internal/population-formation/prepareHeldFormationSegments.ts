@@ -9,11 +9,7 @@ export function prepareHeldFormationSegments<State>(
   // completion times preserve that priority even for overlapping cues.
   let end = -Infinity;
   const times = segments.map((segment): number => {
-    end = Math.max(
-      end,
-      Number.isNaN(segment.start) ? -Infinity : segment.start,
-      Number.isNaN(segment.end) ? -Infinity : segment.end,
-    );
+    end = Math.max(end, segment.start, segment.end);
     return end;
   });
   const after = prepareFirstAfter(
@@ -22,9 +18,9 @@ export function prepareHeldFormationSegments<State>(
   );
   return (t): State => {
     if (segments.length === 0 || t < segments[0]!.start) return identity;
-    const index = Number.isNaN(t) ? segments.length : after(t);
+    const index = after(t);
     const segment = segments[index];
-    if (segment !== undefined && !(t < segment.start)) return segment.read(t);
+    if (segment !== undefined && t >= segment.start) return segment.read(t);
     return segments[index - 1]!.retained;
   };
 }

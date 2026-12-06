@@ -56,7 +56,7 @@ export function attitudePrepareCoordinated(
       AutoMovieEngineVector3.normalize(props.forward),
     );
     const sine: number = AutoMovieEngineVector3.length(across);
-    if (!(sine > Number.EPSILON))
+    if (sine <= Number.EPSILON)
       return refuseKernel(
         "forward",
         "forward",

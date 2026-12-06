@@ -4,5 +4,5 @@ import type { IKept } from "./IKept";
 
 export function prepareKept({ read, zero }: IPrepareClinicalAxisClinicalAxis): IKept {
   return (shown: IAutoMovieJointPose, raw: IAutoMovieJointPose): boolean =>
-    !(Math.abs((read(shown) ?? zero) - (read(raw) ?? zero)) > 1e-9);
+    Math.abs((read(shown) ?? zero) - (read(raw) ?? zero)) <= 1e-9;
 }

@@ -341,7 +341,7 @@ function chooseChange(
   const lane: IPrepareMotionTrafficInputsTrafficLane = lanes[car.lane]!;
   const { driver, source, haste } = car.data;
   const finish: number = time + driver.change;
-  if (!(finish > time && finish <= end) || (lane.left === undefined && lane.right === undefined)) return undefined;
+  if (finish <= time || finish > end || (lane.left === undefined && lane.right === undefined)) return undefined;
   const original: Path.ISample = lane.source.path.at(car.distance);
   const current: INeighbors = neighbors(
     placed[car.lane]!,

@@ -78,7 +78,7 @@ export function steerCrowdContacts(
     const current: ContactKnot = [];
     const confirmed: IAutoMovieCrowdAgent.IContact[] = [];
     function overlap(agent: number, other: number, depth: number): void {
-      if (!(depth > OVERLAP)) return;
+      if (depth <= OVERLAP) return;
       const prior: IOverlap | undefined = previous[agent]?.get(other);
       if (prior?.confirmed === false)
         confirmed.push({

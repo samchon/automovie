@@ -65,7 +65,7 @@ export function prepareMagnusLeg(input: IMagnusLegInput): IMagnusLeg {
       span,
       start + Math.min(h, 0.025 / phaseRate, decayStep),
     );
-    if (!(end > start))
+    if (end <= start)
       throw new RangeError("Magnus flight step must advance time.");
     const width: number = end - start;
     const { position: p, velocity: v }: AutoMovieEngineMotionBallistic.IState =

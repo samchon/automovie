@@ -60,7 +60,7 @@ export function constructionContactPort(
   if (
     outline.some(
       ([x, y]): boolean =>
-        !(boundary.at(Math.atan2(y, x))[0] > Math.hypot(x, y)),
+        boundary.at(Math.atan2(y, x))[0] <= Math.hypot(x, y),
     ) ||
     boundary.bounds[1] >= Math.PI * metric
   )

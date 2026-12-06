@@ -24,5 +24,5 @@ export function triangulateSolidBoundaryRepresented(
   const span: number =
     Math.max(points[0]![1], points[1]![1], points[2]![1]) -
     Math.min(points[0]![1], points[1]![1], points[2]![1]);
-  return !(span > phaseLimit) && representedSolidChartTriangle(points, period, indexed);
+  return span <= phaseLimit && representedSolidChartTriangle(points, period, indexed);
 }

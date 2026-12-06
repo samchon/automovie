@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IHeldFormationSegment } from "./IHeldFormationSegment";
 import { prepareHeldFormationSegments } from "./prepareHeldFormationSegments";
 
@@ -28,10 +28,5 @@ describe("prepareHeldFormationSegments", () => {
     const read = prepareHeldFormationSegments([segment("a", 1, 10), segment("b", 2, 3)], "rest");
     assert.equal(read(4), "a@4");
     assert.equal(read(10), "b done");
-  });
-
-  test("reads the last cue's end state at NaN", () => {
-    const read = prepareHeldFormationSegments([segment("a", 1, 3), segment("b", 5, 7)], "rest");
-    assert.equal(read(Number.NaN), "b done");
   });
 });

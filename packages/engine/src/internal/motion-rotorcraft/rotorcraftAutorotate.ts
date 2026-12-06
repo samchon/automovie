@@ -13,7 +13,7 @@ export function rotorcraftAutorotate(
 ):
   | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionRotorcraft.IPlan>
   | IAutoMovieEngineRefusal<AutoMovieEngineMotionRotorcraft.RefusalKind> {
-  if (!(props.position.y - props.ground > Math.max(0, props.flare)))
+  if (props.position.y - props.ground <= Math.max(0, props.flare))
     return refuseKernel(
       "height",
       "position.y",
