@@ -21,6 +21,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineFootprintEpsilon } from "./AutoMovieEngineFootprintEpsilon";
+import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 
 /** Canonical operations over authored space footprints. */
@@ -103,23 +104,7 @@ export namespace AutoMovieEngineSpace {
   export function footprintRing(
     points: readonly IAutoMovieVector3[],
   ): IAutoMovieFootprintRing {
-    const plan: IAutoMoviePlanarPoint[] = points.map(
-      (point: IAutoMovieVector3): IAutoMoviePlanarPoint => ({
-        x: point.x,
-        y: point.z,
-      }),
-    );
-    // Not `AutoMovieEnginePlanarArea`: that sum is translated to the first
-    // corner and rounds differently. The exact zero and sign of this untranslated
-    // shoelace decide whether a ring covers anything and which way it winds, so
-    // a near-degenerate ring would change coverage.
-    let doubleArea: number = 0;
-    for (let index: number = 0; index < plan.length; ++index) {
-      const current: IAutoMoviePlanarPoint = plan[index]!;
-      const next: IAutoMoviePlanarPoint = plan[(index + 1) % plan.length]!;
-      doubleArea += current.x * next.y - next.x * current.y;
-    }
-    return { points, plan, doubleArea };
+    return footprintRingOf(points);
   }
   /** Prepare the place of an XZ query against a ring, including its rim. */
   export function prepareFootprintRingPlacement(
