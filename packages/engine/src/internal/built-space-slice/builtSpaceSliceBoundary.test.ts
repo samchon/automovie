@@ -2,9 +2,7 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConvexSpaceCell,
 } from "@automovie/interface";
-
-import { assert, test } from "../../../../../test/src/support/unit";
-
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { builtSpaceSliceBoundary } from "./builtSpaceSliceBoundary";
 
 /** A metre-high cell with unit width in Z and the given X bounds. */

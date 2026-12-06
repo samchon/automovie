@@ -2,9 +2,7 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
-
-import { assert, test } from "../../../../../test/src/support/unit";
-
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { observationEye } from "./observationEye";
 
 /** A room four metres across on both plan axes and three metres high. */

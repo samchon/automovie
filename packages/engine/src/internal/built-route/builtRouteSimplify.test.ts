@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { builtRouteSimplify } from "./builtRouteSimplify";
 
 test("drops a point at the exact three-dimensional distance tolerance", (): void => {
