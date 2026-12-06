@@ -370,7 +370,7 @@ export function planWorkout(
         )
         .filter(
           (one: { at: number }): boolean =>
-            !(one.at < firstWork || one.at > to * duration),
+            one.at >= firstWork && one.at <= to * duration,
         )
         .filter(
           (

@@ -22,11 +22,11 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     : phases.time(contact.end);
   const lift: number = contact.lift ?? 0.05;
   const axis: string = `contacts[${index}]`;
-  if (!(start >= 0 && end > start && end <= phases.end))
+  if (start < 0 || end <= start || end > phases.end)
     throw parameter(`${axis}.end`, end, "the support window must open before it closes inside the action", "give increasing instants inside the action");
-  if (!(lift >= 0))
+  if (lift < 0)
     throw parameter(`${axis}.lift`, lift, "a swing lift must be nonnegative", "give a nonnegative clearance in metres");
-  if (contact.friction !== undefined && !(contact.friction >= 0))
+  if (contact.friction !== undefined && contact.friction < 0)
     throw parameter(`${axis}.friction`, contact.friction, "the friction coefficient must be nonnegative", "give a nonnegative coefficient");
   const effector: IAutoMovieMotionHumanBase.ISupportEffector = contact.effector;
   const shaped: ISurface = surface(context, effector, axis);

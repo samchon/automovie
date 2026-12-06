@@ -31,6 +31,8 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { SIDES } from "../reference-frames/SIDES";
+import { UP } from "../reference-frames/UP";
 import type { ILine as IRopeLineLine } from "./rope-line/ILine";
 import { read as ropeLineRead } from "./rope-line/read";
 import { refusal as ropeLineRefusal } from "./rope-line/refusal";
@@ -261,7 +263,8 @@ export function prepareRopeRappel(
     const drop: number = from.y - ground.position.y;
     if (Math.abs(ground.position.y - bar.floor) > tolerance ||
       AutoMovieEngineQuaternion.rotateVector(ground.rotation, UP).y < upright ||
-      !(drop > tolerance && drop <= reach))
+      drop <= tolerance ||
+      drop > reach)
       throw ropeLineRefusal("line", site, "enter one rope step above a level floor directly beneath the lock");
     const seconds: number = Math.max(beat.value, drop / speed);
     return {
@@ -275,6 +278,3 @@ interface ILanding {
   seconds: number;
   hold: IAutoMovieMotionHumanBase.IHold;
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

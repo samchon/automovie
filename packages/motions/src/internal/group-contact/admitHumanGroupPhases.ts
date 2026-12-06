@@ -124,7 +124,8 @@ export function admitHumanGroupPhases(
         distance === undefined ||
         swing === undefined ||
         (distance <= AutoMovieEngineFilmTolerance.REFINEMENT && swing <= HUMAN_GROUP_ANGULAR_REFINEMENT) ||
-        !(from < middle && middle < to)
+        middle <= from ||
+        middle >= to
       )
         throw refuse(
           axis,

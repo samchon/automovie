@@ -36,7 +36,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   props: IAutoMovieMotionHumanBase.ISupport<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   const end: number = props.phases.end;
-  if (!(end > 0))
+  if (end <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "contacts",
@@ -48,7 +48,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   const keys: readonly IPreferred[] = (props.keys ?? []).map(
     (key: IAutoMovieMotionHumanBase.ISupportKey<Instant>, i: number): IPreferred => {
       const time: number = props.phases.time(key.time);
-      if (!(time >= 0 && time <= end && time > prior))
+      if (time < 0 || time > end || time <= prior)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter", axis: `keys[${i}].time`, value: time,
           reason: "the posture keys must increase inside the action",

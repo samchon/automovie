@@ -26,7 +26,7 @@ export function prepareHumanPerformanceCuffHandoff(
   const { at, rim, anchors, wearer, side, motion } = request;
   const time: number = readHumanPerformanceInstant(state, at);
   const dt: number = domain.solver.fixedStepDuration;
-  if (!(0 < time && time < state.end))
+  if (time <= 0 || time >= state.end)
     refuse("at", time, "the cuff needs an incoming boundary and a held interval");
   const nearest: number = Math.round(time / dt);
   const nativeTime: number = nearest * dt;

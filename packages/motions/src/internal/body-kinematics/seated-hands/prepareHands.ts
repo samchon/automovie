@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHum
 
 import type { PalmRests as SeatedHandsThighsPalmRests } from "../../seated-placement/seated-hands-thighs/PalmRests";
 import type { Slides as SeatedHandsThighsSlides } from "../../seated-placement/seated-hands-thighs/Slides";
-import { SIDES as SEATED_HANDS_SIDES } from "./SIDES";
+import { SIDES as SEATED_HANDS_SIDES } from "../../reference-frames/SIDES";
 import { prepareResolved } from "./prepareResolved";
 import { thighBones as seatedHandsThighBones } from "./thighBones";
 import { prepareThighs as seatedHandsThighsPrepareThighs } from "../../seated-placement/seated-hands-thighs/prepareThighs";

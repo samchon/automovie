@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@a
 import type { PalmRests as SeatedHandsThighsPalmRests } from "../../seated-placement/seated-hands-thighs/PalmRests";
 import type { Slides as SeatedHandsThighsSlides } from "../../seated-placement/seated-hands-thighs/Slides";
 import { prepareTowardThighs } from "./prepareTowardThighs";
-import { SIDES as SEATED_HANDS_SIDES } from "./SIDES";
+import { SIDES as SEATED_HANDS_SIDES } from "../../reference-frames/SIDES";
 
 /**
  * Move the hands from their posed hanging origins to their thighs by a

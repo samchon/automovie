@@ -1,27 +1,25 @@
 import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanRangeLevel,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanResolve,
-  IAutoMovieMotionHumanResolveBendPreset,
   IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionHumanTargetGrid,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_RANGE_LEVELS } from "../seeded-variation/HUMAN_RANGE_LEVELS";
 import { HUMAN_RANGE_MOTIONS } from "../reach-range/HUMAN_RANGE_MOTIONS";
+import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";
+import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import { HUMAN_RANGE_LEVELS } from "../seeded-variation/HUMAN_RANGE_LEVELS";
 import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
-import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";
-import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
+import { BONES } from "./human-resolve-table/BONES";
+import { humanResolveBend } from "./human-resolve-table/humanResolveBend";
+import { placeHumanResolve } from "./human-resolve-table/placeHumanResolve";
 import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
-import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
 
 /*
  * What an authoring spec is on a body: a place in shares and in metres, an
@@ -135,95 +133,3 @@ export function humanResolveTable(
     }),
   ].join("\n");
 }
-
-/**
- * A place on a body, in shares and in metres.
- * @param body The body.
- * @param side The acting hand.
- * @param place The place, on any rung.
- * @returns Both readings.
- * When the place is refused by
- * `placeHumanTargetGrid`.
- */
-function placeHumanResolve(
-  body: Pick<IAutoMovieMotionHumanBody, "measure">,
-  side: AutoMovieHumanSide,
-  place: IAutoMovieMotionHumanTargetGrid.Place,
-): IAutoMovieMotionHumanResolve.IPlace {
-  const m = body.measure;
-  const shares: IAutoMovieMotionHumanTarget.IDefault =
-    preparePlaceHumanTargetGrid(body, side)(place);
-  return {
-    shares,
-    metres: {
-      x: (shares.lateral ?? 0) * m.shoulderHalfWidth,
-      y: shares.height * m.stature,
-      z: shares.range * (m.upperArm + m.forearm),
-    },
-  };
-}
-
-/**
- * An elbow preset on a body, in shares and in metres.
- * @param body The body.
- * @param preset A named preset or the shares themselves.
- * @param out Extra outward share of the upper arm; 0 by default.
- * @returns Both readings.
- */
-function humanResolveBend(
-  body: Pick<IAutoMovieMotionHumanBody, "measure">,
-  preset: IAutoMovieMotionHumanResolve.BendPresetInput,
-  out: number = 0,
-): IAutoMovieMotionHumanResolve.IBend {
-  const choice: IAutoMovieMotionHumanResolveBendPreset =
-    readBendPreset(preset);
-  const base: IAutoMovieMotionHumanBend.IShares =
-    choice.type === "preset"
-      ? AutoMovieMotionHumanBend.ARM[choice.name]
-      : choice.shares;
-  const shares: IAutoMovieMotionHumanBend.IShares = {
-    ...base,
-    out: base.out + out,
-  };
-  const length: number = body.measure.upperArm;
-  return {
-    shares,
-    metres: {
-      x: shares.out * length,
-      y: shares.up * length,
-      z: shares.forward * length,
-    },
-  };
-}
-
-/**
- * The tagged bend of an authored preset. A preset name is the named shorthand
- * and flat shares predate the tag; shares declare no tag, so the tag's
- * presence tells the tagged forms from them.
- */
-function readBendPreset(
-  input: IAutoMovieMotionHumanResolve.BendPresetInput,
-): IAutoMovieMotionHumanResolveBendPreset {
-  if (typeof input === "string") return { type: "preset", name: input };
-  return "type" in input ? input : { type: "shares", shares: input };
-}
-
-/**
- * The joints the table lists: the trunk and the head, and the left limbs, which
- * the right mirror.
- */
-const BONES: readonly AutoMovieHumanoidBone[] = [
-  "spine",
-  "chest",
-  "upperChest",
-  "neck",
-  "head",
-  "leftShoulder",
-  "leftUpperArm",
-  "leftLowerArm",
-  "leftHand",
-  "leftIndexProximal",
-  "leftUpperLeg",
-  "leftLowerLeg",
-  "leftFoot",
-];

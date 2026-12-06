@@ -40,14 +40,14 @@ export function solveRunToeOffCrossing(
   if (radius === 0) return undefined;
   const squared: number = contact * contact;
   const cosine: number = (squared - constant) / radius;
-  if (!(cosine > -1 && cosine < 1)) return undefined;
+  if (cosine <= -1 || cosine >= 1) return undefined;
   const sine: number = Math.sqrt(1 - cosine * cosine);
   const band: number =
     ((RUN_TOE_OFF_ROUNDING * (constant + radius + squared)) /
       (radius * sine)) *
       (180 / Math.PI) +
     RUN_TOE_OFF_ROUNDING * Math.max(Math.abs(low), Math.abs(high));
-  if (!(band < (high - low) / 2)) return undefined;
+  if (band >= (high - low) / 2) return undefined;
   const phase: number = Math.atan2(q, p);
   const spread: number = Math.acos(cosine);
 
