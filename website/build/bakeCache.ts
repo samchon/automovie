@@ -35,8 +35,8 @@ const VERSION: string = "2";
  * is part of the fingerprint.
  */
 const ENTRIES: readonly string[] = [
-  require.resolve("../gallery/src/takes/package/TakeCompute"),
-  require.resolve("../gallery/src/baked/BakedTake"),
+  require.resolve("../../gallery/src/takes/package/TakeCompute.ts"),
+  require.resolve("../../gallery/src/baked/BakedTake.ts"),
 ];
 
 /**
@@ -45,8 +45,8 @@ const ENTRIES: readonly string[] = [
  * admission only for its types, so both are entries.
  */
 const CHECKS: readonly string[] = [
-  require.resolve("../gallery/src/checks/sceneChecks"),
-  require.resolve("../gallery/src/checks/checkSceneTakes"),
+  require.resolve("../../gallery/src/checks/sceneChecks.ts"),
+  require.resolve("../../gallery/src/checks/checkSceneTakes.ts"),
 ];
 
 /**
@@ -92,6 +92,7 @@ export namespace bakeCache {
       if (closure(entry, files) === false)
         for (const root of [
           path.join(SITE, "src"),
+          path.join(SITE, "../gallery/src"),
           path.join(SITE, "../packages"),
         ])
           tree(root, files);
@@ -134,6 +135,7 @@ export namespace bakeCache {
         for (const root of [
           path.join(SITE, "build"),
           path.join(SITE, "src"),
+          path.join(SITE, "../gallery/src"),
           path.join(SITE, "../packages"),
         ])
           tree(root, files);
