@@ -15,7 +15,7 @@ export function prepareFindPreparedSegment({
   const firstTime: number = times[0]!;
   const lastKeyTime: number = times[lastSegment]!;
   return (t: number): number => {
-    if (t <= firstTime) return 0;
+    if (t < firstTime) return 0;
     if (t >= lastKeyTime) return lastSegment;
     let low: number = 0;
     let high: number = lastSegment;

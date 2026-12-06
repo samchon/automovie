@@ -18,4 +18,11 @@ export interface IHumanFitted extends Pick<
 
   /** The pose displayed as the act was entered. */
   entry: IAutoMoviePose;
+
+  /**
+   * Whether leg and arm seed preparation may share the pre-sampled posture
+   * grid. Defaults to true when omitted; false retains separate source reads
+   * when an open track can observe a live placement.
+   */
+  share?: boolean;
 }

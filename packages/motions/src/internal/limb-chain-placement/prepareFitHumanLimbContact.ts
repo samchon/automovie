@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineFilmTolerance,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineMotionKinematics,
   AutoMovieEngineQuaternion,
@@ -18,6 +17,7 @@ import type {
 
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { PASSES } from "./refine-human-limb-socket-contact/PASSES";
+import { TOLERANCE } from "./refine-human-limb-socket-contact/TOLERANCE";
 import { refineHumanLimbSocketContact } from "./refineHumanLimbSocketContact";
 
 /**
@@ -206,8 +206,7 @@ function prepareContacted(
         nearestMiss = missSize;
         if (leg) nearestRotation = reached;
       }
-      // A contact closer than the film's refinement shows no different.
-      if (missSize < AutoMovieEngineFilmTolerance.REFINEMENT || i === PASSES - 1) break;
+      if (missSize < TOLERANCE || i === PASSES - 1) break;
       const next: IAutoMovieVector3 = mixed(aim, miss, history);
       history.unshift({ image: aim, miss });
       if (history.length > REAIM_DEPTH) history.pop();

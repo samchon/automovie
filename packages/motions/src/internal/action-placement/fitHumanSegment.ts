@@ -60,6 +60,7 @@ export function fitHumanSegment(
             events: motion.events,
             contacts: motion.contacts,
             posture: samples === undefined ? open : read,
+            share,
             ...(posture.legsStill === undefined || moved(motion, posture)
               ? {}
               : { legsStill: posture.legsStill }),

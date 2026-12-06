@@ -1,7 +1,7 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { TOLERANCE } from "./refine-human-limb-socket-contact/TOLERANCE";
 import { refineHumanLimbSocketContact } from "./refineHumanLimbSocketContact";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -12,14 +12,14 @@ function shown(offset: number): IAutoMovieRigidTransform {
 }
 
 describe("refineHumanLimbSocketContact", () => {
-  test("stops at the first pass the film cannot tell from the contact", () => {
-    // Each fit halves an 8 mm miss: 8, 4, 2, 1, then 0.5 mm, below the film's
-    // refinement after four fits. A finer stop keeps fitting what no frame shows.
-    const first: number = 8 * AutoMovieEngineFilmTolerance.REFINEMENT;
+  test("stops at the first pass within the socket contact tolerance", () => {
+    // Each fit halves an 8 * TOLERANCE miss: 8, 4, 2, 1, then 0.5 * TOLERANCE,
+    // below TOLERANCE after four fits.
+    const first: number = 8 * TOLERANCE;
     let fits: number = 0;
     const nearest = refineHumanLimbSocketContact(ORIGIN, ORIGIN, ORIGIN, first, () => first / 2 ** ++fits, shown);
     assert.equal(fits, 4);
-    assert.ok(Math.abs(nearest.value) < AutoMovieEngineFilmTolerance.REFINEMENT);
+    assert.ok(Math.abs(nearest.value) < TOLERANCE);
   });
 
   test("keeps the closest fit and its target once a pass makes no progress", () => {

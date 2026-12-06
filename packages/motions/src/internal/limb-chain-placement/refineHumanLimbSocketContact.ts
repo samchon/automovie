@@ -1,17 +1,17 @@
 import {
-  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { PASSES as REFINE_HUMAN_LIMB_SOCKET_CONTACT_PASSES } from "./refine-human-limb-socket-contact/PASSES";
+import { TOLERANCE as REFINE_HUMAN_LIMB_SOCKET_CONTACT_TOLERANCE } from "./refine-human-limb-socket-contact/TOLERANCE";
 
 /**
  * Close the remaining residual at the displayed socket: a projected joint can
  * miss the requested centre even when its orientation has converged. Each pass
  * re-aims the fit by the residual. The refinement stops once the socket lies
- * within the film's refinement (`AutoMovieEngineFilmTolerance.REFINEMENT`),
- * when a pass makes no progress, or after the last pass, and keeps the closest
+ * within `TOLERANCE` (20 micrometres, finer than the contact verdicts), when a
+ * pass makes no progress, or after the last pass, and keeps the closest
  * placement.
  *
  * @param anchor Where the socket belongs, world metres.
@@ -44,7 +44,7 @@ export function refineHumanLimbSocketContact<T>(
     nearest = { target: point, value: current };
     nearestMiss = miss;
     if (
-      miss < AutoMovieEngineFilmTolerance.REFINEMENT ||
+      miss < REFINE_HUMAN_LIMB_SOCKET_CONTACT_TOLERANCE ||
       i === REFINE_HUMAN_LIMB_SOCKET_CONTACT_PASSES - 1
     )
       break;

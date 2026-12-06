@@ -54,7 +54,7 @@ export function preparePlantPreparedPosture(
   const standardProjection: boolean =
     body.projection.joints.values === body.projection.values;
   const zeroTuple: readonly [number, number, number] = Object.freeze([0, 0, 0]);
-  let neutralChangedMask: number = 0;
+  let neutralUnchanged: boolean = true;
   for (let i: number = 0; i < boneCount; ++i) {
     const bone: AutoMovieHumanoidBone = bones[i]!.bone;
     const boneIdx: number = AutoMovieEngineBoneIndex[bone];
@@ -87,12 +87,11 @@ export function preparePlantPreparedPosture(
           Object.is(kept.twist, 0)
         )
       ) {
-        neutralChangedMask |= mask;
+        neutralUnchanged = false;
       }
     }
   }
-  const canUseNeutralFastPath: boolean =
-    standardProjection && neutralChangedMask === 0;
+  const canUseNeutralFastPath: boolean = standardProjection && neutralUnchanged;
   function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
     const poseJoints: IAutoMovieJointPose[] =
       new Array<IAutoMovieJointPose>(boneCount);

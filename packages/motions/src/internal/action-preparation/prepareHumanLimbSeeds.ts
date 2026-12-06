@@ -59,7 +59,7 @@ export function prepareHumanLimbSeeds(
     entry: entered(act),
     body: act.body,
     posture: act.posture,
-    grid,
+    ...(act.share === false ? {} : { grid }),
     limbs: ARMS,
     span: { start: 0, end: act.end },
     instants: act.events.map(
