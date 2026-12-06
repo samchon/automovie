@@ -39,8 +39,10 @@ export function createDeliveryAudioScan(
 
   const { maximumAmplitude, minimumDuration } = settings;
   const [seconds, timeTicks] = minimumDuration.timeBase;
+  // The frame log decoder admits the format's channels and rate; the exact
+  // tick arithmetic below needs whole thresholds and a whole presented span.
   if (
-    ![format.channels, format.sampleRate, seconds, timeTicks, presented].every(
+    ![seconds, timeTicks, presented].every(
       (value) => Number.isSafeInteger(value) && value > 0,
     ) ||
     !Number.isSafeInteger(minimumDuration.ticks) ||
@@ -48,7 +50,7 @@ export function createDeliveryAudioScan(
     maximumAmplitude < 0 ||
     maximumAmplitude > 1
   )
-    throw new Error("Invalid decoded audio format or silence thresholds");
+    throw new Error("Invalid presented audio span or silence thresholds");
 
   const ticks = BigInt(timeTicks);
   const rate = BigInt(format.sampleRate);

@@ -80,25 +80,29 @@ export async function openRenderCheckpoint(
       (stored.version !== 1 || stored.signature !== signature)
     )
       throw new Error(`Render checkpoint identity changed in ${directory}`);
-    if (stored === undefined) opened = await open();
-    const manifest: IManifest = stored ?? {
-      version: 1,
-      signature,
-      backend: opened!.backend,
-      subject: opened!.subject,
-    };
-    if (stored === undefined)
+    let manifest: IManifest;
+    if (stored === undefined) {
+      const session: ISession = await open();
+      opened = session;
+      manifest = {
+        version: 1,
+        signature,
+        backend: session.backend,
+        subject: session.subject,
+      };
       await atomicFile(staging, manifestFile, pack(manifest));
+    } else {
+      // A stored manifest is file text: its raster must be whole pixels.
+      if (
+        ![stored.subject.width, stored.subject.height].every(
+          (side: number): boolean => Number.isSafeInteger(side) && side > 0,
+        )
+      )
+        throw new Error(`Render checkpoint raster is invalid in ${directory}`);
+      manifest = stored;
+    }
     const { subject, backend } = manifest;
     const frameIdentity: string = hashBytes(Buffer.from(JSON.stringify(manifest)));
-    if (
-      !Number.isSafeInteger(subject.width) ||
-      subject.width <= 0 ||
-      !Number.isSafeInteger(subject.height) ||
-      subject.height <= 0 ||
-      !Number.isSafeInteger(subject.width * subject.height * 4)
-    )
-      throw new Error(`Render checkpoint raster is invalid in ${directory}`);
 
     const receipt: IReceipt = {
       directory,
