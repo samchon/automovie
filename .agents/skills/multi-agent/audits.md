@@ -6,7 +6,9 @@ Supervise workers only through audits of work already done. Measure progress fro
 
 Workers keep full authority within their scope between audits. An audit corrects finished work; it never adds an approval step, a hold or a condition to future work.
 
-Audit every 10 minutes from the first assignment. Bound every wait by the next audit, and keep the cadence when one runs late.
+Report on the audit at least every 10 minutes from the first assignment, and keep the cadence when one runs late. The report sets a minimum frequency and never delays a warning. Warn a named unit at the instant a violation appears, with no timer, and never wait on a timer or a background job.
+
+An audit enforces. A violation of any user order, `AGENTS.md` rule or skill page draws a named warning that states the rule and the correction. An unanswered warning is itself a violation.
 
 With [subject groups](supervisor.md#subject-groups), each middle manager audits and reports its group's work. The lead reviews those findings and audits changes and checks shared across groups.
 
@@ -16,8 +18,13 @@ With [subject groups](supervisor.md#subject-groups), each middle manager audits 
 - Compare scope, decisions and method with every user order, `AGENTS.md` rule and skill page that applies to the work, not only those the brief named. Flag every kind of violation, including:
   - work outside the scope or on an excluded subject;
   - a hardcoded value, a monkey patch or a per-symptom fix;
-  - a step out of [workflow](../development/workflow.md) order, such as a test or proof run while developing, or issues fixed one at a time;
+  - a step out of [workflow](../development/workflow.md) order, such as a test, watch read, checker, wait or partial commit before the worker's whole scope is drafted, a draft declared complete with items deferred, or issues fixed one at a time;
+  - a test, bundle, harness or measurement run while a user order bars them;
+  - an own tsc or ttsc, a whole-repository script, a poll or a wait script in place of the shared type-check log;
   - a commit without a clean type-check cycle, or a HEAD that does not compile by itself;
+  - an order left queued, or an approval, hold or ruling any supervisor or manager gave;
+  - a user order reinterpreted, narrowed or excepted, or a report to the user not in the user's language;
+  - more than 31 subagents, or a worker split below a whole subject;
   - a skill page the worker did not read before its research.
 - Grep each [template](../motion/templates.md#missing-primitives) worker's diff for the following operations.
   - Geometry loops, trigonometry, square roots and hand-built rotations.
@@ -29,7 +36,7 @@ With [subject groups](supervisor.md#subject-groups), each middle manager audits 
 
 ## Correct findings
 
-- Stop each owner at once and resume it with its findings.
+- Warn the named owner at once and resume it with its findings.
   - Group the findings by cause and include the locations and rules.
 - Have the owner revert each violating change and research its cause again.
 - Check whether the brief stated the rule each finding breaks.

@@ -4,13 +4,17 @@ The lead supervisor assigns scopes, relays user orders, resolves needs across gr
 
 Before designing the roster, the supervisor reads every page of this skill and the pages its workers' scopes route to.
 
-The supervisor does no other work. It researches nothing, reads only its instructions, worker reports and audit evidence, and writes only briefs, messages and audit reports.
+The supervisor does no other work. It investigates, executes, diagnoses, restarts and edits queues in no case. It researches nothing, reads only its instructions, worker reports and audit evidence, and writes only briefs, messages and audit reports. It relays and supervises managers, and hands any other work to a subagent at once.
 
-Relay each user order or suggestion verbatim and at once to every worker it applies to. When a worker asks for approval or confirmation within its scope, return the decision to it.
+Run at most 31 subagents at once, managers included. Size each unit as a whole subject, never split for its own sake: over-splitting hides shared causes, stops knowledge from accumulating and defeats the [workflow](../development/workflow.md).
 
-Send every message to a subagent by steering, which delivers it into the subagent's current turn. Use no other delivery mode for any message or recipient. When a live worker has no running turn to steer, interrupt and restart it with the message. Never leave a message queued.
+Relay each user order or suggestion verbatim and at once to every worker it applies to. A user order is absolute: apply it as written, with no reinterpretation, narrowing or exception. A supervisor message that relays user orders verbatim is authoritative at every level. Refusing one as coming from an agent is a violation.
 
-Grant no approvals and set no holds, gates or preconditions on a worker's commits. Run no check on a worker's behalf and relay no check results; each worker reads the shared [type-check log](../development/testing.md#type-checking) itself.
+Build no approval structure at any level. A supervisor or manager never rules, holds, grants or gates a worker's work, and never waits for the lead's go-ahead. A worker that asks for approval or confirmation within its scope is told to decide itself.
+
+Send every message to a subagent by steering, which delivers it into the subagent's current turn. Use no other delivery mode for any message or recipient. When a live worker has no running turn to steer, a subagent the supervisor delegates to interrupts and restarts it with the message. Never let an order queue. To deliver a critical order, have that subagent clear the stale queue and send the critical instruction first. It then sends one consolidated follow-up with what is still needed.
+
+Run no check on a worker's behalf and relay no check results; each worker reads the shared [type-check log](../development/testing.md#type-checking) itself.
 
 Stay responsive to the user throughout. A turn started by a timer or a background-task notification may be unable to message subagents, so never rely on one for delivery.
 
@@ -27,9 +31,10 @@ Size the roster by the sources that change independently, not by the amount of w
   - Assign every uncommitted change to the owner of its paths.
 - Roster changes
   - Merge workers whose work overlaps or shares a mutable input.
-  - Split a worker whose tasks share no source or mutable input.
-  - Start a worker for new work that no current scope covers.
-  - Split scopes until each worker can develop its whole scope within an hour.
+  - Split a worker whose tasks share no source or mutable input, while the roster stays within the cap.
+  - Give new work to an existing worker whose scope it fits, and start a worker only when no current scope covers it and the cap allows.
+  - Keep each scope large enough to hold its shared causes.
+  - Keep each scope small enough that one worker can develop all of it within an hour.
   - Stop a worker whose scope has no work left.
 - Shared dependencies
   - Run workers in parallel when their sources only use public interfaces.
@@ -42,9 +47,9 @@ Size the roster by the sources that change independently, not by the amount of w
 
 The lead supervises up to eight active workers directly. With more than eight, group workers by subject into teams of 8–15. Assign one middle manager to each team.
 
-Use a wider shared subject when a narrow subject has fewer than eight workers. Rebalance groups as the roster changes. Count active workers when sizing teams.
+Use a wider shared subject when a narrow subject has fewer than eight workers. Rebalance groups as the roster changes. Count active workers and managers against the cap when sizing teams.
 
-The lead assigns each manager a subject, roster and scope of decisions. The manager relays orders to its workers, routes their needs, audits their work and coordinates corrections within that scope.
+The lead assigns each manager a subject, roster and scope of decisions. The manager relays orders to its workers, routes their needs, audits their work and coordinates corrections within that scope. It sends facts, constraints and audit findings about finished work. It never rules on a worker's decision.
 
 The manager reports findings, check results and roster changes to the lead. The lead coordinates shared sources, resolves cross-group needs and retains responsibility for the final audit and push.
 
@@ -52,9 +57,9 @@ The manager reports findings, check results and roster changes to the lead. The 
 
 Use a short name that identifies the worker's scope. Omit prefixes.
 
-Start every worker as a new subagent. Give it a self-contained brief with its scope, the user's rules, the audit terms and the [worker rules](worker.md). List in it only the skills and pages its scope routes to, and order the worker to read them before its research.
+Continue an existing subagent's thread under [Continuing](continuing.md) before starting a new subagent. Start one only when no existing thread's scope fits and the cap allows. Give a new subagent a self-contained brief with its scope, the user's rules, the audit terms and the [worker rules](worker.md). List in it only the skills and pages its scope routes to, and order the worker to read them before its research.
 
-Resume a subagent only under [Continuing](continuing.md). Never resume, relaunch or message a worker the user stopped or the supervisor replaced.
+Never resume, relaunch or message a worker the user stopped or the supervisor replaced.
 
 ## Models
 
