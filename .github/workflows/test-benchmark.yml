@@ -1,0 +1,117 @@
+name: test-benchmark
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      workloads:
+        description: Comma-separated motion benchmark workloads (empty uses compare.cts default)
+        required: false
+        default: formations,instanced-tracks,packed-display,strike-contacts,xpbd-settle
+        type: string
+      repeat:
+        description: A/B repeat count per workload
+        required: false
+        default: "2"
+        type: string
+      profile_scenarios:
+        description: Optional esbuild test-runner --include filter to profile with AUTOMOVIE_TEST_PROFILE=1
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  motion-benchmark:
+    name: Compare motion on one runner
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        contains(github.event.pull_request.body, '<!-- automovie:motion-benchmark -->')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out the baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || 'master' }}
+          path: base
+          persist-credentials: false
+      - name: Check out the candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          path: head
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.23.2
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.1.0
+        with:
+          version: 12.18.0
+      - name: Install the baseline
+        working-directory: base
+        run: pnpm install --frozen-lockfile
+      - name: Install the candidate
+        working-directory: head
+        run: pnpm install --frozen-lockfile
+      - name: Compare and profile staged CPU workloads
+        working-directory: head
+        run: |
+          $benchmark = Join-Path $env:GITHUB_WORKSPACE 'head/test/src/benchmarks/motion/compare.cts'
+          $baseline = Join-Path $env:GITHUB_WORKSPACE 'base'
+          $logFile = Join-Path $env:RUNNER_TEMP 'motion-benchmark.jsonl'
+          $cliArgs = @($benchmark, '--base', $baseline, '--owner-counts', '--profile')
+          if ($env:GITHUB_STEP_SUMMARY) {
+            $cliArgs += @('--summary-file', $env:GITHUB_STEP_SUMMARY)
+          }
+          if ($env:BENCHMARK_WORKLOADS) {
+            $cliArgs += @('--workloads', $env:BENCHMARK_WORKLOADS)
+          }
+          if ($env:BENCHMARK_REPEAT) {
+            $cliArgs += @('--repeat', $env:BENCHMARK_REPEAT)
+          }
+          pnpm --filter '@automovie/test' exec node @cliArgs | Tee-Object -FilePath $logFile
+          exit $LASTEXITCODE
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          BENCHMARK_WORKLOADS: ${{ inputs.workloads }}
+          BENCHMARK_REPEAT: ${{ inputs.repeat }}
+      - name: Profile selected test-runner scenarios
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.profile_scenarios != '' }}
+        working-directory: head
+        run: |
+          $profileLog = Join-Path $env:RUNNER_TEMP 'scenario-profile.log'
+          pnpm --filter '@automovie/test' esbuild --include $env:PROFILE_SCENARIOS | Tee-Object -FilePath $profileLog
+          $exitCode = $LASTEXITCODE
+          if ($env:GITHUB_STEP_SUMMARY -and (Test-Path $profileLog)) {
+            $fence = '```'
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("`n## Scenario Profile (" + $env:PROFILE_SCENARIOS + ")`n`n" + $fence + "text")
+            Get-Content -Path $profileLog | Select-Object -Last 120 | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $fence
+          }
+          exit $exitCode
+        env:
+          AUTOMOVIE_TEST_PROFILE: "1"
+          NODE_OPTIONS: --max-old-space-size=8192
+          PROFILE_SCENARIOS: ${{ inputs.profile_scenarios }}
+      - name: Upload motion benchmark and profile artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: motion-benchmark-profile-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/motion-benchmark.jsonl
+            ${{ runner.temp }}/scenario-profile.log
+          if-no-files-found: ignore
+          retention-days: 14

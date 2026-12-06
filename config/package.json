@@ -3,7 +3,7 @@
   "name": "@automovie/config",
   "version": "0.5.0",
   "scripts": {
-    "test": "node --enable-source-maps ../tooling/test-runner/unit.config.mts --package"
+    "test": "node --enable-source-maps ../test/unit.config.mts --package"
   },
   "devDependencies": {
     "@ttsc/evidence": "catalog:samchon",

@@ -15,19 +15,20 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
-import { BakedTake } from "../src/baked/BakedTake";
+import {
+  BakedTake,
+  PlaygroundBodies,
+  SCENES,
+  SCENE_FPS,
+  SceneTake,
+  SceneStatus,
+  TakeCompute,
+} from "@automovie/gallery";
+import type { IScene, ITake } from "@automovie/gallery";
 import { FigurePoster } from "../src/baked/FigurePoster";
 import type { IBakeJob } from "../src/baked/IBakeJob";
 import { PropShapes } from "../src/baked/PropShapes";
 import { MotionUsage } from "../src/motions/MotionUsage";
-import { PlaygroundBodies } from "../src/playground/package/PlaygroundBodies";
-import { SCENES } from "../src/scenes/SCENES";
-import { SCENE_FPS } from "../src/scenes/SCENE_FPS";
-import { SceneTake } from "../src/scenes/SceneTake";
-import { SceneStatus } from "../src/scenes/package/SceneStatus";
-import type { IScene } from "../src/scenes/structures/IScene";
-import { TakeCompute } from "../src/takes/package/TakeCompute";
-import type { ITake } from "../src/takes/structures/ITake";
 
 /** Existing consumers of the changed travel, striking and swimming laws. */
 const IDS: readonly string[] = [

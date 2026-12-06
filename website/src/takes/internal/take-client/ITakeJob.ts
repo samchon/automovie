@@ -1,5 +1,4 @@
-import type { ITakeRequest } from "../../structures/ITakeRequest";
-import type { ITakeResponse } from "../../structures/ITakeResponse";
+import type { ITakeRequest, ITakeResponse } from "@automovie/gallery";
 import type { ITakeSlot } from "./ITakeSlot";
 
 /** One request in a take client's queue or on a worker. */

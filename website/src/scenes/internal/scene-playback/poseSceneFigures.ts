@@ -1,4 +1,4 @@
-import { SceneTrack } from "../../SceneTrack";
+import { SceneTrack } from "@automovie/gallery";
 import type { IScenePlaybackFigure } from "./IScenePlaybackFigure";
 
 /**

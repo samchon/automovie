@@ -1,5 +1,4 @@
-import type { IPlaygroundRefusal } from "../../playground/structures/IPlaygroundRefusal";
-import type { ITake } from "./ITake";
+import type { IPlaygroundRefusal, ITake } from "@automovie/gallery";
 
 /** What computing a composition gives. */
 export type ITakeResult =

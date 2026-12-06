@@ -1,6 +1,5 @@
-import { SceneTrack } from "../scenes/SceneTrack";
-import type { IScene } from "../scenes/structures/IScene";
-import type { ITake } from "../takes/structures/ITake";
+import { SceneTrack } from "@automovie/gallery";
+import type { IScene, ITake } from "@automovie/gallery";
 
 /**
  * A take's figures seen orthographically from a named view, as flat capsules:

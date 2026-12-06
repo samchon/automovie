@@ -1,4 +1,4 @@
-import type { SceneTrack } from "../../SceneTrack";
+import type { SceneTrack } from "@automovie/gallery";
 import type { IScenePlaybackProp } from "./IScenePlaybackProp";
 import type { IScenePropBinding } from "./IScenePropBinding";
 

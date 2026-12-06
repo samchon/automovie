@@ -7,9 +7,8 @@ on:
     paths:
       - ".github/workflows/website.yml"
       - "config/**"
+      - "gallery/**"
       - "website/**"
-      # The motion benchmark's runner reads the site's takes and playground.
-      - "tooling/benchmarks/motion/**"
       # The site bundles these packages from source, so a change to one of
       # them is built into the site in the pull request that makes it.
       - "packages/**"
@@ -20,8 +19,8 @@ on:
     paths:
       - ".github/workflows/website.yml"
       - "config/**"
+      - "gallery/**"
       - "website/**"
-      - "tooling/benchmarks/motion/**"
       - "packages/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -67,14 +66,6 @@ jobs:
       - name: Type check
         run: pnpm --filter @automovie/website typecheck
 
-      # The motion benchmark's runner and staged crowd import the site's
-      # sources, so only this workflow checks them.
-      - name: Type-check the motion benchmark
-        if: ${{ !cancelled() }}
-        run: pnpm exec ttsc --noEmit -P tooling/benchmarks/motion/tsconfig.json
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-
       - name: Prepare website export
         run: pnpm --filter @automovie/website build:preflight
 
@@ -94,9 +85,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: website/.bake-cache/results
-          key: website-bake-v2-${{ hashFiles('packages/*/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: website-bake-v2-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            website-bake-v2-${{ hashFiles('packages/*/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-
+            website-bake-v2-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-
             website-bake-v2-
 
       # The queue stops inside this backstop so the save step still runs after

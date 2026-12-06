@@ -23,14 +23,18 @@ import zlib from "node:zlib";
 
 import { BakeJobs } from "../src/baked/BakeJobs";
 import { BakedManifest } from "../src/baked/BakedManifest";
-import { BakedTake } from "../src/baked/BakedTake";
+import {
+  BakedTake,
+  SCENE_FPS,
+  TakeCompute,
+  checkSceneTakes,
+  sceneChecks,
+} from "@automovie/gallery";
+import type { ITake } from "@automovie/gallery";
 import { FigurePoster } from "../src/baked/FigurePoster";
 import type { IBakeJob } from "../src/baked/IBakeJob";
 import type { IBakedManifest } from "../src/baked/IBakedManifest";
 import { PropShapes } from "../src/baked/PropShapes";
-import { SCENE_FPS } from "../src/scenes/SCENE_FPS";
-import { TakeCompute } from "../src/takes/package/TakeCompute";
-import type { ITake } from "../src/takes/structures/ITake";
 import { bakeCache } from "./bakeCache";
 import {
   readBakeCheck,
@@ -43,8 +47,6 @@ import {
   type IBakeWorkerJob,
   runBakeWorkers,
 } from "./bakeWorkerPool";
-import { checkSceneTakes } from "./checkSceneTakes";
-import { sceneChecks } from "./sceneChecks";
 
 const SITE: string = path.resolve(__dirname, "..");
 const CACHE: string = bakeCache.DIRECTORY;

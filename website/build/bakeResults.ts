@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 
-import type { IPlaygroundRefusal } from "../src/playground/structures/IPlaygroundRefusal";
+import type { IPlaygroundRefusal } from "@automovie/gallery";
 
 /** A verified gallery result: a gzipped baked take or an authored refusal. */
 export type BakeResult = BakeResult.ITake | BakeResult.IRefusal;

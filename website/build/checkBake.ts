@@ -20,8 +20,7 @@ import {
   writeBakeResult,
 } from "./bakeResults";
 import { type IBakeWorkerFailure, runBakeWorkers } from "./bakeWorkerPool";
-import { checkSceneTakes } from "./checkSceneTakes";
-import { sceneChecks } from "./sceneChecks";
+import { checkSceneTakes, sceneChecks } from "@automovie/gallery";
 
 const FIXTURE: string = `
 let left = false;

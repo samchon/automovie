@@ -1,4 +1,4 @@
-import type { SceneTrack } from "../../SceneTrack";
+import type { SceneTrack } from "@automovie/gallery";
 
 /** A figure's pose input: one placement tuple per bone, in its group's order. */
 export interface IScenePose {

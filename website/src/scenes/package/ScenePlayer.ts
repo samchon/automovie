@@ -9,11 +9,18 @@ import {
 import * as THREE from "three";
 
 import { BakedClient } from "../../baked/BakedClient";
-import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import {
+  SceneTrack,
+  SceneArchetype,
+  scenePracticalLight,
+} from "@automovie/gallery";
+import type {
+  IPlaygroundComposition,
+  ITake,
+  IScene,
+} from "@automovie/gallery";
 import type { TakeClient } from "../../takes/TakeClient";
-import type { ITake } from "../../takes/structures/ITake";
 import { SCENE_REFUSAL } from "../SCENE_REFUSAL";
-import { SceneTrack } from "../SceneTrack";
 import { computeSceneTake } from "../computeSceneTake";
 import { expandSceneTrackBounds } from "../internal/scene-bounds/expandSceneTrackBounds";
 import type { IScenePlaybackFigure } from "../internal/scene-playback/IScenePlaybackFigure";
@@ -21,10 +28,7 @@ import type { IScenePlaybackProp } from "../internal/scene-playback/IScenePlayba
 import { bindScenePropTargets } from "../internal/scene-playback/bindScenePropTargets";
 import { poseSceneFigures } from "../internal/scene-playback/poseSceneFigures";
 import { poseSceneProps } from "../internal/scene-playback/poseSceneProps";
-import type { IScene } from "../structures/IScene";
 import type { IScenePlayer } from "../structures/IScenePlayer";
-import { SceneArchetype } from "./SceneArchetype";
-import { scenePracticalLight } from "./scenePracticalLight";
 
 /**
  * Plays a take the take worker computed: the polygon man of every performer,

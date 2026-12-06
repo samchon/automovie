@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import type { IPlaygroundComposition } from "../../../playground/structures/IPlaygroundComposition";
-import type { IPlaygroundRefusal } from "../../../playground/structures/IPlaygroundRefusal";
-import type { ITake } from "../../structures/ITake";
-import type { ITakeRequest } from "../../structures/ITakeRequest";
-import type { ITakeResponse } from "../../structures/ITakeResponse";
+import type {
+  IPlaygroundComposition,
+  IPlaygroundRefusal,
+  ITake,
+  ITakeRequest,
+  ITakeResponse,
+} from "@automovie/gallery";
 import type { ITakeResult } from "../../structures/ITakeResult";
 import type { ICostCache } from "../cost-cache/ICostCache";
 import { createCostCache } from "../cost-cache/createCostCache";

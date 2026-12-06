@@ -3,10 +3,9 @@
 import { type ReactElement, useEffect, useState } from "react";
 
 import { SITE_BASE } from "../../SITE_BASE";
-import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
-import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { PlaygroundAddress } from "@automovie/gallery";
+import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 import type { SceneClock } from "../../scenes/SceneClock";
-import type { IScene } from "../../scenes/structures/IScene";
 import type { IScenePlayer } from "../../scenes/structures/IScenePlayer";
 import { SceneView } from "../scenes/SceneView";
 import { useSceneClock } from "../scenes/useSceneClock";

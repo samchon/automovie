@@ -1,9 +1,10 @@
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { MotionInventory } from "../../motions/package/MotionInventory";
-import { PLAYGROUND_BODIES } from "../../playground/data/PLAYGROUND_BODIES";
-import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
-import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
-import type { ISceneChainNames } from "../structures/ISceneChainNames";
+import {
+  ArchetypeRegistry,
+  MotionInventory,
+  PLAYGROUND_BODIES,
+  PlaygroundChain,
+} from "@automovie/gallery";
+import type { IPlaygroundComposition, ISceneChainNames } from "@automovie/gallery";
 
 /** Read the template names and cast for the scene's displayed program. */
 export namespace SceneChainNames {

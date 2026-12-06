@@ -4,7 +4,7 @@
   "version": "0.5.0",
   "description": "The AutoMovie guide, reference, scene studies and 3D gallery at https://samchon.github.io/automovie/",
   "scripts": {
-    "test": "node --enable-source-maps ../tooling/test-runner/unit.config.mts --package",
+    "test": "node --enable-source-maps ../test/unit.config.mts --package",
     "build": "pnpm run build:prepare && pnpm run build:export",
     "build:prepare": "pnpm run build:preflight && pnpm run bake",
     "build:preflight": "rimraf .next out && pnpm run check && pnpm run typedoc",
@@ -38,6 +38,7 @@
   "dependencies": {
     "@automovie/archetypes": "workspace:^",
     "@automovie/engine": "workspace:^",
+    "@automovie/gallery": "workspace:^",
     "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@automovie/motions": "workspace:^",

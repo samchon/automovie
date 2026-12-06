@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { SceneTrack } from "../../SceneTrack";
+import { SceneTrack } from "@automovie/gallery";
 import type { IScenePlaybackFigure } from "./IScenePlaybackFigure";
 import type { IScenePose } from "./IScenePose";
 import { poseSceneFigures } from "./poseSceneFigures";

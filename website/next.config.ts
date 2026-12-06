@@ -14,6 +14,7 @@ const withNextra = nextra({});
 const WORKSPACE_PACKAGES: string[] = [
   "@automovie/archetypes",
   "@automovie/engine",
+  "@automovie/gallery",
   "@automovie/human",
   "@automovie/interface",
   "@automovie/motions",
@@ -67,7 +68,10 @@ const config: NextConfig = {
     // "overshoot is not defined"); TypeScript qualifies it.
     webpack.module.rules.unshift({
       test: /\.tsx?$/,
-      include: [path.resolve(process.cwd(), "..", "packages")],
+      include: [
+        path.resolve(process.cwd(), "..", "packages"),
+        path.resolve(process.cwd(), "..", "gallery"),
+      ],
       exclude: /node_modules/,
       enforce: "pre",
       use: [

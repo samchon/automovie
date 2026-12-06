@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { IAutoMovieMotionHumanRest } from "@automovie/interface";
 
-import { MotionInventory } from "./MotionInventory";
+import { MotionInventory } from "@automovie/gallery";
 
 void test("thinking binds the rest template with an authored hold and fixed hand placements", () => {
   const thinking = MotionInventory.templates.get("thinking");

@@ -1,5 +1,4 @@
-import type { IPlaygroundComposition } from "../../../playground/structures/IPlaygroundComposition";
-import type { IPlaygroundVerdicts } from "../../../playground/structures/IPlaygroundVerdicts";
+import type { IPlaygroundComposition, IPlaygroundVerdicts } from "@automovie/gallery";
 import type { ITakeResult } from "../../structures/ITakeResult";
 
 /** A page's take client: shared requests, a worker pool and recent results. */

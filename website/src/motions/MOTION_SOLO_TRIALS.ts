@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanSwim,
 } from "@automovie/interface";
 
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
-import { SceneBuild } from "../scenes/data/SceneBuild";
+import { SceneBuild } from "@automovie/gallery";
+import type { IPlaygroundComposition } from "@automovie/gallery";
 
 const { act }: typeof SceneBuild = SceneBuild;
 

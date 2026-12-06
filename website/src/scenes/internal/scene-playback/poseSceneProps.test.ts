@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import * as THREE from "three";
 
-import { SceneTrack } from "../../SceneTrack";
+import { SceneTrack } from "@automovie/gallery";
 import type { IScenePlaybackProp } from "./IScenePlaybackProp";
 import { bindScenePropTargets } from "./bindScenePropTargets";
 import { poseSceneProps } from "./poseSceneProps";

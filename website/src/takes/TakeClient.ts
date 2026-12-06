@@ -1,10 +1,12 @@
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
-import type { IPlaygroundVerdicts } from "../playground/structures/IPlaygroundVerdicts";
+import type {
+  IPlaygroundComposition,
+  IPlaygroundVerdicts,
+  ITakeResponse,
+} from "@automovie/gallery";
 import { createCostCache } from "./internal/cost-cache/createCostCache";
 import type { ITakeClient } from "./internal/take-client/ITakeClient";
 import type { ITakeWorker } from "./internal/take-client/ITakeWorker";
 import { createTakeClient } from "./internal/take-client/createTakeClient";
-import type { ITakeResponse } from "./structures/ITakeResponse";
 import type { ITakeResult } from "./structures/ITakeResult";
 
 /**

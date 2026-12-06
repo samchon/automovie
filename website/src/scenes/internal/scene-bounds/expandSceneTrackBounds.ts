@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { SceneTrack } from "../../SceneTrack";
+import { SceneTrack } from "@automovie/gallery";
 
 /**
  * Expand a box by every position a packed track records, exactly.

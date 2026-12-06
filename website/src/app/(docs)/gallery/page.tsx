@@ -6,9 +6,8 @@ import type { IBakedManifest } from "../../../baked/IBakedManifest";
 import { GalleryNav } from "../../../components/gallery/GalleryNav";
 import { GallerySavedTake } from "../../../components/gallery/GallerySavedTake";
 import { SceneCard } from "../../../components/scenes/SceneCard";
-import { SCENES } from "../../../scenes/SCENES";
-import { GALLERY_MOTION_EXAMPLES } from "../../../scenes/data/GALLERY_MOTION_EXAMPLES";
-import type { IScene } from "../../../scenes/structures/IScene";
+import { SCENES, GALLERY_MOTION_EXAMPLES } from "@automovie/gallery";
+import type { IScene } from "@automovie/gallery";
 
 export const metadata: Metadata = {
   title: "Gallery",

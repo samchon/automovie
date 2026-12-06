@@ -13,8 +13,7 @@ import {
 import { BakedClient } from "../../baked/BakedClient";
 import { FigurePoster } from "../../baked/FigurePoster";
 import { FigureProjection } from "../../baked/FigureProjection";
-import type { IScene } from "../../scenes/structures/IScene";
-import type { ITake } from "../../takes/structures/ITake";
+import type { IScene, ITake } from "@automovie/gallery";
 
 /**
  * A baked take drawn flat on a 2D canvas and played in a loop: each figure as

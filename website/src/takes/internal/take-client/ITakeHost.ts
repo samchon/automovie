@@ -1,4 +1,4 @@
-import type { ITakeResponse } from "../../structures/ITakeResponse";
+import type { ITakeResponse } from "@automovie/gallery";
 import type { ITakeWorker } from "./ITakeWorker";
 
 /** Where a take client starts its workers. */

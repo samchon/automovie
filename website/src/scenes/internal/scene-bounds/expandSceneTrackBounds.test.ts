@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import * as THREE from "three";
 
-import { SceneTrack } from "../../SceneTrack";
+import { SceneTrack } from "@automovie/gallery";
 import { expandSceneTrackBounds } from "./expandSceneTrackBounds";
 
 const Q: number = 23170; // round(32767 · sin 45°): a 90° turn about y

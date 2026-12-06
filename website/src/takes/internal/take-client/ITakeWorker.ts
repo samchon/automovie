@@ -1,4 +1,4 @@
-import type { ITakeRequest } from "../../structures/ITakeRequest";
+import type { ITakeRequest } from "@automovie/gallery";
 
 /** The page's handle on one take worker. */
 export interface ITakeWorker {

@@ -2,10 +2,12 @@ import { MOTION_SOLO_TRIALS } from "../motions/MOTION_SOLO_TRIALS";
 import { MotionUsage } from "../motions/MotionUsage";
 import { MotionReference } from "../motions/package/MotionReference";
 import type { IMotionReference } from "../motions/structures/IMotionReference";
-import { SCENES } from "../scenes/SCENES";
-import { SceneTake } from "../scenes/SceneTake";
-import { SceneStatus } from "../scenes/package/SceneStatus";
-import type { IScene } from "../scenes/structures/IScene";
+import {
+  SCENES,
+  SceneTake,
+  SceneStatus,
+} from "@automovie/gallery";
+import type { IScene } from "@automovie/gallery";
 import type { IBakeJob } from "./IBakeJob";
 
 /**

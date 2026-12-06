@@ -1,9 +1,7 @@
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import { SCENE_FPS, SceneTake } from "@automovie/gallery";
+import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 import { TakeClient } from "../takes/TakeClient";
-import { SCENE_FPS } from "./SCENE_FPS";
-import { SceneTake } from "./SceneTake";
 import { digestSceneComposition } from "./internal/scene-take-key/digestSceneComposition";
-import type { IScene } from "./structures/IScene";
 
 /**
  * Compute one take of a scene in the take worker, or read it from the page's

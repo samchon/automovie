@@ -1,7 +1,9 @@
-import type { IPlaygroundComposition } from "../../../playground/structures/IPlaygroundComposition";
-import type { IPlaygroundVerdicts } from "../../../playground/structures/IPlaygroundVerdicts";
-import type { ITakeRequest } from "../../structures/ITakeRequest";
-import type { ITakeResponse } from "../../structures/ITakeResponse";
+import type {
+  IPlaygroundComposition,
+  IPlaygroundVerdicts,
+  ITakeRequest,
+  ITakeResponse,
+} from "@automovie/gallery";
 import type { ITakeResult } from "../../structures/ITakeResult";
 import type { ICostCache } from "../cost-cache/ICostCache";
 import { readCostCache } from "../cost-cache/readCostCache";

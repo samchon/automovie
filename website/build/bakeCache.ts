@@ -2,9 +2,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
-import { SCENE_FPS } from "../src/scenes/SCENE_FPS";
-import type { checkSceneTakes } from "./checkSceneTakes";
+import { SCENE_FPS } from "@automovie/gallery";
+import type { IPlaygroundComposition, checkSceneTakes } from "@automovie/gallery";
 
 const SITE: string = path.resolve(__dirname, "..");
 
@@ -22,12 +21,7 @@ const SOURCES: readonly string[] = [
   "../packages/motions/src",
   "../packages/archetypes/src",
   "../packages/render/src",
-  "src/takes/package",
-  "src/playground/package",
-  "src/playground/data",
-  "src/scenes/package/SceneArchetype.ts",
-  "src/scenes/SceneTrack.ts",
-  "src/baked/BakedTake.ts",
+  "../gallery/src",
 
   // The installed versions, such as the physics engine a take may run.
   "../pnpm-lock.yaml",
@@ -41,8 +35,8 @@ const VERSION: string = "2";
  * is part of the fingerprint.
  */
 const ENTRIES: readonly string[] = [
-  require.resolve("../src/takes/package/TakeCompute"),
-  require.resolve("../src/baked/BakedTake"),
+  require.resolve("../gallery/src/takes/package/TakeCompute"),
+  require.resolve("../gallery/src/baked/BakedTake"),
 ];
 
 /**
@@ -51,8 +45,8 @@ const ENTRIES: readonly string[] = [
  * admission only for its types, so both are entries.
  */
 const CHECKS: readonly string[] = [
-  require.resolve("./sceneChecks"),
-  require.resolve("./checkSceneTakes"),
+  require.resolve("../gallery/src/checks/sceneChecks"),
+  require.resolve("../gallery/src/checks/checkSceneTakes"),
 ];
 
 /**

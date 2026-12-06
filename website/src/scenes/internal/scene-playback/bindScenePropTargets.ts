@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import { SceneTrack } from "../../SceneTrack";
+import { SceneTrack } from "@automovie/gallery";
 import type { IScenePropBinding } from "./IScenePropBinding";
 
 /**

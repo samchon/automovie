@@ -1,5 +1,5 @@
 import type { BakedClient } from "../baked/BakedClient";
-import type { IScene } from "./structures/IScene";
+import type { IScene } from "@automovie/gallery";
 import type { IScenePlayer } from "./structures/IScenePlayer";
 
 /**

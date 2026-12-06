@@ -4,7 +4,7 @@
   "description": "The scaffold every AutoMovie production is created from and the function that creates its files.",
   "main": "src/index.ts",
   "scripts": {
-    "test": "node --enable-source-maps ../../tooling/test-runner/unit.config.mts --package",
+    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
     "prepare": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON build/prepare.ts",
     "build": "rimraf lib && pnpm run prepare && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",

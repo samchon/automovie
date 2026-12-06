@@ -1,8 +1,7 @@
 import { strict as assert } from "node:assert";
 
-import { BakedTake } from "../../src/baked/BakedTake";
-import { SceneTrack } from "../../src/scenes/SceneTrack";
-import type { ITake } from "../../src/takes/structures/ITake";
+import { BakedTake, SceneTrack } from "@automovie/gallery";
+import type { ITake } from "@automovie/gallery";
 
 /** Verify exact storage and playback for local and high-altitude takes. */
 export function checkSceneTracks(): void {

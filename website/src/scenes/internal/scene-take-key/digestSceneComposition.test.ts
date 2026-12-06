@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import type { IPlaygroundComposition } from "../../../playground/structures/IPlaygroundComposition";
-import { SCENES } from "../../SCENES";
-import { SceneTake } from "../../SceneTake";
-import type { IScene } from "../../structures/IScene";
+import { SCENES, SceneTake } from "@automovie/gallery";
+import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 import { digestSceneComposition } from "./digestSceneComposition";
 
 /** A composition whose one performer walks with the given parameters. */

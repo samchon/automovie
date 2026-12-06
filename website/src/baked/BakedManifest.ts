@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import type { IPlaygroundComposition } from "@automovie/gallery";
 import { BakeJobs } from "./BakeJobs";
 import type { IBakedManifest } from "./IBakedManifest";
 

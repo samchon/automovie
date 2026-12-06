@@ -18,12 +18,10 @@ import { useSceneClock } from "../components/scenes/useSceneClock";
 import { Transport } from "../components/stage/Transport";
 import { TransportKeys } from "../components/stage/TransportKeys";
 import { formatArchetypeLabel } from "../gallery/formatArchetypeLabel";
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import { formatSceneChain, IScene } from "@automovie/gallery";
+import type { IPlaygroundComposition, ISceneChainNames } from "@automovie/gallery";
 import type { SceneClock } from "../scenes/SceneClock";
 import { SceneFacts } from "../scenes/SceneFacts";
-import { formatSceneChain } from "../scenes/formatSceneChain";
-import { IScene } from "../scenes/structures/IScene";
-import type { ISceneChainNames } from "../scenes/structures/ISceneChainNames";
 import type { IScenePlayer } from "../scenes/structures/IScenePlayer";
 
 /** The panels under the player. */

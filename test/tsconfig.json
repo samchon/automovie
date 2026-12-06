@@ -1,0 +1,24 @@
+{
+  "extends": "../config/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "resolveJsonModule": false,
+    "jsx": "react-jsx",
+    "types": ["*"]
+  },
+  "include": [
+    "src",
+    "../packages/template/build/*.ts",
+    "../config/src/**/*.test.ts",
+    "../config/src/**/*.test.tsx",
+    "../gallery/src/**/*.test.ts",
+    "../gallery/src/**/*.test.tsx",
+    "../packages/*/src/**/*.test.ts",
+    "../packages/*/src/**/*.test.tsx"
+  ],
+  "exclude": [
+    "src/executable"
+  ]
+}

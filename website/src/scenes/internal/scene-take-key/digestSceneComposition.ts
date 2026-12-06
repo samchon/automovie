@@ -1,6 +1,6 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-import type { IPlaygroundComposition } from "../../../playground/structures/IPlaygroundComposition";
+import type { IPlaygroundComposition } from "@automovie/gallery";
 
 /**
  * Digest a composition's content, as the 64-bit FNV-1a hash of its values in

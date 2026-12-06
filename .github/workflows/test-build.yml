@@ -32,7 +32,7 @@ jobs:
           key: ttsc-test-build-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Type-check the test program
-        run: pnpm --filter @automovie/test-runner build
+        run: pnpm --filter @automovie/test build
         env:
           NODE_OPTIONS: --max-old-space-size=8192
       # ttsc builds its plugins before it checks a type, so a run that fails
