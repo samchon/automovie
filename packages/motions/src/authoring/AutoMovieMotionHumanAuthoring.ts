@@ -92,6 +92,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * @param context The template's context.
    * @param props The phases, the base and the parts.
+   * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: axis
    *   `parts[i].modifiers[j].name` for a modifier named as an earlier one (give
    *   each its own name), axis `parts[i].weapons[j].rides` for a weapon that

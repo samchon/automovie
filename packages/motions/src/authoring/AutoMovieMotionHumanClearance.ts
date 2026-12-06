@@ -165,6 +165,7 @@ export namespace AutoMovieMotionHumanClearance {
    *
    * @param context The action's context.
    * @param props The phases, the parts, the subjects, the margin and the window.
+   * @returns The part.
    */
   export function keep<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

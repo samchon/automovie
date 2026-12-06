@@ -212,6 +212,7 @@ export namespace AutoMovieMotionHumanBalance {
    *
    * @param context The action's context.
    * @param props The window: two instants of the phases or a declared window.
+   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `by` when the centre lies
    *   more than the shift range, 0.4 m, off the support
    *   at the window's opening, middle or close (fix: step under the load, or
@@ -264,6 +265,7 @@ export namespace AutoMovieMotionHumanBalance {
    *
    * @param context The action's context.
    * @param props The phases, the force and the window.
+   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `force` when the lean the
    *   force needs at the window's opening is longer than the shift range,
    *   0.4 m (fix: brace with a step or take a smaller force).

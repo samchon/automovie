@@ -22,6 +22,8 @@ export namespace AutoMovieMotionHumanNavigation {
    * The mesh's corridor query uses Recast/Detour `9f4ce64458df`,
    * `DetourNavMeshQuery.cpp`. Author crossings separately.
    *
+   * @param props The mesh and the endpoints in world metres.
+   * @returns The route's ordered waypoints after the standing entry.
    * @throws {AutoMovieMotionHumanRefusal} `reach` on the mesh's refusal axis,
    *   or `parameter` on `path` for zero length and `links` for crossings.
    */

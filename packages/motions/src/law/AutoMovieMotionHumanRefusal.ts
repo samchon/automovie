@@ -86,7 +86,11 @@ export class AutoMovieMotionHumanRefusal extends Error {
   /** One sentence naming what to change. */
   public readonly fix: string;
 
-  /** Format the refusal message from the supplied facts. */
+  /**
+   * Format the refusal message from the supplied facts.
+   *
+   * @param props Its facts; the message is composed from them.
+   */
   public constructor(props: IAutoMovieMotionHumanRefusal.IProps) {
     super(AutoMovieMotionHumanRefusal.message(props));
     this.name = "HumanRefusal";
@@ -104,14 +108,26 @@ export class AutoMovieMotionHumanRefusal extends Error {
     this.fix = facts.fix;
   }
 
-  /** Locate the refusal while preserving any place already named. */
+  /**
+   * Locate the refusal while preserving any place already named.
+   *
+   * @param where The performer, the action and the occurrence.
+   * @returns The located refusal; this one when it is located already.
+   */
   public locate(
     where: IAutoMovieMotionHumanRefusal.IWhere,
   ): IAutoMovieMotionHumanRefusal {
     return locateHumanRefusal(this, where, AutoMovieMotionHumanRefusal);
   }
 
-  /** Run a step, locating its refusals and passing other errors unchanged. */
+  /**
+   * Run a step, locating its refusals and passing other errors unchanged.
+   *
+   * @param where The performer, the action and the occurrence the step runs
+   *   for.
+   * @param run The step.
+   * @returns What the step returns.
+   */
   public static located<T>(
     where: IAutoMovieMotionHumanRefusal.IWhere,
     run: () => T,
@@ -124,6 +140,9 @@ export class AutoMovieMotionHumanRefusal extends Error {
    *
    * Use `performer.act#instance axis: reason; feasible: ...; fix: ...`.
    * Omit the place until it is known.
+   *
+   * @param props The refusal's facts.
+   * @returns The message.
    */
   public static message(props: IAutoMovieMotionHumanRefusal.IProps): string {
     return formatHumanRefusal(
@@ -133,7 +152,12 @@ export class AutoMovieMotionHumanRefusal extends Error {
     );
   }
 
-  /** Format a bounded range, a one-sided range or a list of alternatives. */
+  /**
+   * Format a bounded range, a one-sided range or a list of alternatives.
+   *
+   * @param feasible The set.
+   * @returns The text.
+   */
   public static describe(
     feasible: IAutoMovieMotionHumanRefusal.IFeasible,
   ): string {
@@ -156,6 +180,10 @@ export namespace AutoMovieMotionHumanRefusal {
    * Modeled on Rust `Result::unwrap`. An explicit `axis` overrides the
    * reader's axis in the report.
    *
+   * @param result The reader's result.
+   * @param axis The template's own input to blame, when it is named otherwise
+   *   than the reader's; the reader's axis when absent.
+   * @returns The successful result.
    * @throws {AutoMovieMotionHumanRefusal} The failure's kind, value, feasible
    *   set, reason and fix, on `axis`.
    */
@@ -176,6 +204,10 @@ export namespace AutoMovieMotionHumanRefusal {
     /**
      * Round to a whole count above or at the minimum.
      *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param minimum The least count; 1 when absent.
+     * @returns The whole count.
      * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
      *   count is below the floor (fix: set the axis to the stated range).
      */
@@ -195,6 +227,10 @@ export namespace AutoMovieMotionHumanRefusal {
     /**
      * Require a whole count without rounding.
      *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param minimum The least count; 1 when absent.
+     * @returns The count.
      * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
      *   value is not a whole number or is below the floor.
      */
@@ -214,6 +250,11 @@ export namespace AutoMovieMotionHumanRefusal {
     /**
      * Require a value at or above the minimum.
      *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param minimum The floor.
+     * @param unit The value's unit; a pure number when empty.
+     * @returns The value.
      * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
      *   value is below the floor.
      */
@@ -236,6 +277,11 @@ export namespace AutoMovieMotionHumanRefusal {
     /**
      * Require a value strictly above the minimum.
      *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param minimum The excluded floor.
+     * @param unit The value's unit; a pure number when empty.
+     * @returns The value.
      * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
      *   value is not above the floor.
      */
@@ -260,6 +306,13 @@ export namespace AutoMovieMotionHumanRefusal {
      *
      * `open` excludes the named ends. Infinite ends are reported as `null`.
      *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param minimum The band's lower end.
+     * @param maximum The band's upper end.
+     * @param unit The value's unit; a pure number when empty.
+     * @param open Which ends are excluded; none when absent.
+     * @returns The value.
      * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
      *   value lies outside the band.
      */
@@ -286,6 +339,10 @@ export namespace AutoMovieMotionHumanRefusal {
      * Require a length in the body's reachable band, in metres.
      *
      * @param axis The input that places the target, such as `handle`.
+     * @param value The measured length, metres.
+     * @param maximum The greatest length the body covers, metres.
+     * @param minimum The least; 0 when absent.
+     * @returns The length.
      * @throws {AutoMovieMotionHumanRefusal} `reach` on `axis` when the length
      *   lies outside the band (fix: place the target within it).
      */
@@ -307,6 +364,10 @@ export namespace AutoMovieMotionHumanRefusal {
     /**
      * Require one of the authored alternatives.
      *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param values What it accepts.
+     * @returns The value, as one of the alternatives.
      * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
      *   value is none of the alternatives.
      */

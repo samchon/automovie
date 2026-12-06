@@ -87,6 +87,7 @@ export namespace AutoMovieMotionHumanLimits {
    *
    * @param context The action's context, whose body is narrowed.
    * @param props The phases, the narrowed ranges and the window.
+   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, when the window closes
    *   before it opens (axis `to`), or an axis is narrowed to no range or past
    *   the body's own range (axis `joints.<bone>.<axis>`, `feasible` the

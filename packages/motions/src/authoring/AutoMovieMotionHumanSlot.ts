@@ -54,6 +54,7 @@ export namespace AutoMovieMotionHumanSlot {
    * Source: the claim, occupy and release rule of Unreal's Smart Objects,
    * admitted by `AutoMovieEngineMotionSlot.admit`.
    *
+   * @param context The occurrence's context.
    * @param props The phases, the entity and site, the role, the hand and the
    *   window's instants.
    * @returns The part with the claim.
@@ -102,6 +103,7 @@ export namespace AutoMovieMotionHumanSlot {
    * the standing distance follows working-height guidance (Grandjean 1988,
    * _Fitting the Task to the Man_, ch. 5).
    *
+   * @param context The occurrence's context.
    * @param props The entity, the site and the posture to use it in.
    * @returns The root's world frame, metres, its rotation the body's heading.
    * @throws {Error} When the context's scope has no such entity or site.

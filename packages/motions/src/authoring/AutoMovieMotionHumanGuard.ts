@@ -98,6 +98,7 @@ export namespace AutoMovieMotionHumanGuard {
    *
    * @param context The occurrence's context, whose entry stands the feet.
    * @param props The phases, the window, the lead, the facing and the bounce.
+   * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
    */
   export function take<Instant extends string>(

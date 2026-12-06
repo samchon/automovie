@@ -15,7 +15,12 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
  * at or after entry. Exact locks subdivide each interval. Regularized locks and
  * extrapolation use the mean span. A single locked beat keeps the free span.
  *
+ * @param context The occurrence and its cue tracks.
+ * @param bpm The free tempo, in beats per minute.
+ * @param beats The number of beats requested by the figure.
+ * @param lock The cue track and timing mode, when supplied.
  * @param exactByDefault Whether an unspecified lock mode keeps each cue time.
+ * @returns The period, lead and beat reader.
  * @throws {AutoMovieMotionHumanRefusal} For a nonpositive tempo or interval,
  *   a count rounding below one, or too few cues to start the lock.
  */
