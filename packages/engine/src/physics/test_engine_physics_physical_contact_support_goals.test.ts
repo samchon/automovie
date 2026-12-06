@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 
 import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";
 import { PhysicalSupportFixtures } from "../../../../test/src/support/engine/PhysicalSupportFixtures";

@@ -216,9 +216,21 @@ export function test_engine_geometry_curve_owners(): void {
     resolutionMm: 1e200,
   });
   TestValidator.predicate(
-    "large finite coordinates do not produce NaN normals",
+    "large coordinates omit overflowed triangles and keep every normal unit or zero",
     large.counts.omittedZeroAreaTriangles > 0 &&
-      large.mesh.normals?.every(Number.isFinite) === true,
+      large.mesh.normals !== undefined &&
+      large.mesh.normals.length === large.counts.vertices * 3 &&
+      ((): boolean => {
+        for (let i: number = 0; i < large.mesh.normals.length; i += 3) {
+          const len: number = Math.hypot(
+            large.mesh.normals[i]!,
+            large.mesh.normals[i + 1]!,
+            large.mesh.normals[i + 2]!,
+          );
+          if (!(len === 0 || Math.abs(len - 1) <= 1e-9)) return false;
+        }
+        return true;
+      })(),
   );
 
   const finite: IAutoMovieCubicBezierCurve64 = path(0);

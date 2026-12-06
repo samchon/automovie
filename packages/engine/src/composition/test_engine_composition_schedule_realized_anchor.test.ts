@@ -7,7 +7,7 @@ import type {
   IAutoMovieIntentTiming,
   IAutoMovieScheduleLaws,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 
 /**
  * An anchor exposes its realized cues while retaining the placed plan.

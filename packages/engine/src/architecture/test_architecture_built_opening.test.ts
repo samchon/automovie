@@ -245,8 +245,10 @@ export function test_architecture_built_opening(): void {
     openings: [{ id: "zero-origin", x: 0, y: 0, width: 1, height: 1 }],
   });
   TestValidator.predicate(
-    "a zero opening origin remains valid",
-    zeroOriginWall.positions.every(Number.isFinite),
+    "a zero opening origin cuts the exact 1x1x0.2 volume from a 2x2x0.2 wall",
+    Math.abs(
+      AutoMovieEngineGeometry.inspectMeshTopology(zeroOriginWall).volume - 0.6,
+    ) <= 1e-9,
   );
 
   TestValidator.predicate(

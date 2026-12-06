@@ -81,7 +81,12 @@ describe("subdivision evaluation and fitting", () => {
     assert.equal(read.positions, quad.positions);
     assert.equal(read.normalFaces.length, 4);
     assert.equal(read.limitPositions.length, 12);
-    assert.ok(read.normals.every(Number.isFinite));
+    assert.equal(read.normals.length, 12);
+    for (let i = 0; i < read.normals.length; i += 3) {
+      assert.ok(Math.abs(read.normals[i]!) <= 1e-12);
+      assert.ok(Math.abs(read.normals[i + 1]!) <= 1e-12);
+      assert.ok(Math.abs(read.normals[i + 2]! - 1) <= 1e-12);
+    }
     for (const cage of [
       { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], faces: [[0, 1, 2]] },
       {
@@ -155,7 +160,8 @@ describe("subdivision evaluation and fitting", () => {
         4 ** levels,
       );
     fitted.level.positions.forEach((value, i) => assert.ok(Math.abs(value - plain.level.positions[i]!) <= 1e-12));
-    assert.ok(fitted.level.uvs?.every(Number.isFinite));
+    assert.ok(fitted.level.uvs !== undefined && fitted.level.uvs.length > 0);
+    for (const uv of fitted.level.uvs) assert.ok(uv >= -1e-12 && uv <= 1 + 1e-12);
     assert.ok(fitted.maximumEqualityError <= 1e-12);
     for (const levels of [1, 7])
       assert.throws(() => Geometry.fitSubdivisionRegions({ ...common, levels }), /integer from 2 to 6/);

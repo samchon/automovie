@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotion,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { strict as assert } from "node:assert";
+import { assert } from "../../../../test/src/support/unit";
 
 import { IDENTITY_TRANSFORM } from "../../../../test/src/support/engine/IDENTITY_TRANSFORM";
 import { createSkeleton } from "../../../../test/src/support/archetypes/createSkeleton";

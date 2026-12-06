@@ -13,7 +13,7 @@ import type {
   IAutoMoviePreparePhysicalGeometry,
   IAutoMoviePhysicalProfile as P,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 
 import { PhysicalFixtures } from "../../../../test/src/support/engine/PhysicalFixtures";
 import { PhysicalModelFixtures } from "../../../../test/src/support/engine/PhysicalModelFixtures";

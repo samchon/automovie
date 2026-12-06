@@ -8,7 +8,7 @@ import type {
   IAutoMoviePrimitiveShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { strict as assert } from "node:assert";
+import { assert } from "../../../../test/src/support/unit";
 
 import { nclose } from "../../../../test/src/support/numeric/nclose";
 

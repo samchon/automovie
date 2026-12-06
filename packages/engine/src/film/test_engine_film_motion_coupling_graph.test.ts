@@ -16,7 +16,7 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieStagedSet,
 } from "@automovie/interface";
-import { strict as assert } from "node:assert";
+import { assert } from "../../../../test/src/support/unit";
 
 import { FILM_MOUNT_WALK } from "../../../../test/src/support/engine/FILM_MOUNT_WALK";
 import { IDENTITY_TRANSFORM } from "../../../../test/src/support/engine/IDENTITY_TRANSFORM";

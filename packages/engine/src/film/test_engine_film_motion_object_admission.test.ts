@@ -7,7 +7,7 @@ import type {
   IAutoMovieSceneNode,
   IAutoMovieTrack,
 } from "@automovie/interface";
-import { strict as assert } from "node:assert";
+import { assert } from "../../../../test/src/support/unit";
 
 import { createDoorPropSpec } from "../../../../test/src/support/engine/createDoorPropSpec";
 import { IDENTITY_TRANSFORM } from "../../../../test/src/support/engine/IDENTITY_TRANSFORM";
