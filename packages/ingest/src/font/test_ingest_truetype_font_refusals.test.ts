@@ -1,6 +1,6 @@
 import { AutoMovieIngestFont } from "@automovie/ingest";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 
 import { throwsError } from "../../../../test/src/support/throwsError";
 import { syntheticTrueTypeFont } from "../../../../test/src/support/engine/syntheticTrueTypeFont";
